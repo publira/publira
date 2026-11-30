@@ -35,7 +35,7 @@ FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3
 # colour profile, and highway is libvips' SIMD backend. The tarball is checked
 # against the checksum the release publishes beside it.
 # renovate: datasource=github-releases depName=libvips/libvips versioning=semver-coerced
-ARG LIBVIPS_VERSION=8.18.8
+ARG LIBVIPS_VERSION=8.19.0
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
