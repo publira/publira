@@ -281,7 +281,10 @@ WHERE u.tenant_id = sqlc.arg('tenant_id')::uuid
 -- rather than working around: sending to an account that cannot sign in, or
 -- cannot open the inbox, would announce a message to somebody who cannot read
 -- it.
-SELECT DISTINCT u.email
+--
+-- The account's id names the recipient in the event's progress, so a retry
+-- passes over the staff an earlier attempt already mailed.
+SELECT DISTINCT u.id, u.email
 FROM tenant_user_roles tur
     JOIN users u ON u.tenant_id = tur.tenant_id
         AND u.id = tur.user_id

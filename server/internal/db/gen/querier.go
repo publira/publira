@@ -3670,7 +3670,10 @@ type Querier interface {
 	// rather than working around: sending to an account that cannot sign in, or
 	// cannot open the inbox, would announce a message to somebody who cannot read
 	// it.
-	ListTenantAdminContactRecipients(ctx context.Context, tenantID uuid.UUID) ([]string, error)
+	//
+	// The account's id names the recipient in the event's progress, so a retry
+	// passes over the staff an earlier attempt already mailed.
+	ListTenantAdminContactRecipients(ctx context.Context, tenantID uuid.UUID) ([]ListTenantAdminContactRecipientsRow, error)
 	// Worker fan-out: every user that holds a tenant_user_roles row is a
 	// tenant admin for that tenant. DISTINCT so one person with two roles
 	// is still one notification.

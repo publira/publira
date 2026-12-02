@@ -231,6 +231,21 @@ func TestNotificationEmailPassesOverARecipientRefusedForGood(t *testing.T) {
 	}
 }
 
+// A recipient whose address is not one is passed over like one refused for
+// good, without asking the relay about it.
+func TestNotificationEmailPassesOverARecipientThatIsNotAnAddress(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "not an address", "c@example.test")}
+	mailer := &failingRecipientMailer{}
+	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
+
+	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if want := []string{"a@example.test", "c@example.test"}; !slices.Equal(mailer.sent, want) {
+		t.Fatalf("mailed %v, want %v", mailer.sent, want)
+	}
+}
+
 // A refusal is the relay answering for one mailbox, so a run that could afford
 // only that one mail moves past it instead of handing the event back where it
 // found it, and the recipients after it are mailed.

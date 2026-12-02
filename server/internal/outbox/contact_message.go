@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -60,10 +61,12 @@ func ContactMessageReplyStaffEmailIdempotencyKey(entryID uuid.UUID) string {
 // them as a new one would.
 //
 // Every recipient gets the same mail, so it is composed once and delivered per
-// address. A send that fails partway fails the event, and the retry mails the
-// whole list again: a colleague receiving the same message twice is a nuisance,
-// while dropping the rest of the list would leave a reader's question with
-// nobody who knows it arrived.
+// address, and one address failing does not keep the mail from the rest. Each
+// admin mailed, or refused for good, is recorded in the event's progress as
+// soon as it is settled, so a retry mails only the ones a send failed for and
+// nobody twice. A failed send fails the event once the others have been tried;
+// an admin whose address cannot receive mail is logged and passed over, since
+// no retry would reach them.
 func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
@@ -135,14 +138,49 @@ func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("resolve smtp settings: %w", err)
 		}
+		var cursor contactMessageStaffEmailCursor
+		if err := parseFanOutCursor(event, &cursor); err != nil {
+			return Permanent(err)
+		}
 		request := contactMessageStaffEmailRequest(ctx, queries, tenant, message, writing, tenantLocale)
+		var failures []error
 		for _, recipient := range recipients {
-			if err := deliverEmail(ctx, cfg, settings, recipient, request); err != nil {
+			if slices.Contains(cursor.Settled, recipient.ID) {
+				continue
+			}
+			err := deliverEmail(ctx, cfg, settings, recipient.Email, request)
+			switch {
+			case IsUndeliverable(err):
+				if cfg.Logger != nil {
+					cfg.Logger.WarnContext(ctx, "contact message staff email recipient undeliverable",
+						"event_id", event.ID,
+						"user_id", recipient.ID,
+						"error", err,
+					)
+				}
+			case IsPermanent(err):
+				return err
+			case err != nil:
+				failures = append(failures, fmt.Errorf("mail %s: %w", recipient.ID, err))
+				continue
+			}
+			cursor.Settled = append(cursor.Settled, recipient.ID)
+			if err := recordFanOutProgress(ctx, queries, event, cursor); err != nil {
 				return err
 			}
 		}
+		if len(failures) > 0 {
+			return fmt.Errorf("contact message staff email failed for %d of %d tenant admins: %w",
+				len(failures), len(recipients), errors.Join(failures...))
+		}
 		return nil
 	}
+}
+
+// contactMessageStaffEmailCursor is the tenant admins an earlier attempt of the
+// event already settled: mailed, or refused for good.
+type contactMessageStaffEmailCursor struct {
+	Settled []uuid.UUID `json:"settled"`
 }
 
 // contactMessageStaffEmailIDs takes the tenant from the event row and checks

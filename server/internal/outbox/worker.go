@@ -646,6 +646,9 @@ func (w *Worker) process(ctx context.Context, eventID uuid.UUID) error {
 	if IsBlocked(herr) {
 		return w.deferBlocked(ctx, event, herr)
 	}
+	if IsUndeliverable(herr) {
+		return w.finishUndeliverable(ctx, event, herr)
+	}
 	if herr != nil {
 		return w.finishFailed(ctx, event, herr)
 	}
@@ -737,6 +740,27 @@ func (w *Worker) finishDropped(ctx context.Context, event dbmodels.OutboxEvent) 
 		"event_type", event.EventType,
 		"idempotency_key", event.IdempotencyKey,
 		"tenant_id", event.TenantID.UUID,
+	)
+	return nil
+}
+
+// finishUndeliverable marks a mail whose recipient cannot receive it done
+// without sending it, which is what [Undeliverable] promises.
+func (w *Worker) finishUndeliverable(ctx context.Context, event dbmodels.OutboxEvent, herr error) error {
+	ctx, cancel := outcomeContext(ctx)
+	defer cancel()
+	if _, err := w.queries.MarkOutboxEventDone(ctx, event.ID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	w.metrics.recordDone(ctx, event.EventType)
+	w.cfg.Logger.WarnContext(ctx, "outbox event undeliverable; its recipient cannot receive mail",
+		"event_id", event.ID,
+		"event_type", event.EventType,
+		"idempotency_key", event.IdempotencyKey,
+		"error", herr,
 	)
 	return nil
 }
