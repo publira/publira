@@ -7,7 +7,6 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
-import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 
@@ -20,6 +19,7 @@ import type { TenantBrandingImageVariant } from "../lib/tenant-branding-image";
 import { getTenantId } from "../lib/tenant-id";
 import { getTenantThemeLogo } from "../lib/theme-settings";
 import { AdminBrandLogo } from "./admin-brand-logo";
+import { AdminMobileNavigation } from "./admin-mobile-navigation";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminLocaleSwitcher } from "./locale-switcher";
 import * as NotificationBell from "./notification-bell";
@@ -95,23 +95,6 @@ export const AdminUser = async () => {
         </ConsoleUserMenu.Logout>
       </ConsoleUserMenu.Content>
     </ConsoleUserMenu.Root>
-  );
-};
-
-const AdminMobileNavigation = async () => {
-  const t = await getMessages();
-
-  return (
-    <>
-      <ConsoleLayout.MobileNavigation>
-        <ConsoleLayout.MobileNavigationCloseButton
-          aria-label={t("admin.shell.navigation_close")}
-        />
-      </ConsoleLayout.MobileNavigation>
-      <ConsoleLayout.MobileNavigationOpenButton
-        aria-label={t("admin.shell.navigation_open")}
-      />
-    </>
   );
 };
 

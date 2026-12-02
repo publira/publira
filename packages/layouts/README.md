@@ -24,7 +24,7 @@ The shell `web-admin` and `web-platform` share: a sidebar, a 48px header, and th
 
 | Subpath | Namespace | Parts |
 | --- | --- | --- |
-| `admin/console-layout` | `ConsoleLayout` | The shell: `Root`, `Content`, `Main`, and the drawer the phone opens the sidebar in — `MobileNavigation` / `MobileNavigationOpenButton` / `MobileNavigationCloseButton` |
+| `admin/console-layout` | `ConsoleLayout` | The shell: `Root`, `Content`, `Main`, and the drawer the phone opens the sidebar in — `MobileNavigation` / `MobileNavigationOpenButton` / `MobileNavigationHeader` / `MobileNavigationTitle` / `MobileNavigationCloseButton` |
 | `admin/console-sidebar` | `ConsoleSidebar` | `Root`, `Brand` / `BrandName`, `Context`, and its navigation — `Navigation`, `NavigationSection` / `NavigationTitle`, `NavigationItems` / `NavigationItem` / `NavigationItemIcon` / `NavigationItemHeading` / `NavigationItemLabel` |
 | `admin/console-header` | `ConsoleHeader` | `Root`, `Context` / `Text` / `Label`, `Actions`, and the skeletons `Skeleton` and `UserSkeleton` |
 | `admin/console-user-menu` | `ConsoleUserMenu` | The account menu in the header's actions: `Root`, `Trigger` / `Initial`, `Content`, `Identity` / `Name` / `PublicId` / `Role`, `Separator`, `AccountLink`, `Logout` / `LogoutButton` |

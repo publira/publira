@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
 
 import { getPlatformCurrentOperator } from "../lib/auth";
@@ -23,6 +22,7 @@ import { PlatformLocaleSwitcher } from "./locale-switcher";
 import { Message } from "./message";
 import * as NotificationBell from "./notification-bell";
 import { NotificationBellErrorBoundary } from "./notification-bell-error-boundary";
+import { PlatformMobileNavigation } from "./platform-mobile-navigation";
 import { PlatformNavigation } from "./platform-navigation";
 
 const notificationMenuLimit = 5;
@@ -172,23 +172,6 @@ export const PlatformNotificationBell = async () => {
         </NotificationBell.More>
       </NotificationBell.Content>
     </NotificationBell.Root>
-  );
-};
-
-const PlatformMobileNavigation = async () => {
-  const t = await getMessages();
-
-  return (
-    <>
-      <ConsoleLayout.MobileNavigation>
-        <ConsoleLayout.MobileNavigationCloseButton
-          aria-label={t("platform.shell.navigation_close")}
-        />
-      </ConsoleLayout.MobileNavigation>
-      <ConsoleLayout.MobileNavigationOpenButton
-        aria-label={t("platform.shell.navigation_open")}
-      />
-    </>
   );
 };
 
