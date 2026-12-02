@@ -63,10 +63,11 @@ func ContactMessageReplyStaffEmailIdempotencyKey(entryID uuid.UUID) string {
 // Every recipient gets the same mail, so it is composed once and delivered per
 // address, and one address failing does not keep the mail from the rest. Each
 // admin mailed, or refused for good, is recorded in the event's progress as
-// soon as it is settled, so a retry mails only the ones a send failed for and
-// nobody twice. A failed send fails the event once the others have been tried;
-// an admin whose address cannot receive mail is logged and passed over, since
-// no retry would reach them.
+// soon as it is settled, so a retry passes over the admins recorded and mails
+// the rest. An admin whose mail the server took but whose record failed to be
+// written is mailed again. A failed send fails the event once the others have
+// been tried; an admin whose address cannot receive mail is logged and passed
+// over, since no retry would reach them.
 func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
