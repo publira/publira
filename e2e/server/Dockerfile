@@ -13,7 +13,7 @@
 # which works while the host's glibc is no newer than this image's: the Dev
 # Container's Debian 13 and the `ubuntu-26.04` runners both qualify. Move the
 # base image to a newer release when the runners move to one.
-FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+FROM ubuntu:26.04@sha256:2431ef40ba297198424288808116592542a461063c4abe97e2bbe048582b8d49
 
 # The libraries come from the `resolute` release pocket alone. That pocket is
 # frozen at release: the index and the pool files it names never change
