@@ -103,6 +103,10 @@ type Fixture interface {
 	// OtherCredentials answers credentials of the same shape that sign
 	// differently, as another tenant's would.
 	OtherCredentials() paymentprovider.Credentials
+	// RefusedCredentials answers credentials of the same shape that the
+	// provider's API refuses outright, as it refuses a key that was revoked
+	// or rolled.
+	RefusedCredentials() paymentprovider.Credentials
 	// CheckoutCompleted answers the notification of a paid checkout, and
 	// makes its payment one the provider's API reports as paid, in the mode
 	// the checkout names.
@@ -1226,6 +1230,22 @@ func runParse(t *testing.T, fixture Fixture, currency string) {
 			}
 		})
 	}
+
+	t.Run("a refund under credentials the provider refuses is a refusal of the credentials, not of the refund", func(t *testing.T) {
+		paid := paying("refund_refused_credentials_" + strings.ToLower(currency))
+		taken(t, credentials, paid)
+		// A refund of the rest and one of an amount ask the provider
+		// differently, the second reading the payment's refunds first.
+		for _, amount := range []int64{0, 100} {
+			_, err := provider.Refund(t.Context(), fixture.RefusedCredentials(), paymentprovider.RefundRequest{PaymentID: paid.PaymentID, IdempotencyKey: "refund_contract_refused_credentials_" + strings.ToLower(currency), Amount: amount})
+			if !errors.Is(err, paymentprovider.ErrCredentialsRefused) || errors.Is(err, paymentprovider.ErrRefundRefused) {
+				t.Fatalf("Refund of %d error = %v, want ErrCredentialsRefused and not ErrRefundRefused", amount, err)
+			}
+		}
+		if got := fixture.RefundedTotal(t, credentials, paid.PaymentID); got != 0 {
+			t.Fatalf("refunded total = %d, want 0", got)
+		}
+	})
 
 	t.Run("a refund of a payment the account does not hold is refused", func(t *testing.T) {
 		paid := paying("refund_other_" + strings.ToLower(currency))

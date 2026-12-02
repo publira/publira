@@ -41,6 +41,9 @@ type API struct {
 	refunds  int
 	// idempotent holds the refund each idempotency key created, by secret key.
 	idempotent map[string]map[string]refund
+	// revoked are the secret keys the fake refuses, as PAY.JP refuses a key
+	// that was rolled or revoked.
+	revoked map[string]bool
 }
 
 type paymentFlow struct {
@@ -84,7 +87,7 @@ type CheckoutSession struct {
 // NewAPI answers a fake that serves until t ends.
 func NewAPI(t testing.TB) *API {
 	t.Helper()
-	api := &API{flows: map[string]map[string]*paymentFlow{}, idempotent: map[string]map[string]refund{}}
+	api := &API{flows: map[string]map[string]*paymentFlow{}, idempotent: map[string]map[string]refund{}, revoked: map[string]bool{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v2/checkout/sessions", api.createCheckoutSession)
 	mux.HandleFunc("GET /v2/payment_flows", api.listPaymentFlows)
@@ -93,9 +96,31 @@ func NewAPI(t testing.TB) *API {
 	mux.HandleFunc("GET /v2/payment_flows/{id}/refunds", api.listRefunds)
 	mux.HandleFunc("POST /v2/payment_refunds", api.createRefund)
 	mux.HandleFunc("GET /v2/payment_refunds/{id}", api.getRefund)
-	api.server = httptest.NewServer(mux)
+	api.server = httptest.NewServer(api.refuseRevoked(mux))
 	t.Cleanup(api.server.Close)
 	return api
+}
+
+// RevokeSecretKey makes the fake refuse secretKey on every route.
+func (a *API) RevokeSecretKey(secretKey string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.revoked[secretKey] = true
+}
+
+// refuseRevoked answers 401 to a request under a revoked key, as PAY.JP does,
+// and hands every other request to next.
+func (a *API) refuseRevoked(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		revoked := a.revoked[secretKey(r)]
+		a.mu.Unlock()
+		if revoked {
+			writeError(w, http.StatusUnauthorized, "Invalid API key")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // URL is the origin a provider is pointed at with [payjp.WithBaseURL].
@@ -630,8 +655,14 @@ var (
 
 // NewFixture answers a fixture whose fake API serves until t ends.
 func NewFixture(t testing.TB) *Fixture {
-	return &Fixture{API: NewAPI(t)}
+	api := NewAPI(t)
+	api.RevokeSecretKey(refusedSecretKey)
+	return &Fixture{API: api}
 }
+
+// refusedSecretKey is the key of the fixture's RefusedCredentials, which its
+// fake refuses as revoked.
+const refusedSecretKey = "sk_test_ContractFixtureRevoked"
 
 func (f *Fixture) Provider() paymentprovider.Provider {
 	return payjp.New(payjp.WithBaseURL(f.API.URL()))
@@ -640,6 +671,13 @@ func (f *Fixture) Provider() paymentprovider.Provider {
 func (*Fixture) Credentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{
 		payjp.FieldSecretKey:    "sk_test_ContractFixtureAAAA",
+		payjp.FieldWebhookToken: "whook_ContractFixtureAAAA",
+	}
+}
+
+func (*Fixture) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{
+		payjp.FieldSecretKey:    refusedSecretKey,
 		payjp.FieldWebhookToken: "whook_ContractFixtureAAAA",
 	}
 }

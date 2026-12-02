@@ -556,14 +556,15 @@ func (p *Provider) Refund(ctx context.Context, credentials paymentprovider.Crede
 	return true, nil
 }
 
-// refundError reads an answer the API gives for a request it will not carry
-// out, as opposed to one it failed to answer or asks to have sent again
-// later, as a refund it refuses.
+// refundError reads an error the API answered a request of a refund with as
+// what Refund reports. [codeRefundThrottled] asks to have the refund sent
+// again later, whatever its status.
 func refundError(action string, err error) error {
 	var apiErr *APIError
-	if errors.As(err, &apiErr) && apiErr.StatusCode >= http.StatusBadRequest && apiErr.StatusCode < http.StatusInternalServerError &&
-		apiErr.StatusCode != http.StatusTooManyRequests && apiErr.Code != codeRefundThrottled {
-		return fmt.Errorf("%w: %s: %v", paymentprovider.ErrRefundRefused, action, err)
+	if errors.As(err, &apiErr) && apiErr.Code != codeRefundThrottled {
+		if refusal := paymentprovider.RefundRefusal(apiErr.StatusCode, apiErr.refused()); refusal != nil {
+			return fmt.Errorf("%w: %s: %v", refusal, action, err)
+		}
 	}
 	return fmt.Errorf("%s: %w", action, err)
 }

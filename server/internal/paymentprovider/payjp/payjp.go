@@ -630,12 +630,14 @@ func listError(object string, err error) error {
 	return fmt.Errorf("list %s: %w", object, err)
 }
 
-// refundError reads an answer the API gives for a request it will not carry
-// out, as opposed to one it failed to answer, as a refund it refuses.
+// refundError reads an error the API answered a request of a refund with as
+// what Refund reports.
 func refundError(object string, err error) error {
 	var apiErr *payjpv2.APIError
-	if errors.As(err, &apiErr) && apiErr.StatusCode >= http.StatusBadRequest && apiErr.StatusCode < http.StatusInternalServerError && apiErr.StatusCode != http.StatusTooManyRequests {
-		return fmt.Errorf("%w: %s: %v", paymentprovider.ErrRefundRefused, object, err)
+	if errors.As(err, &apiErr) {
+		if refusal := paymentprovider.RefundRefusal(apiErr.StatusCode, false); refusal != nil {
+			return fmt.Errorf("%w: %s: %v", refusal, object, err)
+		}
 	}
 	return fmt.Errorf("%s: %w", object, err)
 }

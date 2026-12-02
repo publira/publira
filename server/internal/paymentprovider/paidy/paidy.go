@@ -500,13 +500,14 @@ func (p *Provider) Refund(ctx context.Context, credentials paymentprovider.Crede
 }
 
 // refundError answers the error of a refund when a request of the API failed
-// with err: [paymentprovider.ErrRefundRefused] for one the API answered it
-// will not carry out, which the same request is answered alike, and err
-// itself, for another attempt, otherwise.
+// with err, as [paymentprovider.RefundRefusal] reads the API's answer, and err
+// itself, for another attempt, when the API gave none.
 func refundError(doing string, err error) error {
 	var apiErr *APIError
-	if errors.As(err, &apiErr) && apiErr.rejected() {
-		return fmt.Errorf("%w: %v", paymentprovider.ErrRefundRefused, err)
+	if errors.As(err, &apiErr) {
+		if refusal := paymentprovider.RefundRefusal(apiErr.StatusCode, apiErr.refused()); refusal != nil {
+			return fmt.Errorf("%w: %v", refusal, err)
+		}
 	}
 	return fmt.Errorf("%s: %w", doing, err)
 }

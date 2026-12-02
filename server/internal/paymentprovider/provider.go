@@ -33,6 +33,26 @@ var ErrMalformedNotification = errors.New("payment notification is malformed")
 // not hold or one the reader has disputed.
 var ErrRefundRefused = errors.New("the payment provider refused the refund")
 
+// RefundRefusal answers what [Provider.Refund] reports when the provider's
+// API answered a request of the refund with the HTTP status code status, and
+// credentialsRefused tells whether the answer refuses the credentials in the
+// provider's own terms. A 401 or 403, or such an answer, is
+// [ErrCredentialsRefused]: the refund is refused only until the tenant's
+// credentials are ones the provider accepts. Any other 4xx but a 408 or a 429
+// is [ErrRefundRefused], since the same request sent again is answered alike.
+// Anything else is nil: an answer a later attempt can change.
+func RefundRefusal(status int, credentialsRefused bool) error {
+	switch {
+	case credentialsRefused || status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return ErrCredentialsRefused
+	case status >= http.StatusBadRequest && status < http.StatusInternalServerError &&
+		status != http.StatusRequestTimeout && status != http.StatusTooManyRequests:
+		return ErrRefundRefused
+	default:
+		return nil
+	}
+}
+
 // ErrCheckoutExpired reports, from [Provider.StartCheckout] of a provider that
 // declares [Declaration.StoredCheckouts], that the checkout it was handed
 // under [CheckoutRequest.CheckoutID] is one it made before and that can no
@@ -624,7 +644,9 @@ type Provider interface {
 	// refunding anything; one the provider answers from its idempotency key
 	// reports the refund that key made. It answers [ErrRefundRefused] for a
 	// refund the provider will not make, and for one it answers as failed or
-	// canceled at once. What it refunded reaches the purchase flow as the
+	// canceled at once, but [ErrCredentialsRefused] for credentials the
+	// provider will not answer, as [RefundRefusal] tells the two apart. What
+	// it refunded reaches the purchase flow as the
 	// provider's [Refunded] notification, as a refund made in the provider's
 	// own dashboard does, and a refund that fails later as [RefundFailed].
 	Refund(ctx context.Context, credentials Credentials, req RefundRequest) (bool, error)
