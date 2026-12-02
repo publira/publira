@@ -7,5 +7,7 @@ export {
 export {
   ConsoleMobileNavigation as MobileNavigation,
   ConsoleMobileNavigationCloseButton as MobileNavigationCloseButton,
+  ConsoleMobileNavigationHeader as MobileNavigationHeader,
   ConsoleMobileNavigationOpenButton as MobileNavigationOpenButton,
+  ConsoleMobileNavigationTitle as MobileNavigationTitle,
 } from "./console-layout-client";

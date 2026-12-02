@@ -136,6 +136,61 @@ describe("Console layout slots", () => {
     ).toBeTruthy();
   });
 
+  it("names the drawer by its title and reports it open on the button that opened it", () => {
+    render(
+      <ConsoleLayout.Root>
+        <ConsoleLayout.MobileNavigation>
+          <ConsoleLayout.MobileNavigationHeader>
+            <ConsoleLayout.MobileNavigationTitle>
+              Navigation
+            </ConsoleLayout.MobileNavigationTitle>
+            <ConsoleLayout.MobileNavigationCloseButton aria-label="Close navigation" />
+          </ConsoleLayout.MobileNavigationHeader>
+        </ConsoleLayout.MobileNavigation>
+        <ConsoleLayout.MobileNavigationOpenButton aria-label="Open navigation" />
+        <div />
+      </ConsoleLayout.Root>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Open navigation" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(trigger);
+
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("dialog", { name: "Navigation" }).id).toBe(
+      trigger.getAttribute("aria-controls")
+    );
+  });
+
+  it("returns focus to the button that opened the drawer when it closes", async () => {
+    render(
+      <ConsoleLayout.Root>
+        <ConsoleLayout.MobileNavigation>
+          <ConsoleLayout.MobileNavigationHeader>
+            <ConsoleLayout.MobileNavigationTitle>
+              Navigation
+            </ConsoleLayout.MobileNavigationTitle>
+            <ConsoleLayout.MobileNavigationCloseButton aria-label="Close navigation" />
+          </ConsoleLayout.MobileNavigationHeader>
+        </ConsoleLayout.MobileNavigation>
+        <ConsoleLayout.MobileNavigationOpenButton aria-label="Open navigation" />
+        <div />
+      </ConsoleLayout.Root>
+    );
+
+    const trigger = screen.getByRole("button", { name: "Open navigation" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("wraps the popup in a viewport so swipe and scroll locking stay enabled", () => {
     render(
       <ConsoleLayout.Root>

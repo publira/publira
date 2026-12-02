@@ -19,7 +19,6 @@ import { isCurrentPath, toConsolePathname } from "../../navigation";
 
 interface ConsoleMobileNavigationContextValue {
   close: () => void;
-  open: () => void;
 }
 
 const ConsoleMobileNavigationContext =
@@ -38,18 +37,6 @@ const ConsoleDrawerNavigationContext = createContext<{
   },
   target: null,
 });
-
-const useConsoleMobileNavigation = (): ConsoleMobileNavigationContextValue => {
-  const value = useContext(ConsoleMobileNavigationContext);
-
-  if (!value) {
-    throw new Error(
-      "Console mobile navigation slots must be rendered inside ConsoleLayout."
-    );
-  }
-
-  return value;
-};
 
 const ConsoleDrawerNavigationTarget = () => {
   const { setTarget } = useContext(ConsoleDrawerNavigationContext);
@@ -74,45 +61,53 @@ export const ConsoleMobileNavigation = ({
   </BaseDrawer.Portal>
 );
 
+/** The row across the top of the drawer: its title, and the button that closes it. */
+export const ConsoleMobileNavigationHeader = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => (
+  <div className="flex items-center justify-between gap-4 pl-3">{children}</div>
+);
+
+/** Names the drawer, which Base UI announces as the dialog's name. */
+export const ConsoleMobileNavigationTitle = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => (
+  <BaseDrawer.Title className="truncate font-serif text-base font-medium text-foreground">
+    {children}
+  </BaseDrawer.Title>
+);
+
 export const ConsoleMobileNavigationCloseButton = ({
   "aria-label": ariaLabel,
 }: {
   /** Names the button that closes the mobile navigation drawer. */
   "aria-label": string;
-}): JSX.Element => {
-  const { close } = useConsoleMobileNavigation();
-
-  return (
-    <button
-      aria-label={ariaLabel}
-      className="inline-flex size-9 items-center justify-center rounded-control border border-input text-muted-foreground transition-colors duration-state ease-state hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11"
-      onClick={close}
-      type="button"
-    >
-      <CloseIcon className="size-4" />
-    </button>
-  );
-};
+}): JSX.Element => (
+  <BaseDrawer.Close
+    aria-label={ariaLabel}
+    className="inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-input text-muted-foreground transition-colors duration-state ease-state hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11"
+  >
+    <CloseIcon className="size-4" />
+  </BaseDrawer.Close>
+);
 
 export const ConsoleMobileNavigationOpenButton = ({
   "aria-label": ariaLabel,
 }: {
   /** Names the button that opens the mobile navigation drawer. */
   "aria-label": string;
-}): JSX.Element => {
-  const { open } = useConsoleMobileNavigation();
-
-  return (
-    <button
-      aria-label={ariaLabel}
-      className="fixed right-4 bottom-4 z-50 inline-flex size-11 items-center justify-center rounded-control bg-primary text-primary-foreground shadow-floating focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
-      onClick={open}
-      type="button"
-    >
-      <MenuIcon className="size-5" />
-    </button>
-  );
-};
+}): JSX.Element => (
+  <BaseDrawer.Trigger
+    aria-label={ariaLabel}
+    className="fixed right-4 bottom-4 z-50 inline-flex size-11 items-center justify-center rounded-control bg-primary text-primary-foreground shadow-floating focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
+  >
+    <MenuIcon className="size-5" />
+  </BaseDrawer.Trigger>
+);
 
 /**
  * Every href the surrounding navigation offers, so an item can tell whether a
@@ -253,17 +248,13 @@ export const ConsoleLayoutClient = ({
     setMobileNavOpen(false);
   }, []);
 
-  const onOpenMobileNav = useCallback(() => {
-    setMobileNavOpen(true);
-  }, []);
-
   const handleOpenChange = useCallback((open: boolean) => {
     setMobileNavOpen(open);
   }, []);
 
   const mobileNavigation = useMemo(
-    () => ({ close: onCloseMobileNav, open: onOpenMobileNav }),
-    [onCloseMobileNav, onOpenMobileNav]
+    () => ({ close: onCloseMobileNav }),
+    [onCloseMobileNav]
   );
 
   const drawerNavigation = useMemo(

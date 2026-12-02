@@ -187,7 +187,7 @@ test.describe("web-admin console navigation", () => {
     await signInAsSeedAdmin(page, "/");
 
     await page.getByRole("button", { name: "Open navigation" }).click();
-    const drawer = page.getByRole("dialog");
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
     await expect(
       drawer.getByRole("link", { exact: true, name: "Dashboard" })
     ).toHaveAttribute("aria-current", "page");
