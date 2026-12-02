@@ -644,6 +644,16 @@ func (*Fixture) OtherCredentials() paymentprovider.Credentials {
 	}
 }
 
+// RefusedCredentials answers the fixture's api key under a secret that is not
+// its own, as a secret that was rolled leaves it.
+func (*Fixture) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{
+		paypay.FieldAPIKey:     "a_ContractFixtureAAAA",
+		paypay.FieldAPISecret:  "ContractFixtureSecretRolled",
+		paypay.FieldMerchantID: "000000000000000001",
+	}
+}
+
 func (*Fixture) TestCredentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{
 		paypay.FieldAPIKey:      "a_ContractFixtureSandbox",

@@ -125,8 +125,9 @@ type API struct {
 	// failCancel the ones whose next cancellation it fails, by secret key.
 	cancellations []SubscriptionCancellation
 	failCancel    map[string]map[string]bool
-	// revoked are the secret keys the fake refuses on its subscription
-	// routes, as Stripe refuses a key that was rolled or revoked.
+	// revoked are the secret keys the fake refuses on its subscription,
+	// balance transaction, and refund routes, as Stripe refuses a key that was
+	// rolled or revoked.
 	revoked map[string]bool
 	// sessionStates holds where each Checkout Session the fake made stands,
 	// by its id, and the subscription a completed one started.
@@ -505,6 +506,9 @@ func (a *API) createRefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if a.refuseRevoked(w, secretKey) {
+		return
+	}
 	idempotencyKey := r.Header.Get("Idempotency-Key")
 	intentID := r.PostForm.Get("payment_intent")
 
@@ -598,6 +602,9 @@ func formMetadata(form url.Values) map[string]string {
 // under the request's secret key, newest first, in one page.
 func (a *API) listRefunds(w http.ResponseWriter, r *http.Request) {
 	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if a.refuseRevoked(w, secretKey) {
+		return
+	}
 	intentID := r.URL.Query().Get("payment_intent")
 	a.mu.Lock()
 	data := []map[string]any{}
@@ -766,9 +773,9 @@ func (a *API) FailNextSubscriptionCancel(secretKey, id string) {
 	a.failCancel[secretKey][id] = true
 }
 
-// RevokeSecretKey makes the fake refuse secretKey on its subscription routes and
-// its balance transactions, as Stripe refuses a key that was rolled or revoked,
-// and RestoreSecretKey takes it back.
+// RevokeSecretKey makes the fake refuse secretKey on its subscription routes,
+// its balance transactions, and its refunds, as Stripe refuses a key that was
+// rolled or revoked, and RestoreSecretKey takes it back.
 func (a *API) RevokeSecretKey(secretKey string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -1018,8 +1025,14 @@ var (
 
 // NewFixture answers a fixture whose fake API serves until t ends.
 func NewFixture(t testing.TB) *Fixture {
-	return &Fixture{API: NewAPI(t)}
+	api := NewAPI(t)
+	api.RevokeSecretKey(refusedSecretKey)
+	return &Fixture{API: api}
 }
+
+// refusedSecretKey is the key of the fixture's RefusedCredentials, which its
+// fake refuses as revoked.
+const refusedSecretKey = "sk_test_51ContractFixtureRevoked"
 
 func (f *Fixture) Provider() paymentprovider.Provider {
 	return stripe.New(stripe.WithAPIURL(f.API.URL()))
@@ -1028,6 +1041,13 @@ func (f *Fixture) Provider() paymentprovider.Provider {
 func (*Fixture) Credentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{
 		stripe.FieldSecretKey:     "sk_test_51ContractFixtureAAAA",
+		stripe.FieldWebhookSecret: "whsec_ContractFixtureAAAA",
+	}
+}
+
+func (*Fixture) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{
+		stripe.FieldSecretKey:     refusedSecretKey,
 		stripe.FieldWebhookSecret: "whsec_ContractFixtureAAAA",
 	}
 }

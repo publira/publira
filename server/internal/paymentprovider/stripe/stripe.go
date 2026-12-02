@@ -344,18 +344,19 @@ func refundError(err error) (bool, error) {
 	if !errors.As(err, &stripeErr) {
 		return false, err
 	}
+	// A 429 is contention on the payment, such as lock_timeout, which a later
+	// attempt can get past.
+	refusal := paymentprovider.RefundRefusal(stripeErr.HTTPStatusCode, false)
 	switch {
 	// The payment was refunded in full before: in the dashboard, or by a
 	// request whose idempotency key Stripe, which keeps one for a day, has
 	// forgotten.
 	case stripeErr.Code == stripego.ErrorCodeChargeAlreadyRefunded:
 		return false, nil
-	// A 429 is contention on the payment, such as lock_timeout, which a later
-	// attempt can get past.
-	case stripeErr.Type == stripego.ErrorTypeInvalidRequest &&
-		stripeErr.HTTPStatusCode < http.StatusInternalServerError &&
-		stripeErr.HTTPStatusCode != http.StatusTooManyRequests:
-		return false, fmt.Errorf("%w: %s", paymentprovider.ErrRefundRefused, stripeErr.Msg)
+	// Stripe answers a key it refuses as an invalid request too.
+	case errors.Is(refusal, paymentprovider.ErrCredentialsRefused),
+		errors.Is(refusal, paymentprovider.ErrRefundRefused) && stripeErr.Type == stripego.ErrorTypeInvalidRequest:
+		return false, fmt.Errorf("%w: %s", refusal, stripeErr.Msg)
 	default:
 		return false, err
 	}

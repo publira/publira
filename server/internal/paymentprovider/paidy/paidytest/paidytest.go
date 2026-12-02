@@ -49,7 +49,10 @@ type API struct {
 
 	mu       sync.Mutex
 	accounts map[string]map[string]*Payment
-	ids      int
+	// revoked are the secret keys the fake refuses, as Paidy refuses a key
+	// that was rolled or revoked.
+	revoked map[string]bool
+	ids     int
 }
 
 // Payment is a payment the fake holds.
@@ -84,10 +87,17 @@ type Refund struct {
 // NewAPI answers a fake that serves until t ends.
 func NewAPI(t testing.TB) *API {
 	t.Helper()
-	api := &API{accounts: map[string]map[string]*Payment{}}
+	api := &API{accounts: map[string]map[string]*Payment{}, revoked: map[string]bool{}}
 	api.server = httptest.NewServer(api.mux())
 	t.Cleanup(api.server.Close)
 	return api
+}
+
+// RevokeSecretKey makes the fake refuse secretKey on every route.
+func (a *API) RevokeSecretKey(secretKey string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.revoked[secretKey] = true
 }
 
 // Provider answers the provider pointed at the fake.
@@ -238,12 +248,12 @@ func (a *API) authenticated(next func(http.ResponseWriter, *http.Request, map[st
 			return
 		}
 		secretKey, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || !strings.HasPrefix(secretKey, "sk_") {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !ok || !strings.HasPrefix(secretKey, "sk_") || a.revoked[secretKey] {
 			writeError(w, http.StatusUnauthorized, "authentication.failed", "Authentication failed")
 			return
 		}
-		a.mu.Lock()
-		defer a.mu.Unlock()
 		next(w, r, a.account(secretKey))
 	}
 }
@@ -405,8 +415,14 @@ var _ paymentprovidertest.BrowserCheckoutFixture = (*Fixture)(nil)
 
 // NewFixture answers a fixture whose fake API serves until t ends.
 func NewFixture(t testing.TB) *Fixture {
-	return &Fixture{API: NewAPI(t)}
+	api := NewAPI(t)
+	api.RevokeSecretKey(refusedSecretKey)
+	return &Fixture{API: api}
 }
+
+// refusedSecretKey is the key of the fixture's RefusedCredentials, which its
+// fake refuses as revoked.
+const refusedSecretKey = "sk_test_contractfixturerevoked"
 
 func (f *Fixture) Provider() paymentprovider.Provider {
 	return f.API.Provider()
@@ -416,6 +432,13 @@ func (*Fixture) Credentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{
 		paidy.FieldPublicKey: "pk_test_contractfixtureaaaa",
 		paidy.FieldSecretKey: "sk_test_contractfixtureaaaa",
+	}
+}
+
+func (*Fixture) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{
+		paidy.FieldPublicKey: "pk_test_contractfixtureaaaa",
+		paidy.FieldSecretKey: refusedSecretKey,
 	}
 }
 

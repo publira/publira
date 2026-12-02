@@ -314,6 +314,9 @@ func (*Provider) CheckoutNotification(checkoutID string) []byte {
 // refund of an amount is found again by the key it was made under, which the
 // fake keeps beside the refund as a provider's metadata would.
 func (p *provider) Refund(_ context.Context, credentials paymentprovider.Credentials, req paymentprovider.RefundRequest) (bool, error) {
+	if refused(credentials) {
+		return false, fmt.Errorf("%w: the api key is revoked", paymentprovider.ErrCredentialsRefused)
+	}
 	p.api.mu.Lock()
 	defer p.api.mu.Unlock()
 	account := p.api.lookup(credentials)
@@ -358,6 +361,9 @@ func (p *provider) Refund(_ context.Context, credentials paymentprovider.Credent
 }
 
 func (p *provider) RefundMade(_ context.Context, credentials paymentprovider.Credentials, paymentID, refundKey string) (bool, error) {
+	if refused(credentials) {
+		return false, fmt.Errorf("%w: the api key is revoked", paymentprovider.ErrCredentialsRefused)
+	}
 	p.api.mu.Lock()
 	defer p.api.mu.Unlock()
 	payment := p.api.named(p.api.lookup(credentials), paymentID)
@@ -373,6 +379,9 @@ func (p *provider) RefundMade(_ context.Context, credentials paymentprovider.Cre
 // checkouts run in the reader's browser, by the payment the server kept as
 // the checkout's.
 func (p *provider) ListTransactions(_ context.Context, credentials paymentprovider.Credentials, from, to time.Time, checkouts []paymentprovider.StartedCheckout) ([]paymentprovider.Transaction, error) {
+	if refused(credentials) {
+		return nil, fmt.Errorf("%w: the api key is revoked", paymentprovider.ErrCredentialsRefused)
+	}
 	p.api.mu.Lock()
 	defer p.api.mu.Unlock()
 	account := p.api.lookup(credentials)
@@ -566,6 +575,15 @@ func (a *API) key(credentials paymentprovider.Credentials) string {
 		return credentials[FieldEnvironment] + "/" + credentials[FieldAPIKey]
 	}
 	return credentials[FieldAPIKey]
+}
+
+// refusedKey is the api key of a fixture's RefusedCredentials, which the fake
+// refuses as revoked.
+const refusedKey = "readback_refused_key"
+
+// refused reports credentials the fake refuses outright.
+func refused(credentials paymentprovider.Credentials) bool {
+	return credentials[FieldAPIKey] == refusedKey
 }
 
 // lookup answers the account credentials name, nil when it holds nothing.
@@ -927,6 +945,10 @@ func (FixtureInBrowser) OtherCredentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{FieldAPIKey: "readback_other_key", FieldPublicKey: "readback_other_public_key"}
 }
 
+func (FixtureInBrowser) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{FieldAPIKey: refusedKey, FieldPublicKey: "readback_public_key"}
+}
+
 func (f FixtureInBrowser) Captures(_ testing.TB, credentials paymentprovider.Credentials, paymentID string) int {
 	return f.api.Captures(credentials, paymentID)
 }
@@ -959,6 +981,10 @@ func (*fixture) Credentials() paymentprovider.Credentials {
 
 func (*fixture) OtherCredentials() paymentprovider.Credentials {
 	return paymentprovider.Credentials{FieldAPIKey: "readback_other_key"}
+}
+
+func (*fixture) RefusedCredentials() paymentprovider.Credentials {
+	return paymentprovider.Credentials{FieldAPIKey: refusedKey}
 }
 
 // checkMode fails t when the suite hands a fixture whose test mode follows
