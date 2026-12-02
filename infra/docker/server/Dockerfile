@@ -32,10 +32,12 @@ FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3
 # it writes WebP and AVIF, so libvips is built with those formats alone; an
 # object in any other format fails to load and Manael answers with it as
 # stored. libexif applies the orientation a photo records, lcms2 converts its
-# colour profile, and highway is libvips' SIMD backend. The tarball is checked
-# against the checksum the release publishes beside it.
+# colour profile, and highway is libvips' SIMD backend. bimg includes
+# vips/vips7compat.h, which libvips installs only with its deprecated
+# components, off by default since 8.19. The tarball is checked against the
+# checksum the release publishes beside it.
 # renovate: datasource=github-releases depName=libvips/libvips versioning=semver-coerced
-ARG LIBVIPS_VERSION=8.18.8
+ARG LIBVIPS_VERSION=8.19.0
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -54,7 +56,7 @@ RUN cd /tmp \
  && meson setup /tmp/vips/build /tmp/vips \
       --prefix=/usr/local --libdir=lib --buildtype=release \
       --auto-features=disabled \
-      -Dmodules=disabled -Dexamples=false -Dcplusplus=false \
+      -Dmodules=disabled -Dexamples=false -Dcplusplus=false -Ddeprecated=true \
       -Djpeg=enabled -Dspng=enabled -Dnsgif=true -Dwebp=enabled -Dheif=enabled \
       -Dexif=enabled -Dlcms=enabled -Dhighway=enabled \
       -Dppm=false -Danalyze=false -Dradiance=false \
