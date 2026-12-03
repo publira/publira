@@ -60,6 +60,35 @@ func (e *blockedError) Error() string { return e.err.Error() }
 
 func (e *blockedError) Unwrap() error { return e.err }
 
+// Undeliverable wraps err so the worker marks the event done without retrying
+// it, and logs a warning instead of the failure a dead event is. It is for a
+// mail whose recipient cannot receive it: an address the SMTP server refused
+// for good, or one that is not an address at all. That is an everyday bounce,
+// and nothing an operator does on the install would ever deliver it, so it
+// neither spends the retry budget nor joins the dead events operators are told
+// to watch and requeue.
+func Undeliverable(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &undeliverableError{err: err}
+}
+
+// IsUndeliverable reports whether err (or a value it unwraps to) was produced
+// by [Undeliverable].
+func IsUndeliverable(err error) bool {
+	var target *undeliverableError
+	return errors.As(err, &target)
+}
+
+type undeliverableError struct {
+	err error
+}
+
+func (e *undeliverableError) Error() string { return e.err.Error() }
+
+func (e *undeliverableError) Unwrap() error { return e.err }
+
 // ErrResume is returned by a handler that has recorded its progress
 // (RecordOutboxEventProgress) and has work left: the worker hands the event back
 // as due without charging an attempt. Return it only after the cursor has moved,

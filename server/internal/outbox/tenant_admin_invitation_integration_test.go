@@ -116,6 +116,49 @@ func TestWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
 	}
 }
 
+type refusingInvitationMailer struct{ attempts atomic.Int32 }
+
+func (m *refusingInvitationMailer) SendRenderedEmail(context.Context, emailsettings.SMTPSettings, string, internalsmtp.RenderedEmail) error {
+	m.attempts.Add(1)
+	return &internalsmtp.RecipientRefusedError{Code: 550, Err: errors.New("550 5.1.1 mailbox unavailable")}
+}
+
+// A mail whose one recipient the server refuses for good is tried once and
+// finished, rather than retried for its whole budget and marked dead: a bounce
+// is not an outage, and nothing an operator does would deliver it.
+func TestWorkerFinishesAnInvitationEmailWhoseRecipientIsRefusedForGood(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXINV013", "outbox-invitation-refused.example.com", "Outbox Invitation Tenant")
+	encryptor := newInvitationEncryptor(t)
+	seedPlatformSMTPConfig(t, pg, encryptor)
+	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-refused")
+
+	mailer := &refusingInvitationMailer{}
+	handlers := outbox.NewRegistry()
+	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: invitationRendererStub{},
+	}))
+	worker := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
+
+	got := waitStatus(t, ctx, dbmodels.New(pg.DB), event.ID, outbox.StatusDone)
+	if got.Attempts != 0 {
+		t.Fatalf("attempts = %d, want 0", got.Attempts)
+	}
+	if n := mailer.attempts.Load(); n != 1 {
+		t.Fatalf("mailer attempts = %d, want 1", n)
+	}
+	if n := worker.Metrics().Retry.Load(); n != 0 {
+		t.Fatalf("retry metric = %d, want 0", n)
+	}
+	if n := worker.Metrics().Dead.Load(); n != 0 {
+		t.Fatalf("dead metric = %d, want 0", n)
+	}
+}
+
 func TestTenantAdminInvitationOutboxEventIsIdempotent(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

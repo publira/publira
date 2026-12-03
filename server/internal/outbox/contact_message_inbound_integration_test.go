@@ -3,7 +3,6 @@ package outbox_test
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"log/slog"
 	"strings"
 	"testing"
@@ -126,19 +125,9 @@ func TestContactMessageStaffEmailAnnouncesAReaderReply(t *testing.T) {
 func (e contactMessageEnv) entryEvent(t *testing.T, entryID uuid.UUID) dbmodels.OutboxEvent {
 	t.Helper()
 
-	payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
+	return e.claim(t, e.insertStaffEmail(t, outbox.ContactMessageStaffEmailPayload{
 		TenantID:  e.tenantID.String(),
 		MessageID: e.messageID.String(),
 		EntryID:   entryID.String(),
-	})
-	if err != nil {
-		t.Fatalf("marshal payload: %v", err)
-	}
-	return dbmodels.OutboxEvent{
-		ID:             uuid.Must(uuid.NewV7()),
-		TenantID:       uuid.NullUUID{UUID: e.tenantID, Valid: true},
-		EventType:      outbox.EventTypeContactMessageStaffEmail,
-		Payload:        payload,
-		IdempotencyKey: outbox.ContactMessageReplyStaffEmailIdempotencyKey(entryID),
-	}
+	}, outbox.ContactMessageReplyStaffEmailIdempotencyKey(entryID)))
 }

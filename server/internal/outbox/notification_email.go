@@ -327,7 +327,9 @@ func newNotificationEmailHandler(
 		// A recipient the relay refused is the relay's answer about that
 		// mailbox, so it counts as the relay working: a mailbox refused for good
 		// is passed over without failing the pass, and one refused for now is
-		// failed like any other mail and asked about again on the retry.
+		// failed like any other mail and asked about again on the retry. An
+		// address that is not one is passed over the same way, before the relay
+		// is asked about it at all.
 		var failures []error
 		attempted, sent, refused := 0, 0, 0
 		// Every mail of the run so far failed without the relay answering for
@@ -362,14 +364,11 @@ func newNotificationEmailHandler(
 				}
 				attempted++
 				err := sendNotificationEmail(ctx, cfg, delivery, links, compose, recipient, paging.sendTimeout)
-				refusal, isRefusal := errors.AsType[*internalsmtp.RecipientRefusedError](err)
-				if isRefusal {
+				if _, isRefusal := errors.AsType[*internalsmtp.RecipientRefusedError](err); isRefusal {
 					refused++
 				}
 				switch {
-				case IsPermanent(err):
-					return err
-				case isRefusal && refusal.Permanent():
+				case IsUndeliverable(err):
 					if cfg.Logger != nil {
 						cfg.Logger.WarnContext(ctx, "notification email recipient refused",
 							"event_id", event.ID,
@@ -377,6 +376,8 @@ func newNotificationEmailHandler(
 							"error", err,
 						)
 					}
+				case IsPermanent(err):
+					return err
 				case err != nil:
 					failures = append(failures, fmt.Errorf("mail %s: %w", recipient.UserID, err))
 					cursor.Failed = true

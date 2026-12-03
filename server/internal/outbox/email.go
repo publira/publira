@@ -3,8 +3,10 @@ package outbox
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"strings"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -66,6 +68,11 @@ func (cfg EmailHandlerConfig) logDroppedAuthEmail(
 // permanent, while a renderer that is down is an attempt the worker can repeat.
 // A worker started without a renderer adds no HTML part and sends the mail as
 // text alone; one that answers with no HTML has failed and is retried.
+//
+// A recipient that is not an address, or that the SMTP server refuses with a
+// 5yz reply, is [Undeliverable]: the same mail to the same address can never
+// go through. A 4yz refusal is the server asking for another try, and is an
+// ordinary failure.
 func deliverEmail(
 	ctx context.Context,
 	cfg EmailHandlerConfig,
@@ -96,6 +103,9 @@ func deliverEmailWithHeaders(
 	request emailrenderer.Request,
 	headers mailHeaders,
 ) error {
+	if _, err := mail.ParseAddress(strings.TrimSpace(recipient)); err != nil {
+		return Undeliverable(fmt.Errorf("send %s email: the recipient is not an address: %w", request.Template, err))
+	}
 	email, err := emailCopy(request)
 	if err != nil {
 		return Permanent(err)
@@ -116,7 +126,11 @@ func deliverEmailWithHeaders(
 	}
 
 	if err := cfg.Mailer.SendRenderedEmail(ctx, settings, recipient, email); err != nil {
-		return fmt.Errorf("send %s email: %w", request.Template, err)
+		err = fmt.Errorf("send %s email: %w", request.Template, err)
+		if refusal, ok := errors.AsType[*internalsmtp.RecipientRefusedError](err); ok && refusal.Permanent() {
+			return Undeliverable(err)
+		}
+		return err
 	}
 	return nil
 }

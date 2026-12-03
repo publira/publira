@@ -134,3 +134,72 @@ func TestDeliverEmailKeepsAConfiguredRendererRequired(t *testing.T) {
 		})
 	}
 }
+
+// An address the server refuses for good, and one that is not an address at
+// all, can never receive the mail, so the attempt ends there instead of
+// spending the retry budget and ending dead. A refusal for now is the server
+// asking for another try.
+func TestDeliverEmailEndsAMailItsRecipientCannotReceive(t *testing.T) {
+	for _, testCase := range []struct {
+		name              string
+		recipient         string
+		refusal           error
+		wantSends         int
+		wantUndeliverable bool
+	}{
+		{
+			name:              "refused for good",
+			recipient:         "gone@example.com",
+			refusal:           &internalsmtp.RecipientRefusedError{Code: 550, Err: errors.New("550 mailbox unavailable")},
+			wantSends:         1,
+			wantUndeliverable: true,
+		},
+		{
+			name:              "not an address",
+			recipient:         "not an address",
+			wantSends:         0,
+			wantUndeliverable: true,
+		},
+		{
+			name:      "refused for now",
+			recipient: "full@example.com",
+			refusal:   &internalsmtp.RecipientRefusedError{Code: 452, Err: errors.New("452 mailbox full")},
+			wantSends: 1,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			mailer := &refusingMailer{err: testCase.refusal}
+
+			err := deliverEmail(
+				t.Context(),
+				EmailHandlerConfig{Mailer: mailer},
+				emailsettings.SMTPSettings{},
+				testCase.recipient,
+				passwordResetRequest(),
+			)
+			if err == nil {
+				t.Fatal("deliverEmail succeeded for a recipient that cannot receive the mail")
+			}
+			if got := IsUndeliverable(err); got != testCase.wantUndeliverable {
+				t.Errorf("IsUndeliverable(%v) = %t, want %t", err, got, testCase.wantUndeliverable)
+			}
+			if IsPermanent(err) {
+				t.Errorf("error = %v, want one the worker does not mark dead", err)
+			}
+			if mailer.sends != testCase.wantSends {
+				t.Errorf("sends = %d, want %d", mailer.sends, testCase.wantSends)
+			}
+		})
+	}
+}
+
+// refusingMailer answers every mail with err.
+type refusingMailer struct {
+	err   error
+	sends int
+}
+
+func (m *refusingMailer) SendRenderedEmail(context.Context, emailsettings.SMTPSettings, string, internalsmtp.RenderedEmail) error {
+	m.sends++
+	return m.err
+}

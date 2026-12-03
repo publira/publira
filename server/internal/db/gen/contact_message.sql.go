@@ -557,7 +557,7 @@ func (q *Queries) ListContactMessagesByCreatedAtDesc(ctx context.Context, arg Li
 }
 
 const ListTenantAdminContactRecipients = `-- name: ListTenantAdminContactRecipients :many
-SELECT DISTINCT u.email
+SELECT DISTINCT u.id, u.email
 FROM tenant_user_roles tur
     JOIN users u ON u.tenant_id = tur.tenant_id
         AND u.id = tur.user_id
@@ -566,6 +566,11 @@ WHERE tur.tenant_id = $1::uuid
     AND (u.status)::text = 'active'
 ORDER BY u.email
 `
+
+type ListTenantAdminContactRecipientsRow struct {
+	ID    uuid.UUID `json:"id"`
+	Email string    `json:"email"`
+}
 
 // Who the mail announcing a message goes to: every active tenant_admin of the
 // tenant, with the address their own account is reached at. The inbox is
@@ -577,19 +582,22 @@ ORDER BY u.email
 // rather than working around: sending to an account that cannot sign in, or
 // cannot open the inbox, would announce a message to somebody who cannot read
 // it.
-func (q *Queries) ListTenantAdminContactRecipients(ctx context.Context, tenantID uuid.UUID) ([]string, error) {
+//
+// The account's id names the recipient in the event's progress, so a retry
+// passes over the staff an earlier attempt already mailed.
+func (q *Queries) ListTenantAdminContactRecipients(ctx context.Context, tenantID uuid.UUID) ([]ListTenantAdminContactRecipientsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListTenantAdminContactRecipients, tenantID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []ListTenantAdminContactRecipientsRow
 	for rows.Next() {
-		var email string
-		if err := rows.Scan(&email); err != nil {
+		var i ListTenantAdminContactRecipientsRow
+		if err := rows.Scan(&i.ID, &i.Email); err != nil {
 			return nil, err
 		}
-		items = append(items, email)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

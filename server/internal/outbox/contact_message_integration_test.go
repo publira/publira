@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -22,11 +23,13 @@ import (
 )
 
 // recordingMailer keeps every mail it was handed, so a test can say who heard
-// about a contact message and what they were told.
+// about a contact message and what they were told. failFor, when set, answers
+// for one recipient before fail does.
 type recordingMailer struct {
-	mu   sync.Mutex
-	sent []sentMail
-	fail error
+	mu      sync.Mutex
+	sent    []sentMail
+	fail    error
+	failFor func(recipient string) error
 }
 
 type sentMail struct {
@@ -37,6 +40,11 @@ type sentMail struct {
 func (m *recordingMailer) SendRenderedEmail(_ context.Context, _ emailsettings.SMTPSettings, recipient string, email internalsmtp.RenderedEmail) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.failFor != nil {
+		if err := m.failFor(recipient); err != nil {
+			return err
+		}
+	}
 	if m.fail != nil {
 		return m.fail
 	}
@@ -97,23 +105,66 @@ func newContactMessageEnv(t *testing.T, ctx context.Context, tenantPublicID, dom
 	return contactMessageEnv{pg: pg, queries: queries, encryptor: encryptor, tenantID: tenant.ID, messageID: stored.ID}
 }
 
-func (e contactMessageEnv) event(t *testing.T) dbmodels.OutboxEvent {
+// enqueue stores the message's staff mail as a pending event, for a worker to
+// claim.
+func (e contactMessageEnv) enqueue(t *testing.T) dbmodels.OutboxEvent {
 	t.Helper()
 
-	payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
+	return e.insertStaffEmail(t, outbox.ContactMessageStaffEmailPayload{
 		TenantID:  e.tenantID.String(),
 		MessageID: e.messageID.String(),
-	})
+	}, outbox.ContactMessageStaffEmailIdempotencyKey(e.messageID))
+}
+
+// event is the message's staff mail as a run of the handler holds it: claimed,
+// so the handler can record its progress on it.
+func (e contactMessageEnv) event(t *testing.T) dbmodels.OutboxEvent {
+	t.Helper()
+	return e.claim(t, e.enqueue(t))
+}
+
+func (e contactMessageEnv) insertStaffEmail(t *testing.T, payload outbox.ContactMessageStaffEmailPayload, idempotencyKey string) dbmodels.OutboxEvent {
+	t.Helper()
+
+	encoded, err := json.Marshal(payload)
 	if err != nil {
 		t.Fatalf("marshal payload: %v", err)
 	}
-	return dbmodels.OutboxEvent{
+	event, err := e.queries.InsertOutboxEvent(t.Context(), dbmodels.InsertOutboxEventParams{
 		ID:             uuid.Must(uuid.NewV7()),
 		TenantID:       uuid.NullUUID{UUID: e.tenantID, Valid: true},
 		EventType:      outbox.EventTypeContactMessageStaffEmail,
-		Payload:        payload,
-		IdempotencyKey: outbox.ContactMessageStaffEmailIdempotencyKey(e.messageID),
+		Payload:        encoded,
+		IdempotencyKey: idempotencyKey,
+		AvailableAt:    time.Now().Add(-time.Second),
+	})
+	if err != nil {
+		t.Fatalf("InsertOutboxEvent: %v", err)
 	}
+	return event
+}
+
+// claim marks event processing, as the worker does before it runs a handler.
+func (e contactMessageEnv) claim(t *testing.T, event dbmodels.OutboxEvent) dbmodels.OutboxEvent {
+	t.Helper()
+
+	if _, err := e.pg.DB.ExecContext(t.Context(), `UPDATE outbox_events SET status = 'processing' WHERE id = $1`, event.ID); err != nil {
+		t.Fatalf("claim the event: %v", err)
+	}
+	claimed, err := e.queries.GetOutboxEvent(t.Context(), event.ID)
+	if err != nil {
+		t.Fatalf("GetOutboxEvent: %v", err)
+	}
+	return claimed
+}
+
+// worker drains the message's staff mail the way the worker process does.
+func (e contactMessageEnv) worker(t *testing.T, mailer internalsmtp.RenderedSender) *outbox.Worker {
+	t.Helper()
+
+	handlers := outbox.NewRegistry()
+	handlers.RegisterMessage(outbox.EventTypeContactMessageStaffEmail, e.handler(mailer))
+	return startTestWorker(t, e.pg.DB, outbox.Config{Handlers: handlers})
 }
 
 func (e contactMessageEnv) handler(mailer internalsmtp.RenderedSender) outbox.Handler {
@@ -263,5 +314,85 @@ func TestContactMessageStaffEmailIsPermanentForAMessageThatIsGone(t *testing.T) 
 	err := env.handler(&recordingMailer{})(ctx, env.event(t))
 	if !outbox.IsPermanent(err) {
 		t.Fatalf("handler = %v, want a permanent error", err)
+	}
+}
+
+// An admin whose address the mail server refuses for good is passed over: the
+// admins before it and after it are each mailed once, the refused address is
+// asked about once, and the event is done rather than dead.
+func TestContactMessageStaffEmailPassesOverAnAdminRefusedForGood(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnv(t, ctx, "OUTBOXCT006", "outbox-contact6.example.com", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTMSG06",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF07", "first@aoto.example.com", "First")
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF08", "second@aoto.example.com", "Second")
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF09", "third@aoto.example.com", "Third")
+
+	refusals := 0
+	mailer := &recordingMailer{failFor: func(recipient string) error {
+		if recipient != "second@aoto.example.com" {
+			return nil
+		}
+		refusals++
+		return &internalsmtp.RecipientRefusedError{Code: 550, Err: errors.New("550 5.1.1 mailbox unavailable")}
+	}}
+	worker := env.worker(t, mailer)
+	event := env.enqueue(t)
+
+	got := waitStatus(t, ctx, env.queries, event.ID, outbox.StatusDone)
+	if got.Attempts != 0 {
+		t.Fatalf("attempts = %d, want 0", got.Attempts)
+	}
+	if want := []string{"first@aoto.example.com", "third@aoto.example.com"}; !slices.Equal(mailer.recipients(), want) {
+		t.Fatalf("mailed %v, want %v", mailer.recipients(), want)
+	}
+	mailer.mu.Lock()
+	defer mailer.mu.Unlock()
+	if refusals != 1 {
+		t.Fatalf("the refused address was asked about %d times, want 1", refusals)
+	}
+	if n := worker.Metrics().Dead.Load(); n != 0 {
+		t.Fatalf("dead metric = %d, want 0", n)
+	}
+}
+
+// A send that fails for one admin fails the event once the others are mailed,
+// and the retry mails only that admin: nobody hears about the message twice.
+func TestContactMessageStaffEmailRetryMailsOnlyTheAdminsItFailed(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnv(t, ctx, "OUTBOXCT007", "outbox-contact7.example.com", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTMSG07",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF10", "first@aoto.example.com", "First")
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF11", "second@aoto.example.com", "Second")
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF12", "third@aoto.example.com", "Third")
+
+	failed := false
+	mailer := &recordingMailer{failFor: func(recipient string) error {
+		if recipient != "second@aoto.example.com" || failed {
+			return nil
+		}
+		failed = true
+		return &internalsmtp.RecipientRefusedError{Code: 452, Err: errors.New("452 4.2.2 mailbox full")}
+	}}
+	env.worker(t, mailer)
+	event := env.enqueue(t)
+
+	got := waitStatus(t, ctx, env.queries, event.ID, outbox.StatusDone)
+	if got.Attempts != 1 {
+		t.Fatalf("attempts = %d, want 1", got.Attempts)
+	}
+	want := []string{"first@aoto.example.com", "second@aoto.example.com", "third@aoto.example.com"}
+	if !slices.Equal(mailer.recipients(), want) {
+		t.Fatalf("mailed %v, want each of %v once", mailer.recipients(), want)
 	}
 }
