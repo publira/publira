@@ -22,7 +22,7 @@ require (
 	github.com/kaptinlin/messageformat-go v0.8.6
 	github.com/lib/pq v1.12.3
 	github.com/moby/moby/api v1.57.0
-	github.com/opensearch-project/opensearch-go/v5 v5.2.1
+	github.com/opensearch-project/opensearch-go/v5 v5.2.3
 	github.com/payjp/payjpv2-go v0.0.0-20261030083240-4b295d8f3306
 	github.com/pquerna/otp v1.5.0
 	github.com/publira/epub v0.8.0
@@ -138,10 +138,10 @@ require (
 	github.com/shopspring/decimal v1.5.0 // indirect
 	github.com/sirupsen/logrus v1.9.4 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
-	github.com/tidwall/gjson v1.20.0 // indirect
+	github.com/tidwall/gjson v1.20.6 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.2.2 // indirect
-	github.com/tidwall/sjson v1.2.5 // indirect
+	github.com/tidwall/pretty v1.3.1 // indirect
+	github.com/tidwall/sjson v1.2.11 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/tklauser/go-sysconf v0.4.0 // indirect
 	github.com/tklauser/numcpus v0.12.0 // indirect
