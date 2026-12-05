@@ -9,7 +9,7 @@
 #
 # The version has to match `@playwright/test` in `e2e/package.json` exactly:
 # `browserType.connect()` refuses a server built from a different release.
-FROM mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
 
 # The font stacks the apps ship end in the Noto CJK faces a Linux desktop
 # carries, and the base image has none of them, so text would fall through to
@@ -42,7 +42,7 @@ RUN printf '%s\n' \
 # rather than letting `npx` fetch it when the container starts keeps the server
 # off the network and out of the reach of a release published between two runs.
 # renovate: datasource=npm depName=playwright
-ARG PLAYWRIGHT_VERSION=1.65.0
+ARG PLAYWRIGHT_VERSION=1.65.2
 RUN npm install --global --no-fund --no-audit "playwright@${PLAYWRIGHT_VERSION}"
 
 # A connected client opens its own contexts; the server itself only has to be
