@@ -204,7 +204,9 @@ export const listMyFollows = async (
   input: ListMyFollowsInput
 ): Promise<ListMyFollowsResult> => {
   const [{ unexpected, ...result }, t] = await Promise.all([
-    readFollowList(tenantId, input, await resolveAccessToken()),
+    resolveAccessToken().then((accessToken) =>
+      readFollowList(tenantId, input, accessToken)
+    ),
     getMessagesFor(input.locale),
   ]);
 

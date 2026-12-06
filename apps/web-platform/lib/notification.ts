@@ -227,7 +227,9 @@ export const listNotifications = async (
   input: ListNotificationsInput = {}
 ): Promise<ListNotificationsResult> => {
   const [{ unexpected, ...result }, t] = await Promise.all([
-    readNotificationList(input, locale, await resolveAccessToken()),
+    resolveAccessToken().then((accessToken) =>
+      readNotificationList(input, locale, accessToken)
+    ),
     getMessagesFor(locale),
   ]);
 
@@ -248,7 +250,9 @@ export const countUnreadNotifications = async (
   locale: Locale
 ): Promise<CountUnreadNotificationsResult> => {
   const [{ unexpected, ...result }, t] = await Promise.all([
-    readUnreadNotificationCount(locale, await resolveAccessToken()),
+    resolveAccessToken().then((accessToken) =>
+      readUnreadNotificationCount(locale, accessToken)
+    ),
     getMessagesFor(locale),
   ]);
 
