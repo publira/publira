@@ -47,12 +47,9 @@ export const AnnouncementTranslationTabs = ({
 
     const field = event.target;
 
-    if (
-      !(
-        field instanceof HTMLInputElement ||
-        field instanceof HTMLTextAreaElement
-      )
-    ) {
+    if (!(
+      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+    )) {
       return;
     }
 

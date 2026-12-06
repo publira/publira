@@ -1029,9 +1029,9 @@ const checkDirectory = async (
   const slugs = new Map<string, string>();
 
   // A locale's tree itself is the website's to title, so it may go without a page.
-  if (
-    !(root || entries.some((entry) => entry.isFile() && entry.name === INDEX))
-  ) {
+  if (!(
+    root || entries.some((entry) => entry.isFile() && entry.name === INDEX)
+  )) {
     findings.push({
       file: directory,
       message:

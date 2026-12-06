@@ -442,13 +442,11 @@ const removePasskey = async (
     confirmationInput(formData)
   );
 
-  if (
-    !(
-      parsed.success &&
-      confirmation.success &&
-      confirmedWith(confirmation.data) === expected
-    )
-  ) {
+  if (!(
+    parsed.success &&
+    confirmation.success &&
+    confirmedWith(confirmation.data) === expected
+  )) {
     return {
       message: t("storefront.settings.passkey_remove_failed"),
       ok: false,

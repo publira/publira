@@ -500,15 +500,13 @@ test.describe("admin brand settings", () => {
   });
 
   test.afterEach(async ({ page, request }) => {
-    if (
-      !(
-        restoreTheme ||
-        restoreDarkTheme ||
-        restoreLogo ||
-        restoreIcon ||
-        restoreSignInImage
-      )
-    ) {
+    if (!(
+      restoreTheme ||
+      restoreDarkTheme ||
+      restoreLogo ||
+      restoreIcon ||
+      restoreSignInImage
+    )) {
       return;
     }
 
