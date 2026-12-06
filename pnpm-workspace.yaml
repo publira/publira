@@ -36,7 +36,7 @@ catalog:
   jose: 6.2.19
   jsdom: 31.0.1
   lru-cache: 11.5.4
-  next: 16.4.6
+  next: 16.5.0
   oxlint: 1.95.0
   react: 19.3.1
   react-dom: 19.3.1
