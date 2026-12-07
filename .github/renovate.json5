@@ -16,15 +16,6 @@
       matchUpdateTypes: ["major"],
       enabled: false,
     },
-    {
-      // e2e/src/screenshots.ts compares a shot's pixels outside its icons by
-      // the tolerance toHaveScreenshot compares with, which Playwright's own
-      // copy of pixelmatch measures as a YIQ distance. pixelmatch 8 measures an
-      // OKLab one, so the same threshold would mean another tolerance.
-      matchPackageNames: ["pixelmatch"],
-      matchUpdateTypes: ["major"],
-      enabled: false,
-    },
   ],
   // `customManagers` is a mergeable array, so these append to the org preset's
   // managers rather than replacing them. Each entry carries the `depName` of the

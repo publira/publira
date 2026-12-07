@@ -3,8 +3,6 @@ import { setTimeout } from "node:timers/promises";
 
 import type { Locator, Page, PageScreenshotOptions } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import pixelmatch from "pixelmatch";
-import { PNG } from "pngjs";
 
 /**
  * The widths every screen is recorded at.
@@ -244,15 +242,6 @@ type PageShotOptions = Pick<
 >;
 
 /**
- * The tolerance `toHaveScreenshot` compares with, which the config leaves at
- * Playwright's default: a pixel whose colour moved further than this, by
- * pixelmatch's YIQ distance, differs, and a shot with one such pixel fails.
- * pixelmatch 7 is the last major release to measure that distance, the one
- * Playwright's own copy of it measures.
- */
-const PIXEL_THRESHOLD = 0.2;
-
-/**
  * Image pixels added on every side of an icon's box. The shot's origin is
  * rounded to a whole pixel and the box's edges are not, so the box can land a
  * pixel off from where the icon was drawn.
@@ -266,62 +255,144 @@ const ICON_SLACK = 1;
 const CAPTURE_PAUSES = [0, 100, 250, 500, 1000, 1000, 1000, 1000] as const;
 
 /**
- * Whether `capture` matches `expected` everywhere but its icons, by the
- * tolerance `toHaveScreenshot` would compare the two with.
- *
- * The box of each icon is blanked in both images before they are compared,
- * so the drawing inside it counts for nothing, and the pixels around it count
- * as they always did.
+ * The capture `capture` returns twice in a row, or the last one when the
+ * screen is still changing once {@link CAPTURE_PAUSES} have run out, which
+ * then fails the comparison the way `toHaveScreenshot` fails such a screen.
  */
-const matchesApartFromIcons = (expected: PNG, capture: Capture): boolean => {
-  const actual = PNG.sync.read(capture.image);
-  const { height, width } = expected;
+const settledCapture = async (
+  capture: () => Promise<Capture>
+): Promise<Capture> => {
+  let previous: Capture | undefined;
 
-  if (actual.width !== width || actual.height !== height) {
-    return false;
-  }
+  for (const pause of CAPTURE_PAUSES) {
+    // oxlint-disable-next-line no-await-in-loop -- each capture is compared with the one before
+    await setTimeout(pause);
+    // oxlint-disable-next-line no-await-in-loop -- each capture is compared with the one before
+    const current = await capture();
 
-  const expectedPixels = Buffer.from(expected.data);
-  const actualPixels = actual.data;
-
-  for (const icon of capture.icons) {
-    const scaled = (edge: number): number => edge * capture.scale;
-
-    const left = Math.max(0, Math.floor(scaled(icon.left)) - ICON_SLACK);
-
-    const right = Math.min(width, Math.ceil(scaled(icon.right)) + ICON_SLACK);
-
-    const top = Math.max(0, Math.floor(scaled(icon.top)) - ICON_SLACK);
-
-    const bottom = Math.min(
-      height,
-      Math.ceil(scaled(icon.bottom)) + ICON_SLACK
-    );
-
-    // An icon outside the shot, such as one in the sidebar beside a region of
-    // a form, has nothing in the image to blank.
-    if (left >= right || top >= bottom) {
-      continue;
+    if (previous?.image.equals(current.image)) {
+      return current;
     }
 
-    for (let row = top; row < bottom; row += 1) {
-      const start = (row * width + left) * 4;
-      const end = (row * width + right) * 4;
-
-      expectedPixels.fill(0, start, end);
-      actualPixels.fill(0, start, end);
-    }
+    previous = current;
   }
 
-  return (
-    pixelmatch(expectedPixels, actualPixels, undefined, width, height, {
-      threshold: PIXEL_THRESHOLD,
-    }) === 0
-  );
+  if (previous === undefined) {
+    throw new Error("The shot was never captured.");
+  }
+
+  return previous;
 };
 
 /**
- * Where `toHaveScreenshot` keeps the baseline `name`.
+ * `capture`'s image with the box of each of its icons drawn as the baseline
+ * `expected`, a PNG in base64, draws it, so that a comparison finds nothing
+ * there to differ.
+ *
+ * Both images are decoded by the browser the shot was taken in, as they are
+ * stored, with no colour space applied to either, and the result is encoded
+ * as a PNG again, which keeps every pixel. An image of another size than the
+ * baseline is returned as it is, for the comparison to report.
+ */
+const withBaselineIcons = async (
+  page: Page,
+  expected: string,
+  capture: Capture
+): Promise<Buffer> => {
+  const image = await page.evaluate(
+    async ({ actual, icons, stored }) => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- `page.evaluate` sends the browser this function alone, so a helper it calls is declared inside it
+      const decode = async (
+        base64: string
+      ): Promise<OffscreenCanvasRenderingContext2D> => {
+        const bytes = Uint8Array.from(
+          atob(base64),
+          (character) => character.codePointAt(0) ?? 0
+        );
+
+        const bitmap = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+          { colorSpaceConversion: "none", premultiplyAlpha: "none" }
+        );
+
+        const context = new OffscreenCanvas(
+          bitmap.width,
+          bitmap.height
+        ).getContext("2d", { willReadFrequently: true });
+
+        if (!context) {
+          throw new Error("The shot could not be drawn to compare it.");
+        }
+
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        return context;
+      };
+
+      const [baseline, shot] = await Promise.all([
+        decode(stored),
+        decode(actual),
+      ]);
+
+      const { height, width } = shot.canvas;
+
+      if (
+        baseline.canvas.width !== width ||
+        baseline.canvas.height !== height
+      ) {
+        return actual;
+      }
+
+      for (const icon of icons) {
+        const left = Math.max(0, icon.left);
+        const top = Math.max(0, icon.top);
+        const right = Math.min(width, icon.right);
+        const bottom = Math.min(height, icon.bottom);
+
+        // An icon outside the shot, such as one in the sidebar beside a
+        // region of a form, covers nothing in it.
+        if (left < right && top < bottom) {
+          shot.putImageData(
+            baseline.getImageData(left, top, right - left, bottom - top),
+            left,
+            top
+          );
+        }
+      }
+
+      const encoded = await shot.canvas.convertToBlob({ type: "image/png" });
+
+      const bytes = new Uint8Array(await encoded.arrayBuffer());
+      let binary = "";
+
+      // In pieces, since one call takes as many arguments as the engine allows.
+      for (let offset = 0; offset < bytes.length; offset += 0x80_00) {
+        binary += String.fromCodePoint(
+          ...bytes.subarray(offset, offset + 0x80_00)
+        );
+      }
+
+      return btoa(binary);
+    },
+    {
+      actual: capture.image.toString("base64"),
+      icons: capture.icons.map((icon) => ({
+        bottom: Math.ceil(icon.bottom * capture.scale) + ICON_SLACK,
+        left: Math.floor(icon.left * capture.scale) - ICON_SLACK,
+        right: Math.ceil(icon.right * capture.scale) + ICON_SLACK,
+        top: Math.floor(icon.top * capture.scale) - ICON_SLACK,
+      })),
+      stored: expected,
+    }
+  );
+
+  return Buffer.from(image, "base64");
+};
+
+/**
+ * Where `toHaveScreenshot` keeps the baseline `name`, which is where
+ * `toMatchSnapshot` has to find it as well.
  *
  * Playwright documents `snapshotPath(...name[, options])`, and its type
  * declarations accept the options only after a name of one segment, so the
@@ -335,10 +406,24 @@ const baselinePath = (name: string | readonly string[]): string => {
   // documents, and its implementation reads the options from the last
   // argument whatever number of segments comes before it.
   const snapshotPath = info.snapshotPath as (
-    ...args: [...string[], { kind: "screenshot" }]
+    ...args: [...string[], { kind: "screenshot" | "snapshot" }]
   ) => string;
 
-  return snapshotPath.call(info, ...[name].flat(), { kind: "screenshot" });
+  const segments = [name].flat();
+
+  const screenshot = snapshotPath.call(info, ...segments, {
+    kind: "screenshot",
+  });
+
+  const snapshot = snapshotPath.call(info, ...segments, { kind: "snapshot" });
+
+  if (snapshot !== screenshot) {
+    throw new Error(
+      `toMatchSnapshot looks for ${screenshot} at ${snapshot}: give screenshots no path template of their own.`
+    );
+  }
+
+  return screenshot;
 };
 
 /**
@@ -354,17 +439,19 @@ const baselinePath = (name: string | readonly string[]): string => {
  * many pixels as a redrawn icon, and `mask` could not either, since it paints
  * itself into the image `--update-snapshots` writes.
  *
- * Writing a baseline, and a shot that differs outside its icons, are left to
- * `compareWhole`, the `toHaveScreenshot` call the shot made before: the image
- * written is the whole screen with its icons, and a failure attaches the
- * expected, actual, and diff images to the report as it did. The captures here
- * follow `toHaveScreenshot`'s own: animations stopped, the caret hidden, taken
- * again until one matches or two in a row agree.
+ * The shot is captured the way `toHaveScreenshot` captures it — animations
+ * stopped, the caret hidden, taken again until two captures agree — and
+ * compared by `toMatchSnapshot`, which compares images with the comparator and
+ * the tolerance `toHaveScreenshot` uses, and attaches the expected, actual,
+ * and diff images to the report when they differ. A baseline is always
+ * written by `writeWhole`, the `toHaveScreenshot` call the shot made before,
+ * so the image written is the whole screen with its icons.
  */
 const expectToMatchApartFromIcons = async (
+  page: Page,
   name: string | readonly string[],
   capture: () => Promise<Capture>,
-  compareWhole: () => Promise<void>
+  writeWhole: () => Promise<void>
 ): Promise<void> => {
   const baseline = baselinePath(name);
   const { updateSnapshots } = test.info().config;
@@ -374,32 +461,18 @@ const expectToMatchApartFromIcons = async (
     updateSnapshots === "changed" ||
     !existsSync(baseline)
   ) {
-    await compareWhole();
+    await writeWhole();
 
     return;
   }
 
-  const expected = PNG.sync.read(readFileSync(baseline));
-  let previous: Buffer | undefined;
+  const shot = await withBaselineIcons(
+    page,
+    readFileSync(baseline).toString("base64"),
+    await settledCapture(capture)
+  );
 
-  for (const pause of CAPTURE_PAUSES) {
-    // oxlint-disable-next-line no-await-in-loop -- each capture follows the comparison of the one before
-    await setTimeout(pause);
-    // oxlint-disable-next-line no-await-in-loop -- each capture follows the comparison of the one before
-    const current = await capture();
-
-    if (matchesApartFromIcons(expected, current)) {
-      return;
-    }
-
-    if (previous?.equals(current.image)) {
-      break;
-    }
-
-    previous = current.image;
-  }
-
-  await compareWhole();
+  expect(shot).toMatchSnapshot(name);
 };
 
 /**
@@ -462,6 +535,7 @@ export const expectPageToMatchApartFromIcons = async (
   const scale = options.scale ?? "css";
 
   await expectToMatchApartFromIcons(
+    page,
     name,
     async () => {
       const shot = await page.screenshot({
@@ -533,6 +607,7 @@ export const expectElementScreenshot = async (
   const fileName = `${name}-${viewport.label}.png`;
 
   await expectToMatchApartFromIcons(
+    page,
     fileName,
     async () => {
       const shot = await element.screenshot({
