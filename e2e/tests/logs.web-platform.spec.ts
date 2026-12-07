@@ -10,10 +10,13 @@ import { unexpectedServerLogLines } from "../src/server-log";
  * read, which says so and whose caller then fails the render outside the cache
  * scope. An operator navigated away mid-stream closes the response React is
  * still rendering into.
+ *
+ * Node.js prints an error as its class name followed by `[ConnectError]`, and
+ * the production build mangles that class name, so the patterns take any.
  */
 const EXPECTED_ERRORS = [
-  /^⨯ Error \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
-  /^\[web-platform\] getPlatformCurrentOperator failed Error \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
+  /^⨯ \S+ \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
+  /^\[web-platform\] getPlatformCurrentOperator failed \S+ \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
   /^⨯ Error: The signed-in operator could not be read\.$/u,
   /^⨯ Error: The destination stream closed early\.$/u,
 ];

@@ -26,13 +26,16 @@ import { unexpectedServerLogLines } from "../src/server-log";
  * reads that is depends on what the run happened to cache and revalidate
  * beforehand, so the pattern names the shape of the warning rather than a
  * read. Any other failure of those reads still reaches this check.
+ *
+ * Node.js prints an error as its class name followed by `[ConnectError]`, and
+ * the production build mangles that class name, so the patterns take any.
  */
 const EXPECTED_ERRORS = [
-  /^⨯ Error \[ConnectError\]: \[unauthenticated\] invalid token$/u,
+  /^⨯ \S+ \[ConnectError\]: \[unauthenticated\] invalid token$/u,
   /^⨯ Error: The destination stream closed early\.$/u,
   /^⨯ Error: aborted$/u,
   /^Error: aborted$/u,
-  /^\[web-storefront\] \w+ failed Error \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
+  /^\[web-storefront\] \w+ failed \S+ \[ConnectError\]: \[unavailable\] connect ECONNREFUSED \S+$/u,
 ];
 
 /**
