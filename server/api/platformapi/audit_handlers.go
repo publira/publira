@@ -209,8 +209,11 @@ func (s *platformServer) ListAuditLogs(
 	ctx context.Context,
 	req *publirasplatformv1.ListAuditLogsRequest,
 ) (*publirasplatformv1.ListAuditLogsResponse, error) {
-	_, actorUser, _, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	actor, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
+		return nil, err
+	}
+	if err := actor.requirePerson(); err != nil {
 		return nil, err
 	}
 
@@ -261,7 +264,7 @@ func (s *platformServer) ListAuditLogs(
 
 	rows, err := s.platformAuditLogPage(ctx, filters, keys, cursor.Direction, limit+1)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list platform audit logs", err, "platform_user_id", actorUser.ID.String())
+		return nil, s.internalDBError(ctx, "failed to list platform audit logs", err, "platform_user_id", actor.UserID.String())
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 

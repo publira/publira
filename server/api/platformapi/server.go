@@ -199,6 +199,10 @@ func handlerFromServer(server *platformServer) http.Handler {
 func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	authInterceptor := func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
+			access := platformProcedures[spec.Procedure]
+			if access != platformAnyRole && access != platformWriteRole {
+				return server.unclassifiedProcedureError(ctx, spec.Procedure)
+			}
 			headers := rpcmiddleware.RequestHeader(ctx)
 			if actor, ok, err := server.serviceActor(headers, spec.Procedure); ok {
 				if err != nil {
@@ -211,7 +215,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 				return err
 			}
 			ctx = context.WithValue(ctx, platformActorContextKey{}, platformActor{UserID: user.ID, Role: role, Email: user.Email})
-			if isPlatformWriteProcedure(spec.Procedure) {
+			if access == platformWriteRole {
 				if err := ensurePlatformWriteRole(role); err != nil {
 					return err
 				}
@@ -237,19 +241,29 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	publirasplatformv1connect.RegisterPlatformNotificationServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformUserServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformDashboardServiceHandler(services, server)
+	publirasplatformv1connect.RegisterPlatformAuditLogServiceHandler(services, server)
 	connecthttp.Mount(mux, services, limits...)
 
 	// Signing in and the first-run setup are served without a session, and
-	// the audit log authenticates its caller itself. Creating the first
-	// operator is the one of them that hands out the platform, so it is
-	// refused without the web service token, which the Platform Console's
-	// setup screen sends from its server: on an install whose operator has
-	// not been created yet, or that runs no Platform Console at all, anyone
-	// who reaches this process, through an edge that forwards more than the
-	// public API or around it, would otherwise claim the platform.
-	open := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{server.requireServiceTokenForInitialSetup})...)
+	// the RPCs beside them that act on the signed-in operator's own account
+	// authenticate it themselves. Only the procedures [platformProcedures]
+	// names platformOpen are let through. Creating the first operator is the
+	// one of them that hands out the platform, so it is refused without the
+	// web service token, which the Platform Console's setup screen sends from
+	// its server: on an install whose operator has not been created yet, or
+	// that runs no Platform Console at all, anyone who reaches this process,
+	// through an edge that forwards more than the public API or around it,
+	// would otherwise claim the platform.
+	openInterceptor := func(next connect.ServerFunc) connect.ServerFunc {
+		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
+			if platformProcedures[spec.Procedure] != platformOpen {
+				return server.unclassifiedProcedureError(ctx, spec.Procedure)
+			}
+			return next(ctx, spec, stream)
+		}
+	}
+	open := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{openInterceptor, server.requireServiceTokenForInitialSetup})...)
 	publirasplatformv1connect.RegisterPlatformAuthServiceHandler(open, server)
 	publirasplatformv1connect.RegisterPlatformSetupServiceHandler(open, server)
-	publirasplatformv1connect.RegisterPlatformAuditLogServiceHandler(open, server)
 	connecthttp.Mount(mux, open, limits...)
 }

@@ -483,3 +483,44 @@ func TestDBTestPlatformStorageConnectionRunsWithoutAStoredCredential(t *testing.
 		t.Fatal("the tester was given a credential, want the ambient one")
 	}
 }
+
+// platform_auditor reads the storage settings but neither saves them nor tests
+// a connection with them: the stored configuration stays as it was, and no
+// store is asked.
+func TestDBPlatformAuditorCannotSaveOrTestTheStorageSettings(t *testing.T) {
+	t.Parallel()
+
+	tester := &recordingTester{checks: passingChecks()}
+	client, pg, operator := newStorageClient(t, tester)
+	saved, err := updateStorageSettings(t, client, operator, storageUpdateRequest(0))
+	if err != nil {
+		t.Fatalf("UpdatePlatformStorageSettings: %v", err)
+	}
+	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
+
+	if got := getStorageSettings(t, client, auditor); got.GetRevision() != saved.GetRevision() {
+		t.Fatalf("auditor read revision = %d, want %d", got.GetRevision(), saved.GetRevision())
+	}
+	change := storageUpdateRequest(saved.GetRevision())
+	change.Bucket = "another-bucket"
+	if _, err := updateStorageSettings(t, client, auditor, change); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("UpdatePlatformStorageSettings as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := client.TestPlatformStorageConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publirasplatformv1.TestPlatformStorageConnectionRequest{
+		Bucket: "publira-objects",
+		Region: "ap-northeast-1",
+	}); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("TestPlatformStorageConnection as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+
+	after := getStorageSettings(t, client, operator)
+	if after.GetRevision() != saved.GetRevision() || after.GetBucket() != saved.GetBucket() {
+		t.Fatalf("settings = %+v, want the operator's save unchanged", after)
+	}
+	if _, _, calls := tester.snapshot(); calls != 0 {
+		t.Fatalf("tester calls = %d, want 0", calls)
+	}
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs WHERE action <> 'platform_storage_settings_updated'`); got != 0 {
+		t.Fatalf("audit rows other than the operator's save = %d, want 0", got)
+	}
+}

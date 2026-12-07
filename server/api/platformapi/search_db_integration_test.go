@@ -486,3 +486,58 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesALanguagesAnalysis(t *test
 		t.Fatalf("shared = %+v, want no language's own analysis at the next revision", shared)
 	}
 }
+
+// platform_auditor reads the search settings but neither saves them nor tests
+// a connection with them: the stored configuration stays as it was, and no
+// engine is asked.
+func TestDBPlatformAuditorCannotSaveOrTestTheSearchSettings(t *testing.T) {
+	t.Parallel()
+
+	probe := &recordingProbe{probe: completeOpenSearch()}
+	client, pg, operator := newSearchClient(t, probe)
+	saved, err := updateSearchSettings(client, operator, searchUpdateRequest(0))
+	if err != nil {
+		t.Fatalf("UpdatePlatformSearchSettings: %v", err)
+	}
+	asked := len(probe.asked)
+	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor))
+
+	read, err := client.GetPlatformSearchSettings(ctx, &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	if err != nil {
+		t.Fatalf("GetPlatformSearchSettings as the auditor: %v", err)
+	}
+	if read.GetSettings().GetRevision() != saved.GetRevision() {
+		t.Fatalf("auditor read revision = %d, want %d", read.GetSettings().GetRevision(), saved.GetRevision())
+	}
+	change := searchUpdateRequest(saved.GetRevision())
+	change.Url = "https://another-search.example.com"
+	if _, err := updateSearchSettings(client, auditor, change); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("UpdatePlatformSearchSettings as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := client.TestPlatformSearchConnection(ctx, &publirasplatformv1.TestPlatformSearchConnectionRequest{
+		Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+		Url:                "https://search.example.com",
+		Username:           "publira",
+		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+	}); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("TestPlatformSearchConnection as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+
+	after, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	if err != nil {
+		t.Fatalf("GetPlatformSearchSettings: %v", err)
+	}
+	if after.GetSettings().GetRevision() != saved.GetRevision() || after.GetSettings().GetUrl() != saved.GetUrl() {
+		t.Fatalf("settings = %+v, want the operator's save unchanged", after.GetSettings())
+	}
+	if len(probe.asked) != asked {
+		t.Fatalf("engine asked %d times, want %d", len(probe.asked), asked)
+	}
+	if got := countAuditActions(t, pg, "platform_search_settings_updated"); got != 1 {
+		t.Fatalf("platform_search_settings_updated audit rows = %d, want the operator's one", got)
+	}
+	if got := countAuditActions(t, pg, "platform_search_connection_tested"); got != 0 {
+		t.Fatalf("platform_search_connection_tested audit rows = %d, want 0", got)
+	}
+}

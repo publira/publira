@@ -12,44 +12,110 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// platformWriteProcedures is the platform-wide authorization boundary for
-// operations that change shared platform or tenant state. Keep this list next
-// to the interceptor so newly added RPCs must make an explicit choice.
-var platformWriteProcedures = map[string]struct{}{
-	publirasplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:     {},
-	publirasplatformv1connect.PlatformEmailSettingsServiceSendPlatformSmtpTestEmailProcedure:       {},
-	publirasplatformv1connect.PlatformSettingsServiceUpdatePlatformSettingsProcedure:               {},
-	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformPolicyProcedure:                   {},
-	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformRetentionDefaultsProcedure:        {},
-	publirasplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure: {},
-	publirasplatformv1connect.PlatformStorageSettingsServiceTestPlatformStorageConnectionProcedure: {},
-	publirasplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:   {},
-	publirasplatformv1connect.PlatformSearchSettingsServiceTestPlatformSearchConnectionProcedure:   {},
-	publirasplatformv1connect.PlatformWebPushSettingsServiceUpdatePlatformWebPushSubjectProcedure:  {},
-	publirasplatformv1connect.PlatformTenantServiceCreateTenantProcedure:                           {},
-	publirasplatformv1connect.PlatformTenantServiceUpdateTenantProcedure:                           {},
-	publirasplatformv1connect.PlatformTenantServiceSuspendTenantProcedure:                          {},
-	publirasplatformv1connect.PlatformTenantServiceResumeTenantProcedure:                           {},
-	publirasplatformv1connect.PlatformTenantServiceDeleteTenantProcedure:                           {},
-	publirasplatformv1connect.PlatformTenantServiceAddTenantMemberProcedure:                        {},
-	publirasplatformv1connect.PlatformTenantServiceUpdateTenantMemberRoleProcedure:                 {},
-	publirasplatformv1connect.PlatformTenantServiceRemoveTenantMemberProcedure:                     {},
-	publirasplatformv1connect.PlatformTenantServiceCreateTenantAdminInvitationProcedure:            {},
-	publirasplatformv1connect.PlatformTenantServiceResendTenantAdminInvitationProcedure:            {},
-	publirasplatformv1connect.PlatformTenantServiceCancelTenantAdminInvitationProcedure:            {},
-	publirasplatformv1connect.PlatformUserServiceSuspendEndUserProcedure:                           {},
-	publirasplatformv1connect.PlatformUserServiceUnsuspendEndUserProcedure:                         {},
-	publirasplatformv1connect.PlatformUserServiceDeleteEndUserProcedure:                            {},
-	publirasplatformv1connect.PlatformOperatorServiceCreateOperatorProcedure:                       {},
-	publirasplatformv1connect.PlatformOperatorServiceUpdateOperatorRoleProcedure:                   {},
-	publirasplatformv1connect.PlatformOperatorServiceSuspendOperatorProcedure:                      {},
-	publirasplatformv1connect.PlatformOperatorServiceUnsuspendOperatorProcedure:                    {},
-	publirasplatformv1connect.PlatformOperatorServiceDeactivateOperatorProcedure:                   {},
+// platformAccess is what a procedure of publira.platform.v1 asks of its caller
+// before its handler runs.
+type platformAccess int
+
+const (
+	// platformAnyRole admits an operator session of any platform role, and the
+	// web apps' service token for the procedures in [serviceProcedures].
+	platformAnyRole platformAccess = iota + 1
+	// platformWriteRole admits an operator session whose role may change
+	// shared platform or tenant state, which platform_auditor's may not.
+	platformWriteRole
+	// platformOpen is served without a session, because signing in, the
+	// first-run setup, and the links in the mails they send run before one
+	// exists. Its handler checks whatever credential the call needs, including
+	// the session of the RPCs in the same services that act on the signed-in
+	// operator's own account.
+	platformOpen
+)
+
+// platformProcedures is the platform-wide authorization boundary: every
+// procedure of publira.platform.v1 and what it asks of its caller. Both
+// interceptors refuse a procedure this map does not name, or names for the
+// other interceptor, so an RPC added without an entry fails closed rather than
+// open to every role, and TestEveryPlatformProcedureIsClassified fails until it
+// has one.
+var platformProcedures = map[string]platformAccess{
+	publirasplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:     platformWriteRole,
+	publirasplatformv1connect.PlatformEmailSettingsServiceSendPlatformSmtpTestEmailProcedure:       platformWriteRole,
+	publirasplatformv1connect.PlatformSettingsServiceUpdatePlatformSettingsProcedure:               platformWriteRole,
+	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformPolicyProcedure:                   platformWriteRole,
+	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformRetentionDefaultsProcedure:        platformWriteRole,
+	publirasplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure: platformWriteRole,
+	publirasplatformv1connect.PlatformStorageSettingsServiceTestPlatformStorageConnectionProcedure: platformWriteRole,
+	publirasplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:   platformWriteRole,
+	publirasplatformv1connect.PlatformSearchSettingsServiceTestPlatformSearchConnectionProcedure:   platformWriteRole,
+	publirasplatformv1connect.PlatformWebPushSettingsServiceUpdatePlatformWebPushSubjectProcedure:  platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceCreateTenantProcedure:                           platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceUpdateTenantProcedure:                           platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceSuspendTenantProcedure:                          platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceResumeTenantProcedure:                           platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceDeleteTenantProcedure:                           platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceAddTenantMemberProcedure:                        platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceUpdateTenantMemberRoleProcedure:                 platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceRemoveTenantMemberProcedure:                     platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceCreateTenantAdminInvitationProcedure:            platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceResendTenantAdminInvitationProcedure:            platformWriteRole,
+	publirasplatformv1connect.PlatformTenantServiceCancelTenantAdminInvitationProcedure:            platformWriteRole,
+	publirasplatformv1connect.PlatformUserServiceSuspendEndUserProcedure:                           platformWriteRole,
+	publirasplatformv1connect.PlatformUserServiceUnsuspendEndUserProcedure:                         platformWriteRole,
+	publirasplatformv1connect.PlatformUserServiceDeleteEndUserProcedure:                            platformWriteRole,
+	publirasplatformv1connect.PlatformOperatorServiceCreateOperatorProcedure:                       platformWriteRole,
+	publirasplatformv1connect.PlatformOperatorServiceUpdateOperatorRoleProcedure:                   platformWriteRole,
+	publirasplatformv1connect.PlatformOperatorServiceSuspendOperatorProcedure:                      platformWriteRole,
+	publirasplatformv1connect.PlatformOperatorServiceUnsuspendOperatorProcedure:                    platformWriteRole,
+	publirasplatformv1connect.PlatformOperatorServiceDeactivateOperatorProcedure:                   platformWriteRole,
+
+	publirasplatformv1connect.PlatformAuditLogServiceListAuditLogsProcedure:                     platformAnyRole,
+	publirasplatformv1connect.PlatformAuditLogServiceExportAuditLogsProcedure:                   platformAnyRole,
+	publirasplatformv1connect.PlatformDashboardServiceGetDashboardSummaryProcedure:              platformAnyRole,
+	publirasplatformv1connect.PlatformEmailSettingsServiceGetPlatformEmailSettingsProcedure:     platformAnyRole,
+	publirasplatformv1connect.PlatformNotificationServiceListNotificationsProcedure:             platformAnyRole,
+	publirasplatformv1connect.PlatformNotificationServiceCountUnreadNotificationsProcedure:      platformAnyRole,
+	publirasplatformv1connect.PlatformNotificationServiceMarkNotificationAsReadProcedure:        platformAnyRole,
+	publirasplatformv1connect.PlatformNotificationServiceMarkAllNotificationsAsReadProcedure:    platformAnyRole,
+	publirasplatformv1connect.PlatformOperatorServiceListOperatorsProcedure:                     platformAnyRole,
+	publirasplatformv1connect.PlatformOperatorServiceGetOperatorProcedure:                       platformAnyRole,
+	publirasplatformv1connect.PlatformPolicyServiceGetPlatformPolicyProcedure:                   platformAnyRole,
+	publirasplatformv1connect.PlatformPolicyServiceGetPlatformRetentionDefaultsProcedure:        platformAnyRole,
+	publirasplatformv1connect.PlatformSearchSettingsServiceGetPlatformSearchSettingsProcedure:   platformAnyRole,
+	publirasplatformv1connect.PlatformSettingsServiceGetPlatformSettingsProcedure:               platformAnyRole,
+	publirasplatformv1connect.PlatformStorageSettingsServiceGetPlatformStorageSettingsProcedure: platformAnyRole,
+	publirasplatformv1connect.PlatformTenantServiceListTenantsProcedure:                         platformAnyRole,
+	publirasplatformv1connect.PlatformTenantServiceGetTenantProcedure:                           platformAnyRole,
+	publirasplatformv1connect.PlatformTenantServiceListTenantMembersProcedure:                   platformAnyRole,
+	publirasplatformv1connect.PlatformTenantServiceListTenantAdminInvitationsProcedure:          platformAnyRole,
+	publirasplatformv1connect.PlatformUserServiceListEndUsersProcedure:                          platformAnyRole,
+	publirasplatformv1connect.PlatformUserServiceGetEndUserProcedure:                            platformAnyRole,
+	publirasplatformv1connect.PlatformWebPushSettingsServiceGetPlatformWebPushSettingsProcedure: platformAnyRole,
+
+	publirasplatformv1connect.PlatformAuthServiceLoginProcedure:                      platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceLogoutProcedure:                     platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceGetMfaStatusProcedure:               platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceDisableMfaProcedure:                 platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure: platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:       platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure:   platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure:       platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure:     platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure:         platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceGetMeProcedure:                      platformOpen,
+	publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure:          platformOpen,
+	publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         platformOpen,
 }
 
-func isPlatformWriteProcedure(procedure string) bool {
-	_, ok := platformWriteProcedures[procedure]
-	return ok
+// unclassifiedProcedureError refuses a procedure that is missing from
+// [platformProcedures], or that is mounted behind the wrong interceptor for
+// its entry there. Either is a mistake in this package, not in the call.
+func (s *platformServer) unclassifiedProcedureError(ctx context.Context, procedure string) error {
+	s.logger.ErrorContext(ctx, "refused a platform procedure without an authorization entry for its server", "procedure", procedure)
+	return connect.NewError(connect.CodeInternal, "internal server error")
 }
 
 func ensurePlatformWriteRole(role string) error {

@@ -77,6 +77,20 @@ A tenant's API key passes all three helpers, since what it may call is decided b
 
 A level gates the RPC, not what is in the answer or in every field of the request: an RPC may still leave a field out for a weaker role, the way `GetCreator` answers the reader accounts linked to a creator to a tenant_admin alone, and refuse a change to a field a weaker role may not make, the way a credit write is `tenant_editor` while the share on the credit is money and a tenant_admin's. A save of credits by an editor or an API key is refused when it would leave any credit paid other than before, which `refuseCreditShareChange` checks against the stored credits rather than against the shares the request names, since dropping a paid credit or moving it onto someone else changes a payout as surely as a new share does.
 
+## Every platform RPC names what it asks of its caller
+
+Every `publira.platform.v1` RPC has an entry in `platformProcedures` (`api/platformapi/authorization.go`), which the interceptors read before any handler runs:
+
+| Entry | What it admits | What is placed there |
+| --- | --- | --- |
+| `platformWriteRole` | An operator session of `platform_operator` or `platform_super_admin` | Every RPC that changes shared platform or tenant state, a connection test against a service the settings name included |
+| `platformAnyRole` | An operator session of any role, `platform_auditor` included, and the web apps' service token for the reads in `serviceProcedures` | Reads, the audit log and its export, and the caller's own notifications |
+| `platformOpen` | No session | Signing in, the first-run setup, the links in the mails they send, and the RPCs beside them in `PlatformAuthService` that check the signed-in operator's own session in the handler |
+
+Both interceptors refuse an RPC the map does not name, or names for the other one, so an RPC added without an entry fails closed. `TestEveryPlatformProcedureIsClassified` fails on an RPC the map does not name, `TestPlatformWriteProceduresRefuseTheAuditor` calls every `platformWriteRole` RPC as a `platform_auditor`, and `TestDBPlatformOpenProceduresWithoutCredentials` lists every `platformOpen` RPC with the code it answers a caller without credentials. A handler that needs more than its entry, as the operator management RPCs need `platform_super_admin`, checks that itself.
+
+No lint covers which entry an RPC belongs in; that is a review judgement.
+
 ## An admin RPC a stolen session must not reach asks for a re-authentication
 
 A console session lives a day, so a session alone is not proof that the person using it is the one who signed in. An RPC whose effect would outlast the session, or reach past the tenant, therefore asks for a recent re-authentication as well: a step-up token, which `Reauthenticate` answers for the account's password or proof of one of its second factors, sent in the `Publira-Step-Up` header beside the session. The token is bound to the session, the account, the tenant, and the credentials version, and lives `auth.StepUpTokenTTL`.
