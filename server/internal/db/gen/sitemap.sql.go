@@ -24,35 +24,44 @@ SELECT kind::int4 AS kind,
 FROM sitemap_entries
 WHERE tenant_id = $1
     AND surface = $2::text
+    AND sitemap_entry_has_url(
+        kind,
+        slug,
+        published_locales,
+        $3::text [],
+        $4::text []
+    )
     AND (
-        $3::uuid IS NULL
+        $5::uuid IS NULL
         OR (
-            $4::boolean
+            $6::boolean
             AND (kind, id) >= (
-                $5::int4,
-                $3::uuid
+                $7::int4,
+                $5::uuid
             )
         )
         OR (
-            NOT $4::boolean
+            NOT $6::boolean
             AND (kind, id) > (
-                $5::int4,
-                $3::uuid
+                $7::int4,
+                $5::uuid
             )
         )
     )
 ORDER BY kind ASC,
     id ASC
-LIMIT $6
+LIMIT $8
 `
 
 type ListSitemapEntriesAscParams struct {
-	TenantID        uuid.UUID     `json:"tenant_id"`
-	Surface         string        `json:"surface"`
-	CursorID        uuid.NullUUID `json:"cursor_id"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
-	CursorKind      sql.NullInt32 `json:"cursor_kind"`
-	Limit           int32         `json:"limit"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
+	Surface             string        `json:"surface"`
+	SupportedLocales    []string      `json:"supported_locales"`
+	RefusedPageSegments []string      `json:"refused_page_segments"`
+	CursorID            uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive     bool          `json:"cursor_inclusive"`
+	CursorKind          sql.NullInt32 `json:"cursor_kind"`
+	Limit               int32         `json:"limit"`
 }
 
 type ListSitemapEntriesAscRow struct {
@@ -70,10 +79,15 @@ type ListSitemapEntriesAscRow struct {
 // UUIDv7 of the row, which is unique within a kind. Backward calls the
 // descending query, and the caller sorts the rows back.
 // cursor rules: proto/README.md.
+//
+// Every query here reads only the rows sitemap_entry_has_url admits, so a page
+// of rows and a file of rows hold the same number of entries.
 func (q *Queries) ListSitemapEntriesAsc(ctx context.Context, arg ListSitemapEntriesAscParams) ([]ListSitemapEntriesAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSitemapEntriesAsc,
 		arg.TenantID,
 		arg.Surface,
+		pq.Array(arg.SupportedLocales),
+		pq.Array(arg.RefusedPageSegments),
 		arg.CursorID,
 		arg.CursorInclusive,
 		arg.CursorKind,
@@ -119,35 +133,44 @@ SELECT kind::int4 AS kind,
 FROM sitemap_entries
 WHERE tenant_id = $1
     AND surface = $2::text
+    AND sitemap_entry_has_url(
+        kind,
+        slug,
+        published_locales,
+        $3::text [],
+        $4::text []
+    )
     AND (
-        $3::uuid IS NULL
+        $5::uuid IS NULL
         OR (
-            $4::boolean
+            $6::boolean
             AND (kind, id) <= (
-                $5::int4,
-                $3::uuid
+                $7::int4,
+                $5::uuid
             )
         )
         OR (
-            NOT $4::boolean
+            NOT $6::boolean
             AND (kind, id) < (
-                $5::int4,
-                $3::uuid
+                $7::int4,
+                $5::uuid
             )
         )
     )
 ORDER BY kind DESC,
     id DESC
-LIMIT $6
+LIMIT $8
 `
 
 type ListSitemapEntriesDescParams struct {
-	TenantID        uuid.UUID     `json:"tenant_id"`
-	Surface         string        `json:"surface"`
-	CursorID        uuid.NullUUID `json:"cursor_id"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
-	CursorKind      sql.NullInt32 `json:"cursor_kind"`
-	Limit           int32         `json:"limit"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
+	Surface             string        `json:"surface"`
+	SupportedLocales    []string      `json:"supported_locales"`
+	RefusedPageSegments []string      `json:"refused_page_segments"`
+	CursorID            uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive     bool          `json:"cursor_inclusive"`
+	CursorKind          sql.NullInt32 `json:"cursor_kind"`
+	Limit               int32         `json:"limit"`
 }
 
 type ListSitemapEntriesDescRow struct {
@@ -165,6 +188,8 @@ func (q *Queries) ListSitemapEntriesDesc(ctx context.Context, arg ListSitemapEnt
 	rows, err := q.db.QueryContext(ctx, ListSitemapEntriesDesc,
 		arg.TenantID,
 		arg.Surface,
+		pq.Array(arg.SupportedLocales),
+		pq.Array(arg.RefusedPageSegments),
 		arg.CursorID,
 		arg.CursorInclusive,
 		arg.CursorKind,
@@ -186,6 +211,85 @@ func (q *Queries) ListSitemapEntriesDesc(ctx context.Context, arg ListSitemapEnt
 			&i.LastModifiedAt,
 			pq.Array(&i.PublishedLocales),
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListSitemapFileBoundaries = `-- name: ListSitemapFileBoundaries :many
+SELECT kind::int4 AS kind,
+    id
+FROM (
+        SELECT kind,
+            id,
+            row_number() OVER (
+                ORDER BY kind,
+                    id
+            ) AS position,
+            count(*) OVER () AS total
+        FROM sitemap_entries
+        WHERE tenant_id = $1
+            AND surface = $2::text
+            AND sitemap_entry_has_url(
+                kind,
+                slug,
+                published_locales,
+                $3::text [],
+                $4::text []
+            )
+    ) numbered
+WHERE position % $5::int8 = 0
+    AND position < total
+ORDER BY kind ASC,
+    id ASC
+LIMIT $6
+`
+
+type ListSitemapFileBoundariesParams struct {
+	TenantID            uuid.UUID `json:"tenant_id"`
+	Surface             string    `json:"surface"`
+	SupportedLocales    []string  `json:"supported_locales"`
+	RefusedPageSegments []string  `json:"refused_page_segments"`
+	RowsPerFile         int64     `json:"rows_per_file"`
+	Limit               int32     `json:"limit"`
+}
+
+type ListSitemapFileBoundariesRow struct {
+	Kind int32     `json:"kind"`
+	ID   uuid.UUID `json:"id"`
+}
+
+// The last row of each file when the list ListSitemapEntriesAsc walks is cut
+// into files of rows_per_file rows, except the list's own last row, after
+// which no file starts. A file starts after the row before it, so these are
+// the rows a ListSitemapEntries token names. Numbering the rows is a scan of
+// the tenant's list, but only of the sort keys, and nothing between two
+// boundaries leaves the database.
+func (q *Queries) ListSitemapFileBoundaries(ctx context.Context, arg ListSitemapFileBoundariesParams) ([]ListSitemapFileBoundariesRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSitemapFileBoundaries,
+		arg.TenantID,
+		arg.Surface,
+		pq.Array(arg.SupportedLocales),
+		pq.Array(arg.RefusedPageSegments),
+		arg.RowsPerFile,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSitemapFileBoundariesRow
+	for rows.Next() {
+		var i ListSitemapFileBoundariesRow
+		if err := rows.Scan(&i.Kind, &i.ID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

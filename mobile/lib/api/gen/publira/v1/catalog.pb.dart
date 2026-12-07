@@ -5457,6 +5457,12 @@ class SitemapEntry extends $pb.GeneratedMessage {
 /// translation. Sorted by kind in SitemapEntryKind order, then by id. There is
 /// no surface field: a sitemap is for the web, so the read answers for the web
 /// storefront.
+///
+/// Every entry has a URL of its own in at least one locale the tenant offers:
+/// a series, an episode, or a page translated into none of them is left out,
+/// and so is a page whose slug is the home page's or one the site does not
+/// serve a page at. A page of `limit` entries therefore covers `limit` rows of
+/// the list, which is what lets ListSitemapFileStarts count files in entries.
 class ListSitemapEntriesRequest extends $pb.GeneratedMessage {
   factory ListSitemapEntriesRequest({
     $0.TenantContext? tenant,
@@ -5630,6 +5636,150 @@ class ListSitemapEntriesResponse extends $pb.GeneratedMessage {
   $core.bool hasNextToken() => $_has(2);
   @$pb.TagNumber(3)
   void clearNextToken() => $_clearField(3);
+}
+
+/// The list ListSitemapEntries walks, cut into files of entries_per_file
+/// entries each, in order.
+class ListSitemapFileStartsRequest extends $pb.GeneratedMessage {
+  factory ListSitemapFileStartsRequest({
+    $0.TenantContext? tenant,
+    $core.int? entriesPerFile,
+  }) {
+    final result = ListSitemapFileStartsRequest._();
+    if (tenant != null) result.tenant = tenant;
+    if (entriesPerFile != null) result.entriesPerFile = entriesPerFile;
+    return result;
+  }
+
+  ListSitemapFileStartsRequest._();
+
+  factory ListSitemapFileStartsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListSitemapFileStartsRequest()..mergeFromBuffer(data, registry);
+  factory ListSitemapFileStartsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListSitemapFileStartsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListSitemapFileStartsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ListSitemapFileStartsRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..aI(2, _omitFieldNames ? '' : 'entriesPerFile')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListSitemapFileStartsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListSitemapFileStartsRequest copyWith(
+          void Function(ListSitemapFileStartsRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListSitemapFileStartsRequest))
+          as ListSitemapFileStartsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListSitemapFileStartsRequest() / ListSitemapFileStartsRequest.new instead')
+  static ListSitemapFileStartsRequest create() =>
+      ListSitemapFileStartsRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ListSitemapFileStartsRequest._();
+  @$core.override
+  ListSitemapFileStartsRequest createEmptyInstance() =>
+      ListSitemapFileStartsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ListSitemapFileStartsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListSitemapFileStartsRequest>(
+          ListSitemapFileStartsRequest.$_createMessage);
+  static ListSitemapFileStartsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+
+  /// Entries in each file, from 1 to 50000, the most URLs a sitemap file may
+  /// hold. Any other value is invalid_argument.
+  @$pb.TagNumber(2)
+  $core.int get entriesPerFile => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set entriesPerFile($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEntriesPerFile() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEntriesPerFile() => $_clearField(2);
+}
+
+class ListSitemapFileStartsResponse extends $pb.GeneratedMessage {
+  factory ListSitemapFileStartsResponse({
+    $core.Iterable<$core.String>? tokens,
+  }) {
+    final result = ListSitemapFileStartsResponse._();
+    if (tokens != null) result.tokens.addAll(tokens);
+    return result;
+  }
+
+  ListSitemapFileStartsResponse._();
+
+  factory ListSitemapFileStartsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListSitemapFileStartsResponse()..mergeFromBuffer(data, registry);
+  factory ListSitemapFileStartsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListSitemapFileStartsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListSitemapFileStartsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ListSitemapFileStartsResponse.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'tokens')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListSitemapFileStartsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListSitemapFileStartsResponse copyWith(
+          void Function(ListSitemapFileStartsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListSitemapFileStartsResponse))
+          as ListSitemapFileStartsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListSitemapFileStartsResponse() / ListSitemapFileStartsResponse.new instead')
+  static ListSitemapFileStartsResponse create() =>
+      ListSitemapFileStartsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ListSitemapFileStartsResponse._();
+  @$core.override
+  ListSitemapFileStartsResponse createEmptyInstance() =>
+      ListSitemapFileStartsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ListSitemapFileStartsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListSitemapFileStartsResponse>(
+          ListSitemapFileStartsResponse.$_createMessage);
+  static ListSitemapFileStartsResponse? _defaultInstance;
+
+  /// The ListSitemapEntries token each file starts at, one per file: empty for
+  /// the first, and for each later one the next_token a walk from the first
+  /// page is handed after the last entry of the file before it. Every file
+  /// holds at least one entry but the first, which is the only file of a list
+  /// with no entries.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get tokens => $_getList(0);
 }
 
 /// A campaign banner showing on the storefront now: an image the tenant
@@ -13152,6 +13302,16 @@ class CatalogServiceApi {
           $pb.ClientContext? ctx, ListSitemapEntriesRequest request) =>
       _client.invoke<ListSitemapEntriesResponse>(ctx, 'CatalogService',
           'ListSitemapEntries', request, ListSitemapEntriesResponse());
+
+  /// Where each file of the tenant's sitemap starts in ListSitemapEntries'
+  /// list, for files of a fixed number of entries, so a file is read from its
+  /// own start rather than after every file before it. A list that would need
+  /// more files than a sitemap index may name, 50000, is failed_precondition.
+  /// It reads nothing about the caller, so a response can be cached and shared.
+  $async.Future<ListSitemapFileStartsResponse> listSitemapFileStarts(
+          $pb.ClientContext? ctx, ListSitemapFileStartsRequest request) =>
+      _client.invoke<ListSitemapFileStartsResponse>(ctx, 'CatalogService',
+          'ListSitemapFileStarts', request, ListSitemapFileStartsResponse());
 
   /// The banners whose display window is open at the moment of the read:
   /// published, and with the read inside the half-open window. The window is a

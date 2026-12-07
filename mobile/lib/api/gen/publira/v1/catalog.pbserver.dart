@@ -57,6 +57,8 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.ListRelatedSeriesRequest request);
   $async.Future<$1.ListSitemapEntriesResponse> listSitemapEntries(
       $pb.ServerContext ctx, $1.ListSitemapEntriesRequest request);
+  $async.Future<$1.ListSitemapFileStartsResponse> listSitemapFileStarts(
+      $pb.ServerContext ctx, $1.ListSitemapFileStartsRequest request);
   $async.Future<$1.ListCampaignBannersResponse> listCampaignBanners(
       $pb.ServerContext ctx, $1.ListCampaignBannersRequest request);
 
@@ -98,6 +100,8 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
         return $1.ListRelatedSeriesRequest();
       case 'ListSitemapEntries':
         return $1.ListSitemapEntriesRequest();
+      case 'ListSitemapFileStarts':
+        return $1.ListSitemapFileStartsRequest();
       case 'ListCampaignBanners':
         return $1.ListCampaignBannersRequest();
       default:
@@ -156,6 +160,9 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
         return listRelatedSeries(ctx, request as $1.ListRelatedSeriesRequest);
       case 'ListSitemapEntries':
         return listSitemapEntries(ctx, request as $1.ListSitemapEntriesRequest);
+      case 'ListSitemapFileStarts':
+        return listSitemapFileStarts(
+            ctx, request as $1.ListSitemapFileStartsRequest);
       case 'ListCampaignBanners':
         return listCampaignBanners(
             ctx, request as $1.ListCampaignBannersRequest);

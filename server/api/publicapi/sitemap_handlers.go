@@ -3,6 +3,7 @@ package publicapi
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -23,6 +24,13 @@ const (
 	maxSitemapPageSize     = int32(1000)
 )
 
+// The protocol's limits: the URLs one sitemap file may hold, and the files one
+// sitemap index may name.
+const (
+	maxSitemapEntriesPerFile = int32(50_000)
+	maxSitemapFiles          = 50_000
+)
+
 // sitemapEntryRow is one row of a sitemap page, shared by the ascending and
 // descending keyset queries so the handler reads a single shape.
 type sitemapEntryRow struct {
@@ -39,7 +47,7 @@ type sitemapEntryRow struct {
 // the SitemapEntryKind number of its boundary row, which is the first sort key.
 func (s *apiServer) sitemapEntryPage(
 	ctx context.Context,
-	tenantID uuid.UUID,
+	tenant dbmodels.Tenant,
 	surface string,
 	keys pagination.CountUUIDKeys,
 	direction pagination.Direction,
@@ -50,12 +58,14 @@ func (s *apiServer) sitemapEntryPage(
 	cursorKind := sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid}
 	if direction == pagination.Backward {
 		rows, err := queries.ListSitemapEntriesDesc(ctx, dbmodels.ListSitemapEntriesDescParams{
-			TenantID:        tenantID,
-			Surface:         surface,
-			CursorID:        cursorID,
-			CursorInclusive: keys.Inclusive,
-			CursorKind:      cursorKind,
-			Limit:           limit,
+			TenantID:            tenant.ID,
+			Surface:             surface,
+			SupportedLocales:    tenant.SupportedLocales,
+			RefusedPageSegments: pageslug.RefusedFirstSegments(),
+			CursorID:            cursorID,
+			CursorInclusive:     keys.Inclusive,
+			CursorKind:          cursorKind,
+			Limit:               limit,
 		})
 		if err != nil {
 			return nil, err
@@ -76,12 +86,14 @@ func (s *apiServer) sitemapEntryPage(
 	}
 
 	rows, err := queries.ListSitemapEntriesAsc(ctx, dbmodels.ListSitemapEntriesAscParams{
-		TenantID:        tenantID,
-		Surface:         surface,
-		CursorID:        cursorID,
-		CursorInclusive: keys.Inclusive,
-		CursorKind:      cursorKind,
-		Limit:           limit,
+		TenantID:            tenant.ID,
+		Surface:             surface,
+		SupportedLocales:    tenant.SupportedLocales,
+		RefusedPageSegments: pageslug.RefusedFirstSegments(),
+		CursorID:            cursorID,
+		CursorInclusive:     keys.Inclusive,
+		CursorKind:          cursorKind,
+		Limit:               limit,
 	})
 	if err != nil {
 		return nil, err
@@ -99,16 +111,6 @@ func (s *apiServer) sitemapEntryPage(
 		})
 	}
 	return page, nil
-}
-
-// servedPageSlug reports whether the public site serves a published page at its
-// slug, which it does not for a reserved or an unreachable first segment.
-func servedPageSlug(slug string) bool {
-	if _, reserved := pageslug.ReservedFirstSegment(slug); reserved {
-		return false
-	}
-	_, unreachable := pageslug.UnreachableFirstSegment(slug)
-	return !unreachable
 }
 
 // ListSitemapEntries hands the storefront every page it publishes for the
@@ -146,7 +148,7 @@ func (s *apiServer) ListSitemapEntries(
 	}
 
 	// One row past the page: its presence is what says another page exists.
-	rows, err := s.sitemapEntryPage(ctx, tenant.ID, surface, keys, cursor.Direction, limit+1)
+	rows, err := s.sitemapEntryPage(ctx, tenant, surface, keys, cursor.Direction, limit+1)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list sitemap entries", err, "tenant_id", tenant.ID.String())
 	}
@@ -154,12 +156,6 @@ func (s *apiServer) ListSitemapEntries(
 
 	entries := make([]*publirav1.SitemapEntry, 0, len(rows))
 	for _, row := range rows {
-		// A page stored at a path the site keeps for itself, before the admin API
-		// refused it, is never served there. The row still bounds the page, so
-		// the tokens below are built from rows rather than from entries.
-		if row.kind == int32(publirav1.SitemapEntryKind_SITEMAP_ENTRY_KIND_PAGE) && !servedPageSlug(row.slug) {
-			continue
-		}
 		entry := &publirav1.SitemapEntry{
 			Kind:             publirav1.SitemapEntryKind(row.kind),
 			PublicId:         row.publicID,
@@ -193,4 +189,48 @@ func (s *apiServer) ListSitemapEntries(
 	}
 
 	return res, nil
+}
+
+// ListSitemapFileStarts names the token ListSitemapEntries starts each file of
+// the tenant's sitemap at, so the storefront can count the files and read any
+// one of them without reading the ones before it.
+func (s *apiServer) ListSitemapFileStarts(
+	ctx context.Context,
+	req *publirav1.ListSitemapFileStartsRequest,
+) (*publirav1.ListSitemapFileStartsResponse, error) {
+	if req.EntriesPerFile < 1 || req.EntriesPerFile > maxSitemapEntriesPerFile {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("entries_per_file must be between 1 and %d", maxSitemapEntriesPerFile))
+	}
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+	if err != nil {
+		return nil, err
+	}
+
+	// A list of n files has n-1 boundaries, so reading as many boundaries as
+	// an index may name files tells a list that needs one file more.
+	boundaries, err := s.queriesFor(ctx).ListSitemapFileBoundaries(ctx, dbmodels.ListSitemapFileBoundariesParams{
+		TenantID:            tenant.ID,
+		Surface:             surface,
+		SupportedLocales:    tenant.SupportedLocales,
+		RefusedPageSegments: pageslug.RefusedFirstSegments(),
+		RowsPerFile:         int64(req.EntriesPerFile),
+		Limit:               maxSitemapFiles,
+	})
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list sitemap file boundaries", err, "tenant_id", tenant.ID.String())
+	}
+	if len(boundaries) >= maxSitemapFiles {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Sprintf("the sitemap needs more than %d files of %d entries", maxSitemapFiles, req.EntriesPerFile))
+	}
+
+	tokens := make([]string, 0, len(boundaries)+1)
+	tokens = append(tokens, "")
+	for _, boundary := range boundaries {
+		tokens = append(tokens, pagination.EncodeCountUUID(pagination.Forward, int64(boundary.Kind), boundary.ID))
+	}
+	return &publirav1.ListSitemapFileStartsResponse{Tokens: tokens}, nil
 }

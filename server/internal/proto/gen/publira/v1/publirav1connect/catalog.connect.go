@@ -90,6 +90,9 @@ const (
 	// CatalogServiceListSitemapEntriesProcedure is the procedure name of the CatalogService's
 	// ListSitemapEntries RPC.
 	CatalogServiceListSitemapEntriesProcedure = "/publira.v1.CatalogService/ListSitemapEntries"
+	// CatalogServiceListSitemapFileStartsProcedure is the procedure name of the CatalogService's
+	// ListSitemapFileStarts RPC.
+	CatalogServiceListSitemapFileStartsProcedure = "/publira.v1.CatalogService/ListSitemapFileStarts"
 	// CatalogServiceListCampaignBannersProcedure is the procedure name of the CatalogService's
 	// ListCampaignBanners RPC.
 	CatalogServiceListCampaignBannersProcedure = "/publira.v1.CatalogService/ListCampaignBanners"
@@ -311,6 +314,13 @@ var (
 			Procedure:  CatalogServiceListSitemapEntriesProcedure,
 		}
 	})
+	catalogServiceListSitemapFileStartsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_catalog_proto.Services().ByName("CatalogService").Methods().ByName("ListSitemapFileStarts"),
+			Procedure:  CatalogServiceListSitemapFileStartsProcedure,
+		}
+	})
 	catalogServiceListCampaignBannersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -429,6 +439,12 @@ type CatalogServiceClient interface {
 	// last changed, for the storefront's sitemap. It reads nothing about the
 	// caller, so a response can be cached and shared.
 	ListSitemapEntries(context.Context, *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error)
+	// Where each file of the tenant's sitemap starts in ListSitemapEntries'
+	// list, for files of a fixed number of entries, so a file is read from its
+	// own start rather than after every file before it. A list that would need
+	// more files than a sitemap index may name, 50000, is failed_precondition.
+	// It reads nothing about the caller, so a response can be cached and shared.
+	ListSitemapFileStarts(context.Context, *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error)
 	// The banners whose display window is open at the moment of the read:
 	// published, and with the read inside the half-open window. The window is a
 	// pair of instants the console entered in the tenant's own time zone, so the
@@ -553,6 +569,12 @@ type CatalogServiceHandler interface {
 	// last changed, for the storefront's sitemap. It reads nothing about the
 	// caller, so a response can be cached and shared.
 	ListSitemapEntries(context.Context, *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error)
+	// Where each file of the tenant's sitemap starts in ListSitemapEntries'
+	// list, for files of a fixed number of entries, so a file is read from its
+	// own start rather than after every file before it. A list that would need
+	// more files than a sitemap index may name, 50000, is failed_precondition.
+	// It reads nothing about the caller, so a response can be cached and shared.
+	ListSitemapFileStarts(context.Context, *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error)
 	// The banners whose display window is open at the moment of the read:
 	// published, and with the read inside the half-open window. The window is a
 	// pair of instants the console entered in the tenant's own time zone, so the
@@ -585,6 +607,7 @@ func RegisterCatalogServiceHandler(server *connect.Server, svc CatalogServiceHan
 		connect.Method{Spec: catalogServiceListRankedSeriesSpec(), Handler: adapter.listRankedSeries},
 		connect.Method{Spec: catalogServiceListRelatedSeriesSpec(), Handler: adapter.listRelatedSeries},
 		connect.Method{Spec: catalogServiceListSitemapEntriesSpec(), Handler: adapter.listSitemapEntries},
+		connect.Method{Spec: catalogServiceListSitemapFileStartsSpec(), Handler: adapter.listSitemapFileStarts},
 		connect.Method{Spec: catalogServiceListCampaignBannersSpec(), Handler: adapter.listCampaignBanners},
 	)
 }
@@ -662,6 +685,10 @@ func (UnimplementedCatalogServiceHandler) ListRelatedSeries(context.Context, *v1
 
 func (UnimplementedCatalogServiceHandler) ListSitemapEntries(context.Context, *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.CatalogService.ListSitemapEntries is not implemented")
+}
+
+func (UnimplementedCatalogServiceHandler) ListSitemapFileStarts(context.Context, *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.CatalogService.ListSitemapFileStarts is not implemented")
 }
 
 func (UnimplementedCatalogServiceHandler) ListCampaignBanners(context.Context, *v1.ListCampaignBannersRequest) (*v1.ListCampaignBannersResponse, error) {
@@ -811,6 +838,14 @@ func (c *catalogServiceClient) ListRelatedSeries(ctx context.Context, req *v1.Li
 func (c *catalogServiceClient) ListSitemapEntries(ctx context.Context, req *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error) {
 	var res v1.ListSitemapEntriesResponse
 	if err := c.client.CallUnary(ctx, catalogServiceListSitemapEntriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *catalogServiceClient) ListSitemapFileStarts(ctx context.Context, req *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error) {
+	var res v1.ListSitemapFileStartsResponse
+	if err := c.client.CallUnary(ctx, catalogServiceListSitemapFileStartsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1036,6 +1071,18 @@ func (h catalogServiceHandler) listSitemapEntries(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.ListSitemapEntries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h catalogServiceHandler) listSitemapFileStarts(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListSitemapFileStartsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSitemapFileStarts(ctx, &req)
 	if err != nil {
 		return err
 	}

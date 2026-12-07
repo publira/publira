@@ -3645,9 +3645,19 @@ type Querier interface {
 	// UUIDv7 of the row, which is unique within a kind. Backward calls the
 	// descending query, and the caller sorts the rows back.
 	// cursor rules: proto/README.md.
+	//
+	// Every query here reads only the rows sitemap_entry_has_url admits, so a page
+	// of rows and a file of rows hold the same number of entries.
 	ListSitemapEntriesAsc(ctx context.Context, arg ListSitemapEntriesAscParams) ([]ListSitemapEntriesAscRow, error)
 	// The backward direction of ListSitemapEntriesAsc.
 	ListSitemapEntriesDesc(ctx context.Context, arg ListSitemapEntriesDescParams) ([]ListSitemapEntriesDescRow, error)
+	// The last row of each file when the list ListSitemapEntriesAsc walks is cut
+	// into files of rows_per_file rows, except the list's own last row, after
+	// which no file starts. A file starts after the row before it, so these are
+	// the rows a ListSitemapEntries token names. Numbering the rows is a scan of
+	// the tenant's list, but only of the sort keys, and nothing between two
+	// boundaries leaves the database.
+	ListSitemapFileBoundaries(ctx context.Context, arg ListSitemapFileBoundariesParams) ([]ListSitemapFileBoundariesRow, error)
 	// Every plan of the tenant by its public id and name alone, in the order
 	// ListSubscriptionPlansForTenant reads them.
 	ListSubscriptionPlanNamesForTenant(ctx context.Context, tenantID uuid.UUID) ([]ListSubscriptionPlanNamesForTenantRow, error)

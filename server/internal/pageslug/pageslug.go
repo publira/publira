@@ -11,6 +11,7 @@
 package pageslug
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -52,6 +53,19 @@ func UnreachableFirstSegment(slug string) (string, bool) {
 	first := firstSegment(slug)
 	_, unreachable := unreachableFirstSegments[first]
 	return first, unreachable || slices.Contains(locale.Supported, first)
+}
+
+// RefusedFirstSegments returns every first segment ReservedFirstSegment or
+// UnreachableFirstSegment reports, sorted, for a query that has to leave out
+// the pages at those paths before it counts its rows.
+func RefusedFirstSegments() []string {
+	segments := slices.Concat(
+		slices.Collect(maps.Keys(reservedFirstSegments)),
+		slices.Collect(maps.Keys(unreachableFirstSegments)),
+		locale.Supported,
+	)
+	slices.Sort(segments)
+	return slices.Compact(segments)
 }
 
 func firstSegment(slug string) string {

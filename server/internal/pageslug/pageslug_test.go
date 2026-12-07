@@ -1,6 +1,7 @@
 package pageslug_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/publira/publira/server/internal/pageslug"
@@ -57,6 +58,26 @@ func TestUnreachableFirstSegment(t *testing.T) {
 		segment, unreachable := pageslug.UnreachableFirstSegment(tt.slug)
 		if segment != tt.wantSegment || unreachable != tt.wantUnreachable {
 			t.Errorf("UnreachableFirstSegment(%q) = (%q, %v), want (%q, %v)", tt.slug, segment, unreachable, tt.wantSegment, tt.wantUnreachable)
+		}
+	}
+}
+
+func TestRefusedFirstSegmentsAreTheOnesTheChecksReport(t *testing.T) {
+	segments := pageslug.RefusedFirstSegments()
+	if !slices.IsSorted(segments) {
+		t.Fatalf("RefusedFirstSegments() = %v, want sorted", segments)
+	}
+	for _, segment := range segments {
+		_, reserved := pageslug.ReservedFirstSegment("/" + segment)
+		_, unreachable := pageslug.UnreachableFirstSegment("/" + segment)
+		if !reserved && !unreachable {
+			t.Errorf("RefusedFirstSegments() holds %q, which neither check reports", segment)
+		}
+	}
+	for _, slug := range []string{"/login", "/settings/help", "/sitemap/help", "/og", "/ja", "/en/about"} {
+		first, _ := pageslug.ReservedFirstSegment(slug)
+		if !slices.Contains(segments, first) {
+			t.Errorf("RefusedFirstSegments() = %v, missing %q", segments, first)
 		}
 	}
 }
