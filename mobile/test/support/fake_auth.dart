@@ -34,6 +34,11 @@ class InMemorySessionStore implements SessionStore {
   /// Thrown by [clear], standing in for a keychain that refuses to forget.
   Object? clearError;
 
+  /// Held by [clear] after it has forgotten the session, standing in for a
+  /// keychain slow to answer a delete it has already carried out, so a write
+  /// that comes after it is applied after it, as on the platform.
+  Completer<void>? clearGate;
+
   @override
   Future<AuthSession?> read() async => session;
 
@@ -53,6 +58,7 @@ class InMemorySessionStore implements SessionStore {
       throw error;
     }
     session = null;
+    await clearGate?.future;
   }
 }
 

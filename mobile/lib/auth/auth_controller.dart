@@ -98,8 +98,8 @@ class AuthController extends ChangeNotifier {
         return;
       }
       _setSession(refreshed, sameReader: true);
-      await _store.write(refreshed);
       notifyListeners();
+      await _save(refreshed);
     } on AuthFailure catch (failure) {
       if (failure.kind == AuthFailureKind.sessionExpired &&
           _revision == revision) {
@@ -178,10 +178,10 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _adopt(AuthSession session) async {
-    await _store.write(session);
     _setSession(session);
     _expired = false;
     notifyListeners();
+    await _save(session);
   }
 
   /// The provider accounts linked to the signed-in reader.
@@ -820,11 +820,7 @@ class AuthController extends ChangeNotifier {
     _setSession(null);
     _expired = false;
     notifyListeners();
-    try {
-      await _store.clear();
-    } on Object {
-      // Settled at the next launch, when the stored token is refused.
-    }
+    await _save(null);
   }
 
   AuthSession _requireSession() {
@@ -908,10 +904,33 @@ class AuthController extends ChangeNotifier {
   Future<void> _expire() => _drop(expired: true);
 
   Future<void> _drop({required bool expired}) async {
-    await _store.clear();
     _setSession(null);
     _expired = expired;
     notifyListeners();
+    await _save(null);
+  }
+
+  /// Brings [SessionStore] in line with [session], the one just put in hand,
+  /// clearing it for `null`.
+  ///
+  /// The session in hand changes first and without an await, so a call that
+  /// was in flight across the change sees [_revision] move and drops its
+  /// answer rather than writing a session the reader has already left.
+  ///
+  /// A store that refuses changes nothing for the reader: the session in hand
+  /// is what this launch goes by. The next launch starts from whatever the
+  /// store did keep, and `AuthService/GetMe` decides whether that still
+  /// counts.
+  Future<void> _save(AuthSession? session) async {
+    try {
+      if (session == null) {
+        await _store.clear();
+      } else {
+        await _store.write(session);
+      }
+    } on Object {
+      // Settled at the next launch, as above.
+    }
   }
 
   void _setSession(AuthSession? session, {bool sameReader = false}) {
