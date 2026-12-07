@@ -239,11 +239,11 @@ These make a shot on one machine comparable with the run on another:
 
 ### Icons
 
-`expectScreenshot`, `expectElementScreenshot`, and `expectDocsScreenshot` leave every icon out of the comparison. Each measures the box of every `svg.lucide` — every icon `@publira/icons` draws — on the screen it photographs, draws those boxes of the shot as the baseline draws them, and compares the result with the baseline through `toMatchSnapshot`, by the tolerance `toHaveScreenshot` compares with, so a lucide-react release that redraws a glyph fails no shot. A shot that differs elsewhere fails with the expected, actual, and diff images in `test-results/` and the HTML report; the actual image shows the baseline's icons. A baseline is always written by `toHaveScreenshot`, so `--update-snapshots` writes the whole shot, icons included.
+`expectScreenshot`, `expectElementScreenshot`, and `expectDocsScreenshot` leave the box of every icon `@publira/icons` draws, every `svg.lucide`, out of the comparison, so a lucide-react release that redraws a glyph fails no shot. `expectToMatchApartFromIcons` in `src/screenshots.ts` says how. A baseline is still written whole, icons included.
 
 What that leaves uncaught:
 
-- An icon replaced by another one, on purpose or by mistake. An icon that disappears or moves still fails the shot, since the pixels where the baseline drew it are outside the box it has now.
+- An icon replaced by another one, on purpose or by mistake. One that disappears or moves still fails.
 - A redrawn icon in a committed image: the image keeps the old drawing until that shot is taken again.
 
 ### Updating a baseline after an intended change

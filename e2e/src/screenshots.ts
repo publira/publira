@@ -255,9 +255,10 @@ const ICON_SLACK = 1;
 const CAPTURE_PAUSES = [0, 100, 250, 500, 1000, 1000, 1000, 1000] as const;
 
 /**
- * The capture `capture` returns twice in a row, or the last one when the
- * screen is still changing once {@link CAPTURE_PAUSES} have run out, which
- * then fails the comparison the way `toHaveScreenshot` fails such a screen.
+ * The capture `capture` returns twice in a row. A screen still changing once
+ * {@link CAPTURE_PAUSES} have run out fails, as `toHaveScreenshot` fails it,
+ * rather than being compared by whichever frame came last, which could be the
+ * one frame that matches the baseline.
  */
 const settledCapture = async (
   capture: () => Promise<Capture>
@@ -277,11 +278,7 @@ const settledCapture = async (
     previous = current;
   }
 
-  if (previous === undefined) {
-    throw new Error("The shot was never captured.");
-  }
-
-  return previous;
+  throw new Error("Failed to take two consecutive stable screenshots.");
 };
 
 /**
@@ -443,9 +440,10 @@ const baselinePath = (name: string | readonly string[]): string => {
  * stopped, the caret hidden, taken again until two captures agree — and
  * compared by `toMatchSnapshot`, which compares images with the comparator and
  * the tolerance `toHaveScreenshot` uses, and attaches the expected, actual,
- * and diff images to the report when they differ. A baseline is always
- * written by `writeWhole`, the `toHaveScreenshot` call the shot made before,
- * so the image written is the whole screen with its icons.
+ * and diff images to the report when they differ; the actual image shows the
+ * baseline's icons, since those are what it was compared with. A baseline is
+ * always written by `writeWhole`, the `toHaveScreenshot` call the shot made
+ * before, so the image written is the whole screen with its icons.
  */
 const expectToMatchApartFromIcons = async (
   page: Page,
@@ -478,7 +476,9 @@ const expectToMatchApartFromIcons = async (
 /**
  * The box of every icon on `page`, in CSS pixels from the top left of the
  * document for a full-page shot and of the viewport otherwise, less `origin`.
- * An icon that is not rendered has no box, and is left out.
+ * An icon that is not painted, by `visibility`, an `opacity` of 0 on it or
+ * on an ancestor, or a box of no size, is left out: the baseline's drawing
+ * would otherwise be put back where the screen now draws nothing.
  */
 const iconBoxesOnPage = async (
   page: Page,
@@ -492,7 +492,12 @@ const iconBoxesOnPage = async (
         const x = scrolled ? window.scrollX : 0;
         const y = scrolled ? window.scrollY : 0;
 
-        return box.width > 0 && box.height > 0
+        return box.width > 0 &&
+          box.height > 0 &&
+          icon.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          })
           ? [
               {
                 bottom: box.bottom + y,
