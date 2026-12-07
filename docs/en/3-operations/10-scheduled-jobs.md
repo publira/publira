@@ -83,7 +83,7 @@ These jobs have no `publiractl job` command, and need none: each acts on every t
 
 The statistics, rankings, series ratings, and recommendations are built from the reading activity once each day is over, in the tenant's own time zone. Four jobs do it, one after the other, as one chain:
 
-1. **Reading projection** (`project-episode-reads`) files every finished read as an analytics event.
+1. **Reading projection** (`project-episode-reads`) files every finished read as an analytics event, except a read from a period whose analytics events the purge has already deleted: its event was deleted with them, and the read is not filed again.
 2. **Daily statistics** (`aggregate-content-stats`) rebuilds each finished day's views, completed reads, purchases, ratings, favourites, and comments per series and episode, and how far into each episode its readers got. The series ratings the storefront shows are computed from them. It also records which signed-in readers viewed, finished, or bought an episode that day, and in which series, which is what the console follows the readers who signed up in a week by. The upgrade to the release that introduced those records files them for every day whose analytics events were still kept; a day already purged by then has none, and cannot be given any afterwards.
 3. **Rankings** (`aggregate-rankings`) rebuilds the daily and weekly leaderboards the storefront's **Ranking** pages show.
 4. **Recommendations** (`build-recommend-features`) rebuilds the snapshot each reader's recommendations are drawn from.

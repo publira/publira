@@ -4590,6 +4590,14 @@ type Querier interface {
 	// statement's select and its insert makes the second smaller than the first, so
 	// a caller that looped on inserted_count would stop with reads still pending.
 	//
+	// A read older than the furthest cutoff the content event purge has applied to
+	// its tenant is left alone. Its event is one the purge deleted while
+	// episode_reads kept the row, so without the bound every such read would look
+	// unprojected again, and each day's purge and the next run would delete and
+	// re-file the whole history past the retention period. The purge records the
+	// cutoff before it deletes anything, so no run sees a read whose event is
+	// already gone as pending.
+	//
 	// id is uuidv7() rather than a value passed in because the statement inserts a
 	// whole batch; content_events ids are UUIDv7 so that events sharing an
 	// occurred_at still order by when they were recorded.

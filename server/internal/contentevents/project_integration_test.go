@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -64,7 +65,7 @@ func TestProjectorFilesOneEventPerUnprojectedRead(t *testing.T) {
 	third := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, secondEpisode.ID, readAt.Add(2*time.Minute))
 	foreign := insertEpisodeRead(t, pg.DB, otherTenant.ID, otherMember.ID, otherEpisode.ID, readAt.Add(3*time.Minute))
 
-	projector := NewProjector(pg.OpenPlatformDB(t))
+	projector := NewProjector(pg.OpenContentStatsDB(t))
 
 	// A batch size below the backlog forces the loop to iterate.
 	result, err := projector.Run(context.Background(), ProjectionOptions{BatchSize: 2})
@@ -128,7 +129,7 @@ func TestProjectorLeavesAlreadyProjectedReadsAlone(t *testing.T) {
 	member := pg.SeedEndUser(t, tenant.ID, "PROJMEMBER04", "member@projected.example.com", "Projected Member")
 
 	read := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, readAt)
-	projector := NewProjector(pg.OpenPlatformDB(t))
+	projector := NewProjector(pg.OpenContentStatsDB(t))
 	if _, err := projector.Run(context.Background(), ProjectionOptions{}); err != nil {
 		t.Fatalf("first Run: %v", err)
 	}
@@ -162,6 +163,72 @@ func TestProjectorLeavesAlreadyProjectedReadsAlone(t *testing.T) {
 	}
 	if currentEventID != firstEventID {
 		t.Fatalf("event id = %s, want the first projection %s", currentEventID, firstEventID)
+	}
+}
+
+func TestProjectorLeavesReadsThePurgeTookAlone(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	now := time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "PROJTENANT04", "purged.example.com", "Purged Tenant")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "PROJSERIES04"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "PROJEP00005"})
+	secondEpisode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "PROJEP00006"})
+	member := pg.SeedEndUser(t, tenant.ID, "PROJMEMBER05", "member@purged.example.com", "Purged Member")
+
+	table := retention.NewTable(
+		retention.Periods{WithdrawnCommentDays: 180, ContentEventDays: 90, DailyRankingSnapshotDays: 90, WeeklyRankingSnapshotDays: 400},
+		nil,
+	)
+	cutoff := now.AddDate(0, 0, -90)
+
+	// One read past the period and one at the cutoff itself, which the purge
+	// keeps because the period is exclusive.
+	expired := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, episode.ID, cutoff.Add(-24*time.Hour))
+	kept := insertEpisodeRead(t, pg.DB, tenant.ID, member.ID, secondEpisode.ID, cutoff)
+
+	db := pg.OpenContentStatsDB(t)
+	projector := NewProjector(db)
+	if _, err := projector.Run(context.Background(), ProjectionOptions{}); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+	if got := completeEventCount(t, pg.DB, expired); got != 1 {
+		t.Fatalf("events for the expired read before the purge = %d, want 1", got)
+	}
+
+	if _, err := New(db).Run(context.Background(), Options{Now: now, Retention: table}); err != nil {
+		t.Fatalf("purge: %v", err)
+	}
+	if got := completeEventCount(t, pg.DB, expired); got != 0 {
+		t.Fatalf("events for the expired read after the purge = %d, want 0", got)
+	}
+
+	// A tenant created since the purge has no mark, so its reads are projected
+	// whatever their age, and a read the request path lost inside the period
+	// is still filed.
+	unpurged := pg.SeedTenant(t, "PROJTENANT05", "unpurged.example.com", "Unpurged Tenant")
+	unpurgedSeries := pg.SeedSeries(t, unpurged.ID, testutil.SeriesSeed{PublicID: "PROJSERIES05"})
+	unpurgedEpisode := pg.SeedEpisode(t, unpurged.ID, unpurgedSeries.ID, testutil.EpisodeSeed{PublicID: "PROJEP00007"})
+	unpurgedMember := pg.SeedEndUser(t, unpurged.ID, "PROJMEMBER06", "member@unpurged.example.com", "Unpurged Member")
+	old := insertEpisodeRead(t, pg.DB, unpurged.ID, unpurgedMember.ID, unpurgedEpisode.ID, cutoff.Add(-24*time.Hour))
+	if _, err := pg.DB.ExecContext(context.Background(), `
+		DELETE FROM content_events WHERE source_table = 'episode_reads' AND source_id = $1
+	`, kept); err != nil {
+		t.Fatalf("drop the kept read's event: %v", err)
+	}
+
+	result, err := projector.Run(context.Background(), ProjectionOptions{})
+	if err != nil {
+		t.Fatalf("Run after the purge: %v", err)
+	}
+	if want := (ProjectionResult{RowCount: 2, BatchCount: 1}); result != want {
+		t.Fatalf("result after the purge = %+v, want %+v", result, want)
+	}
+	for sourceID, want := range map[uuid.UUID]int64{expired: 0, kept: 1, old: 1} {
+		if got := completeEventCount(t, pg.DB, sourceID); got != want {
+			t.Fatalf("events for read %s after the purge = %d, want %d", sourceID, got, want)
+		}
 	}
 }
 

@@ -24,8 +24,14 @@ type projectionQuerier interface {
 // none. The request path writes that event beside the read it came from and
 // swallows its failure, so this is what closes the gap a lost write leaves.
 //
+// A read older than the cutoff the content event purge last applied to its
+// tenant is not projected: its event is one the purge took, and filing it again
+// would only hand the purge the same row to delete on its next run.
+//
 // Its database connection must use a role that reaches every tenant, because
 // one run spans every tenant: [dbroles.RequireEveryTenant] refuses any other.
+// It must also read content_event_purges, which only the maintenance role
+// publira_content_stats may.
 type Projector struct {
 	db      *sql.DB
 	queries projectionQuerier
