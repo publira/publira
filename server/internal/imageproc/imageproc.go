@@ -112,8 +112,11 @@ type Variant struct {
 // BuildVariants derives images at several sizes from raw.
 //
 // A source wider than 480, 960, or 1440 px is resized down to each of those
-// widths, and the returned set also includes the source size itself. It
-// returns an error when:
+// widths, and the returned set also includes the source size itself. Every
+// variant, the source size included, is encoded from the decoded pixels, so
+// none of them carries the upload's EXIF, XMP, text chunks, or trailing data.
+// A JPEG's EXIF orientation is applied to the pixels first, so the sizes are
+// those of the page as it is shown. It returns an error when:
 //   - the data is empty or exceeds the size cap
 //   - content_type is not image/*
 //   - the image is undecodable, has non-positive dimensions, or exceeds the
@@ -123,46 +126,29 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg, sourceFormat := in.config, in.format
-
-	outContentType, outExt := outputFormat(sourceFormat)
-	widths := selectWidths(cfg.Width)
-
-	needsDecode := outContentType != sourceFormatContentType(sourceFormat)
-	if !needsDecode {
-		for _, w := range widths {
-			if w != cfg.Width {
-				needsDecode = true
-				break
-			}
-		}
+	srcImg, err := in.decode()
+	if err != nil {
+		return nil, err
 	}
-
-	var srcImg image.Image
-	if needsDecode {
-		srcImg, err = in.decode()
-		if err != nil {
-			return nil, err
-		}
+	if sourceFormatContentType(in.format) == "image/jpeg" {
+		srcImg = applyOrientation(srcImg, jpegOrientation(raw))
 	}
+	sourceWidth, sourceHeight := srcImg.Bounds().Dx(), srcImg.Bounds().Dy()
+
+	outContentType, outExt := outputFormat(in.format)
+	widths := selectWidths(sourceWidth)
 
 	variants := make([]Variant, 0, len(widths))
 	for _, width := range widths {
-		height := scaledHeight(cfg.Width, cfg.Height, width)
+		height := scaledHeight(sourceWidth, sourceHeight, width)
 
-		if width == cfg.Width && outContentType == sourceFormatContentType(sourceFormat) {
-			variants = append(variants, Variant{
-				Label:       fmt.Sprintf("w%d", width),
-				ContentType: outContentType,
-				Extension:   outExt,
-				Width:       width,
-				Height:      height,
-				Data:        raw,
-			})
-			continue
+		var encoded []byte
+		var encodeErr error
+		if width == sourceWidth {
+			encoded, encodeErr = encodeUnscaled(srcImg, outContentType)
+		} else {
+			encoded, encodeErr = encode(srcImg, width, height, outContentType)
 		}
-
-		encoded, encodeErr := encode(srcImg, width, height, outContentType)
 		if encodeErr != nil {
 			return nil, fmt.Errorf("encode variant w%d: %w", width, encodeErr)
 		}
@@ -239,6 +225,9 @@ func scaledHeight(sourceWidth, sourceHeight, targetWidth int) int {
 	return h
 }
 
+// jpegQuality is the quality every JPEG variant is encoded at.
+const jpegQuality = 82
+
 // encode resizes src to width x height and encodes it in the given format,
 // downscaling through the Catmull-Rom kernel for quality.
 func encode(src image.Image, width, height int, contentType string) ([]byte, error) {
@@ -252,7 +241,27 @@ func encode(src image.Image, width, height int, contentType string) ([]byte, err
 			return nil, err
 		}
 	default:
-		if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 82}); err != nil {
+		if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: jpegQuality}); err != nil {
+			return nil, err
+		}
+	}
+	return buf.Bytes(), nil
+}
+
+// encodeUnscaled encodes src at its own size in the given format, keeping the
+// pixel layout it was decoded into rather than drawing it onto RGBA as encode
+// does. A palette or grayscale PNG therefore stays one, so the variant at the
+// source width stays about as compact as the upload, within the MaxUploadBytes
+// that BuildEpisodePreview reads a stored page with.
+func encodeUnscaled(src image.Image, contentType string) ([]byte, error) {
+	var buf bytes.Buffer
+	switch contentType {
+	case "image/png":
+		if err := png.Encode(&buf, src); err != nil {
+			return nil, err
+		}
+	default:
+		if err := jpeg.Encode(&buf, src, &jpeg.Options{Quality: jpegQuality}); err != nil {
 			return nil, err
 		}
 	}
