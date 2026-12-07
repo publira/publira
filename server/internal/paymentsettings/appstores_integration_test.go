@@ -478,8 +478,9 @@ func pkcs8PEM(t *testing.T, key any) string {
 }
 
 func TestAppStoresLoadTheCredentialsOfAStoreThatKeepsItsKeyAndItsApp(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -571,8 +572,9 @@ func TestAppStoresLoadTheCredentialsOfAStoreThatKeepsItsKeyAndItsApp(t *testing.
 // it, whole or in part, is refused until the subscription has ended, and
 // switching the store off and replacing the key are not.
 func TestAppStoresKeepTheKeyOfAStoreThatBillsSubscriptions(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

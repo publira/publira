@@ -152,8 +152,9 @@ func TestGooglePlayPurchaseConsumeHandlerLeavesAPurchaseTheAppConsumed(t *testin
 // A store the tenant switched off still settles what it sold: the reader paid
 // for the purchase, and Google Play refunds one nobody consumed.
 func TestGooglePlayPurchaseConsumeHandlerConsumesThroughAStoreSwitchedOff(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
 	play := googleplaytest.NewServer(t)
@@ -173,8 +174,9 @@ func TestGooglePlayPurchaseConsumeHandlerConsumesThroughAStoreSwitchedOff(t *tes
 }
 
 func TestGooglePlayPurchaseConsumeHandlerWaitsWhileTheStoreHasNoKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
 	removeGooglePlayKey(t, pg, encryptor, tenantID)

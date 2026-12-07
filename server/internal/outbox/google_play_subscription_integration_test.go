@@ -94,8 +94,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerLeavesASubscriptionTheAppAcknow
 // A store the tenant switched off still acknowledges what it sold, so Google
 // Play does not refund a subscription the reader paid for.
 func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesThroughAStoreSwitchedOff(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
 	play := googleplaytest.NewServer(t)
@@ -117,8 +118,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesThroughAStoreSwitch
 // A store whose key was removed is waited for, as it is for a consume, until
 // Google Play has refunded the subscription.
 func TestGooglePlaySubscriptionAcknowledgeHandlerWaitsWhileTheStoreHasNoKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
 	removeGooglePlayKey(t, pg, encryptor, tenantID)
