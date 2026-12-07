@@ -338,110 +338,133 @@ export const savePageAction = async (
  * (`require_agreement`); every other form leaves the field out, which publishes
  * a correction.
  */
-export const publishVersionAction = async (formData: FormData) => {
+export const publishVersionAction = async (
+  _prevState: PageFormState,
+  formData: FormData
+): Promise<PageFormState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const parsed = await parsePageForm(formData, locale);
 
-  if (!parsed.success || !parsed.data.pageId || !parsed.data.versionId) {
-    return;
+  const [t, parsed] = await Promise.all([
+    getMessagesFor(locale),
+    parsePageForm(formData, locale),
+  ]);
+
+  if (!parsed.success) {
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
+
+  const { pageId, tenantId, translationLocale, versionId } = parsed.data;
+
+  if (!pageId) {
+    return toFailure(t("admin.pages.validation.update_id_missing"));
+  }
+
+  if (!versionId) {
+    return toFailure(t("admin.pages.validation.version_id_missing"));
+  }
+
+  const requireAgreement = parsed.data.requireAgreement === true;
 
   const result = await withAdminSessionReauth(() =>
     publishPageVersion(
       {
-        pageId: parsed.data.pageId,
-        requireAgreement: parsed.data.requireAgreement === true,
-        tenantId: parsed.data.tenantId,
-        translationLocale: parsed.data.translationLocale,
-        versionId: parsed.data.versionId,
+        pageId,
+        requireAgreement,
+        tenantId,
+        translationLocale,
+        versionId,
       },
       locale
     )
   );
 
   if (!result.ok) {
-    throw new Error(result.message);
+    return toFailure(result.message);
   }
 
-  updateTag(pagesCacheTag(parsed.data.tenantId));
-  updateTag(pageCacheTag(parsed.data.tenantId, parsed.data.pageId));
+  updateTag(pagesCacheTag(tenantId));
+  updateTag(pageCacheTag(tenantId, pageId));
 
-  redirect(
-    pageEditPath(parsed.data.pageId, parsed.data.translationLocale, "published")
-  );
+  redirect(pageEditPath(pageId, translationLocale, "published"));
 };
 
-export const unpublishPageAction = async (formData: FormData) => {
+export const unpublishPageAction = async (
+  _prevState: PageFormState,
+  formData: FormData
+): Promise<PageFormState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const parsed = await parsePageForm(formData, locale);
 
-  if (!parsed.success || !parsed.data.pageId) {
-    return;
+  const [t, parsed] = await Promise.all([
+    getMessagesFor(locale),
+    parsePageForm(formData, locale),
+  ]);
+
+  if (!parsed.success) {
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+  }
+
+  const { pageId, tenantId, translationLocale } = parsed.data;
+
+  if (!pageId) {
+    return toFailure(t("admin.pages.validation.update_id_missing"));
   }
 
   const result = await withAdminSessionReauth(() =>
-    unpublishPage(
-      {
-        pageId: parsed.data.pageId,
-        tenantId: parsed.data.tenantId,
-        translationLocale: parsed.data.translationLocale,
-      },
-      locale
-    )
+    unpublishPage({ pageId, tenantId, translationLocale }, locale)
   );
 
   if (!result.ok) {
-    throw new Error(result.message);
+    return toFailure(result.message);
   }
 
-  updateTag(pagesCacheTag(parsed.data.tenantId));
-  updateTag(pageCacheTag(parsed.data.tenantId, parsed.data.pageId));
+  updateTag(pagesCacheTag(tenantId));
+  updateTag(pageCacheTag(tenantId, pageId));
 
-  redirect(
-    pageEditPath(
-      parsed.data.pageId,
-      parsed.data.translationLocale,
-      "unpublished"
-    )
-  );
+  redirect(pageEditPath(pageId, translationLocale, "unpublished"));
 };
 
-export const rollbackVersionAction = async (formData: FormData) => {
+export const rollbackVersionAction = async (
+  _prevState: PageFormState,
+  formData: FormData
+): Promise<PageFormState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const parsed = await parsePageForm(formData, locale);
 
-  if (!parsed.success || !parsed.data.pageId || !parsed.data.versionId) {
-    return;
+  const [t, parsed] = await Promise.all([
+    getMessagesFor(locale),
+    parsePageForm(formData, locale),
+  ]);
+
+  if (!parsed.success) {
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+  }
+
+  const { pageId, tenantId, translationLocale, versionId } = parsed.data;
+
+  if (!pageId) {
+    return toFailure(t("admin.pages.validation.update_id_missing"));
+  }
+
+  if (!versionId) {
+    return toFailure(t("admin.pages.validation.version_id_missing"));
   }
 
   const result = await withAdminSessionReauth(() =>
     rollbackPageVersion(
-      {
-        pageId: parsed.data.pageId,
-        tenantId: parsed.data.tenantId,
-        translationLocale: parsed.data.translationLocale,
-        versionId: parsed.data.versionId,
-      },
+      { pageId, tenantId, translationLocale, versionId },
       locale
     )
   );
 
   if (!result.ok) {
-    throw new Error(result.message);
+    return toFailure(result.message);
   }
 
-  updateTag(pageCacheTag(parsed.data.tenantId, parsed.data.pageId));
+  updateTag(pageCacheTag(tenantId, pageId));
 
-  redirect(
-    pageEditPath(
-      parsed.data.pageId,
-      parsed.data.translationLocale,
-      "rolled_back"
-    )
-  );
+  redirect(pageEditPath(pageId, translationLocale, "rolled_back"));
 };
 
 /** Adds a translation of a page in a locale it has none in yet, titled as submitted. */

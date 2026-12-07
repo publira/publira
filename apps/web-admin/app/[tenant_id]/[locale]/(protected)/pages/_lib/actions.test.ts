@@ -12,6 +12,8 @@ const {
   mockListPageTranslations,
   mockPublishPageVersion,
   mockRedirect,
+  mockRollbackPageVersion,
+  mockUnpublishPage,
   mockUpdatePage,
   mockUpdateTag,
   mockVerifyAdminSession,
@@ -27,6 +29,8 @@ const {
   mockListPageTranslations: vi.fn(),
   mockPublishPageVersion: vi.fn(),
   mockRedirect: vi.fn(),
+  mockRollbackPageVersion: vi.fn(),
+  mockUnpublishPage: vi.fn(),
   mockUpdatePage: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
@@ -59,8 +63,8 @@ vi.mock("#lib/page", () => ({
     `page-${tenantId}-${pageId}`,
   pagesCacheTag: (tenantId: string) => `pages-${tenantId}`,
   publishPageVersion: mockPublishPageVersion,
-  rollbackPageVersion: vi.fn(),
-  unpublishPage: vi.fn(),
+  rollbackPageVersion: mockRollbackPageVersion,
+  unpublishPage: mockUnpublishPage,
   updatePage: mockUpdatePage,
 }));
 
@@ -440,7 +444,7 @@ describe("publishVersionAction", () => {
     data.set("translation_locale", "en");
 
     const { publishVersionAction } = await import("./actions");
-    await publishVersionAction(data);
+    await publishVersionAction(null, data);
 
     expect(mockPublishPageVersion).toHaveBeenCalledWith(
       {
@@ -483,7 +487,7 @@ describe("publishVersionAction on the terms of service or privacy policy", () =>
 
   it("asks readers to agree again when the publisher chose to", async () => {
     const { publishVersionAction } = await import("./actions");
-    await publishVersionAction(publishForm("true"));
+    await publishVersionAction(null, publishForm("true"));
 
     expect(mockPublishPageVersion).toHaveBeenCalledWith(
       expect.objectContaining({ requireAgreement: true }),
@@ -493,12 +497,254 @@ describe("publishVersionAction on the terms of service or privacy policy", () =>
 
   it("publishes a correction when the publisher chose not to ask", async () => {
     const { publishVersionAction } = await import("./actions");
-    await publishVersionAction(publishForm("false"));
+    await publishVersionAction(null, publishForm("false"));
 
     expect(mockPublishPageVersion).toHaveBeenCalledWith(
       expect.objectContaining({ requireAgreement: false }),
       "en"
     );
+  });
+});
+
+/**
+ * A form a publish, unpublish, or roll back control sends, with any field
+ * replaced or, given `undefined`, left out.
+ */
+const versionForm = (
+  overrides: Record<string, string | undefined> = {}
+): FormData => {
+  const values = {
+    page_id: PAGE_ID,
+    tenant_id: TENANT_ID,
+    translation_locale: "en",
+    version_id: "VERSION002",
+    ...overrides,
+  };
+
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) {
+      data.set(name, value);
+    }
+  }
+
+  return data;
+};
+
+describe("publishVersionAction when it cannot publish", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("reports what the server refused and stays on the screen", async () => {
+    mockPublishPageVersion.mockResolvedValueOnce({
+      message: "The version no longer exists.",
+      ok: false,
+    });
+
+    const { publishVersionAction } = await import("./actions");
+    const state = await publishVersionAction(null, versionForm());
+
+    expect(state).toEqual({
+      message: "The version no longer exists.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("names the version that is missing before sending anything", async () => {
+    const { publishVersionAction } = await import("./actions");
+
+    const state = await publishVersionAction(
+      null,
+      versionForm({ version_id: undefined })
+    );
+
+    expect(mockPublishPageVersion).not.toHaveBeenCalled();
+    expect(state).toEqual({ message: "The version ID is missing.", ok: false });
+  });
+
+  it("names the page that is missing before sending anything", async () => {
+    const { publishVersionAction } = await import("./actions");
+
+    const state = await publishVersionAction(
+      null,
+      versionForm({ page_id: "" })
+    );
+
+    expect(mockPublishPageVersion).not.toHaveBeenCalled();
+    expect(state).toEqual({
+      message: "The page ID to update is missing.",
+      ok: false,
+    });
+  });
+
+  it("refuses a language the console does not serve before sending anything", async () => {
+    const { publishVersionAction } = await import("./actions");
+
+    const state = await publishVersionAction(
+      null,
+      versionForm({ translation_locale: "xx" })
+    );
+
+    expect(mockPublishPageVersion).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ ok: false });
+    expect(state?.message).toContain("Choose a supported language.");
+  });
+});
+
+describe("unpublishPageAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockUnpublishPage.mockResolvedValue({ ok: true, page: { id: PAGE_ID } });
+  });
+
+  it("unpublishes the translation the screen shows", async () => {
+    const { unpublishPageAction } = await import("./actions");
+    await unpublishPageAction(null, versionForm({ version_id: undefined }));
+
+    expect(mockUnpublishPage).toHaveBeenCalledWith(
+      { pageId: PAGE_ID, tenantId: TENANT_ID, translationLocale: "en" },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/pages/${PAGE_ID}?locale=en&unpublished=1`
+    );
+  });
+
+  it("reports what the server refused and stays on the screen", async () => {
+    mockUnpublishPage.mockResolvedValueOnce({
+      message: "The page no longer exists.",
+      ok: false,
+    });
+
+    const { unpublishPageAction } = await import("./actions");
+    const state = await unpublishPageAction(null, versionForm());
+
+    expect(state).toEqual({ message: "The page no longer exists.", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("names the page that is missing before sending anything", async () => {
+    const { unpublishPageAction } = await import("./actions");
+
+    const state = await unpublishPageAction(
+      null,
+      versionForm({ page_id: undefined })
+    );
+
+    expect(mockUnpublishPage).not.toHaveBeenCalled();
+    expect(state).toEqual({
+      message: "The page ID to update is missing.",
+      ok: false,
+    });
+  });
+
+  it("refuses a language the console does not serve before sending anything", async () => {
+    const { unpublishPageAction } = await import("./actions");
+
+    const state = await unpublishPageAction(
+      null,
+      versionForm({ translation_locale: "xx" })
+    );
+
+    expect(mockUnpublishPage).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ ok: false });
+    expect(state?.message).toContain("Choose a supported language.");
+  });
+});
+
+describe("rollbackVersionAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockRollbackPageVersion.mockResolvedValue({
+      ok: true,
+      version: { id: "VERSION003" },
+    });
+  });
+
+  it("rolls back within the translation the version belongs to", async () => {
+    const { rollbackVersionAction } = await import("./actions");
+    await rollbackVersionAction(null, versionForm());
+
+    expect(mockRollbackPageVersion).toHaveBeenCalledWith(
+      {
+        pageId: PAGE_ID,
+        tenantId: TENANT_ID,
+        translationLocale: "en",
+        versionId: "VERSION002",
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/pages/${PAGE_ID}?locale=en&rolled_back=1`
+    );
+  });
+
+  it("reports what the server refused and stays on the screen", async () => {
+    mockRollbackPageVersion.mockResolvedValueOnce({
+      message: "The version no longer exists.",
+      ok: false,
+    });
+
+    const { rollbackVersionAction } = await import("./actions");
+    const state = await rollbackVersionAction(null, versionForm());
+
+    expect(state).toEqual({
+      message: "The version no longer exists.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("names the version that is missing before sending anything", async () => {
+    const { rollbackVersionAction } = await import("./actions");
+
+    const state = await rollbackVersionAction(
+      null,
+      versionForm({ version_id: "  " })
+    );
+
+    expect(mockRollbackPageVersion).not.toHaveBeenCalled();
+    expect(state).toEqual({ message: "The version ID is missing.", ok: false });
+  });
+
+  it("names the page that is missing before sending anything", async () => {
+    const { rollbackVersionAction } = await import("./actions");
+
+    const state = await rollbackVersionAction(
+      null,
+      versionForm({ page_id: undefined })
+    );
+
+    expect(mockRollbackPageVersion).not.toHaveBeenCalled();
+    expect(state).toEqual({
+      message: "The page ID to update is missing.",
+      ok: false,
+    });
+  });
+
+  it("refuses a language the console does not serve before sending anything", async () => {
+    const { rollbackVersionAction } = await import("./actions");
+
+    const state = await rollbackVersionAction(
+      null,
+      versionForm({ translation_locale: "xx" })
+    );
+
+    expect(mockRollbackPageVersion).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ ok: false });
+    expect(state?.message).toContain("Choose a supported language.");
   });
 });
 

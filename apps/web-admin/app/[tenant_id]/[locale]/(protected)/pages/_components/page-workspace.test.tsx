@@ -34,7 +34,7 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-const noopFormAction = () => Promise.resolve();
+const noopFormAction = () => Promise.resolve(null);
 const noopSaveAction = () => Promise.resolve(null);
 
 const page: PageListItem = {
@@ -75,8 +75,17 @@ const workspace = (
   initialPage: PageListItem,
   {
     asksReadersToAgree = false,
+    publishAction = noopFormAction,
+    rollbackAction = noopFormAction,
+    unpublishAction = noopFormAction,
     versions = [version],
-  }: { asksReadersToAgree?: boolean; versions?: PageVersionListItem[] } = {}
+  }: {
+    asksReadersToAgree?: boolean;
+    publishAction?: () => Promise<PageFormState>;
+    rollbackAction?: () => Promise<PageFormState>;
+    unpublishAction?: () => Promise<PageFormState>;
+    versions?: PageVersionListItem[];
+  } = {}
 ) => (
   <AdminLocaleTestProvider locale="en">
     <PageWorkspace
@@ -84,12 +93,12 @@ const workspace = (
       initialPage={initialPage}
       initialVersions={versions}
       locale="en"
-      publishAction={noopFormAction}
-      rollbackAction={noopFormAction}
+      publishAction={publishAction}
+      rollbackAction={rollbackAction}
       saveAction={saveAction}
       tenantId="TENANT001"
       timeZone="UTC"
-      unpublishAction={noopFormAction}
+      unpublishAction={unpublishAction}
     />
   </AdminLocaleTestProvider>
 );
@@ -352,6 +361,111 @@ describe("PageWorkspace", () => {
       expect(button.name).toBe("require_agreement");
       expect(button.value).toBe(value);
     }
+  });
+
+  it("shows why publishing a version was refused beside its button", async () => {
+    const publishAction = vi.fn(() =>
+      Promise.resolve<PageFormState>({
+        message: "The version no longer exists.",
+        ok: false,
+      })
+    );
+
+    await renderWorkspace(noopSaveAction, page, {
+      publishAction,
+      versions: [draft, version],
+    });
+
+    const [publish] = screen.getAllByRole("button", { name: "Publish" });
+    await act(() => {
+      fireEvent.click(publish);
+    });
+
+    const message = await screen.findByText("The version no longer exists.");
+    expect(publishAction).toHaveBeenCalledOnce();
+    expect(message.closest("form")?.id).toBe("publish-page-version-VERSION002");
+    expect(screen.getByRole("textbox", { name: /Title/u })).toBeTruthy();
+  });
+
+  it("shows why publishing the terms was refused once the dialog is answered", async () => {
+    const publishAction = vi.fn(() =>
+      Promise.resolve<PageFormState>({
+        message: "The version no longer exists.",
+        ok: false,
+      })
+    );
+
+    await renderWorkspace(noopSaveAction, page, {
+      asksReadersToAgree: true,
+      versions: [draft, version],
+      publishAction,
+    });
+
+    const [publish] = screen.getAllByRole("button", { name: "Publish" });
+    await act(() => {
+      fireEvent.click(publish);
+    });
+    await screen.findByRole("alertdialog");
+    await act(() => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Publish without asking" })
+      );
+    });
+
+    const message = await screen.findByText("The version no longer exists.");
+    expect(publishAction).toHaveBeenCalledOnce();
+    expect(message.closest("form")?.id).toBe("publish-page-version-VERSION002");
+  });
+
+  it("shows why unpublishing was refused beside its button", async () => {
+    const unpublishAction = vi.fn(() =>
+      Promise.resolve<PageFormState>({
+        message: "The page has been deleted.",
+        ok: false,
+      })
+    );
+
+    await renderWorkspace(noopSaveAction, page, { unpublishAction });
+
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    });
+
+    const message = await screen.findByText("The page has been deleted.");
+    expect(unpublishAction).toHaveBeenCalledOnce();
+    expect(
+      message
+        .closest("form")
+        ?.contains(screen.getByRole("button", { name: "Unpublish" }))
+    ).toBe(true);
+  });
+
+  it("shows why rolling back was refused on the version's row", async () => {
+    const rollbackAction = vi.fn(() =>
+      Promise.resolve<PageFormState>({
+        message: "The version no longer exists.",
+        ok: false,
+      })
+    );
+
+    await renderWorkspace(noopSaveAction, page, {
+      rollbackAction,
+      versions: [draft, version],
+    });
+
+    const [rollback] = screen.getAllByRole("button", {
+      name: "Roll back to this version",
+    });
+
+    await act(() => {
+      fireEvent.click(rollback);
+    });
+
+    const message = await screen.findByText("The version no longer exists.");
+    expect(rollbackAction).toHaveBeenCalledOnce();
+    expect(
+      new FormData(message.closest("form") ?? undefined).get("version_id")
+    ).toBe("VERSION002");
   });
 
   it("marks a version whose publication asked readers to agree", async () => {

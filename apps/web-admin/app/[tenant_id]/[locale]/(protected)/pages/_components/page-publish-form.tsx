@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
@@ -5,7 +6,7 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 
-import type { PageVersionListItem } from "../page-types";
+import type { PageFormState, PageVersionListItem } from "../page-types";
 
 interface PagePublishFormProps {
   /**
@@ -16,7 +17,10 @@ interface PagePublishFormProps {
   asksReadersToAgree: boolean;
   disabled: boolean;
   pageId: string;
-  publishAction: (formData: FormData) => Promise<void>;
+  publishAction: (
+    prevState: PageFormState,
+    formData: FormData
+  ) => Promise<PageFormState>;
   tenantId: string;
   translationLocale: string;
   version: PageVersionListItem;
@@ -26,7 +30,8 @@ interface PagePublishFormProps {
  * A version row's **Publish**. On a page readers agree to, it asks first
  * whether this version is one they have to agree to again or a correction that
  * leaves their agreement standing, since the same button serves both and only
- * the publisher knows which the edit was.
+ * the publisher knows which the edit was. A refusal is shown under the button
+ * and leaves the row in place.
  */
 export const PagePublishForm = ({
   asksReadersToAgree,
@@ -46,7 +51,7 @@ export const PagePublishForm = ({
   );
 
   return (
-    <form action={publishAction} id={formId}>
+    <ActionForm.Root action={publishAction} className="grid gap-2" id={formId}>
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="page_id" type="hidden" value={pageId} />
       <input
@@ -59,7 +64,13 @@ export const PagePublishForm = ({
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger
             disabled={disabled}
-            render={<Button type="button" variant="outline" />}
+            render={
+              <Button
+                className="justify-self-start"
+                type="button"
+                variant="outline"
+              />
+            }
           >
             {label}
           </ConfirmDialog.Trigger>
@@ -110,10 +121,14 @@ export const PagePublishForm = ({
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>
       ) : (
-        <Button disabled={disabled} type="submit" variant="outline">
+        <ActionForm.Submit
+          className="justify-self-start"
+          disabled={disabled}
+          variant="outline"
+        >
           {label}
-        </Button>
+        </ActionForm.Submit>
       )}
-    </form>
+    </ActionForm.Root>
   );
 };
