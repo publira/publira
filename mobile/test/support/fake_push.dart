@@ -12,6 +12,7 @@ class FakePushMessaging implements PushMessaging {
     this.authorization = PushAuthorization.granted,
     this.currentToken = 'device-token',
     this.launchMessage,
+    this.initialMessageError,
   });
 
   PushAuthorization authorization;
@@ -20,6 +21,10 @@ class FakePushMessaging implements PushMessaging {
   /// The tap that started a terminated app, which [initialMessage] reports
   /// once.
   PushMessage? launchMessage;
+
+  /// Thrown by [initialMessage], standing in for a device that cannot say
+  /// which tap launched the app.
+  Object? initialMessageError;
 
   var authorizationRequests = 0;
   var deletedTokens = 0;
@@ -62,6 +67,10 @@ class FakePushMessaging implements PushMessaging {
 
   @override
   Future<PushMessage?> initialMessage() async {
+    final error = initialMessageError;
+    if (error != null) {
+      throw error;
+    }
     final message = launchMessage;
     launchMessage = null;
     return message;

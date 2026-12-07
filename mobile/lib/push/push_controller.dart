@@ -43,6 +43,15 @@ class PushController extends ChangeNotifier {
 
   final _subscriptions = <StreamSubscription<Object?>>[];
 
+  /// Completed by [start] once the token this install stored has been read.
+  ///
+  /// The session is restored at launch beside [start], not after it, so the
+  /// sign-in it reports can arrive while the read is still in flight. A
+  /// sign-in, a sign-out, and the switch wait for this first: one that went
+  /// ahead would find no token, and the sign-in that re-registers the device
+  /// is reported only once.
+  final _storedTokenRead = Completer<void>();
+
   PushToken? _token;
   String? _adopting;
   Future<void>? _adoption;
@@ -87,25 +96,48 @@ class PushController extends ChangeNotifier {
   /// it.
   ///
   /// Nothing here asks for permission: the OS prompt belongs to the first time
-  /// the reader turns the switch on.
+  /// the reader turns the switch on. A device that cannot say which tap
+  /// launched the app costs the reader that tap, not the launch.
   Future<void> start() async {
     final messaging = _messaging;
-    if (messaging == null || _platform == null) {
-      return;
+    try {
+      if (messaging == null || _platform == null) {
+        return;
+      }
+      _subscriptions.add(messaging.tokenRefreshes.listen(_onTokenRefreshed));
+      _subscriptions.add(
+        messaging.foregroundMessages.listen((message) {
+          if (!message.hasCopy) {
+            return;
+          }
+          _foregroundMessage = message;
+          notifyListeners();
+        }),
+      );
+      _subscriptions.add(messaging.openedMessages.listen(_onMessageOpened));
+      await _readStoredToken();
+    } finally {
+      if (!_storedTokenRead.isCompleted) {
+        _storedTokenRead.complete();
+      }
     }
 
-    _subscriptions.add(messaging.tokenRefreshes.listen(_onTokenRefreshed));
-    _subscriptions.add(
-      messaging.foregroundMessages.listen((message) {
-        if (!message.hasCopy) {
-          return;
-        }
-        _foregroundMessage = message;
-        notifyListeners();
-      }),
-    );
-    _subscriptions.add(messaging.openedMessages.listen(_onMessageOpened));
+    // The tap that launched a terminated app is reported once, and only to
+    // whoever asks for it, so it is read after the streams are in place.
+    final PushMessage? initial;
+    try {
+      initial = await messaging.initialMessage();
+    } on Object {
+      // The launching tap is lost, and the app opens where it would have
+      // without one.
+      return;
+    }
+    if (initial != null) {
+      _onMessageOpened(initial);
+    }
+  }
 
+  Future<void> _readStoredToken() async {
     PushToken? stored;
     try {
       stored = await _store.read();
@@ -118,13 +150,6 @@ class PushController extends ChangeNotifier {
     if (stored != null) {
       _token = stored;
       notifyListeners();
-    }
-
-    // The tap that launched a terminated app is reported once, and only to
-    // whoever asks for it, so it is read after the streams are in place.
-    final initial = await messaging.initialMessage();
-    if (initial != null) {
-      _onMessageOpened(initial);
     }
   }
 
@@ -145,6 +170,7 @@ class PushController extends ChangeNotifier {
     _failure = null;
     notifyListeners();
     try {
+      await _storedTokenRead.future;
       if (value) {
         await _enable(messaging, platform);
       } else {
@@ -172,6 +198,7 @@ class PushController extends ChangeNotifier {
   /// next time the app is signed in, and the reader is not told: they did not
   /// ask for anything just now.
   Future<void> handleSignedIn() async {
+    await _storedTokenRead.future;
     final messaging = _messaging;
     final stored = _token;
     if (messaging == null || stored == null || _platform == null) {
@@ -199,6 +226,7 @@ class PushController extends ChangeNotifier {
   /// either way, which is what makes a row the API could not be told about die
   /// at the next send instead of notifying a reader who signed out.
   Future<void> handleSignOut() async {
+    await _storedTokenRead.future;
     final token = _token;
     if (token == null) {
       return;

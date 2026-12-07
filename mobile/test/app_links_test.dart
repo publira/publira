@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,6 +67,41 @@ void main() {
       router.routerDelegate.currentConfiguration.uri.path,
       '/series/$seriesId',
     );
+  });
+
+  testWidgets('a link that launches the app opens once the session is back', (
+    tester,
+  ) async {
+    incoming.initialUri = Uri.parse('https://localhost/series/$seriesId');
+    final authRepository = FakeAuthRepository()
+      ..refreshGate = Completer<void>();
+    final auth = fakeAuthController(
+      storedSession: fakeSession,
+      repository: authRepository,
+    );
+    router = createAppRouter();
+    await tester.pumpWidget(
+      PubliraApp(
+        router: router,
+        catalog: catalog,
+        auth: auth,
+        site: const PublicSite(host: 'localhost'),
+        incomingLinks: incoming,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(router.state.uri.path, AppRoutes.catalog);
+
+    authRepository.refreshGate!.complete();
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('series-detail-body')),
+    );
+
+    expect(auth.isSignedIn, isTrue);
+    expect(router.state.uri.path, AppRoutes.seriesDetailPath(seriesId));
   });
 
   testWidgets('an episode link opens the viewer on top of its series', (

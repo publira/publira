@@ -621,6 +621,15 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
 
   StreamSubscription<Uri>? _incomingLinks;
 
+  /// Whether the launch's attempt to bring the stored session back is over.
+  /// Until it is, a tenant URL or a tapped notification is held in
+  /// [_heldLocation] rather than opened.
+  var _sessionRestored = false;
+
+  /// Where a tenant URL or a tapped notification asked to go before the
+  /// session was back, the latest one winning as it would have once opened.
+  String? _heldLocation;
+
   @override
   void initState() {
     super.initState();
@@ -653,18 +662,63 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     unawaited(_readAnnouncements());
   }
 
-  /// Brings the device's notification registration back before the session.
+  /// Brings back what the device kept from the last run: the session, the
+  /// age ratings confirmed, the notification registration, and the tenant
+  /// URL that launched the app.
   ///
-  /// Both are asynchronous, and restoring the session is what reports the
-  /// sign-in that re-registers the device. Started together, a session that
-  /// came back first would report it while the controller still held no token,
-  /// and nothing would register: the sign-in is reported once, and starting the
-  /// controller is not a second one. Restoring the token first is what makes
-  /// the two orders the same.
+  /// Each is attempted on its own, so one that fails costs the reader only
+  /// what it brings back: a notification service or a link handler that
+  /// cannot start does not leave a reader who was signed in signed out.
   Future<void> _restore() async {
-    await widget.push?.start();
-    await _listenForLinks();
-    await Future.wait([widget.auth.restore(), _ageRating.restore()]);
+    await Future.wait([
+      _attempt(_restoreSession),
+      _attempt(_ageRating.restore),
+      _attempt(() async => widget.push?.start()),
+      _attempt(_listenForLinks),
+    ]);
+  }
+
+  /// Runs one step of [_restore], reporting a failure instead of letting it
+  /// end the others.
+  static Future<void> _attempt(Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'publira',
+          context: ErrorDescription('while restoring the app at launch'),
+        ),
+      );
+    }
+  }
+
+  /// Brings the stored session back, then opens what was held while it was
+  /// on its way, which a restore that fails still does.
+  Future<void> _restoreSession() async {
+    try {
+      await widget.auth.restore();
+    } finally {
+      _sessionRestored = true;
+      final held = _heldLocation;
+      _heldLocation = null;
+      if (mounted && held != null) {
+        widget.router.go(held);
+      }
+    }
+  }
+
+  /// Opens [location], or holds it until the session is back: a screen
+  /// opened before then reads the API as a reader who is signed out, and the
+  /// router decides whether the reader may stand on it without the session.
+  void _go(String location) {
+    if (!_sessionRestored) {
+      _heldLocation = location;
+      return;
+    }
+    widget.router.go(location);
   }
 
   /// Brings back the banner the reader closed before reading what is pinned,
@@ -678,8 +732,8 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     await _refreshPinnedAnnouncement();
   }
 
-  /// Opens the tenant URL that launched the app, then listens for ones that
-  /// arrive while it is already running.
+  /// Opens the tenant URL that launched the app once the session is back,
+  /// and listens for ones that arrive while it is already running.
   ///
   /// A platform that cannot hand links over is not a failure of the rest of
   /// the launch: sharing and in-app navigation still work, and only arriving
@@ -709,7 +763,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     if (location == null) {
       return;
     }
-    widget.router.go(location);
+    _go(location);
   }
 
   @override
@@ -937,7 +991,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       // the reader lands on the catalog rather than nowhere. The route opens
       // on the tab it belongs to, which a push onto the tab on screen would
       // not.
-      widget.router.go(route.isEmpty ? AppRoutes.catalog : route);
+      _go(route.isEmpty ? AppRoutes.catalog : route);
     }
     final message = push.acknowledgeForegroundMessage();
     if (message == null) {
