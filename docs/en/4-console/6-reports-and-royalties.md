@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-11-25
+updated: 2026-12-07
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -202,7 +202,6 @@ A payment Stripe takes for one of the tenant's [subscription plans](./5-subscrip
 - An episode counts once per subscriber, in the period they first finish it. An episode read again in a later period takes no part of that period's payment.
 - A payment whose subscriber finished no episode of the plan in its period is shared with no one: it is not on the statement, and all of it is the publisher's. So is a payment whose subscriber has since deleted their account.
 - The episodes a payment is shared among are fixed when the month is closed. An episode the subscriber finishes after the close, within the period, does not move a closed month.
-- The finishes are read from the content events, which are kept for the period set under [Settings › Limits and retention](./3-setup/1-settings.md#limits-and-retention). Keep them longer than the plans' billing period and the time until the month is closed, or the finishes deleted before the close are not counted. A yearly plan needs more than a year.
 - A partial refund of the payment is divided over the episodes in the same proportion, each part rounded down, and a payment refunded in full drops out, as a purchase does. A payment made with Stripe's test keys, or in a currency other than the tenant's current one, is left out.
 - A payment whose dispute the reader's bank decides against you counts as refunded in full and drops out, as a payment refunded in full does. One lost after the close is taken back as a full refund. A dispute that is still open, or that is decided for you, leaves the payment in.
 
