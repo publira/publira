@@ -80,6 +80,9 @@ type adminServer struct {
 	// apiKeyLimiter counts the requests each of the tenants' API keys makes,
 	// against the platform policy's api_key_request limit.
 	apiKeyLimiter *ratelimit.Limiter
+	// smtpTests are the SMTP test sends each tenant has under way in this
+	// process.
+	smtpTests inFlightSends
 }
 
 func invalidSessionError() error {
