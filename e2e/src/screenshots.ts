@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 
-import type { Locator, Page } from "@playwright/test";
-import { expect } from "@playwright/test";
+import type { Locator, Page, PageScreenshotOptions } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * The widths every screen is recorded at.
@@ -212,12 +213,370 @@ export const waitForScreenToSettle = async (page: Page): Promise<void> => {
 };
 
 /**
+ * Every icon the apps draw: `@publira/icons` renders lucide-react's components,
+ * each an `<svg>` with the `lucide` class, and nothing else in `apps/` or
+ * `packages/` may draw an `<svg>` of its own.
+ */
+const ICON = "svg.lucide";
+
+/** A rectangle in CSS pixels, from the top left of what a shot takes. */
+interface Box {
+  bottom: number;
+  left: number;
+  right: number;
+  top: number;
+}
+
+/** One capture of a shot, with the boxes its icons had when it was taken. */
+interface Capture {
+  icons: readonly Box[];
+  image: Buffer;
+  /** Image pixels to a CSS pixel. */
+  scale: number;
+}
+
+/** What a shot of a page hands `toHaveScreenshot`. */
+type PageShotOptions = Pick<
+  PageScreenshotOptions,
+  "clip" | "fullPage" | "mask" | "maskColor" | "scale"
+>;
+
+/**
+ * Image pixels added on every side of an icon's box. The shot's origin is
+ * rounded to a whole pixel and the box's edges are not, so the box can land a
+ * pixel off from where the icon was drawn.
+ */
+const ICON_SLACK = 1;
+
+/**
+ * The pauses before each capture, in milliseconds: the schedule
+ * `toHaveScreenshot` follows, cut off after about five seconds.
+ */
+const CAPTURE_PAUSES = [0, 100, 250, 500, 1000, 1000, 1000, 1000] as const;
+
+/**
+ * The capture `capture` returns twice in a row. A screen still changing once
+ * {@link CAPTURE_PAUSES} have run out fails, as `toHaveScreenshot` fails it,
+ * rather than being compared by whichever frame came last, which could be the
+ * one frame that matches the baseline.
+ */
+const settledCapture = async (
+  capture: () => Promise<Capture>
+): Promise<Capture> => {
+  let previous: Capture | undefined;
+
+  for (const pause of CAPTURE_PAUSES) {
+    // oxlint-disable-next-line no-await-in-loop -- each capture is compared with the one before
+    await setTimeout(pause);
+    // oxlint-disable-next-line no-await-in-loop -- each capture is compared with the one before
+    const current = await capture();
+
+    if (previous?.image.equals(current.image)) {
+      return current;
+    }
+
+    previous = current;
+  }
+
+  throw new Error("Failed to take two consecutive stable screenshots.");
+};
+
+/**
+ * `capture`'s image with the box of each of its icons drawn as the baseline
+ * `expected`, a PNG in base64, draws it, so that a comparison finds nothing
+ * there to differ.
+ *
+ * Both images are decoded by the browser the shot was taken in, as they are
+ * stored, with no colour space applied to either, and the result is encoded
+ * as a PNG again, which keeps every pixel. An image of another size than the
+ * baseline is returned as it is, for the comparison to report.
+ */
+const withBaselineIcons = async (
+  page: Page,
+  expected: string,
+  capture: Capture
+): Promise<Buffer> => {
+  const image = await page.evaluate(
+    async ({ actual, icons, stored }) => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- `page.evaluate` sends the browser this function alone, so a helper it calls is declared inside it
+      const decode = async (
+        base64: string
+      ): Promise<OffscreenCanvasRenderingContext2D> => {
+        const bytes = Uint8Array.from(
+          atob(base64),
+          (character) => character.codePointAt(0) ?? 0
+        );
+
+        const bitmap = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+          { colorSpaceConversion: "none", premultiplyAlpha: "none" }
+        );
+
+        const context = new OffscreenCanvas(
+          bitmap.width,
+          bitmap.height
+        ).getContext("2d", { willReadFrequently: true });
+
+        if (!context) {
+          throw new Error("The shot could not be drawn to compare it.");
+        }
+
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        return context;
+      };
+
+      const [baseline, shot] = await Promise.all([
+        decode(stored),
+        decode(actual),
+      ]);
+
+      const { height, width } = shot.canvas;
+
+      if (
+        baseline.canvas.width !== width ||
+        baseline.canvas.height !== height
+      ) {
+        return actual;
+      }
+
+      for (const icon of icons) {
+        const left = Math.max(0, icon.left);
+        const top = Math.max(0, icon.top);
+        const right = Math.min(width, icon.right);
+        const bottom = Math.min(height, icon.bottom);
+
+        // An icon outside the shot, such as one in the sidebar beside a
+        // region of a form, covers nothing in it.
+        if (left < right && top < bottom) {
+          shot.putImageData(
+            baseline.getImageData(left, top, right - left, bottom - top),
+            left,
+            top
+          );
+        }
+      }
+
+      const encoded = await shot.canvas.convertToBlob({ type: "image/png" });
+
+      const bytes = new Uint8Array(await encoded.arrayBuffer());
+      let binary = "";
+
+      // In pieces, since one call takes as many arguments as the engine allows.
+      for (let offset = 0; offset < bytes.length; offset += 0x80_00) {
+        binary += String.fromCodePoint(
+          ...bytes.subarray(offset, offset + 0x80_00)
+        );
+      }
+
+      return btoa(binary);
+    },
+    {
+      actual: capture.image.toString("base64"),
+      icons: capture.icons.map((icon) => ({
+        bottom: Math.ceil(icon.bottom * capture.scale) + ICON_SLACK,
+        left: Math.floor(icon.left * capture.scale) - ICON_SLACK,
+        right: Math.ceil(icon.right * capture.scale) + ICON_SLACK,
+        top: Math.floor(icon.top * capture.scale) - ICON_SLACK,
+      })),
+      stored: expected,
+    }
+  );
+
+  return Buffer.from(image, "base64");
+};
+
+/**
+ * Where `toHaveScreenshot` keeps the baseline `name`, which is where
+ * `toMatchSnapshot` has to find it as well.
+ *
+ * Playwright documents `snapshotPath(...name[, options])`, and its type
+ * declarations accept the options only after a name of one segment, so the
+ * call is typed as the documentation states it: the documentation's images
+ * are named in segments, by the directories of the page that shows them.
+ */
+const baselinePath = (name: string | readonly string[]): string => {
+  const info = test.info();
+
+  // SAFETY: `snapshotPath(...name[, options])` is the signature Playwright
+  // documents, and its implementation reads the options from the last
+  // argument whatever number of segments comes before it.
+  const snapshotPath = info.snapshotPath as (
+    ...args: [...string[], { kind: "screenshot" | "snapshot" }]
+  ) => string;
+
+  const segments = [name].flat();
+
+  const screenshot = snapshotPath.call(info, ...segments, {
+    kind: "screenshot",
+  });
+
+  const snapshot = snapshotPath.call(info, ...segments, { kind: "snapshot" });
+
+  if (snapshot !== screenshot) {
+    throw new Error(
+      `toMatchSnapshot looks for ${screenshot} at ${snapshot}: give screenshots no path template of their own.`
+    );
+  }
+
+  return screenshot;
+};
+
+/**
+ * Compare a shot with its baseline, leaving the boxes of its icons out, or
+ * write the baseline with `toHaveScreenshot` as before.
+ *
+ * Every icon comes from lucide-react, and a release of it that redraws a
+ * glyph would otherwise fail every shot showing that glyph until someone took
+ * the baselines again. The boxes are measured on the screen being
+ * photographed, so an icon that moves or disappears still fails the shot: the
+ * pixels where it was drawn in the baseline are outside the box it has now.
+ * A tolerance could not do the same, since a changed word of copy covers as
+ * many pixels as a redrawn icon, and `mask` could not either, since it paints
+ * itself into the image `--update-snapshots` writes.
+ *
+ * The shot is captured the way `toHaveScreenshot` captures it — animations
+ * stopped, the caret hidden, taken again until two captures agree — and
+ * compared by `toMatchSnapshot`, which compares images with the comparator and
+ * the tolerance `toHaveScreenshot` uses, and attaches the expected, actual,
+ * and diff images to the report when they differ; the actual image shows the
+ * baseline's icons, since those are what it was compared with. A baseline is
+ * always written by `writeWhole`, the `toHaveScreenshot` call the shot made
+ * before, so the image written is the whole screen with its icons.
+ */
+const expectToMatchApartFromIcons = async (
+  page: Page,
+  name: string | readonly string[],
+  capture: () => Promise<Capture>,
+  writeWhole: () => Promise<void>
+): Promise<void> => {
+  const baseline = baselinePath(name);
+  const { updateSnapshots } = test.info().config;
+
+  if (
+    updateSnapshots === "all" ||
+    updateSnapshots === "changed" ||
+    !existsSync(baseline)
+  ) {
+    await writeWhole();
+
+    return;
+  }
+
+  const shot = await withBaselineIcons(
+    page,
+    readFileSync(baseline).toString("base64"),
+    await settledCapture(capture)
+  );
+
+  expect(shot).toMatchSnapshot(name);
+};
+
+/**
+ * The box of every icon on `page`, in CSS pixels from the top left of the
+ * document for a full-page shot and of the viewport otherwise, less `origin`.
+ * An icon that is not painted, by `visibility`, an `opacity` of 0 on it or
+ * on an ancestor, or a box of no size, is left out: the baseline's drawing
+ * would otherwise be put back where the screen now draws nothing.
+ */
+const iconBoxesOnPage = async (
+  page: Page,
+  fullPage: boolean,
+  origin: { x: number; y: number }
+): Promise<Box[]> => {
+  const boxes = await page.evaluate(
+    ({ selector, scrolled }) =>
+      [...document.querySelectorAll(selector)].flatMap((icon) => {
+        const box = icon.getBoundingClientRect();
+        const x = scrolled ? window.scrollX : 0;
+        const y = scrolled ? window.scrollY : 0;
+
+        return box.width > 0 &&
+          box.height > 0 &&
+          icon.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          })
+          ? [
+              {
+                bottom: box.bottom + y,
+                left: box.left + x,
+                right: box.right + x,
+                top: box.top + y,
+              },
+            ]
+          : [];
+      }),
+    { scrolled: fullPage, selector: ICON }
+  );
+
+  return boxes.map((box) => ({
+    bottom: box.bottom - origin.y,
+    left: box.left - origin.x,
+    right: box.right - origin.x,
+    top: box.top - origin.y,
+  }));
+};
+
+/** Where `element`'s box starts, in CSS pixels from the viewport's top left. */
+const originOf = (element: Locator): Promise<{ x: number; y: number }> =>
+  element.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+
+    return { x: box.left, y: box.top };
+  });
+
+/**
+ * Compare a shot of `page` with the baseline `name`, apart from its icons, as
+ * {@link expectToMatchApartFromIcons} explains; `options` are the ones
+ * `toHaveScreenshot` takes the shot with.
+ */
+export const expectPageToMatchApartFromIcons = async (
+  page: Page,
+  name: string | readonly string[],
+  options: PageShotOptions
+): Promise<void> => {
+  const scale = options.scale ?? "css";
+
+  await expectToMatchApartFromIcons(
+    page,
+    name,
+    async () => {
+      const shot = await page.screenshot({
+        ...options,
+        animations: "disabled",
+        caret: "hide",
+        scale,
+      });
+
+      return {
+        icons: await iconBoxesOnPage(
+          page,
+          options.fullPage === true,
+          options.clip ?? { x: 0, y: 0 }
+        ),
+        image: shot,
+        scale:
+          scale === "device"
+            ? await page.evaluate(() => window.devicePixelRatio)
+            : 1,
+      };
+    },
+    async () => {
+      await expect(page).toHaveScreenshot(name, options);
+    }
+  );
+};
+
+/**
  * Record one screen, or compare it with what was recorded before.
  *
  * Full-page rather than the viewport alone: a section below the fold is as
  * much of the design as the header, and a redesign that moved one would
  * otherwise pass unseen. What the shot waits for first is
- * {@link waitForScreenToSettle}'s.
+ * {@link waitForScreenToSettle}'s, and its icons are left out of the
+ * comparison, as {@link expectToMatchApartFromIcons} explains.
  */
 export const expectScreenshot = async (
   page: Page,
@@ -227,7 +586,7 @@ export const expectScreenshot = async (
   await waitForScreenToSettle(page);
   await expectNoHorizontalOverflow(page);
 
-  await expect(page).toHaveScreenshot(`${name}-${viewport.label}.png`, {
+  await expectPageToMatchApartFromIcons(page, `${name}-${viewport.label}.png`, {
     fullPage: true,
   });
 };
@@ -239,7 +598,8 @@ export const expectScreenshot = async (
  * shot walks, so what changed inside one is photographed as the panel itself.
  * The waits are the ones {@link waitForScreenToSettle} explains; the overflow
  * measurement is not among them, because it is about the page column rather
- * than about a panel of a fixed width.
+ * than about a panel of a fixed width. Its icons are left out of the
+ * comparison, as {@link expectToMatchApartFromIcons} explains.
  */
 export const expectElementScreenshot = async (
   page: Page,
@@ -249,5 +609,28 @@ export const expectElementScreenshot = async (
 ): Promise<void> => {
   await waitForScreenToSettle(page);
 
-  await expect(element).toHaveScreenshot(`${name}-${viewport.label}.png`);
+  const fileName = `${name}-${viewport.label}.png`;
+
+  await expectToMatchApartFromIcons(
+    page,
+    fileName,
+    async () => {
+      const shot = await element.screenshot({
+        animations: "disabled",
+        caret: "hide",
+        scale: "css",
+      });
+
+      // Measured after the capture, in the scroll it left the page at: taking
+      // an element scrolls it into view first.
+      return {
+        icons: await iconBoxesOnPage(page, false, await originOf(element)),
+        image: shot,
+        scale: 1,
+      };
+    },
+    async () => {
+      await expect(element).toHaveScreenshot(fileName);
+    }
+  );
 };
