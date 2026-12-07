@@ -102,6 +102,11 @@ func (p *Provider) StartSubscriptionCheckout(ctx context.Context, credentials pa
 	params.SetIdempotencyKey(req.IdempotencyKey)
 	session, err := client.V1CheckoutSessions.Create(ctx, params)
 	if err != nil {
+		var stripeErr *stripego.Error
+		if req.CustomerID != "" && errors.As(err, &stripeErr) &&
+			stripeErr.Code == stripego.ErrorCodeResourceMissing && stripeErr.Param == "customer" {
+			return paymentprovider.SubscriptionCheckout{}, fmt.Errorf("%w: %s", paymentprovider.ErrCustomerNotFound, stripeErr.Msg)
+		}
 		return paymentprovider.SubscriptionCheckout{}, err
 	}
 	if strings.TrimSpace(session.ID) == "" || strings.TrimSpace(session.URL) == "" {
@@ -110,7 +115,9 @@ func (p *Provider) StartSubscriptionCheckout(ctx context.Context, credentials pa
 	return subscriptionCheckout(session), nil
 }
 
-// GetSubscriptionCheckout reads a Checkout Session.
+// GetSubscriptionCheckout reads a Checkout Session. Stripe answers one of
+// another account, or of the other mode, as missing, as it answers an id it
+// never issued.
 func (p *Provider) GetSubscriptionCheckout(ctx context.Context, credentials paymentprovider.Credentials, checkoutID string) (paymentprovider.SubscriptionCheckout, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -118,6 +125,10 @@ func (p *Provider) GetSubscriptionCheckout(ctx context.Context, credentials paym
 	}
 	session, err := client.V1CheckoutSessions.Retrieve(ctx, checkoutID, &stripego.CheckoutSessionRetrieveParams{})
 	if err != nil {
+		var stripeErr *stripego.Error
+		if errors.As(err, &stripeErr) && stripeErr.Code == stripego.ErrorCodeResourceMissing {
+			return paymentprovider.SubscriptionCheckout{}, fmt.Errorf("%w: %s", paymentprovider.ErrCheckoutNotFound, stripeErr.Msg)
+		}
 		return paymentprovider.SubscriptionCheckout{}, fmt.Errorf("read checkout session: %w", err)
 	}
 	return subscriptionCheckout(session), nil

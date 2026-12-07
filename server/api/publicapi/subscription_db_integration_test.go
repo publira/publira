@@ -710,6 +710,102 @@ func TestDBStartSubscriptionCheckoutKeepsOneCheckoutPerReader(t *testing.T) {
 	}
 }
 
+// replaceCredentials replaces the tenant's Stripe keys, as a tenant does when
+// moving from test keys to live ones or to another account.
+func (f *subscriptionFixture) replaceCredentials(t *testing.T, credentials paymentprovider.Credentials) {
+	t.Helper()
+	if _, err := paymentsettings.New(dbmodels.New(f.pg.DB), f.encryptor, providers.Registry(), nil, slog.Default()).Upsert(t.Context(), f.tenant.ID,
+		stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
+	); err != nil {
+		t.Fatalf("replace payment settings: %v", err)
+	}
+}
+
+// A checkout started under the keys a tenant has since replaced is not one the
+// new account holds, so it is passed over as an expired one would be rather
+// than keeping the reader from ever starting another.
+func TestDBStartSubscriptionCheckoutPassesOverACheckoutOfReplacedKeys(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	start := func() (string, error) {
+		t.Helper()
+		res, err := f.subscriptions.StartSubscriptionCheckout(f.readerCtx(t), &publirav1.StartSubscriptionCheckoutRequest{Tenant: tenantContext(f.tenant), PlanId: plan.ID.String()})
+		return res.GetCheckoutUrl(), err
+	}
+
+	first, err := start()
+	if err != nil {
+		t.Fatalf("StartSubscriptionCheckout: %v", err)
+	}
+	other := f.stripe.OtherCredentials()
+	f.replaceCredentials(t, other)
+
+	second, err := start()
+	if err != nil {
+		t.Fatalf("StartSubscriptionCheckout under the replaced keys: %v", err)
+	}
+	sessions := f.stripe.API.CheckoutSessions()
+	if second == first || len(sessions) != 2 || sessions[1].SecretKey != other[stripe.FieldSecretKey] {
+		t.Fatalf("checkout = %q after %q with sessions %+v, want a new one on the new account", second, first, sessions)
+	}
+	// The new checkout is the one the next start settles.
+	again, err := start()
+	if err != nil || again != second {
+		t.Fatalf("StartSubscriptionCheckout again = (%q, %v), want the open %q reused", again, err, second)
+	}
+}
+
+// A reader who subscribed as a customer of the account the tenant has since
+// replaced subscribes again as a new customer of the account in use.
+func TestDBStartSubscriptionCheckoutDropsACustomerOfReplacedKeys(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	start := func() (string, error) {
+		t.Helper()
+		res, err := f.subscriptions.StartSubscriptionCheckout(f.readerCtx(t), &publirav1.StartSubscriptionCheckoutRequest{Tenant: tenantContext(f.tenant), PlanId: plan.ID.String()})
+		return res.GetCheckoutUrl(), err
+	}
+
+	paid, err := start()
+	if err != nil {
+		t.Fatalf("StartSubscriptionCheckout: %v", err)
+	}
+	subscription := stripetest.Subscription{
+		ID:         "sub_replaced",
+		CustomerID: "cus_replaced",
+		PriceID:    "price_monthly",
+		Status:     "active",
+		Metadata:   stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+	}
+	payload, headers := f.stripe.SubscriptionCheckoutCompleted(t, f.credentials, checkoutIDOf(paid), subscription)
+	if err := f.deliver(t, payload, headers); err != nil {
+		t.Fatalf("deliver the completed checkout: %v", err)
+	}
+	payload, headers = f.stripe.SubscriptionDeleted(t, f.credentials, subscription)
+	if err := f.deliver(t, payload, headers); err != nil {
+		t.Fatalf("deliver the deletion: %v", err)
+	}
+	other := f.stripe.OtherCredentials()
+	f.replaceCredentials(t, other)
+
+	if _, err := start(); err != nil {
+		t.Fatalf("StartSubscriptionCheckout under the replaced keys: %v", err)
+	}
+	var created []stripetest.CheckoutSession
+	for _, session := range f.stripe.API.CheckoutSessions() {
+		if session.SecretKey == other[stripe.FieldSecretKey] {
+			created = append(created, session)
+		}
+	}
+	if len(created) != 1 || created[0].Form.Has("customer") {
+		t.Fatalf("sessions on the new account = %+v, want one for a new customer", created)
+	}
+}
+
 // Starting a subscription checkout spends the reader's allowance before
 // anything is written or asked of the provider.
 func TestDBStartSubscriptionCheckoutSpendsTheReadersAllowance(t *testing.T) {

@@ -593,6 +593,35 @@ func TestDBStartStoreSubscriptionSettlesTheCheckoutOnTheSite(t *testing.T) {
 	}
 }
 
+// A checkout on the site started under the keys a tenant has since replaced is
+// not one the new account holds, so it does not keep the store from selling.
+func TestDBStartStoreSubscriptionPassesOverACheckoutOfReplacedKeys(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	fixture := stripetest.NewFixture(t)
+	encryptor := newPublicTestEncryptor(t)
+	useCredentials := func(credentials paymentprovider.Credentials) {
+		t.Helper()
+		if _, err := paymentsettings.New(dbmodels.New(env.pg.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(t.Context(), env.tenant.ID,
+			stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
+		); err != nil {
+			t.Fatalf("upsert payment settings: %v", err)
+		}
+	}
+	useCredentials(fixture.Credentials())
+	env.server.paymentProviders = paymentprovider.NewRegistry(fixture.Provider())
+	if _, err := env.subscriptions.StartSubscriptionCheckout(testutil.WithBearer(context.Background(), env.token), &publirav1.StartSubscriptionCheckoutRequest{
+		Tenant: tenantContext(env.tenant),
+		PlanId: env.plan.ID.String(),
+	}); err != nil {
+		t.Fatalf("StartSubscriptionCheckout: %v", err)
+	}
+	useCredentials(fixture.OtherCredentials())
+
+	env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+}
+
 // A store bills its own subscriptions and only the reader can cancel one
 // there, so closing the account queues no cancellation for it and leaves it
 // recorded for no one, in the state the store last reported.
