@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_user_signed_out_sessions_tenant_user_id;

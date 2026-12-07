@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_promotion_code_redemptions_tenant_id_user_id;

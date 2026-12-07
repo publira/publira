@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_store_subscription_intents_tenant_user_id;

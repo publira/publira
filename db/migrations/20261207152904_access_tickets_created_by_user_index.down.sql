@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_access_tickets_tenant_id_created_by_user_id;
