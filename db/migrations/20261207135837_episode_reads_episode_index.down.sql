@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_episode_reads_tenant_episode_id;

@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_genres_tenant_id_eye_catch_image_id;
