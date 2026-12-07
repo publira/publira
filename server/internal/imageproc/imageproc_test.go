@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -170,6 +171,81 @@ func withPNGMetadata(t *testing.T, encoded []byte) []byte {
 	buf.Write(encoded[signatureAndIHDR:])
 	buf.WriteString(metadataMarker)
 	return buf.Bytes()
+}
+
+// makeQuadrantJPEG encodes a JPEG whose top-left quarter is red, top-right
+// green, bottom-left blue, and bottom-right white, so a test can tell how it
+// was turned or mirrored.
+func makeQuadrantJPEG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			var c color.RGBA
+			switch {
+			case x < width/2 && y < height/2:
+				c = color.RGBA{R: 255, A: 255}
+			case y < height/2:
+				c = color.RGBA{G: 255, A: 255}
+			case x < width/2:
+				c = color.RGBA{B: 255, A: 255}
+			default:
+				c = color.RGBA{R: 255, G: 255, B: 255, A: 255}
+			}
+			img.Set(x, y, c)
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatalf("jpeg.Encode: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// withJPEGOrientation returns a copy of a JPEG carrying an EXIF APP1 segment
+// whose first IFD holds the orientation tag set to orientation.
+func withJPEGOrientation(t *testing.T, encoded []byte, orientation uint16) []byte {
+	t.Helper()
+	if len(encoded) < 2 || encoded[0] != 0xff || encoded[1] != 0xd8 {
+		t.Fatal("not a JPEG: missing SOI marker")
+	}
+	var tiff bytes.Buffer
+	tiff.WriteString("MM")
+	_ = binary.Write(&tiff, binary.BigEndian, uint16(42))
+	_ = binary.Write(&tiff, binary.BigEndian, uint32(8)) // offset of the first IFD
+	_ = binary.Write(&tiff, binary.BigEndian, uint16(1)) // one entry
+	_ = binary.Write(&tiff, binary.BigEndian, uint16(0x0112))
+	_ = binary.Write(&tiff, binary.BigEndian, uint16(3)) // SHORT
+	_ = binary.Write(&tiff, binary.BigEndian, uint32(1)) // one value
+	_ = binary.Write(&tiff, binary.BigEndian, orientation)
+	_ = binary.Write(&tiff, binary.BigEndian, uint16(0)) // padding of the value field
+	_ = binary.Write(&tiff, binary.BigEndian, uint32(0)) // no next IFD
+	payload := append([]byte("Exif\x00\x00"), tiff.Bytes()...)
+
+	var buf bytes.Buffer
+	buf.Write(encoded[:2])
+	buf.Write([]byte{0xff, 0xe1})
+	_ = binary.Write(&buf, binary.BigEndian, uint16(2+len(payload)))
+	buf.Write(payload)
+	buf.Write(encoded[2:])
+	return buf.Bytes()
+}
+
+// colorName names which of the quadrant colors c is closest to.
+func colorName(c color.Color) string {
+	r, g, b, _ := c.RGBA()
+	r, g, b = r>>8, g>>8, b>>8
+	switch {
+	case r > 128 && g > 128 && b > 128:
+		return "white"
+	case r > 128:
+		return "red"
+	case g > 128:
+		return "green"
+	case b > 128:
+		return "blue"
+	}
+	return "black"
 }
 
 // --- the checks every Build function shares ---
@@ -413,6 +489,87 @@ func TestBuildVariants_DropsTheUploadsMetadata(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestBuildVariants_AppliesTheJPEGOrientation holds every variant to the page
+// as a browser shows it: the variants carry no EXIF, so a JPEG stored on its
+// side has to be turned before it is encoded.
+func TestBuildVariants_AppliesTheJPEGOrientation(t *testing.T) {
+	// The upload is 600x300; orientations 5 to 8 show it as 300x600.
+	cases := []struct {
+		orientation       uint16
+		width, height     int
+		topLeft, topRight string
+	}{
+		{1, 600, 300, "red", "green"},
+		{2, 600, 300, "green", "red"},
+		{3, 600, 300, "white", "blue"},
+		{4, 600, 300, "blue", "white"},
+		{5, 300, 600, "red", "blue"},
+		{6, 300, 600, "blue", "red"},
+		{7, 300, 600, "white", "green"},
+		{8, 300, 600, "green", "white"},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("orientation %d", tc.orientation), func(t *testing.T) {
+			raw := withJPEGOrientation(t, makeQuadrantJPEG(t, 600, 300), tc.orientation)
+			variants, err := imageproc.BuildVariants(raw, "image/jpeg")
+			if err != nil {
+				t.Fatalf("BuildVariants: %v", err)
+			}
+			for _, v := range variants {
+				img, _, err := image.Decode(bytes.NewReader(v.Data))
+				if err != nil {
+					t.Fatalf("variant %s: image.Decode: %v", v.Label, err)
+				}
+				b := img.Bounds()
+				if v.Width != b.Dx() || v.Height != b.Dy() {
+					t.Errorf("variant %s: recorded %dx%d, encoded %dx%d", v.Label, v.Width, v.Height, b.Dx(), b.Dy())
+				}
+				if v.Label == fmt.Sprintf("w%d", tc.width) && (v.Width != tc.width || v.Height != tc.height) {
+					t.Errorf("variant %s: size = %dx%d, want %dx%d", v.Label, v.Width, v.Height, tc.width, tc.height)
+				}
+				if got := colorName(img.At(b.Min.X+b.Dx()/4, b.Min.Y+b.Dy()/4)); got != tc.topLeft {
+					t.Errorf("variant %s: top-left quarter is %s, want %s", v.Label, got, tc.topLeft)
+				}
+				if got := colorName(img.At(b.Min.X+b.Dx()*3/4, b.Min.Y+b.Dy()/4)); got != tc.topRight {
+					t.Errorf("variant %s: top-right quarter is %s, want %s", v.Label, got, tc.topRight)
+				}
+			}
+			if last := variants[len(variants)-1]; last.Width != tc.width || last.Height != tc.height {
+				t.Errorf("source-width variant is %dx%d, want %dx%d", last.Width, last.Height, tc.width, tc.height)
+			}
+		})
+	}
+}
+
+// TestBuildVariants_KeepsAPalettePNGAPalette holds the source-width variant
+// of a palette PNG to a palette: drawn onto RGBA, a tall page of a few colors
+// can grow past MaxUploadBytes, the most a stored page is read back with.
+func TestBuildVariants_KeepsAPalettePNGAPalette(t *testing.T) {
+	src := image.NewPaletted(image.Rect(0, 0, 300, 200), color.Palette{color.White, color.Black})
+	for x := range 300 {
+		src.SetColorIndex(x, x%200, 1)
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, src); err != nil {
+		t.Fatalf("png.Encode: %v", err)
+	}
+
+	variants, err := imageproc.BuildVariants(buf.Bytes(), "image/png")
+	if err != nil {
+		t.Fatalf("BuildVariants: %v", err)
+	}
+	if len(variants) != 1 {
+		t.Fatalf("got %d variants, want 1", len(variants))
+	}
+	img, err := png.Decode(bytes.NewReader(variants[0].Data))
+	if err != nil {
+		t.Fatalf("png.Decode: %v", err)
+	}
+	if _, ok := img.(*image.Paletted); !ok {
+		t.Fatalf("source-width variant decodes as %T, want *image.Paletted", img)
 	}
 }
 
