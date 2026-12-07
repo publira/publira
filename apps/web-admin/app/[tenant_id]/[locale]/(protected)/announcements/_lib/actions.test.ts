@@ -5,6 +5,7 @@ const {
   mockCreateAnnouncement,
   mockDeleteAnnouncement,
   mockRedirect,
+  mockUnpinAnnouncement,
   mockUpdateAnnouncement,
   mockUpdateTag,
 } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const {
   mockCreateAnnouncement: vi.fn(),
   mockDeleteAnnouncement: vi.fn(),
   mockRedirect: vi.fn(),
+  mockUnpinAnnouncement: vi.fn(),
   mockUpdateAnnouncement: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
@@ -35,7 +37,7 @@ vi.mock("#lib/announcement", () => ({
   countAnnouncementAudience: mockCountAnnouncementAudience,
   createAnnouncement: mockCreateAnnouncement,
   deleteAnnouncement: mockDeleteAnnouncement,
-  unpinAnnouncement: vi.fn(),
+  unpinAnnouncement: mockUnpinAnnouncement,
   updateAnnouncement: mockUpdateAnnouncement,
 }));
 
@@ -118,7 +120,7 @@ describe("createAnnouncementAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
-    expect(mockRedirect).toHaveBeenCalledWith("/announcements");
+    expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
   });
 
   it("sends an announcement to everyone when the checkbox is on", async () => {
@@ -360,7 +362,7 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
-  it("sends the time the announcement goes out at", async () => {
+  it("sends the time the announcement goes out at, and says it was scheduled", async () => {
     const deliverAt = Temporal.Now.instant()
       .add({ hours: 24 })
       .round("second")
@@ -379,6 +381,7 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
       expect.objectContaining({ deliverAt }),
       "en"
     );
+    expect(mockRedirect).toHaveBeenCalledWith("/announcements?scheduled=1");
   });
 
   it("refuses a delivery time that has passed next to the field", async () => {
@@ -432,7 +435,7 @@ describe("updateAnnouncementAction", () => {
     mockUpdateAnnouncement.mockResolvedValue({ ok: true });
   });
 
-  it("saves the announcement it was opened for and goes back to the list", async () => {
+  it("saves the announcement it was opened for and goes back to the list, which says it went out", async () => {
     const formData = announcementFormData([
       { body: "Down from 22:00.", locale: "", title: "Maintenance" },
     ]);
@@ -451,7 +454,24 @@ describe("updateAnnouncementAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
-    expect(mockRedirect).toHaveBeenCalledWith("/announcements");
+    expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
+  });
+
+  it("goes back to the list, which says it was saved, when the announcement stays scheduled", async () => {
+    const formData = announcementFormData([
+      { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+    ]);
+
+    formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
+    formData.set(
+      "deliver_at",
+      Temporal.Now.instant().add({ hours: 24 }).round("second").toString()
+    );
+
+    const { updateAnnouncementAction } = await import("./actions");
+    await updateAnnouncementAction(null, formData);
+
+    expect(mockRedirect).toHaveBeenCalledWith("/announcements?updated=1");
   });
 
   it("refuses a save that names no announcement", async () => {
@@ -498,7 +518,7 @@ describe("deleteAnnouncementAction", () => {
     mockDeleteAnnouncement.mockResolvedValue({ ok: true });
   });
 
-  it("deletes the announcement and goes back to the list", async () => {
+  it("deletes the announcement and goes back to the list, which says it was deleted", async () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
@@ -514,7 +534,57 @@ describe("deleteAnnouncementAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
-    expect(mockRedirect).toHaveBeenCalledWith("/announcements");
+    expect(mockRedirect).toHaveBeenCalledWith("/announcements?deleted=1");
+  });
+});
+
+/** The fields a row's "Stop showing" control posts. */
+const unpinFormData = () => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
+
+  return formData;
+};
+
+describe("unpinAnnouncementAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("takes the banner down and says so, staying on the list", async () => {
+    mockUnpinAnnouncement.mockResolvedValue({ ok: true });
+
+    const { unpinAnnouncementAction } = await import("./actions");
+    const state = await unpinAnnouncementAction(null, unpinFormData());
+
+    expect(mockUnpinAnnouncement).toHaveBeenCalledWith(
+      {
+        announcementId: "018f0f90-0001-7000-8000-000000000101",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
+    expect(state).toEqual({ message: "The banner was taken down.", ok: true });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("says why when the API refuses it, and leaves the cache tag alone", async () => {
+    mockUnpinAnnouncement.mockResolvedValue({
+      message: "Could not take the banner down. Please try again later.",
+      ok: false,
+    });
+
+    const { unpinAnnouncementAction } = await import("./actions");
+    const state = await unpinAnnouncementAction(null, unpinFormData());
+
+    expect(state).toEqual({
+      message: "Could not take the banner down. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 

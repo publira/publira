@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -254,7 +255,9 @@ describe("AnnouncementManager", () => {
           pageSize: 20,
           tenantId: "TENANT001",
           timeZone: "UTC",
-        })
+        }),
+        // The control answers in a toast, from under the console's provider.
+        { wrapper: Toast.Provider }
       );
 
       expect(

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { listAnnouncements } from "#lib/announcement";
@@ -101,6 +102,10 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
+      <FlashToast keyName="delivered" message="admin.announcements.delivered" />
+      <FlashToast keyName="scheduled" message="admin.announcements.scheduled" />
+      <FlashToast keyName="updated" message="admin.announcements.updated" />
+      <FlashToast keyName="deleted" message="admin.announcements.deleted" />
       <Suspense fallback={<Table.Skeleton />}>
         <AnnouncementManagerData searchParams={searchParams} />
       </Suspense>

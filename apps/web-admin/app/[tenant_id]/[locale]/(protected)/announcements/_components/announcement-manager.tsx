@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
+import { SettledToast } from "#components/settled-toast";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
@@ -253,9 +254,11 @@ const BannerCell = ({
         <ActionForm.Root
           action={unpinAnnouncementAction}
           className="grid gap-2"
+          showSuccess={false}
         >
           <input name="tenant_id" type="hidden" value={tenantId} />
           <input name="announcement_id" type="hidden" value={announcement.id} />
+          <SettledToast />
           <ActionForm.Submit className="justify-self-start" variant="outline">
             <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
               <Message message="admin.announcements.unpin_action" />

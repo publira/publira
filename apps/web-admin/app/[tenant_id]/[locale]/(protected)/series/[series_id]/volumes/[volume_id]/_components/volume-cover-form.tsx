@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { EyeCatchFormField } from "#components/eye-catch/form-field";
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 import type { VolumeItem } from "#lib/volume";
 
 import { updateVolumeCoverAction } from "../../_lib/actions";
@@ -39,7 +40,12 @@ export const VolumeCoverForm = ({
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
-    <ActionForm.Root action={updateVolumeCoverAction} className="grid gap-4">
+    <ActionForm.Root
+      action={updateVolumeCoverAction}
+      className="grid gap-4"
+      showSuccess={false}
+    >
+      <SettledToast />
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="series_id" type="hidden" value={seriesId} />
       <input name="volume_id" type="hidden" value={volume.id} />

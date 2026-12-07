@@ -4,6 +4,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 import type { VolumeItem } from "#lib/volume";
 
 import { VolumeDetailsFields } from "../../_components/volume-details-fields";
@@ -38,14 +39,18 @@ export const VolumeDetailsForm = ({
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
-    <ActionForm.Root action={updateVolumeAction} className="grid gap-4">
+    <ActionForm.Root
+      action={updateVolumeAction}
+      className="grid gap-4"
+      showSuccess={false}
+    >
+      <SettledToast />
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="series_id" type="hidden" value={seriesId} />
       <input name="volume_id" type="hidden" value={volume.id} />
       <ActionForm.Fieldset className="grid gap-4 sm:grid-cols-2 sm:items-start">
         {/* A save refreshes the page with what the API stored, and that
-            remounts the fields on it while the form keeps the message the
-            save returned. */}
+            remounts the fields on it. */}
         <VolumeDetailsFields
           currency={currency}
           initialPrice={volume.price}

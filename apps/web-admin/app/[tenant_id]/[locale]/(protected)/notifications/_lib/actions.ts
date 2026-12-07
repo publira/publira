@@ -63,7 +63,7 @@ export const markNotificationAsReadAction = async (
 
   // The control unmounts once the item is read, so a success message would
   // never reach the screen.
-  return { message: "", ok: true };
+  return null;
 };
 
 export const markAllNotificationsAsReadAction = async (
@@ -100,5 +100,7 @@ export const markAllNotificationsAsReadAction = async (
 
   updateTag(notificationsCacheTag(parsed.data.tenantId));
 
-  return { message: "", ok: true };
+  // The control unmounts once nothing is left unread, so a success message
+  // would never reach the screen.
+  return null;
 };

@@ -40,6 +40,7 @@ const postAnnouncement = async (
   }
 
   await page.getByRole("button", { name: "Deliver the announcement" }).click();
+  await expect(page.getByText("Announcement delivered.")).toBeVisible();
   await expect(page).toHaveURL(/\/announcements\/?$/u);
   await expect(
     page.getByRole("cell", { exact: true, name: fields.title })
@@ -130,6 +131,7 @@ test.describe("web-storefront pinned announcement banner", () => {
       .getByRole("row", { name: new RegExp(PINNED_TITLE, "u") })
       .getByRole("button", { name: "Stop showing" })
       .click();
+    await expect(page.getByText("The banner was taken down.")).toBeVisible();
     await expect(
       page
         .getByRole("row", { name: new RegExp(PINNED_TITLE, "u") })

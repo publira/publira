@@ -47,7 +47,6 @@ export const MarkNotificationAsReadButton = ({
   <ActionForm.Root
     action={markNotificationAsReadAction}
     className="grid justify-items-end gap-1"
-    showSuccess={false}
   >
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="notification_id" type="hidden" value={notificationId} />
@@ -65,7 +64,6 @@ export const MarkAllNotificationsAsReadButton = ({
   <ActionForm.Root
     action={markAllNotificationsAsReadAction}
     className="grid justify-items-end gap-1"
-    showSuccess={false}
   >
     <input name="tenant_id" type="hidden" value={tenantId} />
     <ActionForm.Submit size="sm" variant="outline">

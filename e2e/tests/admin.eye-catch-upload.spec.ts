@@ -76,13 +76,37 @@ const expectMessage = (scope: Page | Locator, text: string): Promise<void> =>
     timeout: 60_000,
   });
 
+/**
+ * The toast the series screen answers a save with, then the page read again,
+ * which takes the toast down: the next save there can say the same words, and
+ * a toast still up would answer for it before it finished.
+ */
+const expectToast = async (page: Page, text: string): Promise<void> => {
+  await expect(page.getByRole("dialog", { name: text })).toBeVisible({
+    // Uploading a whole eye-catch crops and encodes twelve images.
+    timeout: 60_000,
+  });
+  await page.reload();
+};
+
+/**
+ * Where a screen says a save finished: under its form, or in a toast on the
+ * series screen, whose other saves answer that way.
+ */
+type SavedAnswer = "message" | "toast";
+
 /** Upload one image as the whole eye-catch, filling every ratio at once. */
-const uploadEyeCatchSource = async (page: Page): Promise<void> => {
+const uploadEyeCatchSource = async (
+  page: Page,
+  answer: SavedAnswer
+): Promise<void> => {
   await page
     .locator('input[name="eye_catch_image"]')
     .setInputFiles(EYE_CATCH_SOURCE_FIXTURE);
   await page.getByRole("button", { name: "Update cover image" }).click();
-  await expectMessage(page, "Cover image updated.");
+  await (answer === "toast"
+    ? expectToast(page, "Cover image updated.")
+    : expectMessage(page, "Cover image updated."));
 };
 
 /**
@@ -259,8 +283,8 @@ const expectNoEyeCatchYet = (page: Page): Promise<void> =>
   ).toBeVisible();
 
 /**
- * Replace each ratio in turn, checking after every upload that only that
- * ratio's delivered image moved.
+ * Replace each ratio of a series in turn, checking after every upload that
+ * only that ratio's delivered image moved.
  *
  * Recursion rather than a loop: each step compares against what the step
  * before it left, so the uploads cannot be started together.
@@ -278,10 +302,7 @@ const replaceEachAspectInTurn = async (
 
   const before = await aspectSources(page);
   await uploadAspectImage(page, aspect, EYE_CATCH_ASPECT_FIXTURES[aspect]);
-  await expectMessage(
-    aspectSlot(page, aspect),
-    "The image for this ratio was replaced."
-  );
+  await expectToast(page, "The image for this ratio was replaced.");
 
   const after = await aspectSources(page);
   expectOnlyTheReplacedURLChanged(before, after, aspect);
@@ -367,7 +388,7 @@ test.describe("admin eye-catch upload", () => {
     // No eye-catch yet: the ratios are not offered at all.
     await expectNoEyeCatchYet(page);
 
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const sources = await aspectSources(page);
     expectAspectPaths(sources, "series");
@@ -381,7 +402,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const delivered = await displayedEyeCatch(page);
     await replaceEachAspectInTurn(page, delivered, EYE_CATCH_ASPECTS);
@@ -391,7 +412,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const beforeSources = await aspectSources(page);
     const before = await displayedEyeCatch(page);
@@ -416,7 +437,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const beforeSources = await aspectSources(page);
     const before = await displayedEyeCatch(page);
@@ -426,10 +447,7 @@ test.describe("admin eye-catch upload", () => {
     // cover image took that ratio out of the centre of this file, so the slot
     // has to hand those same bytes back.
     await uploadAspectImage(page, "landscape", EYE_CATCH_SOURCE_FIXTURE);
-    await expectMessage(
-      aspectSlot(page, "landscape"),
-      "The image for this ratio was replaced."
-    );
+    await expectToast(page, "The image for this ratio was replaced.");
 
     const afterSources = await aspectSources(page);
     expectOnlyTheReplacedURLChanged(beforeSources, afterSources, "landscape");
@@ -442,7 +460,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const beforeSources = await aspectSources(page);
     const centred = await displayedEyeCatch(page);
@@ -453,10 +471,7 @@ test.describe("admin eye-catch upload", () => {
       EYE_CATCH_SOURCE_FIXTURE,
       "off-centre"
     );
-    await expectMessage(
-      aspectSlot(page, "landscape"),
-      "The image for this ratio was replaced."
-    );
+    await expectToast(page, "The image for this ratio was replaced.");
 
     // Same file, same ratio, same sizes: only the rectangle the editor framed
     // separates these bytes from the ones above.
@@ -471,7 +486,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     const { publicId, title } = await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     // First storefront request for this public_id, so nothing was cached back
     // when the series had no eye-catch.
@@ -503,7 +518,7 @@ test.describe("admin eye-catch upload", () => {
     page,
   }) => {
     const { publicId, title } = await openSeriesEyeCatchTab(page);
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "toast");
 
     const beforeSources = await aspectSources(page);
     const beforeShown = await displayedEyeCatch(page);
@@ -519,10 +534,7 @@ test.describe("admin eye-catch upload", () => {
       "portrait",
       EYE_CATCH_ASPECT_FIXTURES.portrait
     );
-    await expectMessage(
-      aspectSlot(page, "portrait"),
-      "The image for this ratio was replaced."
-    );
+    await expectToast(page, "The image for this ratio was replaced.");
 
     const afterSources = await aspectSources(page);
     expectOnlyTheReplacedURLChanged(beforeSources, afterSources, "portrait");
@@ -548,7 +560,7 @@ test.describe("admin eye-catch upload", () => {
     await openLabelEyeCatchTab(page);
     await expectNoEyeCatchYet(page);
 
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "message");
 
     const sources = await aspectSources(page);
     expectAspectPaths(sources, "labels");
@@ -594,7 +606,7 @@ test.describe("admin eye-catch upload", () => {
     );
     await expectNoEyeCatchYet(page);
 
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "message");
     await page.reload();
 
     const sources = await aspectSources(page);
@@ -653,7 +665,7 @@ test.describe("admin eye-catch upload", () => {
     await openEyeCatchTab();
     await expectNoEyeCatchYet(page);
 
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "message");
 
     const sources = await aspectSources(page);
     expectAspectPaths(sources, "genres");
@@ -726,7 +738,7 @@ test.describe("admin eye-catch upload", () => {
     };
 
     await openEyeCatchTab();
-    await uploadEyeCatchSource(page);
+    await uploadEyeCatchSource(page, "message");
 
     // The genre carries no series, so without its eye-catch the tile is one
     // flat frame, and any image in it is the one the console uploaded.

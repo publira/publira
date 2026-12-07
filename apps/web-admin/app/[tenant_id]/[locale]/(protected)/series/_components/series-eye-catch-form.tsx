@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { EyeCatchFormField } from "#components/eye-catch/form-field";
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import type { SeriesActionState, SeriesListItem } from "../series-types";
 
@@ -24,13 +25,18 @@ interface SeriesEyeCatchFormProps {
   translationLocale?: Locale;
 }
 
+/**
+ * The series' eye-catch. A save answers in a toast, as the basics tab's saves
+ * do once they redirect, so the series screen reports success one way.
+ */
 export const SeriesEyeCatchForm = ({
   action,
   series,
   tenantId,
   translationLocale,
 }: SeriesEyeCatchFormProps) => (
-  <ActionForm.Root action={action} className="grid gap-4">
+  <ActionForm.Root action={action} className="grid gap-4" showSuccess={false}>
+    <SettledToast />
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="series_id" type="hidden" value={series.id} />
     <input name="title" type="hidden" value={series.title} />

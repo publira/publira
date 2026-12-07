@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -48,18 +49,27 @@ const action = () => Promise.resolve(null);
 const render = (ui: ReactNode) =>
   renderBase(ui, {
     wrapper: ({ children }) => (
-      <AdminLocaleTestProvider locale="en">{children}</AdminLocaleTestProvider>
+      <AdminLocaleTestProvider locale="en">
+        <Toast.Provider>
+          {children}
+          <Toast.Stack>
+            <Toast.Close aria-label="Close" />
+          </Toast.Stack>
+        </Toast.Provider>
+      </AdminLocaleTestProvider>
     ),
   });
 
 const renderImages = ({
   entity = "series",
   id = "series-1",
+  toastSuccess,
   uploadAction = action,
   variants,
 }: {
   entity?: EyeCatchEntity;
   id?: string;
+  toastSuccess?: boolean;
   uploadAction?: (
     prevState: EyeCatchAspectActionState,
     formData: FormData
@@ -71,6 +81,7 @@ const renderImages = ({
       entity={entity}
       id={id}
       tenantId="TENANT001"
+      toastSuccess={toastSuccess}
       uploadAction={uploadAction}
       variants={variants}
     />
@@ -336,6 +347,28 @@ it("shows what is stored once the upload is on its way", async () => {
       .disabled
   ).toBe(true);
 });
+
+it.each([
+  [false, "under the slot", true],
+  [true, "in a toast", false],
+])(
+  "answers an upload with toastSuccess %s %s",
+  async (toastSuccess, _where, inSlot) => {
+    stubObjectUrls();
+
+    const { container } = renderImages({
+      toastSuccess,
+      uploadAction: () => Promise.resolve({ message: "Uploaded.", ok: true }),
+      variants: [variant("landscape", 1600, 900)],
+    });
+
+    const form = pickImage(container, "landscape");
+    fireEvent.submit(form);
+
+    expect(await screen.findByText("Uploaded.")).toBeTruthy();
+    expect(within(form).queryByText("Uploaded.") !== null).toBe(inSlot);
+  }
+);
 
 it("posts the record's ID under the field its upload action reads", () => {
   const { container } = renderImages({
