@@ -179,6 +179,17 @@ void main() {
     expect(repository.registered, [_deviceToken]);
   });
 
+  test('a sign-in reported before the stored token is read still registers '
+      'it', () async {
+    final controller = controllerFor(stored: _deviceToken);
+
+    final signingIn = controller.handleSignedIn();
+    await controller.start();
+    await signingIn;
+
+    expect(repository.registered, [_deviceToken]);
+  });
+
   test('a refreshed token replaces the registered one', () async {
     final controller = controllerFor(stored: _deviceToken);
     await controller.start();
@@ -331,6 +342,30 @@ void main() {
     final controller = controllerFor(stored: _deviceToken);
 
     await controller.start();
+
+    expect(
+      controller.acknowledgePendingRoute(),
+      '/series/SERIES01/episodes/EPISODE01',
+    );
+  });
+
+  test('a launching tap the device cannot read still restores the switch '
+      'and the taps after it', () async {
+    messaging.initialMessageError = Exception('getInitialMessage failed');
+    final controller = controllerFor(stored: _deviceToken);
+
+    await controller.start();
+
+    expect(controller.enabled, isTrue);
+    expect(controller.pendingRoute, isNull);
+
+    messaging.openedController.add(
+      const PushMessage(
+        title: 'Seed Series',
+        data: {'route': '/series/SERIES01/episodes/EPISODE01'},
+      ),
+    );
+    await pumpEventQueue();
 
     expect(
       controller.acknowledgePendingRoute(),

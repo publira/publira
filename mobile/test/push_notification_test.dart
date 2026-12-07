@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:publira/announcements/announcement_board.dart';
 import 'package:publira/announcements/dismissed_announcement_store.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/links/app_link.dart';
 import 'package:publira/models/announcement.dart';
 import 'package:publira/push/push_controller.dart';
 import 'package:publira/push/push_message.dart';
@@ -15,6 +18,7 @@ import 'package:publira/router.dart';
 import 'support/fake_announcement_repository.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_links.dart';
 import 'support/fake_push.dart';
 import 'support/pump_until.dart';
 import 'support/tap.dart';
@@ -100,6 +104,73 @@ void main() {
     expect(repository.registered, [
       const PushToken.installationId('device-token'),
     ]);
+  });
+
+  testWidgets('a notification service that cannot say which tap launched the '
+      'app still restores the session and listens for links', (tester) async {
+    messaging.initialMessageError = Exception('getInitialMessage failed');
+    store.token = const PushToken.installationId('device-token');
+    final incoming = FakeIncomingLinks();
+    addTearDown(incoming.close);
+    final auth = fakeAuthController(storedSession: fakeSession);
+    await tester.pumpWidget(
+      PubliraApp(
+        router: router,
+        catalog: catalog,
+        auth: auth,
+        site: const PublicSite(host: 'localhost'),
+        incomingLinks: incoming,
+        push: pushController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(auth.isSignedIn, isTrue);
+    expect(repository.registered, [
+      const PushToken.installationId('device-token'),
+    ]);
+
+    incoming.deliver(Uri.parse('https://localhost/series/$seriesId'));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('series-detail-body')),
+    );
+  });
+
+  testWidgets('the tap that launched the app opens once the session is back', (
+    tester,
+  ) async {
+    final route = AppRoutes.episodeViewerPath(seriesId, episodeId);
+    messaging.launchMessage = PushMessage(
+      title: 'Seed Series',
+      data: {'route': route},
+    );
+    final authRepository = FakeAuthRepository()
+      ..refreshGate = Completer<void>();
+    final auth = fakeAuthController(
+      storedSession: fakeSession,
+      repository: authRepository,
+    );
+    await tester.pumpWidget(
+      PubliraApp(
+        router: router,
+        catalog: catalog,
+        auth: auth,
+        push: pushController(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(router.state.uri.path, AppRoutes.catalog);
+
+    authRepository.refreshGate!.complete();
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('episode-page-view')),
+    );
+
+    expect(router.state.uri.path, route);
   });
 
   /// Scrolls the account screen until its notification switch, which sits
