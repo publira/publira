@@ -465,3 +465,95 @@ func TestSendRenderedEmailGivesUpAtTheContextDeadline(t *testing.T) {
 		t.Fatal("SendRenderedEmail was still waiting for the greeting after the deadline")
 	}
 }
+
+// silentSMTPServer takes connections and never says anything on them. Each
+// accepted connection is sent on the returned channel.
+func silentSMTPServer(t *testing.T) (emailsettings.SMTPSettings, <-chan net.Conn) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+			accepted <- conn
+		}
+	}()
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatalf("listener address = %T, want *net.TCPAddr", ln.Addr())
+	}
+	return emailsettings.SMTPSettings{
+		Host: addr.IP.String(), Port: int32(addr.Port), //nolint:gosec // a TCP port fits
+		Encryption: "none", FromAddress: "from@example.com", Platform: true,
+	}, accepted
+}
+
+// A server that takes the connection and never greets is given up on at the
+// client's conversation timeout, even when the context has no deadline of its
+// own, and the failure reads as a timeout.
+func TestSendTestEmailGivesUpOnASilentServerWithoutAContextDeadline(t *testing.T) {
+	for _, encryption := range []string{"none", "starttls"} {
+		t.Run(encryption, func(t *testing.T) {
+			settings, _ := silentSMTPServer(t)
+			settings.Encryption = encryption
+			client := NewClient()
+			client.ConversationTimeout = 200 * time.Millisecond
+			done := make(chan error, 1)
+			go func() {
+				done <- client.SendTestEmail(context.Background(), settings, "to@example.com")
+			}()
+			select {
+			case err := <-done:
+				if !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatalf("a test send to a server that never greets = %v, want %v", err, context.DeadlineExceeded)
+				}
+				if got := TestFailureReason(err); got != rpcerrors.ReasonSMTPTestTimeout {
+					t.Fatalf("TestFailureReason(%v) = %q, want %q", err, got, rpcerrors.ReasonSMTPTestTimeout)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("SendTestEmail was still waiting for the greeting after the conversation timeout")
+			}
+		})
+	}
+}
+
+// A send whose context is cancelled stops at once and closes its connection,
+// rather than waiting out the deadline for a server that says nothing.
+func TestSendTestEmailClosesTheConnectionWhenTheContextIsCancelled(t *testing.T) {
+	settings, accepted := silentSMTPServer(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- NewClient().SendTestEmail(ctx, settings, "to@example.com")
+	}()
+
+	var server net.Conn
+	select {
+	case server = <-accepted:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the server was never reached")
+	}
+	cancel()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("a cancelled test send = %v, want %v", err, context.Canceled)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("SendTestEmail was still waiting for the greeting after its context was cancelled")
+	}
+	_ = server.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := server.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
+		t.Fatalf("reading the server's end of a cancelled send = %v, want %v", err, io.EOF)
+	}
+}

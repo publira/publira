@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http/httptest"
 	"regexp"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -379,4 +380,88 @@ func TestSendTenantSmtpTestEmailThroughARelayWithoutCredentials(t *testing.T) {
 			assertExpectations(t, mock)
 		})
 	}
+}
+
+type blockingSMTPTester struct {
+	entered chan struct{}
+	release chan struct{}
+	calls   atomic.Int32
+}
+
+func (s *blockingSMTPTester) SendTestEmail(context.Context, emailsettings.SMTPSettings, string) error {
+	s.calls.Add(1)
+	s.entered <- struct{}{}
+	<-s.release
+	return nil
+}
+
+// A tenant has one test send under way at a time: a second one waits for the
+// first to finish rather than opening a second connection beside it.
+func TestSendTenantSmtpTestEmailRunsOneAtATimePerTenant(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock.New: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	// The requests below overlap, so their queries interleave.
+	mock.MatchExpectationsInOrder(false)
+	tester := &blockingSMTPTester{entered: make(chan struct{}, 2), release: make(chan struct{})}
+	handler, err := newTestHandler(db, dbmodels.New(db), &testStorageProvider{}, slog.Default(), newAdminTestEncryptor(t), tester)
+	if err != nil {
+		t.Fatalf("new admin handler: %v", err)
+	}
+	ts := httptest.NewServer(handler)
+	t.Cleanup(ts.Close)
+
+	now := time.Now()
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	expectRequest := func(sends bool) {
+		expectTenantLookup(mock, tenantID, "TENANT001", now)
+		expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantSMTPConfigByTenantID)).
+			WithArgs(tenantID).
+			WillReturnError(sql.ErrNoRows)
+		if sends {
+			expectAdminAuditLogInsert(mock)
+		}
+	}
+	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	send := func() error {
+		_, err := client.SendTenantSmtpTestEmail(testutil.WithBearer(t.Context(), sessionToken), &publiraadminv1.SendTenantSmtpTestEmailRequest{
+			Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+			SmtpOverrideEnabled: true,
+			Host:                "smtp.tenant.example",
+			Port:                587,
+			PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR,
+			Encryption:          "starttls",
+			FromAddress:         "tenant-mail@example.com",
+		})
+		return err
+	}
+
+	expectRequest(true)
+	first := make(chan error, 1)
+	go func() { first <- send() }()
+	<-tester.entered
+
+	expectRequest(false)
+	if err := send(); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("a second test send while the first is under way = %v, want resource_exhausted", err)
+	}
+	if got := tester.calls.Load(); got != 1 {
+		t.Fatalf("test sends started = %d, want only the first", got)
+	}
+
+	close(tester.release)
+	if err := <-first; err != nil {
+		t.Fatalf("the first test send = %v, want it sent", err)
+	}
+	expectRequest(true)
+	if err := send(); err != nil {
+		t.Fatalf("a test send after the first finished = %v, want it sent", err)
+	}
+	assertExpectations(t, mock)
 }

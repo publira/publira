@@ -267,6 +267,12 @@ func (s *adminServer) SendTenantSmtpTestEmail(
 		return nil, err
 	}
 
+	release, ok := s.smtpTests.acquire(tenant.ID)
+	if !ok {
+		return nil, rpcerrors.NewRateLimitedError(ctx, 0)
+	}
+	defer release()
+
 	if err := s.tester.SendTestEmail(ctx, settings, recipientEmail); err != nil {
 		reason := internalsmtp.TestFailureReason(err)
 		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{

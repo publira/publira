@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"net/smtp"
 	"net/textproto"
+	"os"
 	"strings"
 	"time"
 
@@ -56,6 +57,11 @@ type RenderedEmail struct {
 
 type Client struct {
 	DialTimeout time.Duration
+	// ConversationTimeout bounds a whole send, from the dial to the server's
+	// answer to the message, whatever deadline the caller's context carries or
+	// lacks. A server that takes the connection and then says nothing would
+	// otherwise hold the connection and the goroutine for as long as it likes.
+	ConversationTimeout time.Duration
 	// AllowedAddresses are the addresses and ranges a tenant's SMTP server may
 	// be reached at besides public ones. The platform's settings are dialled
 	// wherever they point.
@@ -63,7 +69,7 @@ type Client struct {
 }
 
 func NewClient() *Client {
-	return &Client{DialTimeout: 10 * time.Second}
+	return &Client{DialTimeout: 10 * time.Second, ConversationTimeout: 30 * time.Second}
 }
 
 func (c *Client) SendTestEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string) error {
@@ -95,11 +101,22 @@ func (c *Client) SendRenderedEmail(ctx context.Context, settings emailsettings.S
 		return err
 	}
 
+	if c.ConversationTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.ConversationTimeout)
+		defer cancel()
+	}
+	return conversationError(ctx, c.converse(ctx, settings, recipient, email))
+}
+
+// converse holds one SMTP conversation that delivers email to recipient.
+func (c *Client) converse(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) error {
 	addr := net.JoinHostPort(settings.Host, fmt.Sprintf("%d", settings.Port))
-	client, conn, err := openClient(ctx, c.dialFor(settings), c.DialTimeout, addr, settings)
+	client, conn, release, err := openClient(ctx, c.dialFor(settings), c.DialTimeout, addr, settings)
 	if err != nil {
 		return err
 	}
+	defer release()
 	defer conn.Close()   //nolint:errcheck
 	defer client.Close() //nolint:errcheck
 	defer client.Quit()  //nolint:errcheck
@@ -338,61 +355,81 @@ func (c *Client) dialFor(settings emailsettings.SMTPSettings) dialFunc {
 	}
 }
 
-// openClient dials the server and holds the whole conversation to the
-// context's deadline, since net/smtp reads and writes the connection without
-// looking at a context. For implicit TLS, timeout bounds the dial and the
-// handshake together, so a server that takes the connection and never
-// finishes the handshake is given up on even when ctx has no deadline.
-func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr string, settings emailsettings.SMTPSettings) (*smtp.Client, net.Conn, error) {
+// openClient dials the server and binds the connection to ctx, since net/smtp
+// reads and writes it without looking at a context: the connection carries
+// ctx's deadline and is closed when ctx is done. For implicit TLS, timeout
+// bounds the dial and the handshake together. The caller calls release once
+// the conversation is over; on an error, openClient has already closed the
+// connection and released it.
+func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr string, settings emailsettings.SMTPSettings) (*smtp.Client, net.Conn, func(), error) {
 	switch settings.Encryption {
-	case "tls":
-		connectCtx := ctx
-		if timeout > 0 {
-			var cancel context.CancelFunc
-			connectCtx, cancel = context.WithTimeout(ctx, timeout)
-			defer cancel()
-		}
-		raw, err := dial(connectCtx, "tcp", addr)
-		if err != nil {
-			return nil, nil, err
-		}
-		holdToDeadline(ctx, raw)
-		conn := tls.Client(raw, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host})
-		if err := conn.HandshakeContext(connectCtx); err != nil {
-			_ = raw.Close()
-			return nil, nil, err
-		}
-		client, err := smtp.NewClient(conn, settings.Host)
-		if err != nil {
-			return nil, conn, err
-		}
-		return client, conn, nil
-	case "starttls", "none":
-		conn, err := dial(ctx, "tcp", addr)
-		if err != nil {
-			return nil, nil, err
-		}
-		holdToDeadline(ctx, conn)
-		client, err := smtp.NewClient(conn, settings.Host)
-		if err != nil {
-			return nil, conn, err
-		}
-		if settings.Encryption == "starttls" {
-			if ok, _ := client.Extension("STARTTLS"); !ok {
-				return nil, conn, errors.New("starttls is not supported by smtp server")
-			}
-			if err := client.StartTLS(&tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host}); err != nil {
-				return nil, conn, err
-			}
-		}
-		return client, conn, nil
+	case "tls", "starttls", "none":
 	default:
-		return nil, nil, errors.New("unsupported smtp encryption")
+		return nil, nil, nil, errors.New("unsupported smtp encryption")
 	}
+	connectCtx := ctx
+	if settings.Encryption == "tls" && timeout > 0 {
+		var cancel context.CancelFunc
+		connectCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+	raw, err := dial(connectCtx, "tcp", addr)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	release := bindToContext(ctx, raw)
+	fail := func(err error) (*smtp.Client, net.Conn, func(), error) {
+		_ = raw.Close()
+		release()
+		return nil, nil, nil, err
+	}
+
+	conn := raw
+	if settings.Encryption == "tls" {
+		tlsConn := tls.Client(raw, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host})
+		if err := tlsConn.HandshakeContext(connectCtx); err != nil {
+			return fail(err)
+		}
+		conn = tlsConn
+	}
+	client, err := smtp.NewClient(conn, settings.Host)
+	if err != nil {
+		return fail(err)
+	}
+	if settings.Encryption == "starttls" {
+		if ok, _ := client.Extension("STARTTLS"); !ok {
+			return fail(errors.New("starttls is not supported by smtp server"))
+		}
+		if err := client.StartTLS(&tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host}); err != nil {
+			return fail(err)
+		}
+	}
+	return client, conn, release, nil
 }
 
-func holdToDeadline(ctx context.Context, conn net.Conn) {
+// bindToContext gives conn ctx's deadline and closes it when ctx is done, so a
+// cancelled send stops reading at once rather than at the deadline. The
+// returned func undoes the second once the conversation no longer needs it.
+func bindToContext(ctx context.Context, conn net.Conn) func() {
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
 	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	return func() { stop() }
+}
+
+// conversationError reports a conversation cut short by its deadline or its
+// cancellation as that, rather than as the read or write on the connection
+// that the deadline or the close interrupted.
+func conversationError(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(err, ctxErr) {
+		return fmt.Errorf("%w: %w", ctxErr, err)
+	}
+	if errors.Is(err, os.ErrDeadlineExceeded) && !errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("%w: %w", context.DeadlineExceeded, err)
+	}
+	return err
 }
