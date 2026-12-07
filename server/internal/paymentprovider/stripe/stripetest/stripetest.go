@@ -105,7 +105,8 @@ func PurchaseMetadata(purchase paymentprovider.Purchase) map[string]string {
 }
 
 // API is a fake of the Stripe API endpoints the provider calls. Each secret key
-// sees only the payment intents made under it, as each Stripe account does.
+// sees only the payment intents, Checkout Sessions, and customers made under
+// it, as each Stripe account does.
 type API struct {
 	server *httptest.Server
 
@@ -130,7 +131,8 @@ type API struct {
 	// rolled or revoked.
 	revoked map[string]bool
 	// sessionStates holds where each Checkout Session the fake made stands,
-	// by its id, and the subscription a completed one started.
+	// by its id, the account that made it, and the subscription a completed
+	// one started.
 	sessionStates map[string]sessionState
 	// invoicePayments holds the PaymentIntent each paid invoice was paid
 	// through, by secret key and invoice id.
@@ -138,6 +140,7 @@ type API struct {
 }
 
 type sessionState struct {
+	secretKey      string
 	status         string
 	subscriptionID string
 }
@@ -389,7 +392,8 @@ func (a *API) createCoupon(w http.ResponseWriter, r *http.Request) {
 
 // createCheckoutSession records the request and answers a session with a URL.
 // A session that both takes a discount and allows promotion codes is refused,
-// as Stripe refuses it.
+// as Stripe refuses it, and so is one for a customer the account does not
+// hold.
 func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "", err.Error())
@@ -399,14 +403,20 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "", "You may only specify one of these parameters: allow_promotion_codes, discounts.")
 		return
 	}
+	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	a.mu.Lock()
+	if customer := r.PostForm.Get("customer"); customer != "" && !a.holdsCustomer(secretKey, customer) {
+		a.mu.Unlock()
+		writeErrorOfParam(w, http.StatusBadRequest, "resource_missing", "customer", "No such customer: '"+customer+"'")
+		return
+	}
 	a.sessions = append(a.sessions, CheckoutSession{
-		SecretKey:      strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "),
+		SecretKey:      secretKey,
 		IdempotencyKey: r.Header.Get("Idempotency-Key"),
 		Form:           r.PostForm,
 	})
 	id := fmt.Sprintf("cs_fake%04d", len(a.sessions))
-	a.sessionStates[id] = sessionState{status: "open"}
+	a.sessionStates[id] = sessionState{secretKey: secretKey, status: "open"}
 	a.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
@@ -418,7 +428,9 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 func (a *API) CompleteCheckoutSession(id, subscriptionID string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.sessionStates[id] = sessionState{status: "complete", subscriptionID: subscriptionID}
+	state := a.sessionStates[id]
+	state.status, state.subscriptionID = "complete", subscriptionID
+	a.sessionStates[id] = state
 }
 
 // CheckoutSessionStatus answers where the Checkout Session id stands: open,
@@ -444,12 +456,14 @@ func sessionObject(id string, state sessionState) map[string]any {
 	return object
 }
 
+// getCheckoutSession answers a session of the requesting account. One another
+// account made is missing, as Stripe answers it.
 func (a *API) getCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	a.mu.Lock()
 	state, ok := a.sessionStates[id]
 	a.mu.Unlock()
-	if !ok {
+	if !ok || state.secretKey != strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") {
 		writeError(w, http.StatusNotFound, "resource_missing", "No such checkout.session: '"+id+"'")
 		return
 	}
@@ -463,9 +477,10 @@ func (a *API) expireCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	a.mu.Lock()
 	state, ok := a.sessionStates[id]
+	ok = ok && state.secretKey == strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	wasOpen := ok && state.status == "open"
 	if wasOpen {
-		state = sessionState{status: "expired"}
+		state.status = "expired"
 		a.sessionStates[id] = state
 	}
 	a.mu.Unlock()
@@ -741,7 +756,8 @@ func (a *API) SetPrice(secretKey string, price Price) {
 }
 
 // SetSubscription puts subscription on the account of secretKey, replacing
-// one of the same id, as Stripe changes a subscription in place.
+// one of the same id, as Stripe changes a subscription in place. The account
+// holds the subscription's customer from then on.
 func (a *API) SetSubscription(secretKey string, subscription Subscription) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -749,6 +765,17 @@ func (a *API) SetSubscription(secretKey string, subscription Subscription) {
 		a.subscriptions[secretKey] = map[string]Subscription{}
 	}
 	a.subscriptions[secretKey][subscription.ID] = subscription
+}
+
+// holdsCustomer reports whether the account of secretKey holds the customer
+// id, which is one of its subscriptions'. It needs a.mu held.
+func (a *API) holdsCustomer(secretKey, id string) bool {
+	for _, subscription := range a.subscriptions[secretKey] {
+		if subscription.CustomerID == id {
+			return true
+		}
+	}
+	return false
 }
 
 // Subscription answers the subscription id on the account of secretKey as the
@@ -1000,16 +1027,29 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeErrorOfType(w, status, "invalid_request_error", code, message)
 }
 
+// writeErrorOfParam answers an invalid request that Stripe blames on the
+// parameter param.
+func writeErrorOfParam(w http.ResponseWriter, status int, code, param, message string) {
+	writeErrorObject(w, status, map[string]any{
+		"type":    "invalid_request_error",
+		"code":    code,
+		"param":   param,
+		"message": message,
+	})
+}
+
 func writeErrorOfType(w http.ResponseWriter, status int, errorType, code, message string) {
+	writeErrorObject(w, status, map[string]any{
+		"type":    errorType,
+		"code":    code,
+		"message": message,
+	})
+}
+
+func writeErrorObject(w http.ResponseWriter, status int, object map[string]any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"error": map[string]any{
-			"type":    errorType,
-			"code":    code,
-			"message": message,
-		},
-	})
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": object})
 }
 
 // Fixture is Stripe's contract fixture, over a fake of its API.

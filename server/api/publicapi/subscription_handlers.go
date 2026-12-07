@@ -232,6 +232,17 @@ func (s *apiServer) StartSubscriptionCheckout(
 		return nil, s.internalError(ctx, "failed to build the subscription checkout idempotency key", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", plan.ID.String())
 	}
 	checkout, err := subscriptions.StartSubscriptionCheckout(ctx, credentials, request)
+	if errors.Is(err, paymentprovider.ErrCustomerNotFound) {
+		// The reader subscribed as a customer of an account the tenant has
+		// since replaced, so the account makes them a new one.
+		s.logger.WarnContext(ctx, "starting a subscription checkout without a customer the payment provider does not hold", "tenant_id", tenant.ID, "customer_id", request.CustomerID)
+		request.CustomerID = ""
+		request.IdempotencyKey, err = subscriptionCheckoutIdempotencyKey(request, previous.StripeCheckoutSessionID)
+		if err != nil {
+			return nil, s.internalError(ctx, "failed to build the subscription checkout idempotency key", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", plan.ID.String())
+		}
+		checkout, err = subscriptions.StartSubscriptionCheckout(ctx, credentials, request)
+	}
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to start a subscription checkout with the payment provider", "error", err, "tenant_id", tenant.ID, "subscription_plan_id", plan.ID.String())
 		return nil, connect.NewError(connect.CodeUnavailable, "failed to start checkout")
@@ -262,7 +273,9 @@ func readerHoldsSubscriptionError() error {
 // has ended: one not recorded yet is on its way, and one recorded since the
 // reader's live subscriptions were checked may have been recorded live, since
 // the webhook records it under a lock of its own. An expired one leaves
-// nothing to do.
+// nothing to do, and neither does one the account does not hold: it was
+// started under credentials the tenant has since replaced, and nothing paid
+// through it can be reached with the ones in use.
 func (s *apiServer) settlePreviousSubscriptionCheckout(
 	ctx context.Context,
 	queries *dbmodels.Queries,
@@ -273,6 +286,10 @@ func (s *apiServer) settlePreviousSubscriptionCheckout(
 	previous dbmodels.GetSubscriptionCheckoutForUserRow,
 ) (string, error) {
 	checkout, err := subscriptions.GetSubscriptionCheckout(ctx, credentials, previous.StripeCheckoutSessionID)
+	if errors.Is(err, paymentprovider.ErrCheckoutNotFound) {
+		s.logger.WarnContext(ctx, "passing over a subscription checkout the payment provider does not hold", "tenant_id", tenantID, "checkout_id", previous.StripeCheckoutSessionID)
+		return "", nil
+	}
 	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to read the reader's latest subscription checkout from the payment provider", "error", err, "tenant_id", tenantID, "checkout_id", previous.StripeCheckoutSessionID)
 		return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")

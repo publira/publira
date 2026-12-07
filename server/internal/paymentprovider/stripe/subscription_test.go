@@ -70,9 +70,15 @@ func TestStartSubscriptionCheckoutCarriesThePlanOnTheSessionAndTheSubscription(t
 	if checkout.ID == "" || checkout.URL == "" || checkout.Status != paymentprovider.SubscriptionCheckoutOpen {
 		t.Fatalf("checkout = %+v, want an open one with an id and a URL", checkout)
 	}
+	api.SetSubscription(checkoutCredentials[stripe.FieldSecretKey], stripetest.Subscription{ID: "sub_earlier", CustomerID: "cus_returning", Status: "canceled"})
 	request.CustomerID = "cus_returning"
 	if _, err := provider.StartSubscriptionCheckout(t.Context(), checkoutCredentials, request); err != nil {
 		t.Fatalf("StartSubscriptionCheckout for a returning customer: %v", err)
+	}
+	// A customer is its account's own.
+	other := paymentprovider.Credentials{stripe.FieldSecretKey: "sk_test_other"}
+	if _, err := provider.StartSubscriptionCheckout(t.Context(), other, request); !errors.Is(err, paymentprovider.ErrCustomerNotFound) {
+		t.Fatalf("StartSubscriptionCheckout for a customer of another account = %v, want ErrCustomerNotFound", err)
 	}
 
 	sessions := api.CheckoutSessions()
@@ -413,6 +419,13 @@ func TestSubscriptionCheckoutsCanBeReadAndExpired(t *testing.T) {
 	got, err = provider.GetSubscriptionCheckout(t.Context(), checkoutCredentials, paid.ID)
 	if err != nil || got.Status != paymentprovider.SubscriptionCheckoutComplete || got.SubscriptionID != "sub_paid" {
 		t.Fatalf("GetSubscriptionCheckout of a paid checkout = (%+v, %v), want it complete with its subscription", got, err)
+	}
+
+	// A checkout is its account's own, so one started under the keys a tenant
+	// has since replaced is not found under the new ones.
+	other := paymentprovider.Credentials{stripe.FieldSecretKey: "sk_test_other"}
+	if _, err := provider.GetSubscriptionCheckout(t.Context(), other, start().ID); !errors.Is(err, paymentprovider.ErrCheckoutNotFound) {
+		t.Fatalf("GetSubscriptionCheckout of another account's checkout = %v, want ErrCheckoutNotFound", err)
 	}
 }
 

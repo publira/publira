@@ -26,6 +26,15 @@ var ErrCredentialsRefused = errors.New("the payment provider refused the credent
 // had already completed or expired.
 var ErrCheckoutNotOpen = errors.New("the checkout is no longer open")
 
+// ErrCheckoutNotFound reports a checkout id the tenant's account holds no
+// checkout under: one started before the tenant's credentials were replaced
+// with those of another account, or of the other mode of the same one.
+var ErrCheckoutNotFound = errors.New("the payment provider holds no such checkout")
+
+// ErrCustomerNotFound reports a customer id the tenant's account holds no
+// customer under, for the same reasons as [ErrCheckoutNotFound].
+var ErrCustomerNotFound = errors.New("the payment provider holds no such customer")
+
 // Subscriptions is what a provider that sells subscription plans implements
 // beside [Provider]. A provider that does not is one a tenant cannot sell a
 // plan through.
@@ -34,10 +43,12 @@ type Subscriptions interface {
 	// account, or [ErrPriceNotFound] when there is none.
 	DescribePrice(ctx context.Context, credentials Credentials, priceID string) (Price, error)
 	// StartSubscriptionCheckout starts the checkout the reader is sent to in
-	// order to subscribe.
+	// order to subscribe, or answers [ErrCustomerNotFound] for a
+	// [SubscriptionCheckoutRequest.CustomerID] the account does not hold.
 	StartSubscriptionCheckout(ctx context.Context, credentials Credentials, req SubscriptionCheckoutRequest) (SubscriptionCheckout, error)
 	// GetSubscriptionCheckout answers a checkout StartSubscriptionCheckout
-	// started, as it stands now.
+	// started, as it stands now, or [ErrCheckoutNotFound] for one the account
+	// does not hold.
 	GetSubscriptionCheckout(ctx context.Context, credentials Credentials, checkoutID string) (SubscriptionCheckout, error)
 	// ExpireSubscriptionCheckout closes an open checkout, so the reader can no
 	// longer pay it. A checkout that has already completed or expired answers
