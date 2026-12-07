@@ -734,6 +734,8 @@
       "pagination_description": "Shows up to {$count} items per page, newest first.",
       "list_failed": "Could not load the announcements. Please try again later.",
       "create_failed": "Could not deliver the announcement. Please try again later.",
+      "delivered": "Announcement delivered.",
+      "scheduled": "Announcement scheduled.",
       "columns": {
         "created_at": "Created",
         "title": "Title",
@@ -826,6 +828,7 @@
       "banner_showing_until": "Showing until {$until}",
       "unpin_action": "Stop showing",
       "unpin_failed": "Could not take the banner down. Please try again later.",
+      "unpinned": "The banner was taken down.",
       "edit_title": "Edit the scheduled announcement",
       "edit_description": "Anything in the announcement can change until it goes out, or it can be deleted.",
       "edit_unavailable_title": "Could not open the announcement for editing",
@@ -837,7 +840,9 @@
       "delete_confirm_description": "It has not gone out yet, so no reader has seen it. This cannot be undone.",
       "delete_confirm_action": "Delete",
       "delete_failed": "Could not delete the announcement. Please try again later.",
+      "deleted": "Announcement deleted.",
       "update_failed": "Could not save the announcement. Please try again later.",
+      "updated": "Announcement saved.",
       "already_delivered": "The announcement has already gone out, so it can no longer be changed or deleted.",
       "audience": {
         "everyone": "Everyone",

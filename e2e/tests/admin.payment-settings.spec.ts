@@ -230,7 +230,7 @@ test.describe("payment providers", () => {
       .click();
 
     await expect(
-      providerCard(page, "PAY.JP").getByText("The PAY.JP settings were saved.")
+      page.getByText("The PAY.JP settings were saved.")
     ).toBeVisible();
     await expect(providerCard(page, "PAY.JP")).toContainText(
       "Readers can pay through PAY.JP."

@@ -568,7 +568,9 @@ export const createAnnouncementAction = async (
   }
 
   updateTag(announcementsCacheTag(parsed.input.tenantId));
-  redirect("/announcements");
+  redirect(
+    `/announcements?${parsed.input.deliverAt ? "scheduled" : "delivered"}=1`
+  );
 };
 
 const announcementIdSchema = z.string().trim().pipe(z.uuid());
@@ -618,7 +620,9 @@ export const updateAnnouncementAction = async (
   }
 
   updateTag(announcementsCacheTag(parsed.input.tenantId));
-  redirect("/announcements");
+  redirect(
+    `/announcements?${parsed.input.deliverAt ? "updated" : "delivered"}=1`
+  );
 };
 
 const announcementRowFormSchema = async (locale: Locale) => {
@@ -682,7 +686,7 @@ export const deleteAnnouncementAction = async (
   }
 
   updateTag(announcementsCacheTag(parsed.data.tenantId));
-  redirect("/announcements");
+  redirect("/announcements?deleted=1");
 };
 
 /**
@@ -722,8 +726,9 @@ export const unpinAnnouncementAction = async (
   }
 
   updateTag(announcementsCacheTag(parsed.data.tenantId));
+  const t = await getMessagesFor(locale);
 
-  return null;
+  return { message: t("admin.announcements.unpinned"), ok: true };
 };
 
 /**

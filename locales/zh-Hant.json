@@ -734,6 +734,8 @@
       "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
       "list_failed": "無法載入公告。請稍後再試。",
       "create_failed": "無法發送該公告。請稍後再試。",
+      "delivered": "已發送公告。",
+      "scheduled": "已預約發送公告。",
       "columns": {
         "created_at": "建立時間",
         "title": "標題",
@@ -826,6 +828,7 @@
       "banner_showing_until": "展示至{$until}",
       "unpin_action": "停止展示",
       "unpin_failed": "無法撤下橫幅。請稍後再試。",
+      "unpinned": "已撤下橫幅。",
       "edit_title": "編輯已預約的公告",
       "edit_description": "在發送之前，公告的任何內容都可以修改，也可以刪除。",
       "edit_unavailable_title": "無法開啟公告的編輯頁面",
@@ -837,7 +840,9 @@
       "delete_confirm_description": "它尚未發送，還沒有讀者看過。刪除後無法復原。",
       "delete_confirm_action": "刪除",
       "delete_failed": "無法刪除該公告。請稍後再試。",
+      "deleted": "已刪除公告。",
       "update_failed": "無法儲存該公告。請稍後再試。",
+      "updated": "已儲存公告。",
       "already_delivered": "該公告已經發送，無法再修改或刪除。",
       "audience": {
         "everyone": "所有人",

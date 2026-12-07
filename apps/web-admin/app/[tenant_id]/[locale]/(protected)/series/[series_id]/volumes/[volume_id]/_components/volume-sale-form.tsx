@@ -4,6 +4,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 import type { VolumeItem } from "#lib/volume";
 
 import { VolumeStatusChip } from "../../_components/volume-status";
@@ -43,7 +44,12 @@ export const VolumeSaleForm = ({
           </ConsoleSection.Description>
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
-      <ActionForm.Root action={publishVolumeAction} className="grid gap-4">
+      <ActionForm.Root
+        action={publishVolumeAction}
+        className="grid gap-4"
+        showSuccess={false}
+      >
+        <SettledToast />
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="series_id" type="hidden" value={seriesId} />
         <input name="volume_id" type="hidden" value={volume.id} />

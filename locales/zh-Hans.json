@@ -734,6 +734,8 @@
       "pagination_description": "每页最多显示{$count}条，按时间从新到旧排列。",
       "list_failed": "无法加载公告。请稍后再试。",
       "create_failed": "无法投放该公告。请稍后再试。",
+      "delivered": "已投放公告。",
+      "scheduled": "已预约投放公告。",
       "columns": {
         "created_at": "创建时间",
         "title": "标题",
@@ -826,6 +828,7 @@
       "banner_showing_until": "展示至{$until}",
       "unpin_action": "停止展示",
       "unpin_failed": "无法撤下横幅。请稍后再试。",
+      "unpinned": "已撤下横幅。",
       "edit_title": "编辑已预约的公告",
       "edit_description": "在投放之前，公告的任何内容都可以修改，也可以删除。",
       "edit_unavailable_title": "无法打开公告的编辑页面",
@@ -837,7 +840,9 @@
       "delete_confirm_description": "它尚未投放，还没有读者看到过。删除后无法恢复。",
       "delete_confirm_action": "删除",
       "delete_failed": "无法删除该公告。请稍后再试。",
+      "deleted": "已删除公告。",
       "update_failed": "无法保存该公告。请稍后再试。",
+      "updated": "已保存公告。",
       "already_delivered": "该公告已经投放，无法再修改或删除。",
       "audience": {
         "everyone": "所有人",

@@ -734,6 +734,8 @@
       "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
       "list_failed": "お知らせ一覧の取得に失敗しました。時間をおいて再試行してください。",
       "create_failed": "お知らせの配信に失敗しました。時間をおいて再試行してください。",
+      "delivered": "お知らせを配信しました。",
+      "scheduled": "お知らせの配信を予約しました。",
       "columns": {
         "created_at": "作成日時",
         "title": "タイトル",
@@ -826,6 +828,7 @@
       "banner_showing_until": "{$until}まで掲出",
       "unpin_action": "掲出をやめる",
       "unpin_failed": "バナーの掲出を止められませんでした。時間をおいて再試行してください。",
+      "unpinned": "バナーの掲出を止めました。",
       "edit_title": "予約したお知らせを編集",
       "edit_description": "配信されるまでは、お知らせのどこでも変更でき、削除もできます。",
       "edit_unavailable_title": "お知らせを編集画面で開けませんでした",
@@ -837,7 +840,9 @@
       "delete_confirm_description": "まだ配信されていないため、読者の目には触れていません。削除すると元に戻せません。",
       "delete_confirm_action": "削除する",
       "delete_failed": "お知らせを削除できませんでした。時間をおいて再試行してください。",
+      "deleted": "お知らせを削除しました。",
       "update_failed": "お知らせを保存できませんでした。時間をおいて再試行してください。",
+      "updated": "お知らせを保存しました。",
       "already_delivered": "このお知らせはすでに配信されたため、変更も削除もできません。",
       "audience": {
         "everyone": "全員",

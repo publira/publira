@@ -363,6 +363,7 @@ const SeriesEyeCatchTabData = async ({
         id={result.series.id}
         entity="series"
         tenantId={tenantId}
+        toastSuccess
         uploadAction={uploadSeriesEyeCatchAspectImageAction}
         variants={result.series.eyeCatchImageVariants}
       />

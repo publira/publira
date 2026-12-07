@@ -389,9 +389,14 @@ describe("TenantPaymentProviderList", () => {
     expect(formData?.get("provider")).toBe("stripe");
     expect(formData?.get("credential_secret_key_mode")).toBe("keep");
     expect(formData?.get("credential_webhook_token_mode")).toBeNull();
+    // The card answers a save in a toast, the way it answers a removal, and
+    // leaves no message under the form.
     expect(
-      await within(card("Stripe")).findByText("The Stripe settings were saved.")
+      await screen.findByText("The Stripe settings were saved.")
     ).toBeDefined();
+    expect(
+      within(card("Stripe")).queryByText("The Stripe settings were saved.")
+    ).toBeNull();
   });
 
   it("removes a provider once it is confirmed, posting none of its credentials", async () => {

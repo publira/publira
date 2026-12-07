@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import * as ImageCropDialog from "#components/image-crop/crop-dialog";
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import type { EyeCatchEntity } from "./aspect-messages";
 import {
@@ -21,6 +22,11 @@ interface EyeCatchAspectImagesProps {
   /** The ID of the record the ratios belong to. */
   id: string;
   tenantId: string;
+  /**
+   * Answer an upload in a toast rather than under its slot, for a screen whose
+   * other saves answer that way.
+   */
+  toastSuccess?: boolean;
   /** The images the eye-catch currently holds, across every ratio. */
   variants: EyeCatchVariantItem[];
   uploadAction: (
@@ -58,6 +64,7 @@ export const EyeCatchAspectImages = ({
   entity,
   id,
   tenantId,
+  toastSuccess = false,
   uploadAction,
   variants,
 }: EyeCatchAspectImagesProps) => (
@@ -93,7 +100,9 @@ export const EyeCatchAspectImages = ({
               action={uploadAction}
               className="grid gap-3 border border-border p-3"
               key={variantType}
+              showSuccess={!toastSuccess}
             >
+              {toastSuccess ? <SettledToast /> : null}
               <input name="tenant_id" type="hidden" value={tenantId} />
               <input name={ID_FIELDS[entity]} type="hidden" value={id} />
               <input name="variant_type" type="hidden" value={variantType} />

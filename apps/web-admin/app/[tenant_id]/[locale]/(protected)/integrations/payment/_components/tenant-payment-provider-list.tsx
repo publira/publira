@@ -375,10 +375,14 @@ const ProviderCard = ({
           <ActionForm.Root
             action={saveTenantPaymentProviderAction}
             className="grid gap-5"
+            showSuccess={false}
           >
             <Reauthentication.Request />
             <input name="tenant_id" type="hidden" value={tenantId} />
             <input name="provider" type="hidden" value={provider.id} />
+            {/* A removal from this card answers in a toast, since it changes
+                or takes away the card, and a save answers the same way. */}
+            <SettledToast />
 
             {/* A save refreshes the providers; keying on what is stored
                 remounts the fields on it, behind the new hints. */}

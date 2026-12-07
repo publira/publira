@@ -81,7 +81,7 @@ describe("notification actions", () => {
       })
     );
 
-    expect(result).toEqual({ message: "", ok: true });
+    expect(result).toBeNull();
     expect(mockMarkNotificationAsRead).toHaveBeenCalledWith(
       {
         notificationId,
@@ -124,7 +124,7 @@ describe("notification actions", () => {
       formData({ tenant_id: "TENANT001" })
     );
 
-    expect(result).toEqual({ message: "", ok: true });
+    expect(result).toBeNull();
     expect(mockMarkAllNotificationsAsRead).toHaveBeenCalledWith(
       "TENANT001",
       "en"

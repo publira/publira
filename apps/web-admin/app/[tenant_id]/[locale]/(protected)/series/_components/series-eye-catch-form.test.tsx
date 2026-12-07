@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -31,9 +32,17 @@ vi.mock("#components/message", () => ({
 }));
 
 // The image field is a client control, which reads its own copy from the
-// catalog the console layout provides.
+// catalog the console layout provides, and a save answers in a toast the
+// layout draws.
 const EnglishConsole = ({ children }: { children: ReactNode }) => (
-  <AdminLocaleTestProvider locale="en">{children}</AdminLocaleTestProvider>
+  <AdminLocaleTestProvider locale="en">
+    <Toast.Provider>
+      {children}
+      <Toast.Stack>
+        <Toast.Close aria-label="Close" />
+      </Toast.Stack>
+    </Toast.Provider>
+  </AdminLocaleTestProvider>
 );
 
 const series: SeriesListItem = {
@@ -110,6 +119,30 @@ describe("SeriesEyeCatchForm", () => {
         expect(control.disabled).toBe(true);
       }
     });
+  });
+
+  // The basics tab's saves answer in a toast once they redirect, and this tab
+  // answers the same way rather than under its form.
+  it("answers a save in a toast", async () => {
+    const message = "Cover image updated.";
+
+    await act(() => {
+      render(
+        <SeriesEyeCatchForm
+          action={() => Promise.resolve({ message, mode: "update", ok: true })}
+          series={series}
+          tenantId="TENANT001"
+        />,
+        { wrapper: EnglishConsole }
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Update cover image" }));
+
+    const toast = await screen.findByText(message);
+
+    expect(toast.closest("form")).toBeNull();
+    expect(screen.getAllByText(message)).toHaveLength(1);
   });
 
   // The tab edits the image alone, so it states none of the listing fields
