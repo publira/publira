@@ -1,0 +1,22 @@
+version: v2
+# The google.rpc error details the API attaches to a Connect error
+# (`BadRequest`, `ErrorInfo`), generated from googleapis for `src/errors.ts`.
+# `proto/` imports none of them, so the repository's buf.gen.yaml cannot write
+# them: every plugin there runs on every input, and its type filters would
+# fail on a module that lacks the types they name.
+#
+# Run from the repository root after that template, as `task gen` does: `out`
+# is relative to the working directory, and its `clean: true` empties
+# `src/gen` first, which is why this template sets no `clean` of its own.
+#
+# The module is pinned to a commit so the output is reproducible; move it when
+# `src/errors.ts` needs something the pinned commit does not have. The plugin
+# pin follows the root template's, and Renovate raises both together.
+inputs:
+  - module: buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
+    paths:
+      - google/rpc/error_details.proto
+plugins:
+  - remote: buf.build/bufbuild/es:v2.17.0
+    out: packages/api-client/src/gen
+    opt: target=ts

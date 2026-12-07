@@ -1,15 +1,16 @@
+import { Code, ConnectError } from "@connectrpc/connect";
+
 import {
   BadRequestSchema,
   ErrorInfoSchema,
-} from "@buf/googleapis_googleapis.bufbuild_es/google/rpc/error_details_pb";
-import { Code, ConnectError } from "@connectrpc/connect";
+} from "./gen/google/rpc/error_details_pb.js";
 
 export { Code, ConnectError } from "@connectrpc/connect";
 
 export {
   BadRequestSchema,
   ErrorInfoSchema,
-} from "@buf/googleapis_googleapis.bufbuild_es/google/rpc/error_details_pb";
+} from "./gen/google/rpc/error_details_pb.js";
 
 /** Stable reasons attached by Publira APIs through `google.rpc.ErrorInfo`. */
 export const RPC_ERROR_REASON = {

@@ -100,6 +100,7 @@ tasks:
     cmds:
       - sqlc generate
       - buf generate
+      - buf generate --template packages/api-client/buf.gen.yaml
 
   images:gen:
     desc: Render the images under assets/ to the paths assets/images.json maps them to

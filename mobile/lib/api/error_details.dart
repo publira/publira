@@ -117,9 +117,9 @@ const promotionCodeNoStoreProductReason = 'PROMOTION_CODE_NO_STORE_PRODUCT';
 ///
 /// The wire format is walked by hand because there is no generated
 /// `google.rpc` message to parse it with: those types come from googleapis,
-/// which the `proto/` module does not depend on, and `buf generate` writes
-/// only what the module declares. The fields read here are all the app needs
-/// of them.
+/// which the `proto/` module does not depend on, and `task gen` generates them
+/// for the web apps' TypeScript alone. The fields read here are all the app
+/// needs of them.
 List<String> fieldViolationsOf(Object? details) {
   if (details is! List) {
     return const [];
