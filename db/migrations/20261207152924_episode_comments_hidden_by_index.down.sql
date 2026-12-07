@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_episode_comments_tenant_id_hidden_by;

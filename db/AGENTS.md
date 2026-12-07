@@ -44,6 +44,14 @@ An upgrade runs `db migrate` and `db roles` while the processes of the release b
 
 No lint covers this. A drop is right when the release before no longer reads what it removes, which no diff shows, so it is the author's judgement and the reviewer's; the `release` skill checks the up migrations for drops and renames once more before a release is cut.
 
+## A foreign key a deletion acts on has an index
+
+Deleting a parent row makes PostgreSQL find the rows that reference it, by the foreign key's columns, while the parent row stays locked. A foreign key declared `ON DELETE CASCADE`, `SET NULL`, or `SET DEFAULT` therefore has an index on the referencing table whose leading columns are its referencing columns, with or without `tenant_id` before them: an index that leads with `tenant_id` alone leaves every row of the tenant to scan, and so does one that is partial on anything but the referencing column being set. A nullable reference gets an index partial on `IS NOT NULL`, as `idx_users_tenant_id_icon_image_id` is.
+
+The lookup runs on every deletion of the parent, not only on the deletions of parents some row references: deleting a reader's account looks up `created_by_user_id` in every table that names a staff member's account. What decides whether the index is needed is how large the referencing table grows per tenant, never how often the parent is referenced.
+
+`TestEveryCascadingForeignKeyIsIndexedOrExempt` reads these foreign keys out of the catalog and fails on one no index serves. A foreign key on a table small enough per tenant that the scan does not matter, or whose parent is deleted only with its tenant, goes in that test's list of exemptions with the reason instead.
+
 ## Query files
 
 `query/` holds one file per domain or aggregate, named after it: `series.sql`, `episode_image.sql`, `access_ticket.sql`. There is no catch-all file, and no file may become one — a query that fits none of the existing files gets a new file named after its own aggregate rather than a general one.

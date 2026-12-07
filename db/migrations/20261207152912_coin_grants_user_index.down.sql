@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_coin_grants_tenant_id_user_id;

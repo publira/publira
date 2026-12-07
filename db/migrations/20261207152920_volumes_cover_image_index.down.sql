@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_volumes_tenant_id_cover_image_id;
