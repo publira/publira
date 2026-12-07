@@ -490,3 +490,40 @@ func userCredentialsVersion(t *testing.T, pg *testutil.PostgresEnv, userID uuid.
 	t.Helper()
 	return int32(scanInt(t, pg, "SELECT credentials_version FROM users WHERE id = $1", userID))
 }
+
+// platform_auditor reads end users but neither suspends nor deletes one, and
+// the refused calls leave the reader as it was.
+func TestDBPlatformAuditorCannotSuspendOrDeleteAnEndUser(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
+	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
+	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor))
+
+	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.GetEndUser(ctx, &publirasplatformv1.GetEndUserRequest{PublicId: reader.PublicID}); err != nil {
+		t.Fatalf("GetEndUser as the auditor: %v", err)
+	}
+	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("SuspendEndUser as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := client.DeleteEndUser(ctx, &publirasplatformv1.DeleteEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("DeleteEndUser as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
+	}
+
+	row, found := userByPublicID(t, pg, reader.PublicID)
+	if !found {
+		t.Fatal("the reader was deleted")
+	}
+	if row.Status != userStatusActive {
+		t.Fatalf("status = %q, want %s", row.Status, userStatusActive)
+	}
+	if got := userCredentialsVersion(t, pg, reader.ID); got != reader.CredentialsVersion {
+		t.Fatalf("credentials_version = %d, want %d", got, reader.CredentialsVersion)
+	}
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs`); got != 0 {
+		t.Fatalf("platform audit rows = %d, want 0", got)
+	}
+}

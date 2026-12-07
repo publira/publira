@@ -69,3 +69,58 @@ func dbPlatformAuditLogCount(t *testing.T, db *sql.DB) int {
 	}
 	return count
 }
+
+// TestDBPlatformOpenProceduresWithoutCredentials calls every procedure served
+// without the session interceptor with no credential and an empty request.
+// Each is listed with the code it has to answer, so one added to the open
+// server is a decision written down here: unauthenticated for an RPC that acts
+// on the signed-in operator's account or hands out the platform, and for the
+// ones that run before a session exists, what their empty request gets.
+func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
+	t.Parallel()
+
+	ts, _ := newDBIntegrationEnv(t)
+
+	// The succeeded entries answer only about the empty request itself: no
+	// setup yet, no session to end, no such token.
+	const succeeded connect.Code = 0
+	want := map[string]connect.Code{
+		// The signed-in operator's own account, and the platform itself.
+		publirasplatformv1connect.PlatformAuthServiceGetMeProcedure:                      connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceGetMfaStatusProcedure:               connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceDisableMfaProcedure:                 connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure: connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
+
+		// Signing in, the first-run setup, and the links in the mails.
+		publirasplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceLogoutProcedure:                   succeeded,
+		publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:     connect.CodeInvalidArgument,
+		publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure: succeeded,
+		publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure:     connect.CodeInvalidArgument,
+		publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure:   succeeded,
+		publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure:       connect.CodeInvalidArgument,
+		publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure:        succeeded,
+	}
+
+	for procedure, access := range platformProcedures {
+		if access == platformOpen {
+			if _, ok := want[procedure]; !ok {
+				t.Errorf("%s is served without a session but is not listed here", procedure)
+			}
+		}
+	}
+	for procedure, code := range want {
+		if platformProcedures[procedure] != platformOpen {
+			t.Errorf("%s is listed here but is not a platformOpen procedure", procedure)
+			continue
+		}
+		if got := callPlatformProcedure(t, ts, procedure, ""); got != code {
+			t.Errorf("%s without credentials code = %v, want %v", procedure, got, code)
+		}
+	}
+}
