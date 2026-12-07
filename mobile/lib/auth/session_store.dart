@@ -53,7 +53,7 @@ class SecureSessionStore implements SessionStore {
     } on PlatformException {
       // A keystore entry the platform can no longer decrypt — after a device
       // restore, say — is unrecoverable, so drop it and read as signed out.
-      await clear();
+      await _forget();
       return null;
     }
     if (raw == null || raw.isEmpty) {
@@ -66,9 +66,21 @@ class SecureSessionStore implements SessionStore {
       session = null;
     }
     if (session == null) {
-      await clear();
+      await _forget();
     }
     return session;
+  }
+
+  /// [clear] for an entry [read] cannot use, which reads as signed out
+  /// whether or not the platform lets it go: the launch that is reading has
+  /// no one to report a second refusal to, and the next one reads the entry
+  /// the same way again.
+  Future<void> _forget() async {
+    try {
+      await clear();
+    } on PlatformException {
+      // Read as signed out all the same.
+    }
   }
 
   @override

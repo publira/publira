@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/session_store.dart';
@@ -71,4 +73,62 @@ void main() {
 
     expect(await store.read(), isNull);
   });
+
+  test('an entry the platform can neither read nor delete reads as signed '
+      'out', () async {
+    final storage = _RefusingStorage(
+      readError: PlatformException(code: 'decryption failed'),
+    );
+
+    expect(await SecureSessionStore(storage: storage).read(), isNull);
+    expect(storage.deletes, 1);
+  });
+
+  test('an unreadable entry the platform cannot delete reads as signed '
+      'out', () async {
+    final storage = _RefusingStorage(stored: 'not json');
+
+    expect(await SecureSessionStore(storage: storage).read(), isNull);
+    expect(storage.deletes, 1);
+  });
+}
+
+/// [FlutterSecureStorage] whose deletes the platform refuses.
+class _RefusingStorage extends Fake implements FlutterSecureStorage {
+  _RefusingStorage({this.stored, this.readError});
+
+  final String? stored;
+  final Object? readError;
+  var deletes = 0;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    final error = readError;
+    if (error != null) {
+      throw error;
+    }
+    return stored;
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    deletes++;
+    throw PlatformException(code: 'delete refused');
+  }
 }

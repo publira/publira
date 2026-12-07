@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/auth/account_icon.dart';
 import 'package:publira/auth/auth_controller.dart';
@@ -97,6 +98,30 @@ void main() {
     expect(store.session, isNull);
   });
 
+  test('signOut signs the reader out though the store refuses', () async {
+    final controller = controllerFor(stored: fakeSession);
+    await controller.restore();
+    store.clearError = PlatformException(code: 'keystore refused');
+
+    await controller.signOut();
+
+    expect(controller.isSignedIn, isFalse);
+    expect(controller.accessToken, isEmpty);
+  });
+
+  test('signIn keeps the session though the store refuses it', () async {
+    final controller = controllerFor();
+    store.writeError = PlatformException(code: 'Storage error');
+
+    await controller.signIn(
+      email: 'member@example.com',
+      password: 'memberpass',
+    );
+
+    expect(controller.isSignedIn, isTrue);
+    expect(controller.accessToken, fakeSession.accessToken);
+  });
+
   test('signOut with nobody signed in tells the API nothing', () async {
     final controller = controllerFor();
 
@@ -158,6 +183,38 @@ void main() {
     expect(controller.isSignedIn, isFalse);
     expect(controller.accessToken, isEmpty);
     expect(store.session, isNull);
+  });
+
+  test(
+    'a check answered while the sign-out is being stored writes nothing',
+    () async {
+      repository.refreshGate = Completer<void>();
+      final controller = controllerFor(stored: fakeSession);
+      final restoring = controller.restore();
+      await pumpEventQueue();
+      final clearing = store.clearGate = Completer<void>();
+
+      // `GetMe` answers while the credential store is still deleting the
+      // session, so the sign-out is already said and the answer is older.
+      final signingOut = controller.signOut();
+      repository.refreshGate!.complete();
+      await restoring;
+      clearing.complete();
+      await signingOut;
+
+      expect(controller.isSignedIn, isFalse);
+      expect(store.session, isNull);
+    },
+  );
+
+  test('a store that refuses a refreshed session keeps the reader', () async {
+    final controller = controllerFor(stored: fakeSession);
+    store.writeError = PlatformException(code: 'Storage error');
+
+    await controller.restore();
+
+    expect(controller.isSignedIn, isTrue);
+    expect(controller.accessToken, fakeSession.accessToken);
   });
 
   test('a sign-in during restore survives a rejected stored token', () async {

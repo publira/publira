@@ -119,12 +119,11 @@ void main() {
     expect(find.byKey(const ValueKey('sign-in-submit')), findsOneWidget);
   });
 
-  testWidgets('a store that refuses the session leaves the form usable', (
+  testWidgets('a store that refuses the session still signs the reader in', (
     tester,
   ) async {
-    // A keychain write can fail on its own terms, and the API never gets to
-    // classify that, so the form has to come back from an error it has no
-    // copy for.
+    // The keychain only decides whether the next launch is signed in too, so
+    // a refusal is not the reader's error to see on the form.
     auth = fakeAuthController(
       repository: repository,
       store: InMemorySessionStore(
@@ -134,15 +133,13 @@ void main() {
     await pumpApp(tester, initialLocation: AppRoutes.signIn);
 
     await submitCredentials(tester);
-    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-error')));
-
-    expect(find.text('Could not sign in.'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.byKey(const ValueKey('sign-in-submit')))
-          .onPressed,
-      isNotNull,
+    await pumpUntilFound(
+      tester,
+      find.byKey(ValueKey('series-tile-${fixtureSeries.first.id}')),
     );
+
+    expect(auth.isSignedIn, isTrue);
+    expect(find.byKey(const ValueKey('sign-in-error')), findsNothing);
   });
 
   testWidgets('an empty form reports which field is missing', (tester) async {
