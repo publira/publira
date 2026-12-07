@@ -24,8 +24,11 @@ plugins:
     opt: target=ts
   # The mobile app speaks the public API alone, so it is given the messages and
   # the service stubs of `publira.v1` and of the types those reach, and nothing
-  # of the consoles' APIs. None of them imports a well-known type.
+  # of the consoles' APIs. None of them imports a well-known type. `types` keeps
+  # the files that only define the types `publira.v1` reaches as imports, so
+  # `include_imports` is what generates them.
   - remote: buf.build/protocolbuffers/dart:v25.1.0
     out: mobile/lib/api/gen
+    include_imports: true
     types:
       - publira.v1
