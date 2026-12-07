@@ -579,8 +579,11 @@ abstract class PurchaseRepository {
   /// Throws [PurchaseFailure]; [PurchaseFailureKind.notSettled] for a
   /// transaction the store has not settled, which is confirmed again later,
   /// [PurchaseFailureKind.otherAccount] for one bought on an intent another
-  /// reader opened, and [PurchaseFailureKind.transactionRefused] for one the
-  /// server will never record.
+  /// reader opened, [PurchaseFailureKind.transactionRefused] for one the
+  /// server will never record, and [PurchaseFailureKind.rateLimited] and
+  /// [PurchaseFailureKind.serverFault] for a refusal a later attempt gets
+  /// past, carrying the wait the server named in
+  /// [PurchaseFailure.retryAfter].
   Future<void> confirmStorePurchase({
     required InAppPurchaseStore store,
     required String transaction,
@@ -605,9 +608,11 @@ abstract class PurchaseRepository {
   /// arguments are those of [confirmStorePurchase].
   ///
   /// Throws [PurchaseFailure]; [PurchaseFailureKind.otherAccount] for a
-  /// subscription recorded for another account, which stays there, and
+  /// subscription recorded for another account, which stays there,
   /// [PurchaseFailureKind.network] for a store the server could not reach,
-  /// which is confirmed again later.
+  /// and [PurchaseFailureKind.rateLimited] and
+  /// [PurchaseFailureKind.serverFault] as [confirmStorePurchase] answers
+  /// them, all of which are confirmed again later.
   Future<void> confirmStoreSubscription({
     required InAppPurchaseStore store,
     required String transaction,

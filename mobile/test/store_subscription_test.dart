@@ -62,7 +62,11 @@ void main() {
   late StoreSubscriber subscriber;
   late StorePurchaser purchaser;
 
+  /// The clock the subscriber counts the wait the server names by.
+  late DateTime now;
+
   setUp(() {
+    now = DateTime.utc(2026, 11, 28, 12);
     catalog = FakeCatalogRepository(
       series: fixtureSeries,
       details: fixtureDetails(),
@@ -90,6 +94,7 @@ void main() {
       store: InAppPurchaseStore.appStore,
       repository: purchases,
       applicationId: () async => 'com.example.reader',
+      now: () => now,
     );
     addTearDown(subscriber.dispose);
     purchaser = StorePurchaser(
@@ -158,6 +163,59 @@ void main() {
       expect(purchases.subscriptionsConfirmed, ['jws-3000000000000001']);
       expect(platform.finished.single.purchaseID, '3000000000000001');
     });
+
+    test('holds a subscription whose confirmation is rate limited pending, and '
+        'confirms it once the wait the server named is over', () async {
+      const transaction = 'jws-3000000000000001';
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+        retryAfter: Duration(minutes: 5),
+      );
+
+      expect(
+        await subscriber.subscribe(planId),
+        StoreSubscriptionOutcome.pending,
+      );
+      expect(platform.finished, isEmpty);
+
+      purchases.subscriptionConfirmFailure = null;
+      now = now.add(const Duration(minutes: 1));
+      await subscriber.reconcile();
+      // A reader restoring before then is told the server is still refusing.
+      await expectLater(
+        subscriber.restore(),
+        throwsA(
+          isA<PurchaseFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            PurchaseFailureKind.rateLimited,
+          ),
+        ),
+      );
+      expect(purchases.subscriptionConfirmAttempts, [transaction]);
+
+      now = now.add(const Duration(minutes: 4));
+      await subscriber.reconcile();
+      expect(purchases.subscriptionConfirmAttempts, [transaction, transaction]);
+      expect(purchases.subscriptionsConfirmed, [transaction]);
+      expect(platform.finished.single.purchaseID, '3000000000000001');
+    });
+
+    for (final kind in [
+      PurchaseFailureKind.serverFault,
+      PurchaseFailureKind.sessionExpired,
+    ]) {
+      test('holds a subscription whose confirmation failed with $kind '
+          'pending', () async {
+        purchases.subscriptionConfirmFailure = PurchaseFailure(kind);
+
+        expect(
+          await subscriber.subscribe(planId),
+          StoreSubscriptionOutcome.pending,
+        );
+        expect(platform.finished, isEmpty);
+      });
+    }
 
     test('confirms a renewal the store reports on its own', () async {
       platform.report([

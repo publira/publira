@@ -1012,6 +1012,8 @@ class _PlanSectionState extends State<_PlanSection> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.accountBillingFailed);
       }
@@ -1094,6 +1096,8 @@ class _PlanSectionState extends State<_PlanSection> {
           report(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.storeUnavailable:
           report(messages.purchaseStoreUnavailable);
+        case PurchaseFailureKind.rateLimited:
+          report(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.alreadyPurchased ||
             PurchaseFailureKind.gone ||
             PurchaseFailureKind.notSold ||
@@ -1107,6 +1111,7 @@ class _PlanSectionState extends State<_PlanSection> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.accountRestoreFailed);
       }

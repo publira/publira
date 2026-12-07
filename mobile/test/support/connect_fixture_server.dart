@@ -1179,6 +1179,9 @@ class ConnectFixtureServer {
   int storeConfirmStatus = HttpStatus.ok;
   String storeConfirmErrorCode = 'failed_precondition';
 
+  /// The `Retry-After` that refusal carries, if any.
+  String? storeConfirmRetryAfter;
+
   /// The intent `StartStorePurchase` opens and the product it names.
   static const storeIntentId = '018f0e90-1000-7000-8000-000000000001';
   static const storeProductId = 'episode_500';
@@ -2663,6 +2666,7 @@ class ConnectFixtureServer {
         return;
       }
       if (storeConfirmStatus != HttpStatus.ok) {
+        _writeStoreConfirmRetryAfter(request);
         await _writeError(
           request,
           storeConfirmStatus,
@@ -3354,6 +3358,12 @@ class ConnectFixtureServer {
     await _writeMessage(request, answer());
   }
 
+  void _writeStoreConfirmRetryAfter(HttpRequest request) {
+    if (storeConfirmRetryAfter case final wait?) {
+      request.response.headers.set(HttpHeaders.retryAfterHeader, wait);
+    }
+  }
+
   Future<void> _writeStorePurchase(
     HttpRequest request, {
     required bool start,
@@ -3363,6 +3373,9 @@ class ConnectFixtureServer {
     }
     final status = start ? storeStartStatus : storeConfirmStatus;
     if (status != HttpStatus.ok) {
+      if (!start) {
+        _writeStoreConfirmRetryAfter(request);
+      }
       await _writeError(
         request,
         status,

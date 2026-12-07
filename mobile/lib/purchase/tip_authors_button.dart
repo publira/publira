@@ -169,6 +169,8 @@ class _TipAuthorsButtonState extends State<TipAuthorsButton> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           tell(messages.tipStartFailed);
       }

@@ -102,14 +102,16 @@ Uri storeSubscriptionsUrl(
 /// other what [isSubscription] does not answer as its own. A transaction goes
 /// to `ConfirmStoreSubscription`, and it is finished only once the server has
 /// recorded it — acknowledged on Google Play, never consumed. One the app
-/// could not confirm stays with the store and is confirmed again on sign-in
-/// and on resume, as a purchase is.
+/// could not confirm, for any reason a later attempt gets past, is reported
+/// as pending, stays with the store, and is confirmed again on sign-in and on
+/// resume, as a purchase is, never before the wait the server named.
 class StoreSubscriber {
   StoreSubscriber({
     required this.platform,
     required this.store,
     required this.repository,
     required this.applicationId,
+    this.now = DateTime.now,
   });
 
   final InAppPurchasePlatform platform;
@@ -119,6 +121,10 @@ class StoreSubscriber {
   /// The app's own ID in its store, which Google Play's page of subscriptions
   /// is opened for.
   final Future<String> Function() applicationId;
+
+  /// The clock the wait the server names is counted by, which a test
+  /// replaces.
+  final DateTime Function() now;
 
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
@@ -139,6 +145,12 @@ class StoreSubscriber {
   /// reported twice is confirmed once.
   final _unconfirmed = <String, PurchaseDetails>{};
   final _confirming = <String, Future<void>>{};
+
+  /// The time before which the server asked not to be sent each transaction
+  /// again, and the refusal that named it, keyed as [_unconfirmed] is. Before
+  /// it the server would only refuse the transaction the same way, so it is
+  /// not sent even for a reader restoring, who is told of that refusal.
+  final _waits = <String, ({DateTime until, PurchaseFailure failure})>{};
 
   _OpenSubscription? _open;
   var _subscribing = false;
@@ -542,6 +554,10 @@ class StoreSubscriber {
     if (transaction.isEmpty) {
       return Future.value();
     }
+    if (_waits[transaction] case final wait? when now().isBefore(wait.until)) {
+      _restore?.failure ??= wait.failure;
+      return Future.value();
+    }
     return _confirming[transaction] ??= _confirmOnce(purchase, transaction)
         .whenComplete(() {
           _confirming.remove(transaction);
@@ -572,6 +588,7 @@ class StoreSubscriber {
         productId: purchase.productID,
       );
     } on PurchaseFailure catch (failure) {
+      _waitFor(transaction, failure);
       switch (failure.kind) {
         case PurchaseFailureKind.otherAccount:
           // The server has it, for its own account, and keeps it there.
@@ -579,8 +596,13 @@ class StoreSubscriber {
           _restore?.otherAccount = true;
           await _finishQuietly(purchase);
           _fail(purchase, failure);
-        case PurchaseFailureKind.notSettled || PurchaseFailureKind.network:
-          // The store keeps the transaction, and it is confirmed again later.
+        case PurchaseFailureKind.sessionExpired ||
+            PurchaseFailureKind.notSettled ||
+            PurchaseFailureKind.network ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault:
+          // The store has charged the reader and keeps the transaction, and
+          // it is confirmed again later.
           _restore?.failure ??= failure;
           _settle(purchase, StoreSubscriptionOutcome.pending);
         case _:
@@ -590,12 +612,24 @@ class StoreSubscriber {
       return;
     }
     _unconfirmed.remove(transaction);
+    _waits.remove(transaction);
     _restore?.restored = true;
     if (!_recorded.isClosed) {
       _recorded.add(purchase.productID);
     }
     await _finishQuietly(purchase);
     _settle(purchase, StoreSubscriptionOutcome.subscribed);
+  }
+
+  /// Holds [transaction] back until the wait [failure] names is over, or not
+  /// at all when it names none.
+  void _waitFor(String transaction, PurchaseFailure failure) {
+    final retryAfter = failure.retryAfter;
+    if (retryAfter == null) {
+      _waits.remove(transaction);
+      return;
+    }
+    _waits[transaction] = (until: now().add(retryAfter), failure: failure);
   }
 
   /// Finishes a transaction the server has recorded: acknowledged on Google

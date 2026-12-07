@@ -650,7 +650,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           PurchaseFailureKind.transactionRefused,
           message: error.message,
         ),
-        _ => _toFailure(error),
+        _ => _toConfirmationFailure(error),
       };
     }
   }
@@ -707,7 +707,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           message: error.message,
         );
       }
-      throw _toFailure(error);
+      throw _toConfirmationFailure(error);
     }
   }
 
@@ -869,6 +869,24 @@ class HttpPurchaseRepository implements PurchaseRepository {
         message: error.message,
       ),
     };
+  }
+
+  /// What a confirmation refuses with besides its own codes. It is sent after
+  /// the store has charged the reader, so a refusal another attempt gets past
+  /// — an allowance used up, a fault of the server's own — is told apart from
+  /// [PurchaseFailureKind.unexpected], and the wait the server named comes
+  /// with it.
+  PurchaseFailure _toConfirmationFailure(ConnectException error) {
+    final kind = switch (error.code) {
+      'resource_exhausted' => PurchaseFailureKind.rateLimited,
+      'internal' || 'unknown' => PurchaseFailureKind.serverFault,
+      _ => _toFailure(error).kind,
+    };
+    return PurchaseFailure(
+      kind,
+      message: error.message,
+      retryAfter: error.retryAfter,
+    );
   }
 
   /// A refused promotion code names itself in its ErrorInfo reason, and any

@@ -60,12 +60,15 @@ InAppPurchasePlatform? registerDeviceInAppPurchasePlatform() {
 /// The transaction the store reports goes to `ConfirmStorePurchase`, and it
 /// is finished only once the server has recorded it — consumed on Google
 /// Play, so the same price can be bought again. One the app could not confirm
-/// — no session, no network, a store that has not settled — stays with the
-/// store, which reports it again on the next launch, and is confirmed again on
-/// sign-in and on resume, spaced out further after each failure. One the
-/// server refused for good, such as a transaction bought on an intent another
-/// reader of this device opened, stays with the store too, for that reader to
-/// confirm, and is not sent again while the same reader is signed in.
+/// — no session, no network, a store that has not settled, an allowance used
+/// up, a fault of the server's — is reported as pending, since the store has
+/// charged the reader for it. It stays with the store, which reports it again
+/// on the next launch, and is confirmed again on sign-in and on resume, spaced
+/// out further after each failure and never before the wait the server named.
+/// One the server refused for good, such as a transaction bought on an intent
+/// another reader of this device opened, stays with the store too, for that
+/// reader to confirm, and is not sent again while the same reader is signed
+/// in.
 ///
 /// A transaction of a subscription is [StoreSubscriber]'s, which listens to
 /// the same store, and is left to it.
@@ -130,8 +133,12 @@ class StorePurchaser {
   final _refused = <String, String>{};
 
   /// When each transaction the server could not take yet may be sent again,
-  /// and the wait that set it, keyed as [_unconfirmed] is.
-  final _retries = <String, ({DateTime at, Duration wait})>{};
+  /// the wait that set it, and the time before which the server asked not to
+  /// be sent it at all, keyed as [_unconfirmed] is. A reader checking again
+  /// skips the wait but not that time, before which the server would only
+  /// refuse it the same way.
+  final _retries =
+      <String, ({DateTime at, Duration wait, DateTime? notBefore})>{};
 
   _OpenPurchase? _open;
 
@@ -408,12 +415,15 @@ class StorePurchaser {
           // Signing in sends it again, with no wait left from an earlier
           // failure.
           _retries.remove(transaction);
-          _fail(purchase, failure);
-        case PurchaseFailureKind.notSettled || PurchaseFailureKind.network:
-          _spaceOut(transaction);
+          _settle(purchase, StorePurchaseOutcome.pending);
+        case PurchaseFailureKind.notSettled ||
+            PurchaseFailureKind.network ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault:
+          _spaceOut(transaction, retryAfter: failure.retryAfter);
           _settle(purchase, StorePurchaseOutcome.pending);
         case _:
-          _spaceOut(transaction);
+          _spaceOut(transaction, retryAfter: failure.retryAfter);
           _fail(purchase, failure);
       }
       return;
@@ -434,23 +444,37 @@ class StorePurchaser {
   }
 
   /// Whether [transaction] is to be sent now: not refused for good for the
-  /// reader signed in, and past its wait unless [immediately] is set.
+  /// reader signed in, past the time the server named, and past its wait
+  /// unless [immediately] is set.
   bool _due(String transaction, {required bool immediately}) {
     if (_refused[transaction] == readerId()) {
       return false;
     }
     final retry = _retries[transaction];
-    return immediately || retry == null || !now().isBefore(retry.at);
+    if (retry == null) {
+      return true;
+    }
+    final at = immediately ? retry.notBefore : retry.at;
+    return at == null || !now().isBefore(at);
   }
 
-  void _spaceOut(String transaction) {
+  /// Puts off [transaction] by a wait doubled from the last one, and for at
+  /// least [retryAfter], the wait the server named, where it named one.
+  void _spaceOut(String transaction, {Duration? retryAfter}) {
     final previous = _retries[transaction]?.wait;
     final wait = previous == null
         ? _firstRetryWait
         : previous * 2 < _longestRetryWait
         ? previous * 2
         : _longestRetryWait;
-    _retries[transaction] = (at: now().add(wait), wait: wait);
+    final sent = now();
+    final notBefore = retryAfter == null ? null : sent.add(retryAfter);
+    final at = sent.add(wait);
+    _retries[transaction] = (
+      at: notBefore != null && notBefore.isAfter(at) ? notBefore : at,
+      wait: wait,
+      notBefore: notBefore,
+    );
   }
 
   Future<bool> _leftToSubscriber(PurchaseDetails purchase) async {

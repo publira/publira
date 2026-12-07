@@ -219,6 +219,8 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
             PurchaseFailureKind.otherAccount ||
             PurchaseFailureKind.transactionRefused ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.purchaseStartFailed)),

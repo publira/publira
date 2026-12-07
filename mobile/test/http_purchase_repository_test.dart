@@ -333,6 +333,49 @@ void main() {
     );
   });
 
+  for (final (code, kind) in [
+    ('resource_exhausted', PurchaseFailureKind.rateLimited),
+    ('internal', PurchaseFailureKind.serverFault),
+    ('unknown', PurchaseFailureKind.serverFault),
+  ]) {
+    test('a confirmation refused with $code carries the wait the server '
+        'named', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server
+        ..storeConfirmStatus = code == 'resource_exhausted'
+            ? HttpStatus.tooManyRequests
+            : HttpStatus.internalServerError
+        ..storeConfirmErrorCode = code
+        ..storeConfirmRetryAfter = '30';
+      final refusedWith = throwsA(
+        isA<PurchaseFailure>()
+            .having((failure) => failure.kind, 'kind', kind)
+            .having(
+              (failure) => failure.retryAfter,
+              'retryAfter',
+              const Duration(seconds: 30),
+            ),
+      );
+
+      await expectLater(
+        repository().confirmStorePurchase(
+          store: InAppPurchaseStore.appStore,
+          transaction: 'signed-transaction',
+          productId: 'episode_500',
+        ),
+        refusedWith,
+      );
+      await expectLater(
+        repository().confirmStoreSubscription(
+          store: InAppPurchaseStore.appStore,
+          transaction: 'signed-transaction',
+          productId: 'plan_unlimited',
+        ),
+        refusedWith,
+      );
+    });
+  }
+
   test('a subscription is opened for the plan through the store', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
 

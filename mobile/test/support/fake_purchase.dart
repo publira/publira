@@ -525,8 +525,13 @@ class FakePurchaseRepository implements PurchaseRepository {
   /// Transactions [confirmStoreSubscription] recorded, in order.
   final List<String> subscriptionsConfirmed = <String>[];
 
+  /// Every transaction [confirmStoreSubscription] was sent, refused or not,
+  /// in order.
+  final List<String> subscriptionConfirmAttempts = <String>[];
+
   /// What [confirmStoreSubscription] throws, if anything: a subscription the
-  /// server holds for another account, or a store it could not reach.
+  /// server holds for another account, a store it could not reach, or an
+  /// allowance used up.
   PurchaseFailure? subscriptionConfirmFailure;
 
   /// Called for each subscription [confirmStoreSubscription] records, which
@@ -561,6 +566,7 @@ class FakePurchaseRepository implements PurchaseRepository {
     required String transaction,
     required String productId,
   }) async {
+    subscriptionConfirmAttempts.add(transaction);
     final failure = subscriptionConfirmFailure;
     if (failure != null) {
       throw failure;
