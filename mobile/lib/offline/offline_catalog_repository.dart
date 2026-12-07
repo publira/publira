@@ -663,11 +663,24 @@ class OfflineCatalogRepository implements CatalogRepository {
       EpisodeAccess.unknown => false,
     };
     final grant = keep ? await _grantEnd(detail, locale) : null;
-    if (!claimWrite()) {
+    if (!keep || grant == _GrantEnd.lapsed) {
+      // The answer was for [reader] alone, so it takes away only a body saved
+      // for them or for nobody in particular. A body saved for someone else
+      // stays, unreadable to whoever holds the device now, as [_openSaved]
+      // leaves it: the owner's grant is not what this read asked about.
+      final saved = await library.readEpisode(
+        detail.seriesId,
+        detail.episode.id,
+      );
+      if (!claimWrite()) {
+        return;
+      }
+      if (saved != null && (saved.ownerId.isEmpty || saved.ownerId == reader)) {
+        await library.removeEpisode(detail.seriesId, detail.episode.id);
+      }
       return;
     }
-    if (!keep || grant == _GrantEnd.lapsed) {
-      await library.removeEpisode(detail.seriesId, detail.episode.id);
+    if (!claimWrite()) {
       return;
     }
     await library.writeEpisode(
