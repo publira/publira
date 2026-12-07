@@ -592,6 +592,68 @@ void main() {
     },
   );
 
+  group('a body saved for another reader survives', () {
+    const otherReader = 'SeedMMBRAAA2';
+
+    Future<void> saveForReader() async {
+      readerId = _reader;
+      origin.episodes = {
+        episodeKey(_seriesId, _episodeId): _detail(
+          access: EpisodeAccess.entitled,
+        ),
+      };
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+    }
+
+    for (final (name, reader) in [
+      ('a guest', ''),
+      ('another reader', otherReader),
+    ]) {
+      for (final access in [
+        EpisodeAccess.locked,
+        EpisodeAccess.ageRestricted,
+      ]) {
+        test('the episode read by $name and answered ${access.name}', () async {
+          await saveForReader();
+
+          readerId = reader;
+          origin.episodes = {
+            episodeKey(_seriesId, _episodeId): _detail(access: access),
+          };
+          await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+          expect(library.episodes.values.single.ownerId, _reader);
+
+          // The reader it was saved for opens it again without a network.
+          readerId = _reader;
+          origin.episodeError = _network;
+          final detail = await build().getEpisode(
+            _seriesId,
+            _episodeId,
+            locale: 'en',
+          );
+          expect(detail?.access, EpisodeAccess.entitled);
+        });
+      }
+    }
+  });
+
+  test(
+    'a free body that came back locked to a guest is taken off the device',
+    () async {
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      origin.episodes = {
+        episodeKey(_seriesId, _episodeId): _detail(
+          access: EpisodeAccess.locked,
+        ),
+      };
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      expect(library.episodes, isEmpty);
+    },
+  );
+
   test('a body the API no longer has is taken off the device', () async {
     await build().getEpisode(_seriesId, _episodeId, locale: 'en');
     origin.episodes = const {};
