@@ -27,6 +27,12 @@ const (
 	ReasonAccountSuspended   = "ACCOUNT_SUSPENDED"
 	ReasonAccountUnconfirmed = "ACCOUNT_UNCONFIRMED"
 
+	// The refusals of removing the key of the App Store or of Google Play
+	// while that store goes on billing any of the tenant's subscriptions,
+	// which are followed through it.
+	ReasonAppStoreSubscriptionsOutstanding   = "APP_STORE_SUBSCRIPTIONS_OUTSTANDING"
+	ReasonGooglePlaySubscriptionsOutstanding = "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING"
+
 	ReasonArchiveInvalidEPUB      = "ARCHIVE_INVALID_EPUB"
 	ReasonArchiveInvalidEPUBSpine = "ARCHIVE_INVALID_EPUB_SPINE"
 	ReasonArchiveInvalidPath      = "ARCHIVE_INVALID_PATH"
@@ -258,6 +264,12 @@ const (
 	// hold coins that have not expired, on ReasonCoinBalancesOutstanding. The
 	// value is a decimal integer.
 	MetadataReaderCount = "reader_count"
+
+	// MetadataSubscriptionCount is the ErrorInfo metadata key for how many
+	// subscriptions a store goes on billing, on
+	// ReasonAppStoreSubscriptionsOutstanding and
+	// ReasonGooglePlaySubscriptionsOutstanding. The value is a decimal integer.
+	MetadataSubscriptionCount = "subscription_count"
 )
 
 // NewFieldViolationError reports that one request field caused a rejected RPC.

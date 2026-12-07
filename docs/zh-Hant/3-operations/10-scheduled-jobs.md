@@ -2,8 +2,8 @@
 title: 排程工作與維護工作
 description: publira worker依自身排程所做的事、停機後如何補上進度、如何重試外寄的郵件、推播與快取重新驗證，以及何時以publiractl job手動執行工作。
 published: 2026-11-03
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-07
+source_updated: 2026-12-07
 ---
 
 安裝實例在沒有請求的情況下所做的一切，都由`publira worker`完成：它會發布排定在此刻的章節、告訴Web應用程式哪些快取頁面因變更而過時、寄送郵件和推播通知、重新建立統計和排行榜，並刪除超過保留期限的內容。不需要其他任何東西依計時器執行，也不需要主機的cron或Kubernetes CronJob。本頁說明什麼工作在何時執行、如何判斷症狀背後是哪個工作，以及如何以`publiractl job`手動執行工作。
@@ -101,7 +101,7 @@ worker會為每個租戶記住每個環節最後完成的日期，並從其下�
 | 預約公告 | 每分鐘 | 在時間過後送出工作人員預約的每則公告，如[公告](../4-console/3-setup/4-announcements.md#預約公告)所述：將其標記為已送出（這正是讓讀者看到它的條件）、將其通知交給[outbox](#outbox郵件推播與快取重新驗證)，並將讀者的公告頁面，以及以橫幅顯示的公告的橫幅標記為過時。與讓快取頁面保持準時的工作一樣，它沒有`publiractl job`指令 |
 | 代幣到期 | 每分鐘 | 對每筆在仍有未使用代幣時到期的代幣發放，在讀者的代幣記錄中寫入一筆項目，讓記錄說明這些代幣的去向。代幣在到期的那一刻就不再計入餘額，這不涉及任何工作，且絕不會恢復。與讓快取頁面保持準時的工作一樣，它沒有`publiractl job`指令 |
 | 版稅結算（`close-royalty-statements`） | 每小時 | 在租戶的結算日到來後，結算設為**自動結算**的租戶所應結算的每個月份。已經手動或由先前執行結算過的月份則保持原樣 |
-| Google Play退款同步（`sync-google-play-voided-purchases`） | 每小時 | 為每個已開啟Google Play商店的租戶，讀取Google Play在過去30天內退款的購買並將其收回，如[販售章節](../4-console/4-selling-episodes.md#退款)所述 |
+| Google Play退款同步（`sync-google-play-voided-purchases`） | 每小時 | 為每個已儲存Google Play商店金鑰的租戶（包括已關閉的商店），讀取Google Play在過去30天內退款的購買並將其收回，如[販售章節](../4-console/4-selling-episodes.md#退款)所述 |
 | 搜尋索引建立（`build-search-index`） | 每30秒 | 在新儲存的搜尋引擎上建立索引，並將搜尋切換過去，如[搜尋](./7-search.md#遷移到其他引擎)所述 |
 | 付款對帳（`reconcile-payments`） | 每10秒 | 執行租戶管理員開始的每項對帳，從租戶的付款服務商或商店讀取其期間內的付款，如[販售章節](../4-console/4-selling-episodes.md#與付款服務商對帳)所述。來源拒絕的執行會記錄為失敗，由租戶管理員重新開始，而不會重試。停止的worker執行到一半的對帳，會在兩小時後重新接手 |
 | 資料下載（`build-data-exports`） | 每10秒 | 準備讀者索取的每份資料副本，將其儲存到儲存貯體中，並告訴讀者已準備就緒，如[讀者帳戶](../4-console/2-readers/1-accounts.md#讀者下載的個人資料)所述。在未設定物件儲存時提出的請求會記錄為失敗，由讀者重新索取，而不會重試。停止的worker處理到一半的請求，會在15分鐘後重新接手 |
@@ -165,7 +165,7 @@ GROUP BY queue, kind;
 - 傳送到手機的**推播通知**，在租戶尚未儲存Firebase認證資訊時會被跳過而非失敗，因此儲存之後也不會重試。瀏覽器通知只有在開啟Web Push後才會傳送，如[Web Push](./8-web-push.md)所述。
 - **快取重新驗證**在Web應用程式停擺時失敗。沒有`PUBLIRA_REVALIDATE_TOKEN`的worker已關閉快取重新驗證，而沒有權杖的Web應用程式也不接受任何捨棄，因此它會將`publira server`或`publiractl`記錄的每個捨棄直接標記為完成而不傳送；即使以權杖重新啟動worker，也無法找回那些捨棄。而它自己的工作所產生的捨棄則完全不會記錄，如[免費閱讀期間](#免費閱讀期間與其他快取頁面)所述。
 - **Webhook傳送**（`event_type`為`webhook_delivery`）會將一個事件傳送到租戶管理員儲存的端點，如[API金鑰與Webhook](../4-console/10-api-keys-and-webhooks.md#重試與重新傳送)所述。它在該端點停擺或以`2xx`以外的任何狀態回應時失敗；當端點以`408`與`429`以外的其他`4xx`回應，或其主機解析為私人位址、回送位址、鏈路本機位址或共用位址時，會立即被放棄。端點是租戶自己執行的伺服器，因此失敗的傳送應由租戶而非安裝實例修正。若端點的簽章密鑰無法以`PUBLIRA_SECRET_ENCRYPTION_KEYS`中的任何金鑰開啟，該傳送會等待，且不消耗嘗試次數，直到金鑰放回或簽章密鑰重新產生為止。
-- 在應用程式中進行的**Google Play購買或訂閱**，會透過Google Play Developer API確認，而三天內未被確認的購買會由Google Play退款。確認會在該API停擺時失敗，並在這三天內持續重試。當租戶的Google Play商店被關閉，或其金鑰無法解密時，它會等待且不消耗嘗試次數，直到三天期滿為止。
+- 在應用程式中進行的**Google Play購買或訂閱**，會透過Google Play Developer API確認，而三天內未被確認的購買會由Google Play退款。確認會在該API停擺時失敗，並在這三天內持續重試。當租戶的Google Play商店沒有金鑰或未在**應用程式連結**中設定應用程式，或其金鑰無法解密時，它會等待且不消耗嘗試次數，直到三天期滿為止。僅被關閉的商店不在此列，其已售出的購買仍會獲得確認。
 
 `publira worker`上的`PUBLIRA_OUTBOX_MAX_ATTEMPTS`可設定嘗試次數。等待時間持續加倍，最長可達每次嘗試間隔一小時，因此超過第十六次後，每多一次嘗試就能讓項目多撐過一小時的停擺。無論`PUBLIRA_OUTBOX_MAX_ATTEMPTS`如何設定，Webhook傳送都有自己的20次嘗試額度，約八小時，而Google Play的確認則有持續三天的額度：Webhook傳送到的伺服器停擺的時間可能比安裝實例自身的服務更久，而Google Play的購買有期限。
 

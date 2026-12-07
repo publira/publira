@@ -183,10 +183,11 @@ func (s *apiServer) StartStorePurchase(
 }
 
 // requireStoreSelling answers failed_precondition unless the tenant's app sells
-// through the store and the store the app is about to charge through can
-// verify the charge: the route needs only one of the two stores, and a charge
-// through the other, or through one whose key does not decrypt, could not be
-// confirmed.
+// through the store and the store the app is about to charge through is ready
+// and can verify the charge: the route needs only one of the two stores, a
+// store switched off sells nothing new however much of what it sold before it
+// still follows, and a charge through one whose key does not decrypt could not
+// be confirmed.
 func (s *apiServer) requireStoreSelling(ctx context.Context, tenantID uuid.UUID, store publirav1.InAppPurchaseStore) error {
 	stores := s.appStores(ctx)
 	config, err := stores.Get(ctx, tenantID)
@@ -196,9 +197,14 @@ func (s *apiServer) requireStoreSelling(ctx context.Context, tenantID uuid.UUID,
 	if config.Route != paymentsettings.RouteStore {
 		return connect.NewError(connect.CodeFailedPrecondition, "the app does not sell through the store")
 	}
-	name := storeAppStore
+	name, ready := storeAppStore, config.AppStore.Ready
 	if store == publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY {
-		name = storeGooglePlay
+		name, ready = storeGooglePlay, config.GooglePlay.Ready
+	}
+	if !ready {
+		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
+	}
+	if name == storeGooglePlay {
 		_, err = stores.LoadGooglePlayCredentials(ctx, tenantID)
 	} else {
 		_, err = stores.LoadAppStoreCredentials(ctx, tenantID)
@@ -206,7 +212,7 @@ func (s *apiServer) requireStoreSelling(ctx context.Context, tenantID uuid.UUID,
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, paymentsettings.ErrStoreNotReady):
+	case errors.Is(err, paymentsettings.ErrStoreNotConfigured):
 		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 	case paymentsettings.IsUnavailable(err):
 		s.logger.WarnContext(ctx, "store purchase refused because the store's key does not decrypt", "tenant_id", tenantID, "store", name, "error", err)
@@ -371,10 +377,12 @@ func (s *apiServer) appStores(ctx context.Context) *paymentsettings.AppStores {
 	return paymentsettings.NewAppStores(s.queriesFor(ctx), s.encryptor)
 }
 
-// storeCredentialsError answers a store the tenant cannot verify through.
+// storeCredentialsError answers a store the tenant cannot verify through: one
+// whose key or app was removed, or whose key does not decrypt. A store merely
+// switched off still verifies what it sold.
 func (s *apiServer) storeCredentialsError(ctx context.Context, tenantID uuid.UUID, store string, err error) error {
-	if errors.Is(err, paymentsettings.ErrStoreNotReady) || paymentsettings.IsUnavailable(err) {
-		s.logger.WarnContext(ctx, "store purchase refused because the store is not ready", "tenant_id", tenantID, "store", store, "error", err)
+	if errors.Is(err, paymentsettings.ErrStoreNotConfigured) || paymentsettings.IsUnavailable(err) {
+		s.logger.WarnContext(ctx, "store purchase refused because the store has no usable key or no app", "tenant_id", tenantID, "store", store, "error", err)
 		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 	}
 	return s.internalDBError(ctx, "failed to load store credentials", err, "tenant_id", tenantID.String(), "store", store)

@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +23,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -151,6 +153,79 @@ func TestDBStorePaymentSettingsRefuseTheStoreRouteWithoutAReadyStore(t *testing.
 	}
 	if got := env.countRows(t, `SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = $2`, tenant.Tenant.ID, paymentsettings.ActionUpdated); got != 0 {
 		t.Fatalf("audit rows after refused saves = %d, want 0", got)
+	}
+}
+
+// The key of a store that goes on billing subscriptions is kept, switched off
+// or not: removing it is refused with the store's reason and how many it
+// bills, and stores nothing.
+func TestDBStorePaymentSettingsKeepTheKeyOfAStoreThatBillsSubscriptions(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	if _, err := updateDBTenantMobileAppAssociation(env, tenant, &publiraadminv1.TenantMobileAppAssociation{
+		Android: &publiraadminv1.TenantAndroidAppAssociation{ApplicationId: testStoreAppIdentity, Sha256CertFingerprints: []string{testFingerprintA}},
+		Ios:     &publiraadminv1.TenantIosAppAssociation{TeamId: "ABCDE12345", BundleIdentifier: testStoreAppIdentity},
+	}); err != nil {
+		t.Fatalf("UpdateTenantMobileAppAssociation: %v", err)
+	}
+	serviceAccountKey, _ := testServiceAccountKey(t)
+	switchedOff := func(appStoreKey, googlePlayKey publiraadminv1.SecretUpdateMode) *publiraadminv1.UpdateTenantStorePaymentSettingsRequest {
+		return &publiraadminv1.UpdateTenantStorePaymentSettingsRequest{
+			AppPurchaseRoute: routeExternalCheckout,
+			AppStore: &publiraadminv1.AppStorePaymentSettingsUpdate{
+				IssuerId:             testStoreIssuerID,
+				KeyId:                testStoreKeyID,
+				PrivateKeyUpdateMode: appStoreKey,
+			},
+			GooglePlay: &publiraadminv1.GooglePlayPaymentSettingsUpdate{ServiceAccountKeyUpdateMode: googlePlayKey},
+		}
+	}
+	saved := switchedOff(publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE)
+	saved.AppStore.PrivateKey = testAppStorePrivateKey(t)
+	saved.GooglePlay.ServiceAccountKey = serviceAccountKey
+	if _, err := updateDBStorePaymentSettings(env, tenant, saved); err != nil {
+		t.Fatalf("UpdateTenantStorePaymentSettings: %v", err)
+	}
+
+	plan := env.PG.SeedSubscriptionPlan(t, tenant.Tenant.ID, testutil.SubscriptionPlanSeed{Published: true, AppStoreProductID: "plan_monthly", GooglePlayProductID: "plan_monthly"})
+	for i, provider := range []string{"app_store", "app_store", "google_play"} {
+		reader := env.PG.SeedEndUser(t, tenant.Tenant.ID, fmt.Sprintf("TAREADER%02d", i), fmt.Sprintf("reader%d@tenant-a.example.com", i), "Reader")
+		env.PG.SeedSubscription(t, tenant.Tenant.ID, reader.ID, plan.ID, testutil.SubscriptionSeed{
+			Provider:            provider,
+			StoreSubscriptionID: fmt.Sprintf("store-subscription-%d", i),
+			StoreProductID:      "plan_monthly",
+		})
+	}
+
+	unchanged := publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
+	clearKey := publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
+	for _, refusal := range []struct {
+		name   string
+		req    *publiraadminv1.UpdateTenantStorePaymentSettingsRequest
+		reason string
+		count  string
+	}{
+		{"the App Store key", switchedOff(clearKey, unchanged), rpcerrors.ReasonAppStoreSubscriptionsOutstanding, "2"},
+		{"the Google Play key", switchedOff(unchanged, clearKey), rpcerrors.ReasonGooglePlaySubscriptionsOutstanding, "1"},
+	} {
+		_, err := updateDBStorePaymentSettings(env, tenant, refusal.req)
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("removing %s: code = %v, want failed_precondition (err=%v)", refusal.name, connect.CodeOf(err), err)
+		}
+		if got := errorInfoReason(t, err); got != refusal.reason {
+			t.Fatalf("removing %s: reason = %q, want %q", refusal.name, got, refusal.reason)
+		}
+		if got := errorInfoMetadata(t, err)[rpcerrors.MetadataSubscriptionCount]; got != refusal.count {
+			t.Fatalf("removing %s: subscription_count = %q, want %q", refusal.name, got, refusal.count)
+		}
+	}
+	if got := getDBStorePaymentSettings(t, env, tenant); !got.AppStore.PrivateKeyConfigured || !got.GooglePlay.ServiceAccountKeyConfigured {
+		t.Fatalf("settings after refused saves = %v, want both keys kept", got)
+	}
+	if got := env.countRows(t, `SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = $2`, tenant.Tenant.ID, paymentsettings.ActionUpdated); got != 1 {
+		t.Fatalf("audit rows after refused saves = %d, want the first save's", got)
 	}
 }
 

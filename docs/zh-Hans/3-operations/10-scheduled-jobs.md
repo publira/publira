@@ -2,8 +2,8 @@
 title: 定时任务与维护任务
 description: publira worker按自己的时间表执行哪些工作、停机后如何补做、如何重试外发的邮件、推送和缓存重新验证，以及何时使用publiractl job手动运行任务。
 published: 2026-11-03
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-07
+source_updated: 2026-12-07
 ---
 
 安装实例在没有请求的情况下所做的一切都由`publira worker`完成：它发布预约在此刻发布的章节，告知Web应用哪些缓存页面因更改而过时，发送邮件和推送通知，重建统计数据和排行榜，并删除超过保留期限的内容。没有其他任何东西需要按定时器运行，也不需要主机的cron或Kubernetes CronJob。本页说明什么在何时运行、如何判断某个症状背后是哪个任务，以及如何使用`publiractl job`手动运行任务。
@@ -101,7 +101,7 @@ worker进程会按租户记住每个环节最后完成的日期，并从其下�
 | 定时公告 | 每分钟 | 在时间过后发出工作人员预约的每条公告，详见[公告](../4-console/3-setup/4-announcements.md#预约公告)：将其标记为已发出（这样读者才能看到），将其通知交给[发件箱](#发件箱邮件推送和缓存重新验证)，并将读者的公告页面标记为过时，以横幅显示的公告还会将横幅标记为过时。与让缓存页面准时更新的任务一样，它没有`publiractl job`命令 |
 | 代币过期 | 每分钟 | 每当一次代币发放在过期时仍有未使用的代币，就在读者的代币记录中写入一条记录，说明这些代币的去向。代币在过期的那一刻就不再计入余额，这一过程不涉及任何任务，并且永远不会恢复。与让缓存页面准时更新的任务一样，它没有`publiractl job`命令 |
 | 版税结算（`close-royalty-statements`） | 每小时 | 在租户的结算日到来后，为设置为**自动结算**的租户结算其应结算的每个月份。已经结算的月份，无论是手动结算还是之前的运行结算的，都保持原样 |
-| Google Play退款同步（`sync-google-play-voided-purchases`） | 每小时 | 为每个开启了Google Play商店的租户读取Google Play在过去30天内退款的购买，并将其收回，详见[销售章节](../4-console/4-selling-episodes.md#退款) |
+| Google Play退款同步（`sync-google-play-voided-purchases`） | 每小时 | 为每个保存了Google Play商店密钥的租户（包括已关闭的商店）读取Google Play在过去30天内退款的购买，并将其收回，详见[销售章节](../4-console/4-selling-episodes.md#退款) |
 | 搜索索引构建（`build-search-index`） | 每30秒 | 在新保存的搜索引擎上构建索引，并将搜索切换过去，详见[搜索](./7-search.md#迁移到另一个引擎) |
 | 支付对账（`reconcile-payments`） | 每10秒 | 执行租户管理员发起的每次对账，从租户的支付服务商或商店读取该期间的付款，详见[销售章节](../4-console/4-selling-episodes.md#与支付服务商对账)。被数据来源拒绝的运行会记录为失败，由租户管理员重新发起，而不会重试。已停止的worker进程执行到一半的运行会在两小时后重新处理 |
 | 数据下载（`build-data-exports`） | 每10秒 | 准备读者申请的每份数据副本，将其保存到存储桶中，并告知读者已准备就绪，详见[读者账户](../4-console/2-readers/1-accounts.md#读者下载的个人数据)。在未设置对象存储时提出的申请会记录为失败，由读者重新申请，而不会重试。已停止的worker进程处理到一半的申请会在15分钟后重新处理 |
@@ -165,7 +165,7 @@ GROUP BY queue, kind;
 - **发往手机的推送通知**在租户未保存Firebase凭据时会被跳过而不是失败，因此保存凭据后也不会重试。浏览器通知只有在开启Web Push后才会发送，详见[Web Push](./8-web-push.md)。
 - **缓存重新验证**在Web应用停止运行时失败。没有`PUBLIRA_REVALIDATE_TOKEN`的worker进程关闭了缓存重新验证，而没有该令牌的Web应用也不接受任何丢弃操作，因此它会将`publira server`或`publiractl`记录的每个丢弃操作直接标记为完成，而不发送；之后带上令牌重启worker进程也无法找回这些丢弃操作。它自身任务的丢弃操作则完全不会被记录，详见[免费阅读期](#免费阅读期及其他缓存页面)。
 - **Webhook发送**（`event_type`为`webhook_delivery`）把一个事件发送到租户管理员保存的端点，详见[API密钥与Webhook](../4-console/10-api-keys-and-webhooks.md#重试与重新发送)。它在该端点停止运行或以`2xx`以外的任何状态响应时失败；当端点以除`408`和`429`以外的其他`4xx`响应，或其主机解析到私有地址、环回地址、链路本地地址或共享地址时，会被立即放弃。端点是租户运行的服务器，因此发送失败需要由租户而不是安装实例来修复。如果端点的签名密钥无法用`PUBLIRA_SECRET_ENCRYPTION_KEYS`中的任何密钥解密，该发送会等待，且不消耗尝试次数，直到该密钥恢复或签名密钥被重新生成。
-- **Google Play购买或订阅**（在应用中进行）会通过Google Play Developer API进行确认，三天内无人确认的购买会被Google Play退款。该API停止运行时确认会失败，并在这三天内持续重试。租户的Google Play商店被关闭，或其密钥无法解密时，确认会等待，且不消耗尝试次数，直到三天期满。
+- **Google Play购买或订阅**（在应用中进行）会通过Google Play Developer API进行确认，三天内无人确认的购买会被Google Play退款。该API停止运行时确认会失败，并在这三天内持续重试。租户的Google Play商店没有密钥或未在**应用链接**中设置应用，或其密钥无法解密时，确认会等待，且不消耗尝试次数，直到三天期满。仅被关闭的商店不在此列，其已售出的购买仍会得到确认。
 
 `publira worker`上的`PUBLIRA_OUTBOX_MAX_ATTEMPTS`设置尝试次数。等待时间会不断加倍，两次尝试之间最长可达一小时，因此超过十六次后，每多一次尝试，条目就能多撑过一小时的故障。无论`PUBLIRA_OUTBOX_MAX_ATTEMPTS`如何设置，Webhook发送都有自己的20次尝试额度，约八小时，Google Play确认的额度则持续那三天：Webhook发往的服务器停止运行的时间可能比安装实例自身的服务更长，而Google Play购买有截止期限。
 

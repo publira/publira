@@ -91,13 +91,39 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerLeavesASubscriptionTheAppAcknow
 	}
 }
 
-// A tenant that switched Google Play off is waited for, as it is for a
-// consume, until Google Play has refunded the subscription.
-func TestGooglePlaySubscriptionAcknowledgeHandlerWaitsWhileTheStoreIsOff(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+// A store the tenant switched off still acknowledges what it sold, so Google
+// Play does not refund a subscription the reader paid for.
+func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesThroughAStoreSwitchedOff(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
+	play := googleplaytest.NewServer(t)
+	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if got := play.Acknowledgments(consumePackageName, acknowledgeToken); got != 1 {
+		t.Fatalf("acknowledge requests = %d, want 1", got)
+	}
+}
+
+// A store whose key was removed is waited for, as it is for a consume, until
+// Google Play has refunded the subscription.
+func TestGooglePlaySubscriptionAcknowledgeHandlerWaitsWhileTheStoreHasNoKey(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
+	removeGooglePlayKey(t, pg, encryptor, tenantID)
 	play := googleplaytest.NewServer(t)
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 

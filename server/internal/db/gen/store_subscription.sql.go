@@ -30,6 +30,32 @@ func (q *Queries) ConsumeStoreSubscriptionIntent(ctx context.Context, arg Consum
 	return err
 }
 
+const CountBilledStoreSubscriptions = `-- name: CountBilledStoreSubscriptions :one
+SELECT count(*)
+FROM billed_subscriptions b
+    JOIN subscriptions s ON s.tenant_id = b.tenant_id
+    AND s.id = b.id
+WHERE b.tenant_id = $1
+    AND s.provider = $2::text
+`
+
+type CountBilledStoreSubscriptionsParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Provider string    `json:"provider"`
+}
+
+// How many of the tenant's subscriptions a store goes on billing. Each is
+// followed through that store's key, which its renewals, cancellations, and
+// refunds are read with, so the key is kept while any is. The provider is
+// read from the table: billed_subscriptions was defined before the column,
+// and a view keeps the columns it was created with.
+func (q *Queries) CountBilledStoreSubscriptions(ctx context.Context, arg CountBilledStoreSubscriptionsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountBilledStoreSubscriptions, arg.TenantID, arg.Provider)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const GetStoreSubscription = `-- name: GetStoreSubscription :one
 SELECT id,
     user_id,

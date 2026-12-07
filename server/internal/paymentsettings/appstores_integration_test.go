@@ -477,30 +477,30 @@ func pkcs8PEM(t *testing.T, key any) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
 }
 
-func TestAppStoresLoadTheCredentialsOfAReadyStoreOnly(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+func TestAppStoresLoadTheCredentialsOfAStoreThatKeepsItsKeyAndItsApp(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	tenant := pg.SeedTenant(t, "STRTNT000001", "store-a.example.com", "Store Tenant A")
-	setAppIdentities(t, ctx, pg, tenant.ID)
 	stores := newIntegrationAppStores(t, pg.DB)
 
-	if _, err := stores.LoadAppStoreCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotReady) {
-		t.Fatalf("LoadAppStoreCredentials before saving = %v, want ErrStoreNotReady", err)
+	if _, err := stores.LoadAppStoreCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadAppStoreCredentials before saving = %v, want ErrStoreNotConfigured", err)
 	}
-	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotReady) {
-		t.Fatalf("LoadGooglePlayCredentials before saving = %v, want ErrStoreNotReady", err)
+	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadGooglePlayCredentials before saving = %v, want ErrStoreNotConfigured", err)
 	}
 
 	appStoreKey := appStorePrivateKeyPEM(t)
 	serviceAccountKey := googlePlayServiceAccountKey(t)
 	if _, err := stores.Update(ctx, tenant.ID, paymentsettings.StoreUpdateInput{
-		Route: paymentsettings.RouteStore,
+		Route: paymentsettings.RouteExternalCheckout,
 		AppStore: paymentsettings.AppStoreUpdate{
-			Enabled:              true,
+			Enabled:              false,
 			IssuerID:             integrationIssuerID,
 			KeyID:                integrationKeyID,
 			PrivateKey:           appStoreKey,
@@ -514,10 +514,20 @@ func TestAppStoresLoadTheCredentialsOfAReadyStoreOnly(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
+	// A key with no app to look a purchase up in verifies nothing.
+	if _, err := stores.LoadAppStoreCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadAppStoreCredentials with no iOS app = %v, want ErrStoreNotConfigured", err)
+	}
+	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadGooglePlayCredentials with no Android app = %v, want ErrStoreNotConfigured", err)
+	}
 
+	// Switched off but keeping the key and the app: neither store sells, and
+	// both still answer for what they sold.
+	setAppIdentities(t, ctx, pg, tenant.ID)
 	appStore, err := stores.LoadAppStoreCredentials(ctx, tenant.ID)
 	if err != nil {
-		t.Fatalf("LoadAppStoreCredentials: %v", err)
+		t.Fatalf("LoadAppStoreCredentials of a store switched off: %v", err)
 	}
 	want := paymentsettings.AppStoreCredentials{
 		IssuerID:         integrationIssuerID,
@@ -528,8 +538,153 @@ func TestAppStoresLoadTheCredentialsOfAReadyStoreOnly(t *testing.T) {
 	if appStore != want {
 		t.Fatal("LoadAppStoreCredentials did not answer the saved key and the app's bundle identifier")
 	}
-	// Stored but switched off: a disabled store verifies nothing.
-	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotReady) {
-		t.Fatalf("LoadGooglePlayCredentials of a disabled store = %v, want ErrStoreNotReady", err)
+	googlePlay, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID)
+	if err != nil {
+		t.Fatalf("LoadGooglePlayCredentials of a store switched off: %v", err)
 	}
+	if googlePlay.ServiceAccountKey != serviceAccountKey || googlePlay.PackageName != integrationPackageName {
+		t.Fatal("LoadGooglePlayCredentials did not answer the saved key and the app's package name")
+	}
+	cfg, err := stores.Get(ctx, tenant.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if cfg.AppStore.Ready || cfg.GooglePlay.Ready {
+		t.Fatalf("stores switched off read as ready: App Store %v, Google Play %v", cfg.AppStore.Ready, cfg.GooglePlay.Ready)
+	}
+
+	if _, err := stores.Update(ctx, tenant.ID, paymentsettings.StoreUpdateInput{
+		Route:      paymentsettings.RouteExternalCheckout,
+		AppStore:   paymentsettings.AppStoreUpdate{PrivateKeyUpdateMode: secretupdate.Clear},
+		GooglePlay: paymentsettings.GooglePlayUpdate{ServiceAccountKeyUpdateMode: secretupdate.Clear},
+	}); err != nil {
+		t.Fatalf("Update clearing both keys: %v", err)
+	}
+	if _, err := stores.LoadAppStoreCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadAppStoreCredentials after its key was removed = %v, want ErrStoreNotConfigured", err)
+	}
+	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); !errors.Is(err, paymentsettings.ErrStoreNotConfigured) {
+		t.Fatalf("LoadGooglePlayCredentials after its key was removed = %v, want ErrStoreNotConfigured", err)
+	}
+}
+
+// The key of a store that goes on billing a subscription is kept: removing
+// it, whole or in part, is refused until the subscription has ended, and
+// switching the store off and replacing the key are not.
+func TestAppStoresKeepTheKeyOfAStoreThatBillsSubscriptions(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "STRTNT000001", "store-a.example.com", "Store Tenant A")
+	setAppIdentities(t, ctx, pg, tenant.ID)
+	stores := newIntegrationAppStores(t, pg.DB)
+	keyed := paymentsettings.StoreUpdateInput{
+		Route: paymentsettings.RouteExternalCheckout,
+		AppStore: paymentsettings.AppStoreUpdate{
+			Enabled:              true,
+			IssuerID:             integrationIssuerID,
+			KeyID:                integrationKeyID,
+			PrivateKey:           appStorePrivateKeyPEM(t),
+			PrivateKeyUpdateMode: secretupdate.Replace,
+		},
+		GooglePlay: paymentsettings.GooglePlayUpdate{
+			Enabled:                     true,
+			ServiceAccountKey:           googlePlayServiceAccountKey(t),
+			ServiceAccountKeyUpdateMode: secretupdate.Replace,
+		},
+	}
+	if _, err := stores.Update(ctx, tenant.ID, keyed); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	plan := pg.SeedSubscriptionPlan(t, tenant.ID, testutil.SubscriptionPlanSeed{
+		Published:           true,
+		AppStoreProductID:   "plan_monthly",
+		GooglePlayProductID: "plan_monthly",
+	})
+	reader := pg.SeedEndUser(t, tenant.ID, "STRREADER001", "reader@example.com", "Reader")
+	other := pg.SeedEndUser(t, tenant.ID, "STRREADER002", "other@example.com", "Other Reader")
+	appStoreSubscription := pg.SeedSubscription(t, tenant.ID, reader.ID, plan.ID, testutil.SubscriptionSeed{
+		Status:              "active",
+		Provider:            "app_store",
+		StoreSubscriptionID: "2000000000000001",
+		StoreProductID:      "plan_monthly",
+	})
+	googlePlaySubscription := pg.SeedSubscription(t, tenant.ID, other.ID, plan.ID, testutil.SubscriptionSeed{
+		Status:              "past_due",
+		Provider:            "google_play",
+		StoreSubscriptionID: "play-token",
+		StoreProductID:      "plan_monthly",
+	})
+
+	kept := paymentsettings.StoreUpdateInput{
+		Route: paymentsettings.RouteExternalCheckout,
+		AppStore: paymentsettings.AppStoreUpdate{
+			IssuerID:             integrationIssuerID,
+			KeyID:                integrationKeyID,
+			PrivateKeyUpdateMode: secretupdate.Unchanged,
+		},
+		GooglePlay: paymentsettings.GooglePlayUpdate{ServiceAccountKeyUpdateMode: secretupdate.Unchanged},
+	}
+	if _, err := stores.Update(ctx, tenant.ID, kept); err != nil {
+		t.Fatalf("Update switching both stores off: %v", err)
+	}
+	replaced := keyed
+	replaced.AppStore.Enabled, replaced.GooglePlay.Enabled = false, false
+	replaced.AppStore.PrivateKey, replaced.GooglePlay.ServiceAccountKey = appStorePrivateKeyPEM(t), googlePlayServiceAccountKey(t)
+	if _, err := stores.Update(ctx, tenant.ID, replaced); err != nil {
+		t.Fatalf("Update replacing both keys: %v", err)
+	}
+
+	refusals := []struct {
+		name  string
+		input paymentsettings.StoreUpdateInput
+		store string
+	}{
+		{"clearing the App Store key", withAppStore(kept, paymentsettings.AppStoreUpdate{IssuerID: integrationIssuerID, KeyID: integrationKeyID, PrivateKeyUpdateMode: secretupdate.Clear}), "app_store"},
+		{"blanking the App Store key ID", withAppStore(kept, paymentsettings.AppStoreUpdate{IssuerID: integrationIssuerID, PrivateKeyUpdateMode: secretupdate.Unchanged}), "app_store"},
+		{"clearing the Google Play key", withGooglePlay(kept, paymentsettings.GooglePlayUpdate{ServiceAccountKeyUpdateMode: secretupdate.Clear}), "google_play"},
+	}
+	for _, refusal := range refusals {
+		_, err := stores.Update(ctx, tenant.ID, refusal.input)
+		var outstanding *paymentsettings.StoreSubscriptionsOutstandingError
+		if !errors.As(err, &outstanding) || outstanding.Store != refusal.store || outstanding.Subscriptions != 1 {
+			t.Fatalf("Update %s = %v, want the %s store's one subscription outstanding", refusal.name, err, refusal.store)
+		}
+	}
+	if _, err := stores.LoadAppStoreCredentials(ctx, tenant.ID); err != nil {
+		t.Fatalf("LoadAppStoreCredentials after the refusals: %v", err)
+	}
+	if _, err := stores.LoadGooglePlayCredentials(ctx, tenant.ID); err != nil {
+		t.Fatalf("LoadGooglePlayCredentials after the refusals: %v", err)
+	}
+
+	// Once neither store bills anything, the keys can go.
+	for _, id := range []uuid.UUID{appStoreSubscription, googlePlaySubscription} {
+		if _, err := pg.DB.ExecContext(ctx, "UPDATE subscriptions SET status = 'canceled' WHERE id = $1", id); err != nil {
+			t.Fatalf("end subscription: %v", err)
+		}
+	}
+	for _, refusal := range refusals {
+		if _, err := stores.Update(ctx, tenant.ID, refusal.input); err != nil {
+			t.Fatalf("Update %s once the subscription ended: %v", refusal.name, err)
+		}
+		if _, err := stores.Update(ctx, tenant.ID, replaced); err != nil {
+			t.Fatalf("Update restoring both keys: %v", err)
+		}
+	}
+}
+
+func withAppStore(input paymentsettings.StoreUpdateInput, appStore paymentsettings.AppStoreUpdate) paymentsettings.StoreUpdateInput {
+	input.AppStore = appStore
+	return input
+}
+
+func withGooglePlay(input paymentsettings.StoreUpdateInput, googlePlay paymentsettings.GooglePlayUpdate) paymentsettings.StoreUpdateInput {
+	input.GooglePlay = googlePlay
+	return input
 }

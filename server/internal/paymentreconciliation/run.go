@@ -273,7 +273,7 @@ func sourceFor(ctx context.Context, deps Deps, queries *dbmodels.Queries, run db
 }
 
 func storeCredentialsError(err error) error {
-	if errors.Is(err, paymentsettings.ErrStoreNotReady) || paymentsettings.IsUnavailable(err) {
+	if errors.Is(err, paymentsettings.ErrStoreNotConfigured) || paymentsettings.IsUnavailable(err) {
 		return fmt.Errorf("%w: %v", ErrCredentials, err)
 	}
 	return fmt.Errorf("load store credentials: %w", err)

@@ -47,8 +47,8 @@ func consumeEvent(t *testing.T, tenantID uuid.UUID) dbmodels.OutboxEvent {
 	}
 }
 
-// seedGooglePlayTenant saves an enabled Google Play store for a tenant whose
-// Android app is consumePackageName.
+// seedGooglePlayTenant saves a Google Play store, switched on or off, for a
+// tenant whose Android app is consumePackageName.
 func seedGooglePlayTenant(t *testing.T, pg *testutil.PostgresEnv, encryptor *secretcrypto.Manager, enabled bool) uuid.UUID {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -71,6 +71,20 @@ func seedGooglePlayTenant(t *testing.T, pg *testutil.PostgresEnv, encryptor *sec
 		t.Fatalf("save google play settings: %v", err)
 	}
 	return tenant.ID
+}
+
+// removeGooglePlayKey removes the key of the tenant's Google Play store, which
+// nothing can be settled through after.
+func removeGooglePlayKey(t *testing.T, pg *testutil.PostgresEnv, encryptor *secretcrypto.Manager, tenantID uuid.UUID) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := paymentsettings.NewAppStores(dbmodels.New(pg.DB), encryptor).Update(ctx, tenantID, paymentsettings.StoreUpdateInput{
+		Route:      paymentsettings.RouteExternalCheckout,
+		GooglePlay: paymentsettings.GooglePlayUpdate{ServiceAccountKeyUpdateMode: secretupdate.Clear},
+	}); err != nil {
+		t.Fatalf("remove the google play key: %v", err)
+	}
 }
 
 func newConsumeEncryptor(t *testing.T) *secretcrypto.Manager {
@@ -135,11 +149,37 @@ func TestGooglePlayPurchaseConsumeHandlerLeavesAPurchaseTheAppConsumed(t *testin
 // event's budget, since the reader paid and the credentials may come back
 // before Google Play refunds the purchase. Once the three days are out there
 // is nothing left to settle, and the event is given up.
-func TestGooglePlayPurchaseConsumeHandlerWaitsWhileTheStoreIsOff(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+// A store the tenant switched off still settles what it sold: the reader paid
+// for the purchase, and Google Play refunds one nobody consumed.
+func TestGooglePlayPurchaseConsumeHandlerConsumesThroughAStoreSwitchedOff(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
+	play := googleplaytest.NewServer(t)
+	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
+
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	if err := handler(context.Background(), consumeEvent(t, tenantID)); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if got := play.Consumes(consumePackageName, consumeProductID, consumeToken); got != 1 {
+		t.Fatalf("consume requests = %d, want 1", got)
+	}
+}
+
+func TestGooglePlayPurchaseConsumeHandlerWaitsWhileTheStoreHasNoKey(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, false)
+	removeGooglePlayKey(t, pg, encryptor, tenantID)
 	play := googleplaytest.NewServer(t)
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 

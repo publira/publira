@@ -15,8 +15,10 @@ import (
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/googleplay/googleplaytest"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -42,6 +44,7 @@ func storeTestPushAudience(t *testing.T) string {
 const (
 	playRecovered    = 1
 	playRenewed      = 2
+	playCanceled     = 3
 	playPurchased    = 4
 	playOnHold       = 5
 	playInGrace      = 6
@@ -635,5 +638,128 @@ func TestDBGooglePlayVoidedPurchaseNotificationTakesThePurchaseBack(t *testing.T
 	env.requireEntitlement(t, publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED, "after the voided subscription")
 	if got := env.count(t, "SELECT count(*) FROM unapplied_store_refunds WHERE store_transaction_id = $1", subscriptionToken); got != 0 {
 		t.Fatalf("held refunds of the subscription = %d, want none", got)
+	}
+}
+
+// switchStoreOff saves the in-app purchase settings with one store switched
+// off and its key kept, as the console does, leaving the app selling through
+// the other.
+func (e *storeSubscriptionEnv) switchStoreOff(t *testing.T, store publirav1.InAppPurchaseStore) {
+	t.Helper()
+	input := paymentsettings.StoreUpdateInput{
+		Route: paymentsettings.RouteStore,
+		AppStore: paymentsettings.AppStoreUpdate{
+			Enabled:              store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE,
+			IssuerID:             storeTestIssuerID,
+			KeyID:                storeTestKeyID,
+			PrivateKeyUpdateMode: secretupdate.Unchanged,
+		},
+		GooglePlay: paymentsettings.GooglePlayUpdate{
+			Enabled:                     store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
+			ServiceAccountKeyUpdateMode: secretupdate.Unchanged,
+		},
+	}
+	if _, err := paymentsettings.NewAppStores(dbmodels.New(e.pg.DB), e.server.encryptor).Update(context.Background(), e.tenant.ID, input); err != nil {
+		t.Fatalf("switch %v off: %v", store, err)
+	}
+	if _, err := e.startSubscription(t, e.token, store); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("StartStoreSubscription through %v once it is off: error = %v, want failed_precondition", store, err)
+	}
+}
+
+func (e *storeSubscriptionEnv) cancelsAtPeriodEnd(t *testing.T) bool {
+	t.Helper()
+	var cancels bool
+	if err := e.pg.DB.QueryRowContext(context.Background(),
+		"SELECT cancel_at_period_end FROM subscriptions WHERE tenant_id = $1", e.tenant.ID,
+	).Scan(&cancels); err != nil {
+		t.Fatalf("read cancel_at_period_end: %v", err)
+	}
+	return cancels
+}
+
+// Switching the App Store off stops it selling, and leaves what it sold
+// followed: a renewal, a restore from the app, a cancellation, and an expiry
+// are each read from the App Store and recorded.
+func TestDBAppStoreSwitchedOffKeepsFollowingTheSubscriptionsItSold(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	const originalID = "2000000600000101"
+	intent := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	transaction := env.putAppStoreSubscription(originalID, intent, appstore.SubscriptionStatusActive, time.Now().Add(time.Hour))
+	if _, err := env.confirmAppStoreSubscription(t, env.token, transaction); err != nil {
+		t.Fatalf("ConfirmStoreSubscription: %v", err)
+	}
+	env.switchStoreOff(t, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+
+	renewed := time.Now().Add(31 * 24 * time.Hour).Truncate(time.Millisecond).UTC()
+	renewal := env.renewAppStoreSubscription(originalID, "2000000600000102", renewed)
+	if err := env.notifyAppStoreSubscription(t, "DID_RENEW", "", renewal); err != nil {
+		t.Fatalf("ProcessAppStoreNotification of DID_RENEW: %v", err)
+	}
+	if got := env.recordedSubscription(t); got.status != "active" || !got.periodEnd.Equal(renewed) {
+		t.Fatalf("after DID_RENEW the subscription is %s until %s, want active until %s", got.status, got.periodEnd, renewed)
+	}
+	if _, err := env.confirmAppStoreSubscription(t, env.token, renewal); err != nil {
+		t.Fatalf("ConfirmStoreSubscription restoring the renewal: %v", err)
+	}
+
+	held := env.appStore.subscriptions[originalID]
+	held.renewal.AutoRenewStatus = appstore.AutoRenewOff
+	env.appStore.subscriptions[originalID] = held
+	if err := env.notifyAppStoreSubscription(t, "DID_CHANGE_RENEWAL_STATUS", "AUTO_RENEW_DISABLED", held.latest); err != nil {
+		t.Fatalf("ProcessAppStoreNotification of DID_CHANGE_RENEWAL_STATUS: %v", err)
+	}
+	if got := env.recordedSubscription(t); got.status != "active" || !env.cancelsAtPeriodEnd(t) {
+		t.Fatalf("after the reader cancelled the subscription is %s, cancelling at period end %v, want active and cancelling", got.status, env.cancelsAtPeriodEnd(t))
+	}
+
+	held.status = appstore.SubscriptionStatusExpired
+	env.appStore.subscriptions[originalID] = held
+	if err := env.notifyAppStoreSubscription(t, "EXPIRED", "VOLUNTARY", held.latest); err != nil {
+		t.Fatalf("ProcessAppStoreNotification of EXPIRED: %v", err)
+	}
+	if got := env.recordedSubscription(t); got.status != "canceled" {
+		t.Fatalf("after EXPIRED the subscription is %s, want canceled", got.status)
+	}
+	env.requireEntitlement(t, publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED, "after EXPIRED")
+}
+
+// Switching Google Play off stops it selling, and leaves what it sold
+// followed: a renewal, a cancellation, and an expiry are each read from
+// Google Play and recorded.
+func TestDBGooglePlaySwitchedOffKeepsFollowingTheSubscriptionsItSold(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	const purchaseToken = "play-subscription-off-0001.AO-J1Oy"
+	env.mustConfirmGooglePlaySubscription(t, purchaseToken, time.Now().Add(time.Hour))
+	env.switchStoreOff(t, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY)
+	authorization := env.pushAuthorization(t)
+
+	for _, step := range []struct {
+		name    string
+		fixture string
+		kind    int
+		expiry  time.Time
+		status  string
+		cancels bool
+	}{
+		{"RENEWED", googleplaytest.SubscriptionActive, playRenewed, time.Now().Add(31 * 24 * time.Hour), "active", false},
+		{"CANCELED", googleplaytest.SubscriptionCanceled, playCanceled, time.Now().Add(31 * 24 * time.Hour), "active", true},
+		{"EXPIRED", googleplaytest.SubscriptionExpired, playExpired, time.Now().Add(-time.Minute), "canceled", false},
+	} {
+		expiry := step.expiry.Truncate(time.Millisecond).UTC()
+		env.play.PutSubscription(t, storeTestPackageName, purchaseToken, step.fixture, storeSubscriptionGooglePlayProduct, env.recordedIntent(t), expiry)
+		if err := env.notifyGooglePlay(t, authorization, playSubscriptionNotification(step.kind, purchaseToken)); err != nil {
+			t.Fatalf("ProcessGooglePlayNotification of %s: %v", step.name, err)
+		}
+		if got := env.recordedSubscription(t); got.status != step.status || !got.periodEnd.Equal(expiry) {
+			t.Fatalf("after %s the subscription is %s until %s, want %s until %s", step.name, got.status, got.periodEnd, step.status, expiry)
+		}
+		if step.status == "active" && env.cancelsAtPeriodEnd(t) != step.cancels {
+			t.Fatalf("after %s the subscription cancels at period end: %v, want %v", step.name, !step.cancels, step.cancels)
+		}
 	}
 }

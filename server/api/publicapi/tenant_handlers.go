@@ -323,27 +323,35 @@ func (s *apiServer) tenantPaymentProviders(ctx context.Context, tenantID uuid.UU
 }
 
 // tenantAcceptsStorePayments answers which stores the tenant's app can charge
-// through, for a tenant on the store route. A store counts only once its key
-// decrypts, since ConfirmStorePurchase cannot verify a charge without it, so
-// this fails closed like tenantPaymentProviders.
+// through, for a tenant on the store route, on the terms requireStoreSelling
+// sets: a store counts while it is ready and only once its key decrypts, since
+// ConfirmStorePurchase cannot verify a charge without it, so this fails closed
+// like tenantPaymentProviders.
 func (s *apiServer) tenantAcceptsStorePayments(ctx context.Context, tenantID uuid.UUID) (appStore, googlePlay bool) {
 	stores := s.appStores(ctx)
-	_, appStoreErr := stores.LoadAppStoreCredentials(ctx, tenantID)
-	_, googlePlayErr := stores.LoadGooglePlayCredentials(ctx, tenantID)
-	return s.storeAcceptsPayments(ctx, tenantID, storeAppStore, appStoreErr),
-		s.storeAcceptsPayments(ctx, tenantID, storeGooglePlay, googlePlayErr)
+	config, err := stores.Get(ctx, tenantID)
+	if err != nil {
+		s.logger.WarnContext(ctx, "could not determine tenant store payment availability", "tenant_id", tenantID, "error", err)
+		return false, false
+	}
+	if config.AppStore.Ready {
+		_, err := stores.LoadAppStoreCredentials(ctx, tenantID)
+		appStore = s.storeAcceptsPayments(ctx, tenantID, storeAppStore, err)
+	}
+	if config.GooglePlay.Ready {
+		_, err := stores.LoadGooglePlayCredentials(ctx, tenantID)
+		googlePlay = s.storeAcceptsPayments(ctx, tenantID, storeGooglePlay, err)
+	}
+	return appStore, googlePlay
 }
 
-// storeAcceptsPayments reads the outcome of loading one store's credentials.
-// A store that is off says nothing worth logging; a ready one whose key does
-// not decrypt is a fault an operator has to see.
+// storeAcceptsPayments reads the outcome of loading a ready store's
+// credentials, whose key not decrypting is a fault an operator has to see.
 func (s *apiServer) storeAcceptsPayments(ctx context.Context, tenantID uuid.UUID, store string, err error) bool {
 	if err == nil {
 		return true
 	}
-	if !errors.Is(err, paymentsettings.ErrStoreNotReady) {
-		s.logger.WarnContext(ctx, "could not determine tenant store payment availability", "tenant_id", tenantID, "store", store, "error", err)
-	}
+	s.logger.WarnContext(ctx, "could not determine tenant store payment availability", "tenant_id", tenantID, "store", store, "error", err)
 	return false
 }
 
