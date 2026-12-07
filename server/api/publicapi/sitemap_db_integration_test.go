@@ -346,3 +346,151 @@ func TestDBListSitemapEntriesDatesAnEpisodeByItsTranslations(t *testing.T) {
 		t.Fatalf("last_modified_at after a deletion = %v, want later than %v", got, publishedAt)
 	}
 }
+
+// walkSitemapEntries reads the whole list a page at a time, the way a walk
+// from the first page does.
+func walkSitemapEntries(t *testing.T, env *publicDBEnv, tenant testutil.Tenant) []string {
+	t.Helper()
+
+	var keys []string
+	token := ""
+	for {
+		resp := listSitemapEntries(t, env, &publirav1.ListSitemapEntriesRequest{Tenant: tenantContext(tenant), Limit: 2, Token: token})
+		for _, entry := range resp.Entries {
+			keys = append(keys, sitemapKey(entry))
+		}
+		if resp.NextToken == "" {
+			return keys
+		}
+		token = resp.NextToken
+	}
+}
+
+func listSitemapFileStarts(t *testing.T, env *publicDBEnv, tenant testutil.Tenant, entriesPerFile int32) []string {
+	t.Helper()
+
+	resp, err := env.catalogClient().ListSitemapFileStarts(context.Background(), &publirav1.ListSitemapFileStartsRequest{
+		Tenant:         tenantContext(tenant),
+		EntriesPerFile: entriesPerFile,
+	})
+	if err != nil {
+		t.Fatalf("ListSitemapFileStarts(%d): %v", entriesPerFile, err)
+	}
+	return resp.Tokens
+}
+
+// A file read from the token its start is named by holds the entries a walk
+// from the first page reaches at that file's place, so the storefront reads
+// any file without the ones before it.
+func TestDBListSitemapFileStartsStartsEachFileWhereAWalkReachesIt(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := seedSitemapCatalog(t, env)
+	walk := walkSitemapEntries(t, env, tenant)
+	if len(walk) != 6 {
+		t.Fatalf("walk = %v, want the six entries the catalog lists", walk)
+	}
+
+	for _, tt := range []struct {
+		entriesPerFile int32
+		files          int
+	}{
+		{entriesPerFile: 1, files: 6},
+		{entriesPerFile: 2, files: 3},
+		// The list ends where the second file does, and no empty file follows.
+		{entriesPerFile: 3, files: 2},
+		{entriesPerFile: 4, files: 2},
+		{entriesPerFile: 6, files: 1},
+		{entriesPerFile: 50_000, files: 1},
+	} {
+		tokens := listSitemapFileStarts(t, env, tenant, tt.entriesPerFile)
+		if len(tokens) != tt.files || tokens[0] != "" {
+			t.Fatalf("entries_per_file %d: tokens = %q, want %d starting with the first page's", tt.entriesPerFile, tokens, tt.files)
+		}
+		for n, token := range tokens {
+			resp := listSitemapEntries(t, env, &publirav1.ListSitemapEntriesRequest{Tenant: tenantContext(tenant), Limit: tt.entriesPerFile, Token: token})
+			got := make([]string, 0, len(resp.Entries))
+			for _, entry := range resp.Entries {
+				got = append(got, sitemapKey(entry))
+			}
+			start := n * int(tt.entriesPerFile)
+			want := walk[start:min(start+int(tt.entriesPerFile), len(walk))]
+			if !slices.Equal(got, want) {
+				t.Fatalf("entries_per_file %d: file %d = %v, want %v", tt.entriesPerFile, n, got, want)
+			}
+		}
+	}
+}
+
+func TestDBListSitemapFileStartsAnswersOneFileForAnEmptyList(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+
+	if tokens := listSitemapFileStarts(t, env, tenant, 1); !slices.Equal(tokens, []string{""}) {
+		t.Fatalf("tokens = %q, want only the first page's", tokens)
+	}
+}
+
+// A row the storefront has no URL to list for is in neither read, so it takes
+// no place in a file and no file is made of such rows alone.
+func TestDBListSitemapFileStartsCountsOnlyEntriesWithAURL(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	ctx := context.Background()
+
+	env.PG.SeedGenre(t, tenant.ID, testutil.GenreSeed{PublicID: "GENRESHOWN01", Name: "Shown Genre"})
+	// Translated only into a locale the tenant has switched off.
+	untranslated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESKOONLY", Title: "Korean Only", Published: true})
+	env.PG.SeedEpisode(t, tenant.ID, untranslated.ID, testutil.EpisodeSeed{PublicID: "EPISODEKOONL", Title: "Korean Only Episode", Status: testutil.EpisodeStatusPublished})
+	for _, stmt := range []string{
+		`UPDATE series_translations SET locale = 'ko' WHERE series_id = $1`,
+		`UPDATE episode_translations SET locale = 'ko' WHERE episode_id IN (SELECT id FROM episodes WHERE series_id = $1)`,
+	} {
+		if _, err := env.PG.DB.ExecContext(ctx, stmt, untranslated.ID); err != nil {
+			t.Fatalf("move the translations to ko: %v", err)
+		}
+	}
+	if _, err := env.PG.DB.ExecContext(ctx, `UPDATE tenants SET supported_locales = '{ja,en}' WHERE id = $1`, tenant.ID); err != nil {
+		t.Fatalf("narrow the offered locales: %v", err)
+	}
+	// The home page, which the storefront lists as its own index.
+	home := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "home", Title: "Home", Published: true})
+	if _, err := env.PG.DB.ExecContext(ctx, `UPDATE pages SET slug = '' WHERE id = $1`, home.ID); err != nil {
+		t.Fatalf("move the page to the home page: %v", err)
+	}
+	// Published at paths the site answers before it looks for a page.
+	env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "settings/help", Title: "Reserved Page", Published: true})
+	env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "en/about", Title: "Locale Page", Published: true})
+	env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "privacy", Title: "Privacy Policy", Published: true})
+
+	want := []string{"SITEMAP_ENTRY_KIND_GENRE:GENRESHOWN01", "page:/privacy"}
+	if walk := walkSitemapEntries(t, env, tenant); !slices.Equal(walk, want) {
+		t.Fatalf("walk = %v, want %v", walk, want)
+	}
+	if tokens := listSitemapFileStarts(t, env, tenant, 1); len(tokens) != len(want) {
+		t.Fatalf("tokens = %q, want one file for each of %v", tokens, want)
+	}
+}
+
+func TestDBListSitemapFileStartsRefusesAnEntryCountOutOfRange(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := seedSitemapCatalog(t, env)
+
+	for _, entriesPerFile := range []int32{-1, 0, 50_001} {
+		_, err := env.catalogClient().ListSitemapFileStarts(context.Background(), &publirav1.ListSitemapFileStartsRequest{
+			Tenant:         tenantContext(tenant),
+			EntriesPerFile: entriesPerFile,
+		})
+		var connectErr *connect.Error
+		if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInvalidArgument {
+			t.Fatalf("entries_per_file %d: err = %v, want invalid_argument", entriesPerFile, err)
+		}
+	}
+}

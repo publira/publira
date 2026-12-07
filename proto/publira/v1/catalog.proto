@@ -989,6 +989,12 @@ message SitemapEntry {
 // translation. Sorted by kind in SitemapEntryKind order, then by id. There is
 // no surface field: a sitemap is for the web, so the read answers for the web
 // storefront.
+//
+// Every entry has a URL of its own in at least one locale the tenant offers:
+// a series, an episode, or a page translated into none of them is left out,
+// and so is a page whose slug is the home page's or one the site does not
+// serve a page at. A page of `limit` entries therefore covers `limit` rows of
+// the list, which is what lets ListSitemapFileStarts count files in entries.
 message ListSitemapEntriesRequest {
   publira.types.v1.TenantContext tenant = 1;
   // Max entries in one page. <= 0 or > 1000 falls back to 1000: a sitemap is
@@ -1005,6 +1011,24 @@ message ListSitemapEntriesResponse {
   string previous_token = 2;
   // Token for the next page. Empty on the last page.
   string next_token = 3;
+}
+
+// The list ListSitemapEntries walks, cut into files of entries_per_file
+// entries each, in order.
+message ListSitemapFileStartsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Entries in each file, from 1 to 50000, the most URLs a sitemap file may
+  // hold. Any other value is invalid_argument.
+  int32 entries_per_file = 2;
+}
+
+message ListSitemapFileStartsResponse {
+  // The ListSitemapEntries token each file starts at, one per file: empty for
+  // the first, and for each later one the next_token a walk from the first
+  // page is handed after the last entry of the file before it. Every file
+  // holds at least one entry but the first, which is the only file of a list
+  // with no entries.
+  repeated string tokens = 1;
 }
 
 // A campaign banner showing on the storefront now: an image the tenant
@@ -1145,6 +1169,12 @@ service CatalogService {
   // last changed, for the storefront's sitemap. It reads nothing about the
   // caller, so a response can be cached and shared.
   rpc ListSitemapEntries(ListSitemapEntriesRequest) returns (ListSitemapEntriesResponse) {}
+  // Where each file of the tenant's sitemap starts in ListSitemapEntries'
+  // list, for files of a fixed number of entries, so a file is read from its
+  // own start rather than after every file before it. A list that would need
+  // more files than a sitemap index may name, 50000, is failed_precondition.
+  // It reads nothing about the caller, so a response can be cached and shared.
+  rpc ListSitemapFileStarts(ListSitemapFileStartsRequest) returns (ListSitemapFileStartsResponse) {}
   // The banners whose display window is open at the moment of the read:
   // published, and with the read inside the half-open window. The window is a
   // pair of instants the console entered in the tenant's own time zone, so the

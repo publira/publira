@@ -45,6 +45,7 @@ var replicaProcedures = map[string]bool{
 	publirav1connect.CatalogServiceListRankedSeriesProcedure:          true,
 	publirav1connect.CatalogServiceListRelatedSeriesProcedure:         true,
 	publirav1connect.CatalogServiceListSitemapEntriesProcedure:        true,
+	publirav1connect.CatalogServiceListSitemapFileStartsProcedure:     true,
 	publirav1connect.CatalogServiceListCampaignBannersProcedure:       true,
 }
 

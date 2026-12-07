@@ -249,6 +249,10 @@ func TestDBReplicaProceduresWriteNothing(t *testing.T) {
 			_, err := client.ListSitemapEntries(ctx, &publirav1.ListSitemapEntriesRequest{Tenant: at})
 			return err
 		},
+		publirav1connect.CatalogServiceListSitemapFileStartsProcedure: func() error {
+			_, err := client.ListSitemapFileStarts(ctx, &publirav1.ListSitemapFileStartsRequest{Tenant: at, EntriesPerFile: 1000})
+			return err
+		},
 		publirav1connect.CatalogServiceListCampaignBannersProcedure: func() error {
 			_, err := client.ListCampaignBanners(ctx, &publirav1.ListCampaignBannersRequest{Tenant: at})
 			return err

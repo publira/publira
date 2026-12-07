@@ -1875,6 +1875,43 @@ final $typed_data.Uint8List listSitemapEntriesResponseDescriptor =
         '52MS5TaXRlbWFwRW50cnlSB2VudHJpZXMSJQoOcHJldmlvdXNfdG9rZW4YAiABKAlSDXByZXZp'
         'b3VzVG9rZW4SHQoKbmV4dF90b2tlbhgDIAEoCVIJbmV4dFRva2Vu');
 
+@$core.Deprecated('Use listSitemapFileStartsRequestDescriptor instead')
+const ListSitemapFileStartsRequest$json = {
+  '1': 'ListSitemapFileStartsRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+    {'1': 'entries_per_file', '3': 2, '4': 1, '5': 5, '10': 'entriesPerFile'},
+  ],
+};
+
+/// Descriptor for `ListSitemapFileStartsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listSitemapFileStartsRequestDescriptor =
+    $convert.base64Decode(
+        'ChxMaXN0U2l0ZW1hcEZpbGVTdGFydHNSZXF1ZXN0EjcKBnRlbmFudBgBIAEoCzIfLnB1Ymxpcm'
+        'EudHlwZXMudjEuVGVuYW50Q29udGV4dFIGdGVuYW50EigKEGVudHJpZXNfcGVyX2ZpbGUYAiAB'
+        'KAVSDmVudHJpZXNQZXJGaWxl');
+
+@$core.Deprecated('Use listSitemapFileStartsResponseDescriptor instead')
+const ListSitemapFileStartsResponse$json = {
+  '1': 'ListSitemapFileStartsResponse',
+  '2': [
+    {'1': 'tokens', '3': 1, '4': 3, '5': 9, '10': 'tokens'},
+  ],
+};
+
+/// Descriptor for `ListSitemapFileStartsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listSitemapFileStartsResponseDescriptor =
+    $convert.base64Decode(
+        'Ch1MaXN0U2l0ZW1hcEZpbGVTdGFydHNSZXNwb25zZRIWCgZ0b2tlbnMYASADKAlSBnRva2Vucw'
+        '==');
+
 @$core.Deprecated('Use campaignBannerDescriptor instead')
 const CampaignBanner$json = {
   '1': 'CampaignBanner',
@@ -4120,6 +4157,11 @@ const $core.Map<$core.String, $core.dynamic> CatalogServiceBase$json = {
       '3': '.publira.v1.ListSitemapEntriesResponse'
     },
     {
+      '1': 'ListSitemapFileStarts',
+      '2': '.publira.v1.ListSitemapFileStartsRequest',
+      '3': '.publira.v1.ListSitemapFileStartsResponse'
+    },
+    {
       '1': 'ListCampaignBanners',
       '2': '.publira.v1.ListCampaignBannersRequest',
       '3': '.publira.v1.ListCampaignBannersResponse'
@@ -4205,6 +4247,9 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.v1.ListSitemapEntriesRequest': ListSitemapEntriesRequest$json,
   '.publira.v1.ListSitemapEntriesResponse': ListSitemapEntriesResponse$json,
   '.publira.v1.SitemapEntry': SitemapEntry$json,
+  '.publira.v1.ListSitemapFileStartsRequest': ListSitemapFileStartsRequest$json,
+  '.publira.v1.ListSitemapFileStartsResponse':
+      ListSitemapFileStartsResponse$json,
   '.publira.v1.ListCampaignBannersRequest': ListCampaignBannersRequest$json,
   '.publira.v1.ListCampaignBannersResponse': ListCampaignBannersResponse$json,
   '.publira.v1.CampaignBanner': CampaignBanner$json,
@@ -4246,9 +4291,11 @@ final $typed_data.Uint8List catalogServiceDescriptor = $convert.base64Decode(
     'llc1Jlc3BvbnNlEmAKEUxpc3RSZWxhdGVkU2VyaWVzEiQucHVibGlyYS52MS5MaXN0UmVsYXRl'
     'ZFNlcmllc1JlcXVlc3QaJS5wdWJsaXJhLnYxLkxpc3RSZWxhdGVkU2VyaWVzUmVzcG9uc2USYw'
     'oSTGlzdFNpdGVtYXBFbnRyaWVzEiUucHVibGlyYS52MS5MaXN0U2l0ZW1hcEVudHJpZXNSZXF1'
-    'ZXN0GiYucHVibGlyYS52MS5MaXN0U2l0ZW1hcEVudHJpZXNSZXNwb25zZRJmChNMaXN0Q2FtcG'
-    'FpZ25CYW5uZXJzEiYucHVibGlyYS52MS5MaXN0Q2FtcGFpZ25CYW5uZXJzUmVxdWVzdBonLnB1'
-    'YmxpcmEudjEuTGlzdENhbXBhaWduQmFubmVyc1Jlc3BvbnNl');
+    'ZXN0GiYucHVibGlyYS52MS5MaXN0U2l0ZW1hcEVudHJpZXNSZXNwb25zZRJsChVMaXN0U2l0ZW'
+    '1hcEZpbGVTdGFydHMSKC5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRmlsZVN0YXJ0c1JlcXVlc3Qa'
+    'KS5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRmlsZVN0YXJ0c1Jlc3BvbnNlEmYKE0xpc3RDYW1wYW'
+    'lnbkJhbm5lcnMSJi5wdWJsaXJhLnYxLkxpc3RDYW1wYWlnbkJhbm5lcnNSZXF1ZXN0GicucHVi'
+    'bGlyYS52MS5MaXN0Q2FtcGFpZ25CYW5uZXJzUmVzcG9uc2U=');
 
 const $core.Map<$core.String, $core.dynamic> EpisodeReadServiceBase$json = {
   '1': 'EpisodeReadService',
