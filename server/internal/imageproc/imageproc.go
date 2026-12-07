@@ -112,8 +112,10 @@ type Variant struct {
 // BuildVariants derives images at several sizes from raw.
 //
 // A source wider than 480, 960, or 1440 px is resized down to each of those
-// widths, and the returned set also includes the source size itself. It
-// returns an error when:
+// widths, and the returned set also includes the source size itself. Every
+// variant, the source size included, is encoded from the decoded pixels, so
+// none of them carries the upload's EXIF, XMP, text chunks, or trailing data.
+// It returns an error when:
 //   - the data is empty or exceeds the size cap
 //   - content_type is not image/*
 //   - the image is undecodable, has non-positive dimensions, or exceeds the
@@ -123,44 +125,18 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg, sourceFormat := in.config, in.format
+	srcImg, err := in.decode()
+	if err != nil {
+		return nil, err
+	}
+	cfg := in.config
 
-	outContentType, outExt := outputFormat(sourceFormat)
+	outContentType, outExt := outputFormat(in.format)
 	widths := selectWidths(cfg.Width)
-
-	needsDecode := outContentType != sourceFormatContentType(sourceFormat)
-	if !needsDecode {
-		for _, w := range widths {
-			if w != cfg.Width {
-				needsDecode = true
-				break
-			}
-		}
-	}
-
-	var srcImg image.Image
-	if needsDecode {
-		srcImg, err = in.decode()
-		if err != nil {
-			return nil, err
-		}
-	}
 
 	variants := make([]Variant, 0, len(widths))
 	for _, width := range widths {
 		height := scaledHeight(cfg.Width, cfg.Height, width)
-
-		if width == cfg.Width && outContentType == sourceFormatContentType(sourceFormat) {
-			variants = append(variants, Variant{
-				Label:       fmt.Sprintf("w%d", width),
-				ContentType: outContentType,
-				Extension:   outExt,
-				Width:       width,
-				Height:      height,
-				Data:        raw,
-			})
-			continue
-		}
 
 		encoded, encodeErr := encode(srcImg, width, height, outContentType)
 		if encodeErr != nil {

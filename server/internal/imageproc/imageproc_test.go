@@ -115,6 +115,63 @@ func webpHeaderWithDeclaredSize(width, height uint32) []byte {
 	return buf.Bytes()
 }
 
+// metadataMarker stands in for what an upload's metadata would disclose, such
+// as a GPS position or a camera serial number. A test plants it in the
+// metadata of an upload and looks for it in what comes out.
+const metadataMarker = "GPSLatitude=35.6812N GPSLongitude=139.7671E Serial=0123456789"
+
+// withJPEGMetadata returns a copy of a JPEG carrying metadataMarker in an EXIF
+// APP1 segment and an XMP APP1 segment right after its SOI marker, and again
+// as data appended after its EOI marker.
+func withJPEGMetadata(t *testing.T, encoded []byte) []byte {
+	t.Helper()
+	if len(encoded) < 2 || encoded[0] != 0xff || encoded[1] != 0xd8 {
+		t.Fatal("not a JPEG: missing SOI marker")
+	}
+	segment := func(payload string) []byte {
+		var seg bytes.Buffer
+		seg.Write([]byte{0xff, 0xe1})
+		_ = binary.Write(&seg, binary.BigEndian, uint16(2+len(payload)))
+		seg.WriteString(payload)
+		return seg.Bytes()
+	}
+
+	var buf bytes.Buffer
+	buf.Write(encoded[:2])
+	buf.Write(segment("Exif\x00\x00" + metadataMarker))
+	buf.Write(segment("http://ns.adobe.com/xap/1.0/\x00" + metadataMarker))
+	buf.Write(encoded[2:])
+	buf.WriteString(metadataMarker)
+	return buf.Bytes()
+}
+
+// withPNGMetadata returns a copy of a PNG carrying metadataMarker in a tEXt
+// chunk and an eXIf chunk right after its IHDR chunk, and again as data
+// appended after its IEND chunk.
+func withPNGMetadata(t *testing.T, encoded []byte) []byte {
+	t.Helper()
+	const signatureAndIHDR = 8 + 4 + 4 + 13 + 4
+	if len(encoded) < signatureAndIHDR || string(encoded[12:16]) != "IHDR" {
+		t.Fatal("not a PNG: missing IHDR chunk")
+	}
+	chunk := func(kind, data string) []byte {
+		var c bytes.Buffer
+		_ = binary.Write(&c, binary.BigEndian, uint32(len(data)))
+		c.WriteString(kind)
+		c.WriteString(data)
+		_ = binary.Write(&c, binary.BigEndian, crc32.ChecksumIEEE([]byte(kind+data)))
+		return c.Bytes()
+	}
+
+	var buf bytes.Buffer
+	buf.Write(encoded[:signatureAndIHDR])
+	buf.Write(chunk("tEXt", "Comment\x00"+metadataMarker))
+	buf.Write(chunk("eXIf", "MM\x00\x2a"+metadataMarker))
+	buf.Write(encoded[signatureAndIHDR:])
+	buf.WriteString(metadataMarker)
+	return buf.Bytes()
+}
+
 // --- the checks every Build function shares ---
 
 // TestEveryBuildRefusesADeclaredCanvasOverThePixelLimit holds each entry
@@ -319,6 +376,43 @@ func TestBuildVariants_ContentTypeAutoDetect(t *testing.T) {
 	}
 	if len(variants) == 0 {
 		t.Fatal("expected at least one variant")
+	}
+}
+
+// TestBuildVariants_DropsTheUploadsMetadata holds every variant of an episode
+// page, the one at the source width included, to the decoded pixels: the
+// metadata an upload carries, and anything appended after its image data,
+// must not reach what readers are served.
+func TestBuildVariants_DropsTheUploadsMetadata(t *testing.T) {
+	cases := []struct {
+		name        string
+		raw         []byte
+		contentType string
+	}{
+		{"JPEG with derivatives", withJPEGMetadata(t, makeJPEG(t, 1000, 800)), "image/jpeg"},
+		{"JPEG at the source width only", withJPEGMetadata(t, makeJPEG(t, 200, 150)), "image/jpeg"},
+		{"PNG with derivatives", withPNGMetadata(t, makePNG(t, 1000, 800)), "image/png"},
+		{"PNG at the source width only", withPNGMetadata(t, makePNG(t, 200, 150)), "image/png"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !bytes.Contains(tc.raw, []byte(metadataMarker)) {
+				t.Fatal("the fixture does not carry the metadata it is meant to")
+			}
+			if _, _, err := image.Decode(bytes.NewReader(tc.raw)); err != nil {
+				t.Fatalf("the fixture is not decodable: %v", err)
+			}
+
+			variants, err := imageproc.BuildVariants(tc.raw, tc.contentType)
+			if err != nil {
+				t.Fatalf("BuildVariants: %v", err)
+			}
+			for _, v := range variants {
+				if bytes.Contains(v.Data, []byte(metadataMarker)) {
+					t.Errorf("variant %s carries the upload's metadata", v.Label)
+				}
+			}
+		})
 	}
 }
 
