@@ -5,7 +5,10 @@ import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import { waitForScreenToSettle } from "./screenshots";
+import {
+  expectPageToMatchApartFromIcons,
+  waitForScreenToSettle,
+} from "./screenshots";
 
 /**
  * The user documentation, one tree per locale (`docs/en/`, `docs/ja/`), whose pages show
@@ -463,7 +466,9 @@ const resolveFontsAtEmulatedScale = async (page: Page): Promise<void> => {
  * {@link resolveFontsAtEmulatedScale} explains.
  *
  * The screen has to be in the locale of the tree the image goes in, so the
- * document's language is checked before the shot.
+ * document's language is checked before the shot. Its icons are left out of
+ * the comparison and kept in the image written, as
+ * {@link expectPageToMatchApartFromIcons} explains.
  */
 export const expectDocsScreenshot = async (
   page: Page,
@@ -500,7 +505,7 @@ export const expectDocsScreenshot = async (
     await Promise.allSettled(finishing);
   });
 
-  await expect(page).toHaveScreenshot(name, {
+  await expectPageToMatchApartFromIcons(page, name, {
     clip: await settledRegionOf(shot.element),
     fullPage: true,
     mask: shot.mask ? [...shot.mask] : undefined,
