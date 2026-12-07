@@ -399,35 +399,14 @@ SELECT
 FROM subscriptions s
 WHERE s.id = '018f0f80-000d-7000-8000-000000000001'::uuid;
 
--- The finish is months old, and the worker purges the content events past a
--- tenant's retention period, the platform's 90 days unless the tenant keeps
--- them longer. Without this the month would have nothing to share the payment
--- by once a purge had run.
-INSERT INTO tenant_retention_settings (tenant_id, content_event_days)
-SELECT t.id, 3650
-FROM tenants t
-WHERE t.public_id = 'RoyaTNNTAAA1';
-
-INSERT INTO content_events (
-    id,
-    tenant_id,
-    event_type,
-    user_id,
-    series_id,
-    episode_id,
-    source_table,
-    source_id,
-    occurred_at
-)
+-- The subscriber's finish of the episode in the payment's period, which is
+-- what the payment is shared by.
+INSERT INTO episode_reads (id, tenant_id, user_id, episode_id, read_at)
 SELECT
-    '018f0f80-000f-7000-8000-000000000001'::uuid,
-    e.tenant_id,
-    'episode_complete',
-    '018f0f80-000b-7000-8000-000000000001'::uuid,
-    e.series_id,
-    e.id,
-    'episode_reads',
     '018f0f80-0010-7000-8000-000000000001'::uuid,
+    e.tenant_id,
+    '018f0f80-000b-7000-8000-000000000001'::uuid,
+    e.id,
     '2026-01-15T12:00:00Z'::timestamptz
 FROM episodes e
 WHERE e.public_id = 'RoyaEPSDAAA1';
