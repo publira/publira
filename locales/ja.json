@@ -5831,7 +5831,7 @@
         "name_too_long": "プラン名は100文字以内で入力してください。",
         "description_too_long": "説明は2000文字以内で入力してください。",
         "price_required": "StripeのPrice IDを入力してください。",
-        "price_invalid": "テナントのStripeアカウントに、このIDの有効な定期Price (毎回同じ金額) が見つかりません。IDと、Priceが毎回同じ金額を請求する設定になっているかを確認してください。",
+        "price_invalid": "テナントのStripeアカウントに、このIDの有効な定期Price (テナントの通貨で毎回同じ金額) が見つかりません。IDと、Priceがテナントの通貨で毎回同じ金額を請求する設定になっているかを確認してください。",
         "app_store_product_id_too_long": "App Storeの商品IDは100文字以内で入力してください。",
         "app_store_product_id_invalid": "App Storeの商品IDに使えるのは、英字、数字、アンダースコア、ピリオドだけです。",
         "app_store_product_id_in_use": "このApp Storeの商品はほかのプランですでに使われています。App Store Connectでこのプラン用のサブスクリプションを作成してください。",

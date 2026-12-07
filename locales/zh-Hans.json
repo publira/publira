@@ -5831,7 +5831,7 @@
         "name_too_long": "名称不能超过100个字符。",
         "description_too_long": "说明不能超过2000个字符。",
         "price_required": "请输入Stripe Price ID。",
-        "price_invalid": "租户的Stripe账户中没有此ID的有效定期Price（每期固定金额）。请检查ID，以及该Price是否每期收取相同金额。",
+        "price_invalid": "租户的Stripe账户中没有此ID的有效定期Price（以租户货币每期收取固定金额）。请检查ID，以及该Price是否以租户货币每期收取相同金额。",
         "app_store_product_id_too_long": "App Store商品ID不能超过100个字符。",
         "app_store_product_id_invalid": "App Store商品ID只能包含字母、数字、下划线和句点。",
         "app_store_product_id_in_use": "此App Store商品已被其他方案使用。请在App Store Connect中为此方案创建一个订阅。",

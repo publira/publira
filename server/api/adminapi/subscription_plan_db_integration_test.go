@@ -158,6 +158,7 @@ func TestDBSubscriptionPlanWritesRefuseWhatAPlanCannotHold(t *testing.T) {
 	foreignLabel := f.env.PG.SeedLabel(t, other.Tenant.ID, testutil.LabelSeed{PublicID: "LABELB01", Name: "Label B"})
 	f.stripe.SetPrice(subscriptionPlanTestSecretKey, stripetest.Price{ID: "price_archived", Active: false, Amount: 980, Currency: "JPY", Type: "recurring", Interval: "month", IntervalCount: 1})
 	f.stripe.SetPrice(subscriptionPlanTestSecretKey, stripetest.Price{ID: "price_once", Active: true, Amount: 980, Currency: "JPY", Type: "one_time"})
+	f.stripe.SetPrice(subscriptionPlanTestSecretKey, stripetest.Price{ID: "price_usd", Active: true, Amount: 999, Currency: "USD", Type: "recurring", Interval: "month", IntervalCount: 1})
 	f.create(t, f.labelPlan())
 
 	cases := []struct {
@@ -180,6 +181,7 @@ func TestDBSubscriptionPlanWritesRefuseWhatAPlanCannotHold(t *testing.T) {
 		{"a price Stripe does not know", func(p *publiraadminv1.SubscriptionPlanInput) { p.StripePriceId = "price_missing" }, connect.CodeInvalidArgument, "plan.stripe_price_id"},
 		{"an archived price", func(p *publiraadminv1.SubscriptionPlanInput) { p.StripePriceId = "price_archived" }, connect.CodeInvalidArgument, "plan.stripe_price_id"},
 		{"a price that bills once", func(p *publiraadminv1.SubscriptionPlanInput) { p.StripePriceId = "price_once" }, connect.CodeInvalidArgument, "plan.stripe_price_id"},
+		{"a price in another currency", func(p *publiraadminv1.SubscriptionPlanInput) { p.StripePriceId = "price_usd" }, connect.CodeInvalidArgument, "plan.stripe_price_id"},
 		{"a price another plan bills", func(*publiraadminv1.SubscriptionPlanInput) {}, connect.CodeAlreadyExists, "plan.stripe_price_id"},
 	}
 	for _, tc := range cases {
@@ -267,6 +269,17 @@ func TestDBUpdateSubscriptionPlanReplacesEveryField(t *testing.T) {
 	_, err = f.client().UpdateSubscriptionPlan(f.ctx(), &publiraadminv1.UpdateSubscriptionPlanRequest{Tenant: f.admin.tenantContext(), SubscriptionPlanId: created.Id, Plan: moved})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpdateSubscriptionPlan to an unknown price = %v, want invalid_argument", err)
+	}
+
+	f.stripe.SetPrice(subscriptionPlanTestSecretKey, stripetest.Price{ID: "price_usd", Active: true, Amount: 999, Currency: "USD", Type: "recurring", Interval: "month", IntervalCount: 1})
+	moved.StripePriceId = "price_usd"
+	_, err = f.client().UpdateSubscriptionPlan(f.ctx(), &publiraadminv1.UpdateSubscriptionPlanRequest{Tenant: f.admin.tenantContext(), SubscriptionPlanId: created.Id, Plan: moved})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UpdateSubscriptionPlan to a price in another currency = %v, want invalid_argument", err)
+	}
+	assertBadRequestField(t, err, "plan.stripe_price_id")
+	if got := f.env.countRows(t, "SELECT count(*) FROM subscription_plans WHERE id = $1 AND stripe_price_id = 'price_yearly' AND currency = 'JPY'", created.Id); got != 1 {
+		t.Fatal("the refused update moved the plan off its yearly JPY price")
 	}
 
 	_, err = f.client().UpdateSubscriptionPlan(f.ctx(), &publiraadminv1.UpdateSubscriptionPlanRequest{Tenant: f.admin.tenantContext(), SubscriptionPlanId: uuid.NewString(), Plan: renamed})

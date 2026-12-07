@@ -90,8 +90,9 @@ message GetSubscriptionPlanResponse {
 // `name` is required and at most 100 characters, and `description` at most
 // 2000. `stripe_price_id` must name an active Price on the tenant's Stripe
 // account that bills one fixed amount every period: one Stripe does not know,
-// one that is archived, and one that bills once, by tiers, by usage, or at an
-// amount the customer chooses are invalid_argument on that field, and one
+// one that is archived, one in a currency other than the tenant's, and one
+// that bills once, by tiers, by usage, or at an amount the customer chooses
+// are invalid_argument on that field, and one
 // another plan of the tenant already names is already_exists on it. A tenant
 // that takes no payments through Stripe is failed_precondition, and a Stripe
 // that cannot be reached unavailable.
