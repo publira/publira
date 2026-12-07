@@ -11,7 +11,8 @@ import (
 )
 
 // Run files the analytics counterpart of every stored episode read that does
-// not have one yet. Run it before ContentStatsAggregation for the same day: a
+// not have one yet, leaving out the reads whose events the content event purge
+// has taken. Run it before ContentStatsAggregation for the same day: a
 // late projection still files the event on the day the member finished, but
 // only a rebuild of that day picks it up.
 func (s EpisodeReadProjection) Run(ctx context.Context, deps Deps) error {

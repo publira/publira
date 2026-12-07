@@ -571,7 +571,7 @@ Each job reads its own environment variables — the prefixes do not overlap. Op
 
 ## project-episode-reads
 
-Files the analytics counterpart of every stored episode read that does not have one yet, across every tenant. It is safe to run at any cadence, including alongside the API, and running it again after it has caught up writes nothing.
+Files the analytics counterpart of every stored episode read that does not have one yet, across every tenant, except a read older than the cutoff `purge-content-events` last applied to its tenant: that read's event is one the purge has taken, and filing it again would only hand the next purge the same row. It is safe to run at any cadence, including alongside the API, and running it again after it has caught up writes nothing.
 
 ```bash
 eval "$(task --silent dev-env:env)"
@@ -685,7 +685,7 @@ Every period is from 1 to 36500 days, except content events, which are from 30 (
 
 ## purge-content-events
 
-Deletes `content_events` rows past their tenant's retention period, one tenant at a time, in chunked `DELETE`s. Before it deletes a tenant's rows it records the cutoff in `content_event_purges`, never moving it back, so `aggregate-content-stats` can tell a day whose events are gone even after the period is lengthened. A dry run records nothing.
+Deletes `content_events` rows past their tenant's retention period, one tenant at a time, in chunked `DELETE`s. Before it deletes a tenant's rows it records the cutoff in `content_event_purges`, never moving it back, so `aggregate-content-stats` can tell a day whose events are gone even after the period is lengthened, and `project-episode-reads` does not file again the completions it deleted. A dry run records nothing.
 
 Raw events are dropped on a deadline (90 days unless the platform or the tenant sets otherwise) while the durable numbers live on in the `content_daily_stats` rows `aggregate-content-stats` builds.
 
