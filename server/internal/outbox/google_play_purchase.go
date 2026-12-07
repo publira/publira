@@ -117,7 +117,7 @@ func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
 }
 
 // googlePlayCredentialsError answers a failure to load the tenant's Google Play
-// credentials. A store the tenant switched off, or a key that does not
+// credentials. A store whose key or app was removed, or a key that does not
 // decrypt, is the tenant's or the operator's to restore, and the reader has
 // paid, so the event waits for it without spending an attempt. Once
 // [GooglePlayDeadline] has passed since the event was queued, Google Play has
@@ -125,7 +125,7 @@ func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
 // such as a database that did not answer, is an ordinary failure.
 func googlePlayCredentialsError(event dbmodels.OutboxEvent, err error) error {
 	err = fmt.Errorf("load google play credentials: %w", err)
-	if !errors.Is(err, paymentsettings.ErrStoreNotReady) && !paymentsettings.IsUnavailable(err) {
+	if !errors.Is(err, paymentsettings.ErrStoreNotConfigured) && !paymentsettings.IsUnavailable(err) {
 		return err
 	}
 	if time.Since(event.CreatedAt) >= GooglePlayDeadline {

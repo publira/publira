@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -293,6 +294,55 @@ describe("store-payment-settings", () => {
       ok: false,
     });
   });
+
+  it.each([
+    {
+      count: "1",
+      field: "privateKey",
+      message:
+        "1 subscription sold through the App Store is still billed, and this key reads its renewals, cancellations, and refunds, so it cannot be removed. Turn off Use the App Store to stop selling through it, and remove the key once that subscription has ended.",
+      reason: "APP_STORE_SUBSCRIPTIONS_OUTSTANDING",
+    },
+    {
+      count: "4",
+      field: "serviceAccountKey",
+      message:
+        "4 subscriptions sold through Google Play are still billed, and this key reads their renewals, cancellations, and refunds, so it cannot be removed. Turn off Use Google Play to stop selling through it, and remove the key once those subscriptions have ended.",
+      reason: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
+    },
+  ])(
+    "puts the refusal to remove a key that bills subscriptions on that key ($reason)",
+    async ({ count, field, message, reason }) => {
+      mockUpdateApi.mockRejectedValueOnce(
+        new ConnectError(
+          "the key cannot be removed while it bills subscriptions",
+          Code.FailedPrecondition,
+          undefined,
+          [
+            {
+              desc: ErrorInfoSchema,
+              value: {
+                domain: "publira",
+                metadata: { subscription_count: count },
+                reason,
+              },
+            },
+          ]
+        )
+      );
+
+      const { updateTenantStorePaymentSettings } =
+        await import("./store-payment-settings");
+
+      const result = await updateTenantStorePaymentSettings(updateInput, "en");
+
+      expect(result).toEqual({
+        fieldErrors: { [field]: message },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+    }
+  );
 
   it("does not swallow an error it cannot classify", async () => {
     mockUpdateApi.mockRejectedValueOnce(

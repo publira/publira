@@ -32,6 +32,10 @@ import (
 const (
 	storeTestBundleIdentifier = "com.example.reader"
 	storeTestPackageName      = "com.example.reader"
+	// storeTestIssuerID and storeTestKeyID name the App Store Connect API key
+	// the test tenant saved.
+	storeTestIssuerID = "57246542-96fe-1a63-e053-0824d011072a"
+	storeTestKeyID    = "2X9R4HXF34"
 )
 
 // fakeAppStore answers Get Transaction Info from the transactions a test put,
@@ -155,8 +159,8 @@ func newStorePurchaseEnvWithGuards(t *testing.T, guards readerGuards) *storePurc
 		Route: paymentsettings.RouteStore,
 		AppStore: paymentsettings.AppStoreUpdate{
 			Enabled:              true,
-			IssuerID:             "57246542-96fe-1a63-e053-0824d011072a",
-			KeyID:                "2X9R4HXF34",
+			IssuerID:             storeTestIssuerID,
+			KeyID:                storeTestKeyID,
 			PrivateKey:           appstoretest.PrivateKeyPEM(t),
 			PrivateKeyUpdateMode: secretupdate.Replace,
 		},

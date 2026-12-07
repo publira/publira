@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -265,6 +265,8 @@ With **In-app purchase**, the app needs no payment provider from [Choosing a pay
 On an episode sold **App only**, the site shows the episode as sold in the app and links to the stores only while the app can sell it: with **Web checkout**, while a payment provider is **Ready**; with **In-app purchase**, while a store is **Ready**, and then only to the listing of a store that is. Until then the site quotes the episode's price and tells readers it cannot take purchases. An episode sold **Web and app** is bought on the site while a payment provider is **Ready**; while none is and the app can sell it, the site treats it the same way as one sold **App only**.
 
 **In-app purchase** can be chosen once at least one store is **Ready**: turned on with **Use the App Store** or **Use Google Play**, with its key entered, and with its app named under **Integrations** › **App links**.
+
+Turning **Use the App Store** or **Use Google Play** off stops new sales through that store and leaves what it already sold in step: the renewals, cancellations, expiries, and refunds of the subscriptions it sold, and the refunds of its purchases, are still read with its key. So its key cannot be removed while any subscription sold through it is still billed. The form says how many are, and the key can be removed once they have all ended.
 
 The app buys each episode as the store product named after its price, such as `episode_300` for a ¥300 episode, so a store sells only the prices it has a product for. While a [campaign price](./1-catalog/2-episodes.md#campaign-prices) is on sale, the price is the campaign's: an episode on sale from ¥500 to ¥300 is bought as `episode_300` and recorded at ¥300. A [promotion code](#promotion-codes) works the same way: an episode of ¥500 bought with a code of 10% off is bought as `episode_450`. **Store products**, at the bottom of the screen, lists the product ID every price your app sells at needs, the price of every campaign that is scheduled or on sale included, and each of those prices less the discount of every code that applies to the episode and is neither paused, deleted, nor past its end, a code that has not started yet included. It counts an episode under each of its prices. Create each one in App Store Connect and in Play Console as a consumable product at that price, and add one whenever a new price appears in the list, which for a campaign is as soon as it is scheduled and for a code as soon as it is created, so its product is ready before it starts. A code that takes the whole price off needs no product, since such a purchase is recorded without the store. The app refuses a code whose discounted price is not on the list.
 

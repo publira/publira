@@ -78,9 +78,10 @@ func refundedAt(t *testing.T, db *sql.DB, tenantID uuid.UUID, token string) sql.
 	return at
 }
 
-// A voided purchase is taken back on the tenant it belongs to, a voided token
-// with no purchase yet is held for the confirmation that records it, and a
-// second pass over the same window changes nothing.
+// A voided purchase is taken back on the tenant it belongs to, a store the
+// tenant switched off included, a voided token with no purchase yet is held
+// for the confirmation that records it, and a second pass over the same
+// window changes nothing.
 func TestGooglePlayVoidedPurchaseSyncTakesBackRefundedPurchases(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -90,11 +91,19 @@ func TestGooglePlayVoidedPurchaseSyncTakesBackRefundedPurchases(t *testing.T) {
 	selling := seedPlayTenant(t, pg, encryptor, "PLAYSELLING1", "com.example.selling", "voided-token", true)
 	kept := seedPlayTenant(t, pg, encryptor, "PLAYKEPTBUY1", "com.example.kept", "kept-token", true)
 	off := seedPlayTenant(t, pg, encryptor, "PLAYOFFSTOR1", "com.example.off", "off-token", false)
+	keyless := seedPlayTenant(t, pg, encryptor, "PLAYNOKEYST1", "com.example.keyless", "keyless-token", false)
+	if _, err := paymentsettings.NewAppStores(dbmodels.New(pg.DB), encryptor).Update(context.Background(), keyless, paymentsettings.StoreUpdateInput{
+		Route:      paymentsettings.RouteExternalCheckout,
+		GooglePlay: paymentsettings.GooglePlayUpdate{ServiceAccountKeyUpdateMode: secretupdate.Clear},
+	}); err != nil {
+		t.Fatalf("remove the google play key: %v", err)
+	}
 
 	play := googleplaytest.NewServer(t)
 	play.Void(t, "com.example.selling", "voided-token", now.Add(-2*time.Hour))
 	play.Void(t, "com.example.selling", "unconfirmed-token", now.Add(-time.Hour))
 	play.Void(t, "com.example.off", "off-token", now.Add(-time.Hour))
+	play.Void(t, "com.example.keyless", "keyless-token", now.Add(-time.Hour))
 
 	deps := Deps{DB: pg.OpenContentStatsDB(t), Secrets: encryptor, GooglePlay: play.Client(), Logger: discardLogger()}
 	for range 2 {
@@ -109,9 +118,13 @@ func TestGooglePlayVoidedPurchaseSyncTakesBackRefundedPurchases(t *testing.T) {
 	if refundedAt(t, pg.DB, kept, "kept-token").Valid {
 		t.Fatal("a purchase Google Play did not void is refunded")
 	}
-	// A tenant that switched Google Play off is not read.
-	if refundedAt(t, pg.DB, off, "off-token").Valid {
-		t.Fatal("a tenant with Google Play off had its purchase refunded")
+	// What a store sold is refunded through it after it is switched off, and
+	// a store with no key has nothing to read through.
+	if !refundedAt(t, pg.DB, off, "off-token").Valid {
+		t.Fatal("a tenant with Google Play off did not have its voided purchase refunded")
+	}
+	if refundedAt(t, pg.DB, keyless, "keyless-token").Valid {
+		t.Fatal("a tenant with no Google Play key had its purchase refunded")
 	}
 	var held int
 	if err := pg.DB.QueryRowContext(context.Background(),

@@ -6,9 +6,13 @@ import type {
 import { AppPurchaseRoute } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  RPC_ERROR_METADATA,
+  RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
+  rpcErrorReasonMetadataNumber,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -294,6 +298,51 @@ const refusedFieldErrors = (
   return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
 };
 
+/**
+ * The refusal of removing the key of a store that still bills subscriptions,
+ * placed on that store's key with how many it bills.
+ */
+const outstandingSubscriptionsFieldErrors = (
+  cause: unknown,
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): StorePaymentSettingsFieldErrors | undefined => {
+  const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
+
+  if (rpcErrorHasReason(cause, appStore)) {
+    const count = rpcErrorReasonMetadataNumber(
+      cause,
+      appStore,
+      RPC_ERROR_METADATA.subscriptionCount
+    );
+
+    return {
+      privateKey: t(
+        "admin.settings.store_payment.validation.app_store_subscriptions_outstanding",
+        { count: count ?? 0 }
+      ),
+    };
+  }
+
+  const googlePlay = RPC_ERROR_REASON.googlePlaySubscriptionsOutstanding;
+
+  if (rpcErrorHasReason(cause, googlePlay)) {
+    const count = rpcErrorReasonMetadataNumber(
+      cause,
+      googlePlay,
+      RPC_ERROR_METADATA.subscriptionCount
+    );
+
+    return {
+      serviceAccountKey: t(
+        "admin.settings.store_payment.validation.google_play_subscriptions_outstanding",
+        { count: count ?? 0 }
+      ),
+    };
+  }
+
+  return undefined;
+};
+
 export const updateTenantStorePaymentSettings = async (
   input: UpdateTenantStorePaymentSettingsInput,
   locale: Locale
@@ -340,13 +389,16 @@ export const updateTenantStorePaymentSettings = async (
     rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
-    const fieldErrors = refusedFieldErrors(error, t);
+
+    const fieldErrors =
+      refusedFieldErrors(error, t) ??
+      outstandingSubscriptionsFieldErrors(error, t);
 
     if (fieldErrors) {
       return { fieldErrors, message: t("errors.validation"), ok: false };
     }
 
-    // The one precondition this RPC has: the store route with no ready store.
+    // The other precondition this RPC has: the store route with no ready store.
     if (rpcErrorDisposition(error) === "precondition") {
       return {
         fieldErrors: {

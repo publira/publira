@@ -27,11 +27,11 @@ type GooglePlayReader = paymentreconciliation.GooglePlayReader
 const voidedPurchaseWindowMargin = time.Hour
 
 // GooglePlayVoidedPurchaseSync takes back the purchases Google Play refunded,
-// for every tenant selling on Google Play. Each pass reads the whole window
-// the Voided Purchases API keeps and writes what it finds idempotently, so
-// the refunds voided while the worker was down are taken on the first pass
-// after it returns, and it needs no record of how far it got. It has no
-// tunables, and therefore no Load function.
+// for every tenant whose Google Play store keeps its key, switched off or not.
+// Each pass reads the whole window the Voided Purchases API keeps and writes
+// what it finds idempotently, so the refunds voided while the worker was down
+// are taken on the first pass after it returns, and it needs no record of how
+// far it got. It has no tunables, and therefore no Load function.
 type GooglePlayVoidedPurchaseSync struct{}
 
 // Run reads every tenant's voided purchases.
@@ -55,9 +55,9 @@ func (s GooglePlayVoidedPurchaseSync) run(ctx context.Context, deps Deps, now ti
 		return err
 	}
 	queries := dbmodels.New(deps.DB)
-	tenants, err := queries.ListTenantsSellingOnGooglePlay(ctx)
+	tenants, err := queries.ListTenantsWithGooglePlayKey(ctx)
 	if err != nil {
-		return fmt.Errorf("list tenants selling on google play: %w", err)
+		return fmt.Errorf("list tenants with a google play key: %w", err)
 	}
 
 	var (

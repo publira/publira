@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -18,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storeproduct"
+	"github.com/publira/publira/server/internal/storepurchase"
 )
 
 // tenantPaymentRevalidateTags lists the cached public tenant response that
@@ -360,6 +362,15 @@ func tenantStorePaymentSettingsToProto(cfg paymentsettings.StoreConfig) (*publir
 }
 
 func mapStorePaymentSettingsUpdateError(err error) error {
+	var outstanding *paymentsettings.StoreSubscriptionsOutstandingError
+	if errors.As(err, &outstanding) {
+		reason := rpcerrors.ReasonAppStoreSubscriptionsOutstanding
+		if outstanding.Store == storepurchase.StoreGooglePlay {
+			reason = rpcerrors.ReasonGooglePlaySubscriptionsOutstanding
+		}
+		return rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeFailedPrecondition, err, reason,
+			map[string]string{rpcerrors.MetadataSubscriptionCount: strconv.FormatInt(outstanding.Subscriptions, 10)})
+	}
 	switch {
 	case errors.Is(err, paymentsettings.ErrInvalidAppPurchaseRoute):
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "app_purchase_route")

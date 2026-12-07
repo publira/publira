@@ -4177,7 +4177,9 @@
           "private_key_invalid": "The private key is not the .p8 file App Store Connect issues.",
           "service_account_key_required": "Choose or paste the service account key.",
           "service_account_key_invalid": "The key is not the JSON key file of a service account.",
-          "key_file_too_large": "This file is too large to be a key file."
+          "key_file_too_large": "This file is too large to be a key file.",
+          "app_store_subscriptions_outstanding": ".input {$count :integer}\n.match $count\none {{{$count} subscription sold through the App Store is still billed, and this key reads its renewals, cancellations, and refunds, so it cannot be removed. Turn off Use the App Store to stop selling through it, and remove the key once that subscription has ended.}}\n* {{{$count} subscriptions sold through the App Store are still billed, and this key reads their renewals, cancellations, and refunds, so it cannot be removed. Turn off Use the App Store to stop selling through it, and remove the key once those subscriptions have ended.}}",
+          "google_play_subscriptions_outstanding": ".input {$count :integer}\n.match $count\none {{{$count} subscription sold through Google Play is still billed, and this key reads its renewals, cancellations, and refunds, so it cannot be removed. Turn off Use Google Play to stop selling through it, and remove the key once that subscription has ended.}}\n* {{{$count} subscriptions sold through Google Play are still billed, and this key reads their renewals, cancellations, and refunds, so it cannot be removed. Turn off Use Google Play to stop selling through it, and remove the key once those subscriptions have ended.}}"
         }
       },
       "tips": {

@@ -16,6 +16,7 @@ export {
 export const RPC_ERROR_REASON = {
   accountSuspended: "ACCOUNT_SUSPENDED",
   accountUnconfirmed: "ACCOUNT_UNCONFIRMED",
+  appStoreSubscriptionsOutstanding: "APP_STORE_SUBSCRIPTIONS_OUTSTANDING",
   archiveInvalidEPUB: "ARCHIVE_INVALID_EPUB",
   archiveInvalidEPUBSpine: "ARCHIVE_INVALID_EPUB_SPINE",
   archiveInvalidPath: "ARCHIVE_INVALID_PATH",
@@ -43,6 +44,7 @@ export const RPC_ERROR_REASON = {
   episodePromotionCodeRedeemed: "EPISODE_PROMOTION_CODE_REDEEMED",
   episodePurchased: "EPISODE_PURCHASED",
   episodeStorePurchased: "EPISODE_STORE_PURCHASED",
+  googlePlaySubscriptionsOutstanding: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
   identityLinkedToAnotherAccount: "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT",
   invitationCanceled: "INVITATION_CANCELED",
   labelHasSeries: "LABEL_HAS_SERIES",
@@ -118,6 +120,7 @@ export const RPC_ERROR_METADATA = {
   nextAvailableAt: "next_available_at",
   readerCount: "reader_count",
   shortfall: "shortfall",
+  subscriptionCount: "subscription_count",
 } as const;
 
 export type RpcErrorReason =

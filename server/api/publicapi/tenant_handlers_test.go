@@ -1288,12 +1288,10 @@ func TestGetTenantFailsOnAnUnsupportedAppPurchaseRoute(t *testing.T) {
 // expectStoreReadinessUnavailable stands in for the credential reads of both
 // stores failing after the route was read as store.
 func expectStoreReadinessUnavailable(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
-	for range 2 {
-		expectTenantConfigWithAppPurchaseRoute(mock, tenantID, now, "store")
-		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantAppStoreConfigByTenantID)).
-			WithArgs(tenantID).
-			WillReturnError(errors.New("connection reset"))
-	}
+	expectTenantConfigWithAppPurchaseRoute(mock, tenantID, now, "store")
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantAppStoreConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnError(errors.New("connection reset"))
 }
 
 func expectTenantConfigWithAppPurchaseRoute(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, route string) {

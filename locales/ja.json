@@ -4177,7 +4177,9 @@
           "private_key_invalid": "秘密鍵がApp Store Connectの発行する .p8ファイルではありません。",
           "service_account_key_required": "サービスアカウントキーを選ぶか貼り付けてください。",
           "service_account_key_invalid": "サービスアカウントのJSONキーファイルではありません。",
-          "key_file_too_large": "キーファイルとしては大きすぎるファイルです。"
+          "key_file_too_large": "キーファイルとしては大きすぎるファイルです。",
+          "app_store_subscriptions_outstanding": "App Storeで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのキーで読み取るため、キーを削除できません。App Storeでの販売をやめるには「App Storeを使う」をオフにし、それらのサブスクリプションが終了してからキーを削除してください。",
+          "google_play_subscriptions_outstanding": "Google Playで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのキーで読み取るため、キーを削除できません。Google Playでの販売をやめるには「Google Playを使う」をオフにし、それらのサブスクリプションが終了してからキーを削除してください。"
         }
       },
       "tips": {

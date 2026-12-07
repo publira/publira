@@ -189,6 +189,12 @@ type Querier interface {
 	// How many readers of the connection's tenant a stored audience selects now:
 	// the readers ListAnnouncementRecipients would page over if it were delivered.
 	CountAnnouncementAudience(ctx context.Context, audience json.RawMessage) (int64, error)
+	// How many of the tenant's subscriptions a store goes on billing. Each is
+	// followed through that store's key, which its renewals, cancellations, and
+	// refunds are read with, so the key is kept while any is. The provider is
+	// read from the table: billed_subscriptions was defined before the column,
+	// and a view keeps the columns it was created with.
+	CountBilledStoreSubscriptions(ctx context.Context, arg CountBilledStoreSubscriptionsParams) (int64, error)
 	CountCampaignBannersForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The packs the tenant has not retired, which are what its cap counts.
 	CountCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
@@ -3773,13 +3779,14 @@ type Querier interface {
 	ListTenantsDesc(ctx context.Context, arg ListTenantsDescParams) ([]Tenant, error)
 	// The tenants waiting to be erased, the longest waiting first.
 	ListTenantsMarkedForDeletion(ctx context.Context) ([]Tenant, error)
-	// The tenants whose Google Play store is enabled and names its app, which are
-	// the ones whose voided purchases the worker reads. Read across tenants, so
-	// only a role that bypasses row-level security sees them all.
-	ListTenantsSellingOnGooglePlay(ctx context.Context) ([]uuid.UUID, error)
 	// Every tenant that has turned its coins on, across every tenant: the ones
 	// whose storefronts change when the platform allows or forbids tenant coins.
 	ListTenantsWithCoinsEnabled(ctx context.Context) ([]uuid.UUID, error)
+	// The tenants whose Google Play store keeps its key and names its app, which
+	// are the ones whose voided purchases the worker reads. A store switched off
+	// is among them: what it sold is still refunded through it. Read across
+	// tenants, so only a role that bypasses row-level security sees them all.
+	ListTenantsWithGooglePlayKey(ctx context.Context) ([]uuid.UUID, error)
 	// The coins the reader can spend now, by when they expire, the soonest first:
 	// the unspent coins of every grant that has not expired. A grant past its
 	// expiry counts for nothing whether or not the expiry job has reached it yet.

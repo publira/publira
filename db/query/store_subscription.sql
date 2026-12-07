@@ -148,3 +148,16 @@ RETURNING id,
     user_id,
     plan_id,
     status;
+
+-- name: CountBilledStoreSubscriptions :one
+-- How many of the tenant's subscriptions a store goes on billing. Each is
+-- followed through that store's key, which its renewals, cancellations, and
+-- refunds are read with, so the key is kept while any is. The provider is
+-- read from the table: billed_subscriptions was defined before the column,
+-- and a view keeps the columns it was created with.
+SELECT count(*)
+FROM billed_subscriptions b
+    JOIN subscriptions s ON s.tenant_id = b.tenant_id
+    AND s.id = b.id
+WHERE b.tenant_id = sqlc.arg('tenant_id')
+    AND s.provider = sqlc.arg('provider')::text;

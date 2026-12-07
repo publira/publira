@@ -19,6 +19,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/secretupdate"
+	"github.com/publira/publira/server/internal/storepurchase"
 )
 
 const (
@@ -38,10 +39,25 @@ var (
 	ErrAppStoreCredentialsRequired   = errors.New("issuer ID, key ID, and private key are required when the App Store is enabled")
 	ErrInvalidServiceAccountKey      = errors.New("service account key must be the JSON key file of a service account")
 	ErrGooglePlayCredentialsRequired = errors.New("a service account key is required when Google Play is enabled")
-	// ErrStoreNotReady reports a store that is off, lacks its key, or has no
-	// app to sell in. Nothing is bought or verified through it.
-	ErrStoreNotReady = errors.New("the store is not ready")
+	// ErrStoreNotConfigured reports a store that lacks its key or has no app.
+	// Nothing is verified through it, not even what it sold before.
+	ErrStoreNotConfigured = errors.New("the store has no key or no app")
 )
+
+// StoreSubscriptionsOutstandingError refuses removing the key of a store
+// while it goes on billing subscriptions: their renewals, cancellations, and
+// refunds are read with that key.
+type StoreSubscriptionsOutstandingError struct {
+	// Store is the store whose key was to be removed: [storepurchase.StoreAppStore]
+	// or [storepurchase.StoreGooglePlay].
+	Store string
+	// Subscriptions is how many subscriptions it goes on billing.
+	Subscriptions int64
+}
+
+func (e *StoreSubscriptionsOutstandingError) Error() string {
+	return fmt.Sprintf("the %s key cannot be removed while it bills %d subscriptions", e.Store, e.Subscriptions)
+}
 
 var keyIDPattern = regexp.MustCompile(`^[A-Z0-9]{10}$`)
 
@@ -55,6 +71,7 @@ type AppStoresQuerier interface {
 	UpsertTenantAppStoreConfig(ctx context.Context, arg dbmodels.UpsertTenantAppStoreConfigParams) (dbmodels.TenantAppStoreConfig, error)
 	UpsertTenantGooglePlayConfig(ctx context.Context, arg dbmodels.UpsertTenantGooglePlayConfigParams) (dbmodels.TenantGooglePlayConfig, error)
 	UpsertTenantAppPurchaseRoute(ctx context.Context, arg dbmodels.UpsertTenantAppPurchaseRouteParams) (string, error)
+	CountBilledStoreSubscriptions(ctx context.Context, arg dbmodels.CountBilledStoreSubscriptionsParams) (int64, error)
 }
 
 // AppStoreConfig is the non-secret view of a tenant's App Store Connect API
@@ -153,7 +170,9 @@ func (a *AppStores) Get(ctx context.Context, tenantID uuid.UUID) (StoreConfig, e
 }
 
 // Update writes both stores and the route. Every field of input is written;
-// a key is kept, replaced, or cleared as its update mode says.
+// a key is kept, replaced, or cleared as its update mode says. A store that
+// goes on billing subscriptions keeps its key, switched off or not, and a
+// write that would remove it answers [*StoreSubscriptionsOutstandingError].
 func (a *AppStores) Update(ctx context.Context, tenantID uuid.UUID, input StoreUpdateInput) (StoreConfig, error) {
 	if input.Route != RouteExternalCheckout && input.Route != RouteStore {
 		return StoreConfig{}, ErrInvalidAppPurchaseRoute
@@ -170,6 +189,18 @@ func (a *AppStores) Update(ctx context.Context, tenantID uuid.UUID, input StoreU
 	googlePlayParams, err := a.googlePlayParams(tenantID, current.googlePlay, input.GooglePlay)
 	if err != nil {
 		return StoreConfig{}, err
+	}
+
+	if appStoreKeyed(current.appStore.IssuerID, current.appStore.KeyID, current.appStore.PrivateKeyEncrypted) &&
+		!appStoreKeyed(appStoreParams.IssuerID, appStoreParams.KeyID, appStoreParams.PrivateKeyEncrypted) {
+		if err := a.requireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreAppStore); err != nil {
+			return StoreConfig{}, err
+		}
+	}
+	if googlePlayKeyed(current.googlePlay.ServiceAccountKeyEncrypted) && !googlePlayKeyed(googlePlayParams.ServiceAccountKeyEncrypted) {
+		if err := a.requireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreGooglePlay); err != nil {
+			return StoreConfig{}, err
+		}
 	}
 
 	if input.Route == RouteStore {
@@ -203,6 +234,22 @@ func (a *AppStores) Update(ctx context.Context, tenantID uuid.UUID, input StoreU
 	}, nil
 }
 
+// requireNoBilledSubscriptions answers [*StoreSubscriptionsOutstandingError]
+// while store goes on billing any of the tenant's subscriptions.
+func (a *AppStores) requireNoBilledSubscriptions(ctx context.Context, tenantID uuid.UUID, store string) error {
+	billed, err := a.queries.CountBilledStoreSubscriptions(ctx, dbmodels.CountBilledStoreSubscriptionsParams{
+		TenantID: tenantID,
+		Provider: store,
+	})
+	if err != nil {
+		return err
+	}
+	if billed > 0 {
+		return &StoreSubscriptionsOutstandingError{Store: store, Subscriptions: billed}
+	}
+	return nil
+}
+
 // RequireReadyStoreForRoute answers [ErrStoreRouteRequiresReadyStore] when the
 // tenant sells through the store and no store can sell. A write to what a
 // store's readiness depends on calls it inside its transaction, after locking
@@ -234,16 +281,18 @@ type GooglePlayCredentials struct {
 	PackageName       string
 }
 
-// LoadAppStoreCredentials decrypts the tenant's App Store Connect API key. A
-// store that is not ready answers [ErrStoreNotReady], and a key that does not
-// decrypt the sentinel errors [IsUnavailable] recognizes.
+// LoadAppStoreCredentials decrypts the tenant's App Store Connect API key.
+// A store switched off still answers, since what it sold is followed through
+// it; whether it may sell is [AppStoreConfig.Ready]. A store with no key or no
+// app answers [ErrStoreNotConfigured], and a key that does not decrypt the
+// sentinel errors [IsUnavailable] recognizes.
 func (a *AppStores) LoadAppStoreCredentials(ctx context.Context, tenantID uuid.UUID) (AppStoreCredentials, error) {
 	current, err := a.load(ctx, tenantID, a.queries.GetTenantConfigByTenantID)
 	if err != nil {
 		return AppStoreCredentials{}, err
 	}
-	if !appStoreConfigFromRow(current.appStore, current.bundleIdentifier).Ready {
-		return AppStoreCredentials{}, ErrStoreNotReady
+	if !appStoreKeyed(current.appStore.IssuerID, current.appStore.KeyID, current.appStore.PrivateKeyEncrypted) || current.bundleIdentifier == "" {
+		return AppStoreCredentials{}, ErrStoreNotConfigured
 	}
 	privateKey, err := decryptEnvelope(nullStringValue(current.appStore.PrivateKeyEncrypted), a.encryptor)
 	if err != nil {
@@ -258,14 +307,15 @@ func (a *AppStores) LoadAppStoreCredentials(ctx context.Context, tenantID uuid.U
 }
 
 // LoadGooglePlayCredentials decrypts the tenant's Google Play service account
-// key, answering errors as [AppStores.LoadAppStoreCredentials] does.
+// key, of a store switched off as well, answering errors as
+// [AppStores.LoadAppStoreCredentials] does.
 func (a *AppStores) LoadGooglePlayCredentials(ctx context.Context, tenantID uuid.UUID) (GooglePlayCredentials, error) {
 	current, err := a.load(ctx, tenantID, a.queries.GetTenantConfigByTenantID)
 	if err != nil {
 		return GooglePlayCredentials{}, err
 	}
-	if !googlePlayConfigFromRow(current.googlePlay, current.packageName).Ready {
-		return GooglePlayCredentials{}, ErrStoreNotReady
+	if !googlePlayKeyed(current.googlePlay.ServiceAccountKeyEncrypted) || current.packageName == "" {
+		return GooglePlayCredentials{}, ErrStoreNotConfigured
 	}
 	key, err := decryptEnvelope(nullStringValue(current.googlePlay.ServiceAccountKeyEncrypted), a.encryptor)
 	if err != nil {
@@ -387,6 +437,19 @@ func (a *AppStores) load(
 		return storeRows{}, err
 	}
 	return rows, nil
+}
+
+// appStoreKeyed reports whether a store holds the whole App Store Connect API
+// key the App Store Server API is called with.
+func appStoreKeyed(issuerID, keyID, privateKeyEncrypted sql.NullString) bool {
+	return nullStringValue(issuerID) != "" && nullStringValue(keyID) != "" &&
+		strings.TrimSpace(nullStringValue(privateKeyEncrypted)) != ""
+}
+
+// googlePlayKeyed reports whether a store holds the service account key the
+// Google Play Developer API is called with.
+func googlePlayKeyed(serviceAccountKeyEncrypted sql.NullString) bool {
+	return strings.TrimSpace(nullStringValue(serviceAccountKeyEncrypted)) != ""
 }
 
 func appStoreConfigFromRow(row dbmodels.TenantAppStoreConfig, bundleIdentifier string) AppStoreConfig {
