@@ -5833,7 +5833,7 @@
         "name_too_long": "이름은 100자 이내로 입력하세요.",
         "description_too_long": "설명은 2000자 이내로 입력하세요.",
         "price_required": "Stripe Price ID를 입력하세요.",
-        "price_invalid": "테넌트 Stripe 계정에 이 ID의 활성 정기 Price(매번 같은 금액)가 없습니다. ID와, Price가 매번 같은 금액을 청구하도록 설정되어 있는지 확인하세요.",
+        "price_invalid": "테넌트 Stripe 계정에 이 ID의 활성 정기 Price(테넌트 통화로 매번 같은 금액)가 없습니다. ID와, Price가 테넌트 통화로 매번 같은 금액을 청구하도록 설정되어 있는지 확인하세요.",
         "app_store_product_id_too_long": "App Store 상품 ID는 100자 이내로 입력하세요.",
         "app_store_product_id_invalid": "App Store 상품 ID에는 영문자, 숫자, 밑줄, 마침표만 사용할 수 있습니다.",
         "app_store_product_id_in_use": "이 App Store 상품은 이미 다른 플랜에서 사용 중입니다. App Store Connect에서 이 플랜용 구독을 만드세요.",

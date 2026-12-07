@@ -174,7 +174,7 @@ test.describe("Subscription plans", () => {
       .click();
     await expect(
       page.getByText(
-        "Stripe has no active recurring Price of one fixed amount with this ID on the tenant's account. Check the ID, and that the Price bills the same amount every period."
+        "The tenant's Stripe account has no active recurring Price with this ID that bills one fixed amount in the tenant's currency. Check the ID, and that the Price bills the same amount every period in the tenant's currency."
       )
     ).toBeVisible();
 

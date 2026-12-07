@@ -5833,7 +5833,7 @@
         "name_too_long": "名稱不能超過100個字元。",
         "description_too_long": "說明不能超過2000個字元。",
         "price_required": "請輸入Stripe Price ID。",
-        "price_invalid": "租戶的Stripe帳戶中沒有此ID的有效定期Price（每期固定金額）。請檢查ID，以及該Price是否每期收取相同金額。",
+        "price_invalid": "租戶的Stripe帳戶中沒有此ID的有效定期Price（以租戶貨幣每期收取固定金額）。請檢查ID，以及該Price是否以租戶貨幣每期收取相同金額。",
         "app_store_product_id_too_long": "App Store商品ID不能超過100個字元。",
         "app_store_product_id_invalid": "App Store商品ID只能包含字母、數字、底線和句點。",
         "app_store_product_id_in_use": "此App Store商品已被其他方案使用。請在App Store Connect中為此方案建立一個訂閱。",

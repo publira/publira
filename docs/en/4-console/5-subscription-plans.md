@@ -2,7 +2,7 @@
 title: Subscription plans
 description: Sell readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, and see what a subscriber does on the site.
 published: 2026-10-25
-updated: 2026-11-13
+updated: 2026-12-07
 ---
 
 A subscription plan lets a reader pay every period, through Stripe, and read every episode the plan covers without buying each one. Selling one takes three things that have to agree, the same three a sale of an episode takes: a recurring Price in the tenant's Stripe account, a plan in the tenant console that names it, and the webhook through which Stripe tells the install that a reader subscribed, paid, renewed, fell behind, or canceled. Stripe bills the reader, but only the webhook opens the plan's episodes to them and closes them again, so a setup with any of the three wrong takes the reader's money and leaves the episodes locked, or leaves them open to a reader who has stopped paying. This page walks through all three in that order, and ends with a test subscription that proves they agree.
@@ -32,7 +32,7 @@ In the Stripe Dashboard, in the same account and mode as the secret key:
 2. Give it a **Recurring** price of one fixed amount, and choose its billing period: daily, weekly, monthly, yearly, or a custom one such as every 3 months.
 3. Open the price and copy its ID, which starts with `price_`.
 
-The console refuses a Price that is not one fixed amount every period: a one-off price, a usage-based or metered one, a tiered one, and one that lets the customer choose what to pay. It refuses an archived Price too. The plan bills the amount, the currency, and the billing period that Price states, and the site quotes the plan in that currency, so create the Price in the tenant's currency. A Price's amount never changes in Stripe: to charge a different amount, create a new Price and enter its ID on the plan, as [Changing, unpublishing, and deleting a plan](#changing-unpublishing-and-deleting-a-plan) describes.
+The console refuses a Price that is not one fixed amount every period: a one-off price, a usage-based or metered one, a tiered one, and one that lets the customer choose what to pay. It refuses an archived Price too, and a Price in a currency other than the tenant's, because revenue is counted in the tenant's currency alone and no revenue figure would show what such a plan takes. The plan bills the amount and the billing period that Price states. A Price's amount never changes in Stripe: to charge a different amount, create a new Price and enter its ID on the plan, as [Changing, unpublishing, and deleting a plan](#changing-unpublishing-and-deleting-a-plan) describes.
 
 Test-mode and live-mode Prices are separate, each with its own ID. When you move to live keys, create the Price again in live mode and enter its ID on the plan, as [Testing before going live](#testing-before-going-live) describes.
 

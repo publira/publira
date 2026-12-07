@@ -253,6 +253,22 @@ func (s *adminServer) describeSubscriptionPrice(ctx context.Context, tenantID uu
 	return price, nil
 }
 
+// checkSubscriptionPriceCurrency refuses a Price billed in a currency other
+// than the one the tenant sells in, as an episode's price is refused, and holds
+// off a change of the tenant's currency until q's transaction ends. Revenue is
+// summed in the tenant's currency alone, so what a plan in another one bills
+// would be counted nowhere.
+func (s *adminServer) checkSubscriptionPriceCurrency(ctx context.Context, q paymentsettings.PriceCurrencyQuerier, tenantID uuid.UUID, currency string) error {
+	err := paymentsettings.CheckPriceCurrency(ctx, q, tenantID, currency)
+	if errors.Is(err, paymentsettings.ErrPriceCurrencyChanged) {
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("stripe_price_id names a price in %s, a currency the tenant does not sell in", currency), "plan.stripe_price_id")
+	}
+	if err != nil {
+		return s.internalDBError(ctx, "failed to check the currency of a subscription plan's price", err, "tenant_id", tenantID.String())
+	}
+	return nil
+}
+
 // checkSubscriptionPlanTargets refuses labels or series the tenant does not
 // hold. The composite foreign keys would refuse them too, but as a fault
 // rather than as the field the caller got wrong.
@@ -435,6 +451,9 @@ func (s *adminServer) CreateSubscriptionPlan(
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
 	queries := s.queriesFor(txCtx)
 
+	if err := s.checkSubscriptionPriceCurrency(txCtx, queries, tenant.ID, price.Currency); err != nil {
+		return nil, err
+	}
 	if _, err := queries.LockTenantForSubscriptionPlans(txCtx, tenant.ID); err != nil {
 		return nil, s.internalDBError(ctx, "failed to lock the tenant for a subscription plan create", err, "tenant_id", tenant.ID.String())
 	}
@@ -531,6 +550,11 @@ func (s *adminServer) UpdateSubscriptionPlan(
 	defer tx.Rollback() //nolint:errcheck
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
 
+	if input.stripePriceID != current.StripePriceID {
+		if err := s.checkSubscriptionPriceCurrency(txCtx, s.queriesFor(txCtx), tenant.ID, price.Currency); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.checkSubscriptionPlanTargets(txCtx, tenant.ID, input); err != nil {
 		return nil, err
 	}
