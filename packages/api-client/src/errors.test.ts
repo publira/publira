@@ -1,12 +1,10 @@
-import {
-  BadRequestSchema,
-  ErrorInfoSchema,
-} from "@buf/googleapis_googleapis.bufbuild_es/google/rpc/error_details_pb";
 import { ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
 import {
+  BadRequestSchema,
   Code,
+  ErrorInfoSchema,
   isExpectedNullableRpcError,
   isMissingResourceRpcError,
   isRpcError,

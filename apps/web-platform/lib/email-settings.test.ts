@@ -1,5 +1,5 @@
-import { BadRequestSchema } from "@buf/googleapis_googleapis.bufbuild_es/google/rpc/error_details_pb";
 import {
+  BadRequestSchema,
   Code,
   ConnectError,
   ErrorInfoSchema,
