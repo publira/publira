@@ -261,14 +261,12 @@ export const SubscriptionSection = async () => {
       getTenantSiteInfo(tenantId),
     ]);
 
-    if (
-      !(
-        plans.ok &&
-        plans.value.length > 0 &&
-        tenant !== null &&
-        sellsSubscriptions(tenant)
-      )
-    ) {
+    if (!(
+      plans.ok &&
+      plans.value.length > 0 &&
+      tenant !== null &&
+      sellsSubscriptions(tenant)
+    )) {
       return null;
     }
 

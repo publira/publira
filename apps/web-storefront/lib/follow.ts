@@ -149,12 +149,8 @@ export const getMyFollowStatus = async (
   locale: Locale
 ): Promise<FollowStatusResult> => {
   const [{ unexpected, ...result }, t] = await Promise.all([
-    readFollowStatus(
-      tenantId,
-      targetKind,
-      targetId,
-      locale,
-      await resolveAccessToken()
+    resolveAccessToken().then((accessToken) =>
+      readFollowStatus(tenantId, targetKind, targetId, locale, accessToken)
     ),
     getMessagesFor(locale),
   ]);

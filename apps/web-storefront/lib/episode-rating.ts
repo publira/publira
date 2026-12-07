@@ -177,11 +177,8 @@ export const getMyEpisodeRating = async (
   locale: Locale
 ): Promise<EpisodeRatingStatusResult> => {
   const [{ unexpected, ...result }, t] = await Promise.all([
-    readMyEpisodeRating(
-      tenantId,
-      episodeId,
-      locale,
-      await resolveAccessToken()
+    resolveAccessToken().then((accessToken) =>
+      readMyEpisodeRating(tenantId, episodeId, locale, accessToken)
     ),
     getMessagesFor(locale),
   ]);
