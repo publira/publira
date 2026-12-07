@@ -167,8 +167,8 @@ func TestProjectorLeavesAlreadyProjectedReadsAlone(t *testing.T) {
 }
 
 func TestProjectorLeavesReadsThePurgeTookAlone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	now := time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "PROJTENANT04", "purged.example.com", "Purged Tenant")
