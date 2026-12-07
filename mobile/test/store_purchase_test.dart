@@ -234,6 +234,55 @@ void main() {
       expect(purchases.confirmed, ['jws-2000000000000001']);
     });
 
+    testWidgets('says a purchase whose confirmation is rate limited is being '
+        'confirmed, and confirms it once the wait the server named is over', (
+      tester,
+    ) async {
+      purchases.confirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+        retryAfter: Duration(minutes: 5),
+      );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+      await tester.tap(buy);
+      await pumpUntilFound(tester, confirming);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(purchases.confirmAttempts, hasLength(1));
+
+      // Neither the purchaser's own wait running out nor a reader asking to
+      // check again sends it before the server's.
+      purchases.confirmFailure = null;
+      now = now.add(const Duration(minutes: 1));
+      resume(tester);
+      await tester.pump(const Duration(milliseconds: 50));
+      unawaited(purchaser.reconcile(immediately: true));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(purchases.confirmAttempts, hasLength(1));
+
+      now = now.add(const Duration(minutes: 4));
+      resume(tester);
+      await pumpUntilTrue(tester, () => platform.finished.isNotEmpty);
+      expect(purchases.confirmAttempts, hasLength(2));
+      expect(purchases.confirmed, ['jws-2000000000000001']);
+      expect(platform.finished, hasLength(1));
+    });
+
+    for (final kind in [
+      PurchaseFailureKind.serverFault,
+      PurchaseFailureKind.sessionExpired,
+    ]) {
+      testWidgets('says a purchase whose confirmation failed with $kind is '
+          'being confirmed', (tester) async {
+        purchases.confirmFailure = PurchaseFailure(kind);
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, buy);
+        await tester.tap(buy);
+        await pumpUntilFound(tester, confirming);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(platform.finished, isEmpty);
+      });
+    }
+
     testWidgets('sends on sign-in a transaction whose retry was waiting', (
       tester,
     ) async {

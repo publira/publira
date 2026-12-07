@@ -60,6 +60,15 @@ enum PurchaseFailureKind {
   /// The reader has entered promotion codes too many times in a short while.
   promotionCodeRateLimited,
 
+  /// The server refused to confirm a transaction the store has charged
+  /// because the reader's allowance of calls is used up for a while. Sending
+  /// it again once the allowance is back gets past it.
+  rateLimited,
+
+  /// The server failed on its own while confirming a transaction the store
+  /// has charged (`internal`, `unknown`), so another attempt may get past it.
+  serverFault,
+
   /// Anything else, including a tenant that has stopped taking payments.
   unexpected,
 }
@@ -67,10 +76,14 @@ enum PurchaseFailureKind {
 /// A failed purchase call. [kind] is what the UI switches on; [message] is
 /// diagnostic only and must not be shown as user-facing copy.
 class PurchaseFailure implements Exception {
-  const PurchaseFailure(this.kind, {this.message = ''});
+  const PurchaseFailure(this.kind, {this.message = '', this.retryAfter});
 
   final PurchaseFailureKind kind;
   final String message;
+
+  /// How long the server asked to be left before the call is sent again, read
+  /// from its `Retry-After`, or `null` when it named no wait.
+  final Duration? retryAfter;
 
   @override
   String toString() => 'PurchaseFailure($kind, $message)';

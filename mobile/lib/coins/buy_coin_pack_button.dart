@@ -113,6 +113,8 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           say(messages.purchaseStartFailed);
       }

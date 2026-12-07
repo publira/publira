@@ -140,6 +140,8 @@ class _BuyBundleButtonState extends State<BuyBundleButton> {
             PurchaseFailureKind.otherAccount ||
             PurchaseFailureKind.transactionRefused ||
             PurchaseFailureKind.promotionCodeRateLimited ||
+            PurchaseFailureKind.rateLimited ||
+            PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.purchaseStartFailed);
       }

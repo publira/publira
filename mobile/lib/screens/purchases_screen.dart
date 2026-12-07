@@ -394,6 +394,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       PurchaseFailureKind.promotionCodeNotApplicable ||
       PurchaseFailureKind.promotionCodeNotInApp ||
       PurchaseFailureKind.promotionCodeRateLimited ||
+      PurchaseFailureKind.rateLimited ||
+      PurchaseFailureKind.serverFault ||
       PurchaseFailureKind.unexpected => messages.purchasesFailed,
     };
   }
