@@ -18,8 +18,8 @@ allowBuilds:
 
 catalog:
   "@base-ui/react": 1.9.0
-  "@next/playwright": 16.4.6
-  "@next/third-parties": 16.4.6
+  "@next/playwright": 16.5.0
+  "@next/third-parties": 16.5.0
   "@opentelemetry/api": 1.10.0
   "@opentelemetry/semantic-conventions": 1.45.0
   "@publira/comic-viewer": 1.0.0
@@ -35,7 +35,7 @@ catalog:
   jose: 6.2.19
   jsdom: 31.0.1
   lru-cache: 11.5.4
-  next: 16.4.6
+  next: 16.5.0
   oxlint: 1.96.0
   react: 19.3.1
   react-dom: 19.3.1
