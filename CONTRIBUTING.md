@@ -119,6 +119,10 @@ export PUBLIRA_DB_URL="postgres://postgres:password@127.0.0.1:5432/publira?sslmo
 export PUBLIRA_PUBLIC_DB_URL="postgres://publira_public:publicpass@127.0.0.1:5432/publira?sslmode=disable"
 export PUBLIRA_ADMIN_DB_URL="postgres://publira_admin:adminpass@127.0.0.1:5432/publira?sslmode=disable"
 export PUBLIRA_PLATFORM_DB_URL="postgres://publira_platform:platformpass@127.0.0.1:5432/publira?sslmode=disable"
+# publira worker: the outbox, the periodic jobs, and the statistics jobs
+export PUBLIRA_WORKER_DB_URL="postgres://publira_outbox:outboxpass@127.0.0.1:5432/publira?sslmode=disable"
+export PUBLIRA_TICKER_DB_URL="postgres://publira_ticker:tickerpass@127.0.0.1:5432/publira?sslmode=disable"
+export PUBLIRA_CONTENT_STATS_DB_URL="postgres://publira_content_stats:contentstatspass@127.0.0.1:5432/publira?sslmode=disable"
 export PUBLIRA_REDIS_URL="redis://127.0.0.1:6379"
 # The same Redis for the web apps' @publira/next-cache-handlers
 export PNCH_REDIS_URL="redis://127.0.0.1:6379"
@@ -133,11 +137,18 @@ export PUBLIRA_TRACING_ENABLED="true"
 # Required, with no fallback: the web apps' session cookie key and the access token signing key.
 export PUBLIRA_AUTH_SECRET="$(openssl rand -base64 32)"
 export PUBLIRA_AUTH_JWT_SECRET="$(openssl rand -base64 32)"
+# Required by the two consoles, which read through publira server with it.
+export PUBLIRA_WEB_SERVICE_TOKEN="$(openssl rand -base64 32)"
+# The server and the worker drop the web apps' cache tags at these addresses.
+export PUBLIRA_REVALIDATE_TOKEN="$(openssl rand -hex 32)"
+export PUBLIRA_WEB_STOREFRONT_INTERNAL_URL="http://127.0.0.1:3000"
+export PUBLIRA_WEB_ADMIN_INTERNAL_URL="http://127.0.0.1:4000"
+export PUBLIRA_WEB_PLATFORM_INTERNAL_URL="http://127.0.0.1:4100"
 # Tenant links are built on the edge, which serves plain HTTP.
 export PUBLIRA_TENANT_URL_SCHEME="http"
 ```
 
-The role users come from `db/seeds/baseline` and their development passwords from `db/seeds/dev/000_role_passwords.sql`; every server reads only the variables named for the roles it connects as, so each of them has to be set. `PUBLIRA_DB_URL` is the migration tooling's connection — `task db:*` and `publiractl db` connect with it — and the `publiractl job` subcommands are the only other readers, as a fallback. `e2e/bootstrap/scripts/lib.sh` exports the same set against its own ports and is a working reference. What the two keys protect is in [`@publira/web-session`](packages/web-session/README.md#environment-variables) for `PUBLIRA_AUTH_SECRET` and in [Authentication](server/README.md#authentication-jwt-access-tokens) in the server README for `PUBLIRA_AUTH_JWT_SECRET`. The passwords and access keys above, and the two keys `.devcontainer/compose.yaml` sets, are for the local stack alone; never carry them into a deployment.
+The role users come from `db/seeds/baseline` and their development passwords from `db/seeds/dev/000_role_passwords.sql`; every server reads only the variables named for the roles it connects as, so each of them has to be set. `PUBLIRA_DB_URL` is the migration tooling's connection — `task db:*` and `publiractl db` connect with it — and the `publiractl job` subcommands are the only other readers, as a fallback. Inside the Dev Container, the defaults and `.devcontainer/compose.yaml` cover the same list. What the two keys protect is in [`@publira/web-session`](packages/web-session/README.md#environment-variables) for `PUBLIRA_AUTH_SECRET` and in [Authentication](server/README.md#authentication-jwt-access-tokens) in the server README for `PUBLIRA_AUTH_JWT_SECRET`. `PUBLIRA_WEB_SERVICE_TOKEN` is one value shared by `publira server` and the two consoles, which refuse to start without it. Without `PUBLIRA_REVALIDATE_TOKEN` everything starts, but the server and the worker drop no cache tags, so the web apps keep serving what they cached before an edit; with it, the server and the worker refuse to start unless at least one of the three `PUBLIRA_WEB_*_INTERNAL_URL` addresses is set, and those are the ports `task dev` starts the apps on. The passwords and access keys above, and the keys and tokens `.devcontainer/compose.yaml` sets, are for the local stack alone; never carry them into a deployment.
 
 Open the apps through the edge on `localhost:3080`, as in the Dev Container: `/images…` belongs to `publira server`, so only the edge serves an app and its images on one origin, and the development seed stores its tenant as `localhost:3080` and `admin.localhost:3080`, which an app on its own port does not answer to. The root `traefik` service reaches the host's processes as `host.docker.internal`, which Docker Desktop resolves itself and Docker Engine on Linux through the `host-gateway` mapping the service declares.
 
