@@ -1954,7 +1954,8 @@
         "locales_unavailable": "このサイトが提供する言語を確認できませんでした。時間をおいて再試行してください。",
         "slug_too_long": "slugは255文字以内で入力してください。",
         "tenant_missing": "テナントIDが見つかりません。",
-        "update_id_missing": "更新対象のページIDが見つかりません。"
+        "update_id_missing": "更新対象のページIDが見つかりません。",
+        "version_id_missing": "対象の版IDが見つかりません。"
       },
       "created": "ページを作成しました。",
       "saved": "ページを保存しました。",

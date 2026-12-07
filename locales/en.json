@@ -1954,7 +1954,8 @@
         "locales_unavailable": "Could not check the languages this site offers. Please try again later.",
         "slug_too_long": "Slug must be 255 characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
-        "update_id_missing": "The page ID to update is missing."
+        "update_id_missing": "The page ID to update is missing.",
+        "version_id_missing": "The version ID is missing."
       },
       "created": "Page created.",
       "saved": "Page saved.",

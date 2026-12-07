@@ -1954,7 +1954,8 @@
         "locales_unavailable": "無法確認此網站提供的語言。請稍後再試。",
         "slug_too_long": "slug請控制在255個字元以內。",
         "tenant_missing": "缺少租戶ID。",
-        "update_id_missing": "缺少要更新的頁面ID。"
+        "update_id_missing": "缺少要更新的頁面ID。",
+        "version_id_missing": "缺少目標版本ID。"
       },
       "created": "頁面已建立。",
       "saved": "頁面已儲存。",

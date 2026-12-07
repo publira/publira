@@ -2,7 +2,6 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Badge } from "@publira/ui-components/badge";
-import { Button } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
@@ -28,15 +27,24 @@ interface PageWorkspaceProps {
   initialPage: PageListItem;
   initialVersions: PageVersionListItem[];
   locale: Locale;
-  publishAction: (formData: FormData) => Promise<void>;
-  rollbackAction: (formData: FormData) => Promise<void>;
+  publishAction: (
+    prevState: PageFormState,
+    formData: FormData
+  ) => Promise<PageFormState>;
+  rollbackAction: (
+    prevState: PageFormState,
+    formData: FormData
+  ) => Promise<PageFormState>;
   saveAction: (
     prevState: PageFormState,
     formData: FormData
   ) => Promise<PageFormState>;
   tenantId: string;
   timeZone: string;
-  unpublishAction: (formData: FormData) => Promise<void>;
+  unpublishAction: (
+    prevState: PageFormState,
+    formData: FormData
+  ) => Promise<PageFormState>;
 }
 
 const versionTone = (
@@ -109,12 +117,16 @@ interface PublicationStatusProps {
   page: PageListItem;
   tenantId: string;
   timeZone: string;
-  unpublishAction: (formData: FormData) => Promise<void>;
+  unpublishAction: (
+    prevState: PageFormState,
+    formData: FormData
+  ) => Promise<PageFormState>;
 }
 
 /**
  * The page's public state, and the control that leaves it. It sits beside the
- * badge it acts on, outside the save form, which cannot contain a second form.
+ * badge it acts on, outside the save form, which cannot contain a second form,
+ * and a refusal is shown under it.
  */
 const PublicationStatus = ({
   locale,
@@ -148,7 +160,7 @@ const PublicationStatus = ({
           </Suspense>
         </span>
         {isPublished ? (
-          <form action={unpublishAction}>
+          <ActionForm.Root action={unpublishAction} className="grid gap-2">
             <input name="tenant_id" type="hidden" value={tenantId} />
             <input name="page_id" type="hidden" value={page.id} />
             <input
@@ -156,12 +168,12 @@ const PublicationStatus = ({
               type="hidden"
               value={page.locale ?? ""}
             />
-            <Button type="submit" variant="outline">
+            <ActionForm.Submit className="justify-self-start" variant="outline">
               <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
                 <Message message="admin.pages.workspace.unpublish" />
               </Suspense>
-            </Button>
-          </form>
+            </ActionForm.Submit>
+          </ActionForm.Root>
         ) : null}
       </div>
       {isPublished ? (
@@ -403,7 +415,10 @@ export const PageWorkspace = ({
                         version={version}
                       />
 
-                      <form action={rollbackAction}>
+                      <ActionForm.Root
+                        action={rollbackAction}
+                        className="grid gap-2"
+                      >
                         <input
                           name="tenant_id"
                           type="hidden"
@@ -424,14 +439,17 @@ export const PageWorkspace = ({
                           type="hidden"
                           value={version.id}
                         />
-                        <Button type="submit" variant="outline">
+                        <ActionForm.Submit
+                          className="justify-self-start"
+                          variant="outline"
+                        >
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-36" />}
                           >
                             <Message message="admin.pages.workspace.rollback" />
                           </Suspense>
-                        </Button>
-                      </form>
+                        </ActionForm.Submit>
+                      </ActionForm.Root>
                     </div>
                   </Table.Cell>
                 </Table.Row>
