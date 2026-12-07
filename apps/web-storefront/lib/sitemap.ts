@@ -1,3 +1,4 @@
+import { Code, rpcErrorCode } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { CursorWalkStop } from "@publira/api-client/pagination";
 import { SitemapEntryKind } from "@publira/api-client/public/catalog";
@@ -68,13 +69,14 @@ const CATALOGUE_INDEX_PATHS = [
 export const SITEMAP_URL_LIMIT = 50_000;
 export const SITEMAP_BYTE_LIMIT = 50 * 1024 * 1024;
 
-/** Entries per API call while a file is filled. */
-export const SITEMAP_PAGE_SIZE = 500;
+/** Entries per API call while a file is read: the most one page answers. */
+export const SITEMAP_PAGE_SIZE = 1000;
 
 /**
- * The longest path an entry can have: a page slug fills its 255-character
- * column. Written in every offered locale, it bounds what the next API page can
- * add to a file.
+ * The longest entry there is: a page whose slug fills its 255-character column,
+ * written in every offered locale. A slug is lowercase ASCII, hyphens, and
+ * slashes, and a public ID Base58, so no path grows when it is escaped, and the
+ * API writes every time in UTC to the second.
  */
 const LONGEST_ENTRY: SitemapEntryItem = {
   href: `/${"a".repeat(254)}`,
@@ -282,21 +284,51 @@ const utf8Bytes = (value: string): number =>
   new TextEncoder().encode(value).byteLength;
 
 /**
- * The entries of one sitemap file, starting at `token`. The first file opens
- * with the catalogue's index pages. A file ends once another API page could
- * take it past {@link SITEMAP_URL_LIMIT} URLs or {@link SITEMAP_BYTE_LIMIT}
- * bytes, measured on the XML this address renders, and once the walk has read
- * as many rows as a file could hold URLs: a row that writes none, a series
- * translated into no offered locale, still takes its place in the list, so the
- * file can end with fewer URLs, or none. A token names a position in the list
- * rather than a row, so a file keeps its place when the rows around its
- * boundary change.
+ * How many of the list's entries each file of the sitemap at `address` holds.
+ * No entry writes more URLs than there are offered locales, or more bytes than
+ * {@link LONGEST_ENTRY}, so a file of this many, with the first file's index
+ * pages on top, stays within {@link SITEMAP_URL_LIMIT} and
+ * {@link SITEMAP_BYTE_LIMIT} without being rendered to measure it. One count for
+ * every file is what lets the API name where each file starts.
+ */
+export const sitemapEntriesPerFile = (address: SitemapAddress): number => {
+  const urlsPerEntry = address.supportedLocales.length;
+
+  // A page translated into every offered locale names its alternates as one
+  // written per locale does; whichever renders longer bounds them both.
+  const bytesPerEntry =
+    Math.max(
+      utf8Bytes(renderEntryUrls(address, LONGEST_ENTRY)),
+      utf8Bytes(
+        renderEntryUrls(address, {
+          ...LONGEST_ENTRY,
+          publishedLocales: address.supportedLocales,
+        })
+      )
+    ) + "\n".length;
+
+  const envelopeBytes = utf8Bytes(renderSitemapUrlset(address, []));
+
+  return (
+    Math.min(
+      Math.floor(SITEMAP_URL_LIMIT / urlsPerEntry),
+      Math.floor((SITEMAP_BYTE_LIMIT - envelopeBytes) / bytesPerEntry)
+    ) - CATALOGUE_INDEX_PATHS.length
+  );
+};
+
+/**
+ * The entries of one sitemap file, starting at `token`: the next
+ * {@link sitemapEntriesPerFile} entries of the list, read in pages of
+ * {@link SITEMAP_PAGE_SIZE}. The first file opens with the catalogue's index
+ * pages. A token names a position in the list rather than a row, so a file
+ * keeps its place when the rows around its boundary change.
  *
  * It carries the tags every write that adds, removes, or renames a listed page
  * drops, the worker's publication of a scheduled episode included, so a newly
  * published page is listed without waiting for the entry to age out.
  *
- * `ok: false` when the walk failed or met a token it had already read. A cache fill
+ * `ok: false` when the read failed or met a token it had already read. A cache fill
  * must not throw, so an error the API answered with is reported rather than
  * rethrown, whatever its code.
  */
@@ -315,19 +347,11 @@ export const getSitemapChunk = async (
   applyCacheTag(tenantCreatorsTag(normalizedTenantId));
   applyCacheTag(tenantPagesTag(normalizedTenantId));
 
-  const urlsOf = (entry: SitemapEntryItem): number =>
-    entryLocales(address, entry).length;
-
-  const pageUrls = SITEMAP_PAGE_SIZE * urlsOf(LONGEST_ENTRY);
-
-  const pageBytes =
-    SITEMAP_PAGE_SIZE * utf8Bytes(renderEntryUrls(address, LONGEST_ENTRY));
+  const entriesPerFile = sitemapEntriesPerFile(address);
 
   const entries: SitemapEntryItem[] =
     token === "" ? CATALOGUE_INDEX_PATHS.map((href) => ({ href })) : [];
 
-  let urls = entries.reduce((sum, entry) => sum + urlsOf(entry), 0);
-  let bytes = utf8Bytes(renderSitemapUrlset(address, entries));
   let nextToken = "";
   let stop: CursorWalkStop;
 
@@ -346,20 +370,13 @@ export const getSitemapChunk = async (
         return { items: response.entries ?? [], nextToken };
       },
       (items) => {
-        for (const entry of items.flatMap(toSitemapEntryItem)) {
-          entries.push(entry);
-          urls += urlsOf(entry);
-          bytes += utf8Bytes(renderEntryUrls(address, entry)) + 1;
-        }
-
-        return (
-          urls + pageUrls <= SITEMAP_URL_LIMIT &&
-          bytes + pageBytes <= SITEMAP_BYTE_LIMIT
-        );
+        entries.push(...items.flatMap(toSitemapEntryItem));
       },
       {
-        maxPages: Math.ceil(SITEMAP_URL_LIMIT / SITEMAP_PAGE_SIZE),
-        maxRows: SITEMAP_URL_LIMIT,
+        // The last page asks for what is left of the file, so the read ends
+        // on the token the next file starts at.
+        maxPages: Math.ceil(entriesPerFile / SITEMAP_PAGE_SIZE),
+        maxRows: entriesPerFile,
         pageSize: SITEMAP_PAGE_SIZE,
       }
     );
@@ -369,8 +386,8 @@ export const getSitemapChunk = async (
     return cachedReadFailure("The sitemap is unavailable.");
   }
 
-  // A full file, or a walk that read its budget, stops with the rest of the
-  // list behind `nextToken`, which is empty when the list happened to end there.
+  // A full file stops with the rest of the list behind `nextToken`, which is
+  // empty when the list happened to end there.
   if (stop === "repeated-token") {
     return cachedReadFailure("The sitemap is unavailable.");
   }
@@ -379,11 +396,12 @@ export const getSitemapChunk = async (
 };
 
 /**
- * The start tokens of the files after `tokens`, each file read only for the
- * token that ends it. Each file starts where the one before it ended, so they
- * are read one after another. A file that writes no URL is not a file: a
- * `<urlset>` needs at least one `<url>`, so the next one takes its place.
- * `reads` counts the files read so far, those dropped included.
+ * The start tokens of the files after `tokens`, read from a server of the
+ * previous release, which cannot name them: each file is read for the token
+ * that ends it, one after another. That server also lists rows that write no
+ * URL, so a file can write none; it is not a file, as a `<urlset>` needs at
+ * least one `<url>`, and the next one takes its place. `reads` counts the files
+ * read so far, those dropped included.
  */
 const walkSitemapFileTokens = async (
   tenantId: string,
@@ -416,9 +434,20 @@ const walkSitemapFileTokens = async (
 
 /**
  * Where each of the tenant's sitemap files starts: `""` for the first, then
- * the token each file hands on. It is what the index counts and what a file
- * starts its own read from, so neither holds the files before it. It carries
- * the tags {@link getSitemapChunk} does, since those files decide it.
+ * the token each later one starts at, as `ListSitemapFileStarts` names them
+ * for files of {@link sitemapEntriesPerFile} entries. It is what the index
+ * counts and what a file starts its own read from, so neither reads the
+ * entries of any other file. Every entry the API lists writes a URL, so every
+ * file it names does too.
+ *
+ * A server of the previous release answers that RPC `unimplemented`, and the
+ * files are found by reading them in turn instead.
+ *
+ * `ok: false` when the API failed or named more files than the index lists. A
+ * cache fill must not throw, so any other error the API answered with is
+ * reported rather than rethrown.
+ *
+ * It carries the tags {@link getSitemapChunk} does, since those files decide it.
  */
 export const getSitemapFileTokens = async (
   tenantId: string,
@@ -434,12 +463,27 @@ export const getSitemapFileTokens = async (
   applyCacheTag(tenantCreatorsTag(normalizedTenantId));
   applyCacheTag(tenantPagesTag(normalizedTenantId));
 
-  const tokens = await walkSitemapFileTokens(
-    normalizedTenantId,
-    address,
-    [""],
-    0
-  );
+  let tokens: CachedReadResult<string[]>;
+
+  try {
+    const response = await apiClient.catalog.listSitemapFileStarts({
+      entriesPerFile: sitemapEntriesPerFile(address),
+      tenant: { tenantId: normalizedTenantId },
+    });
+
+    tokens =
+      response.tokens.length > MAX_SITEMAP_FILES
+        ? { message: "The sitemap has too many files.", ok: false }
+        : { ok: true, value: [...response.tokens] };
+  } catch (error) {
+    if (rpcErrorCode(error) !== Code.Unimplemented) {
+      console.warn("[web-storefront] listSitemapFileStarts failed", error);
+
+      return cachedReadFailure("The sitemap is unavailable.");
+    }
+
+    tokens = await walkSitemapFileTokens(normalizedTenantId, address, [""], 0);
+  }
 
   return tokens.ok ? tokens : cachedReadFailure(tokens.message);
 };

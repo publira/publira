@@ -12,6 +12,7 @@ import {
   respondWithSitemapFile,
   SITEMAP_BYTE_LIMIT,
   SITEMAP_URL_LIMIT,
+  sitemapEntriesPerFile,
   toSitemapEntryItem,
 } from "./sitemap";
 
@@ -21,12 +22,14 @@ const {
   mockGetTenantPublicOrigin,
   mockGetTenantSiteInfo,
   mockListSitemapEntries,
+  mockListSitemapFileStarts,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetTenantPublicOrigin: vi.fn(),
   mockGetTenantSiteInfo: vi.fn(),
   mockListSitemapEntries: vi.fn(),
+  mockListSitemapFileStarts: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -36,7 +39,10 @@ vi.mock("next/cache", () => ({
 
 vi.mock("./api-client", () => ({
   apiClient: {
-    catalog: { listSitemapEntries: mockListSitemapEntries },
+    catalog: {
+      listSitemapEntries: mockListSitemapEntries,
+      listSitemapFileStarts: mockListSitemapFileStarts,
+    },
   },
 }));
 
@@ -87,48 +93,72 @@ const seriesEntry = (publicId: string) =>
     publishedLocales: [...getLocales()],
   });
 
+/** A page at a slug as long as the column holds: the most bytes an entry takes. */
+const longestEntry = (publishedLocales: readonly string[]) =>
+  toSitemapEntryItem(
+    entry({
+      kind: SitemapEntryKind.PAGE,
+      lastModifiedAt: "2026-01-01T00:00:00Z",
+      publishedLocales: [...publishedLocales],
+      slug: "/".concat("p".repeat(254)),
+    })
+  );
+
 /** A series translated into no locale the tenant offers. */
 const untranslatedSeriesEntry = (publicId: string) =>
   entry({ kind: SitemapEntryKind.SERIES, publicId });
 
 /**
- * A catalogue of `pageCount` API pages of `limit` entries each, addressed by a
- * token naming the page it points at.
+ * A list of `total` entries, answered by both RPCs as the server answers them:
+ * a token names the position it points at, and a file of `entriesPerFile`
+ * entries starts at every multiple of it.
  */
-const answerPages = (
-  pageCount: number,
-  entryAt: (page: number, index: number) => ReturnType<typeof entry> = (
-    page,
-    index
-  ) => seriesEntry(`S${page}-${index}`)
+const answerCatalogue = (
+  total: number,
+  entryAt: (position: number) => ReturnType<typeof entry> = (position) =>
+    seriesEntry(`S${position}`)
 ) => {
   mockListSitemapEntries.mockImplementation(
     ({ limit, token }: { limit: number; token: string }) => {
-      const page = token ? Number(token.slice(1)) : 0;
+      const start = token ? Number(token.slice(1)) : 0;
+      const end = Math.min(start + limit, total);
 
       return {
-        entries: Array.from({ length: limit }, (_, index) =>
-          entryAt(page, index)
+        entries: Array.from({ length: end - start }, (_, index) =>
+          entryAt(start + index)
         ),
-        nextToken: page + 1 < pageCount ? `p${page + 1}` : "",
+        nextToken: end < total ? `o${end}` : "",
       };
     }
   );
+  mockListSitemapFileStarts.mockImplementation(
+    ({ entriesPerFile }: { entriesPerFile: number }) => ({
+      tokens: Array.from(
+        { length: Math.max(1, Math.ceil(total / entriesPerFile)) },
+        (_, file) => (file === 0 ? "" : `o${file * entriesPerFile}`)
+      ),
+    })
+  );
 };
 
-/**
- * A sitemap of three files, each ended by the rows a file can hold: 100 API
- * pages of 500 rows. Only the first row of each page and the whole last page
- * are translated, so a walk over it renders a few hundred entries rather than
- * the 50,000 URLs of a file the URL limit ends. Its files start at `""`,
- * `p100`, and `p200`.
- */
-const answerIndexedCatalogue = () =>
-  answerPages(201, (page, index) =>
-    index === 0 || page === 200
-      ? seriesEntry(`S${page}-${index}`)
-      : untranslatedSeriesEntry(`S${page}-${index}`)
+/** A server of the previous release, which has no `ListSitemapFileStarts`. */
+const answerAsPreviousRelease = () =>
+  mockListSitemapFileStarts.mockRejectedValue(
+    new ConnectError("not implemented", Code.Unimplemented)
   );
+
+/** Entries in each file of the sitemap at `ADDRESS`. */
+const PER_FILE = sitemapEntriesPerFile(ADDRESS);
+
+/** The `ListSitemapEntries` calls that read the file of `ADDRESS` at `start`. */
+const pageReadsOfFile = (start: number) =>
+  Array.from({ length: Math.ceil(PER_FILE / 1000) }, (_, page) => [
+    {
+      limit: Math.min(1000, PER_FILE - page * 1000),
+      tenant: { tenantId: TENANT_ID },
+      token: `o${start + page * 1000}`,
+    },
+  ]);
 
 const countOf = (xml: string, needle: string): number =>
   xml.split(needle).length - 1;
@@ -142,6 +172,7 @@ beforeEach(() => {
   mockGetTenantPublicOrigin.mockReset();
   mockGetTenantSiteInfo.mockReset();
   mockListSitemapEntries.mockReset();
+  mockListSitemapFileStarts.mockReset();
   mockGetTenantPublicOrigin.mockResolvedValue(ORIGIN);
   mockGetTenantSiteInfo.mockResolvedValue({
     defaultLocale: "en",
@@ -366,8 +397,59 @@ describe("renderSitemapIndex", () => {
   });
 });
 
+describe("sitemapEntriesPerFile", () => {
+  it.each([
+    ["every locale", ADDRESS],
+    ["two locales", BILINGUAL_ADDRESS],
+    [
+      "one locale at a long host",
+      {
+        defaultLocale: "en",
+        origin: `https://${"a".repeat(63)}.example.com`,
+        supportedLocales: ["en"],
+      },
+    ],
+  ] as const)(
+    "fills the first file of a tenant offering %s to the nearest limit with the longest entries",
+    (_, address) => {
+      const perFile = sitemapEntriesPerFile(address);
+      const longest = longestEntry(address.supportedLocales);
+      const emptyBytes = utf8Bytes(renderSitemapUrlset(address, []));
+
+      const entryBytes =
+        utf8Bytes(renderSitemapUrlset(address, longest)) - emptyBytes;
+
+      const entryUrls = countOf(renderSitemapUrlset(address, longest), "<url>");
+
+      // The first file holds the catalogue's six index pages on top, each
+      // counted here as if it were as long as the longest entry.
+      const urls = (perFile + 6) * entryUrls;
+      const bytes = emptyBytes + (perFile + 6) * entryBytes;
+
+      expect(urls).toBeLessThanOrEqual(SITEMAP_URL_LIMIT);
+      expect(bytes).toBeLessThanOrEqual(SITEMAP_BYTE_LIMIT);
+      expect(
+        urls + entryUrls > SITEMAP_URL_LIMIT ||
+          bytes + entryBytes > SITEMAP_BYTE_LIMIT
+      ).toBe(true);
+    }
+  );
+
+  it("bounds an entry whose translations leave out the default locale", () => {
+    const emptyBytes = utf8Bytes(renderSitemapUrlset(ADDRESS, []));
+
+    const bytesOf = (locales: readonly string[]) =>
+      utf8Bytes(renderSitemapUrlset(ADDRESS, longestEntry(locales))) -
+      emptyBytes;
+
+    expect(
+      bytesOf(getLocales().filter((locale) => locale !== "en"))
+    ).toBeLessThan(bytesOf(getLocales()));
+  });
+});
+
 describe("getSitemapChunk", () => {
-  it("walks the list from its token under the tags that publication drops", async () => {
+  it("reads the list from its token under the tags that publication drops", async () => {
     mockListSitemapEntries
       .mockResolvedValueOnce({
         entries: [seriesEntry("SERIES000001")],
@@ -391,8 +473,8 @@ describe("getSitemapChunk", () => {
       },
     });
     expect(mockListSitemapEntries.mock.calls).toStrictEqual([
-      [{ limit: 500, tenant: { tenantId: TENANT_ID }, token: "start" }],
-      [{ limit: 500, tenant: { tenantId: TENANT_ID }, token: "next" }],
+      [{ limit: 1000, tenant: { tenantId: TENANT_ID }, token: "start" }],
+      [{ limit: 1000, tenant: { tenantId: TENANT_ID }, token: "next" }],
     ]);
     expect(mockCacheTag.mock.calls.map(([tag]) => tag)).toStrictEqual([
       `tenant:${TENANT_ID}:series:list`,
@@ -424,128 +506,41 @@ describe("getSitemapChunk", () => {
     ]);
   });
 
-  it("ends a file before it would pass the URL limit", async () => {
-    answerPages(40);
+  it("reads one file's entries and hands on the token the next file starts at", async () => {
+    answerCatalogue(3 * PER_FILE);
 
-    const chunk = await getSitemapChunk(TENANT_ID, ADDRESS, "p1");
+    const chunk = await getSitemapChunk(TENANT_ID, ADDRESS, `o${PER_FILE}`);
 
-    expect(chunk.ok).toBe(true);
-    const entries = chunk.ok ? chunk.value.entries : [];
-    expect(entries.length * LOCALE_COUNT).toBeLessThanOrEqual(
-      SITEMAP_URL_LIMIT
+    expect(chunk.ok && chunk.value.entries.length).toBe(PER_FILE);
+    expect(chunk.ok && chunk.value.entries.at(0)?.href).toBe(
+      `/series/S${PER_FILE}`
     );
-    expect(entries.length * LOCALE_COUNT).toBeGreaterThan(
-      SITEMAP_URL_LIMIT - 500 * LOCALE_COUNT
+    expect(chunk.ok && chunk.value.nextToken).toBe(`o${2 * PER_FILE}`);
+    expect(mockListSitemapEntries.mock.calls).toStrictEqual(
+      pageReadsOfFile(PER_FILE)
     );
-    expect(chunk.ok && chunk.value.nextToken).not.toBe("");
   });
 
-  it("counts a file's URLs by the locales the tenant offers", async () => {
-    answerPages(200);
+  it("ends a file where the list ends", async () => {
+    answerCatalogue(PER_FILE + 10);
 
-    const chunk = await getSitemapChunk(TENANT_ID, BILINGUAL_ADDRESS, "p1");
+    const chunk = await getSitemapChunk(TENANT_ID, ADDRESS, `o${PER_FILE}`);
 
-    expect(chunk.ok).toBe(true);
-    const entries = chunk.ok ? chunk.value.entries : [];
-    expect(entries.length * 2).toBeLessThanOrEqual(SITEMAP_URL_LIMIT);
-    expect(entries.length * 2).toBeGreaterThan(SITEMAP_URL_LIMIT - 500 * 2);
+    expect(chunk.ok && chunk.value.entries.length).toBe(10);
+    expect(chunk.ok && chunk.value.nextToken).toBe("");
   });
 
-  it("counts a file's URLs by the locales each entry is translated into", async () => {
-    answerPages(200, (page, index) =>
-      entry({
-        kind: SitemapEntryKind.SERIES,
-        publicId: `S${page}-${index}`,
-        publishedLocales: ["ja"],
-      })
-    );
-
-    const chunk = await getSitemapChunk(TENANT_ID, BILINGUAL_ADDRESS, "p1");
-
-    expect(chunk.ok).toBe(true);
-    const entries = chunk.ok ? chunk.value.entries : [];
-    // Every entry is translated into the same one locale, so each writes as
-    // many URLs as the first: the file is counted from that one rather than
-    // rendered a second time.
-    expect(
-      new Set(
-        entries.map(({ publishedLocales }) => publishedLocales?.join(","))
-      )
-    ).toStrictEqual(new Set(["ja"]));
-    expect(
-      countOf(
-        renderSitemapUrlset(BILINGUAL_ADDRESS, entries.slice(0, 1)),
-        "<url>"
-      )
-    ).toBe(1);
-    expect(entries.length).toBeLessThanOrEqual(SITEMAP_URL_LIMIT);
-    expect(entries.length).toBeGreaterThan(SITEMAP_URL_LIMIT - 500 * 2);
-  });
-
-  // One URL per entry is the most entries a file holds, and the walk still has
-  // to end it on the URL limit rather than on its own page cap.
-  it("fills a file of a tenant that offers one locale without failing the walk", async () => {
-    answerPages(200);
-
-    const chunk = await getSitemapChunk(
-      TENANT_ID,
-      { defaultLocale: "en", origin: ORIGIN, supportedLocales: ["en"] },
-      "p1"
-    );
-
-    expect(chunk.ok).toBe(true);
-    const entries = chunk.ok ? chunk.value.entries : [];
-    expect(entries.length).toBeLessThanOrEqual(SITEMAP_URL_LIMIT);
-    expect(entries.length).toBeGreaterThan(SITEMAP_URL_LIMIT - 500);
-    expect(chunk.ok && chunk.value.nextToken).not.toBe("");
-  });
-
-  it("ends a file where the walk read as many rows as it could hold, however few URLs they wrote", async () => {
-    answerPages(120, (page, index) =>
-      untranslatedSeriesEntry(`S${page}-${index}`)
+  it("counts a row that writes no URL toward its file", async () => {
+    answerCatalogue(3 * PER_FILE, (position) =>
+      untranslatedSeriesEntry(`S${position}`)
     );
 
     await expect(
-      getSitemapChunk(TENANT_ID, ADDRESS, "p1")
+      getSitemapChunk(TENANT_ID, ADDRESS, `o${PER_FILE}`)
     ).resolves.toStrictEqual({
       ok: true,
-      value: { entries: [], nextToken: "p101" },
+      value: { entries: [], nextToken: `o${2 * PER_FILE}` },
     });
-  });
-
-  it("ends a file before it would pass the byte limit", async () => {
-    // Pages at slugs as long as the column holds, the most bytes an entry takes.
-    // The slugs are of one length and the times of one form, so every entry
-    // renders as many bytes as the first: the file is counted from that one
-    // rather than rendered a second time, which would double the 50 MiB the
-    // walk already renders.
-    answerPages(40, (page, index) =>
-      entry({
-        kind: SitemapEntryKind.PAGE,
-        lastModifiedAt: "2026-01-01T00:00:00Z",
-        publishedLocales: [...getLocales()],
-        slug: "/".concat(`${page}-${index}-`.padEnd(254, "p")),
-      })
-    );
-
-    const chunk = await getSitemapChunk(TENANT_ID, ADDRESS, "p1");
-    const entries = chunk.ok ? chunk.value.entries : [];
-    expect(new Set(entries.map(({ href }) => href.length))).toStrictEqual(
-      new Set([255])
-    );
-    const emptyBytes = utf8Bytes(renderSitemapUrlset(ADDRESS, []));
-
-    const entryBytes =
-      utf8Bytes(renderSitemapUrlset(ADDRESS, entries.slice(0, 1))) - emptyBytes;
-
-    const bytes = emptyBytes + entries.length * entryBytes;
-
-    expect(bytes).toBeLessThanOrEqual(SITEMAP_BYTE_LIMIT);
-    expect(bytes).toBeGreaterThan(SITEMAP_BYTE_LIMIT - 500 * entryBytes);
-    expect(entries.length * LOCALE_COUNT).toBeLessThan(
-      SITEMAP_URL_LIMIT - 500 * LOCALE_COUNT
-    );
-    expect(chunk.ok && chunk.value.nextToken).not.toBe("");
   });
 
   it("reports an unavailable API as a failure and keeps it out of the cache", async () => {
@@ -568,50 +563,42 @@ describe("getSitemapChunk", () => {
 });
 
 describe("getSitemapFileTokens", () => {
-  it("names where each file starts under the tags its files carry", async () => {
-    answerIndexedCatalogue();
+  it("asks the API where each file starts, under the tags its files carry", async () => {
+    answerCatalogue(2 * PER_FILE + 1);
 
     await expect(
       getSitemapFileTokens(` ${TENANT_ID} `, ADDRESS)
-    ).resolves.toStrictEqual({ ok: true, value: ["", "p100", "p200"] });
+    ).resolves.toStrictEqual({
+      ok: true,
+      value: ["", `o${PER_FILE}`, `o${2 * PER_FILE}`],
+    });
+    expect(mockListSitemapFileStarts.mock.calls).toStrictEqual([
+      [{ entriesPerFile: PER_FILE, tenant: { tenantId: TENANT_ID } }],
+    ]);
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
     expect(mockCacheTag).toHaveBeenCalledWith(
       `tenant:${TENANT_ID}:series:detail`
     );
   });
 
-  it("leaves out a file whose entries are translated into no locale the tenant offers", async () => {
-    answerPages(201, (page, index) =>
-      entry({
-        kind: SitemapEntryKind.SERIES,
-        publicId: `S${page}-${index}`,
-        publishedLocales: page < 200 ? ["ko"] : ["ja"],
-      })
-    );
+  it("sizes the files by the locales the tenant offers", async () => {
+    answerCatalogue(1);
 
-    await expect(
-      getSitemapFileTokens(TENANT_ID, BILINGUAL_ADDRESS)
-    ).resolves.toStrictEqual({ ok: true, value: ["", "p200"] });
-  });
+    await getSitemapFileTokens(TENANT_ID, BILINGUAL_ADDRESS);
 
-  it("leaves out a file whose rows write no URL", async () => {
-    answerPages(201, (page, index) =>
-      page < 200
-        ? untranslatedSeriesEntry(`S${page}-${index}`)
-        : seriesEntry(`S${page}-${index}`)
-    );
-
-    await expect(
-      getSitemapFileTokens(TENANT_ID, ADDRESS)
-    ).resolves.toStrictEqual({ ok: true, value: ["", "p200"] });
-  });
-
-  it("reports an unavailable API as a failure and keeps it out of the cache", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {
-      /* expected outage log from getSitemapChunk */
+    expect(mockListSitemapFileStarts).toHaveBeenCalledWith({
+      entriesPerFile: sitemapEntriesPerFile(BILINGUAL_ADDRESS),
+      tenant: { tenantId: TENANT_ID },
     });
-    mockListSitemapEntries.mockRejectedValueOnce(
-      new ConnectError("unavailable", Code.Unavailable)
-    );
+    expect(sitemapEntriesPerFile(BILINGUAL_ADDRESS)).toBeGreaterThan(PER_FILE);
+  });
+
+  it("refuses a sitemap of more files than its index lists", async () => {
+    mockListSitemapFileStarts.mockResolvedValueOnce({
+      tokens: Array.from({ length: 1001 }, (_, file) =>
+        file === 0 ? "" : `o${file}`
+      ),
+    });
 
     await expect(
       getSitemapFileTokens(TENANT_ID, ADDRESS)
@@ -622,14 +609,74 @@ describe("getSitemapFileTokens", () => {
       stale: 0,
     });
   });
+
+  it("reports an unavailable API as a failure and keeps it out of the cache", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      /* expected outage log from getSitemapFileTokens */
+    });
+    mockListSitemapFileStarts.mockRejectedValueOnce(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    await expect(
+      getSitemapFileTokens(TENANT_ID, ADDRESS)
+    ).resolves.toMatchObject({ ok: false });
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  describe("on a server of the previous release", () => {
+    it("finds where each file starts by reading the files in turn", async () => {
+      answerCatalogue(2 * PER_FILE + 1);
+      answerAsPreviousRelease();
+
+      await expect(
+        getSitemapFileTokens(TENANT_ID, ADDRESS)
+      ).resolves.toStrictEqual({
+        ok: true,
+        value: ["", `o${PER_FILE}`, `o${2 * PER_FILE}`],
+      });
+    });
+
+    it("leaves out a file whose rows write no URL", async () => {
+      answerCatalogue(3 * PER_FILE, (position) =>
+        position < 2 * PER_FILE
+          ? untranslatedSeriesEntry(`S${position}`)
+          : seriesEntry(`S${position}`)
+      );
+      answerAsPreviousRelease();
+
+      await expect(
+        getSitemapFileTokens(TENANT_ID, ADDRESS)
+      ).resolves.toStrictEqual({ ok: true, value: ["", `o${2 * PER_FILE}`] });
+    });
+
+    it("leaves out a file whose entries are translated into no locale the tenant offers", async () => {
+      const perFile = sitemapEntriesPerFile(BILINGUAL_ADDRESS);
+
+      answerCatalogue(3 * perFile, (position) =>
+        entry({
+          kind: SitemapEntryKind.SERIES,
+          publicId: `S${position}`,
+          publishedLocales: position < 2 * perFile ? ["ko"] : ["ja"],
+        })
+      );
+      answerAsPreviousRelease();
+
+      await expect(
+        getSitemapFileTokens(TENANT_ID, BILINGUAL_ADDRESS)
+      ).resolves.toStrictEqual({ ok: true, value: ["", `o${2 * perFile}`] });
+    });
+  });
 });
 
 describe("respondWithSitemap", () => {
   it("answers the whole sitemap as one file while it fits", async () => {
-    mockListSitemapEntries.mockResolvedValue({
-      entries: [seriesEntry("SERIES000001")],
-      nextToken: "",
-    });
+    answerCatalogue(1);
 
     const response = await respondWithSitemap({ tenant_id: TENANT_ID });
     const xml = await response.text();
@@ -641,12 +688,12 @@ describe("respondWithSitemap", () => {
     expect(xml).toContain("<urlset");
     expect(xml).toContain(`<loc>${ORIGIN}/</loc>`);
     expect(xml).toContain(`<loc>${ORIGIN}/series</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/series/SERIES000001</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/ja/series/SERIES000001</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/series/S0</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/ja/series/S0</loc>`);
   });
 
-  it("answers an index of files once the sitemap outgrows one", async () => {
-    answerIndexedCatalogue();
+  it("answers an index of files once the sitemap outgrows one, without reading their entries", async () => {
+    answerCatalogue(2 * PER_FILE + 1);
 
     const response = await respondWithSitemap({ tenant_id: TENANT_ID });
     const xml = await response.text();
@@ -655,13 +702,25 @@ describe("respondWithSitemap", () => {
     expect(xml).toContain(`<loc>${ORIGIN}/sitemap/0.xml</loc>`);
     expect(xml).toContain(`<loc>${ORIGIN}/sitemap/2.xml</loc>`);
     expect(xml).not.toContain(`${ORIGIN}/sitemap/3.xml`);
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+  });
+
+  it("answers an index of files from a server of the previous release", async () => {
+    answerCatalogue(2 * PER_FILE + 1);
+    answerAsPreviousRelease();
+
+    const response = await respondWithSitemap({ tenant_id: TENANT_ID });
+    const xml = await response.text();
+
+    expect(xml).toContain(`<loc>${ORIGIN}/sitemap/2.xml</loc>`);
+    expect(xml).not.toContain(`${ORIGIN}/sitemap/3.xml`);
   });
 
   it("answers 503 while the API cannot be asked", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {
-      /* expected outage log from getSitemapChunk */
+      /* expected outage log from getSitemapFileTokens */
     });
-    mockListSitemapEntries.mockRejectedValueOnce(
+    mockListSitemapFileStarts.mockRejectedValueOnce(
       new ConnectError("unavailable", Code.Unavailable)
     );
 
@@ -677,13 +736,14 @@ describe("respondWithSitemap", () => {
     const response = await respondWithSitemap({ tenant_id: TENANT_ID });
 
     expect(response.status).toBe(503);
+    expect(mockListSitemapFileStarts).not.toHaveBeenCalled();
     expect(mockListSitemapEntries).not.toHaveBeenCalled();
   });
 });
 
 describe("respondWithSitemapFile", () => {
   it("answers the first file of an indexed sitemap with the index pages", async () => {
-    answerIndexedCatalogue();
+    answerCatalogue(2 * PER_FILE + 1);
 
     const response = await respondWithSitemapFile({
       sitemap_id: "0.xml",
@@ -693,11 +753,11 @@ describe("respondWithSitemapFile", () => {
     const xml = await response.text();
 
     expect(xml).toContain(`<loc>${ORIGIN}/</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/series/S0-0</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/series/S0</loc>`);
   });
 
   it("answers a later file of an indexed sitemap without the index pages", async () => {
-    answerIndexedCatalogue();
+    answerCatalogue(2 * PER_FILE + 1);
 
     const response = await respondWithSitemapFile({
       sitemap_id: "2.xml",
@@ -707,31 +767,46 @@ describe("respondWithSitemapFile", () => {
     const xml = await response.text();
 
     expect(xml).not.toContain(`<loc>${ORIGIN}/</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/series/S200-0</loc>`);
-    expect(countOf(xml, "<url>")).toBe(500 * LOCALE_COUNT);
+    expect(xml).toContain(`<loc>${ORIGIN}/series/S${2 * PER_FILE}</loc>`);
+    expect(countOf(xml, "<url>")).toBe(LOCALE_COUNT);
   });
 
-  it("reads a file from where it starts rather than through the files before it", async () => {
-    answerIndexedCatalogue();
+  it("reads only the rows of its own file", async () => {
+    answerCatalogue(3 * PER_FILE);
 
-    await respondWithSitemapFile({ sitemap_id: "2.xml", tenant_id: TENANT_ID });
+    const response = await respondWithSitemapFile({
+      sitemap_id: "1.xml",
+      tenant_id: TENANT_ID,
+    });
 
-    // Uncached in a unit test, the token walk reads the list from its start
-    // once; the file itself then reads only its own page.
-    const fromStart = mockListSitemapEntries.mock.calls.filter(
-      ([request]) => request.token === ""
+    const xml = await response.text();
+
+    expect(mockListSitemapFileStarts).toHaveBeenCalledOnce();
+    expect(mockListSitemapEntries.mock.calls).toStrictEqual(
+      pageReadsOfFile(PER_FILE)
     );
+    expect(countOf(xml, "<url>")).toBe(PER_FILE * LOCALE_COUNT);
+  });
 
-    expect(fromStart).toHaveLength(1);
-    expect(mockListSitemapEntries.mock.calls.at(-1)).toStrictEqual([
-      { limit: 500, tenant: { tenantId: TENANT_ID }, token: "p200" },
-    ]);
+  it("answers a file from a server of the previous release", async () => {
+    answerCatalogue(2 * PER_FILE + 1);
+    answerAsPreviousRelease();
+
+    const response = await respondWithSitemapFile({
+      sitemap_id: "2.xml",
+      tenant_id: TENANT_ID,
+    });
+
+    const xml = await response.text();
+
+    expect(xml).toContain(`<loc>${ORIGIN}/series/S${2 * PER_FILE}</loc>`);
+    expect(countOf(xml, "<url>")).toBe(LOCALE_COUNT);
   });
 
   it.each(["3.xml", "one.xml", "1"])(
     "answers 404 for the file %s the sitemap does not have",
     async (sitemapId) => {
-      answerIndexedCatalogue();
+      answerCatalogue(2 * PER_FILE + 1);
 
       const response = await respondWithSitemapFile({
         sitemap_id: sitemapId,
