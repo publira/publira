@@ -59,5 +59,17 @@
       depNameTemplate: "buf.build/bufbuild/es",
       datasourceTemplate: "custom.buf-plugin",
     },
+    // No manager reads a Go string constant, and a test container that runs
+    // the image a compose file pins has to move with that pin. The image
+    // reference names the dependency, so the constant lands on the compose
+    // file's branch.
+    {
+      customType: "regex",
+      description: "Image references annotated with `// renovate: datasource=docker` in the Go test helpers.",
+      managerFilePatterns: ["server/internal/testutil/*.go"],
+      matchStrings: [
+        '//\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+\\w+\\s*=\\s*"(?<depName>[^":@\\s]+):(?<currentValue>[^"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"',
+      ],
+    },
   ],
 }
