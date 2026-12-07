@@ -199,8 +199,8 @@ catalogs:
       specifier: 1.45.0
       version: 1.45.0
     '@publira/comic-viewer':
-      specifier: 1.0.0
-      version: 1.0.0
+      specifier: 1.0.1
+      version: 1.0.1
     '@publira/next-cache-handlers':
       specifier: 1.1.1
       version: 1.1.1
@@ -392,7 +392,7 @@ importers:
         version: link:../../packages/brand
       '@publira/comic-viewer':
         specifier: 'catalog:'
-        version: 1.0.0(react@19.3.1)
+        version: 1.0.1(react@19.3.1)
       '@publira/comic-viewer-shell':
         specifier: workspace:*
         version: link:../../packages/comic-viewer-shell
@@ -628,7 +628,7 @@ importers:
         version: link:../../packages/brand
       '@publira/comic-viewer':
         specifier: 'catalog:'
-        version: 1.0.0(react@19.3.1)
+        version: 1.0.1(react@19.3.1)
       '@publira/comic-viewer-shell':
         specifier: workspace:*
         version: link:../../packages/comic-viewer-shell
@@ -806,7 +806,7 @@ importers:
     dependencies:
       '@publira/comic-viewer':
         specifier: 'catalog:'
-        version: 1.0.0(react@19.3.1)
+        version: 1.0.1(react@19.3.1)
       '@publira/icons':
         specifier: workspace:*
         version: link:../icons
@@ -2491,8 +2491,8 @@ packages:
   '@preact/signals-core@1.14.5':
     resolution: {integrity: sha512-vcRv7Ityz5JVmeiVqIluLFzT/PDS/AlhHUpw3/aUWqcVUs6bDGIPXE/6RSC4evBNWYvnniozg5Syfj33al3gkg==}
 
-  '@publira/comic-viewer@1.0.0':
-    resolution: {integrity: sha512-tPBDGonQqrDSW6DhN1bg1sqK0UZmUoA2USJJip8dy73CYW1rK+oYHIMsiupjkIfm4/AAYd3KFOjotTeruk1Gsg==}
+  '@publira/comic-viewer@1.0.1':
+    resolution: {integrity: sha512-gPxU4kqi7NFzEKa99O5E0F3AlW3MHkJiUpMfaPR9/ZvU3UkXERJ6Kv3+nz721hqeoR1MqGPBdDrXx7JMYlYdJw==}
     peerDependencies:
       react: '>=19'
 
@@ -6945,7 +6945,7 @@ snapshots:
 
   '@preact/signals-core@1.14.5': {}
 
-  '@publira/comic-viewer@1.0.0(react@19.3.1)':
+  '@publira/comic-viewer@1.0.1(react@19.3.1)':
     dependencies:
       react: 19.3.1
 
