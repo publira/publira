@@ -1,6 +1,17 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { encryptSessionPayload } from "@publira/web-session";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  encryptSessionPayload,
+  proveSessionRejection,
+} from "@publira/web-session";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   buildLoginPath,
@@ -65,23 +76,83 @@ describe("buildLoginPath", () => {
       "/login?next=%2Fseries&reason=session_revoked"
     );
   });
+
+  it("carries the rejection proof only beside the marker", () => {
+    expect(
+      buildLoginPath("/series", {
+        revoked: true,
+        sessionRejectionProof: "mac",
+      })
+    ).toBe("/login?next=%2Fseries&reason=session_revoked&proof=mac");
+    expect(buildLoginPath("/series", { sessionRejectionProof: "mac" })).toBe(
+      "/login?next=%2Fseries"
+    );
+  });
 });
 
+/** A `/login` URL with `query`, as a link or a redirect would spell it. */
+const revokedRedirectUrl = (query: Record<string, string>) =>
+  new URL(
+    `https://admin.example.com/login?${new URLSearchParams(query).toString()}`
+  );
+
 describe("isSessionRevokedRedirect", () => {
-  it("only matches the marker this app writes", () => {
-    expect(
+  const COOKIE = "sealed-session-cookie";
+
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("matches the redirect that proves this cookie was rejected", async () => {
+    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
+
+    await expect(
       isSessionRevokedRedirect(
-        new URL("https://admin.example.com/login?reason=session_revoked")
+        revokedRedirectUrl({ proof, reason: "session_revoked" }),
+        COOKIE
       )
-    ).toBe(true);
-    expect(
-      isSessionRevokedRedirect(new URL("https://admin.example.com/login"))
-    ).toBe(false);
-    expect(
+    ).resolves.toBe(true);
+  });
+
+  it("does not match the reason alone, which anyone can write", async () => {
+    await expect(
       isSessionRevokedRedirect(
-        new URL("https://admin.example.com/login?reason=whatever")
+        revokedRedirectUrl({ reason: "session_revoked" }),
+        COOKIE
       )
-    ).toBe(false);
+    ).resolves.toBe(false);
+  });
+
+  it("does not match a proof made for another cookie", async () => {
+    const proof = await proveSessionRejection(
+      "an-earlier-cookie",
+      PUBLIRA_AUTH_SECRET
+    );
+
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ proof, reason: "session_revoked" }),
+        COOKIE
+      )
+    ).resolves.toBe(false);
+  });
+
+  it("does not match a proof under another reason", async () => {
+    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
+
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ proof, reason: "other" }),
+        COOKIE
+      )
+    ).resolves.toBe(false);
+    await expect(
+      isSessionRevokedRedirect(revokedRedirectUrl({ proof }), COOKIE)
+    ).resolves.toBe(false);
   });
 });
 

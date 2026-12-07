@@ -1,4 +1,7 @@
-import { encryptSessionPayload } from "@publira/web-session";
+import {
+  encryptSessionPayload,
+  proveSessionRejection,
+} from "@publira/web-session";
 import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -175,6 +178,25 @@ describe("web-admin proxy session handling", () => {
    */
   it("deletes the cookie on a /login that came from an expired session", async () => {
     const cookie = await activeCookie();
+    const proof = await proveSessionRejection(cookie, PUBLIRA_AUTH_SECRET);
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request(
+        `https://admin.example.com/login?next=%2Fseries&reason=session_revoked&proof=${proof}`,
+        cookie
+      )
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+  });
+
+  // A link from another site reaches `/login` with whatever query it likes,
+  // and the browser sends the cookie on that navigation: the marker alone must
+  // not end a session that still stands.
+  it("keeps the cookie on a /login that carries the marker without a proof", async () => {
+    const cookie = await activeCookie();
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -184,8 +206,23 @@ describe("web-admin proxy session handling", () => {
       )
     );
 
-    expect(response.headers.get("location")).toBeNull();
-    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+    expect(deletedCookieNames(response)).toEqual([]);
+  });
+
+  it("keeps a cookie a later sign-in wrote over the one the proof was for", async () => {
+    const rejected = await activeCookie();
+    const proof = await proveSessionRejection(rejected, PUBLIRA_AUTH_SECRET);
+    const cookie = await activeCookie();
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request(
+        `https://admin.example.com/login?next=%2Fseries&reason=session_revoked&proof=${proof}`,
+        cookie
+      )
+    );
+
+    expect(deletedCookieNames(response)).toEqual([]);
   });
 
   it("keeps the cookie on a /login with no marker", async () => {

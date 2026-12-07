@@ -1,6 +1,10 @@
 import { isLegalPageAgreementRequiredRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
-import { sessionCookieOptions } from "@publira/web-session";
+import {
+  proveSessionRejection,
+  resolveAuthSecret,
+  sessionCookieOptions,
+} from "@publira/web-session";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -80,6 +84,27 @@ export const clearPublicSessionCookie = async (): Promise<void> => {
 };
 
 /**
+ * The login path for a session the API rejected: flagged for the flash, and
+ * carrying the proof that lets the proxy clear the cookie this request came
+ * with. Reads the cookie but does not touch it, so it is safe while rendering.
+ */
+export const buildRejectedSessionLoginPath = async (
+  locale: Locale,
+  defaultLocale: Locale,
+  returnTo: string | null | undefined
+): Promise<string> => {
+  const cookieStore = await cookies();
+  const cookieValue = cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value ?? "";
+
+  return buildLoginPath(locale, defaultLocale, returnTo, {
+    revoked: true,
+    sessionRejectionProof: cookieValue
+      ? await proveSessionRejection(cookieValue, resolveAuthSecret())
+      : undefined,
+  });
+};
+
+/**
  * Send the reader to `/{locale}/login` with a sanitized `returnTo`, flagged as
  * a rejected session so the proxy clears the cookie instead of bouncing them
  * back. Safe to call while rendering.
@@ -96,11 +121,9 @@ export const redirectToLogin = async (
 ): Promise<never> => {
   const defaultLocale = await getTenantDefaultLocale(tenantId);
 
-  const loginPath = buildLoginPath(locale, defaultLocale, returnTo, {
-    revoked: true,
-  });
-
-  return redirect(loginPath);
+  return redirect(
+    await buildRejectedSessionLoginPath(locale, defaultLocale, returnTo)
+  );
 };
 
 /**

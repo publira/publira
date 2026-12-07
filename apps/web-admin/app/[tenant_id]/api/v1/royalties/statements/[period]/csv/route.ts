@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { exportRoyaltyStatement } from "#lib/royalties";
 import { royaltyPeriodSchema } from "#lib/royalty-period";
 import { getTenantForSession } from "#lib/tenant-detail";
@@ -43,9 +43,9 @@ export const GET = async (
     (!statement.ok && statement.reason === "signedOut")
   ) {
     redirect(
-      buildLoginPath(`/royalties/statements/${path.data.period}`, {
-        revoked: true,
-      })
+      await buildRejectedSessionLoginPath(
+        `/royalties/statements/${path.data.period}`
+      )
     );
   }
 

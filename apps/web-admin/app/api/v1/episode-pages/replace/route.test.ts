@@ -26,6 +26,12 @@ const {
   mockRevalidateTag: vi.fn(),
 }));
 
+// The login redirect for a rejected session reads the session cookie to prove
+// the rejection; these requests carry none.
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: () => {} }),
+}));
+
 vi.mock("next/cache", () => ({ revalidateTag: mockRevalidateTag }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));

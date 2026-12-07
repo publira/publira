@@ -1,14 +1,17 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { verifySessionRejection } from "@publira/web-session";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AdminAuthModule from "./admin-auth";
 
 const {
+  mockCookies,
   mockGetAccessToken,
   mockGetAdminCurrentUser,
   mockHeaders,
   mockRedirect,
 } = vi.hoisted(() => ({
+  mockCookies: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetAdminCurrentUser: vi.fn(),
   mockHeaders: vi.fn(),
@@ -26,7 +29,7 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(),
+  cookies: mockCookies,
   headers: mockHeaders,
 }));
 
@@ -47,11 +50,51 @@ const setReturnTo = (value?: string) => {
 
 const importAuthSession = () => import("./auth-session");
 
+/** The session cookie the request carries, or none. */
+const setSessionCookie = (value?: string) => {
+  mockCookies.mockResolvedValue({
+    get: (name: string) =>
+      value !== undefined && name === "publira_web_admin_auth"
+        ? { name, value }
+        : undefined,
+  });
+};
+
 describe("web-admin auth-session", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     setReturnTo("/series?token=abc");
+    setSessionCookie();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("redirectToLogin proves the rejection of the cookie the request came with", async () => {
+    vi.stubEnv(
+      "PUBLIRA_AUTH_SECRET",
+      "test-secret-value-that-is-long-enough-000000"
+    );
+    setSessionCookie("sealed-session-cookie");
+    const { redirectToLogin } = await importAuthSession();
+
+    await expect(redirectToLogin()).rejects.toThrow(/NEXT_REDIRECT/u);
+
+    const location = new URL(
+      String(mockRedirect.mock.calls[0]?.[0]),
+      "https://admin.example.com"
+    );
+
+    expect(location.searchParams.get("reason")).toBe("session_revoked");
+    await expect(
+      verifySessionRejection(
+        location.searchParams.get("proof") ?? "",
+        "sealed-session-cookie",
+        "test-secret-value-that-is-long-enough-000000"
+      )
+    ).resolves.toBe(true);
   });
 
   it("redirectToLogin sends to /login with the path the proxy recorded and the reason the session expired", async () => {

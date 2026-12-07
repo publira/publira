@@ -17,6 +17,12 @@ const {
   mockResolveAccessToken: vi.fn(),
 }));
 
+// The login redirect for a rejected session reads the session cookie to prove
+// the rejection; these requests carry none.
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: () => {} }),
+}));
+
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("next/cache", () => ({

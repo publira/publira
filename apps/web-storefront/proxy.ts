@@ -73,6 +73,15 @@ const redirectToLogin = (
   return response;
 };
 
+/** Whether the request is the redirect that proves its own cookie rejected. */
+const provesRejectedSession = async (
+  request: NextRequest,
+  sessionCookie: string | undefined
+): Promise<boolean> =>
+  sessionCookie?.trim()
+    ? await isSessionRevokedRedirect(request.nextUrl, sessionCookie)
+    : false;
+
 const serviceUnavailableResponse = () =>
   new NextResponse("Service Unavailable", {
     headers: { "Retry-After": "30" },
@@ -442,9 +451,11 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   // The API rejected this session while a page was rendering, where the cookie
   // cannot be touched. Clearing it here is what stops the guest-only rule below
-  // from bouncing the reader back to the route that just rejected them.
+  // from bouncing the reader back to the route that just rejected them. Only a
+  // redirect that proves the rejection of this very cookie counts: a link to
+  // the login page from anywhere must not end a session that still stands.
   const isRejectedSession =
-    isGuestOnlyPath && isSessionRevokedRedirect(request.nextUrl);
+    isGuestOnlyPath && (await provesRejectedSession(request, sessionCookie));
 
   if (hasSessionCookie && isGuestOnlyPath && !isRejectedSession) {
     return withResolvedLocale(
@@ -470,7 +481,7 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   const response = rewriteTo(request, rewritePathname);
 
-  if (isRejectedSession && hasStoredSessionCookie) {
+  if (isRejectedSession) {
     response.cookies.delete(PUBLIC_SESSION_COOKIE_NAME);
   }
 

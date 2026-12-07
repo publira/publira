@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { buildAuditLogsPath, exportPlatformAuditLogs } from "#lib/audit-logs";
 import { getPlatformCurrentOperator } from "#lib/auth";
-import { buildLoginPath } from "#lib/auth-shared";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { getPlatformTenantForCookieLocale } from "#lib/tenants";
 
 /**
@@ -50,9 +50,9 @@ export const GET = async (request: Request) => {
     tenantPublicId: query.data.tenant_id ?? "",
   };
 
-  const loginPath = buildLoginPath(buildAuditLogsPath(filters), {
-    revoked: true,
-  });
+  const loginPath = await buildRejectedSessionLoginPath(
+    buildAuditLogsPath(filters)
+  );
 
   let tenantId = "";
 

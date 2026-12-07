@@ -6,7 +6,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { getAdminCurrentUser, isTenantEditorRole } from "#lib/admin-auth";
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import type { EpisodePagesUploadResponse } from "#lib/episode-pages-upload";
 import { getAdminLocale } from "#lib/locale";
@@ -38,7 +38,10 @@ export const refuse = (message: string, status: number) =>
  * outside the proxy, so it is read from the `Referer` the same-origin check has
  * already held to this host.
  */
-export const signInAgain = (request: NextRequest, t: AdminMessageAccessor) => {
+export const signInAgain = async (
+  request: NextRequest,
+  t: AdminMessageAccessor
+) => {
   let returnTo: string | null = null;
   const referer = request.headers.get("referer");
 
@@ -53,7 +56,7 @@ export const signInAgain = (request: NextRequest, t: AdminMessageAccessor) => {
 
   return respond(
     {
-      location: buildLoginPath(returnTo, { revoked: true }),
+      location: await buildRejectedSessionLoginPath(returnTo),
       message: t("errors.rpc.unauthenticated"),
       ok: false,
     },

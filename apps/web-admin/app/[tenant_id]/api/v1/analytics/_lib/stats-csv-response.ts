@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { exportStats, statsReportHref } from "#lib/engagement";
 import type { StatsExportReport, StatsPeriodRequest } from "#lib/engagement";
 import { getTenantForSession } from "#lib/tenant-detail";
@@ -62,7 +62,7 @@ export const statsCsvResponse = async (
     (!file.ok && file.reason === "signedOut")
   ) {
     redirect(
-      buildLoginPath(statsReportHref(report, period), { revoked: true })
+      await buildRejectedSessionLoginPath(statsReportHref(report, period))
     );
   }
 

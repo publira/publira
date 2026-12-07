@@ -1,12 +1,15 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { verifySessionRejection } from "@publira/web-session";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  mockCookies,
   mockGetPlatformCurrentOperator,
   mockHeaders,
   mockRedirect,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCookies: vi.fn(),
   mockGetPlatformCurrentOperator: vi.fn(),
   mockHeaders: vi.fn(),
   mockRedirect: vi.fn((path: string) => {
@@ -24,7 +27,7 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: vi.fn(),
+  cookies: mockCookies,
   headers: mockHeaders,
 }));
 
@@ -42,6 +45,16 @@ const setReturnTo = (value?: string) => {
   );
 };
 
+/** The session cookie the request carries, or none. */
+const setSessionCookie = (value?: string) => {
+  mockCookies.mockResolvedValue({
+    get: (name: string) =>
+      value !== undefined && name === "publira_web_platform_auth"
+        ? { name, value }
+        : undefined,
+  });
+};
+
 const importAuthSession = () => import("./auth-session");
 
 describe("web-platform auth-session", () => {
@@ -49,6 +62,36 @@ describe("web-platform auth-session", () => {
     vi.clearAllMocks();
     vi.resetModules();
     setReturnTo("/tenants?token=abc");
+    setSessionCookie();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("proves the rejection of the cookie the request came with", async () => {
+    vi.stubEnv(
+      "PUBLIRA_AUTH_SECRET",
+      "test-secret-value-that-is-long-enough-000000"
+    );
+    setSessionCookie("sealed-session-cookie");
+    const { redirectToLogin } = await importAuthSession();
+
+    await expect(redirectToLogin()).rejects.toThrow(/NEXT_REDIRECT/u);
+
+    const location = new URL(
+      String(mockRedirect.mock.calls[0]?.[0]),
+      "https://platform.example.com"
+    );
+
+    expect(location.searchParams.get("reason")).toBe("session_revoked");
+    await expect(
+      verifySessionRejection(
+        location.searchParams.get("proof") ?? "",
+        "sealed-session-cookie",
+        "test-secret-value-that-is-long-enough-000000"
+      )
+    ).resolves.toBe(true);
   });
 
   it("redirects to /login with the proxy-recorded path and expiry reason", async () => {

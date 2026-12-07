@@ -1,6 +1,17 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { encryptSessionPayload } from "@publira/web-session";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  encryptSessionPayload,
+  proveSessionRejection,
+} from "@publira/web-session";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   buildLoginPath,
@@ -87,22 +98,16 @@ describe("web-storefront auth-shared", () => {
     );
   });
 
-  it("isSessionRevokedRedirect only allows /login from revocation", () => {
+  it("buildLoginPath carries the rejection proof only beside the reason", () => {
     expect(
-      isSessionRevokedRedirect(
-        new URL("https://example.com/login?returnTo=%2Fsettings")
-      )
-    ).toBe(false);
+      buildLoginPath("ja", "ja", "/settings", {
+        revoked: true,
+        sessionRejectionProof: "mac",
+      })
+    ).toBe("/login?returnTo=%2Fsettings&reason=session_revoked&proof=mac");
     expect(
-      isSessionRevokedRedirect(
-        new URL("https://example.com/login?reason=session_revoked")
-      )
-    ).toBe(true);
-    expect(
-      isSessionRevokedRedirect(
-        new URL("https://example.com/login?reason=other")
-      )
-    ).toBe(false);
+      buildLoginPath("ja", "ja", "/settings", { sessionRejectionProof: "mac" })
+    ).toBe("/login?returnTo=%2Fsettings");
   });
 
   it("isUnauthenticatedError treats only Unauthenticated as re-authentication", () => {
@@ -137,5 +142,69 @@ describe("web-storefront auth-shared", () => {
       await expect(hasActivePublicSessionCookie("  ")).resolves.toBe(false);
       await expect(hasActivePublicSessionCookie()).resolves.toBe(false);
     });
+  });
+});
+
+/** A `/login` URL with `query`, as a link or a redirect would spell it. */
+const revokedRedirectUrl = (query: Record<string, string>) =>
+  new URL(`https://example.com/login?${new URLSearchParams(query).toString()}`);
+
+describe("isSessionRevokedRedirect", () => {
+  const COOKIE = "sealed-session-cookie";
+
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("matches the redirect that proves this cookie was rejected", async () => {
+    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
+
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ proof, reason: "session_revoked" }),
+        COOKIE
+      )
+    ).resolves.toBe(true);
+  });
+
+  it("does not match the reason alone, which anyone can write", async () => {
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ reason: "session_revoked" }),
+        COOKIE
+      )
+    ).resolves.toBe(false);
+  });
+
+  it("does not match a proof made for another cookie", async () => {
+    const proof = await proveSessionRejection(
+      "an-earlier-cookie",
+      PUBLIRA_AUTH_SECRET
+    );
+
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ proof, reason: "session_revoked" }),
+        COOKIE
+      )
+    ).resolves.toBe(false);
+  });
+
+  it("does not match a proof under another reason", async () => {
+    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
+
+    await expect(
+      isSessionRevokedRedirect(
+        revokedRedirectUrl({ proof, reason: "other" }),
+        COOKIE
+      )
+    ).resolves.toBe(false);
+    await expect(
+      isSessionRevokedRedirect(revokedRedirectUrl({ proof }), COOKIE)
+    ).resolves.toBe(false);
   });
 });

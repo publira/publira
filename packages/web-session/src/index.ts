@@ -1,4 +1,4 @@
-import { CompactEncrypt, compactDecrypt } from "jose";
+import { base64url, CompactEncrypt, compactDecrypt } from "jose";
 
 export interface WebSessionPayload {
   accessToken: string;
@@ -37,6 +37,9 @@ export type SealPurpose =
   | "session"
   | "sign-in-request";
 
+/** What a derived key is for: one per sealed value, and the rejection proof. */
+type KeyPurpose = SealPurpose | "session-rejection";
+
 // Synchronous, so an unusable secret throws at the call rather than as a
 // rejected promise a caller could fold into "no payload".
 const usableSecretBytes = (secret: string): Uint8Array<ArrayBuffer> => {
@@ -52,13 +55,13 @@ const usableSecretBytes = (secret: string): Uint8Array<ArrayBuffer> => {
 };
 
 /**
- * The A256GCM key for one purpose, derived with HKDF-SHA-256 from every byte
+ * The 32-byte key for one purpose, derived with HKDF-SHA-256 from every byte
  * of the secret, so changing any part of the secret changes every key.
  */
 const deriveKey = async (
   secretBytes: Uint8Array<ArrayBuffer>,
-  purpose: SealPurpose
-): Promise<Uint8Array> => {
+  purpose: KeyPurpose
+): Promise<Uint8Array<ArrayBuffer>> => {
   const material = await crypto.subtle.importKey(
     "raw",
     secretBytes,
@@ -153,6 +156,74 @@ export const decryptSessionPayload = async (
   const payload = await decryptPayload(token, secret, "session");
 
   return isWebSessionPayload(payload) ? payload : null;
+};
+
+const sessionRejectionKey = async (
+  secretBytes: Uint8Array<ArrayBuffer>
+): Promise<CryptoKey> =>
+  crypto.subtle.importKey(
+    "raw",
+    await deriveKey(secretBytes, "session-rejection"),
+    { hash: "SHA-256", name: "HMAC" },
+    false,
+    ["sign", "verify"]
+  );
+
+/**
+ * Proof that the API rejected the session the cookie value `cookieValue`
+ * carries: an HMAC-SHA-256 of that value under a key of its own.
+ *
+ * A page that finds its session rejected cannot delete the cookie while it
+ * renders, so it sends the browser to the login page and the proxy deletes the
+ * cookie there. The proof is what the proxy deletes on. It takes the secret and
+ * the cookie, which only the server and the browser hold, so a link from
+ * anywhere else cannot end a session that still stands, and it stops matching
+ * once a new sign-in replaces the cookie.
+ */
+export const proveSessionRejection = async (
+  cookieValue: string,
+  secret: string
+): Promise<string> => {
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    await sessionRejectionKey(usableSecretBytes(secret)),
+    textEncoder.encode(cookieValue)
+  );
+
+  return base64url.encode(new Uint8Array(mac));
+};
+
+/**
+ * Whether `proof` is the {@link proveSessionRejection} of `cookieValue`. An
+ * empty cookie value, or a proof that is not base64url, never matches.
+ */
+export const verifySessionRejection = async (
+  proof: string,
+  cookieValue: string,
+  secret: string
+): Promise<boolean> => {
+  // Before anything else, as in `decryptPayload`: an unusable secret is a
+  // misconfigured deployment, not a proof that does not match.
+  const secretBytes = usableSecretBytes(secret);
+
+  if (!(proof && cookieValue)) {
+    return false;
+  }
+
+  let mac: Uint8Array<ArrayBuffer>;
+
+  try {
+    mac = new Uint8Array(base64url.decode(proof));
+  } catch {
+    return false;
+  }
+
+  return crypto.subtle.verify(
+    "HMAC",
+    await sessionRejectionKey(secretBytes),
+    mac,
+    textEncoder.encode(cookieValue)
+  );
 };
 
 export const isSessionExpired = (

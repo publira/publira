@@ -26,6 +26,8 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `encryptSessionPayload(payload, secret)` | `encryptPayload` for a `WebSessionPayload`, under the `session` purpose |
 | `decryptSessionPayload(token, secret)` | Opens it, or `null` when the cookie is unreadable, is not JSON, or lacks `accessToken` / `expiresAt` |
 | `isSessionExpired(expiresAt, now?)` | Whether the stored expiry has passed. An unparseable value counts as expired |
+| `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
+| `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
 | `resolveAuthSecret()` | Reads `PUBLIRA_AUTH_SECRET` and rejects one shorter than 32 bytes |
 | `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` in production |
 | `LoginDevice` | The login device token a `Login` response carries, with its expiry as a `Temporal.Instant` |

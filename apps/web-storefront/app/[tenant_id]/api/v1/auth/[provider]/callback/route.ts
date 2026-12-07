@@ -12,8 +12,11 @@ import {
   unlinkMyIdentity,
 } from "#lib/auth";
 import type { IdTokenSignIn } from "#lib/auth";
-import { sealPublicSessionCookie } from "#lib/auth-session";
-import { buildLoginPath, PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
+import {
+  buildRejectedSessionLoginPath,
+  sealPublicSessionCookie,
+} from "#lib/auth-session";
+import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
 import { emailRefusalMessage } from "#lib/email-refusal-message";
 import { getMessagesFor } from "#lib/messages";
 import { disableMyMfa } from "#lib/mfa";
@@ -209,7 +212,7 @@ const withConfirmingSession = async <T>(
     const defaultLocale = await getTenantDefaultLocale(tenantId);
 
     return seeOther(
-      buildLoginPath(locale, defaultLocale, screen, { revoked: true })
+      await buildRejectedSessionLoginPath(locale, defaultLocale, screen)
     );
   }
 };

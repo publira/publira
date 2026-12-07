@@ -1,5 +1,8 @@
 import { getLocales } from "@publira/i18n";
-import { encryptSessionPayload } from "@publira/web-session";
+import {
+  encryptSessionPayload,
+  proveSessionRejection,
+} from "@publira/web-session";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import type { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -191,7 +194,30 @@ describe("web-storefront proxy session handling", () => {
    * it as active, bounce `/login` back to `/my`, and `/my` would redirect to
    * `/login` again — forever.
    */
-  it("Do not bounce /login caused by revocation, delete cookies and display", async () => {
+  it("renders /login for a rejected session and deletes its cookie", async () => {
+    const cookie = await sealedCookie(
+      Temporal.Now.instant().add({ minutes: 1 }).toString()
+    );
+
+    const proof = await proveSessionRejection(cookie, PUBLIRA_AUTH_SECRET);
+
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request(
+        `https://shop.example.com/login?returnTo=%2Fmy&reason=session_revoked&proof=${proof}`,
+        { [COOKIE_NAME]: cookie }
+      )
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+  });
+
+  // A link from another site reaches `/login` with whatever query it likes,
+  // and the browser sends the cookie on that navigation: the marker alone must
+  // not end a session that still stands.
+  it("treats /login with the marker but no proof as any other /login", async () => {
     const cookie = await sealedCookie(
       Temporal.Now.instant().add({ minutes: 1 }).toString()
     );
@@ -205,11 +231,35 @@ describe("web-storefront proxy session handling", () => {
       )
     );
 
-    expect(response.headers.get("location")).toBeNull();
-    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
+      "/my"
+    );
+    expect(deletedCookieNames(response)).toEqual([]);
   });
 
-  it("Expiration markers do not work on member pages", async () => {
+  it("keeps a cookie a later sign-in wrote over the one the proof was for", async () => {
+    const expiresAt = Temporal.Now.instant().add({ minutes: 1 }).toString();
+
+    const proof = await proveSessionRejection(
+      await sealedCookie(expiresAt),
+      PUBLIRA_AUTH_SECRET
+    );
+
+    const cookie = await sealedCookie(expiresAt);
+
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request(
+        `https://shop.example.com/login?returnTo=%2Fmy&reason=session_revoked&proof=${proof}`,
+        { [COOKIE_NAME]: cookie }
+      )
+    );
+
+    expect(deletedCookieNames(response)).toEqual([]);
+  });
+
+  it("ignores the marker on a member page", async () => {
     const cookie = await sealedCookie(
       Temporal.Now.instant().add({ minutes: 1 }).toString()
     );

@@ -7,9 +7,11 @@ import {
   encryptSessionPayload,
   isSessionExpired,
   loginDeviceCookie,
+  proveSessionRejection,
   resolveAuthSecret,
   sessionCookieOptions,
   toLoginDevice,
+  verifySessionRejection,
 } from "./index";
 
 const SECRET = "test-secret-value-that-is-long-enough-000000";
@@ -256,5 +258,60 @@ describe("web-session", () => {
         value: "device-token",
       });
     });
+  });
+});
+
+describe("session rejection proof", () => {
+  const COOKIE = "sealed-session-cookie";
+
+  it("matches the cookie it was made for", async () => {
+    const proof = await proveSessionRejection(COOKIE, SECRET);
+
+    await expect(verifySessionRejection(proof, COOKIE, SECRET)).resolves.toBe(
+      true
+    );
+  });
+
+  it("does not match a cookie a later sign-in wrote", async () => {
+    const proof = await proveSessionRejection(COOKIE, SECRET);
+
+    await expect(
+      verifySessionRejection(proof, "sealed-after-sign-in", SECRET)
+    ).resolves.toBe(false);
+  });
+
+  it("does not match under another secret", async () => {
+    const proof = await proveSessionRejection(COOKIE, `${SECRET}-other`);
+
+    await expect(verifySessionRejection(proof, COOKIE, SECRET)).resolves.toBe(
+      false
+    );
+  });
+
+  it.each([
+    ["an empty proof", ""],
+    ["a word anyone can write", "session_revoked"],
+    ["a value that is not base64url", "not base64url!"],
+  ])("refuses %s", async (_label, proof) => {
+    await expect(verifySessionRejection(proof, COOKIE, SECRET)).resolves.toBe(
+      false
+    );
+  });
+
+  it("refuses to match an empty cookie", async () => {
+    const proof = await proveSessionRejection("", SECRET);
+
+    await expect(verifySessionRejection(proof, "", SECRET)).resolves.toBe(
+      false
+    );
+  });
+
+  it("rejects a secret too short to key it", async () => {
+    await expect(proveSessionRejection(COOKIE, "short")).rejects.toThrow(
+      /at least 32 bytes/u
+    );
+    await expect(
+      verifySessionRejection("proof", COOKIE, "short")
+    ).rejects.toThrow(/at least 32 bytes/u);
   });
 });

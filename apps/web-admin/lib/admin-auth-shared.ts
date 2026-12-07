@@ -4,6 +4,7 @@ import {
   decryptSessionPayload,
   isSessionExpired,
   resolveAuthSecret,
+  verifySessionRejection,
 } from "@publira/web-session";
 import { profileCookieName } from "@publira/web-session/cookie-name";
 
@@ -55,15 +56,20 @@ export const sanitizeRedirectPath = (
  * the proxy keeps waving the operator through to a console that redirects them
  * straight back here.
  *
- * It doubles as the flash key the re-authentication flow displays.
+ * `reason` doubles as the flash key the re-authentication flow displays, and
+ * anyone can write it, so it is not what the proxy deletes on: that is the
+ * proof beside it, which only this deployment can make for the cookie the
+ * browser holds (`proveSessionRejection` in `@publira/web-session`). A GET must
+ * not end a session that still stands.
  */
 export const SESSION_REVOKED_PARAM_NAME = "reason";
 export const SESSION_REVOKED_REASON = "session_revoked";
+export const SESSION_REJECTION_PROOF_PARAM_NAME = "proof";
 
 /** `/login` path with a sanitized return path, for use while rendering. */
 export const buildLoginPath = (
   returnTo: string | null | undefined,
-  options?: { revoked?: boolean }
+  options?: { revoked?: boolean; sessionRejectionProof?: string }
 ): string => {
   const params = new URLSearchParams({
     [RETURN_TO_PARAM_NAME]: sanitizeRedirectPath(returnTo),
@@ -73,13 +79,37 @@ export const buildLoginPath = (
     params.set(SESSION_REVOKED_PARAM_NAME, SESSION_REVOKED_REASON);
   }
 
+  if (options?.revoked && options.sessionRejectionProof) {
+    params.set(
+      SESSION_REJECTION_PROOF_PARAM_NAME,
+      options.sessionRejectionProof
+    );
+  }
+
   return `/login?${params.toString()}`;
 };
 
-/** Whether this request is the redirect a rejected session produced. */
-export const isSessionRevokedRedirect = (requestUrl: URL): boolean =>
-  requestUrl.searchParams.get(SESSION_REVOKED_PARAM_NAME) ===
-  SESSION_REVOKED_REASON;
+/**
+ * Whether this request is the redirect a rejected session produced for the
+ * cookie it carries, `cookieValue`.
+ */
+export const isSessionRevokedRedirect = async (
+  requestUrl: URL,
+  cookieValue: string
+): Promise<boolean> => {
+  if (
+    requestUrl.searchParams.get(SESSION_REVOKED_PARAM_NAME) !==
+    SESSION_REVOKED_REASON
+  ) {
+    return false;
+  }
+
+  return await verifySessionRejection(
+    requestUrl.searchParams.get(SESSION_REJECTION_PROOF_PARAM_NAME) ?? "",
+    cookieValue,
+    resolveAuthSecret()
+  );
+};
 
 /** A rejected Bearer token always follows the re-authentication flow. */
 export const isUnauthenticatedError = (cause: unknown): boolean =>

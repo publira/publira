@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { buildLoginPath } from "#lib/admin-auth-shared";
 import { auditLogsHref, exportAuditLogs } from "#lib/audit";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { getTenantForSession } from "#lib/tenant-detail";
 import { isTenantIdFormat } from "#lib/tenant-id-format";
 
@@ -64,7 +64,7 @@ export const GET = async (
     (!tenant.ok && tenant.requiresSignIn) ||
     (!file.ok && file.reason === "signedOut")
   ) {
-    redirect(buildLoginPath(auditLogsHref(exported), { revoked: true }));
+    redirect(await buildRejectedSessionLoginPath(auditLogsHref(exported)));
   }
 
   if (!(tenant.ok && file.ok)) {

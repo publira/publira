@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { exportPurchases, purchasesHref } from "#lib/payment-reconciliation";
 import { getTenantForSession } from "#lib/tenant-detail";
 import { isTenantIdFormat } from "#lib/tenant-id-format";
@@ -53,7 +53,7 @@ export const GET = async (
     (!tenant.ok && tenant.requiresSignIn) ||
     (!file.ok && file.reason === "signedOut")
   ) {
-    redirect(buildLoginPath(purchasesHref(period), { revoked: true }));
+    redirect(await buildRejectedSessionLoginPath(purchasesHref(period)));
   }
 
   if (!(tenant.ok && file.ok)) {

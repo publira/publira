@@ -1,3 +1,4 @@
+import { proveSessionRejection, resolveAuthSecret } from "@publira/web-session";
 import { updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -58,13 +59,32 @@ const resolveReturnTo = async (): Promise<string> => {
 };
 
 /**
+ * The `/login` path for a session the API rejected: flagged for the flash, and
+ * carrying the proof that lets the proxy clear the cookie this request came
+ * with. Reads the cookie but does not touch it, so it is safe while rendering.
+ */
+export const buildRejectedSessionLoginPath = async (
+  returnTo: string | null | undefined
+): Promise<string> => {
+  const cookieStore = await cookies();
+  const cookieValue = cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value ?? "";
+
+  return buildLoginPath(returnTo, {
+    revoked: true,
+    sessionRejectionProof: cookieValue
+      ? await proveSessionRejection(cookieValue, resolveAuthSecret())
+      : undefined,
+  });
+};
+
+/**
  * Send the operator to `/login`, flagged as a rejected session so the proxy
  * clears the cookie. Safe to call while rendering — the cookie is not touched
  * here — but not from inside a `"use cache"` scope, which may read neither
  * headers nor raise the redirect.
  */
 export const redirectToLogin = async (): Promise<never> => {
-  redirect(buildLoginPath(await resolveReturnTo(), { revoked: true }));
+  redirect(await buildRejectedSessionLoginPath(await resolveReturnTo()));
 };
 
 /**

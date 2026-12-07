@@ -12,6 +12,12 @@ const { mockApi, mockGetAccessToken, mockRedirect } = vi.hoisted(() => ({
   }),
 }));
 
+// The login redirect for a rejected session reads the session cookie to prove
+// the rejection; these requests carry none.
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: () => {} }),
+}));
+
 vi.mock("@publira/api-client/admin/client", () => ({
   createAdminApiClient: () => mockApi,
 }));

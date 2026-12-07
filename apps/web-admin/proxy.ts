@@ -168,8 +168,13 @@ export const proxy = async (request: NextRequest) => {
 
     // The API rejected this session while a page was rendering, where the
     // cookie cannot be touched. Clearing it here is what keeps the console from
-    // waving the operator back in with the same dead credentials.
-    if (hasStoredSessionCookie && isSessionRevokedRedirect(request.nextUrl)) {
+    // waving the operator back in with the same dead credentials. Only a
+    // redirect that proves the rejection of this very cookie clears it: a link
+    // to `/login` from anywhere must not end a session that still stands.
+    if (
+      hasStoredSessionCookie &&
+      (await isSessionRevokedRedirect(request.nextUrl, sessionCookie ?? ""))
+    ) {
       response.cookies.delete(ADMIN_SESSION_COOKIE_NAME);
     }
 

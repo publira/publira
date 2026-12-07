@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { buildLoginPath } from "#lib/auth-shared";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_CHALLENGE_COOKIE_NAME } from "#lib/mfa-challenge";
@@ -76,6 +77,13 @@ vi.mock("#lib/auth", () => ({
 vi.mock("#lib/mfa", () => ({ disableMyMfa: mockDisableMyMfa }));
 
 vi.mock("#lib/auth-session", () => ({
+  buildRejectedSessionLoginPath: async (
+    ...args: Parameters<typeof buildLoginPath>
+  ) => {
+    const { buildLoginPath } = await import("#lib/auth-shared");
+
+    return buildLoginPath(args[0], args[1], args[2], { revoked: true });
+  },
   requirePublicSession: mockRequirePublicSession,
   sealPublicSessionCookie: mockSealPublicSessionCookie,
 }));

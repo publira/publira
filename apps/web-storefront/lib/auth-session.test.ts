@@ -3,7 +3,8 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { verifySessionRejection } from "@publira/web-session";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getPublicSessionCacheTag,
@@ -23,7 +24,11 @@ const {
 
   return {
     mockCookies: vi.fn(() =>
-      Promise.resolve({ delete: vi.fn(), set: setCookie })
+      Promise.resolve({
+        delete: vi.fn(),
+        get: (_name: string): { value: string } | undefined => undefined,
+        set: setCookie,
+      })
     ),
     mockGetTenantDefaultLocale: vi.fn(),
     mockRedirect: vi.fn((path: string) => {
@@ -67,6 +72,10 @@ describe("web-storefront auth-session", () => {
     mockGetTenantDefaultLocale.mockResolvedValue("ja");
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("writePublicSessionCookie seals the token and updates the session cache tag", async () => {
     mockSealSessionCookieValue.mockResolvedValueOnce("sealed-value");
     const { writePublicSessionCookie } = await importAuthSession();
@@ -95,6 +104,40 @@ describe("web-storefront auth-session", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       getPublicSessionCacheTag(PUBLIC_SESSION_COOKIE_NAME)
     );
+  });
+
+  it("redirectToLogin proves the rejection of the cookie the request came with", async () => {
+    vi.stubEnv(
+      "PUBLIRA_AUTH_SECRET",
+      "test-secret-value-that-is-long-enough-000000"
+    );
+    mockCookies.mockResolvedValueOnce({
+      delete: vi.fn(),
+      get: (name: string) =>
+        name === PUBLIC_SESSION_COOKIE_NAME
+          ? { value: "sealed-session-cookie" }
+          : undefined,
+      set: mockSetCookie,
+    });
+    const { redirectToLogin } = await importAuthSession();
+
+    await expect(redirectToLogin("ja", "/settings", tenantId)).rejects.toThrow(
+      /NEXT_REDIRECT/u
+    );
+
+    const location = new URL(
+      String(mockRedirect.mock.calls[0]?.[0]),
+      "https://shop.example.com"
+    );
+
+    expect(location.searchParams.get("reason")).toBe("session_revoked");
+    await expect(
+      verifySessionRejection(
+        location.searchParams.get("proof") ?? "",
+        "sealed-session-cookie",
+        "test-secret-value-that-is-long-enough-000000"
+      )
+    ).resolves.toBe(true);
   });
 
   it("redirectToLogin sends sanitized returnTo and revocation reason to /login", async () => {
