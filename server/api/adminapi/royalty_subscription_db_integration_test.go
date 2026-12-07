@@ -8,7 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/contentevents"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -69,16 +71,23 @@ func (e *adminDBEnv) refundSubscriptionPayment(t *testing.T, paymentID uuid.UUID
 	}
 }
 
-// finishEpisode records a member's first completed read of an episode, as the
-// projection of it lands in content_events.
+// finishEpisode records a member's first completed read of an episode and the
+// episode_complete event projected from it.
 func (e *adminDBEnv) finishEpisode(t *testing.T, tenantID, userID uuid.UUID, episode testutil.Episode, seriesID uuid.UUID, at time.Time) {
 	t.Helper()
 
+	readID := uuid.Must(uuid.NewV7())
+	if _, err := e.PG.DB.ExecContext(context.Background(), `
+		INSERT INTO episode_reads (id, tenant_id, user_id, episode_id, read_at)
+		VALUES ($1, $2, $3, $4, $5)
+	`, readID, tenantID, userID, episode.ID, at); err != nil {
+		t.Fatalf("finish episode %s: %v", episode.ID, err)
+	}
 	if _, err := e.PG.DB.ExecContext(context.Background(), `
 		INSERT INTO content_events (id, tenant_id, event_type, user_id, series_id, episode_id, source_table, source_id, occurred_at)
 		VALUES ($1, $2, 'episode_complete', $3, $4, $5, 'episode_reads', $6, $7)
-	`, uuid.Must(uuid.NewV7()), tenantID, userID, seriesID, episode.ID, uuid.Must(uuid.NewV7()), at); err != nil {
-		t.Fatalf("finish episode %s: %v", episode.ID, err)
+	`, uuid.Must(uuid.NewV7()), tenantID, userID, seriesID, episode.ID, readID, at); err != nil {
+		t.Fatalf("project the read of episode %s: %v", episode.ID, err)
 	}
 }
 
@@ -251,6 +260,55 @@ func TestDBAdminRoyaltyStatementSharesAPaymentToTheLastMinorUnit(t *testing.T) {
 		t.Fatalf("preview lines %+v add up to %d, want three adding up to 1000", preview.Lines, gross)
 	}
 	assertRoyaltyTotals(t, "July's preview", preview.Totals, 1000, 0, 0, 1000)
+}
+
+// A yearly payment is shared when the month its period ends in is closed, by
+// which time the content-event purge has taken the episode_complete events of
+// most of the period. The episodes finished in its first month still take
+// their part, as the ones finished in its last month do.
+func TestDBAdminRoyaltyStatementSharesAYearlyPaymentAfterThePurge(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RSY")
+	tenantID := f.admin.Tenant.ID
+	last := env.PG.SeedEpisode(t, tenantID, f.series.ID, testutil.EpisodeSeed{
+		PublicID: "RSYEPISODE2", Title: "Episode 2", Price: 300, Status: testutil.EpisodeStatusPublished,
+	})
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RSYAUTHOR001", Name: "Only Author"})
+	env.creditEpisode(t, tenantID, f.episode.ID, author.ID, "Original Author", "episode", 10000)
+	env.creditEpisode(t, tenantID, last.ID, author.ID, "Original Author", "episode", 10000)
+
+	plan := env.PG.SeedSubscriptionPlan(t, tenantID, testutil.SubscriptionPlanSeed{Name: "Yearly plan", RecurringInterval: "year"})
+	subscription := env.PG.SeedSubscription(t, tenantID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+	periodEnd := inRoyaltyZone(2026, time.July, 15, 12, 0, 0)
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{
+		amount: 9800, periodStart: inRoyaltyZone(2025, time.July, 15, 12, 0, 0), periodEnd: periodEnd,
+	})
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2025, time.July, 20, 12, 0, 0))
+	env.finishEpisode(t, tenantID, f.reader.ID, last, f.series.ID, inRoyaltyZone(2026, time.July, 1, 12, 0, 0))
+
+	// The purge runs the day after the period ends, with the built-in period,
+	// and takes the event of the first month but not that of the last.
+	if _, err := contentevents.New(env.PG.OpenContentStatsDB(t)).Run(context.Background(), contentevents.Options{
+		Now:       periodEnd.AddDate(0, 0, 1),
+		Retention: retention.NewTable(retention.Builtin(), nil),
+	}); err != nil {
+		t.Fatalf("purge content events: %v", err)
+	}
+	if events := env.countRows(t, "SELECT count(*) FROM content_events WHERE tenant_id = $1 AND event_type = 'episode_complete'", tenantID); events != 1 {
+		t.Fatalf("episode_complete events after the purge = %d, want only the last month's", events)
+	}
+
+	julyLines := []expectedRoyaltyLine{
+		{credit: [3]string{"Only Author", "Original Author", "Episode 1"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 4900, shareBps: 10000, payout: 4900}}},
+		{credit: [3]string{"Only Author", "Original Author", "Episode 2"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 4900, shareBps: 10000, payout: 4900}}},
+	}
+	env.closeRoyalties(t, f.admin, "2026-07")
+	closed := env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-07"})
+	assertRoyaltyLines(t, "July", closed.Lines, julyLines)
+	assertSources(t, "July", closed.Lines, sourceSubscription, sourceSubscription)
+	assertRoyaltyTotals(t, "July", closed.Statement.Totals, 9800, 0, 0, 9800)
 }
 
 // A subscription payment whose dispute was lost before its month is closed is

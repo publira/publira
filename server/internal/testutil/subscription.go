@@ -15,6 +15,9 @@ type SubscriptionPlanSeed struct {
 	Name          string
 	StripePriceID string
 	PriceAmount   int32
+	// RecurringInterval is the plan's billing interval, month or year; empty
+	// is month.
+	RecurringInterval string
 	// Scope is all, label, or series; empty is all. LabelIDs and SeriesIDs are
 	// stored as its targets.
 	Scope     string
@@ -59,9 +62,9 @@ func (e *PostgresEnv) SeedSubscriptionPlan(t *testing.T, tenantID uuid.UUID, see
 
 	if _, err := e.DB.ExecContext(ctx, `
 		INSERT INTO subscription_plans (id, tenant_id, public_id, name, stripe_price_id, price_amount, currency, recurring_interval, recurring_interval_count, scope, is_published, app_store_product_id, google_play_product_id)
-		VALUES ($1, $2, $3, $4, $5, $6, 'JPY', 'month', 1, $7, $8, NULLIF($9, ''), NULLIF($10, ''))
+		VALUES ($1, $2, $3, $4, $5, $6, 'JPY', $11, 1, $7, $8, NULLIF($9, ''), NULLIF($10, ''))
 	`, plan.ID, tenantID, publicID, defaultIfEmpty(seed.Name, "Monthly plan"), plan.StripePriceID, priceAmount, defaultIfEmpty(seed.Scope, "all"), seed.Published,
-		seed.AppStoreProductID, seed.GooglePlayProductID); err != nil {
+		seed.AppStoreProductID, seed.GooglePlayProductID, defaultIfEmpty(seed.RecurringInterval, "month")); err != nil {
 		t.Fatalf("insert subscription plan %s: %v", publicID, err)
 	}
 	for _, labelID := range seed.LabelIDs {

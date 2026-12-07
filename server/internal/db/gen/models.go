@@ -1572,9 +1572,9 @@ type SubscriptionPayment struct {
 }
 
 type SubscriptionPaymentCompletion struct {
-	TenantID              uuid.UUID     `json:"tenant_id"`
-	SubscriptionPaymentID uuid.UUID     `json:"subscription_payment_id"`
-	EpisodeID             uuid.NullUUID `json:"episode_id"`
+	TenantID              uuid.UUID `json:"tenant_id"`
+	SubscriptionPaymentID uuid.UUID `json:"subscription_payment_id"`
+	EpisodeID             uuid.UUID `json:"episode_id"`
 }
 
 type SubscriptionPaymentEpisodePart struct {

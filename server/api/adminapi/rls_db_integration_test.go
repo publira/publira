@@ -189,6 +189,62 @@ func TestDBRLSHidesMfaEnrollmentsOfAnotherTenant(t *testing.T) {
 	}
 }
 
+// A completed read is one reader's to write, and the console's to read for
+// its own tenant alone: a statement shares a subscription payment among the
+// episodes its subscriber finished, and the console closes statements.
+func TestDBRLSShowsTheConsoleItsOwnTenantsEpisodeReads(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	first, second := seedTwoTenants(t, env)
+	read := func(tenantID uuid.UUID, prefix string) (uuid.UUID, uuid.UUID) {
+		t.Helper()
+		series := env.PG.SeedSeries(t, tenantID, testutil.SeriesSeed{PublicID: prefix + "SERIES1"})
+		episode := env.PG.SeedEpisode(t, tenantID, series.ID, testutil.EpisodeSeed{PublicID: prefix + "EPISODE1", Status: testutil.EpisodeStatusPublished})
+		reader := env.PG.SeedEndUser(t, tenantID, prefix+"READER01", "reader@"+prefix+".example.com", "Reader")
+		if _, err := env.PG.DB.ExecContext(context.Background(),
+			"INSERT INTO episode_reads (id, tenant_id, user_id, episode_id) VALUES ($1, $2, $3, $4)",
+			uuid.Must(uuid.NewV7()), tenantID, reader.ID, episode.ID,
+		); err != nil {
+			t.Fatalf("insert the episode read of %s: %v", prefix, err)
+		}
+		return reader.ID, episode.ID
+	}
+	reader, episode := read(first.Tenant.ID, "RLSA")
+	read(second.Tenant.ID, "RLSB")
+	unread := env.PG.SeedEpisode(t, first.Tenant.ID, env.PG.SeedSeries(t, first.Tenant.ID, testutil.SeriesSeed{PublicID: "RLSASERIES2"}).ID,
+		testutil.EpisodeSeed{PublicID: "RLSAEPISODE2", Status: testutil.EpisodeStatusPublished})
+
+	env.withTenantConn(t, first.Tenant.ID, func(ctx context.Context, conn *sql.Conn) {
+		var visible int
+		if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM episode_reads").Scan(&visible); err != nil {
+			t.Fatalf("count episode_reads: %v", err)
+		}
+		if visible != 1 {
+			t.Fatalf("visible episode reads = %d, want only the one of this tenant", visible)
+		}
+
+		inserted, err := conn.ExecContext(ctx,
+			"INSERT INTO episode_reads (id, tenant_id, user_id, episode_id) VALUES ($1, $2, $3, $4)",
+			uuid.Must(uuid.NewV7()), first.Tenant.ID, reader, unread.ID,
+		)
+		if err == nil {
+			t.Fatalf("write a reader's episode read succeeded: %#v", inserted)
+		}
+		assertInsufficientPrivilege(t, err, "write a reader's episode read")
+
+		updated, err := conn.ExecContext(ctx, "UPDATE episode_reads SET read_at = now() WHERE episode_id = $1", episode)
+		if err != nil {
+			t.Fatalf("attempt to update a reader's episode read: %v", err)
+		}
+		if changed, err := updated.RowsAffected(); err != nil {
+			t.Fatalf("update rows affected: %v", err)
+		} else if changed != 0 {
+			t.Fatalf("updated %d episode reads, want 0", changed)
+		}
+	})
+}
+
 func assertInsufficientPrivilege(t *testing.T, err error, what string) {
 	t.Helper()
 
