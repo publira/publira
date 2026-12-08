@@ -125,7 +125,8 @@ class _BuyBundleButtonState extends State<BuyBundleButton> {
           report(messages.purchaseStartFailed);
           widget.onRefused();
         case PurchaseFailureKind.sessionExpired:
-          _signIn();
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.promotionCodeInvalid ||

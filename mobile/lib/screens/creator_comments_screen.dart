@@ -138,8 +138,6 @@ class _CreatorCommentsScreenState extends State<CreatorCommentsScreen> {
     }
     final failure = _failure;
     if (failure != null) {
-      // Retrying would send the token the API just refused.
-      final signIn = failure.kind == CreatorFailureKind.sessionExpired;
       return CatalogMessage(
         key: const ValueKey('creator-comments-error'),
         message: creatorFailureCopy(
@@ -148,11 +146,9 @@ class _CreatorCommentsScreenState extends State<CreatorCommentsScreen> {
           fallback: messages.creatorCommentsLoadFailed,
         ),
         failure: failure,
-        actionKey: ValueKey(
-          signIn ? 'creator-comments-sign-in' : 'creator-comments-retry',
-        ),
-        actionLabel: signIn ? messages.commonSignIn : messages.commonRetry,
-        onAction: signIn ? () => context.pushInTab(AppRoutes.signIn) : _read,
+        actionKey: const ValueKey('creator-comments-retry'),
+        actionLabel: messages.commonRetry,
+        onAction: _read,
       );
     }
     final creator = _creator;

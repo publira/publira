@@ -199,6 +199,7 @@ class PubliraApp extends StatefulWidget {
       accessToken: () => auth.accessToken,
       availability: availability,
       onLegalPageAgreementRequired: () => agreements.reportRequired(),
+      onAccessTokenRefused: (token) => auth.reportRefusedToken(token),
     );
     tenants = TenantResolver(client: client, tenantHost: resolved.tenantHost);
     auth = AuthController(
@@ -828,12 +829,14 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
   /// comes back to the app, which is when a notification they were sent or a
   /// banner pinned in the meantime would otherwise go unseen. It is also when
   /// a reader who read offline is most likely to be back on a network, and
-  /// when a store transaction the server could not take is sent again.
+  /// when a store transaction the server could not take is sent again, and
+  /// when a session that expired while the app was suspended is let go.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       return;
     }
+    widget.auth.expireIfPast();
     final availability = widget.tenantAvailability;
     if (availability != null && availability.suspended) {
       // Nothing else can be read until the tenant is served again, and coming

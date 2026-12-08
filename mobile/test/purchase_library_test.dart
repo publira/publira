@@ -19,6 +19,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 import 'support/text_locale.dart';
 
 void main() {
@@ -830,7 +831,7 @@ void main() {
       );
     });
 
-    testWidgets('sends a reader whose session was refused to sign in', (
+    testWidgets('shows a reader whose session was refused signed out', (
       tester,
     ) async {
       purchases.listFailure = const PurchaseFailure(
@@ -842,42 +843,19 @@ void main() {
         find.byKey(const ValueKey('purchases-error')),
       );
 
-      expect(find.byKey(const ValueKey('purchases-retry')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('purchases-sign-in')));
-      await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
-
-      expect(router.state.uri.path, AppTab.account.locate(AppRoutes.signIn));
-    });
-
-    testWidgets('gives the whole screen to a session refused on a later page', (
-      tester,
-    ) async {
-      purchases
-        ..pages = [
-          [for (var index = 0; index < 20; index++) purchase('page-1-$index')],
-          [purchase('page-2-0')],
-        ]
-        ..moreFailure = const PurchaseFailure(
-          PurchaseFailureKind.sessionExpired,
-        );
-      await openPurchases(tester);
-      await pumpUntilFound(
-        tester,
-        find.byKey(const ValueKey('purchases-list')),
-      );
-
-      await tester.fling(
-        find.byKey(const ValueKey('purchases-list')),
-        const Offset(0, -4000),
-        1000,
-      );
-      await pumpUntilFound(
+      await refuseHeldToken(
         tester,
         find.byKey(const ValueKey('purchases-error')),
       );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('purchases-signed-out')),
+      );
 
-      expect(find.byKey(const ValueKey('purchases-list')), findsNothing);
-      expect(find.byKey(const ValueKey('purchases-sign-in')), findsOne);
+      expect(
+        find.text('Your session is no longer valid. Please sign in again.'),
+        findsOne,
+      );
     });
 
     testWidgets('reads the list again when the reader pulls it down', (

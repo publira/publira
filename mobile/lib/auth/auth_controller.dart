@@ -24,16 +24,33 @@ import 'package:publira/auth/two_step_verification.dart';
 /// Everything that authorizes a request reads [accessToken] from here, so a
 /// sign-in or a sign-out reaches the next API and image request without any
 /// other wiring.
+///
+/// It is also the one place a session ends without the reader asking: when
+/// the API refuses the token in hand, which [reportRefusedToken] hears of
+/// from every request, and when the token's `expiresAt` arrives while the app
+/// is running. Either way every screen reads the same signed-out state, and
+/// [expired] has the app tell the reader once.
 class AuthController extends ChangeNotifier {
   AuthController({
     required this._repository,
     required this._store,
-    this._session,
+    AuthSession? session,
     this.imageRequestHeaders = const {},
-  });
+    this._now = DateTime.now,
+  }) {
+    if (session != null) {
+      _setSession(session);
+    }
+  }
 
   final AuthRepository _repository;
   final SessionStore _store;
+
+  /// The time [expireIfPast] and [restore] compare a session's expiry with.
+  final DateTime Function() _now;
+
+  /// Fires when the session in hand reaches its `expiresAt`.
+  Timer? _expiry;
 
   /// Headers a request for an image served to every reader alike carries: the
   /// signed-in reader's icon, and the covers drawn from what the device saved,
@@ -68,6 +85,31 @@ class AuthController extends ChangeNotifier {
   /// [acknowledgeExpiry], which clears it.
   bool get expired => _expired;
 
+  /// Ends the session in hand when the API has refused [accessToken] and it
+  /// is still the token in hand.
+  ///
+  /// The API client calls this for every refusal of a request's token, which
+  /// may arrive after the reader signed out or in again: a token since
+  /// replaced says nothing about the session that replaced it.
+  void reportRefusedToken(String accessToken) {
+    final session = _session;
+    if (session == null || session.accessToken != accessToken.trim()) {
+      return;
+    }
+    unawaited(_expire());
+  }
+
+  /// Ends the session in hand when its `expiresAt` has passed.
+  ///
+  /// The timer set for that moment counts time the device spent awake, so a
+  /// reader coming back to an app the system suspended overnight has it
+  /// checked against the clock here.
+  void expireIfPast() {
+    if (_session?.hasExpired(_now()) ?? false) {
+      unawaited(_expire());
+    }
+  }
+
   /// Brings back a stored session at launch and confirms with
   /// `AuthService/GetMe` that the API still accepts it.
   ///
@@ -85,7 +127,7 @@ class AuthController extends ChangeNotifier {
     if (stored == null) {
       return;
     }
-    if (stored.hasExpired(DateTime.now())) {
+    if (stored.hasExpired(_now())) {
       await _expire();
       return;
     }
@@ -939,5 +981,30 @@ class AuthController extends ChangeNotifier {
     if (!sameReader) {
       _reader++;
     }
+    _scheduleExpiry(session);
+  }
+
+  /// Ends [session] when its `expiresAt` arrives, unless another one has
+  /// taken its place by then.
+  void _scheduleExpiry(AuthSession? session) {
+    _expiry?.cancel();
+    _expiry = null;
+    final at = session?.expiresAt;
+    if (at == null) {
+      return;
+    }
+    final revision = _revision;
+    final wait = at.difference(_now());
+    _expiry = Timer(wait.isNegative ? Duration.zero : wait, () {
+      if (_revision == revision) {
+        unawaited(_expire());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
   }
 }

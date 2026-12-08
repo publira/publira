@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
-import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// The longest code a tenant can hold.
@@ -183,9 +181,8 @@ class _PromotionCodeFieldState extends State<PromotionCodeField> {
         widget.onChanged(state);
       }
     } on PurchaseFailure {
-      if (mounted) {
-        unawaited(context.pushInTab(AppRoutes.signInPath()));
-      }
+      // The session ended, which [quotePromotionCode] alone hands on: the app
+      // has signed the reader out and offers the way back in.
     } finally {
       lock?.release();
       if (mounted) {

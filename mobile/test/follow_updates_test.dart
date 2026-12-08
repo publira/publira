@@ -13,6 +13,7 @@ import 'support/episode_eye_catch.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 import 'support/text_locale.dart';
 
 void main() {
@@ -291,7 +292,7 @@ void main() {
     await pumpUntilFound(tester, row(1));
   });
 
-  testWidgets('sends a reader whose session was refused to sign in', (
+  testWidgets('shows a reader whose session was refused signed out', (
     tester,
   ) async {
     catalog.followUpdatesError = const CatalogFailure(
@@ -303,34 +304,19 @@ void main() {
       find.byKey(const ValueKey('follow-updates-error')),
     );
 
-    expect(find.byKey(const ValueKey('follow-updates-retry')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('follow-updates-sign-in')));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
-
-    expect(router.state.uri.path, AppTab.account.locate(AppRoutes.signIn));
-  });
-
-  testWidgets('gives the whole screen to a session refused on a later page', (
-    tester,
-  ) async {
-    catalog
-      ..followUpdates = [
-        for (var index = 21; index >= 1; index--) update(index),
-      ]
-      ..followUpdatesMoreError = const CatalogFailure(
-        CatalogFailureKind.sessionExpired,
-      );
-    await pumpApp(tester);
-    await pumpUntilFound(tester, list);
-
-    await tester.fling(list, const Offset(0, -4000), 1000);
-    await pumpUntilFound(
+    await refuseHeldToken(
       tester,
       find.byKey(const ValueKey('follow-updates-error')),
     );
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('follow-updates-signed-out')),
+    );
 
-    expect(list, findsNothing);
-    expect(find.byKey(const ValueKey('follow-updates-sign-in')), findsOne);
+    expect(
+      find.text('Your session is no longer valid. Please sign in again.'),
+      findsOne,
+    );
   });
 
   testWidgets('reads the list again when the reader pulls it down', (

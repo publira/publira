@@ -994,7 +994,8 @@ class _PlanSectionState extends State<_PlanSection> {
       }
       switch (failure.kind) {
         case PurchaseFailureKind.sessionExpired:
-          unawaited(context.pushInTab(AppRoutes.signInPath()));
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.notSold:
           report(messages.accountBillingUnavailable);
         case PurchaseFailureKind.network:
@@ -1091,7 +1092,8 @@ class _PlanSectionState extends State<_PlanSection> {
       }
       switch (failure.kind) {
         case PurchaseFailureKind.sessionExpired:
-          unawaited(context.pushInTab(AppRoutes.signInPath()));
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.storeUnavailable:

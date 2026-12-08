@@ -272,11 +272,8 @@ class _UseWaitFreeTicketButtonState extends State<UseWaitFreeTicketButton> {
             WaitFreeFailureKind.gone:
           widget.onRefused();
         case WaitFreeFailureKind.sessionExpired:
-          messenger.showSnackBar(
-            SnackBar(
-              content: AutospacedText(messages.errorsRpcUnauthenticated),
-            ),
-          );
+          // The app has signed the reader out and offers the way back in.
+          break;
         case WaitFreeFailureKind.network:
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.errorsRpcUnavailable)),

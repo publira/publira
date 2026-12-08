@@ -340,6 +340,113 @@ void main() {
     expect(controller.acknowledgeExpiry(), isTrue);
   });
 
+  AuthSession expiringAt(DateTime expiresAt) => AuthSession(
+    accessToken: fakeSession.accessToken,
+    userPublicId: fakeSession.userPublicId,
+    userName: fakeSession.userName,
+    expiresAt: expiresAt,
+  );
+
+  test('a token the API refused signs the reader out', () async {
+    final controller = controllerFor(stored: fakeSession);
+    await controller.restore();
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    controller.reportRefusedToken(fakeSession.accessToken);
+    await pumpEventQueue();
+
+    expect(controller.isSignedIn, isFalse);
+    expect(store.session, isNull);
+    expect(controller.acknowledgeExpiry(), isTrue);
+
+    // The other requests sent with the same token are refused as well, and
+    // end nothing more.
+    controller.reportRefusedToken(fakeSession.accessToken);
+    await pumpEventQueue();
+    expect(notified, 1);
+  });
+
+  test('a refusal of a token since replaced is ignored', () async {
+    final controller = controllerFor(stored: fakeSession);
+    await controller.restore();
+
+    controller.reportRefusedToken('replaced-access-token');
+    await pumpEventQueue();
+
+    expect(controller.isSignedIn, isTrue);
+    expect(store.session?.accessToken, fakeSession.accessToken);
+    expect(controller.acknowledgeExpiry(), isFalse);
+  });
+
+  testWidgets('a session whose expiry passes while the app runs is dropped', (
+    tester,
+  ) async {
+    final session = expiringAt(DateTime.now().add(const Duration(hours: 1)));
+    store = InMemorySessionStore(session: session);
+    final controller = AuthController(
+      repository: repository,
+      store: store,
+      session: session,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pump(const Duration(minutes: 59));
+    expect(controller.isSignedIn, isTrue);
+
+    await tester.pump(const Duration(minutes: 2));
+    expect(controller.isSignedIn, isFalse);
+    expect(store.session, isNull);
+    expect(controller.acknowledgeExpiry(), isTrue);
+  });
+
+  testWidgets('the expiry of a session since replaced ends nothing', (
+    tester,
+  ) async {
+    final session = expiringAt(DateTime.now().add(const Duration(hours: 1)));
+    final controller = AuthController(
+      repository: repository,
+      store: InMemorySessionStore(session: session),
+      session: session,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.signOut();
+    await controller.signIn(
+      email: 'member@example.com',
+      password: 'memberpass',
+    );
+    await tester.pump(const Duration(hours: 2));
+
+    expect(controller.isSignedIn, isTrue);
+    expect(controller.acknowledgeExpiry(), isFalse);
+  });
+
+  test('a session found past its expiry on resuming is dropped', () async {
+    var now = DateTime.utc(2030);
+    final session = expiringAt(DateTime.utc(2030, 1, 1, 1));
+    store = InMemorySessionStore(session: session);
+    final controller = AuthController(
+      repository: repository,
+      store: store,
+      session: session,
+      now: () => now,
+    );
+    addTearDown(controller.dispose);
+
+    now = DateTime.utc(2030, 1, 1, 0, 30);
+    controller.expireIfPast();
+    expect(controller.isSignedIn, isTrue);
+
+    now = DateTime.utc(2030, 1, 1, 1);
+    controller.expireIfPast();
+    await pumpEventQueue();
+
+    expect(controller.isSignedIn, isFalse);
+    expect(store.session, isNull);
+    expect(controller.acknowledgeExpiry(), isTrue);
+  });
+
   test('a rename that lands during a password change keeps both', () async {
     final controller = controllerFor(stored: fakeSession);
     await controller.restore();
