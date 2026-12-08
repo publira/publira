@@ -442,8 +442,8 @@ func TestSuspendAndResumeFileTheirEntries(t *testing.T) {
 }
 
 func TestSuspendAndResumeRecordTheStorefrontDrop(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	want := slices.Sorted(slices.Values(hostCacheTags(seeded.ID)))
 
