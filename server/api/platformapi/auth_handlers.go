@@ -203,7 +203,11 @@ func (s *platformServer) Login(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceLoginRequest,
 ) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
-	email := emailaddress.Normalize(req.Email)
+	// Looked up as typed rather than normalized: the lookup matches any letter
+	// case, and should two accounts hold the address in two cases, as the
+	// release before can still leave them, it prefers the one spelled exactly
+	// as given. The guard normalizes the address for its own key.
+	email := strings.TrimSpace(req.Email)
 	password := req.Password
 	if email == "" || strings.TrimSpace(password) == "" {
 		auth.AuditEvent(ctx, "platform_login", "failure", "", "", "invalid_credentials")
@@ -318,7 +322,7 @@ func (s *platformServer) RequestPasswordReset(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest,
 ) (*publirasplatformv1.PlatformAuthServiceRequestPasswordResetResponse, error) {
-	email := emailaddress.Normalize(req.Email)
+	email := strings.TrimSpace(req.Email)
 	if email == "" {
 		auth.AuditEvent(ctx, "platform_password_reset_request", "failure", "", "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")

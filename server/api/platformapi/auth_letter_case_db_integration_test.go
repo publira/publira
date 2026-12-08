@@ -20,6 +20,10 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	ts, pg := newDBIntegrationEnv(t)
 	lowered := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	asTyped := pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "First.Admin@Example.com", "First Admin")
+	// Two operators holding one address in two cases, as the release before can
+	// still write them while an upgrade replaces it: the older one lowercased.
+	twinOlder := pg.SeedPlatformOperator(t, "PLATTWIN001", "twin@example.com", "Older Twin")
+	twinNewer := pg.SeedPlatformOperator(t, "PLATTWIN002", "Twin@example.com", "Newer Twin")
 	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	for _, tc := range []struct {
@@ -29,6 +33,8 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	}{
 		{name: "stored lowercased, typed in capitals", email: "Platform@EXAMPLE.com", publicID: lowered.PublicID},
 		{name: "stored as typed, typed lowercased", email: "first.admin@example.com", publicID: asTyped.PublicID},
+		{name: "two cases stored, typed as the newer one", email: "Twin@example.com", publicID: twinNewer.PublicID},
+		{name: "two cases stored, typed as the older one", email: "twin@example.com", publicID: twinOlder.PublicID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{

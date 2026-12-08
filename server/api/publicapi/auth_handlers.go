@@ -211,7 +211,11 @@ func (s *apiServer) Login(
 		auth.AuditEvent(ctx, "login", "failure", "", "", "tenant_not_found")
 		return nil, err
 	}
-	email := emailaddress.Normalize(req.Email)
+	// Looked up as typed rather than normalized: the lookup matches any letter
+	// case, and should two accounts hold the address in two cases, as the
+	// release before can still leave them, it prefers the one spelled exactly
+	// as given. The guard normalizes the address for its own key.
+	email := strings.TrimSpace(req.Email)
 	// Charged before the address is looked up, so the refusal is the same
 	// whether or not it holds an account and costs no bcrypt. The tenant
 	// console charges the same allowance for the same account.
@@ -727,7 +731,7 @@ func (s *apiServer) RequestEmailVerification(
 		return nil, err
 	}
 
-	email := emailaddress.Normalize(req.Email)
+	email := strings.TrimSpace(req.Email)
 	if email == "" {
 		auth.AuditEvent(ctx, "email_verification_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
@@ -1120,7 +1124,7 @@ func (s *apiServer) RequestPasswordReset(
 		return nil, err
 	}
 
-	email := emailaddress.Normalize(req.Email)
+	email := strings.TrimSpace(req.Email)
 	if email == "" {
 		auth.AuditEvent(ctx, "password_reset_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
