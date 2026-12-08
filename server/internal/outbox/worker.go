@@ -109,9 +109,9 @@ type Config struct {
 	// this count marks the row dead. An event type registered with
 	// [Registry.RegisterWithAttempts] has a budget of its own instead.
 	MaxAttempts int
-	// StaleProcessing re-queues processing rows whose updated_at is older
-	// than this. Zero uses the 15m default. A negative duration disables
-	// reclaim.
+	// StaleProcessing re-queues processing rows claimed longer ago than this
+	// whose process job River has neither still to start nor started within
+	// it. Zero uses the 15m default. A negative duration disables reclaim.
 	StaleProcessing time.Duration
 	// ReclaimInterval is how often the leader enqueues an outbox.reclaim job,
 	// which re-queues the rows StaleProcessing describes. Zero uses the 1m
@@ -588,6 +588,39 @@ func (w *Worker) drain(ctx context.Context) error {
 	return nil
 }
 
+// staleProcessingEventsSQL selects the processing rows the reclaim takes back:
+// claimed before $1, with no process job that River has yet to start or that
+// it started since then. A row's claim time says nothing of when its handler
+// ran: the drain claims rows whatever River's queue already holds, so behind a
+// long backlog a row waits in processing for its job, and the job may start
+// long after the claim. Taking such a row back would charge its event an
+// attempt nothing made, and leave its job to find the row pending and skip it,
+// or to finish a handler whose outcome nothing records, so that the event is
+// handled a second time. River marks a job running and stamps attempted_at in
+// the statement that fetches it, so every job is one or the other when this
+// reads it. A job River waits to retry, or one left running past the grace
+// period by a worker that was killed, started an attempt that stalled, and its
+// row is taken back.
+//
+// The outbox rows come from idx_outbox_events_processing_updated_at and the
+// jobs from River's GIN index on args. River owns river_job, so sqlc, which
+// reads the application's migrations, cannot compile this query.
+const staleProcessingEventsSQL = `
+SELECT o.id
+FROM outbox_events AS o
+WHERE o.status = 'processing'
+    AND o.updated_at <= $1
+    AND NOT EXISTS (
+        SELECT 1
+        FROM river_job AS j
+        WHERE j.kind = '` + kindProcess + `'
+            AND j.args @> jsonb_build_object('event_id', o.id)
+            AND (
+                (j.state IN ('available', 'pending', 'scheduled') AND j.attempt = 0)
+                OR (j.state = 'running' AND j.attempted_at > $1)
+            )
+    )`
+
 // reclaim re-queues the rows a worker left in processing, charging each the
 // attempt nothing recorded: a worker that dies on every attempt records no
 // failure, and without the charge its event would be re-queued for ever and
@@ -595,8 +628,8 @@ func (w *Worker) drain(ctx context.Context) error {
 // dead, and for an auth-mail event strips the token, which bounds the plaintext
 // window at the budget times the sum of StaleProcessing and ReclaimInterval.
 //
-// It is one statement, committed on its own, so the rows it reports are rows
-// it did move.
+// The update is one statement, committed on its own, so the rows it reports
+// are rows it did move.
 func (w *Worker) reclaim(ctx context.Context) error {
 	if w.cfg.StaleProcessing <= 0 {
 		return nil
@@ -611,6 +644,13 @@ func (w *Worker) reclaim(ctx context.Context) error {
 		span.SetStatus(codes.Error, "budgets")
 		return err
 	}
+	staleBefore := time.Now().UTC().Add(-w.cfg.StaleProcessing)
+	stalled, err := w.stalledEvents(ctx, staleBefore)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "select")
+		return err
+	}
 	reclaimed, err := w.queries.RecoverStaleProcessingOutboxEvents(ctx, dbmodels.RecoverStaleProcessingOutboxEventsParams{
 		Budgets:     budgets,
 		MaxAttempts: int32(w.cfg.MaxAttempts),
@@ -618,7 +658,8 @@ func (w *Worker) reclaim(ctx context.Context) error {
 			String: fmt.Sprintf("reclaimed from processing after a stall of at least %s", w.cfg.StaleProcessing),
 			Valid:  true,
 		},
-		StaleBefore: time.Now().UTC().Add(-w.cfg.StaleProcessing),
+		Ids:         stalled,
+		StaleBefore: staleBefore,
 	})
 	if err != nil {
 		span.RecordError(err)
@@ -642,6 +683,27 @@ func (w *Worker) reclaim(ctx context.Context) error {
 	}
 	span.SetAttributes(attribute.Int("outbox.reclaimed", len(reclaimed)))
 	return nil
+}
+
+// stalledEvents answers the rows [staleProcessingEventsSQL] selects.
+func (w *Worker) stalledEvents(ctx context.Context, staleBefore time.Time) ([]uuid.UUID, error) {
+	rows, err := w.db.QueryContext(ctx, staleProcessingEventsSQL, staleBefore)
+	if err != nil {
+		return nil, fmt.Errorf("outbox: select stalled events: %w", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("outbox: scan stalled event: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("outbox: select stalled events: %w", err)
+	}
+	return ids, nil
 }
 
 func (w *Worker) process(ctx context.Context, eventID uuid.UUID) error {

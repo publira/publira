@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lib/pq"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
@@ -574,6 +575,7 @@ func TestRecoverStaleProcessingOutboxEventsUsesProcessingIndex(t *testing.T) {
 		json.RawMessage(`{}`),
 		int32(16),
 		sql.NullString{String: "reclaimed", Valid: true},
+		pq.Array([]uuid.UUID{uuid.Must(uuid.NewV7())}),
 		time.Now().UTC().Add(-15*time.Minute),
 	)
 	if err != nil {
@@ -789,6 +791,7 @@ func TestRecoverStaleProcessingOutboxEventsChargesTheRetryBudget(t *testing.T) {
 			Budgets:     budgets,
 			MaxAttempts: maxAttempts,
 			LastError:   sql.NullString{String: reclaimReason, Valid: true},
+			Ids:         []uuid.UUID{authEvent.ID, nonAuthEvent.ID, ownBudgetEvent.ID},
 			StaleBefore: time.Now().UTC(),
 		})
 		if err != nil {
