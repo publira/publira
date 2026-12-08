@@ -24,7 +24,7 @@ The install decides, not the device. Every time the app opens an episode it asks
 
 ## Where it is kept and how it is protected
 
-Saved episodes are kept in the app's private storage, which other apps cannot read and which is deleted with the app. Every page, and the index of what is saved, is encrypted under a random key the app creates the first time it needs one and keeps in the platform's credential store, the Keychain on iOS and the Keystore on Android, beside the reader's session. A page is kept as the image the reader was shown, encrypted again under that key; neither the reader's session nor the address the page was delivered from is written down.
+Saved episodes are kept in the app's private storage, which other apps cannot read and which is deleted with the app. It is left out of the phone's backups and of the copy Android makes when moving to a new phone, so a phone restored from a backup or set up from another one starts with nothing saved, and the reader saves again what they want to read offline. Every page, and the index of what is saved, is encrypted under a random key the app creates the first time it needs one and keeps in the platform's credential store, the Keychain on iOS and the Keystore on Android, beside the reader's session. A page is kept as the image the reader was shown, encrypted again under that key; neither the reader's session nor the address the page was delivered from is written down.
 
 A device with no credential store saves nothing, and reads online only. When the key can no longer be read, the app makes a new one, and the episodes saved under the old one are deleted: the reader saves them again.
 

@@ -7,10 +7,18 @@
     <!-- Install-time, so it never prompts. Android 14 and later need it to
          report the screenshots the episode viewer answers with a notice. -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE"/>
+    <!-- Nothing the app keeps enters a backup or a device-to-device
+         transfer, because nothing is worth restoring: the saved episode
+         pages and the credential store's entries are sealed under Keystore
+         keys that never leave the device, so a restored copy only spends the
+         backup quota before the app wipes what it cannot open, and the rest
+         is state of this install that the app builds again. -->
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

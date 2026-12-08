@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:publira/auth/credential_storage.dart';
 
 /// The random key one install encrypts its saved episodes with.
 abstract class DeviceKeyStore {
@@ -20,7 +21,7 @@ abstract class DeviceKeyStore {
 /// session token in the platform credential store rather than in a file next
 /// to the pages it protects.
 class SecureDeviceKeyStore implements DeviceKeyStore {
-  const SecureDeviceKeyStore({this.storage = const FlutterSecureStorage()});
+  const SecureDeviceKeyStore({this.storage = credentialStorage});
 
   static const _key = 'publira.offline.key';
 

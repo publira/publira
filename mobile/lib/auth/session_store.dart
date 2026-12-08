@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:publira/auth/auth_session.dart';
+import 'package:publira/auth/credential_storage.dart';
 import 'package:publira/config.dart';
 
 /// Where the app keeps the signed-in reader's session between launches.
@@ -39,7 +40,7 @@ SessionStore sessionStoreFor(AppConfig config) {
 /// `@publira/web-session` JWE cookie; the app has no cookie jar, which is why
 /// the token lives in the platform credential store instead.
 class SecureSessionStore implements SessionStore {
-  const SecureSessionStore({this.storage = const FlutterSecureStorage()});
+  const SecureSessionStore({this.storage = credentialStorage});
 
   static const _key = 'publira.auth.session';
 

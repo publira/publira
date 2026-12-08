@@ -991,6 +991,68 @@ void main() {
     expect(await library.readableEpisodeIds(_seriesId, readerId: ''), isEmpty);
   });
 
+  test('the library keeps its directory out of backups before writing to '
+      'it', () async {
+    final excluded = <String>[];
+    final library = FileOfflineLibrary(
+      tenantHost: _tenantHost,
+      keys: _FixedDeviceKey(_deviceKey),
+      root: () async => root,
+      backupExcluder: (directory) async {
+        expect(
+          root.listSync(recursive: true).whereType<File>(),
+          isEmpty,
+          reason: 'nothing is written before the directory is excluded',
+        );
+        excluded.add(directory.path);
+      },
+    );
+
+    await library.writePage('page-key', _bytes(64, 3));
+
+    expect(excluded, [root.path]);
+    expect(await library.readPage('page-key'), isNotNull);
+  });
+
+  test('a wipe empties the directory rather than replacing it', () async {
+    // What keeps the directory out of backups is a mark on the directory
+    // itself, which a directory removed and made again no longer carries. A
+    // parent that refuses removals tells the two apart: the first save wipes
+    // the library, since no index exists yet.
+    final home = await Directory('${root.path}/offline').create();
+    await Process.run('chmod', ['a-w', root.path]);
+    addTearDown(() => Process.run('chmod', ['u+w', root.path]));
+    final library = FileOfflineLibrary(
+      tenantHost: _tenantHost,
+      keys: _FixedDeviceKey(_deviceKey),
+      root: () async => home,
+    );
+
+    await library.writePage('page-key', _bytes(64, 3));
+    expect(await library.readPage('page-key'), isNotNull);
+
+    await library.clear();
+    expect(await library.readPage('page-key'), isNull);
+    await library.writePage('page-key', _bytes(64, 4));
+    expect(await library.readPage('page-key'), isNotNull);
+  });
+
+  test('a device that will not keep the directory out of backups saves '
+      'nothing', () async {
+    final library = FileOfflineLibrary(
+      tenantHost: _tenantHost,
+      keys: _FixedDeviceKey(_deviceKey),
+      root: () async => root,
+      backupExcluder: (_) async =>
+          throw const FileSystemException('not excluded from backup'),
+    );
+
+    await library.writePage('page-key', _bytes(64, 3));
+
+    expect(await library.readPage('page-key'), isNull);
+    expect(root.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
   test('a device with nowhere to write reads as empty', () async {
     final library = FileOfflineLibrary(
       tenantHost: _tenantHost,
