@@ -24,7 +24,12 @@
 --
 -- The release before also keeps changing addresses while this runs, so a row
 -- whose address has changed since it was read here is left as it now is
--- rather than overwritten with a tag made from the address it gave up.
+-- rather than overwritten with a tag made from the address it gave up. Until
+-- its last process is replaced, that release can still leave two accounts
+-- holding one address in two cases, this way or through a sign-up or an email
+-- change, since it compares addresses only as stored. The lookups then name
+-- the account spelled exactly as typed, and the migration that lowercases
+-- every address (#7109) moves such accounts apart again.
 --
 -- Rows with no tenant are left out, as they are out of
 -- idx_users_tenant_id_email.

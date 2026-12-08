@@ -2,6 +2,8 @@ package dbtest
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"net/mail"
 	"strings"
 	"testing"
@@ -127,8 +129,8 @@ func TestGetUserByEmailForTenantUsesTheIndex(t *testing.T) {
 	}
 }
 
-// The migration lowercases every stored address. Where two accounts of one
-// tenant, or two operators, hold one address in two cases, the one whose owner
+// Where two accounts of one tenant, or two operators, hold one address in two
+// cases, the one whose owner
 // proved it keeps it, the oldest when that settles nothing, and the rest move
 // to a tagged sub-address of the same inbox, so none of them is left sharing it.
 func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
@@ -250,5 +252,108 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 	}
 	if collisions != 0 {
 		t.Fatalf("addresses two accounts of one tenant, or two operators, still share = %d, want 0", collisions)
+	}
+}
+
+// The release before keeps serving while the migration runs, so it can change
+// an address after the migration has read it. That change stands: the account
+// is not moved to a tag made from the address it gave up.
+func TestEmailLetterCaseCollisionsMigrationLeavesAnAddressChangedMeanwhile(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	pg.MigrateTo(t, beforeEmailLetterCaseCollisionsVersion)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	db := pg.DB
+
+	tenant := pg.SeedTenantOnOlderSchema(t, "TENANTLCC", "lc-c.example.com", "Tenant C")
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	keeperID, changedID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	for _, row := range []struct {
+		id        uuid.UUID
+		publicID  string
+		email     string
+		createdAt time.Time
+	}{
+		{id: keeperID, publicID: "KeeperAc1", email: "john@example.com", createdAt: start},
+		{id: changedID, publicID: "ChangedAc2", email: "John@Example.com", createdAt: start.Add(time.Hour)},
+	} {
+		mustExec(t, ctx, db, `
+			INSERT INTO users (id, tenant_id, public_id, email, password_hash, name, created_at, email_verified_at)
+			VALUES ($1, $2, $3, $4, 'x', 'Reader', $5, $5)
+		`, row.id, tenant.ID, row.publicID, row.email, row.createdAt)
+	}
+
+	// The email change the release before confirms, held open until the
+	// migration waits on the row, so the migration has read the address the
+	// change replaces.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET email = 'Jane@Example.com' WHERE id = $1`, changedID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("change the address: %v", err)
+	}
+	committed := make(chan error, 1)
+	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx) }()
+
+	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
+	if err := <-committed; err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		id   uuid.UUID
+		want string
+	}{
+		{name: "the changed account keeps the address it changed to", id: changedID, want: "Jane@Example.com"},
+		{name: "the other account keeps its address", id: keeperID, want: "john@example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got string
+			if err := db.QueryRowContext(ctx, `SELECT email FROM users WHERE id = $1`, tc.id).Scan(&got); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("email = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// commitOnceTheMigrationWaits commits tx once another session of the database
+// waits on a row tx has locked, and rolls it back if none does in time, so
+// the migration it holds up goes on either way.
+func commitOnceTheMigrationWaits(ctx context.Context, db *sql.DB, tx *sql.Tx) error {
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		var waiting bool
+		if err := db.QueryRowContext(ctx, `
+			SELECT EXISTS (
+				SELECT 1 FROM pg_stat_activity
+				WHERE datname = current_database()
+					AND wait_event_type = 'Lock'
+					AND wait_event = 'transactionid'
+			)
+		`).Scan(&waiting); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("look for the migration waiting on the row: %w", err)
+		}
+		if waiting {
+			if err := tx.Commit(); err != nil {
+				return fmt.Errorf("commit the address change: %w", err)
+			}
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			_ = tx.Rollback()
+			return fmt.Errorf("the migration never waited on the changed row: %w", ctx.Err())
+		case <-ticker.C:
+		}
 	}
 }
