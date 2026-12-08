@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:publira/auth/credential_storage.dart';
 import 'package:publira/push/push_repository.dart';
 
 /// Where the app remembers the value this device is registered on the server
@@ -30,7 +31,7 @@ abstract class PushDeviceStore {
 /// move to installation IDs stored a bare registration token under a key of
 /// its own, which is read as one while nothing has been written over it.
 class SecurePushDeviceStore implements PushDeviceStore {
-  const SecurePushDeviceStore({this.storage = const FlutterSecureStorage()});
+  const SecurePushDeviceStore({this.storage = credentialStorage});
 
   static const _key = 'publira.push.device';
   static const _registrationTokenKey = 'publira.push.device_token';

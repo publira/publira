@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/offline/backup_exclusion.dart';
 import 'package:publira/offline/device_key.dart';
 import 'package:publira/offline/offline_cipher.dart';
 import 'package:publira/offline/offline_json.dart';
@@ -30,14 +31,20 @@ typedef OfflineRootResolver = Future<Directory> Function();
 /// decoded, re-encrypted under that key, so neither the reader's bearer token
 /// nor the media token in a page's URL is written down.
 ///
-/// Nothing here throws. A device with no app-private directory, or with no
-/// credential store to hold the key, reads online only; a file this build
-/// cannot decrypt is treated as one the device does not have.
+/// The directory is kept out of the device's backups with [BackupExcluder]:
+/// a saved page is one the reader can fetch again, so a copy is not worth the
+/// backup quota it would spend.
+///
+/// Nothing here throws. A device with no app-private directory, with no
+/// credential store to hold the key, or that will not keep the directory out
+/// of backups reads online only; a file this build cannot decrypt is treated
+/// as one the device does not have.
 class FileOfflineLibrary implements OfflineLibrary {
   FileOfflineLibrary({
     required this.tenantHost,
     this._keys = const SecureDeviceKeyStore(),
     this._root = _applicationSupportRoot,
+    this._backupExcluder = excludeFromBackup,
     this.byteLimit = offlineByteLimit,
   });
 
@@ -48,6 +55,7 @@ class FileOfflineLibrary implements OfflineLibrary {
 
   final DeviceKeyStore _keys;
   final OfflineRootResolver _root;
+  final BackupExcluder _backupExcluder;
 
   /// Bytes of saved pages this device keeps before the least recently
   /// confirmed episodes are dropped.
@@ -583,11 +591,15 @@ class FileOfflineLibrary implements OfflineLibrary {
       final root = await _root();
       final home = _Home(root, await _keys.read());
       await home.pages.create(recursive: true);
+      // On every launch rather than once, so that a directory an earlier
+      // release made, before it was kept out of backups, is marked too.
+      await _backupExcluder(root);
       return _home = home;
     } catch (_) {
-      // No app-private directory, or no credential store to hold the key.
-      // Saving a page under a key that will not survive the launch is worse
-      // than not saving it, so offline reading stays off for this run.
+      // No app-private directory, no credential store to hold the key, or a
+      // directory the platform will not keep out of backups. Saving a page
+      // under a key that will not survive the launch, or into a backup, is
+      // worse than not saving it, so offline reading stays off for this run.
       _unavailable = true;
       return null;
     } finally {

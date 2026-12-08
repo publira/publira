@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:publira/auth/credential_storage.dart';
 
 /// The token a password sign-in hands back once the password was right, and
 /// when the server stops honouring it.
@@ -36,7 +37,7 @@ abstract class LoginDeviceStore {
 /// The token is a credential the server reads, so it goes where the session
 /// goes rather than to a file.
 class SecureLoginDeviceStore implements LoginDeviceStore {
-  const SecureLoginDeviceStore({this.storage = const FlutterSecureStorage()});
+  const SecureLoginDeviceStore({this.storage = credentialStorage});
 
   static const _key = 'publira.auth.login_device';
 

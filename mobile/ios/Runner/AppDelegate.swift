@@ -17,5 +17,10 @@ import UIKit
     if let captures {
       ScreenCaptures.register(with: captures)
     }
+    let backupExclusion: FlutterPluginRegistrar? = engineBridge.pluginRegistry.registrar(
+      forPlugin: "BackupExclusion")
+    if let backupExclusion {
+      BackupExclusion.register(with: backupExclusion)
+    }
   }
 }
