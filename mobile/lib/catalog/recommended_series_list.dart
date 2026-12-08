@@ -17,6 +17,9 @@ const _pageSize = 20;
 /// a guest the tenant's, `ListRecommendedSeries`, which is the one every guest
 /// is shown; a sign-in or a sign-out therefore reads the list again from the
 /// top rather than going on in the other reader's order.
+///
+/// A rated series this install has not confirmed is left out, as the
+/// storefront's recommendations leave it out.
 class RecommendedSeriesList extends StatefulWidget {
   const RecommendedSeriesList({super.key, required this.sectionKey});
 
@@ -99,6 +102,7 @@ class _RecommendedSeriesListState extends State<RecommendedSeriesList> {
       failedMessage: messages.recommendedLoadFailed,
       itemBuilder: (series) => SeriesTile(series: series),
       onRetryMore: _retryMore,
+      ageRatingOf: (series) => series.ageRating,
     );
   }
 }

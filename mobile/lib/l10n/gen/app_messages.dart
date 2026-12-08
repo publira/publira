@@ -3726,6 +3726,11 @@ final class AppMessages {
     return _format('mobile.reset_password.title');
   }
 
+  /// `mobile.search.age_rated_hidden`
+  String get searchAgeRatedHidden {
+    return _format('mobile.search.age_rated_hidden');
+  }
+
   /// `mobile.search.all`
   String get searchAll {
     return _format('mobile.search.all');
@@ -5749,6 +5754,7 @@ const _jaSources = <String, String>{
   'mobile.reset_password.sent_heading': '再設定メール送信',
   'mobile.reset_password.submit': '再設定メールを送信',
   'mobile.reset_password.title': 'パスワード再設定',
+  'mobile.search.age_rated_hidden': '年齢確認が済むまで、一部の検索結果は表示されません。',
   'mobile.search.all': 'すべて',
   'mobile.search.clear': 'キーワードを消去',
   'mobile.search.creators_failed': '著者の検索結果を表示できませんでした。もう一度お試しください。',
@@ -6970,6 +6976,8 @@ const _enSources = <String, String>{
   'mobile.reset_password.sent_heading': 'Reset email sent',
   'mobile.reset_password.submit': 'Send reset email',
   'mobile.reset_password.title': 'Reset your password',
+  'mobile.search.age_rated_hidden':
+      'Some results stay hidden until you confirm your age.',
   'mobile.search.all': 'All',
   'mobile.search.clear': 'Clear the keyword',
   'mobile.search.creators_failed':
@@ -8105,6 +8113,7 @@ const _koSources = <String, String>{
   'mobile.reset_password.sent_heading': '재설정 메일 발송',
   'mobile.reset_password.submit': '재설정 메일 보내기',
   'mobile.reset_password.title': '비밀번호 재설정',
+  'mobile.search.age_rated_hidden': '연령을 확인할 때까지 일부 검색 결과는 표시되지 않습니다.',
   'mobile.search.all': '전체',
   'mobile.search.clear': '키워드 지우기',
   'mobile.search.creators_failed': '작가 검색 결과를 표시할 수 없습니다. 다시 시도해 주세요.',
@@ -9109,6 +9118,7 @@ const _zhHansSources = <String, String>{
   'mobile.reset_password.sent_heading': '重设邮件已发送',
   'mobile.reset_password.submit': '发送重设邮件',
   'mobile.reset_password.title': '重设密码',
+  'mobile.search.age_rated_hidden': '在确认年龄之前，部分搜索结果不会显示。',
   'mobile.search.all': '全部',
   'mobile.search.clear': '清除关键词',
   'mobile.search.creators_failed': '无法显示作者搜索结果。请重试。',
@@ -10088,6 +10098,7 @@ const _zhHantSources = <String, String>{
   'mobile.reset_password.sent_heading': '重設郵件已寄出',
   'mobile.reset_password.submit': '寄送重設郵件',
   'mobile.reset_password.title': '重設密碼',
+  'mobile.search.age_rated_hidden': '在確認年齡之前，部分搜尋結果不會顯示。',
   'mobile.search.all': '全部',
   'mobile.search.clear': '清除關鍵字',
   'mobile.search.creators_failed': '無法顯示作者搜尋結果。請重試。',

@@ -54,6 +54,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
+  /// A label's list of [series], which keeps a rated series on screen before
+  /// its rating is confirmed where the catalog leaves it out: the way a
+  /// first-time reader reaches one.
+  final labelPath = AppRoutes.labelDetailPath(fixturePublishedLabel.id);
+  void openOnLabelOf(List<SeriesItem> series) {
+    catalog = FakeCatalogRepository(
+      series: series,
+      details: {for (final item in series) item.id: fixtureDetail(item)},
+      publishedLabels: {fixturePublishedLabel.id: fixturePublishedLabel},
+      detailSeries: {fixturePublishedLabel.id: series},
+    );
+    router = createAppRouter(initialLocation: labelPath);
+  }
+
+  Finder tileOf(SeriesItem series) =>
+      find.byKey(ValueKey('series-tile-${series.id}'));
+
   testWidgets('catalog shows series titles from the repository', (
     tester,
   ) async {
@@ -300,21 +317,17 @@ void main() {
   testWidgets('cancelling the rating confirmation leaves the series unopened', (
     tester,
   ) async {
-    catalog = FakeCatalogRepository(
-      series: [fixtureRatedSeries],
-      details: {fixtureRatedSeries.id: fixtureDetail(fixtureRatedSeries)},
-    );
+    openOnLabelOf([fixtureRatedSeries]);
     await pumpApp(tester);
-    await tester.tap(
-      find.byKey(ValueKey('series-tile-${fixtureRatedSeries.id}')),
-    );
+    await pumpUntilFound(tester, tileOf(fixtureRatedSeries));
+    await tester.tap(tileOf(fixtureRatedSeries));
     await pumpUntilFound(tester, find.byKey(const ValueKey('age-rating-gate')));
 
     await tester.tap(find.byKey(const ValueKey('age-rating-cancel')));
-    await pumpUntilFound(tester, find.text(fixtureTenantBrand.name));
+    await pumpUntilRouteSettled(tester, tileOf(fixtureRatedSeries));
 
     expect(find.text('Episodes', skipOffstage: false), findsNothing);
-    expect(router.state.uri.path, AppRoutes.catalog);
+    expect(router.state.uri.path, labelPath);
   });
 
   testWidgets(
@@ -369,18 +382,17 @@ void main() {
   testWidgets('confirming the rating opens the series and is remembered', (
     tester,
   ) async {
-    catalog = FakeCatalogRepository(
-      series: [fixtureRatedSeries],
-      details: {fixtureRatedSeries.id: fixtureDetail(fixtureRatedSeries)},
-    );
+    openOnLabelOf([fixtureRatedSeries]);
     await pumpApp(tester);
-    await tester.tap(
-      find.byKey(ValueKey('series-tile-${fixtureRatedSeries.id}')),
-    );
+    await pumpUntilFound(tester, tileOf(fixtureRatedSeries));
+    await tester.tap(tileOf(fixtureRatedSeries));
     await pumpUntilFound(tester, find.byKey(const ValueKey('age-rating-gate')));
 
     await tester.tap(find.byKey(const ValueKey('age-rating-confirm')));
-    await pumpUntilFound(tester, find.text('Episodes', skipOffstage: false));
+    await pumpUntilRouteSettled(
+      tester,
+      find.text('Episodes', skipOffstage: false),
+    );
 
     // The synopsis sits under the reading action, below the fold here.
     expect(
@@ -404,10 +416,8 @@ void main() {
     );
 
     await tester.pageBack();
-    await pumpUntilRouteSettled(tester, find.text(fixtureTenantBrand.name));
-    await tester.tap(
-      find.byKey(ValueKey('series-tile-${fixtureRatedSeries.id}')),
-    );
+    await pumpUntilRouteSettled(tester, tileOf(fixtureRatedSeries));
+    await tester.tap(tileOf(fixtureRatedSeries));
     await pumpUntilFound(tester, find.text('Episodes', skipOffstage: false));
 
     expect(find.byKey(const ValueKey('age-rating-gate')), findsNothing);
@@ -416,17 +426,10 @@ void main() {
   testWidgets('an R15 confirmation does not open an R18 series', (
     tester,
   ) async {
-    catalog = FakeCatalogRepository(
-      series: [fixtureRatedSeries, fixtureR18Series],
-      details: {
-        fixtureRatedSeries.id: fixtureDetail(fixtureRatedSeries),
-        fixtureR18Series.id: fixtureDetail(fixtureR18Series),
-      },
-    );
+    openOnLabelOf([fixtureRatedSeries, fixtureR18Series]);
     await pumpApp(tester);
-    await tester.tap(
-      find.byKey(ValueKey('series-tile-${fixtureRatedSeries.id}')),
-    );
+    await pumpUntilFound(tester, tileOf(fixtureRatedSeries));
+    await tester.tap(tileOf(fixtureRatedSeries));
     await pumpUntilFound(tester, find.byKey(const ValueKey('age-rating-gate')));
     await tester.tap(find.byKey(const ValueKey('age-rating-confirm')));
     await pumpUntilRouteSettled(
@@ -435,10 +438,8 @@ void main() {
     );
 
     await tester.pageBack();
-    await pumpUntilRouteSettled(tester, find.text(fixtureTenantBrand.name));
-    await tester.tap(
-      find.byKey(ValueKey('series-tile-${fixtureR18Series.id}')),
-    );
+    await pumpUntilRouteSettled(tester, tileOf(fixtureR18Series));
+    await tester.tap(tileOf(fixtureR18Series));
     await pumpUntilFound(tester, find.byKey(const ValueKey('age-rating-gate')));
 
     expect(find.text('“Midnight” is rated R18'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -265,6 +266,7 @@ class _SearchScreenState extends State<SearchScreen> {
             showAllLabel: messages.searchSeriesShowAll,
             onShowAll: () => _show(_SearchGroup.series),
             itemBuilder: (series) => SeriesTile(series: series),
+            ageRatingOf: (series) => series.ageRating,
           ),
           _OverviewSection(
             pager: _creators,
@@ -294,6 +296,8 @@ class _SearchScreenState extends State<SearchScreen> {
         emptyMessage: messages.searchSeriesNoResults(query: _query),
         failedMessage: messages.searchSeriesFailed,
         itemBuilder: (series) => SeriesTile(series: series),
+        ageRatingOf: (series) => series.ageRating,
+        noticesAgeRatedHidden: true,
       ),
       _SearchGroup.creators => PagedList(
         pager: _creators,
@@ -386,6 +390,7 @@ class _OverviewSection<T> extends StatelessWidget {
     required this.showAllLabel,
     required this.onShowAll,
     required this.itemBuilder,
+    this.ageRatingOf,
   });
 
   final CatalogPager<T, Null> pager;
@@ -403,6 +408,11 @@ class _OverviewSection<T> extends StatelessWidget {
   final VoidCallback onShowAll;
   final Widget Function(T item) itemBuilder;
 
+  /// The rating of the series a row shows, for the group that leaves out what
+  /// this install has not confirmed and says that it did, as the series
+  /// group's own list does. `null` keeps every row.
+  final SeriesAgeRating? Function(T item)? ageRatingOf;
+
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
@@ -410,7 +420,12 @@ class _OverviewSection<T> extends StatelessWidget {
     return ListenableBuilder(
       listenable: pager,
       builder: (context, child) {
-        final items = pager.items;
+        final read = pager.items;
+        final ageRatingOf = this.ageRatingOf;
+        final items = read == null || ageRatingOf == null
+            ? read
+            : ageRatedVisible(context, read, ageRatingOf);
+        final hidden = read != null && items!.length < read.length;
         final failure = pager.failure;
         final shown = items?.take(_overviewRows).toList() ?? const [];
         final columns = columnCount(context);
@@ -438,13 +453,16 @@ class _OverviewSection<T> extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: const Center(child: CircularProgressIndicator()),
               )
-            else if (items.isEmpty && pager.nextToken.isEmpty)
+            // A keyword whose every match was left out has matched, so the
+            // notice speaks for the group rather than the empty message.
+            else if (items.isEmpty && pager.nextToken.isEmpty && !hidden)
               Padding(
                 key: ValueKey('search-$name-empty'),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: AutospacedText(emptyMessage),
               )
             else ...[
+              if (hidden) AgeRatedHiddenNotice(sectionKey: 'search-$name'),
               for (var row = 0; row < rowCount(shown.length, columns); row++)
                 ColumnRow(
                   row: row,

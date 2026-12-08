@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -104,20 +105,27 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
             failure: failure,
           );
         }
-        final items = _pager.items;
-        if (items == null) {
+        final read = _pager.items;
+        if (read == null) {
           return const Center(
             key: ValueKey('library-continue-loading'),
             child: CircularProgressIndicator(),
           );
         }
         final hasFooter = _pager.hasFooter;
-        if (items.isEmpty && !hasFooter) {
+        // A list whose every row was left out is not an empty one, so the
+        // empty message waits for one that holds nothing.
+        if (read.isEmpty && !hasFooter) {
           return CatalogMessage(
             key: const ValueKey('library-continue-empty'),
             message: messages.libraryContinueEmpty,
           );
         }
+        final items = ageRatedVisible(
+          context,
+          read,
+          (item) => item.series.ageRating,
+        );
         final columns = columnCount(context);
         final rows = rowCount(items.length, columns);
         return ListView.separated(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -65,6 +66,7 @@ class CatalogShelf<T> extends StatefulWidget {
     this.action,
     this.frameFor,
     this.failureFrameFor,
+    this.ageRatingOf,
   });
 
   /// Names this section on screen, and its loading, failure, and retry states.
@@ -109,6 +111,12 @@ class CatalogShelf<T> extends StatefulWidget {
   /// by the list it names. [heading] and [failureMessage] when `null`, and for
   /// a plain [CatalogFailure].
   final ShelfFailureFrame Function(Object list)? failureFrameFor;
+
+  /// The rating of the series a card shows, for a shelf that leaves out what
+  /// this install has not confirmed, as [showsAgeRated] decides. A shelf whose
+  /// every card is left out goes the way an empty one does. `null` keeps
+  /// every card.
+  final SeriesAgeRating? Function(T item)? ageRatingOf;
 
   @override
   State<CatalogShelf<T>> createState() => _CatalogShelfState<T>();
@@ -203,13 +211,17 @@ class _CatalogShelfState<T> extends State<CatalogShelf<T>> {
         ),
       );
     }
-    final items = _items;
-    if (items == null) {
+    final read = _items;
+    if (read == null) {
       return _ShelfFrame(
         heading: widget.heading,
         child: widget.skeleton ?? _ShelfSkeleton(sectionKey: widget.sectionKey),
       );
     }
+    final ageRatingOf = widget.ageRatingOf;
+    final items = ageRatingOf == null
+        ? read
+        : ageRatedVisible(context, read, ageRatingOf);
     if (items.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -366,7 +378,8 @@ class SkeletonLine extends StatelessWidget {
 }
 
 /// One card of a shelf: the cover of a series, its title, and one line under
-/// it.
+/// it. A rated series carries its [AgeRatingBadge] in the corner of the cover,
+/// where it takes none of the height the shelf reserves for the text.
 class SeriesShelfCard extends StatelessWidget {
   const SeriesShelfCard({
     super.key,
@@ -393,6 +406,8 @@ class SeriesShelfCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rank = this.rank;
     final subtitle = this.subtitle;
+    final rated =
+        AppMessages.of(context).seriesAgeRatingLabel(series.ageRating) != null;
     return SizedBox(
       width: _shelfCardWidth,
       child: InkWell(
@@ -411,6 +426,17 @@ class SeriesShelfCard extends StatelessWidget {
                   aspectRatio: _shelfCardAspectRatio,
                 ),
                 if (rank != null) _RankBadge(rank),
+                // The opposite corner from the position, which is drawn on
+                // the left whichever way the text runs.
+                if (rated)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: AgeRatingBadge(
+                      key: ValueKey('series-card-age-rating-${series.id}'),
+                      rating: series.ageRating,
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 8),

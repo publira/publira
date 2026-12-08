@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
@@ -134,15 +135,17 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
             failure: failure,
           );
         }
-        final updates = _pager.items;
-        if (updates == null) {
+        final read = _pager.items;
+        if (read == null) {
           return const Center(
             key: ValueKey('follow-updates-loading'),
             child: CircularProgressIndicator(),
           );
         }
         final hasFooter = _pager.hasFooter;
-        if (updates.isEmpty && !hasFooter) {
+        // A list whose every row was left out is not an empty one, so the
+        // empty message waits for one that holds nothing.
+        if (read.isEmpty && !hasFooter) {
           return RefreshIndicator(
             onRefresh: _refresh,
             // Scrollable so the pull that reads the list again still starts.
@@ -157,6 +160,11 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
             ),
           );
         }
+        final updates = ageRatedVisible(
+          context,
+          read,
+          (item) => item.series.ageRating,
+        );
         return RefreshIndicator(
           onRefresh: _refresh,
           child: ReadableScrollPadding(

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/creator_credits.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
@@ -11,6 +12,11 @@ import 'package:publira/typography/autospaced_text.dart';
 
 /// One row of a vertical list of series: the catalog itself, and the search
 /// results, which are the same catalog answered for a keyword.
+///
+/// A rated series carries its [AgeRatingBadge]. Its synopsis stays off the row
+/// until this install has confirmed the rating, since the lists of a label, an
+/// author, a genre, or a tag show the row before it is: the synopsis is part
+/// of what the `AgeRatingGate` stands in front of.
 class SeriesTile extends StatelessWidget {
   const SeriesTile({super.key, required this.series});
 
@@ -38,6 +44,10 @@ class SeriesTile extends StatelessWidget {
     final classification = _classification(messages, series);
     final label = _label(context, beside: labelBeside);
     final labelUnder = labelBeside ? null : label;
+    final description = showsAgeRated(context, series.ageRating)
+        ? series.description
+        : '';
+    final rated = messages.seriesAgeRatingLabel(series.ageRating) != null;
     return ListTile(
       key: ValueKey('series-tile-${series.id}'),
       // 42 is the widest a 3:4 box can be and still stand inside the 56 pixels
@@ -58,7 +68,8 @@ class SeriesTile extends StatelessWidget {
       subtitle:
           series.creators.isEmpty &&
               classification.isEmpty &&
-              series.description.isEmpty &&
+              description.isEmpty &&
+              !rated &&
               labelUnder == null
           ? null
           : Column(
@@ -79,12 +90,20 @@ class SeriesTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                if (series.description.isNotEmpty)
+                if (description.isNotEmpty)
                   AutospacedText(
-                    series.description,
+                    description,
                     locale: series.textLocale,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                  ),
+                if (rated)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: AgeRatingBadge(
+                      key: ValueKey('series-tile-age-rating-${series.id}'),
+                      rating: series.ageRating,
+                    ),
                   ),
                 ?labelUnder,
               ],
