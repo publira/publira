@@ -350,10 +350,10 @@ export type MyCreatorStatement = Message<"publira.v1.MyCreatorStatement"> & {
 
   /**
    * Each a sum over the creator's lines, as AdminRoyaltyService's
-   * RoyaltyStatementLine states them, so an adjustment takes off what it
-   * carries and sale_count counts the subscription payments a subscription
-   * line shares beside the sales. All zero for a month that credited the
-   * creator nothing.
+   * RoyaltyStatementLine states them, so an adjustment adds the change it
+   * carries, negative for a refund, and sale_count counts the subscription
+   * payments a subscription line shares beside the sales. All zero for a
+   * month that credited the creator nothing.
    *
    * @generated from field: int64 sale_count = 5;
    */

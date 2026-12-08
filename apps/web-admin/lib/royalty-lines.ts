@@ -8,13 +8,15 @@ export type RoyaltyLineSource = "sale" | "subscription" | "tip";
 /**
  * One creator's credit on one episode for one role, with the month's sales,
  * tips, or parts of its subscription payments, or an adjustment that takes back
- * the refunds recorded on a closed month's line since that month was closed.
+ * the refunds recorded on a closed month's line since that month was closed,
+ * and puts back those that failed afterwards.
  */
 export interface RoyaltyLine {
   lineNumber: number;
   /**
    * `YYYY-MM` of the closed month an adjustment adjusts, whose figures are
-   * then negative changes. Empty for a line of the month's own sales.
+   * then changes: negative for a refund, positive for one that failed. Empty
+   * for a line of the month's own sales.
    */
   adjustedPeriod: string;
   creatorPublicId: string;
@@ -32,8 +34,8 @@ export interface RoyaltyLine {
   source: RoyaltyLineSource;
   /**
    * The tax rate of the sales or payments the line counts, in basis points,
-   * and the tax `payoutAmount` includes at it; on an adjustment, the tax it
-   * takes off the line it adjusts. Both `null` on a line of sales made without
+   * and the tax `payoutAmount` includes at it; on an adjustment, the change
+   * of the tax of the line it adjusts. Both `null` on a line of sales made without
    * a rate, and on every line closed before statements carried tax.
    */
   taxRateBps: number | null;

@@ -19,7 +19,8 @@ interface RoyaltyFiguresProps {
 
 /**
  * A month's own sales, its refunds, what it takes back of earlier months'
- * sales refunded since their close, and what its lines pay out.
+ * sales refunded since their close less what it puts back for refunds that
+ * failed, and what its lines pay out.
  */
 const MonthFigures = ({ currency, locale, totals }: RoyaltyFiguresProps) => (
   <FigureLine.Root>

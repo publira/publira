@@ -6,9 +6,11 @@
 // A closed statement never changes. A refund recorded after the month of its
 // sale was closed is carried into the next statement closed for a later month
 // instead, as adjustment lines that take off the closed lines' payouts what
-// the refunds take off their net. Each close writes down what it counted of
-// every purchase, so a later close carries only the part of a refund that no
-// statement has counted yet.
+// the refunds take off their net. A refund that fails at the provider after a
+// close carried it is put back the same way, by an adjustment that adds to the
+// line what the refund had taken off. Each close writes down what it counted
+// of every purchase, so a later close carries only the part of a refund that
+// no statement has counted yet.
 //
 // A month also shares the subscription payments whose period ends in it, or
 // that were recorded in it after their period ended, each among the episodes
@@ -111,10 +113,10 @@ type TxBeginner interface {
 }
 
 // Totals are the month's own sales and the subscription payments it shares,
-// the net of earlier months it takes back, and what its lines pay out, its
-// adjustment lines included. Tax is what the payouts include, invalid where
-// no line has a rate, and Withholding what the subtotals withhold, invalid
-// where the month withholds nothing.
+// the net of earlier months it takes back less what it puts back for failed
+// refunds, and what its lines pay out, its adjustment lines included. Tax is
+// what the payouts include, invalid where no line has a rate, and Withholding
+// what the subtotals withhold, invalid where the month withholds nothing.
 type Totals struct {
 	Gross       int64
 	Refunded    int64
