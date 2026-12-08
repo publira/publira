@@ -69,8 +69,8 @@ func resetMFA(t *testing.T, pg *testutil.PostgresEnv, p ResetMFAParams) (dbmodel
 func TestResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
-	// Initial setup and an email change store an address as it was typed, so
-	// one with capitals is named exactly as the operator signs in with it.
+	// The release before stored an address as it was typed, so one with
+	// capitals is named exactly as the operator signs in with it.
 	operator := pg.SeedPlatformSuperAdmin(t, "PLATRESET01", "Operator@Example.com", "Operator")
 	other := pg.SeedPlatformOperator(t, "PLATRESET02", "other@example.com", "Other")
 	seedMFA(t, pg, operator.ID, true)
@@ -99,6 +99,32 @@ func TestResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
 	}
 	if actorID != uuid.Nil || actorRole != auditlog.RoleSystem || action != "operator_mfa_reset" || targetType != "operator" || targetID != operator.ID.String() || outcome != auditlog.OutcomeSuccess {
 		t.Fatalf("audit entry = actor %v %s, %s on %s %s, %s; want the system actor's operator_mfa_reset naming the operator", actorID, actorRole, action, targetType, targetID, outcome)
+	}
+}
+
+// Two operators may hold one address in two cases, as the release before can
+// still leave them while an upgrade replaces it. The address names the one
+// spelled exactly as given, so the other keeps their factor.
+func TestResetMFANamesTheOperatorSpelledExactlyAsGiven(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	older := pg.SeedPlatformOperator(t, "PLATTWIN01", "twin@example.com", "Older Twin")
+	newer := pg.SeedPlatformOperator(t, "PLATTWIN02", "Twin@example.com", "Newer Twin")
+	seedMFA(t, pg, older.ID, true)
+	seedMFA(t, pg, newer.ID, true)
+
+	got, err := resetMFA(t, pg, ResetMFAParams{Email: "Twin@example.com"})
+	if err != nil {
+		t.Fatalf("ResetMFA: %v", err)
+	}
+	if got.ID != newer.ID {
+		t.Fatalf("operator = %s, want %s, the one spelled exactly as given", got.PublicID, newer.PublicID)
+	}
+	if totp, codes := mfaRows(t, pg, newer.ID); totp != 0 || codes != 0 {
+		t.Fatalf("named operator's mfa rows = %d authenticator, %d recovery codes; want none", totp, codes)
+	}
+	if totp, codes := mfaRows(t, pg, older.ID); totp != 1 || codes != 2 {
+		t.Fatalf("other operator's mfa rows = %d authenticator, %d recovery codes; want them untouched", totp, codes)
 	}
 }
 

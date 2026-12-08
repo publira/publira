@@ -175,6 +175,11 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 	longLocal := strings.Repeat("a", 240)
 	longFirst := insertUser(tenantA.ID, "LongOneAb9", longLocal+"@example.com", true, start)
 	longSecond := insertUser(tenantA.ID, "LongTwoAb10", strings.ToUpper(longLocal)+"@example.com", true, start.Add(time.Hour))
+	// A domain long enough that not even the whole tag fits beside it, so the
+	// public ID in the tag is shortened as well.
+	longDomain := "@" + strings.Join([]string{strings.Repeat("a", 63), strings.Repeat("b", 63), strings.Repeat("c", 63), strings.Repeat("d", 60)}, ".")
+	longDomainFirst := insertUser(tenantA.ID, "LongDomAb13", "x"+longDomain, true, start)
+	longDomainSecond := insertUser(tenantA.ID, "LongDomAb14", "X"+longDomain, true, start.Add(time.Hour))
 	alone := insertUser(tenantA.ID, "AloneAb4", "Jane@Example.com", true, start)
 	// The same address at another tenant is another account, not a collision.
 	elsewhere := insertUser(tenantB.ID, "ElsewhereAb5", "John@Example.com", false, start)
@@ -209,6 +214,8 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 		{name: "another tenant's account keeps its case", table: "users", row: elsewhere, want: "John@Example.com"},
 		{name: "a long local part keeps its own address", table: "users", row: longFirst, want: longLocal + "@example.com"},
 		{name: "a long local part is shortened to fit the tag", table: "users", row: longSecond, want: strings.Repeat("a", 255-len("@example.com")-len("+longtwoab10")) + "+longtwoab10@example.com"},
+		{name: "a long domain keeps its own address", table: "users", row: longDomainFirst, want: "x" + longDomain},
+		{name: "a long domain shortens the tag to fit", table: "users", row: longDomainSecond, want: "+l" + longDomain},
 		{name: "the oldest operator keeps the address as stored", table: "platform_users", row: firstOperator, want: "Ops@Example.com"},
 		{name: "a later operator moves to a tag", table: "platform_users", row: secondOperator, want: "ops+opsecondab7@example.com"},
 		{name: "the oldest quoted operator keeps the address as stored", table: "platform_users", row: quotedFirst, want: `"Ops Team"@Example.com`},
