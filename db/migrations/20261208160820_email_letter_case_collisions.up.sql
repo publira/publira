@@ -22,6 +22,10 @@
 -- replaces them, so lowercasing those rows here would lock their owners out of
 -- every process of that release.
 --
+-- The release before also keeps changing addresses while this runs, so a row
+-- whose address has changed since it was read here is left as it now is
+-- rather than overwritten with a tag made from the address it gave up.
+--
 -- Rows with no tenant are left out, as they are out of
 -- idx_users_tenant_id_email.
 
@@ -113,9 +117,9 @@ BEGIN
         END LOOP;
 
         IF moved.kind = 'users' THEN
-            UPDATE users SET email = candidate WHERE id = moved.id;
+            UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
         ELSE
-            UPDATE platform_users SET email = candidate WHERE id = moved.id;
+            UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
         END IF;
     END LOOP;
 END
