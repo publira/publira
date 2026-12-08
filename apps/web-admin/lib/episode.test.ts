@@ -2033,6 +2033,8 @@ describe("listEpisodeCredits", () => {
     );
     expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockCacheTag).toHaveBeenCalledWith("episode-TENANT001-EP01");
+    // An API key's ReplaceEpisodeCredits reaches the form through this one.
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });
 
   it("reports a failed read as a message and drops the entry", async () => {

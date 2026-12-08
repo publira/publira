@@ -394,10 +394,11 @@ export const episodesCacheTag = (tenantId: string): string =>
 
 /**
  * The tag `publira server` drops in every app when an episode changes without
- * an operator — a scheduled episode going live, a free window opening or
- * closing. The storefront's series pages carry it for the same reason, so
- * the console's episode reads carry it too rather than showing an episode as
- * scheduled after it went live.
+ * this app — a scheduled episode going live, a free window opening or closing,
+ * an API key writing the episode or its credits. The storefront's series pages
+ * carry it for the same reason, so the console's episode reads carry it too
+ * rather than showing an episode as scheduled after it went live, or opening a
+ * form on credits an API key has since replaced.
  */
 export const episodePublicationCacheTag = (tenantId: string): string =>
   `tenant:${tenantId}:series:detail`;
@@ -512,6 +513,7 @@ const listEpisodeCreditsForTenant = async (
   "use cache";
   cacheTag(episodesCacheTag(input.tenantId));
   cacheTag(episodeCacheTag(input.tenantId, input.episodeId));
+  cacheTag(episodePublicationCacheTag(input.tenantId));
 
   const t = await getMessagesFor(locale);
 

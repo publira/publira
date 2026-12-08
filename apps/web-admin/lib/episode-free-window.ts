@@ -9,12 +9,12 @@ import {
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
-import { episodesCacheTag } from "./episode";
+import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -123,14 +123,13 @@ const listEpisodeFreeWindowsForTenant = async (
   locale: Locale
 ): Promise<ListEpisodeFreeWindowsResult> => {
   "use cache";
-  // A window can be scheduled or removed through the Admin API without this
-  // app, and publira server revalidates only the storefront's tag when it is,
-  // so the entry is refetched once it is a minute old rather than kept for the
-  // default quarter of an hour.
-  cacheLife("minutes");
   cacheTag(episodeFreeWindowsCacheTag(input.tenantId));
   // The rows carry the episode's title, which an episode write can change.
   cacheTag(episodesCacheTag(input.tenantId));
+  // Two writes reach the list without this app: publira server's worker opens
+  // and removes the windows of a series' free-after rule, and an API key can
+  // retitle the episode a row names. Both drop this tag.
+  cacheTag(episodePublicationCacheTag(input.tenantId));
 
   const t = await getMessagesFor(locale);
 

@@ -93,6 +93,27 @@ export const seriesListCacheTag = (tenantId: string): string =>
   `series-list-${tenantId}`;
 
 /**
+ * The tag `publira server` drops in every app when the tenant's series change
+ * without this app — an API key creating or saving a series, a scheduled series
+ * going live. The storefront's series lists carry it for the same reason, so
+ * the console's lists carry it too rather than showing a series as it stood
+ * before.
+ */
+export const seriesPublicationListCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId}:series:list`;
+
+/**
+ * The tag `publira server` drops in every app when one series changes without
+ * this app, as the list's tag above does for every series. The series form
+ * saves its genres, tags, and credits as whole lists, so a form opened on the
+ * series as it stood before an API key saved it would put the old ones back.
+ */
+export const seriesPublicationCacheTag = (
+  tenantId: string,
+  publicId: string
+): string => `tenant:${tenantId}:series:${publicId}`;
+
+/**
  * One credit line of a series: who, and in what role. The pair is the identity
  * of a credit, which is why one person can appear twice under two roles and
  * never twice under the same one.
@@ -507,6 +528,7 @@ const listSeriesForTenant = async (
 ): Promise<ListSeriesResult> => {
   "use cache";
   cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesPublicationListCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -578,6 +600,7 @@ const listAllSeriesForTenant = async (
 ): Promise<ListSeriesResult> => {
   "use cache";
   cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesPublicationListCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -681,6 +704,7 @@ export const getSeriesForTenant = async (
   "use cache";
   cacheTag(seriesCacheTag(input.tenantId, input.publicId));
   cacheTag(seriesListCacheTag(input.tenantId));
+  cacheTag(seriesPublicationCacheTag(input.tenantId, input.publicId));
 
   const t = await getMessagesFor(locale);
 
