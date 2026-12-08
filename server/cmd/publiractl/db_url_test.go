@@ -1,96 +1,135 @@
 package main
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
-// Each job resolves its own variables in order and ends at the shared
-// connection. PUBLIRA_WORKER_DB_URL is set throughout every case and must never
-// be picked up: it names publira_outbox, the role that owns River's schema, so
-// a job has to fall through it rather than adopt it.
+// jobDBURLChains names, for every job subcommand, the function that resolves
+// its connection and the variables that function reads before PUBLIRA_DB_URL.
+var jobDBURLChains = []struct {
+	jobs    []string
+	resolve func() string
+	chain   []string
+}{
+	{
+		jobs:    []string{"project-episode-reads"},
+		resolve: resolveEpisodeReadProjectionDBURL,
+		chain: []string{
+			"PUBLIRA_EPISODE_READ_PROJECTION_DB_URL",
+			"PUBLIRA_CONTENT_EVENTS_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs: []string{
+			"aggregate-content-stats",
+			"close-royalty-statements",
+			"sync-google-play-voided-purchases",
+			"build-search-index",
+			"reconcile-payments",
+			"build-data-exports",
+			"purge-data-exports",
+			"purge-webhook-deliveries",
+			"erase-tenants",
+		},
+		resolve: resolveContentStatsDBURL,
+		chain:   []string{"PUBLIRA_CONTENT_STATS_DB_URL"},
+	},
+	{
+		jobs:    []string{"aggregate-rankings", "purge-ranking-snapshots"},
+		resolve: resolveRankingDBURL,
+		chain: []string{
+			"PUBLIRA_CONTENT_RANKING_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs:    []string{"purge-content-events"},
+		resolve: resolveContentEventsDBURL,
+		chain: []string{
+			"PUBLIRA_CONTENT_EVENTS_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs:    []string{"purge-mfa-challenges"},
+		resolve: resolveMfaChallengeDBURL,
+		chain: []string{
+			"PUBLIRA_MFA_CHALLENGE_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs:    []string{"purge-withdrawn-comments"},
+		resolve: resolveCommentPurgeDBURL,
+		chain: []string{
+			"PUBLIRA_COMMENT_PURGE_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs:    []string{"purge-orphan-images"},
+		resolve: resolveOrphanImagesDBURL,
+		chain: []string{
+			"PUBLIRA_ORPHAN_IMAGES_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+	{
+		jobs:    []string{"build-recommend-features"},
+		resolve: resolveRecommendFeaturesDBURL,
+		chain: []string{
+			"PUBLIRA_RECOMMEND_FEATURES_DB_URL",
+			"PUBLIRA_CONTENT_STATS_DB_URL",
+		},
+	},
+}
+
+// Each job resolves its own variables in order, then PUBLIRA_DB_URL, and with
+// all of them unset connects as publira_content_stats rather than as the
+// database's owner. PUBLIRA_WORKER_DB_URL is set throughout every case and must
+// never be picked up: it names publira_outbox, the role that owns River's
+// schema, so a job has to fall through it rather than adopt it.
 func TestEveryDBURLChainResolvesItsOwnVariablesInOrder(t *testing.T) {
-	for _, tc := range []struct {
-		job     string
-		resolve func(string) string
-		chain   []string
-	}{
-		{
-			job:     "project-episode-reads",
-			resolve: resolveEpisodeReadProjectionDBURL,
-			chain: []string{
-				"PUBLIRA_EPISODE_READ_PROJECTION_DB_URL",
-				"PUBLIRA_CONTENT_EVENTS_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "aggregate-content-stats",
-			resolve: resolveContentStatsDBURL,
-			chain:   []string{"PUBLIRA_CONTENT_STATS_DB_URL"},
-		},
-		{
-			job:     "aggregate-rankings",
-			resolve: resolveRankingDBURL,
-			chain: []string{
-				"PUBLIRA_CONTENT_RANKING_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "purge-content-events",
-			resolve: resolveContentEventsDBURL,
-			chain: []string{
-				"PUBLIRA_CONTENT_EVENTS_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "purge-mfa-challenges",
-			resolve: resolveMfaChallengeDBURL,
-			chain: []string{
-				"PUBLIRA_MFA_CHALLENGE_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "purge-withdrawn-comments",
-			resolve: resolveCommentPurgeDBURL,
-			chain: []string{
-				"PUBLIRA_COMMENT_PURGE_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "purge-orphan-images",
-			resolve: resolveOrphanImagesDBURL,
-			chain: []string{
-				"PUBLIRA_ORPHAN_IMAGES_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-		{
-			job:     "build-recommend-features",
-			resolve: resolveRecommendFeaturesDBURL,
-			chain: []string{
-				"PUBLIRA_RECOMMEND_FEATURES_DB_URL",
-				"PUBLIRA_CONTENT_STATS_DB_URL",
-			},
-		},
-	} {
-		t.Run(tc.job, func(t *testing.T) {
-			t.Setenv("PUBLIRA_WORKER_DB_URL", "worker-url")
-			for _, name := range tc.chain {
-				t.Setenv(name, "  "+name+"-value  ")
-			}
-			// Emptying one variable at a time walks the chain, so a link read
-			// out of order fails on the step that skipped it.
-			for _, name := range tc.chain {
-				if got, want := tc.resolve("fallback-url"), name+"-value"; got != want {
-					t.Fatalf("URL = %q, want %q", got, want)
+	for _, tc := range jobDBURLChains {
+		chain := slices.Concat(tc.chain, []string{"PUBLIRA_DB_URL"})
+		for _, job := range tc.jobs {
+			t.Run(job, func(t *testing.T) {
+				t.Setenv("PUBLIRA_WORKER_DB_URL", "worker-url")
+				for _, name := range chain {
+					t.Setenv(name, "  "+name+"-value  ")
 				}
-				t.Setenv(name, "")
-			}
-			if got := tc.resolve("fallback-url"); got != "fallback-url" {
-				t.Fatalf("URL with the whole chain unset = %q, want fallback-url", got)
-			}
-		})
+				// Emptying one variable at a time walks the chain, so a link read
+				// out of order fails on the step that skipped it.
+				for _, name := range chain {
+					if got, want := tc.resolve(), name+"-value"; got != want {
+						t.Fatalf("URL = %q, want %q", got, want)
+					}
+					t.Setenv(name, "")
+				}
+				if got := tc.resolve(); got != defaultContentStatsDBURL {
+					t.Fatalf("URL with the whole chain unset = %q, want %q", got, defaultContentStatsDBURL)
+				}
+			})
+		}
+	}
+}
+
+// A job added to the group without a row above would go untested, so the rows
+// have to name every subcommand, and only those.
+func TestEveryJobHasADBURLChain(t *testing.T) {
+	var tested []string
+	for _, tc := range jobDBURLChains {
+		tested = append(tested, tc.jobs...)
+	}
+	var jobs []string
+	for _, c := range jobGroup.commands {
+		jobs = append(jobs, c.name)
+	}
+	slices.Sort(tested)
+	slices.Sort(jobs)
+	if !slices.Equal(tested, jobs) {
+		t.Fatalf("jobs with a chain = %v, want every job subcommand %v", tested, jobs)
 	}
 }

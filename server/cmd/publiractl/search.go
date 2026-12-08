@@ -306,12 +306,6 @@ func printSearchTest(w io.Writer, result platformsearch.Result) error {
 	return nil
 }
 
-// defaultContentStatsDBURL is publira_content_stats in the development
-// database, the same fallback publira worker uses for
-// PUBLIRA_CONTENT_STATS_DB_URL. The reindex reads every tenant's catalog and
-// moves the search onto what it built, which is the maintenance role's reach.
-const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@db:5432/publira?sslmode=disable"
-
 var errNoSearchIndex = errors.New("the catalog search runs on sql, which keeps no index to rebuild; save another engine with publiractl search set first")
 
 func setupSearchReindex(f *commandFlags) func(context.Context, *commandEnv) error {
@@ -321,6 +315,8 @@ func setupSearchReindex(f *commandFlags) func(context.Context, *commandEnv) erro
 		if err != nil {
 			return err
 		}
+		// The reindex reads every tenant's catalog and moves the search onto
+		// what it built, which is the maintenance role's reach.
 		db, err := sqldb.Open(resolveDBURL(defaultContentStatsDBURL, "PUBLIRA_CONTENT_STATS_DB_URL"))
 		if err != nil {
 			return err

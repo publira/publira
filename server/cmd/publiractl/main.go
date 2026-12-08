@@ -30,6 +30,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -53,14 +54,9 @@ func usageError(w io.Writer, reason, usage string) int {
 }
 
 // resolveDBURL returns the first non-empty environment variable in names, so a
-// job can be pointed at the role it needs without disturbing the other
-// processes, and falls back to the shared connection string when none is set.
-//
-// PUBLIRA_WORKER_DB_URL belongs to no chain here. The jobs once shared it
-// with the worker because both ran on the same connection, but it now names
-// publira_outbox, a role that owns River's schema and that the daily jobs
-// must not be able to alter. A job left unconfigured falls through to
-// PUBLIRA_DB_URL, which is where it ran before the dedicated stats role existed.
+// command can be pointed at the role it needs without disturbing the other
+// processes, and falls back to the development URL it is given when none is
+// set.
 func resolveDBURL(fallback string, names ...string) string {
 	for _, name := range names {
 		if url := strings.TrimSpace(os.Getenv(name)); url != "" {
@@ -68,6 +64,25 @@ func resolveDBURL(fallback string, names ...string) string {
 		}
 	}
 	return fallback
+}
+
+// defaultContentStatsDBURL is publira_content_stats in the development
+// database, the same fallback publira worker uses for
+// PUBLIRA_CONTENT_STATS_DB_URL. Every job and search reindex run as that role,
+// so an unset variable fails to authenticate anywhere but the Dev Container
+// rather than connecting as the database's owner.
+const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@db:5432/publira?sslmode=disable"
+
+// resolveJobDBURL is the connection a job opens: its own variables in order,
+// then PUBLIRA_DB_URL, then defaultContentStatsDBURL.
+//
+// PUBLIRA_WORKER_DB_URL belongs to no chain here. The jobs once shared it
+// with the worker because both ran on the same connection, but it now names
+// publira_outbox, a role that owns River's schema and that the daily jobs
+// must not be able to alter. PUBLIRA_DB_URL stays in the chain because it is
+// where a job ran before the dedicated stats role existed.
+func resolveJobDBURL(names ...string) string {
+	return resolveDBURL(defaultContentStatsDBURL, slices.Concat(names, []string{"PUBLIRA_DB_URL"})...)
 }
 
 // resolveTenantLocalDate reads the calendar date a daily job covers from the

@@ -16,7 +16,7 @@ func runProjectEpisodeReads(ctx context.Context, logger *slog.Logger, cfg *confi
 		return err
 	}
 
-	db, err := sqldb.Open(resolveEpisodeReadProjectionDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveEpisodeReadProjectionDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -26,8 +26,8 @@ func runProjectEpisodeReads(ctx context.Context, logger *slog.Logger, cfg *confi
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveEpisodeReadProjectionDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveEpisodeReadProjectionDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_EPISODE_READ_PROJECTION_DB_URL",
 		"PUBLIRA_CONTENT_EVENTS_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",

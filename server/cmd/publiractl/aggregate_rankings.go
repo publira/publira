@@ -20,7 +20,7 @@ func runAggregateRankings(ctx context.Context, logger *slog.Logger, cfg *config.
 		return err
 	}
 
-	db, err := sqldb.Open(resolveRankingDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveRankingDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,8 +30,8 @@ func runAggregateRankings(ctx context.Context, logger *slog.Logger, cfg *config.
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveRankingDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveRankingDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_CONTENT_RANKING_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

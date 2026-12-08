@@ -567,7 +567,7 @@ The worker's ticker jobs — publishing due episodes, applying free window bound
 | `purge-data-exports` | Deletes the readers' archives past their expiry, and those of deleted accounts |
 | `erase-tenants` | Erases the tenants operators asked to delete, and deletes each once nothing of it is left |
 
-Each job reads its own environment variables — the prefixes do not overlap. OpenTelemetry reports `service.name` as `publira-<job>`, the name the worker's runs of the same job report as well, still overridable with `OTEL_SERVICE_NAME`.
+Each job reads its own environment variables — the prefixes do not overlap. Its connection falls back through the variables its section lists to `PUBLIRA_DB_URL`, and with none of them set to `publira_content_stats` in the development database, so a job left unconfigured outside the Dev Container fails to authenticate rather than connecting as the database's owner. OpenTelemetry reports `service.name` as `publira-<job>`, the name the worker's runs of the same job report as well, still overridable with `OTEL_SERVICE_NAME`.
 
 ## project-episode-reads
 

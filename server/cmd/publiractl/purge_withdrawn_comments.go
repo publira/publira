@@ -20,7 +20,7 @@ func runPurgeWithdrawnComments(ctx context.Context, logger *slog.Logger, cfg *co
 		return err
 	}
 
-	db, err := sqldb.Open(resolveCommentPurgeDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveCommentPurgeDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,8 +30,8 @@ func runPurgeWithdrawnComments(ctx context.Context, logger *slog.Logger, cfg *co
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveCommentPurgeDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveCommentPurgeDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_COMMENT_PURGE_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

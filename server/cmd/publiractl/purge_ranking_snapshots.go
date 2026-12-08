@@ -20,7 +20,7 @@ func runPurgeRankingSnapshots(ctx context.Context, logger *slog.Logger, cfg *con
 		return err
 	}
 
-	db, err := sqldb.Open(resolveRankingDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveRankingDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
