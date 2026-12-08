@@ -229,6 +229,52 @@ describe("SeriesImportDialog", () => {
     ).toBeDefined();
   });
 
+  it("says the same of an answer cut off before its rows", async () => {
+    mockFetch.mockResolvedValue(
+      new Response("\n\n\n", {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      })
+    );
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    expect(
+      await screen.findByText(/connection was lost during the import/u)
+    ).toBeDefined();
+  });
+
+  it("reads the rows after the newlines that kept the connection open", async () => {
+    mockFetch.mockResolvedValue(
+      new Response(
+        `\n\n\n${JSON.stringify({
+          message: "Imported 1 episode.",
+          ok: true,
+          rows: [
+            {
+              episodePublicId: "EP001",
+              pageCount: 1,
+              position: 1,
+              status: "imported",
+              title: "Episode 1",
+            },
+          ],
+          seriesPublicId: "SERIES001",
+        } satisfies SeriesImportResponse)}`,
+        { headers: { "Content-Type": "application/json" }, status: 200 }
+      )
+    );
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    expect(await screen.findByText("Imported 1 episode.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Episode 1" })).toBeDefined();
+  });
+
   it("reads a body a proxy refused as too large", async () => {
     mockFetch.mockResolvedValue(new Response("Too large", { status: 413 }));
 

@@ -191,7 +191,7 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 - **ID**。`4135ea2d-…`是`Managed-CachingDisabled`，`33f36d7e-…`是`Managed-AllViewerAndCloudFrontHeaders-2022-06`，`216adef6-…`是`Managed-AllViewer`。`aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'`会打印负载均衡器的DNS名称。
 - **方法**。默认行为允许所有方法，因为页面会提交表单，API也以`POST`调用；`/images`只应答读取请求。
 - **上传超时**。CloudFront对请求体没有会影响这里的限制，所以上传和webhook可以原样通过。`OriginReadTimeout`是CloudFront等待负载均衡器应答的时间，未设置时为30秒；120是不提高配额时可设置的最大值，足以让控制台在一整个章节的页面到达后把它们保存下来。
-- **从ZIP导入**。导入在ZIP中的所有章节都创建完成后才会应答，因此[租户控制台中的上传](../4-edge/index.md#租户控制台中的上传)要求在`/api/v1/series-import`上允许15分钟，而CloudFront等不了这么久：源在10分钟内没有发送任何内容的连接，它也会关闭，而AWS不会提高这一限制。要让CloudFront尽可能久地等待，请让AWS Support把账户的配额**Response timeout per origin**提高到600秒，然后在`distribution.json`和每个已创建的分配上把`OriginReadTimeout`设为`600`：提高配额本身不会改变任何源。负载均衡器的空闲超时也要按[创建负载均衡器](./index.md#5-创建负载均衡器)所述提高到相同的值。耗时超过CloudFront等待时间（两者都提高之前为120秒，提高之后为10分钟）的导入会被CloudFront以`504`中断，而`web-admin`仍在继续创建章节。CloudFront不会重新发送`POST`，所以导入不会重复执行；控制台会告诉工作人员连接已中断，并请他们在再次导入前检查系列的章节。长到无法在这段时间内导入的系列，可按[从ZIP导入](../../4-console/1-catalog/2-episodes.md#从zip导入)所述，分成多个指定同一系列ID的ZIP导入。
+- **从ZIP导入**。源在`OriginReadTimeout`内没有发送任何内容的连接，CloudFront会关闭；无论该值设为多少，源在10分钟内没有发送任何内容的连接，它也会关闭，而AWS不会提高这一限制。系列较长时，从ZIP导入耗时会超过这两者，但连接一直在使用：如[租户控制台中的上传](../4-edge/index.md#租户控制台中的上传)所述，`web-admin`在发送结果之前每15秒发送一个换行符，所以无需在CloudFront上另作设置，无论导入耗时多久，CloudFront都会等待。
 - **函数**同时关联到两个行为：没有关联函数的行为会原样转发调用方的请求头。
 
 分配部署完成后，把两个主机名都指向它的域名（`d111111abcdef8.cloudfront.net`之类）：为每个主机名添加`CNAME`记录；如果区域在Route 53中，也可以添加别名记录。

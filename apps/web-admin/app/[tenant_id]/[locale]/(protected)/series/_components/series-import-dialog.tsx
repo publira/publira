@@ -144,11 +144,13 @@ const SeriesImportForm = ({
     const result = await readImportResponse(response);
 
     if (!result) {
-      // No answer from the route says nothing of how far it got.
+      // No answer from the route says nothing of how far it got. A 200 is
+      // sent once the import has started and its rows come at the end of the
+      // body, so one cut off before them is a connection lost mid-import.
       return {
         kind: "failed",
         message: t(
-          response.status >= 500
+          response.ok || response.status >= 500
             ? "admin.series.import.interrupted"
             : "admin.series.import.failed"
         ),

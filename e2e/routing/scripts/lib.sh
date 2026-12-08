@@ -1033,6 +1033,43 @@ assert_upload_delivered() {
   routing_log "ok: ${name} → ${want_backend}${path} with ${bytes} bytes and its headers intact"
 }
 
+# A POST whose answer the backend sends a newline at a time over `seconds`
+# seconds, as web-admin answers an import from a ZIP, reaches the client a
+# piece at a time: the first newline arrives well before the answer ends. An
+# edge that holds the answer until it is complete leaves the hop in front of it
+# with nothing to read for as long as the backend takes.
+assert_answer_streamed() {
+  local name="$1" host="$2" path="$3" seconds="$4"
+  local answer started first_byte_ms curl_pid
+  answer="$(mktemp)"
+  started="$(date +%s%N)"
+  curl -sSN -o "${answer}" --max-time "$((seconds + 30))" \
+    -X POST \
+    -H "Host: ${host}" \
+    -H "X-Routing-Echo-Trickle: ${seconds}" \
+    "http://127.0.0.1:${PUBLIRA_ROUTING_EDGE_PORT}${path}" 2> /dev/null &
+  curl_pid=$!
+  # Watch the file curl writes the body to, rather than wait for curl, which
+  # runs until the whole answer is in.
+  while [[ ! -s "${answer}" ]] && kill -0 "${curl_pid}" 2> /dev/null; do
+    sleep 0.05
+  done
+  first_byte_ms=$((($(date +%s%N) - started) / 1000000))
+  wait "${curl_pid}" || true
+
+  if [[ ! -s "${answer}" ]]; then
+    rm -f "${answer}"
+    routing_fail "${name}: no answer arrived host=${host} POST ${path}"
+  fi
+  rm -f "${answer}"
+
+  if ((first_byte_ms >= seconds * 1000 / 2)); then
+    routing_fail "${name}: the first byte of the answer took ${first_byte_ms} ms of the backend's ${seconds} s (want it passed on as sent) host=${host} POST ${path}"
+  fi
+
+  routing_log "ok: ${name}: the first byte arrived after ${first_byte_ms} ms of ${seconds} s"
+}
+
 # Copies the root of Caddy's local CA out of the proxy container, once Caddy
 # has created it to issue the first certificate the TLS pass lists.
 fetch_caddy_root() {

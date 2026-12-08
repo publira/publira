@@ -64,6 +64,14 @@ const BACKENDS = new Map([
 const METHODS = new Set(["GET", "HEAD", "POST"]);
 
 /**
+ * A request naming a number of seconds in this header is answered as
+ * `web-admin` answers an import from a ZIP: a newline at once and another every
+ * second for that long, with `X-Accel-Buffering: no`, before the JSON. It is
+ * how the suite asserts the edge passes an answer on as it arrives.
+ */
+const TRICKLE_HEADER = "x-routing-echo-trickle";
+
+/**
  * The first value of a request header, or `""` when it did not arrive.
  *
  * Node.js joins repeated headers into one comma-separated value, which would
@@ -110,6 +118,36 @@ const respond = (
   };
 
   const raw = Buffer.from(JSON.stringify(payload));
+  const trickleSeconds = Number(firstHeader(req, TRICKLE_HEADER));
+
+  if (Number.isSafeInteger(trickleSeconds) && trickleSeconds > 0) {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "X-Accel-Buffering": "no",
+      "X-Backend": backend,
+      "X-Backend-Port": String(port),
+    });
+    res.write("\n");
+
+    let sent = 0;
+
+    const timer = setInterval(() => {
+      sent += 1;
+
+      if (sent < trickleSeconds) {
+        res.write("\n");
+
+        return;
+      }
+
+      clearInterval(timer);
+      res.end(raw);
+    }, 1000);
+
+    res.on("close", () => clearInterval(timer));
+
+    return;
+  }
 
   res.writeHead(200, {
     "Content-Length": raw.byteLength,
