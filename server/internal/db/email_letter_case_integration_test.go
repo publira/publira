@@ -20,8 +20,8 @@ import (
 // addresses that differ only by case were taken apart, and the one that took
 // them apart.
 const (
-	beforeEmailLetterCaseCollisionsVersion = 20261208134021
-	emailLetterCaseCollisionsVersion       = 20261208160820
+	beforeEmailLetterCaseCollisionsVersion = 20261208161227
+	emailLetterCaseCollisionsVersion       = 20261208225213
 )
 
 // The server stores emailaddress.Normalize, and the migration and the lookups
