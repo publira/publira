@@ -82,6 +82,7 @@ const toggle = async (checked: boolean): Promise<void> => {
 beforeEach(() => {
   mockIsSupported.mockReturnValue(true);
   mockReadSubscription.mockResolvedValue(null);
+  mockRegisterAction.mockResolvedValue({ ok: true });
   mockToKeys.mockReturnValue(KEYS);
 });
 
@@ -98,12 +99,74 @@ describe("BrowserNotificationsCard", () => {
     });
   });
 
-  it("starts on for a browser that already holds a subscription", async () => {
-    mockReadSubscription.mockResolvedValue({ endpoint: ENDPOINT });
+  it("starts on once the subscription the browser holds is registered to the reader signed in", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
 
     await renderCard();
 
     expect(await findSwitch(true)).toBeTruthy();
+    expect(mockRegisterAction).toHaveBeenCalledWith({
+      ...KEYS,
+      locale: "en",
+      tenantId: TENANT_ID,
+    });
+    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("starts off and gives the subscription back when the server will not register it to the reader signed in", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockRegisterAction.mockResolvedValue({
+      message: "Too many requests. Try again later.",
+      ok: false,
+    });
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
+    expect(
+      await screen.findByText("Too many requests. Try again later.")
+    ).toBeTruthy();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("starts off and gives the subscription back when its registration fails outright", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockRegisterAction.mockRejectedValue(new Error("the API is unreachable"));
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(screen.queryByText(copy.turnOnFailed)).toBeNull();
+  });
+
+  it("starts off and gives back a subscription that lacks its keys", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockToKeys.mockReturnValue(null);
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(mockRegisterAction).not.toHaveBeenCalled();
+  });
+
+  it("starts off when the subscription it could not register cannot be given back either", async () => {
+    const subscription = {
+      endpoint: ENDPOINT,
+      unsubscribe: vi.fn().mockRejectedValue(new Error("the worker is gone")),
+    };
+
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockRegisterAction.mockRejectedValue(new Error("the API is unreachable"));
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
   });
 
   it("subscribes and registers the browser when the reader turns it on", async () => {

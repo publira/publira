@@ -15,12 +15,17 @@ import { unregisterBrowserPushAction } from "#lib/push-actions";
  * under is gone. Without it the next reader to sign in on this browser would be
  * shown the episodes the previous one followed.
  *
+ * The browser's subscription is given back whatever the server answers. The
+ * server can refuse to drop its row — the session may already have ended
+ * there while the cookie lived on — and a subscription kept after that would
+ * go on delivering to whoever signs in next. A row left behind is not
+ * permanent: the server drops it the first time the push service answers
+ * `410 Gone` for the endpoint given back here.
+ *
  * Every failure is swallowed, which is the same allowance signing out already
  * has for revoking the session upstream: the cookie is cleared either way, and
  * a reader who cannot sign out because a push service is unreachable is worse
- * off than one whose subscription outlives the session. An endpoint left behind
- * is not permanent — the server drops it the first time the push service
- * answers `410 Gone`.
+ * off than one whose subscription outlives the session.
  */
 const dropBrowserPushSubscription = async (
   locale: Locale,
@@ -37,12 +42,15 @@ const dropBrowserPushSubscription = async (
       return;
     }
 
-    await unregisterBrowserPushAction({
-      endpoint: subscription.endpoint,
-      locale,
-      tenantId,
-    });
-    await subscription.unsubscribe();
+    try {
+      await unregisterBrowserPushAction({
+        endpoint: subscription.endpoint,
+        locale,
+        tenantId,
+      });
+    } finally {
+      await subscription.unsubscribe();
+    }
   } catch {
     // Signing out proceeds regardless; see above.
   }
