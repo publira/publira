@@ -1958,6 +1958,7 @@
         "version_id_missing": "対象の版IDが見つかりません。"
       },
       "created": "ページを作成しました。",
+      "created_content_unsaved": "ページは作成しましたが、本文を保存できませんでした。この画面で本文をもう一度入力して保存してください。",
       "saved": "ページを保存しました。",
       "published_success": "ページを公開しました。",
       "unpublished": "ページの公開を取り下げました。",

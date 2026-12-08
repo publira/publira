@@ -201,6 +201,8 @@ export const createPageAction = async (
 
   updateTag(pagesCacheTag(parsed.data.tenantId));
 
+  let flash = "created";
+
   if (parsed.data.contentMarkdown.trim()) {
     const versionResult = await withAdminSessionReauth(() =>
       createPageVersion(
@@ -214,14 +216,17 @@ export const createPageAction = async (
       )
     );
 
-    if (!versionResult.ok) {
-      return toFailure(versionResult.message);
+    // The page exists by now, so staying on the create form would offer a
+    // second createPage with the same slug. The editor goes to the page all
+    // the same, told that its content still has to be saved there.
+    if (versionResult.ok) {
+      updateTag(pageCacheTag(parsed.data.tenantId, result.page.id));
+    } else {
+      flash = "created_content_unsaved";
     }
-
-    updateTag(pageCacheTag(parsed.data.tenantId, result.page.id));
   }
 
-  redirect(pageEditPath(result.page.id, result.page.locale, "created"));
+  redirect(pageEditPath(result.page.id, result.page.locale, flash));
 };
 
 /**

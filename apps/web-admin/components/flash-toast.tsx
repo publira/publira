@@ -21,6 +21,12 @@ interface FlashToastProps {
   message?: AdminClientMessageKey;
   title?: string;
   /**
+   * `destructive` reports something the redirect left undone. It stays until
+   * it is closed and is announced at once, since the operator still has to act
+   * on it.
+   */
+  type?: "destructive" | "success";
+  /**
    * The query parameter each placeholder of `message` is filled from, which
    * leaves the URL with the flag. A screen redirected to once a record is gone
    * names the record this way, since nothing is left to read its name from.
@@ -34,6 +40,7 @@ const FlashToastEffect = ({
   keyName = "created",
   message,
   title,
+  type = "success",
   valueParams = noValueParams,
 }: FlashToastProps) => {
   const t = useClientMessages();
@@ -56,7 +63,11 @@ const FlashToastEffect = ({
   const firedRef = useRef(false);
 
   const onFlash = useEffectEvent(() => {
-    add({ title: resolvedTitle, type: "success" });
+    add(
+      type === "destructive"
+        ? { priority: "high", timeout: 0, title: resolvedTitle, type }
+        : { title: resolvedTitle, type }
+    );
     startTransition(() => {
       const next = new URLSearchParams(searchParams.toString());
       next.delete(keyName);

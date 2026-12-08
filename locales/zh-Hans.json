@@ -1958,6 +1958,7 @@
         "version_id_missing": "缺少目标版本ID。"
       },
       "created": "页面已创建。",
+      "created_content_unsaved": "页面已创建，但内容未能保存。请在此页面重新输入内容并保存。",
       "saved": "页面已保存。",
       "published_success": "页面已发布。",
       "unpublished": "页面已从公开站点下架。",

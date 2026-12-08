@@ -360,6 +360,11 @@ const EditPagePage = ({ params, searchParams }: EditPagePageProps) => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <FlashToast message="admin.pages.created" />
+      <FlashToast
+        keyName="created_content_unsaved"
+        message="admin.pages.created_content_unsaved"
+        type="destructive"
+      />
       <FlashToast keyName="saved" message="admin.pages.saved" />
       <FlashToast keyName="published" message="admin.pages.published_success" />
       <FlashToast keyName="unpublished" message="admin.pages.unpublished" />
