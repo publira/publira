@@ -54,6 +54,8 @@ export const ROYALTIES_SALES = {
   artist: "Royalty Artist",
   artistPayout: "¥1,500",
   gross: "¥5,980",
+  /** `totalPayout` once one more of the ten sales is refunded in full. */
+  payoutAfterRefund: "¥2,740",
   period: "2026-01",
   periodLabel: "January 2026",
   totalPayout: "¥2,990",

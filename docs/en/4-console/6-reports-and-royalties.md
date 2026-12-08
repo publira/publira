@@ -285,6 +285,8 @@ Close the months in order. The console offers the month after the newest stateme
 
 ![The dialog that closes a month, giving the payout to authors that will be fixed, with Cancel and Close month.](./reports-and-royalties-close-month.png)
 
+If **Payout to authors** has changed since the dialog opened, because a refund or a purchase was recorded in the meantime, the month is not closed. The page shows the month's figures as they are now, with a message saying that they changed. Check them and choose **Close month** again.
+
 The console then opens the month's **Statement**, which shows **Closed on**, who closed it, and the same totals, **Payouts by author**, and lines as the open month had. **Payouts by author** counts every line of the statement, while an Author's **Subtotal** among the lines counts the lines on that page. The close is recorded in **Audit logs** as **Royalty month closed**.
 
 ![The statement of December 2025: Closed on, who closed it, and the time zone it was cut in, its totals, Download CSV, and each Author's lines as they stood at the close.](./reports-and-royalties-statement.png)

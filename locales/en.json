@@ -5150,6 +5150,7 @@
       "close_failed": "Could not close the month. Please try again later.",
       "already_closed": "This month is already closed.",
       "not_over": "This month is not over yet, so it cannot be closed.",
+      "payout_changed": "The figures changed after the confirmation was shown, so the month was not closed. Check the figures as they are now and close it again.",
       "statements_link": "Closed statements",
       "open_month_link": "Open month",
       "close_settings_link": "Closing settings",
