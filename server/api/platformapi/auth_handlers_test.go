@@ -160,6 +160,14 @@ func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByIDForUpdate)).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
+			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.ClaimPlatformUserPasswordResetToken)).
+		WithArgs(tokenID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformUserPasswordHashByID)).
 		WithArgs(userID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
@@ -168,9 +176,7 @@ func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "updated-hash", "Platform User", "active", now, int32(2)))
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserPasswordResetTokenCompleted)).
-		WithArgs(tokenID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 
 	resp, err := server.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       "valid-token",

@@ -131,6 +131,8 @@ type Querier interface {
 	// drain without waiting on each other's locks. The CTE is required:
 	// FOR UPDATE is not allowed in an IN subquery.
 	ClaimPendingOutboxEvents(ctx context.Context, limit int32) ([]OutboxEvent, error)
+	// Spends the link: no row affected means another request already spent it.
+	ClaimPlatformUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error)
 	// Hands an account whose address nobody had confirmed, or whose password was
 	// set by someone who had not proved the address, to the person who has just
 	// proved it by following a link mailed to it. The name and the password are
@@ -143,6 +145,10 @@ type Querier interface {
 	// one whose claim is older than stale_before, which a worker that died
 	// mid-build left behind. A request whose account is gone is the purge's.
 	ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExportParams) (UserDataExport, error)
+	// Spends the link: no row affected means another request already spent it.
+	ClaimUserEmailVerificationToken(ctx context.Context, id uuid.UUID) (int64, error)
+	// Spends the link: no row affected means another request already spent it.
+	ClaimUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error)
 	// Spends the reader's ticket on the series and starts the next recharge, when
 	// one is ready. No row means none was: the update's condition failed on a row
 	// whose instant is still ahead.
@@ -4564,7 +4570,6 @@ type Querier interface {
 	// this WHERE against the row the first one committed, so the second updates
 	// nothing. Affecting no row is therefore a reused code, not a missing operator.
 	MarkPlatformUserMfaTotpVerified(ctx context.Context, arg MarkPlatformUserMfaTotpVerifiedParams) (int64, error)
-	MarkPlatformUserPasswordResetTokenCompleted(ctx context.Context, id uuid.UUID) error
 	// Inserts the first completed read only after checking publication and body
 	// access in the same statement. A duplicate returns the preserved read_at.
 	//
@@ -4587,7 +4592,6 @@ type Querier interface {
 	MarkUserEmailChangeCompleted(ctx context.Context, id uuid.UUID) error
 	MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, id uuid.UUID) error
 	MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error
-	MarkUserEmailVerificationTokenUsed(ctx context.Context, id uuid.UUID) error
 	// The INSERT is the claim on the challenge rather than a lookup followed by
 	// one: two requests presenting the same token both find it unspent, and only
 	// the one whose row lands may exchange it. Affecting no row is therefore a
@@ -4600,7 +4604,6 @@ type Querier interface {
 	// one committed, so the second updates nothing and its caller refuses the
 	// code. Affecting no row is therefore a reused code, not a missing account.
 	MarkUserMfaTotpVerified(ctx context.Context, arg MarkUserMfaTotpVerifiedParams) (int64, error)
-	MarkUserPasswordResetTokenCompleted(ctx context.Context, id uuid.UUID) error
 	// The counter predicate is the clone check, not a repeat of one already made
 	// in Go: two assertions carrying the same counter can both pass the check
 	// against the row they read, and Postgres re-evaluates this WHERE against the

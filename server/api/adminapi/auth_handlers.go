@@ -367,20 +367,66 @@ func (s *adminServer) ConfirmPasswordReset(
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	if _, err := s.queriesFor(ctx).ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{
+	// The link is spent in the same transaction as the password it sets, so of
+	// two requests carrying the same link the second waits for the first and then
+	// finds nothing left to claim, and a failure after the claim leaves both the
+	// password and the link as they were.
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "transaction_begin_failed")
+		return nil, s.internalDBError(ctx, "failed to begin password reset confirm transaction", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	// The account row is locked before the link, in the order the worker takes
+	// them when it replaces a link and a deletion takes them when it cascades:
+	// claiming the link first would leave this transaction holding it while it
+	// waits for the account, and either of those waiting for the link.
+	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "user not found")
+		}
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the account for a password reset", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	claimed, err := txq.ClaimUserPasswordResetToken(ctx, resetToken.ID)
+	if err != nil {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_complete_failed")
+		return nil, s.internalDBError(ctx, "failed to claim password reset token", err, "tenant_id", tenant.ID.String(), "token_id", resetToken.ID.String())
+	}
+	if claimed == 0 {
+		// The link was spent or withdrawn since it was read. Read again to tell
+		// which: a spent link is answered as a replay is, confirmed with this
+		// request's password never applied, and a withdrawn one as unknown.
+		if _, err := txq.GetUserPasswordResetTokenByHashForTenant(ctx, dbmodels.GetUserPasswordResetTokenByHashForTenantParams{
+			TenantID:  tenant.ID,
+			TokenHash: auth.HashToken(token),
+		}); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_not_found")
+				return nil, connect.NewError(connect.CodeNotFound, "password reset token not found")
+			}
+			auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_lookup_failed")
+			return nil, s.internalDBError(ctx, "failed to get password reset token", err, "tenant_id", tenant.ID.String())
+		}
+		return &publiraadminv1.AdminAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
+	}
+	if _, err := txq.ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{
 		ID:           user.ID,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 	}); err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if _, err := s.queriesFor(ctx).BumpUserCredentialsVersion(ctx, user.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, user.ID); err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if err := s.queriesFor(ctx).MarkUserPasswordResetTokenCompleted(ctx, resetToken.ID); err != nil {
-		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_complete_failed")
-		return nil, s.internalDBError(ctx, "failed to complete password reset token", err, "tenant_id", tenant.ID.String(), "token_id", resetToken.ID.String())
+	if err := tx.Commit(); err != nil {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "transaction_commit_failed")
+		return nil, s.internalDBError(ctx, "failed to commit password reset confirm transaction", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	auth.AuditEvent(ctx, "admin_password_reset_confirm", "success", tenant.PublicID, user.PublicID, "confirmed")

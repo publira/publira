@@ -408,20 +408,63 @@ func (s *platformServer) ConfirmPasswordReset(
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	if _, err := s.queriesFor(ctx).UpdatePlatformUserPasswordHashByID(ctx, dbmodels.UpdatePlatformUserPasswordHashByIDParams{
+	// The link is spent in the same transaction as the password it sets, so of
+	// two requests carrying the same link the second waits for the first and then
+	// finds nothing left to claim, and a failure after the claim leaves both the
+	// password and the link as they were.
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "transaction_begin_failed")
+		return nil, s.internalDBError(ctx, "failed to begin password reset confirm transaction", err, "platform_user_id", platformUser.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	// The operator row is locked before the link, in the order a deletion takes
+	// them when it cascades: claiming the link first would leave this
+	// transaction holding it while it waits for the operator, and the deletion
+	// waiting for the link.
+	if _, err := txq.GetPlatformUserByIDForUpdate(ctx, platformUser.ID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
+		}
+		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the operator for a password reset", err, "platform_user_id", platformUser.ID.String())
+	}
+	claimed, err := txq.ClaimPlatformUserPasswordResetToken(ctx, resetToken.ID)
+	if err != nil {
+		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "token_complete_failed")
+		return nil, s.internalDBError(ctx, "failed to claim password reset token", err, "platform_user_id", platformUser.ID.String(), "token_id", resetToken.ID.String())
+	}
+	if claimed == 0 {
+		// The link was spent or withdrawn since it was read. Read again to tell
+		// which: a spent link is answered as a replay is, confirmed with this
+		// request's password never applied, and a withdrawn one as invalid.
+		if _, err := txq.GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(token)); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "invalid_token")
+				return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
+			}
+			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "token_lookup_failed")
+			return nil, s.internalDBError(ctx, "failed to get password reset token", err)
+		}
+		return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
+	}
+	if _, err := txq.UpdatePlatformUserPasswordHashByID(ctx, dbmodels.UpdatePlatformUserPasswordHashByIDParams{
 		ID:           platformUser.ID,
 		PasswordHash: passwordHash,
 	}); err != nil {
 		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "platform_user_id", platformUser.ID.String())
 	}
-	if _, err := s.queriesFor(ctx).BumpPlatformUserCredentialsVersion(ctx, platformUser.ID); err != nil {
+	if _, err := txq.BumpPlatformUserCredentialsVersion(ctx, platformUser.ID); err != nil {
 		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "session_terminate_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "platform_user_id", platformUser.ID.String())
 	}
-	if err := s.queriesFor(ctx).MarkPlatformUserPasswordResetTokenCompleted(ctx, resetToken.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "token_complete_failed")
-		return nil, s.internalDBError(ctx, "failed to complete password reset token", err, "platform_user_id", platformUser.ID.String(), "token_id", resetToken.ID.String())
+	if err := tx.Commit(); err != nil {
+		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "transaction_commit_failed")
+		return nil, s.internalDBError(ctx, "failed to commit password reset confirm transaction", err, "platform_user_id", platformUser.ID.String())
 	}
 
 	auth.AuditEvent(ctx, "platform_password_reset_confirm", "success", "", platformUser.PublicID, "confirmed")
