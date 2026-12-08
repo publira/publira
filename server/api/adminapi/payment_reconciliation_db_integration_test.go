@@ -11,6 +11,7 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -131,6 +132,16 @@ func TestDBAdminStartPaymentReconciliationRefusesWhatItCannotRun(t *testing.T) {
 			t.Fatalf("%s: error = %v, want invalid_argument", name, err)
 		}
 	}
+	elevenYearsAgo := time.Now().UTC().AddDate(-11, 0, 0)
+	_, err := f.env.reconciliationClient().StartPaymentReconciliation(f.ctx(), &publiraadminv1.StartPaymentReconciliationRequest{
+		Tenant:    f.admin.tenantContext(),
+		StartDate: elevenYearsAgo.Format(time.DateOnly),
+		EndDate:   elevenYearsAgo.AddDate(0, 0, 30).Format(time.DateOnly),
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("too early: error = %v, want invalid_argument", err)
+	}
+	assertBadRequestField(t, err, "start_date")
 
 	env := newAdminDBEnv(t)
 	unready := env.seedTenantWithAdmin(t, "NOSOURCE1", "no-source.example.com", "No Source", "NSADMIN01", "admin@no-source.example.com")
@@ -138,6 +149,45 @@ func TestDBAdminStartPaymentReconciliationRefusesWhatItCannotRun(t *testing.T) {
 		Tenant: unready.tenantContext(), StartDate: "2026-03-01", EndDate: "2026-03-31",
 	}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("no source error = %v, want failed_precondition", err)
+	}
+}
+
+// A tenant has at most five periods waiting for the worker. Starting again a
+// period already waiting adds none, and a period the worker finishes makes
+// room for another.
+func TestDBAdminStartPaymentReconciliationLimitsThePeriodsWaiting(t *testing.T) {
+	t.Parallel()
+	f := newReconciliationFixture(t)
+	var january *publiraadminv1.PaymentReconciliation
+	for month := time.January; month <= time.May; month++ {
+		first := time.Date(2026, month, 1, 0, 0, 0, 0, time.UTC)
+		runs := f.startReconciliation(t, first.Format(time.DateOnly), first.AddDate(0, 1, -1).Format(time.DateOnly))
+		if month == time.January {
+			january = runs[0]
+		}
+	}
+	startJune := func() error {
+		_, err := f.env.reconciliationClient().StartPaymentReconciliation(f.ctx(), &publiraadminv1.StartPaymentReconciliationRequest{
+			Tenant: f.admin.tenantContext(), StartDate: "2026-06-01", EndDate: "2026-06-30",
+		})
+		return err
+	}
+	if err := startJune(); connect.CodeOf(err) != connect.CodeFailedPrecondition || errorInfoReason(t, err) != rpcerrors.ReasonPaymentReconciliationLimit {
+		t.Fatalf("a sixth period = %v, want failed_precondition with %s", err, rpcerrors.ReasonPaymentReconciliationLimit)
+	}
+	if again := f.startReconciliation(t, "2026-01-01", "2026-01-31"); len(again) != 1 || again[0].Id != january.Id {
+		t.Fatalf("restarted = %+v, want the waiting run %s", again, january.Id)
+	}
+
+	if _, err := f.env.PG.DB.ExecContext(context.Background(), `
+		UPDATE payment_reconciliations
+		SET claimed_at = now(), finished_at = now(), record_count = 0, purchase_count = 0, matched_count = 0, finding_count = 0
+		WHERE id = $1
+	`, january.Id); err != nil {
+		t.Fatalf("finish the run: %v", err)
+	}
+	if err := startJune(); err != nil {
+		t.Fatalf("June once January finished: %v", err)
 	}
 }
 

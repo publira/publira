@@ -30,6 +30,11 @@ const (
 // from under itself.
 const StaleClaim = 2 * time.Hour
 
+// Retention is how long a run is kept once it has finished, with its
+// findings. A Tenant admin who needs a period again past it starts it again,
+// as one who changed the credentials does.
+const Retention = 90 * 24 * time.Hour
+
 // Deps is what a run reads with.
 type Deps struct {
 	// DB is a pool whose role reaches every tenant's rows.
@@ -66,12 +71,16 @@ func (d Deps) logger() *slog.Logger {
 type Summary struct {
 	Succeeded int
 	Failed    int
+	// Expired is how many finished runs were deleted for their age.
+	Expired int64
 }
 
-// RunPending runs every reconciliation started and not finished, oldest first,
-// until none is left. A run its source fails is recorded as failed and the
-// next one is taken up; an error is answered only for what keeps the runs from
-// being recorded at all, such as the database.
+// RunPending deletes the runs finished longer ago than [Retention], then runs
+// every reconciliation started and not finished until none is left, taking
+// the tenants in turn and each tenant's runs oldest first. A run its source
+// fails is recorded as failed and the next one is taken up; an error is
+// answered only for what keeps the runs from being recorded at all, such as
+// the database.
 func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 	var summary Summary
 	if deps.DB == nil {
@@ -83,6 +92,11 @@ func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 		return summary, err
 	}
 	queries := dbmodels.New(deps.DB)
+	expired, err := queries.DeleteExpiredPaymentReconciliations(ctx, sql.NullTime{Time: deps.now().Add(-Retention), Valid: true})
+	if err != nil {
+		return summary, fmt.Errorf("delete expired payment reconciliations: %w", err)
+	}
+	summary.Expired = expired
 	for {
 		now := deps.now()
 		run, err := queries.ClaimPaymentReconciliation(ctx, dbmodels.ClaimPaymentReconciliationParams{

@@ -562,7 +562,7 @@ The worker's ticker jobs — publishing due episodes, applying free window bound
 | `close-royalty-statements` | Closes the royalty statements the tenants on automatic closing are owed |
 | `sync-google-play-voided-purchases` | Takes back the purchases Google Play refunded in the last 30 days |
 | `build-search-index` | Builds the catalog index on the saved search engine, if one is due, and moves the search onto it |
-| `reconcile-payments` | Runs the payment reconciliations Tenant admins started and the worker has not finished |
+| `reconcile-payments` | Deletes the payment reconciliations finished more than 90 days ago, and runs those Tenant admins started and the worker has not finished |
 | `build-data-exports` | Builds the archives readers asked for of their data and the worker has not built |
 | `purge-data-exports` | Deletes the readers' archives past their expiry, and those of deleted accounts |
 | `erase-tenants` | Erases the tenants operators asked to delete, and deletes each once nothing of it is left |
@@ -942,7 +942,7 @@ Environment variables:
 
 ## reconcile-payments
 
-Runs every payment reconciliation a Tenant admin started from the console and no worker has finished, oldest first: the job the worker runs every 10 seconds on a queue of its own. Each run reads the payments of its period from the tenant's payment provider or store, matches them to the tenant's purchases, and records what matched nothing on either side, as [Selling episodes](../../../docs/en/4-console/4-selling-episodes.md#reconciling-with-the-provider) describes. A run the worker is running is not taken up a second time, and one a stopped worker left claimed is taken over two hours after its claim. A run with none waiting does nothing.
+Deletes the payment reconciliations that finished more than 90 days ago, with their findings, then runs every one a Tenant admin started from the console and no worker has finished, taking the tenants in turn and each tenant's runs oldest first: the job the worker runs every 10 seconds on a queue of its own. Each run reads the payments of its period from the tenant's payment provider or store, matches them to the tenant's purchases, and records what matched nothing on either side, as [Selling episodes](../../../docs/en/4-console/4-selling-episodes.md#reconciling-with-the-provider) describes. A run the worker is running is not taken up a second time, and one a stopped worker left claimed is taken over two hours after its claim. A run with none waiting deletes what has expired and does nothing else.
 
 ```bash
 eval "$(task --silent dev-env:env)"

@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -446,11 +446,11 @@ A reader who leaves the payment page without paying can start the purchase again
 
 Royalty statements and **Revenue** count the purchases the install recorded, and nothing else. A notification that never arrived, a refund that matched no purchase, or a store purchase the app never confirmed leaves those figures apart from what the provider or the store actually charged. A reconciliation compares the two sides over a period of your days, and lists every line that matches nothing on the other side. It reads the provider's and the stores' records with the credentials saved under **Payments** › **Payment methods**, and changes nothing in them or in the purchases: what to do about a line is yours to decide, in the provider's dashboard or in the console.
 
-**Payments** › **Reconciliation** is where a reconciliation is started and read, and only a Tenant admin sees it. Choose the days with **From** and **To**, which start at the last whole month and end today at the latest, and select **Reconcile**.
+**Payments** › **Reconciliation** is where a reconciliation is started and read, and only a Tenant admin sees it. Choose the days with **From** and **To**, which start at the last whole month, and select **Reconcile**. A period covers at most 366 days, starts at most 10 years before today, and ends today at the latest.
 
-A reconciliation of a period runs against every source the tenant has **Ready**: its payment provider, the App Store, and Google Play, each as a run of its own. The worker takes a run up within seconds and finishes it once it has read the source's records of the period, which for a long period of a busy tenant takes a while. Running the same period again replaces the last run of it, unless that one has not finished yet.
+A reconciliation of a period runs against every source the tenant has **Ready**: its payment provider, the App Store, and Google Play, each as a run of its own. The worker takes a run up within seconds and finishes it once it has read the source's records of the period, which for a long period of a busy tenant takes a while. Running the same period again replaces the last run of it, unless that one has not finished yet. The worker takes the tenants of the install in turn, so a tenant's runs wait behind at most one run of each other tenant. A tenant may have five periods waiting for the worker at once; another is refused until one of them has finished, though a period already waiting can still be started again.
 
-The list shows each run with its status, **Waiting**, **Running**, **Finished**, or **Failed**, and refreshes itself while a run is unfinished. A finished run counts the payments the source recorded in the period, the purchases recorded in it, how many of the two matched, and the findings left over. A failed run says why: the source's credentials are not saved or were refused, which is fixed under **Payments** › **Payment methods** before reconciling again, or the source could not be read, which a later run of the period may get past.
+The list shows each run with its status, **Waiting**, **Running**, **Finished**, or **Failed**, and refreshes itself while a run is unfinished. A finished run counts the payments the source recorded in the period, the purchases recorded in it, how many of the two matched, and the findings left over. A failed run says why: the source's credentials are not saved or were refused, which is fixed under **Payments** › **Payment methods** before reconciling again, or the source could not be read, which a later run of the period may get past. A run is kept, with its findings, for 90 days after it finishes, and then deleted; reconcile the period again to see it after that.
 
 Each source is read where it keeps its records:
 

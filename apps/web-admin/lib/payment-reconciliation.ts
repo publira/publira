@@ -14,6 +14,9 @@ import {
   isRpcError,
   Code,
   rethrowUnclassifiedRpcError,
+  rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
@@ -438,9 +441,19 @@ export const startPaymentReconciliation = async (
     return {
       message: rpcErrorMessage(error, t("admin.reconciliation.start_failed"), {
         locale,
+        // The form has already checked the dates parse and the period's
+        // length, so a refused start_date is one that starts too early and
+        // any other refused date ends after today.
         overrides: {
-          "invalid-argument": t("admin.reconciliation.period.future"),
-          precondition: t("admin.reconciliation.no_source"),
+          "invalid-argument": rpcErrorHasFieldViolation(error, "start_date")
+            ? t("admin.reconciliation.period.too_early")
+            : t("admin.reconciliation.period.future"),
+          precondition: rpcErrorHasReason(
+            error,
+            RPC_ERROR_REASON.paymentReconciliationLimit
+          )
+            ? t("admin.reconciliation.limit_reached")
+            : t("admin.reconciliation.no_source"),
         },
       }),
       ok: false,

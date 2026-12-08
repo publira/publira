@@ -61,6 +61,7 @@ export const RPC_ERROR_REASON = {
   pageAgreedTo: "PAGE_AGREED_TO",
   pageIsLegalPage: "PAGE_IS_LEGAL_PAGE",
   pagePublished: "PAGE_PUBLISHED",
+  paymentReconciliationLimit: "PAYMENT_RECONCILIATION_LIMIT",
   promotionCodeAlreadyRedeemed: "PROMOTION_CODE_ALREADY_REDEEMED",
   promotionCodeExhausted: "PROMOTION_CODE_EXHAUSTED",
   promotionCodeExpired: "PROMOTION_CODE_EXPIRED",

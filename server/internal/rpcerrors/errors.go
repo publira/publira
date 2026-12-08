@@ -134,6 +134,10 @@ const (
 	ReasonPagePublished   = "PAGE_PUBLISHED"
 	ReasonPageIsLegalPage = "PAGE_IS_LEGAL_PAGE"
 	ReasonPageAgreedTo    = "PAGE_AGREED_TO"
+	// ReasonPaymentReconciliationLimit refuses starting a reconciliation of a
+	// period while the tenant already has as many other periods waiting for
+	// the worker as it may.
+	ReasonPaymentReconciliationLimit = "PAYMENT_RECONCILIATION_LIMIT"
 	// ReasonProviderAlreadyLinked refuses linking a provider account to a
 	// reader who has an account of that provider linked already.
 	ReasonProviderAlreadyLinked = "PROVIDER_ALREADY_LINKED"
