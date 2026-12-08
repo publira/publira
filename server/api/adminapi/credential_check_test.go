@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -93,7 +94,7 @@ func TestCredentialIsCheckedBeforeTheRequestIsRead(t *testing.T) {
 			api.server.serviceToken = auth.NewServiceToken(serviceSecret)
 			if tc.keyLive != nil {
 				prefix, _ := tenantapikeys.Parse(tc.bearer)
-				mock.ExpectQuery(`tenant_api_key_is_live`).
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.TenantApiKeyIsLive)).
 					WithArgs(prefix, tenantapikeys.Hash(tc.bearer)).
 					WillReturnRows(sqlmock.NewRows([]string{"live"}).AddRow(*tc.keyLive))
 			}
