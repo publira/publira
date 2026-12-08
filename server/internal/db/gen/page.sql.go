@@ -513,6 +513,186 @@ func (q *Queries) ListPageVersionsByTranslationID(ctx context.Context, translati
 	return items, nil
 }
 
+const ListPageVersionsByTranslationIDAsc = `-- name: ListPageVersionsByTranslationIDAsc :many
+SELECT id, page_id, version_number,
+	CASE WHEN $1::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
+	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
+FROM page_versions
+WHERE translation_id = $2
+	AND (
+		$3::uuid IS NULL
+		OR (
+			$4::boolean
+			AND (version_number, id) >= ($5::int, $3::uuid)
+		)
+		OR (
+			NOT $4::boolean
+			AND (version_number, id) > ($5::int, $3::uuid)
+		)
+	)
+ORDER BY version_number ASC, id ASC
+LIMIT $6
+`
+
+type ListPageVersionsByTranslationIDAscParams struct {
+	OmitContentMarkdown bool          `json:"omit_content_markdown"`
+	TranslationID       uuid.UUID     `json:"translation_id"`
+	CursorID            uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive     bool          `json:"cursor_inclusive"`
+	CursorVersionNumber sql.NullInt32 `json:"cursor_version_number"`
+	Limit               int32         `json:"limit"`
+}
+
+type ListPageVersionsByTranslationIDAscRow struct {
+	ID                  uuid.UUID     `json:"id"`
+	PageID              uuid.UUID     `json:"page_id"`
+	VersionNumber       int32         `json:"version_number"`
+	ContentMarkdown     string        `json:"content_markdown"`
+	AuthorUserID        uuid.NullUUID `json:"author_user_id"`
+	Status              string        `json:"status"`
+	PublishAt           sql.NullTime  `json:"publish_at"`
+	CreatedAt           time.Time     `json:"created_at"`
+	PublishedAt         sql.NullTime  `json:"published_at"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
+	TranslationID       uuid.UUID     `json:"translation_id"`
+	AgreementRequiredAt sql.NullTime  `json:"agreement_required_at"`
+}
+
+// The same list scanned oldest first, for the previous page.
+func (q *Queries) ListPageVersionsByTranslationIDAsc(ctx context.Context, arg ListPageVersionsByTranslationIDAscParams) ([]ListPageVersionsByTranslationIDAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationIDAsc,
+		arg.OmitContentMarkdown,
+		arg.TranslationID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorVersionNumber,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPageVersionsByTranslationIDAscRow
+	for rows.Next() {
+		var i ListPageVersionsByTranslationIDAscRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PageID,
+			&i.VersionNumber,
+			&i.ContentMarkdown,
+			&i.AuthorUserID,
+			&i.Status,
+			&i.PublishAt,
+			&i.CreatedAt,
+			&i.PublishedAt,
+			&i.TenantID,
+			&i.TranslationID,
+			&i.AgreementRequiredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListPageVersionsByTranslationIDDesc = `-- name: ListPageVersionsByTranslationIDDesc :many
+SELECT id, page_id, version_number,
+	CASE WHEN $1::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
+	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
+FROM page_versions
+WHERE translation_id = $2
+	AND (
+		$3::uuid IS NULL
+		OR (
+			$4::boolean
+			AND (version_number, id) <= ($5::int, $3::uuid)
+		)
+		OR (
+			NOT $4::boolean
+			AND (version_number, id) < ($5::int, $3::uuid)
+		)
+	)
+ORDER BY version_number DESC, id DESC
+LIMIT $6
+`
+
+type ListPageVersionsByTranslationIDDescParams struct {
+	OmitContentMarkdown bool          `json:"omit_content_markdown"`
+	TranslationID       uuid.UUID     `json:"translation_id"`
+	CursorID            uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive     bool          `json:"cursor_inclusive"`
+	CursorVersionNumber sql.NullInt32 `json:"cursor_version_number"`
+	Limit               int32         `json:"limit"`
+}
+
+type ListPageVersionsByTranslationIDDescRow struct {
+	ID                  uuid.UUID     `json:"id"`
+	PageID              uuid.UUID     `json:"page_id"`
+	VersionNumber       int32         `json:"version_number"`
+	ContentMarkdown     string        `json:"content_markdown"`
+	AuthorUserID        uuid.NullUUID `json:"author_user_id"`
+	Status              string        `json:"status"`
+	PublishAt           sql.NullTime  `json:"publish_at"`
+	CreatedAt           time.Time     `json:"created_at"`
+	PublishedAt         sql.NullTime  `json:"published_at"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
+	TranslationID       uuid.UUID     `json:"translation_id"`
+	AgreementRequiredAt sql.NullTime  `json:"agreement_required_at"`
+}
+
+// A page of the translation's versions, newest first, for the next page. The
+// columns are page_versions' own in its order, so a row converts to a
+// PageVersion; omit_content_markdown leaves the body unread.
+func (q *Queries) ListPageVersionsByTranslationIDDesc(ctx context.Context, arg ListPageVersionsByTranslationIDDescParams) ([]ListPageVersionsByTranslationIDDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationIDDesc,
+		arg.OmitContentMarkdown,
+		arg.TranslationID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorVersionNumber,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPageVersionsByTranslationIDDescRow
+	for rows.Next() {
+		var i ListPageVersionsByTranslationIDDescRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PageID,
+			&i.VersionNumber,
+			&i.ContentMarkdown,
+			&i.AuthorUserID,
+			&i.Status,
+			&i.PublishAt,
+			&i.CreatedAt,
+			&i.PublishedAt,
+			&i.TenantID,
+			&i.TranslationID,
+			&i.AgreementRequiredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListPagesForTenantAsc = `-- name: ListPagesForTenantAsc :many
 SELECT p.id, p.tenant_id, p.slug, p.display_in_footer, p.created_at, p.updated_at, pt.id, pt.page_id, pt.tenant_id, pt.locale, pt.title, pt.published_version_id, pt.created_at, pt.updated_at
 FROM pages p

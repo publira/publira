@@ -52,13 +52,25 @@ message ApiKey {
   string revoked_at = 7;
 }
 
+// Cursor pagination over every key of the tenant's, revoked ones included,
+// newest first. Field shape and token rules: proto/README.md.
+//
+// A request that sets neither limit nor token answers every key on one page,
+// which is what the console of the release before asks for. Set limit to page.
 message ListApiKeysRequest {
   publira.types.v1.TenantContext tenant = 1;
+  // Max keys in one page. < 0 or > 100 falls back to 20.
+  int32 limit = 2;
+  // Opaque token from a previous response. Empty for the first page.
+  string token = 3;
 }
 
-// Every key of the tenant's, revoked ones included, newest first.
 message ListApiKeysResponse {
   repeated ApiKey api_keys = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
 }
 
 // `name` is 1 to 100 characters, and `scopes` names at least one scope. Every

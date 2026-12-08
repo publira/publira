@@ -604,13 +604,28 @@ func (x *CreateVersionResponse) GetVersion() *v1.PageVersion {
 	return nil
 }
 
+// Cursor pagination over the translation's versions, newest (the highest
+// version_number) first. Field shape and token rules: proto/README.md.
+//
+// A request that sets neither limit nor token answers every version on one
+// page, which is what the console of the release before asks for. Set limit to
+// page.
 type ListVersionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	PageId        string                 `protobuf:"bytes,2,opt,name=page_id,json=pageId,proto3" json:"page_id,omitempty"`
-	Locale        string                 `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	PageId string                 `protobuf:"bytes,2,opt,name=page_id,json=pageId,proto3" json:"page_id,omitempty"`
+	Locale string                 `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
+	// Max versions in one page. < 0 or > 100 falls back to 20.
+	Limit int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Opaque token from a previous response. Empty for the first page. A token
+	// answered for another translation is invalid_argument.
+	Token string `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
+	// Leaves content_markdown empty on every version answered, so the history
+	// can be listed without every body in it; GetVersion reads one version's
+	// body.
+	OmitContentMarkdown bool `protobuf:"varint,6,opt,name=omit_content_markdown,json=omitContentMarkdown,proto3" json:"omit_content_markdown,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ListVersionsRequest) Reset() {
@@ -664,9 +679,34 @@ func (x *ListVersionsRequest) GetLocale() string {
 	return ""
 }
 
+func (x *ListVersionsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListVersionsRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *ListVersionsRequest) GetOmitContentMarkdown() bool {
+	if x != nil {
+		return x.OmitContentMarkdown
+	}
+	return false
+}
+
 type ListVersionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Versions      []*v1.PageVersion      `protobuf:"bytes,1,rep,name=versions,proto3" json:"versions,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Versions []*v1.PageVersion      `protobuf:"bytes,1,rep,name=versions,proto3" json:"versions,omitempty"`
+	// Token for the previous page. Empty on the first page.
+	PreviousToken string `protobuf:"bytes,2,opt,name=previous_token,json=previousToken,proto3" json:"previous_token,omitempty"`
+	// Token for the next page. Empty on the last page.
+	NextToken     string `protobuf:"bytes,3,opt,name=next_token,json=nextToken,proto3" json:"next_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -708,6 +748,133 @@ func (x *ListVersionsResponse) GetVersions() []*v1.PageVersion {
 	return nil
 }
 
+func (x *ListVersionsResponse) GetPreviousToken() string {
+	if x != nil {
+		return x.PreviousToken
+	}
+	return ""
+}
+
+func (x *ListVersionsResponse) GetNextToken() string {
+	if x != nil {
+		return x.NextToken
+	}
+	return ""
+}
+
+// A version that is not one of the translation's is not_found.
+type GetVersionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	PageId        string                 `protobuf:"bytes,2,opt,name=page_id,json=pageId,proto3" json:"page_id,omitempty"`
+	VersionId     string                 `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
+	Locale        string                 `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVersionRequest) Reset() {
+	*x = GetVersionRequest{}
+	mi := &file_publira_admin_v1_page_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVersionRequest) ProtoMessage() {}
+
+func (x *GetVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_page_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVersionRequest.ProtoReflect.Descriptor instead.
+func (*GetVersionRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetVersionRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *GetVersionRequest) GetPageId() string {
+	if x != nil {
+		return x.PageId
+	}
+	return ""
+}
+
+func (x *GetVersionRequest) GetVersionId() string {
+	if x != nil {
+		return x.VersionId
+	}
+	return ""
+}
+
+func (x *GetVersionRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+type GetVersionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       *v1.PageVersion        `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVersionResponse) Reset() {
+	*x = GetVersionResponse{}
+	mi := &file_publira_admin_v1_page_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVersionResponse) ProtoMessage() {}
+
+func (x *GetVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_page_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVersionResponse.ProtoReflect.Descriptor instead.
+func (*GetVersionResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetVersionResponse) GetVersion() *v1.PageVersion {
+	if x != nil {
+		return x.Version
+	}
+	return nil
+}
+
 type PublishVersionRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -728,7 +895,7 @@ type PublishVersionRequest struct {
 
 func (x *PublishVersionRequest) Reset() {
 	*x = PublishVersionRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[12]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +907,7 @@ func (x *PublishVersionRequest) String() string {
 func (*PublishVersionRequest) ProtoMessage() {}
 
 func (x *PublishVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[12]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +920,7 @@ func (x *PublishVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishVersionRequest.ProtoReflect.Descriptor instead.
 func (*PublishVersionRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{12}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PublishVersionRequest) GetTenant() *v1.TenantContext {
@@ -800,7 +967,7 @@ type PublishVersionResponse struct {
 
 func (x *PublishVersionResponse) Reset() {
 	*x = PublishVersionResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[13]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +979,7 @@ func (x *PublishVersionResponse) String() string {
 func (*PublishVersionResponse) ProtoMessage() {}
 
 func (x *PublishVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[13]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -825,7 +992,7 @@ func (x *PublishVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishVersionResponse.ProtoReflect.Descriptor instead.
 func (*PublishVersionResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{13}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PublishVersionResponse) GetVersion() *v1.PageVersion {
@@ -846,7 +1013,7 @@ type UnpublishPageRequest struct {
 
 func (x *UnpublishPageRequest) Reset() {
 	*x = UnpublishPageRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[14]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -858,7 +1025,7 @@ func (x *UnpublishPageRequest) String() string {
 func (*UnpublishPageRequest) ProtoMessage() {}
 
 func (x *UnpublishPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[14]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -871,7 +1038,7 @@ func (x *UnpublishPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpublishPageRequest.ProtoReflect.Descriptor instead.
 func (*UnpublishPageRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{14}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UnpublishPageRequest) GetTenant() *v1.TenantContext {
@@ -904,7 +1071,7 @@ type UnpublishPageResponse struct {
 
 func (x *UnpublishPageResponse) Reset() {
 	*x = UnpublishPageResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[15]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -916,7 +1083,7 @@ func (x *UnpublishPageResponse) String() string {
 func (*UnpublishPageResponse) ProtoMessage() {}
 
 func (x *UnpublishPageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[15]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -929,7 +1096,7 @@ func (x *UnpublishPageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpublishPageResponse.ProtoReflect.Descriptor instead.
 func (*UnpublishPageResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{15}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UnpublishPageResponse) GetPage() *v1.Page {
@@ -951,7 +1118,7 @@ type RollbackToVersionRequest struct {
 
 func (x *RollbackToVersionRequest) Reset() {
 	*x = RollbackToVersionRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[16]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -963,7 +1130,7 @@ func (x *RollbackToVersionRequest) String() string {
 func (*RollbackToVersionRequest) ProtoMessage() {}
 
 func (x *RollbackToVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[16]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -976,7 +1143,7 @@ func (x *RollbackToVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackToVersionRequest.ProtoReflect.Descriptor instead.
 func (*RollbackToVersionRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{16}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RollbackToVersionRequest) GetTenant() *v1.TenantContext {
@@ -1016,7 +1183,7 @@ type RollbackToVersionResponse struct {
 
 func (x *RollbackToVersionResponse) Reset() {
 	*x = RollbackToVersionResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[17]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1028,7 +1195,7 @@ func (x *RollbackToVersionResponse) String() string {
 func (*RollbackToVersionResponse) ProtoMessage() {}
 
 func (x *RollbackToVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[17]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1041,7 +1208,7 @@ func (x *RollbackToVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackToVersionResponse.ProtoReflect.Descriptor instead.
 func (*RollbackToVersionResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{17}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RollbackToVersionResponse) GetVersion() *v1.PageVersion {
@@ -1064,7 +1231,7 @@ type CreatePageTranslationRequest struct {
 
 func (x *CreatePageTranslationRequest) Reset() {
 	*x = CreatePageTranslationRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[18]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1076,7 +1243,7 @@ func (x *CreatePageTranslationRequest) String() string {
 func (*CreatePageTranslationRequest) ProtoMessage() {}
 
 func (x *CreatePageTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[18]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1089,7 +1256,7 @@ func (x *CreatePageTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePageTranslationRequest.ProtoReflect.Descriptor instead.
 func (*CreatePageTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{18}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CreatePageTranslationRequest) GetTenant() *v1.TenantContext {
@@ -1129,7 +1296,7 @@ type CreatePageTranslationResponse struct {
 
 func (x *CreatePageTranslationResponse) Reset() {
 	*x = CreatePageTranslationResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[19]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1308,7 @@ func (x *CreatePageTranslationResponse) String() string {
 func (*CreatePageTranslationResponse) ProtoMessage() {}
 
 func (x *CreatePageTranslationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[19]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1321,7 @@ func (x *CreatePageTranslationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePageTranslationResponse.ProtoReflect.Descriptor instead.
 func (*CreatePageTranslationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{19}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreatePageTranslationResponse) GetTranslation() *v1.PageTranslation {
@@ -1174,7 +1341,7 @@ type ListPageTranslationsRequest struct {
 
 func (x *ListPageTranslationsRequest) Reset() {
 	*x = ListPageTranslationsRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[20]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1353,7 @@ func (x *ListPageTranslationsRequest) String() string {
 func (*ListPageTranslationsRequest) ProtoMessage() {}
 
 func (x *ListPageTranslationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[20]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1366,7 @@ func (x *ListPageTranslationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPageTranslationsRequest.ProtoReflect.Descriptor instead.
 func (*ListPageTranslationsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{20}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListPageTranslationsRequest) GetTenant() *v1.TenantContext {
@@ -1226,7 +1393,7 @@ type ListPageTranslationsResponse struct {
 
 func (x *ListPageTranslationsResponse) Reset() {
 	*x = ListPageTranslationsResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1238,7 +1405,7 @@ func (x *ListPageTranslationsResponse) String() string {
 func (*ListPageTranslationsResponse) ProtoMessage() {}
 
 func (x *ListPageTranslationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1251,7 +1418,7 @@ func (x *ListPageTranslationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPageTranslationsResponse.ProtoReflect.Descriptor instead.
 func (*ListPageTranslationsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{21}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListPageTranslationsResponse) GetTranslations() []*v1.PageTranslation {
@@ -1272,7 +1439,7 @@ type DeletePageTranslationRequest struct {
 
 func (x *DeletePageTranslationRequest) Reset() {
 	*x = DeletePageTranslationRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1284,7 +1451,7 @@ func (x *DeletePageTranslationRequest) String() string {
 func (*DeletePageTranslationRequest) ProtoMessage() {}
 
 func (x *DeletePageTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1297,7 +1464,7 @@ func (x *DeletePageTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePageTranslationRequest.ProtoReflect.Descriptor instead.
 func (*DeletePageTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{22}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeletePageTranslationRequest) GetTenant() *v1.TenantContext {
@@ -1329,7 +1496,7 @@ type DeletePageTranslationResponse struct {
 
 func (x *DeletePageTranslationResponse) Reset() {
 	*x = DeletePageTranslationResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1341,7 +1508,7 @@ func (x *DeletePageTranslationResponse) String() string {
 func (*DeletePageTranslationResponse) ProtoMessage() {}
 
 func (x *DeletePageTranslationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1354,7 +1521,7 @@ func (x *DeletePageTranslationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePageTranslationResponse.ProtoReflect.Descriptor instead.
 func (*DeletePageTranslationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{23}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{25}
 }
 
 // Deletes a page that no reader can reach and none agreed to: one created by
@@ -1386,7 +1553,7 @@ type DeletePageRequest struct {
 
 func (x *DeletePageRequest) Reset() {
 	*x = DeletePageRequest{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[24]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1565,7 @@ func (x *DeletePageRequest) String() string {
 func (*DeletePageRequest) ProtoMessage() {}
 
 func (x *DeletePageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[24]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,7 +1578,7 @@ func (x *DeletePageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePageRequest.ProtoReflect.Descriptor instead.
 func (*DeletePageRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{24}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DeletePageRequest) GetTenant() *v1.TenantContext {
@@ -1436,7 +1603,7 @@ type DeletePageResponse struct {
 
 func (x *DeletePageResponse) Reset() {
 	*x = DeletePageResponse{}
-	mi := &file_publira_admin_v1_page_proto_msgTypes[25]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1448,7 +1615,7 @@ func (x *DeletePageResponse) String() string {
 func (*DeletePageResponse) ProtoMessage() {}
 
 func (x *DeletePageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_page_proto_msgTypes[25]
+	mi := &file_publira_admin_v1_page_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1461,7 +1628,7 @@ func (x *DeletePageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePageResponse.ProtoReflect.Descriptor instead.
 func (*DeletePageResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{25}
+	return file_publira_admin_v1_page_proto_rawDescGZIP(), []int{27}
 }
 
 var File_publira_admin_v1_page_proto protoreflect.FileDescriptor
@@ -1507,13 +1674,27 @@ const file_publira_admin_v1_page_proto_rawDesc = "" +
 	"\x10content_markdown\x18\x03 \x01(\tR\x0fcontentMarkdown\x12\x16\n" +
 	"\x06locale\x18\x04 \x01(\tR\x06locale\"P\n" +
 	"\x15CreateVersionResponse\x127\n" +
-	"\aversion\x18\x01 \x01(\v2\x1d.publira.types.v1.PageVersionR\aversion\"\x7f\n" +
+	"\aversion\x18\x01 \x01(\v2\x1d.publira.types.v1.PageVersionR\aversion\"\xdf\x01\n" +
 	"\x13ListVersionsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x17\n" +
 	"\apage_id\x18\x02 \x01(\tR\x06pageId\x12\x16\n" +
-	"\x06locale\x18\x03 \x01(\tR\x06locale\"Q\n" +
+	"\x06locale\x18\x03 \x01(\tR\x06locale\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x14\n" +
+	"\x05token\x18\x05 \x01(\tR\x05token\x122\n" +
+	"\x15omit_content_markdown\x18\x06 \x01(\bR\x13omitContentMarkdown\"\x97\x01\n" +
 	"\x14ListVersionsResponse\x129\n" +
-	"\bversions\x18\x01 \x03(\v2\x1d.publira.types.v1.PageVersionR\bversions\"\xcd\x01\n" +
+	"\bversions\x18\x01 \x03(\v2\x1d.publira.types.v1.PageVersionR\bversions\x12%\n" +
+	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
+	"\n" +
+	"next_token\x18\x03 \x01(\tR\tnextToken\"\x9c\x01\n" +
+	"\x11GetVersionRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x17\n" +
+	"\apage_id\x18\x02 \x01(\tR\x06pageId\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x03 \x01(\tR\tversionId\x12\x16\n" +
+	"\x06locale\x18\x04 \x01(\tR\x06locale\"M\n" +
+	"\x12GetVersionResponse\x127\n" +
+	"\aversion\x18\x01 \x01(\v2\x1d.publira.types.v1.PageVersionR\aversion\"\xcd\x01\n" +
 	"\x15PublishVersionRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x17\n" +
 	"\apage_id\x18\x02 \x01(\tR\x06pageId\x12\x1d\n" +
@@ -1557,8 +1738,7 @@ const file_publira_admin_v1_page_proto_rawDesc = "" +
 	"\x11DeletePageRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x17\n" +
 	"\apage_id\x18\x02 \x01(\tR\x06pageId\"\x14\n" +
-	"\x12DeletePageResponse2\xbf\n" +
-	"\n" +
+	"\x12DeletePageResponse2\x9a\v\n" +
 	"\x11AdminPagesService\x12Y\n" +
 	"\n" +
 	"CreatePage\x12#.publira.admin.v1.CreatePageRequest\x1a$.publira.admin.v1.CreatePageResponse\"\x00\x12Y\n" +
@@ -1567,7 +1747,9 @@ const file_publira_admin_v1_page_proto_rawDesc = "" +
 	"\tListPages\x12\".publira.admin.v1.ListPagesRequest\x1a#.publira.admin.v1.ListPagesResponse\"\x00\x12P\n" +
 	"\aGetPage\x12 .publira.admin.v1.GetPageRequest\x1a!.publira.admin.v1.GetPageResponse\"\x00\x12b\n" +
 	"\rCreateVersion\x12&.publira.admin.v1.CreateVersionRequest\x1a'.publira.admin.v1.CreateVersionResponse\"\x00\x12_\n" +
-	"\fListVersions\x12%.publira.admin.v1.ListVersionsRequest\x1a&.publira.admin.v1.ListVersionsResponse\"\x00\x12e\n" +
+	"\fListVersions\x12%.publira.admin.v1.ListVersionsRequest\x1a&.publira.admin.v1.ListVersionsResponse\"\x00\x12Y\n" +
+	"\n" +
+	"GetVersion\x12#.publira.admin.v1.GetVersionRequest\x1a$.publira.admin.v1.GetVersionResponse\"\x00\x12e\n" +
 	"\x0ePublishVersion\x12'.publira.admin.v1.PublishVersionRequest\x1a(.publira.admin.v1.PublishVersionResponse\"\x00\x12b\n" +
 	"\rUnpublishPage\x12&.publira.admin.v1.UnpublishPageRequest\x1a'.publira.admin.v1.UnpublishPageResponse\"\x00\x12n\n" +
 	"\x11RollbackToVersion\x12*.publira.admin.v1.RollbackToVersionRequest\x1a+.publira.admin.v1.RollbackToVersionResponse\"\x00\x12z\n" +
@@ -1589,7 +1771,7 @@ func file_publira_admin_v1_page_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_page_proto_rawDescData
 }
 
-var file_publira_admin_v1_page_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_publira_admin_v1_page_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_publira_admin_v1_page_proto_goTypes = []any{
 	(*CreatePageRequest)(nil),             // 0: publira.admin.v1.CreatePageRequest
 	(*CreatePageResponse)(nil),            // 1: publira.admin.v1.CreatePageResponse
@@ -1603,81 +1785,87 @@ var file_publira_admin_v1_page_proto_goTypes = []any{
 	(*CreateVersionResponse)(nil),         // 9: publira.admin.v1.CreateVersionResponse
 	(*ListVersionsRequest)(nil),           // 10: publira.admin.v1.ListVersionsRequest
 	(*ListVersionsResponse)(nil),          // 11: publira.admin.v1.ListVersionsResponse
-	(*PublishVersionRequest)(nil),         // 12: publira.admin.v1.PublishVersionRequest
-	(*PublishVersionResponse)(nil),        // 13: publira.admin.v1.PublishVersionResponse
-	(*UnpublishPageRequest)(nil),          // 14: publira.admin.v1.UnpublishPageRequest
-	(*UnpublishPageResponse)(nil),         // 15: publira.admin.v1.UnpublishPageResponse
-	(*RollbackToVersionRequest)(nil),      // 16: publira.admin.v1.RollbackToVersionRequest
-	(*RollbackToVersionResponse)(nil),     // 17: publira.admin.v1.RollbackToVersionResponse
-	(*CreatePageTranslationRequest)(nil),  // 18: publira.admin.v1.CreatePageTranslationRequest
-	(*CreatePageTranslationResponse)(nil), // 19: publira.admin.v1.CreatePageTranslationResponse
-	(*ListPageTranslationsRequest)(nil),   // 20: publira.admin.v1.ListPageTranslationsRequest
-	(*ListPageTranslationsResponse)(nil),  // 21: publira.admin.v1.ListPageTranslationsResponse
-	(*DeletePageTranslationRequest)(nil),  // 22: publira.admin.v1.DeletePageTranslationRequest
-	(*DeletePageTranslationResponse)(nil), // 23: publira.admin.v1.DeletePageTranslationResponse
-	(*DeletePageRequest)(nil),             // 24: publira.admin.v1.DeletePageRequest
-	(*DeletePageResponse)(nil),            // 25: publira.admin.v1.DeletePageResponse
-	(*v1.TenantContext)(nil),              // 26: publira.types.v1.TenantContext
-	(*v1.Page)(nil),                       // 27: publira.types.v1.Page
-	(*v1.PageVersion)(nil),                // 28: publira.types.v1.PageVersion
-	(*v1.PageTranslation)(nil),            // 29: publira.types.v1.PageTranslation
+	(*GetVersionRequest)(nil),             // 12: publira.admin.v1.GetVersionRequest
+	(*GetVersionResponse)(nil),            // 13: publira.admin.v1.GetVersionResponse
+	(*PublishVersionRequest)(nil),         // 14: publira.admin.v1.PublishVersionRequest
+	(*PublishVersionResponse)(nil),        // 15: publira.admin.v1.PublishVersionResponse
+	(*UnpublishPageRequest)(nil),          // 16: publira.admin.v1.UnpublishPageRequest
+	(*UnpublishPageResponse)(nil),         // 17: publira.admin.v1.UnpublishPageResponse
+	(*RollbackToVersionRequest)(nil),      // 18: publira.admin.v1.RollbackToVersionRequest
+	(*RollbackToVersionResponse)(nil),     // 19: publira.admin.v1.RollbackToVersionResponse
+	(*CreatePageTranslationRequest)(nil),  // 20: publira.admin.v1.CreatePageTranslationRequest
+	(*CreatePageTranslationResponse)(nil), // 21: publira.admin.v1.CreatePageTranslationResponse
+	(*ListPageTranslationsRequest)(nil),   // 22: publira.admin.v1.ListPageTranslationsRequest
+	(*ListPageTranslationsResponse)(nil),  // 23: publira.admin.v1.ListPageTranslationsResponse
+	(*DeletePageTranslationRequest)(nil),  // 24: publira.admin.v1.DeletePageTranslationRequest
+	(*DeletePageTranslationResponse)(nil), // 25: publira.admin.v1.DeletePageTranslationResponse
+	(*DeletePageRequest)(nil),             // 26: publira.admin.v1.DeletePageRequest
+	(*DeletePageResponse)(nil),            // 27: publira.admin.v1.DeletePageResponse
+	(*v1.TenantContext)(nil),              // 28: publira.types.v1.TenantContext
+	(*v1.Page)(nil),                       // 29: publira.types.v1.Page
+	(*v1.PageVersion)(nil),                // 30: publira.types.v1.PageVersion
+	(*v1.PageTranslation)(nil),            // 31: publira.types.v1.PageTranslation
 }
 var file_publira_admin_v1_page_proto_depIdxs = []int32{
-	26, // 0: publira.admin.v1.CreatePageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	27, // 1: publira.admin.v1.CreatePageResponse.page:type_name -> publira.types.v1.Page
-	26, // 2: publira.admin.v1.UpdatePageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	27, // 3: publira.admin.v1.UpdatePageResponse.page:type_name -> publira.types.v1.Page
-	26, // 4: publira.admin.v1.ListPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	27, // 5: publira.admin.v1.ListPagesResponse.pages:type_name -> publira.types.v1.Page
-	26, // 6: publira.admin.v1.GetPageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	27, // 7: publira.admin.v1.GetPageResponse.page:type_name -> publira.types.v1.Page
-	26, // 8: publira.admin.v1.CreateVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
-	28, // 9: publira.admin.v1.CreateVersionResponse.version:type_name -> publira.types.v1.PageVersion
-	26, // 10: publira.admin.v1.ListVersionsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	28, // 11: publira.admin.v1.ListVersionsResponse.versions:type_name -> publira.types.v1.PageVersion
-	26, // 12: publira.admin.v1.PublishVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
-	28, // 13: publira.admin.v1.PublishVersionResponse.version:type_name -> publira.types.v1.PageVersion
-	26, // 14: publira.admin.v1.UnpublishPageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	27, // 15: publira.admin.v1.UnpublishPageResponse.page:type_name -> publira.types.v1.Page
-	26, // 16: publira.admin.v1.RollbackToVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
-	28, // 17: publira.admin.v1.RollbackToVersionResponse.version:type_name -> publira.types.v1.PageVersion
-	26, // 18: publira.admin.v1.CreatePageTranslationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	29, // 19: publira.admin.v1.CreatePageTranslationResponse.translation:type_name -> publira.types.v1.PageTranslation
-	26, // 20: publira.admin.v1.ListPageTranslationsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	29, // 21: publira.admin.v1.ListPageTranslationsResponse.translations:type_name -> publira.types.v1.PageTranslation
-	26, // 22: publira.admin.v1.DeletePageTranslationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	26, // 23: publira.admin.v1.DeletePageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	0,  // 24: publira.admin.v1.AdminPagesService.CreatePage:input_type -> publira.admin.v1.CreatePageRequest
-	2,  // 25: publira.admin.v1.AdminPagesService.UpdatePage:input_type -> publira.admin.v1.UpdatePageRequest
-	4,  // 26: publira.admin.v1.AdminPagesService.ListPages:input_type -> publira.admin.v1.ListPagesRequest
-	6,  // 27: publira.admin.v1.AdminPagesService.GetPage:input_type -> publira.admin.v1.GetPageRequest
-	8,  // 28: publira.admin.v1.AdminPagesService.CreateVersion:input_type -> publira.admin.v1.CreateVersionRequest
-	10, // 29: publira.admin.v1.AdminPagesService.ListVersions:input_type -> publira.admin.v1.ListVersionsRequest
-	12, // 30: publira.admin.v1.AdminPagesService.PublishVersion:input_type -> publira.admin.v1.PublishVersionRequest
-	14, // 31: publira.admin.v1.AdminPagesService.UnpublishPage:input_type -> publira.admin.v1.UnpublishPageRequest
-	16, // 32: publira.admin.v1.AdminPagesService.RollbackToVersion:input_type -> publira.admin.v1.RollbackToVersionRequest
-	18, // 33: publira.admin.v1.AdminPagesService.CreatePageTranslation:input_type -> publira.admin.v1.CreatePageTranslationRequest
-	20, // 34: publira.admin.v1.AdminPagesService.ListPageTranslations:input_type -> publira.admin.v1.ListPageTranslationsRequest
-	22, // 35: publira.admin.v1.AdminPagesService.DeletePageTranslation:input_type -> publira.admin.v1.DeletePageTranslationRequest
-	24, // 36: publira.admin.v1.AdminPagesService.DeletePage:input_type -> publira.admin.v1.DeletePageRequest
-	1,  // 37: publira.admin.v1.AdminPagesService.CreatePage:output_type -> publira.admin.v1.CreatePageResponse
-	3,  // 38: publira.admin.v1.AdminPagesService.UpdatePage:output_type -> publira.admin.v1.UpdatePageResponse
-	5,  // 39: publira.admin.v1.AdminPagesService.ListPages:output_type -> publira.admin.v1.ListPagesResponse
-	7,  // 40: publira.admin.v1.AdminPagesService.GetPage:output_type -> publira.admin.v1.GetPageResponse
-	9,  // 41: publira.admin.v1.AdminPagesService.CreateVersion:output_type -> publira.admin.v1.CreateVersionResponse
-	11, // 42: publira.admin.v1.AdminPagesService.ListVersions:output_type -> publira.admin.v1.ListVersionsResponse
-	13, // 43: publira.admin.v1.AdminPagesService.PublishVersion:output_type -> publira.admin.v1.PublishVersionResponse
-	15, // 44: publira.admin.v1.AdminPagesService.UnpublishPage:output_type -> publira.admin.v1.UnpublishPageResponse
-	17, // 45: publira.admin.v1.AdminPagesService.RollbackToVersion:output_type -> publira.admin.v1.RollbackToVersionResponse
-	19, // 46: publira.admin.v1.AdminPagesService.CreatePageTranslation:output_type -> publira.admin.v1.CreatePageTranslationResponse
-	21, // 47: publira.admin.v1.AdminPagesService.ListPageTranslations:output_type -> publira.admin.v1.ListPageTranslationsResponse
-	23, // 48: publira.admin.v1.AdminPagesService.DeletePageTranslation:output_type -> publira.admin.v1.DeletePageTranslationResponse
-	25, // 49: publira.admin.v1.AdminPagesService.DeletePage:output_type -> publira.admin.v1.DeletePageResponse
-	37, // [37:50] is the sub-list for method output_type
-	24, // [24:37] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	28, // 0: publira.admin.v1.CreatePageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	29, // 1: publira.admin.v1.CreatePageResponse.page:type_name -> publira.types.v1.Page
+	28, // 2: publira.admin.v1.UpdatePageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	29, // 3: publira.admin.v1.UpdatePageResponse.page:type_name -> publira.types.v1.Page
+	28, // 4: publira.admin.v1.ListPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	29, // 5: publira.admin.v1.ListPagesResponse.pages:type_name -> publira.types.v1.Page
+	28, // 6: publira.admin.v1.GetPageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	29, // 7: publira.admin.v1.GetPageResponse.page:type_name -> publira.types.v1.Page
+	28, // 8: publira.admin.v1.CreateVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 9: publira.admin.v1.CreateVersionResponse.version:type_name -> publira.types.v1.PageVersion
+	28, // 10: publira.admin.v1.ListVersionsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 11: publira.admin.v1.ListVersionsResponse.versions:type_name -> publira.types.v1.PageVersion
+	28, // 12: publira.admin.v1.GetVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 13: publira.admin.v1.GetVersionResponse.version:type_name -> publira.types.v1.PageVersion
+	28, // 14: publira.admin.v1.PublishVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 15: publira.admin.v1.PublishVersionResponse.version:type_name -> publira.types.v1.PageVersion
+	28, // 16: publira.admin.v1.UnpublishPageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	29, // 17: publira.admin.v1.UnpublishPageResponse.page:type_name -> publira.types.v1.Page
+	28, // 18: publira.admin.v1.RollbackToVersionRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 19: publira.admin.v1.RollbackToVersionResponse.version:type_name -> publira.types.v1.PageVersion
+	28, // 20: publira.admin.v1.CreatePageTranslationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	31, // 21: publira.admin.v1.CreatePageTranslationResponse.translation:type_name -> publira.types.v1.PageTranslation
+	28, // 22: publira.admin.v1.ListPageTranslationsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	31, // 23: publira.admin.v1.ListPageTranslationsResponse.translations:type_name -> publira.types.v1.PageTranslation
+	28, // 24: publira.admin.v1.DeletePageTranslationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	28, // 25: publira.admin.v1.DeletePageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	0,  // 26: publira.admin.v1.AdminPagesService.CreatePage:input_type -> publira.admin.v1.CreatePageRequest
+	2,  // 27: publira.admin.v1.AdminPagesService.UpdatePage:input_type -> publira.admin.v1.UpdatePageRequest
+	4,  // 28: publira.admin.v1.AdminPagesService.ListPages:input_type -> publira.admin.v1.ListPagesRequest
+	6,  // 29: publira.admin.v1.AdminPagesService.GetPage:input_type -> publira.admin.v1.GetPageRequest
+	8,  // 30: publira.admin.v1.AdminPagesService.CreateVersion:input_type -> publira.admin.v1.CreateVersionRequest
+	10, // 31: publira.admin.v1.AdminPagesService.ListVersions:input_type -> publira.admin.v1.ListVersionsRequest
+	12, // 32: publira.admin.v1.AdminPagesService.GetVersion:input_type -> publira.admin.v1.GetVersionRequest
+	14, // 33: publira.admin.v1.AdminPagesService.PublishVersion:input_type -> publira.admin.v1.PublishVersionRequest
+	16, // 34: publira.admin.v1.AdminPagesService.UnpublishPage:input_type -> publira.admin.v1.UnpublishPageRequest
+	18, // 35: publira.admin.v1.AdminPagesService.RollbackToVersion:input_type -> publira.admin.v1.RollbackToVersionRequest
+	20, // 36: publira.admin.v1.AdminPagesService.CreatePageTranslation:input_type -> publira.admin.v1.CreatePageTranslationRequest
+	22, // 37: publira.admin.v1.AdminPagesService.ListPageTranslations:input_type -> publira.admin.v1.ListPageTranslationsRequest
+	24, // 38: publira.admin.v1.AdminPagesService.DeletePageTranslation:input_type -> publira.admin.v1.DeletePageTranslationRequest
+	26, // 39: publira.admin.v1.AdminPagesService.DeletePage:input_type -> publira.admin.v1.DeletePageRequest
+	1,  // 40: publira.admin.v1.AdminPagesService.CreatePage:output_type -> publira.admin.v1.CreatePageResponse
+	3,  // 41: publira.admin.v1.AdminPagesService.UpdatePage:output_type -> publira.admin.v1.UpdatePageResponse
+	5,  // 42: publira.admin.v1.AdminPagesService.ListPages:output_type -> publira.admin.v1.ListPagesResponse
+	7,  // 43: publira.admin.v1.AdminPagesService.GetPage:output_type -> publira.admin.v1.GetPageResponse
+	9,  // 44: publira.admin.v1.AdminPagesService.CreateVersion:output_type -> publira.admin.v1.CreateVersionResponse
+	11, // 45: publira.admin.v1.AdminPagesService.ListVersions:output_type -> publira.admin.v1.ListVersionsResponse
+	13, // 46: publira.admin.v1.AdminPagesService.GetVersion:output_type -> publira.admin.v1.GetVersionResponse
+	15, // 47: publira.admin.v1.AdminPagesService.PublishVersion:output_type -> publira.admin.v1.PublishVersionResponse
+	17, // 48: publira.admin.v1.AdminPagesService.UnpublishPage:output_type -> publira.admin.v1.UnpublishPageResponse
+	19, // 49: publira.admin.v1.AdminPagesService.RollbackToVersion:output_type -> publira.admin.v1.RollbackToVersionResponse
+	21, // 50: publira.admin.v1.AdminPagesService.CreatePageTranslation:output_type -> publira.admin.v1.CreatePageTranslationResponse
+	23, // 51: publira.admin.v1.AdminPagesService.ListPageTranslations:output_type -> publira.admin.v1.ListPageTranslationsResponse
+	25, // 52: publira.admin.v1.AdminPagesService.DeletePageTranslation:output_type -> publira.admin.v1.DeletePageTranslationResponse
+	27, // 53: publira.admin.v1.AdminPagesService.DeletePage:output_type -> publira.admin.v1.DeletePageResponse
+	40, // [40:54] is the sub-list for method output_type
+	26, // [26:40] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_page_proto_init() }
@@ -1692,7 +1880,7 @@ func file_publira_admin_v1_page_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_page_proto_rawDesc), len(file_publira_admin_v1_page_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   26,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

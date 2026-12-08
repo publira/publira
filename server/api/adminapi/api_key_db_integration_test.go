@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -177,5 +178,72 @@ func TestDBCreateApiKeyChecksItsFields(t *testing.T) {
 		if _, err := env.apiKeyClient().CreateApiKey(ctx, req); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("%s: CreateApiKey = %v, want %v", name, connect.CodeOf(err), connect.CodeInvalidArgument)
 		}
+	}
+}
+
+// ListApiKeys pages newest first once a limit is asked for, and a request that
+// asks for none still answers every key, as the console of the release before
+// reads it.
+func TestDBListApiKeysPages(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	created := make([]string, 0, 3)
+	for range 3 {
+		created = append(created, createAPIKey(t, env, admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_READ).ApiKey.Id)
+	}
+	ctx := testutil.WithBearer(context.Background(), admin.token())
+	ids := func(keys []*publiraadminv1.ApiKey) []string {
+		out := make([]string, 0, len(keys))
+		for _, key := range keys {
+			out = append(out, key.Id)
+		}
+		return out
+	}
+
+	all, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext()})
+	if err != nil {
+		t.Fatalf("ListApiKeys without a limit: %v", err)
+	}
+	if got, want := ids(all.ApiKeys), []string{created[2], created[1], created[0]}; !slices.Equal(got, want) {
+		t.Fatalf("keys without a limit = %v, want every key newest first %v", got, want)
+	}
+	if all.NextToken != "" || all.PreviousToken != "" {
+		t.Fatalf("tokens without a limit = %q / %q, want none", all.PreviousToken, all.NextToken)
+	}
+
+	first, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Limit: 2})
+	if err != nil {
+		t.Fatalf("ListApiKeys first page: %v", err)
+	}
+	if got, want := ids(first.ApiKeys), []string{created[2], created[1]}; !slices.Equal(got, want) {
+		t.Fatalf("first page = %v, want %v", got, want)
+	}
+	if first.PreviousToken != "" || first.NextToken == "" {
+		t.Fatalf("first page tokens = %q / %q, want only a next token", first.PreviousToken, first.NextToken)
+	}
+
+	second, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Limit: 2, Token: first.NextToken})
+	if err != nil {
+		t.Fatalf("ListApiKeys second page: %v", err)
+	}
+	if got, want := ids(second.ApiKeys), []string{created[0]}; !slices.Equal(got, want) {
+		t.Fatalf("second page = %v, want %v", got, want)
+	}
+	if second.PreviousToken == "" || second.NextToken != "" {
+		t.Fatalf("second page tokens = %q / %q, want only a previous token", second.PreviousToken, second.NextToken)
+	}
+
+	back, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Limit: 2, Token: second.PreviousToken})
+	if err != nil {
+		t.Fatalf("ListApiKeys back to the first page: %v", err)
+	}
+	if got, want := ids(back.ApiKeys), []string{created[2], created[1]}; !slices.Equal(got, want) {
+		t.Fatalf("previous page = %v, want %v", got, want)
+	}
+
+	if _, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Token: "not-a-token"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListApiKeys with a malformed token = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
 	}
 }

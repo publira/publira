@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -812,5 +814,158 @@ func TestDBPageTranslationsOfAnotherTenantAreNotFound(t *testing.T) {
 	}
 	if count := env.countRows(t, "SELECT count(*) FROM page_translations WHERE page_id = $1", theirs); count != 2 {
 		t.Fatalf("tenant B translations = %d, want both kept", count)
+	}
+}
+
+// ListVersions pages a translation's history newest first once a limit is
+// asked for, leaves the bodies out when told to, and GetVersion reads one
+// body; a request that asks for no page still answers every version with its
+// body, as the console of the release before reads it.
+func TestDBListVersionsPagesAndGetVersionReadsTheBody(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.pagesClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	page, err := client.CreatePage(ctx, &publiraadminv1.CreatePageRequest{
+		Tenant: tenant.tenantContext(),
+		Slug:   "/terms",
+		Title:  "Terms",
+	})
+	if err != nil {
+		t.Fatalf("CreatePage: %v", err)
+	}
+	pageID := page.Page.Id
+	bodies := []string{"# Terms\n\nFirst.", "# Terms\n\nSecond.", "# Terms\n\nThird."}
+	created := make([]string, 0, len(bodies))
+	for _, body := range bodies {
+		version, err := client.CreateVersion(ctx, &publiraadminv1.CreateVersionRequest{
+			Tenant:          tenant.tenantContext(),
+			PageId:          pageID,
+			ContentMarkdown: body,
+		})
+		if err != nil {
+			t.Fatalf("CreateVersion: %v", err)
+		}
+		created = append(created, version.Version.Id)
+	}
+	ids := func(versions []*publirattypesv1.PageVersion) []string {
+		out := make([]string, 0, len(versions))
+		for _, version := range versions {
+			out = append(out, version.Id)
+		}
+		return out
+	}
+
+	all, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{Tenant: tenant.tenantContext(), PageId: pageID})
+	if err != nil {
+		t.Fatalf("ListVersions without a limit: %v", err)
+	}
+	if got, want := ids(all.Versions), []string{created[2], created[1], created[0]}; !slices.Equal(got, want) {
+		t.Fatalf("versions without a limit = %v, want every version newest first %v", got, want)
+	}
+	if all.Versions[0].ContentMarkdown != bodies[2] {
+		t.Fatalf("newest body without a limit = %q, want %q", all.Versions[0].ContentMarkdown, bodies[2])
+	}
+	if all.NextToken != "" || all.PreviousToken != "" {
+		t.Fatalf("tokens without a limit = %q / %q, want none", all.PreviousToken, all.NextToken)
+	}
+
+	first, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{
+		Tenant:              tenant.tenantContext(),
+		PageId:              pageID,
+		Limit:               2,
+		OmitContentMarkdown: true,
+	})
+	if err != nil {
+		t.Fatalf("ListVersions first page: %v", err)
+	}
+	if got, want := ids(first.Versions), []string{created[2], created[1]}; !slices.Equal(got, want) {
+		t.Fatalf("first page = %v, want %v", got, want)
+	}
+	for _, version := range first.Versions {
+		if version.ContentMarkdown != "" {
+			t.Fatalf("version %d answered its body %q, want it left out", version.VersionNumber, version.ContentMarkdown)
+		}
+		if version.VersionNumber == 0 || version.CreatedAt == "" {
+			t.Fatalf("version %s answered without its number or creation time", version.Id)
+		}
+	}
+	if first.PreviousToken != "" || first.NextToken == "" {
+		t.Fatalf("first page tokens = %q / %q, want only a next token", first.PreviousToken, first.NextToken)
+	}
+
+	second, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{
+		Tenant: tenant.tenantContext(),
+		PageId: pageID,
+		Limit:  2,
+		Token:  first.NextToken,
+	})
+	if err != nil {
+		t.Fatalf("ListVersions second page: %v", err)
+	}
+	if got, want := ids(second.Versions), []string{created[0]}; !slices.Equal(got, want) {
+		t.Fatalf("second page = %v, want %v", got, want)
+	}
+	if second.Versions[0].ContentMarkdown != bodies[0] {
+		t.Fatalf("body on a page that asked for it = %q, want %q", second.Versions[0].ContentMarkdown, bodies[0])
+	}
+	if second.PreviousToken == "" || second.NextToken != "" {
+		t.Fatalf("second page tokens = %q / %q, want only a previous token", second.PreviousToken, second.NextToken)
+	}
+
+	back, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{
+		Tenant: tenant.tenantContext(),
+		PageId: pageID,
+		Limit:  2,
+		Token:  second.PreviousToken,
+	})
+	if err != nil {
+		t.Fatalf("ListVersions back to the first page: %v", err)
+	}
+	if got, want := ids(back.Versions), []string{created[2], created[1]}; !slices.Equal(got, want) {
+		t.Fatalf("previous page = %v, want %v", got, want)
+	}
+
+	got, err := client.GetVersion(ctx, &publiraadminv1.GetVersionRequest{
+		Tenant:    tenant.tenantContext(),
+		PageId:    pageID,
+		VersionId: created[1],
+	})
+	if err != nil {
+		t.Fatalf("GetVersion: %v", err)
+	}
+	if got.Version.Id != created[1] || got.Version.ContentMarkdown != bodies[1] {
+		t.Fatalf("GetVersion = %s %q, want %s %q", got.Version.Id, got.Version.ContentMarkdown, created[1], bodies[1])
+	}
+
+	// A token is bound to the translation it was answered for.
+	if _, err := client.CreatePageTranslation(ctx, &publiraadminv1.CreatePageTranslationRequest{
+		Tenant: tenant.tenantContext(),
+		PageId: pageID,
+		Locale: "en",
+		Title:  "Terms",
+	}); err != nil {
+		t.Fatalf("CreatePageTranslation: %v", err)
+	}
+	if _, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{
+		Tenant: tenant.tenantContext(),
+		PageId: pageID,
+		Locale: "en",
+		Limit:  2,
+		Token:  first.NextToken,
+	}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListVersions with another translation's token = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	}
+	// A version is read through the translation it belongs to.
+	if _, err := client.GetVersion(ctx, &publiraadminv1.GetVersionRequest{
+		Tenant:    tenant.tenantContext(),
+		PageId:    pageID,
+		VersionId: created[1],
+		Locale:    "en",
+	}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetVersion through another translation = %v, want %v", connect.CodeOf(err), connect.CodeNotFound)
 	}
 }

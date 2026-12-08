@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/page.proto.
  */
 export const file_publira_admin_v1_page: GenFile = /*@__PURE__*/
-  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3BhZ2UucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEifAoRQ3JlYXRlUGFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EgwKBHNsdWcYAiABKAkSDQoFdGl0bGUYAyABKAkSGQoRZGlzcGxheV9pbl9mb290ZXIYBCABKAgiOgoSQ3JlYXRlUGFnZVJlc3BvbnNlEiQKBHBhZ2UYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlBhZ2UiuQEKEVVwZGF0ZVBhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEhIKBXRpdGxlGAMgASgJSACIAQESHgoRZGlzcGxheV9pbl9mb290ZXIYBCABKAhIAYgBARIOCgZsb2NhbGUYBSABKAlCCAoGX3RpdGxlQhQKEl9kaXNwbGF5X2luX2Zvb3RlciI6ChJVcGRhdGVQYWdlUmVzcG9uc2USJAoEcGFnZRgBIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZSJhChBMaXN0UGFnZXNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVsaW1pdBgCIAEoBRINCgV0b2tlbhgDIAEoCSJmChFMaXN0UGFnZXNSZXNwb25zZRIlCgVwYWdlcxgBIAMoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZRIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJImIKDkdldFBhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCSI3Cg9HZXRQYWdlUmVzcG9uc2USJAoEcGFnZRgBIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZSKCAQoUQ3JlYXRlVmVyc2lvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSGAoQY29udGVudF9tYXJrZG93bhgDIAEoCRIOCgZsb2NhbGUYBCABKAkiRwoVQ3JlYXRlVmVyc2lvblJlc3BvbnNlEi4KB3ZlcnNpb24YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLlBhZ2VWZXJzaW9uImcKE0xpc3RWZXJzaW9uc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJIkcKFExpc3RWZXJzaW9uc1Jlc3BvbnNlEi8KCHZlcnNpb25zGAEgAygLMh0ucHVibGlyYS50eXBlcy52MS5QYWdlVmVyc2lvbiKYAQoVUHVibGlzaFZlcnNpb25SZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEhIKCnZlcnNpb25faWQYAyABKAkSDgoGbG9jYWxlGAQgASgJEhkKEXJlcXVpcmVfYWdyZWVtZW50GAUgASgIIkgKFlB1Ymxpc2hWZXJzaW9uUmVzcG9uc2USLgoHdmVyc2lvbhgBIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuUGFnZVZlcnNpb24iaAoUVW5wdWJsaXNoUGFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJIj0KFVVucHVibGlzaFBhZ2VSZXNwb25zZRIkCgRwYWdlGAEgASgLMhYucHVibGlyYS50eXBlcy52MS5QYWdlIoABChhSb2xsYmFja1RvVmVyc2lvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSEgoKdmVyc2lvbl9pZBgDIAEoCRIOCgZsb2NhbGUYBCABKAkiSwoZUm9sbGJhY2tUb1ZlcnNpb25SZXNwb25zZRIuCgd2ZXJzaW9uGAEgASgLMh0ucHVibGlyYS50eXBlcy52MS5QYWdlVmVyc2lvbiJ/ChxDcmVhdGVQYWdlVHJhbnNsYXRpb25SZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRINCgV0aXRsZRgEIAEoCSJXCh1DcmVhdGVQYWdlVHJhbnNsYXRpb25SZXNwb25zZRI2Cgt0cmFuc2xhdGlvbhgBIAEoCzIhLnB1YmxpcmEudHlwZXMudjEuUGFnZVRyYW5zbGF0aW9uIl8KG0xpc3RQYWdlVHJhbnNsYXRpb25zUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDwoHcGFnZV9pZBgCIAEoCSJXChxMaXN0UGFnZVRyYW5zbGF0aW9uc1Jlc3BvbnNlEjcKDHRyYW5zbGF0aW9ucxgBIAMoCzIhLnB1YmxpcmEudHlwZXMudjEuUGFnZVRyYW5zbGF0aW9uInAKHERlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJIh8KHURlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlc3BvbnNlIlUKEURlbGV0ZVBhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJIhQKEkRlbGV0ZVBhZ2VSZXNwb25zZTK/CgoRQWRtaW5QYWdlc1NlcnZpY2USWQoKQ3JlYXRlUGFnZRIjLnB1YmxpcmEuYWRtaW4udjEuQ3JlYXRlUGFnZVJlcXVlc3QaJC5wdWJsaXJhLmFkbWluLnYxLkNyZWF0ZVBhZ2VSZXNwb25zZSIAElkKClVwZGF0ZVBhZ2USIy5wdWJsaXJhLmFkbWluLnYxLlVwZGF0ZVBhZ2VSZXF1ZXN0GiQucHVibGlyYS5hZG1pbi52MS5VcGRhdGVQYWdlUmVzcG9uc2UiABJWCglMaXN0UGFnZXMSIi5wdWJsaXJhLmFkbWluLnYxLkxpc3RQYWdlc1JlcXVlc3QaIy5wdWJsaXJhLmFkbWluLnYxLkxpc3RQYWdlc1Jlc3BvbnNlIgASUAoHR2V0UGFnZRIgLnB1YmxpcmEuYWRtaW4udjEuR2V0UGFnZVJlcXVlc3QaIS5wdWJsaXJhLmFkbWluLnYxLkdldFBhZ2VSZXNwb25zZSIAEmIKDUNyZWF0ZVZlcnNpb24SJi5wdWJsaXJhLmFkbWluLnYxLkNyZWF0ZVZlcnNpb25SZXF1ZXN0GicucHVibGlyYS5hZG1pbi52MS5DcmVhdGVWZXJzaW9uUmVzcG9uc2UiABJfCgxMaXN0VmVyc2lvbnMSJS5wdWJsaXJhLmFkbWluLnYxLkxpc3RWZXJzaW9uc1JlcXVlc3QaJi5wdWJsaXJhLmFkbWluLnYxLkxpc3RWZXJzaW9uc1Jlc3BvbnNlIgASZQoOUHVibGlzaFZlcnNpb24SJy5wdWJsaXJhLmFkbWluLnYxLlB1Ymxpc2hWZXJzaW9uUmVxdWVzdBooLnB1YmxpcmEuYWRtaW4udjEuUHVibGlzaFZlcnNpb25SZXNwb25zZSIAEmIKDVVucHVibGlzaFBhZ2USJi5wdWJsaXJhLmFkbWluLnYxLlVucHVibGlzaFBhZ2VSZXF1ZXN0GicucHVibGlyYS5hZG1pbi52MS5VbnB1Ymxpc2hQYWdlUmVzcG9uc2UiABJuChFSb2xsYmFja1RvVmVyc2lvbhIqLnB1YmxpcmEuYWRtaW4udjEuUm9sbGJhY2tUb1ZlcnNpb25SZXF1ZXN0GisucHVibGlyYS5hZG1pbi52MS5Sb2xsYmFja1RvVmVyc2lvblJlc3BvbnNlIgASegoVQ3JlYXRlUGFnZVRyYW5zbGF0aW9uEi4ucHVibGlyYS5hZG1pbi52MS5DcmVhdGVQYWdlVHJhbnNsYXRpb25SZXF1ZXN0Gi8ucHVibGlyYS5hZG1pbi52MS5DcmVhdGVQYWdlVHJhbnNsYXRpb25SZXNwb25zZSIAEncKFExpc3RQYWdlVHJhbnNsYXRpb25zEi0ucHVibGlyYS5hZG1pbi52MS5MaXN0UGFnZVRyYW5zbGF0aW9uc1JlcXVlc3QaLi5wdWJsaXJhLmFkbWluLnYxLkxpc3RQYWdlVHJhbnNsYXRpb25zUmVzcG9uc2UiABJ6ChVEZWxldGVQYWdlVHJhbnNsYXRpb24SLi5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlcXVlc3QaLy5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlc3BvbnNlIgASWQoKRGVsZXRlUGFnZRIjLnB1YmxpcmEuYWRtaW4udjEuRGVsZXRlUGFnZVJlcXVlc3QaJC5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types]);
+  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3BhZ2UucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEifAoRQ3JlYXRlUGFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EgwKBHNsdWcYAiABKAkSDQoFdGl0bGUYAyABKAkSGQoRZGlzcGxheV9pbl9mb290ZXIYBCABKAgiOgoSQ3JlYXRlUGFnZVJlc3BvbnNlEiQKBHBhZ2UYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlBhZ2UiuQEKEVVwZGF0ZVBhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEhIKBXRpdGxlGAMgASgJSACIAQESHgoRZGlzcGxheV9pbl9mb290ZXIYBCABKAhIAYgBARIOCgZsb2NhbGUYBSABKAlCCAoGX3RpdGxlQhQKEl9kaXNwbGF5X2luX2Zvb3RlciI6ChJVcGRhdGVQYWdlUmVzcG9uc2USJAoEcGFnZRgBIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZSJhChBMaXN0UGFnZXNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVsaW1pdBgCIAEoBRINCgV0b2tlbhgDIAEoCSJmChFMaXN0UGFnZXNSZXNwb25zZRIlCgVwYWdlcxgBIAMoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZRIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJImIKDkdldFBhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCSI3Cg9HZXRQYWdlUmVzcG9uc2USJAoEcGFnZRgBIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuUGFnZSKCAQoUQ3JlYXRlVmVyc2lvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSGAoQY29udGVudF9tYXJrZG93bhgDIAEoCRIOCgZsb2NhbGUYBCABKAkiRwoVQ3JlYXRlVmVyc2lvblJlc3BvbnNlEi4KB3ZlcnNpb24YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLlBhZ2VWZXJzaW9uIqQBChNMaXN0VmVyc2lvbnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRINCgVsaW1pdBgEIAEoBRINCgV0b2tlbhgFIAEoCRIdChVvbWl0X2NvbnRlbnRfbWFya2Rvd24YBiABKAgicwoUTGlzdFZlcnNpb25zUmVzcG9uc2USLwoIdmVyc2lvbnMYASADKAsyHS5wdWJsaXJhLnR5cGVzLnYxLlBhZ2VWZXJzaW9uEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkieQoRR2V0VmVyc2lvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSEgoKdmVyc2lvbl9pZBgDIAEoCRIOCgZsb2NhbGUYBCABKAkiRAoSR2V0VmVyc2lvblJlc3BvbnNlEi4KB3ZlcnNpb24YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLlBhZ2VWZXJzaW9uIpgBChVQdWJsaXNoVmVyc2lvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSEgoKdmVyc2lvbl9pZBgDIAEoCRIOCgZsb2NhbGUYBCABKAkSGQoRcmVxdWlyZV9hZ3JlZW1lbnQYBSABKAgiSAoWUHVibGlzaFZlcnNpb25SZXNwb25zZRIuCgd2ZXJzaW9uGAEgASgLMh0ucHVibGlyYS50eXBlcy52MS5QYWdlVmVyc2lvbiJoChRVbnB1Ymxpc2hQYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDwoHcGFnZV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkiPQoVVW5wdWJsaXNoUGFnZVJlc3BvbnNlEiQKBHBhZ2UYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlBhZ2UigAEKGFJvbGxiYWNrVG9WZXJzaW9uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDwoHcGFnZV9pZBgCIAEoCRISCgp2ZXJzaW9uX2lkGAMgASgJEg4KBmxvY2FsZRgEIAEoCSJLChlSb2xsYmFja1RvVmVyc2lvblJlc3BvbnNlEi4KB3ZlcnNpb24YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLlBhZ2VWZXJzaW9uIn8KHENyZWF0ZVBhZ2VUcmFuc2xhdGlvblJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEg0KBXRpdGxlGAQgASgJIlcKHUNyZWF0ZVBhZ2VUcmFuc2xhdGlvblJlc3BvbnNlEjYKC3RyYW5zbGF0aW9uGAEgASgLMiEucHVibGlyYS50eXBlcy52MS5QYWdlVHJhbnNsYXRpb24iXwobTGlzdFBhZ2VUcmFuc2xhdGlvbnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdwYWdlX2lkGAIgASgJIlcKHExpc3RQYWdlVHJhbnNsYXRpb25zUmVzcG9uc2USNwoMdHJhbnNsYXRpb25zGAEgAygLMiEucHVibGlyYS50eXBlcy52MS5QYWdlVHJhbnNsYXRpb24icAocRGVsZXRlUGFnZVRyYW5zbGF0aW9uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDwoHcGFnZV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkiHwodRGVsZXRlUGFnZVRyYW5zbGF0aW9uUmVzcG9uc2UiVQoRRGVsZXRlUGFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg8KB3BhZ2VfaWQYAiABKAkiFAoSRGVsZXRlUGFnZVJlc3BvbnNlMpoLChFBZG1pblBhZ2VzU2VydmljZRJZCgpDcmVhdGVQYWdlEiMucHVibGlyYS5hZG1pbi52MS5DcmVhdGVQYWdlUmVxdWVzdBokLnB1YmxpcmEuYWRtaW4udjEuQ3JlYXRlUGFnZVJlc3BvbnNlIgASWQoKVXBkYXRlUGFnZRIjLnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlUGFnZVJlcXVlc3QaJC5wdWJsaXJhLmFkbWluLnYxLlVwZGF0ZVBhZ2VSZXNwb25zZSIAElYKCUxpc3RQYWdlcxIiLnB1YmxpcmEuYWRtaW4udjEuTGlzdFBhZ2VzUmVxdWVzdBojLnB1YmxpcmEuYWRtaW4udjEuTGlzdFBhZ2VzUmVzcG9uc2UiABJQCgdHZXRQYWdlEiAucHVibGlyYS5hZG1pbi52MS5HZXRQYWdlUmVxdWVzdBohLnB1YmxpcmEuYWRtaW4udjEuR2V0UGFnZVJlc3BvbnNlIgASYgoNQ3JlYXRlVmVyc2lvbhImLnB1YmxpcmEuYWRtaW4udjEuQ3JlYXRlVmVyc2lvblJlcXVlc3QaJy5wdWJsaXJhLmFkbWluLnYxLkNyZWF0ZVZlcnNpb25SZXNwb25zZSIAEl8KDExpc3RWZXJzaW9ucxIlLnB1YmxpcmEuYWRtaW4udjEuTGlzdFZlcnNpb25zUmVxdWVzdBomLnB1YmxpcmEuYWRtaW4udjEuTGlzdFZlcnNpb25zUmVzcG9uc2UiABJZCgpHZXRWZXJzaW9uEiMucHVibGlyYS5hZG1pbi52MS5HZXRWZXJzaW9uUmVxdWVzdBokLnB1YmxpcmEuYWRtaW4udjEuR2V0VmVyc2lvblJlc3BvbnNlIgASZQoOUHVibGlzaFZlcnNpb24SJy5wdWJsaXJhLmFkbWluLnYxLlB1Ymxpc2hWZXJzaW9uUmVxdWVzdBooLnB1YmxpcmEuYWRtaW4udjEuUHVibGlzaFZlcnNpb25SZXNwb25zZSIAEmIKDVVucHVibGlzaFBhZ2USJi5wdWJsaXJhLmFkbWluLnYxLlVucHVibGlzaFBhZ2VSZXF1ZXN0GicucHVibGlyYS5hZG1pbi52MS5VbnB1Ymxpc2hQYWdlUmVzcG9uc2UiABJuChFSb2xsYmFja1RvVmVyc2lvbhIqLnB1YmxpcmEuYWRtaW4udjEuUm9sbGJhY2tUb1ZlcnNpb25SZXF1ZXN0GisucHVibGlyYS5hZG1pbi52MS5Sb2xsYmFja1RvVmVyc2lvblJlc3BvbnNlIgASegoVQ3JlYXRlUGFnZVRyYW5zbGF0aW9uEi4ucHVibGlyYS5hZG1pbi52MS5DcmVhdGVQYWdlVHJhbnNsYXRpb25SZXF1ZXN0Gi8ucHVibGlyYS5hZG1pbi52MS5DcmVhdGVQYWdlVHJhbnNsYXRpb25SZXNwb25zZSIAEncKFExpc3RQYWdlVHJhbnNsYXRpb25zEi0ucHVibGlyYS5hZG1pbi52MS5MaXN0UGFnZVRyYW5zbGF0aW9uc1JlcXVlc3QaLi5wdWJsaXJhLmFkbWluLnYxLkxpc3RQYWdlVHJhbnNsYXRpb25zUmVzcG9uc2UiABJ6ChVEZWxldGVQYWdlVHJhbnNsYXRpb24SLi5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlcXVlc3QaLy5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VUcmFuc2xhdGlvblJlc3BvbnNlIgASWQoKRGVsZXRlUGFnZRIjLnB1YmxpcmEuYWRtaW4udjEuRGVsZXRlUGFnZVJlcXVlc3QaJC5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVBhZ2VSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types]);
 
 /**
  * Creates the page together with its translation in the tenant's default
@@ -288,6 +288,13 @@ export const CreateVersionResponseSchema: GenMessage<CreateVersionResponse> = /*
   messageDesc(file_publira_admin_v1_page, 9);
 
 /**
+ * Cursor pagination over the translation's versions, newest (the highest
+ * version_number) first. Field shape and token rules: proto/README.md.
+ *
+ * A request that sets neither limit nor token answers every version on one
+ * page, which is what the console of the release before asks for. Set limit to
+ * page.
+ *
  * @generated from message publira.admin.v1.ListVersionsRequest
  */
 export type ListVersionsRequest = Message<"publira.admin.v1.ListVersionsRequest"> & {
@@ -305,6 +312,30 @@ export type ListVersionsRequest = Message<"publira.admin.v1.ListVersionsRequest"
    * @generated from field: string locale = 3;
    */
   locale: string;
+
+  /**
+   * Max versions in one page. < 0 or > 100 falls back to 20.
+   *
+   * @generated from field: int32 limit = 4;
+   */
+  limit: number;
+
+  /**
+   * Opaque token from a previous response. Empty for the first page. A token
+   * answered for another translation is invalid_argument.
+   *
+   * @generated from field: string token = 5;
+   */
+  token: string;
+
+  /**
+   * Leaves content_markdown empty on every version answered, so the history
+   * can be listed without every body in it; GetVersion reads one version's
+   * body.
+   *
+   * @generated from field: bool omit_content_markdown = 6;
+   */
+  omitContentMarkdown: boolean;
 };
 
 /**
@@ -322,6 +353,20 @@ export type ListVersionsResponse = Message<"publira.admin.v1.ListVersionsRespons
    * @generated from field: repeated publira.types.v1.PageVersion versions = 1;
    */
   versions: PageVersion[];
+
+  /**
+   * Token for the previous page. Empty on the first page.
+   *
+   * @generated from field: string previous_token = 2;
+   */
+  previousToken: string;
+
+  /**
+   * Token for the next page. Empty on the last page.
+   *
+   * @generated from field: string next_token = 3;
+   */
+  nextToken: string;
 };
 
 /**
@@ -330,6 +375,57 @@ export type ListVersionsResponse = Message<"publira.admin.v1.ListVersionsRespons
  */
 export const ListVersionsResponseSchema: GenMessage<ListVersionsResponse> = /*@__PURE__*/
   messageDesc(file_publira_admin_v1_page, 11);
+
+/**
+ * A version that is not one of the translation's is not_found.
+ *
+ * @generated from message publira.admin.v1.GetVersionRequest
+ */
+export type GetVersionRequest = Message<"publira.admin.v1.GetVersionRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * @generated from field: string page_id = 2;
+   */
+  pageId: string;
+
+  /**
+   * @generated from field: string version_id = 3;
+   */
+  versionId: string;
+
+  /**
+   * @generated from field: string locale = 4;
+   */
+  locale: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.GetVersionRequest.
+ * Use `create(GetVersionRequestSchema)` to create a new message.
+ */
+export const GetVersionRequestSchema: GenMessage<GetVersionRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_page, 12);
+
+/**
+ * @generated from message publira.admin.v1.GetVersionResponse
+ */
+export type GetVersionResponse = Message<"publira.admin.v1.GetVersionResponse"> & {
+  /**
+   * @generated from field: publira.types.v1.PageVersion version = 1;
+   */
+  version?: PageVersion | undefined;
+};
+
+/**
+ * Describes the message publira.admin.v1.GetVersionResponse.
+ * Use `create(GetVersionResponseSchema)` to create a new message.
+ */
+export const GetVersionResponseSchema: GenMessage<GetVersionResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_page, 13);
 
 /**
  * @generated from message publira.admin.v1.PublishVersionRequest
@@ -374,7 +470,7 @@ export type PublishVersionRequest = Message<"publira.admin.v1.PublishVersionRequ
  * Use `create(PublishVersionRequestSchema)` to create a new message.
  */
 export const PublishVersionRequestSchema: GenMessage<PublishVersionRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 12);
+  messageDesc(file_publira_admin_v1_page, 14);
 
 /**
  * @generated from message publira.admin.v1.PublishVersionResponse
@@ -391,7 +487,7 @@ export type PublishVersionResponse = Message<"publira.admin.v1.PublishVersionRes
  * Use `create(PublishVersionResponseSchema)` to create a new message.
  */
 export const PublishVersionResponseSchema: GenMessage<PublishVersionResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 13);
+  messageDesc(file_publira_admin_v1_page, 15);
 
 /**
  * @generated from message publira.admin.v1.UnpublishPageRequest
@@ -418,7 +514,7 @@ export type UnpublishPageRequest = Message<"publira.admin.v1.UnpublishPageReques
  * Use `create(UnpublishPageRequestSchema)` to create a new message.
  */
 export const UnpublishPageRequestSchema: GenMessage<UnpublishPageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 14);
+  messageDesc(file_publira_admin_v1_page, 16);
 
 /**
  * @generated from message publira.admin.v1.UnpublishPageResponse
@@ -435,7 +531,7 @@ export type UnpublishPageResponse = Message<"publira.admin.v1.UnpublishPageRespo
  * Use `create(UnpublishPageResponseSchema)` to create a new message.
  */
 export const UnpublishPageResponseSchema: GenMessage<UnpublishPageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 15);
+  messageDesc(file_publira_admin_v1_page, 17);
 
 /**
  * @generated from message publira.admin.v1.RollbackToVersionRequest
@@ -467,7 +563,7 @@ export type RollbackToVersionRequest = Message<"publira.admin.v1.RollbackToVersi
  * Use `create(RollbackToVersionRequestSchema)` to create a new message.
  */
 export const RollbackToVersionRequestSchema: GenMessage<RollbackToVersionRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 16);
+  messageDesc(file_publira_admin_v1_page, 18);
 
 /**
  * @generated from message publira.admin.v1.RollbackToVersionResponse
@@ -484,7 +580,7 @@ export type RollbackToVersionResponse = Message<"publira.admin.v1.RollbackToVers
  * Use `create(RollbackToVersionResponseSchema)` to create a new message.
  */
 export const RollbackToVersionResponseSchema: GenMessage<RollbackToVersionResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 17);
+  messageDesc(file_publira_admin_v1_page, 19);
 
 /**
  * @generated from message publira.admin.v1.CreatePageTranslationRequest
@@ -518,7 +614,7 @@ export type CreatePageTranslationRequest = Message<"publira.admin.v1.CreatePageT
  * Use `create(CreatePageTranslationRequestSchema)` to create a new message.
  */
 export const CreatePageTranslationRequestSchema: GenMessage<CreatePageTranslationRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 18);
+  messageDesc(file_publira_admin_v1_page, 20);
 
 /**
  * @generated from message publira.admin.v1.CreatePageTranslationResponse
@@ -535,7 +631,7 @@ export type CreatePageTranslationResponse = Message<"publira.admin.v1.CreatePage
  * Use `create(CreatePageTranslationResponseSchema)` to create a new message.
  */
 export const CreatePageTranslationResponseSchema: GenMessage<CreatePageTranslationResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 19);
+  messageDesc(file_publira_admin_v1_page, 21);
 
 /**
  * @generated from message publira.admin.v1.ListPageTranslationsRequest
@@ -557,7 +653,7 @@ export type ListPageTranslationsRequest = Message<"publira.admin.v1.ListPageTran
  * Use `create(ListPageTranslationsRequestSchema)` to create a new message.
  */
 export const ListPageTranslationsRequestSchema: GenMessage<ListPageTranslationsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 20);
+  messageDesc(file_publira_admin_v1_page, 22);
 
 /**
  * @generated from message publira.admin.v1.ListPageTranslationsResponse
@@ -576,7 +672,7 @@ export type ListPageTranslationsResponse = Message<"publira.admin.v1.ListPageTra
  * Use `create(ListPageTranslationsResponseSchema)` to create a new message.
  */
 export const ListPageTranslationsResponseSchema: GenMessage<ListPageTranslationsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 21);
+  messageDesc(file_publira_admin_v1_page, 23);
 
 /**
  * @generated from message publira.admin.v1.DeletePageTranslationRequest
@@ -603,7 +699,7 @@ export type DeletePageTranslationRequest = Message<"publira.admin.v1.DeletePageT
  * Use `create(DeletePageTranslationRequestSchema)` to create a new message.
  */
 export const DeletePageTranslationRequestSchema: GenMessage<DeletePageTranslationRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 22);
+  messageDesc(file_publira_admin_v1_page, 24);
 
 /**
  * @generated from message publira.admin.v1.DeletePageTranslationResponse
@@ -616,7 +712,7 @@ export type DeletePageTranslationResponse = Message<"publira.admin.v1.DeletePage
  * Use `create(DeletePageTranslationResponseSchema)` to create a new message.
  */
 export const DeletePageTranslationResponseSchema: GenMessage<DeletePageTranslationResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 23);
+  messageDesc(file_publira_admin_v1_page, 25);
 
 /**
  * Deletes a page that no reader can reach and none agreed to: one created by
@@ -658,7 +754,7 @@ export type DeletePageRequest = Message<"publira.admin.v1.DeletePageRequest"> & 
  * Use `create(DeletePageRequestSchema)` to create a new message.
  */
 export const DeletePageRequestSchema: GenMessage<DeletePageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 24);
+  messageDesc(file_publira_admin_v1_page, 26);
 
 /**
  * @generated from message publira.admin.v1.DeletePageResponse
@@ -671,7 +767,7 @@ export type DeletePageResponse = Message<"publira.admin.v1.DeletePageResponse"> 
  * Use `create(DeletePageResponseSchema)` to create a new message.
  */
 export const DeletePageResponseSchema: GenMessage<DeletePageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_page, 25);
+  messageDesc(file_publira_admin_v1_page, 27);
 
 /**
  * A request that carries a locale beside a page_id works on that one
@@ -742,6 +838,16 @@ export const AdminPagesService: GenService<{
     methodKind: "unary";
     input: typeof ListVersionsRequestSchema;
     output: typeof ListVersionsResponseSchema;
+  },
+  /**
+   * Minimum role: tenant_auditor.
+   *
+   * @generated from rpc publira.admin.v1.AdminPagesService.GetVersion
+   */
+  getVersion: {
+    methodKind: "unary";
+    input: typeof GetVersionRequestSchema;
+    output: typeof GetVersionResponseSchema;
   },
   /**
    * Minimum role: tenant_editor.

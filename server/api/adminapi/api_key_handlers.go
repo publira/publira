@@ -13,13 +13,18 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantapikeys"
 )
 
-const auditTargetAPIKey = "api_key"
+const (
+	auditTargetAPIKey      = "api_key"
+	defaultAPIKeyListLimit = int32(20)
+	maxAPIKeyListLimit     = int32(100)
+)
 
 var apiKeyScopes = map[publiraadminv1.ApiKeyScope]string{
 	publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_READ:   tenantapikeys.ScopeCatalogRead,
@@ -54,15 +59,93 @@ func (s *adminServer) ListApiKeys(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queriesFor(ctx).ListTenantApiKeys(ctx, tenant.ID)
+
+	// The console of the release before asks for neither field and reads every
+	// key from one answer.
+	if req.Limit == 0 && strings.TrimSpace(req.Token) == "" {
+		rows, err := s.queriesFor(ctx).ListTenantApiKeys(ctx, tenant.ID)
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to list API keys", err, "tenant_id", tenant.ID.String())
+		}
+		keys := make([]*publiraadminv1.ApiKey, 0, len(rows))
+		for _, row := range rows {
+			keys = append(keys, apiKeyToProto(row))
+		}
+		return &publiraadminv1.ListApiKeysResponse{ApiKeys: keys}, nil
+	}
+
+	limit := pagination.NormalizeLimit(req.Limit, defaultAPIKeyListLimit, maxAPIKeyListLimit)
+	cursor, err := pagination.Decode(req.Token)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+	}
+	var cursorKeys pagination.TimeUUIDKeys
+	if !cursor.IsZero() {
+		cursorKeys, err = pagination.DecodeTimeUUID(cursor)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+		}
+	}
+
+	// One row past the page: its presence is what says another page exists.
+	rows, err := s.apiKeyPage(ctx, tenant.ID, cursorKeys, cursor.Direction, limit+1)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list API keys", err, "tenant_id", tenant.ID.String())
 	}
+	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
+
 	keys := make([]*publiraadminv1.ApiKey, 0, len(rows))
 	for _, row := range rows {
 		keys = append(keys, apiKeyToProto(row))
 	}
-	return &publiraadminv1.ListApiKeysResponse{ApiKeys: keys}, nil
+	res := &publiraadminv1.ListApiKeysResponse{ApiKeys: keys}
+	switch {
+	case len(rows) > 0:
+		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
+		if hasPrevious {
+			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
+		}
+		if hasNext {
+			last := rows[len(rows)-1]
+			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
+		}
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
+	case cursor.Direction == pagination.Forward && !cursorKeys.Inclusive:
+		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, cursorKeys.Time, cursorKeys.ID)
+	case cursor.Direction == pagination.Backward && !cursorKeys.Inclusive:
+		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, cursorKeys.Time, cursorKeys.ID)
+	}
+	return res, nil
+}
+
+// apiKeyPage scans the tenant's keys newest first for the next page, and
+// oldest first for the previous one, which pagination.Page turns back.
+func (s *adminServer) apiKeyPage(
+	ctx context.Context,
+	tenantID uuid.UUID,
+	keys pagination.TimeUUIDKeys,
+	direction pagination.Direction,
+	limit int32,
+) ([]dbmodels.TenantApiKey, error) {
+	cursorID := uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid}
+	cursorCreatedAt := sql.NullTime{Time: keys.Time, Valid: keys.Valid}
+	if direction == pagination.Backward {
+		return s.queriesFor(ctx).ListTenantApiKeysAsc(ctx, dbmodels.ListTenantApiKeysAscParams{
+			TenantID:        tenantID,
+			CursorID:        cursorID,
+			CursorInclusive: keys.Inclusive,
+			CursorCreatedAt: cursorCreatedAt,
+			Limit:           limit,
+		})
+	}
+	return s.queriesFor(ctx).ListTenantApiKeysDesc(ctx, dbmodels.ListTenantApiKeysDescParams{
+		TenantID:        tenantID,
+		CursorID:        cursorID,
+		CursorInclusive: keys.Inclusive,
+		CursorCreatedAt: cursorCreatedAt,
+		Limit:           limit,
+	})
 }
 
 func (s *adminServer) CreateApiKey(
