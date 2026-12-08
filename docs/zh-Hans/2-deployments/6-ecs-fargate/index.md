@@ -436,11 +436,11 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
 
 负载均衡器不限制请求体的大小，只要请求持续发送就允许它一直进行，所以[边缘](../4-edge/index.md#从页面上传图片)所述的上传和webhook可以原样通过。它的空闲超时是在任一方向上等待下一个字节的时间，包括请求到达后等待Web应用应答的时间：默认为60秒，上面的命令把它提高到CloudFront等待的120秒，即[分配](./1-cloudfront.md#分配)中设置的值。
 
-空闲超时作用于整个负载均衡器，而不是某个路径。按[分配](./1-cloudfront.md#分配)所述让CloudFront为从ZIP导入等待900秒后，也把空闲超时提高到相同的值：
+空闲超时作用于整个负载均衡器，而不是某个路径。按[分配](./1-cloudfront.md#分配)所述让CloudFront为从ZIP导入等待600秒后，也把空闲超时提高到相同的值：
 
 ```bash
 aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB" \
-  --attributes Key=idle_timeout.timeout_seconds,Value=900 > /dev/null
+  --attributes Key=idle_timeout.timeout_seconds,Value=600 > /dev/null
 ```
 
 ## 6. 启动服务

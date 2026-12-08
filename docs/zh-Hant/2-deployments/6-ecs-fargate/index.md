@@ -436,11 +436,11 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
 
 負載平衡器不限制請求本文的大小，而且只要請求持續傳送就允許它花費任意長的時間，因此[邊緣](../4-edge/index.md#從頁面上傳圖片)所述的上傳與webhook都能原樣通過。它的閒置逾時是它在任一方向等待下一個位元組的時間，包括請求抵達後等待Web應用程式回應的時間：未變更時為60秒，上方的指令將其提高到CloudFront等待的120秒，這是[分佈](./1-cloudfront.md#分佈)所設定的值。
 
-閒置逾時套用於整個負載平衡器，而非個別路徑。依[分佈](./1-cloudfront.md#分佈)所述讓CloudFront為從ZIP匯入等待900秒後，也將閒置逾時提高到相同的值：
+閒置逾時套用於整個負載平衡器，而非個別路徑。依[分佈](./1-cloudfront.md#分佈)所述讓CloudFront為從ZIP匯入等待600秒後，也將閒置逾時提高到相同的值：
 
 ```bash
 aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB" \
-  --attributes Key=idle_timeout.timeout_seconds,Value=900 > /dev/null
+  --attributes Key=idle_timeout.timeout_seconds,Value=600 > /dev/null
 ```
 
 ## 6. 啟動服務

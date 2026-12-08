@@ -435,11 +435,11 @@ Under `/rpc`, only the public API, `publira.v1`, is forwarded: the consoles call
 
 The load balancer sets no limit on the size of a body, and lets a request take as long as it keeps sending, so the uploads and webhooks [Edge](../4-edge/index.md#image-uploads-from-a-page) describes pass it as they are. Its idle timeout is how long it waits for the next byte either way, including for a web app's answer once a request has arrived: 60 seconds unless changed, which the command above raises to the 120 seconds CloudFront waits, as [The distribution](./1-cloudfront.md#the-distribution) sets.
 
-The idle timeout applies to the whole load balancer, not to a path. Once CloudFront waits 900 seconds for an import from a ZIP, as [The distribution](./1-cloudfront.md#the-distribution) describes, raise it to the same:
+The idle timeout applies to the whole load balancer, not to a path. Once CloudFront waits 600 seconds for an import from a ZIP, as [The distribution](./1-cloudfront.md#the-distribution) describes, raise it to the same:
 
 ```bash
 aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB" \
-  --attributes Key=idle_timeout.timeout_seconds,Value=900 > /dev/null
+  --attributes Key=idle_timeout.timeout_seconds,Value=600 > /dev/null
 ```
 
 ## 6. Start the services

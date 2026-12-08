@@ -436,11 +436,11 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
 
 로드 밸런서는 본문 크기를 제한하지 않으며, 요청이 계속 전송되는 한 시간이 얼마나 걸려도 허용합니다. 따라서 [엣지](../4-edge/index.md#페이지에서의-이미지-업로드)에서 설명하는 업로드와 웹훅은 그대로 통과합니다. 유휴 타임아웃은 어느 방향이든 다음 바이트를 기다리는 시간이며, 요청이 도착한 뒤 웹 앱의 응답을 기다리는 시간도 포함합니다. 변경하지 않으면 60초이며, 위의 명령은 이를 [배포](./1-cloudfront.md#배포)에서 설정하는 CloudFront의 대기 시간인 120초로 늘립니다.
 
-유휴 타임아웃은 경로가 아니라 로드 밸런서 전체에 적용됩니다. [배포](./1-cloudfront.md#배포)에서 설명하는 대로 ZIP에서 가져오기를 위해 CloudFront가 900초를 기다리게 했다면, 유휴 타임아웃도 같은 값으로 늘립니다.
+유휴 타임아웃은 경로가 아니라 로드 밸런서 전체에 적용됩니다. [배포](./1-cloudfront.md#배포)에서 설명하는 대로 ZIP에서 가져오기를 위해 CloudFront가 600초를 기다리게 했다면, 유휴 타임아웃도 같은 값으로 늘립니다.
 
 ```bash
 aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB" \
-  --attributes Key=idle_timeout.timeout_seconds,Value=900 > /dev/null
+  --attributes Key=idle_timeout.timeout_seconds,Value=600 > /dev/null
 ```
 
 ## 6. 서비스 시작

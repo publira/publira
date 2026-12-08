@@ -463,11 +463,11 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
 
 ロードバランサーはボディのサイズを制限せず、送信が続いている限り、リクエストにどれだけ時間がかかっても待ちます。そのため、[ページからの画像のアップロード](../4-edge/index.md#ページからの画像のアップロード)など、リバースプロキシの設定で説明しているアップロードやWebhookはそのまま通ります。アイドルタイムアウトは、送受信のどちらでも次の1バイトを待つ時間で、リクエストが届いたあとWebアプリの応答を待つ時間もこれに含まれます。既定値は60秒ですが、上のコマンドでは、CloudFrontが待つ時間と同じ120秒に引き上げています。CloudFrontが待つ時間は[ディストリビューション](./1-cloudfront.md#ディストリビューション)で設定します。
 
-アイドルタイムアウトはパスごとではなく、ロードバランサー全体に適用されます。[ディストリビューション](./1-cloudfront.md#ディストリビューション)で説明しているように、ZIPからの取り込みのためにCloudFrontが900秒待つようにしたら、アイドルタイムアウトも同じ値に引き上げます。
+アイドルタイムアウトはパスごとではなく、ロードバランサー全体に適用されます。[ディストリビューション](./1-cloudfront.md#ディストリビューション)で説明しているように、ZIPからの取り込みのためにCloudFrontが600秒待つようにしたら、アイドルタイムアウトも同じ値に引き上げます。
 
 ```bash
 aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB" \
-  --attributes Key=idle_timeout.timeout_seconds,Value=900 > /dev/null
+  --attributes Key=idle_timeout.timeout_seconds,Value=600 > /dev/null
 ```
 
 ## 6. サービスを起動する
