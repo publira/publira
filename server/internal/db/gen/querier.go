@@ -2163,7 +2163,7 @@ type Querier interface {
 	// made for did not happen, and moves the purchase on to staff's next attempt
 	// when next_attempt is set: the provider refused or failed the refund, and
 	// under the same idempotency key would only answer that again. A purchase a
-	// refund has covered in full since, one whose dispute has been lost since, or
+	// refund has covered in full since, one whose payment has been disputed, or
 	// one that something else revoked, is left alone.
 	LiftStaffRevocation(ctx context.Context, arg LiftStaffRevocationParams) (uuid.UUID, error)
 	// Every episode staff opened to the reader. The note is staff's to one
@@ -4796,9 +4796,11 @@ type Querier interface {
 	RecordContentEventPurge(ctx context.Context, arg RecordContentEventPurgeParams) error
 	// Revokes the purchase of the payment a dispute names. A disputed charge opens
 	// nothing while the reader's bank holds the money, whatever the dispute later
-	// decides, and a repeated delivery leaves the instant and the reason already
-	// stored. Nothing matches when the payment belongs to another tenant, another
-	// provider, or no purchase here.
+	// decides. A purchase something else revoked first keeps that reason, and
+	// disputed_at records the dispute whatever the reason, so that taking back a
+	// refund does not open it. A repeated delivery leaves the instants and the
+	// reason already stored. Nothing matches when the payment belongs to another
+	// tenant, another provider, or no purchase here.
 	RecordDisputeOnPurchase(ctx context.Context, arg RecordDisputeOnPurchaseParams) (Purchase, error)
 	// RecordEpisodeReadProjection moves a tenant's projection instant forward, and
 	// starts the chain for a tenant it has not seen yet: every link is placed on
@@ -4842,8 +4844,8 @@ type Querier interface {
 	// A total of nothing is still recorded as an amount rather than as no refund:
 	// royalty_uncarried_refunds reads a purchase with an amount, which is how a
 	// refund a closed statement already carried is carried back. A dispute keeps
-	// its revocation, and so does a purchase whose dispute was lost, whatever
-	// revoked it. Nothing matches a payment of another tenant,
+	// its revocation, and so does a purchase whose payment has been disputed,
+	// whatever revoked it. Nothing matches a payment of another tenant,
 	// another provider, no purchase here, or a total in a currency other than the
 	// purchase's, which says nothing comparable to its price.
 	RecordFailedRefundOnPurchase(ctx context.Context, arg RecordFailedRefundOnPurchaseParams) (Purchase, error)
@@ -4855,11 +4857,11 @@ type Querier interface {
 	RecordFailedRefundOnSubscriptionPayment(ctx context.Context, arg RecordFailedRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error)
 	// Records that the dispute of the payment was lost: the reader's bank has
 	// returned the money to them for good, so royalty statements no longer count
-	// the purchase as a sale. The purchase is revoked as a dispute too, unless
-	// something revoked it first, since the notification that opened the dispute
-	// need not have arrived. A repeated delivery leaves the instants and the
-	// reason already stored. Nothing matches when the payment belongs to another
-	// tenant, another provider, or no purchase here.
+	// the purchase as a sale. The purchase is recorded disputed, and revoked as a
+	// dispute unless something revoked it first, since the notification that
+	// opened the dispute need not have arrived. A repeated delivery leaves the
+	// instants and the reason already stored. Nothing matches when the payment
+	// belongs to another tenant, another provider, or no purchase here.
 	RecordLostDisputeOnPurchase(ctx context.Context, arg RecordLostDisputeOnPurchaseParams) (Purchase, error)
 	// Records that the dispute of the subscription payment was lost: the reader's
 	// bank has returned the money, so the payment counts as refunded in full and

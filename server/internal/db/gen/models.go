@@ -1146,6 +1146,7 @@ type Purchase struct {
 	TaxAmount                  sql.NullInt32  `json:"tax_amount"`
 	ListPrice                  sql.NullInt32  `json:"list_price"`
 	PromotionCodeID            uuid.NullUUID  `json:"promotion_code_id"`
+	DisputedAt                 sql.NullTime   `json:"disputed_at"`
 }
 
 type PurchaseEpisodePart struct {

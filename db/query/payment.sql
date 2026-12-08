@@ -556,7 +556,7 @@ RETURNING sqlc.embed(p), refund.previous_amount;
 -- made for did not happen, and moves the purchase on to staff's next attempt
 -- when next_attempt is set: the provider refused or failed the refund, and
 -- under the same idempotency key would only answer that again. A purchase a
--- refund has covered in full since, one whose dispute has been lost since, or
+-- refund has covered in full since, one whose payment has been disputed, or
 -- one that something else revoked, is left alone.
 UPDATE purchases
 SET revoked_at = NULL,
@@ -566,6 +566,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
     AND revocation_reason = 'staff'
     AND refunded_at IS NULL
+    AND disputed_at IS NULL
     AND dispute_lost_at IS NULL
 RETURNING id;
 
@@ -589,8 +590,8 @@ RETURNING id;
 -- A total of nothing is still recorded as an amount rather than as no refund:
 -- royalty_uncarried_refunds reads a purchase with an amount, which is how a
 -- refund a closed statement already carried is carried back. A dispute keeps
--- its revocation, and so does a purchase whose dispute was lost, whatever
--- revoked it. Nothing matches a payment of another tenant,
+-- its revocation, and so does a purchase whose payment has been disputed,
+-- whatever revoked it. Nothing matches a payment of another tenant,
 -- another provider, no purchase here, or a total in a currency other than the
 -- purchase's, which says nothing comparable to its price.
 UPDATE purchases p
@@ -601,18 +602,21 @@ SET refunded_amount = sqlc.arg('refunded_amount')::integer,
     revoked_at = CASE
         WHEN sqlc.arg('refunded_amount')::integer < p.price_at_purchase
             AND p.revocation_reason IN ('refund', 'staff')
+            AND p.disputed_at IS NULL
             AND p.dispute_lost_at IS NULL THEN NULL
         ELSE p.revoked_at
     END,
     revocation_reason = CASE
         WHEN sqlc.arg('refunded_amount')::integer < p.price_at_purchase
             AND p.revocation_reason IN ('refund', 'staff')
+            AND p.disputed_at IS NULL
             AND p.dispute_lost_at IS NULL THEN NULL
         ELSE p.revocation_reason
     END,
     staff_refund_attempt = p.staff_refund_attempt + CASE
         WHEN sqlc.arg('refunded_amount')::integer < p.price_at_purchase
             AND p.revocation_reason = 'staff'
+            AND p.disputed_at IS NULL
             AND p.dispute_lost_at IS NULL THEN 1
         WHEN p.staff_refund_requested_amount IS NOT NULL
             AND sqlc.arg('refund_key')::text = format('publira-purchase-refund-%s-%s', p.id, p.staff_refund_attempt) THEN 1
@@ -746,11 +750,14 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- name: RecordDisputeOnPurchase :one
 -- Revokes the purchase of the payment a dispute names. A disputed charge opens
 -- nothing while the reader's bank holds the money, whatever the dispute later
--- decides, and a repeated delivery leaves the instant and the reason already
--- stored. Nothing matches when the payment belongs to another tenant, another
--- provider, or no purchase here.
+-- decides. A purchase something else revoked first keeps that reason, and
+-- disputed_at records the dispute whatever the reason, so that taking back a
+-- refund does not open it. A repeated delivery leaves the instants and the
+-- reason already stored. Nothing matches when the payment belongs to another
+-- tenant, another provider, or no purchase here.
 UPDATE purchases
-SET revoked_at = COALESCE(revoked_at, NOW()),
+SET disputed_at = COALESCE(disputed_at, NOW()),
+    revoked_at = COALESCE(revoked_at, NOW()),
     revocation_reason = COALESCE(revocation_reason, 'dispute')
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND provider = sqlc.arg('provider')::text
@@ -760,13 +767,14 @@ RETURNING *;
 -- name: RecordLostDisputeOnPurchase :one
 -- Records that the dispute of the payment was lost: the reader's bank has
 -- returned the money to them for good, so royalty statements no longer count
--- the purchase as a sale. The purchase is revoked as a dispute too, unless
--- something revoked it first, since the notification that opened the dispute
--- need not have arrived. A repeated delivery leaves the instants and the
--- reason already stored. Nothing matches when the payment belongs to another
--- tenant, another provider, or no purchase here.
+-- the purchase as a sale. The purchase is recorded disputed, and revoked as a
+-- dispute unless something revoked it first, since the notification that
+-- opened the dispute need not have arrived. A repeated delivery leaves the
+-- instants and the reason already stored. Nothing matches when the payment
+-- belongs to another tenant, another provider, or no purchase here.
 UPDATE purchases
 SET dispute_lost_at = COALESCE(dispute_lost_at, NOW()),
+    disputed_at = COALESCE(disputed_at, NOW()),
     revoked_at = COALESCE(revoked_at, NOW()),
     revocation_reason = COALESCE(revocation_reason, 'dispute')
 WHERE tenant_id = sqlc.arg('tenant_id')
@@ -803,7 +811,8 @@ SET lost_at = COALESCE(unapplied_disputes.lost_at, EXCLUDED.lost_at),
 -- when no dispute is held for the payment, which is the ordinary case. The
 -- held row is deleted by the caller in the same transaction.
 UPDATE purchases p
-SET revoked_at = COALESCE(p.revoked_at, NOW()),
+SET disputed_at = COALESCE(p.disputed_at, NOW()),
+    revoked_at = COALESCE(p.revoked_at, NOW()),
     revocation_reason = COALESCE(p.revocation_reason, 'dispute'),
     dispute_lost_at = COALESCE(p.dispute_lost_at, d.lost_at)
 FROM unapplied_disputes d
