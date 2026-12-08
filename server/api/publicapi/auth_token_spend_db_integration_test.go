@@ -147,10 +147,40 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 	}
 }
 
-// A link withdrawn while a request carrying it waits on its claim — a second
-// reset request deletes the unspent one — leaves that request nothing to claim,
-// and it is answered as a link that does not exist rather than as a spent one.
-func TestDBConfirmPasswordResetRefusesALinkWithdrawnBeforeItsClaim(t *testing.T) {
+// replaceLinkWhileARequestWaits stands in for the worker issuing a new link
+// while a request carrying the old one is on its way: it locks the account row
+// as the worker does, waits for the request started by send to queue behind it,
+// deletes the unspent links the way the worker does before inserting a new one,
+// and commits. It returns the request's error.
+func replaceLinkWhileARequestWaits(t *testing.T, env *publicDBEnv, userID uuid.UUID, deleteUnspent string, send func() error) error {
+	t.Helper()
+
+	held, err := env.PG.DB.Begin()
+	if err != nil {
+		t.Fatalf("begin the transaction replacing the link: %v", err)
+	}
+	defer held.Rollback() //nolint:errcheck
+	if _, err := held.Exec(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
+		t.Fatalf("lock the account: %v", err)
+	}
+
+	errs := make(chan error, 1)
+	go func() { errs <- send() }()
+	testutil.WaitForBlockedBackends(t, env.PG.DB, 1)
+	if _, err := held.Exec(deleteUnspent, userID); err != nil {
+		t.Fatalf("withdraw the link: %v", err)
+	}
+	if err := held.Commit(); err != nil {
+		t.Fatalf("commit the withdrawal: %v", err)
+	}
+	return <-errs
+}
+
+// A reset request that arrives while the worker replaces its link waits for
+// the account row rather than holding the link the worker is about to delete,
+// so neither waits on the other. The link is gone by the time the request gets
+// the account, and it is answered as a link that does not exist.
+func TestDBConfirmPasswordResetRefusesALinkReplacedWhileItWaits(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
@@ -159,42 +189,53 @@ func TestDBConfirmPasswordResetRefusesALinkWithdrawnBeforeItsClaim(t *testing.T)
 	link := requestReaderResetLink(t, env, tenant, user.Email)
 	client := env.authClient()
 
-	held, err := env.PG.DB.Begin()
-	if err != nil {
-		t.Fatalf("begin the transaction holding the link: %v", err)
-	}
-	defer held.Rollback() //nolint:errcheck
-	if _, err := held.Exec(`SELECT id FROM user_password_reset_tokens WHERE user_id = $1 FOR UPDATE`, user.ID); err != nil {
-		t.Fatalf("hold the link row: %v", err)
-	}
-
-	errs := make(chan error, 1)
-	go func() {
-		_, err := client.ConfirmPasswordReset(context.Background(), &publirav1.ConfirmPasswordResetRequest{
-			Tenant:      tenantContext(tenant),
-			Token:       link,
-			NewPassword: "brand-new-password",
+	err := replaceLinkWhileARequestWaits(t, env, user.ID,
+		`DELETE FROM user_password_reset_tokens WHERE user_id = $1 AND completed_at IS NULL`,
+		func() error {
+			_, err := client.ConfirmPasswordReset(context.Background(), &publirav1.ConfirmPasswordResetRequest{
+				Tenant:      tenantContext(tenant),
+				Token:       link,
+				NewPassword: "brand-new-password",
+			})
+			return err
 		})
-		errs <- err
-	}()
-	testutil.WaitForBlockedBackends(t, env.PG.DB, 1)
-	if _, err := held.Exec(`DELETE FROM user_password_reset_tokens WHERE user_id = $1`, user.ID); err != nil {
-		t.Fatalf("withdraw the link: %v", err)
-	}
-	if err := held.Commit(); err != nil {
-		t.Fatalf("commit the withdrawal: %v", err)
-	}
-
-	if err := <-errs; connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("ConfirmPasswordReset with a withdrawn link code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("ConfirmPasswordReset with a replaced link code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
 	if _, err := client.Login(context.Background(), &publirav1.LoginRequest{
 		Tenant:   tenantContext(tenant),
 		Email:    user.Email,
 		Password: testutil.SeededPassword,
 	}); err != nil {
-		t.Fatalf("Login with the password from before the withdrawn reset: %v", err)
+		t.Fatalf("Login with the password from before the refused reset: %v", err)
 	}
+}
+
+// The confirmation of a sign-up link takes the account row before the link
+// too, for the same reason, and a link replaced while it waited leaves the
+// account unconfirmed.
+func TestDBVerifyUserEmailRefusesALinkReplacedWhileItWaits(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	user := env.PG.SeedUnverifiedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
+	env.seedEmailVerificationToken(t, tenant.ID, user.ID, "verify-token", time.Now().Add(time.Hour))
+	client := env.authClient()
+
+	err := replaceLinkWhileARequestWaits(t, env, user.ID,
+		`DELETE FROM user_email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`,
+		func() error {
+			_, err := client.VerifyUserEmail(context.Background(), &publirav1.VerifyUserEmailRequest{
+				Tenant: tenantContext(tenant),
+				Token:  "verify-token",
+			})
+			return err
+		})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("VerifyUserEmail with a replaced link code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+	assertAccountConfirmed(t, env, user.ID, false)
 }
 
 // A reset that fails after it has claimed the link leaves the password, the

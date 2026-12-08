@@ -367,10 +367,10 @@ func (s *adminServer) ConfirmPasswordReset(
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	// The link is spent in the same transaction as the password it sets. The
-	// claim takes the token row first, so of two requests carrying the same link
-	// the second waits for the first and then finds nothing left to claim, and a
-	// failure after the claim leaves both the password and the link as they were.
+	// The link is spent in the same transaction as the password it sets, so of
+	// two requests carrying the same link the second waits for the first and then
+	// finds nothing left to claim, and a failure after the claim leaves both the
+	// password and the link as they were.
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "transaction_begin_failed")
@@ -379,6 +379,18 @@ func (s *adminServer) ConfirmPasswordReset(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
+	// The account row is locked before the link, in the order the worker takes
+	// them when it replaces a link and a deletion takes them when it cascades:
+	// claiming the link first would leave this transaction holding it while it
+	// waits for the account, and either of those waiting for the link.
+	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "user not found")
+		}
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the account for a password reset", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
 	claimed, err := txq.ClaimUserPasswordResetToken(ctx, resetToken.ID)
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_complete_failed")
