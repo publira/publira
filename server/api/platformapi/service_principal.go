@@ -10,11 +10,12 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// serviceProcedures are the reads a web app may make with its service token:
-// ones whose answer is the same for every operator, so it can be cached for
-// all of them. Every platform role reads all of these alike. Nothing that
-// writes, answers per operator, or carries a stored secret belongs here; the
-// email, storage, and search settings answer only whether their secret is set.
+// serviceProcedures are the reads web-platform may make with the platform
+// service token: ones whose answer is the same for every operator, so it can
+// be cached for all of them. Every platform role reads all of these alike.
+// Nothing that writes, answers per operator, or carries a stored secret
+// belongs here; the email, storage, and search settings answer only whether
+// their secret is set.
 // GetPlatformWebPushSettings stays off because reading it generates and stores
 // the VAPID key pair when none exists, and the notifications stay off because
 // they belong to the operator reading them.

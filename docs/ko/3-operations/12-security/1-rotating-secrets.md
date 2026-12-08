@@ -2,8 +2,8 @@
 title: 시크릿 교체
 description: 설치 환경의 시크릿 암호화 키, 데이터베이스 역할의 비밀번호, 서명 키와 토큰을, 그것이 보호하는 것을 잃지 않고 교체합니다.
 published: 2026-11-03
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 이 절차들은 [각 시크릿을 둘 수 있는 곳](./index.md#각-시크릿을-둘-수-있는-곳)에 나오는 각 시크릿을 교체합니다. 필요해지기 전에 읽어 두세요. 어느 절차든 사고 중보다 조용한 날에 실행하기가 더 쉽습니다.
@@ -123,9 +123,10 @@ Docker Compose 설치 환경에서는 PostgreSQL이 볼륨을 만들 때만 `PUB
 | `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 모든 사람을 로그아웃시킵니다. 모든 테넌트의 사이트와 모바일 앱의 독자, 모든 테넌트 콘솔의 스태프, 플랫폼 콘솔의 운영자가 해당합니다 |
 | 웹 앱 하나의 `PUBLIRA_AUTH_SECRET` | 그 웹 앱 | 그 앱의 사용자만 로그아웃시킵니다 |
 | 캐시 재검증 토큰 | `publira server`, `publira worker`, 모든 웹 앱 | 아무도 로그아웃시키지 않습니다 |
-| 웹 서비스 토큰 | `publira server`, `web-admin`, `web-platform` | 아무도 로그아웃시키지 않습니다 |
+| 웹 서비스 토큰 | `publira server`, `web-admin` | 아무도 로그아웃시키지 않습니다 |
+| 플랫폼 서비스 토큰 | `publira server`, `web-platform` | 아무도 로그아웃시키지 않습니다 |
 
-Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾸면 `docker compose up -d`가 그 변수를 읽는 프로세스만 정확히 재시작합니다.
+Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾸면 `docker compose up -d`가 그 변수를 읽는 프로세스만 정확히 재시작합니다.
 
 ### 액세스 토큰 서명 키
 
@@ -147,4 +148,8 @@ Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBL
 
 ### 웹 서비스 토큰
 
-`web-admin`과 `web-platform`은 모든 스태프가 똑같이 보는 것을 읽을 때 이 토큰을 보냅니다. `publira server`가 다른 토큰을 가지고 있는 동안에는 그 읽기가 거부되며, 두 콘솔 모두 대시보드에 "세션이 유효하지 않습니다. 다시 로그인해 주세요."를 표시합니다. 다시 로그인해도 해결되지 않습니다. 세 프로세스를 모두 같은 토큰으로 재시작하세요.
+`web-admin`은 모든 스태프가 똑같이 보는 것을 읽을 때 이 토큰을 보냅니다. `publira server`가 다른 토큰을 가지고 있는 동안에는 그 읽기가 거부되며, 콘솔은 대시보드에 "세션이 유효하지 않습니다. 다시 로그인해 주세요."를 표시합니다. 다시 로그인해도 해결되지 않습니다. 두 프로세스를 같은 토큰으로 재시작하세요.
+
+### 플랫폼 서비스 토큰
+
+`web-platform`은 모든 운영자가 똑같이 보는 것을 읽을 때, 그리고 설정 화면에서 첫 운영자를 만들 때 이 토큰을 보냅니다. `publira server`가 다른 토큰을 가지고 있는 동안에는 그 읽기가 거부되며, 콘솔은 대시보드에 "세션이 유효하지 않습니다. 다시 로그인해 주세요."를 표시합니다. 다시 로그인해도 해결되지 않습니다. 두 프로세스를 같은 토큰으로 재시작하세요. 이 토큰은 웹 서비스 토큰과 다른 값으로 두세요. `publira server`는 웹 서비스 토큰을 테넌트 콘솔의 API에서만 받아들입니다.

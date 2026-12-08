@@ -2,8 +2,8 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-11-08
-source_updated: 2026-11-08
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 Publiraは、1台のホストでPublira全体を動かすComposeファイルをリリースごとに公開しています。Publiraが依存するサービス、Publiraのプロセス、その前に置くリバースプロキシが、すでに互いにつながった状態で定義されています。動くPubliraをいちばん早く用意できる方法で、このページでは空のホストからテナント管理画面への最初のログインまでを説明します。
@@ -123,7 +123,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 | `PUBLIRA_PUBLIC_DB_PASSWORD`、`PUBLIRA_ADMIN_DB_PASSWORD`、`PUBLIRA_PLATFORM_DB_PASSWORD`、`PUBLIRA_OUTBOX_DB_PASSWORD`、`PUBLIRA_TICKER_DB_PASSWORD`、`PUBLIRA_CONTENT_STATS_DB_PASSWORD` | 32バイトの乱数 (16進数)。それぞれ別の値です |
 | `PUBLIRA_SECRET_ENCRYPTION_KEYS` | `k1:`に続く32バイトの乱数 (base64) |
 | `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `k1` (上のキーの前に付いているID) |
-| `PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_WEB_SERVICE_TOKEN` | 32バイトの乱数 (base64)。それぞれ別の値です |
+| `PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN` | 32バイトの乱数 (base64)。それぞれ別の値です |
 | `PUBLIRA_REVALIDATE_TOKEN` | 32バイトの乱数 (16進数) |
 | `PUBLIRA_RUSTFS_ACCESS_KEY`、`PUBLIRA_RUSTFS_SECRET_KEY` | 32バイトの乱数 (16進数)。それぞれ別の値です |
 
@@ -133,7 +133,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 
 ### `docker compose`が止まる条件
 
-`PUBLIRA_IMAGE_TAG`と2つのホストのリストは必須です。シークレットも`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`以外はすべて必須です。どれか1つでも空だと、`run`を含むすべての`docker compose`のコマンドが何も起動せずに止まり、足りない変数を、それを読むサービスごとに表示します。
+`PUBLIRA_IMAGE_TAG`と2つのホストのリストは必須です。シークレットも、プラットフォーム管理画面の`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`と`PUBLIRA_PLATFORM_SERVICE_TOKEN`以外はすべて必須です。どれか1つでも空だと、`run`を含むすべての`docker compose`のコマンドが何も起動せずに止まり、足りない変数を、それを読むサービスごとに表示します。
 
 ```text
 error while interpolating services.email-renderer.image: required variable PUBLIRA_IMAGE_TAG is missing a value
@@ -155,7 +155,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | プロファイル | 加わるもの | `.env`にほかに設定するもの |
 | --- | --- | --- |
 | `email-renderer` | すべてのメールに付くHTMLパート | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
-| `web-platform` | プラットフォーム管理画面 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`と、オペレーターがプラットフォーム管理画面を開くアドレス (`https://platform.example.com`など) を入れた`PUBLIRA_PLATFORM_APP_URL`と、そのアドレスのホスト名 (`platform.example.com`など) を入れた`PUBLIRA_EDGE_PLATFORM_HOSTS`。セッションキーの`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`は`env generate`が設定済みです |
+| `web-platform` | プラットフォーム管理画面 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`と、オペレーターがプラットフォーム管理画面を開くアドレス (`https://platform.example.com`など) を入れた`PUBLIRA_PLATFORM_APP_URL`と、そのアドレスのホスト名 (`platform.example.com`など) を入れた`PUBLIRA_EDGE_PLATFORM_HOSTS`。セッションキーの`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`とサービストークンの`PUBLIRA_PLATFORM_SERVICE_TOKEN`は`env generate`が設定済みです |
 
 たとえば両方を動かすなら、次のように設定します。
 
@@ -163,7 +163,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
-`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`はこのプロファイルを動かすときにしか使わないので、空でも`docker compose`は止まりません。ただ、この値がないとどのオペレーターもプラットフォーム管理画面にログインできないので、`env generate`が書いた値を残しておいてください。プラットフォーム管理画面のホスト名にも、このホストに向けたDNSレコードが必要です。`PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシはほかのホスト名と一緒にこのホスト名の証明書も取得します。
+`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`と`PUBLIRA_PLATFORM_SERVICE_TOKEN`はこのプロファイルを動かすときにしか使わないので、空でも`docker compose`は止まりません。ただ、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`がないとどのオペレーターもプラットフォーム管理画面にログインできず、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がないと`web-platform`が起動しません。`env generate`が書いた値を残しておいてください。プラットフォーム管理画面のホスト名にも、このホストに向けたDNSレコードが必要です。`PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシはほかのホスト名と一緒にこのホスト名の証明書も取得します。
 
 追加のプロセスは、今選んでもあとから選んでも構いません。稼働中のPubliraで有効にするには、`COMPOSE_PROFILES`に加えて必要な変数を設定し、もう一度`docker compose up -d`を実行します。新しいプロセスが起動し、変数が変わったプロセスは再起動します。各プロセスが動き始めてからのことは[追加のプロセスを有効にする](./2-installing.md#追加のプロセスを有効にする)で説明しています。
 

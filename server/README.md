@@ -410,11 +410,11 @@ With `PUBLIRA_REVALIDATE_TOKEN` set, a write records the cache tags it leaves st
 
 These are URLs reachable inside the private network, not the public ones meant for browsers. The URL a payment provider returns the browser to is built from the tenant's `domain` on the scheme in `PUBLIRA_TENANT_URL_SCHEME`, not from any of them.
 
-## Web service credential
+## Console service credentials
 
-`PUBLIRA_WEB_SERVICE_TOKEN` is a secret `publira server` shares with the web apps, sent as `Authorization: Bearer <token>`, so that a console can read data every one of its operators sees alike without an operator's session and cache the answer for all of them. Unset, the bearer is not recognized and both APIs accept operator sessions alone.
+Each console has a secret of its own that `publira server` shares with it, sent as `Authorization: Bearer <token>`, so that the console can read data every one of its operators sees alike without an operator's session and cache the answer for all of them: `PUBLIRA_WEB_SERVICE_TOKEN`, the web service credential, is web-admin's and is recognized on the admin API alone, and `PUBLIRA_PLATFORM_SERVICE_TOKEN`, the platform service credential, is web-platform's and is recognized on the platform API alone. They are separate so that the tenant console's credential never reaches the platform API's reads, which span every tenant and carry the operators' and readers' email addresses. An unset one is not recognized, and its API accepts operator sessions alone. The two set to one value are accepted, so that an install can move them apart a process at a time, and `publira server` logs a warning at startup while they are.
 
-On the admin API the call runs as a service principal of the tenant the request names, with no user and no role, and only on these RPCs; any other answers `permission_denied`:
+On the admin API the web service credential runs as a service principal of the tenant the request names, with no user and no role, and only on these RPCs; any other answers `permission_denied`:
 
 - `AdminGenreService/ListGenres`
 - `AdminCreatorRoleService/ListCreatorRoles`
@@ -423,7 +423,7 @@ On the admin API the call runs as a service principal of the tenant the request 
 - `AdminSeriesService/ListSeries`, `GetSeries`, `ListEpisodes`, `ListEpisodesByPublicationDate`, `GetEpisode`, `ListEpisodeCredits`
 - `AdminDashboardService/GetDashboard`
 
-On the platform API it runs as a service principal with no operator and no platform role, and only on these RPCs; any other behind the platform session answers `permission_denied`:
+On the platform API the platform service credential runs as a service principal with no operator and no platform role, and only on these RPCs; any other behind the platform session answers `permission_denied`:
 
 - `PlatformTenantService/ListTenants`, `GetTenant`, `ListTenantMembers`, `ListTenantAdminInvitations`
 - `PlatformPolicyService/GetPlatformPolicy`, `GetPlatformRetentionDefaults`
@@ -434,7 +434,7 @@ On the platform API it runs as a service principal with no operator and no platf
 - `PlatformOperatorService/ListOperators`, `GetOperator`
 - `PlatformUserService/ListEndUsers`, `GetEndUser`
 
-`PlatformSetupService/CreateInitialUser`, which creates the first operator with the `platform_super_admin` role while the platform has none, takes the credential as well, and is refused with `unauthenticated` to any caller without it. An install whose first operator has not been created yet, or that runs no Platform Console at all, would otherwise hand the platform to whoever reaches `publira server` first: the edge answers the Platform Console's API itself, but a caller on the private network, or an edge that forwards that API after all, reaches it. The Platform Console's setup screen sends the credential from its server. `CheckSetupStatus` stays open, since the setup screen asks it before anyone has signed in.
+`PlatformSetupService/CreateInitialUser`, which creates the first operator with the `platform_super_admin` role while the platform has none, takes the platform service credential as well, and is refused with `unauthenticated` to any caller without it. An install whose first operator has not been created yet, or that runs no Platform Console at all, would otherwise hand the platform to whoever reaches `publira server` first: the edge answers the Platform Console's API itself, but a caller on the private network, or an edge that forwards that API after all, reaches it. The Platform Console's setup screen sends it from its server. `CheckSetupStatus` stays open, since the setup screen asks it before anyone has signed in.
 
 ## Tenant API keys
 
@@ -752,7 +752,7 @@ A signed-in reader registers passkeys (WebAuthn) with `BeginPasskeyRegistration`
 - `publira.admin.v1` — `AdminSeriesService`, `AdminAuthService`, `AdminEngagementService`, and the rest of the tenant console's API
 - `publira.platform.v1` — the Platform Console's API
 
-The reverse proxy forwards `/images` and the public API's `/rpc/publira.v1.…` to it, prefixes kept, on every host, and answers the rest of `/rpc` itself, and web-storefront, web-admin, and web-platform dial the same listener directly over the private network. The proto packages produce non-colliding procedure paths, so one mux carries all three. The process answers every namespace on every path that reaches it: what keeps the consoles' RPCs off the internet is the edge, and behind it each refuses a caller without an operator session, the [web service credential](#web-service-credential), or, on the admin API, one of the tenant's [API keys](#tenant-api-keys) before any handler runs, and is answered on its own login. Next.js revalidation on a publication state change needs `PUBLIRA_REVALIDATE_TOKEN`, and its destinations are the `web-*` apps whose internal URL (`PUBLIRA_WEB_*_INTERNAL_URL`) is set.
+The reverse proxy forwards `/images` and the public API's `/rpc/publira.v1.…` to it, prefixes kept, on every host, and answers the rest of `/rpc` itself, and web-storefront, web-admin, and web-platform dial the same listener directly over the private network. The proto packages produce non-colliding procedure paths, so one mux carries all three. The process answers every namespace on every path that reaches it: what keeps the consoles' RPCs off the internet is the edge, and behind it each refuses a caller without an operator session, its console's [service credential](#console-service-credentials), or, on the admin API, one of the tenant's [API keys](#tenant-api-keys) before any handler runs, and is answered on its own login. Next.js revalidation on a publication state change needs `PUBLIRA_REVALIDATE_TOKEN`, and its destinations are the `web-*` apps whose internal URL (`PUBLIRA_WEB_*_INTERNAL_URL`) is set.
 
 ## Database users
 

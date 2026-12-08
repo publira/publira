@@ -172,6 +172,7 @@ services:
       <<: [*secret-encryption, *tenant-url, *logging, *tracing]
       PUBLIRA_AUTH_JWT_SECRET: ${PUBLIRA_AUTH_JWT_SECRET:?}
       PUBLIRA_WEB_SERVICE_TOKEN: ${PUBLIRA_WEB_SERVICE_TOKEN:?}
+      PUBLIRA_PLATFORM_SERVICE_TOKEN: ${PUBLIRA_PLATFORM_SERVICE_TOKEN:-}
       PUBLIRA_PUBLIC_DB_URL: postgres://publira_public:${PUBLIRA_PUBLIC_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
       PUBLIRA_ADMIN_DB_URL: postgres://publira_admin:${PUBLIRA_ADMIN_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
       PUBLIRA_PLATFORM_DB_URL: postgres://publira_platform:${PUBLIRA_PLATFORM_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
@@ -268,7 +269,7 @@ services:
     environment:
       <<: [*web-app, *tracing]
       PUBLIRA_AUTH_SECRET: ${PUBLIRA_WEB_PLATFORM_AUTH_SECRET:-}
-      PUBLIRA_WEB_SERVICE_TOKEN: ${PUBLIRA_WEB_SERVICE_TOKEN:?}
+      PUBLIRA_PLATFORM_SERVICE_TOKEN: ${PUBLIRA_PLATFORM_SERVICE_TOKEN:-}
     networks: [default, edge]
     healthcheck:
       <<: *healthcheck

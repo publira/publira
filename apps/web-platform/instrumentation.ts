@@ -5,7 +5,7 @@
  */
 import { registerTracing } from "@publira/tracing";
 
-import { resolveWebServiceToken } from "./lib/web-service-token";
+import { resolvePlatformServiceToken } from "./lib/platform-service-token";
 
 export const register = async () => {
   registerTracing("publira-web-platform");
@@ -20,5 +20,5 @@ export const register = async () => {
   // Refuse to start rather than fail on the first shared read: every console
   // screen reads the platform's data with this token. Next.js does not call
   // `register` during `next build`, which runs without it.
-  resolveWebServiceToken();
+  resolvePlatformServiceToken();
 };

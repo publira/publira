@@ -196,9 +196,11 @@ export PUBLIRA_AUTH_JWT_SECRET="${PUBLIRA_AUTH_JWT_SECRET:-publira-e2e-only-inse
 # revalidate Route Handler each web app mounts; any value works as long as
 # every process in the stack has the same one.
 export PUBLIRA_REVALIDATE_TOKEN="${PUBLIRA_REVALIDATE_TOKEN:-publira-e2e-only-insecure-revalidate-token}"
-# The credential the consoles read tenant-level data from the admin and
-# platform APIs with, shared by the server and those apps.
+# The credentials the tenant console reads tenant-level data from the admin API
+# with, and the Platform Console platform-level data from the platform API,
+# each shared by the server and that console alone.
 export PUBLIRA_WEB_SERVICE_TOKEN="${PUBLIRA_WEB_SERVICE_TOKEN:-publira-e2e-only-insecure-web-service-token}"
+export PUBLIRA_PLATFORM_SERVICE_TOKEN="${PUBLIRA_PLATFORM_SERVICE_TOKEN:-publira-e2e-only-insecure-platform-service-token}"
 
 # Where the servers send the tags. Always built from the E2E ports, for the
 # same reason as PUBLIRA_REDIS_URL above: an inherited Dev Container value

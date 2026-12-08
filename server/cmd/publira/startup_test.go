@@ -79,7 +79,7 @@ func TestServerAnswersEveryNamespaceUnderItsPrefixAlone(t *testing.T) {
 		// Served without a session, and refused for credentials that match no
 		// operator.
 		{"/publira.platform.v1.PlatformAuthService/Login", `{}`, "unauthenticated"},
-		// Served without a session too, and refused without the web service
+		// Served without a session too, and refused without the platform service
 		// token, which the Platform Console's setup screen sends.
 		{"/publira.platform.v1.PlatformSetupService/CreateInitialUser", `{}`, "unauthenticated"},
 	} {
@@ -95,7 +95,7 @@ func TestServerAnswersEveryNamespaceUnderItsPrefixAlone(t *testing.T) {
 // A server given some roles serves those alone: their namespaces under /rpc,
 // the images of their sites, and readiness for their pools. The URLs of the
 // logins it is not given name a port nothing listens on, so a process that
-// opened one anyway would refuse to start, and the web service token and a
+// opened one anyway would refuse to start, and the consoles' service tokens and a
 // sign-in provider's keys are read only where a role reads them.
 func TestServerServesTheStorefrontRoleAlone(t *testing.T) {
 	pg := testutil.StartPostgres(t)
@@ -103,11 +103,12 @@ func TestServerServesTheStorefrontRoleAlone(t *testing.T) {
 	tenant, preview := seedPreviewPage(t, pg)
 
 	p := testutil.StartMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
-		"PUBLIRA_PUBLIC_DB_URL":     pg.PublicURL,
-		"PUBLIRA_ADMIN_DB_URL":      unreachableDBURL("publira_admin"),
-		"PUBLIRA_PLATFORM_DB_URL":   unreachableDBURL("publira_platform"),
-		"PUBLIRA_WEB_SERVICE_TOKEN": "",
-		"PUBLIRA_PUBLIC_API_ADDR":   anyLoopbackPort,
+		"PUBLIRA_PUBLIC_DB_URL":          pg.PublicURL,
+		"PUBLIRA_ADMIN_DB_URL":           unreachableDBURL("publira_admin"),
+		"PUBLIRA_PLATFORM_DB_URL":        unreachableDBURL("publira_platform"),
+		"PUBLIRA_WEB_SERVICE_TOKEN":      "",
+		"PUBLIRA_PLATFORM_SERVICE_TOKEN": "",
+		"PUBLIRA_PUBLIC_API_ADDR":        anyLoopbackPort,
 	}, revalidationWithoutPlatformConsole()), "server", "--role", "storefront")
 	base := listenerURL(t, p, "server")
 	p.WaitReady(t, base+"/readyz")
@@ -129,8 +130,8 @@ func TestServerServesTheStorefrontRoleAlone(t *testing.T) {
 	assertImageStatus(t, base+preview, tenant.Domain, http.StatusServiceUnavailable)
 	assertImageStatus(t, base+preview, "admin-"+tenant.Domain, http.StatusNotFound)
 
-	if out := p.Output(); strings.Contains(out, "web service token") {
-		t.Fatalf("output reports the web service token, which the storefront role does not read:\n%s", out)
+	if out := p.Output(); strings.Contains(out, "service token") {
+		t.Fatalf("output reports a console's service token, which the storefront role does not read:\n%s", out)
 	}
 	if code := p.Stop(t); code != 0 {
 		t.Fatalf("exit code after SIGTERM = %d, want 0; output:\n%s", code, p.Output())
@@ -162,8 +163,10 @@ func TestServerServesTheConsoleRoles(t *testing.T) {
 	assertImageStatus(t, base+preview, "admin-"+tenant.Domain, http.StatusServiceUnavailable)
 	assertImageStatus(t, base+preview, tenant.Domain, http.StatusNotFound)
 
-	if out := p.Output(); !strings.Contains(out, "web service token is enabled") {
-		t.Fatalf("output does not report the web service token:\n%s", out)
+	for _, want := range []string{"web service token is enabled", "platform service token is enabled"} {
+		if out := p.Output(); !strings.Contains(out, want) {
+			t.Fatalf("output does not report %q:\n%s", want, out)
+		}
 	}
 	if code := p.Stop(t); code != 0 {
 		t.Fatalf("exit code after SIGTERM = %d, want 0; output:\n%s", code, p.Output())
@@ -228,67 +231,81 @@ func connectErrorCode(t *testing.T, url, body string) string {
 	return answer.Code
 }
 
-// The web apps' credential reaches the tenant console's tenant-level reads and
-// the Platform Console's platform-level reads, never
-// their writes, and nothing at all once the variable is unset.
-func TestServerAdmitsTheWebServiceTokenOnlyWhenItIsSet(t *testing.T) {
+// Each console's credential reaches its own API's shared reads, never their
+// writes and never the other console's API, and nothing at all once its
+// variable is unset.
+func TestServerAdmitsEachConsoleServiceTokenOnItsOwnAPI(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Fantasy", Slug: "fantasy"})
-	token := testutil.DeploymentSecrets()["PUBLIRA_WEB_SERVICE_TOKEN"]
+	webToken := testutil.DeploymentSecrets()["PUBLIRA_WEB_SERVICE_TOKEN"]
+	platformToken := testutil.DeploymentSecrets()["PUBLIRA_PLATFORM_SERVICE_TOKEN"]
 	tenantCtx := &publirattypesv1.TenantContext{TenantId: tenant.ID.String()}
+
+	clients := func(url string) (publiraadminv1connect.AdminGenreServiceClient, publirasplatformv1connect.PlatformTenantServiceClient) {
+		transport := connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url))
+		return publiraadminv1connect.NewAdminGenreServiceClient(transport), publirasplatformv1connect.NewPlatformTenantServiceClient(transport)
+	}
 
 	t.Run("set", func(t *testing.T) {
 		url := startServer(t, pg, nil) + "/rpc"
-		genres := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
+		genres, tenants := clients(url)
 		settings := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
+		policy := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
 
-		listed, err := genres.ListGenres(testutil.WithBearer(t.Context(), token), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
+		listed, err := genres.ListGenres(testutil.WithBearer(t.Context(), webToken), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
 		if err != nil {
 			t.Fatalf("ListGenres: %v", err)
 		}
 		if len(listed.Genres) != 1 || listed.Genres[0].Name != "Fantasy" {
 			t.Fatalf("genres = %v, want the tenant's one genre", listed.Genres)
 		}
-		_, err = genres.CreateGenre(testutil.WithBearer(t.Context(), token), &publiraadminv1.CreateGenreRequest{Tenant: tenantCtx, Name: "Mystery"})
+		_, err = genres.CreateGenre(testutil.WithBearer(t.Context(), webToken), &publiraadminv1.CreateGenreRequest{Tenant: tenantCtx, Name: "Mystery"})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("CreateGenre code = %v, want %v", code, connect.CodePermissionDenied)
 		}
-		_, err = settings.GetTenantTimezone(testutil.WithBearer(t.Context(), token), &publiraadminv1.GetTenantTimezoneRequest{Tenant: tenantCtx})
+		_, err = settings.GetTenantTimezone(testutil.WithBearer(t.Context(), webToken), &publiraadminv1.GetTenantTimezoneRequest{Tenant: tenantCtx})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("GetTenantTimezone code = %v, want %v", code, connect.CodePermissionDenied)
 		}
+		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), webToken), &publirasplatformv1.ListTenantsRequest{})
+		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
+			t.Fatalf("ListTenants with the web service token code = %v, want %v", code, connect.CodeUnauthenticated)
+		}
 
-		tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
-		policy := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
-
-		listedTenants, err := tenants.ListTenants(testutil.WithBearer(t.Context(), token), &publirasplatformv1.ListTenantsRequest{})
+		listedTenants, err := tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.ListTenantsRequest{})
 		if err != nil {
 			t.Fatalf("ListTenants: %v", err)
 		}
 		if len(listedTenants.Tenants) != 1 || listedTenants.Tenants[0].PublicId != tenant.PublicID {
 			t.Fatalf("tenants = %v, want the one seeded tenant", listedTenants.Tenants)
 		}
-		_, err = tenants.CreateTenant(testutil.WithBearer(t.Context(), token), &publirasplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: "Tenant B", Domain: "tenant-b.example.com"})
+		_, err = tenants.CreateTenant(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: "Tenant B", Domain: "tenant-b.example.com"})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("CreateTenant code = %v, want %v", code, connect.CodePermissionDenied)
 		}
-		_, err = policy.UpdatePlatformPolicy(testutil.WithBearer(t.Context(), token), &publirasplatformv1.UpdatePlatformPolicyRequest{})
+		_, err = policy.UpdatePlatformPolicy(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.UpdatePlatformPolicyRequest{})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("UpdatePlatformPolicy code = %v, want %v", code, connect.CodePermissionDenied)
 		}
+		_, err = genres.ListGenres(testutil.WithBearer(t.Context(), platformToken), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
+		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
+			t.Fatalf("ListGenres with the platform service token code = %v, want %v", code, connect.CodeUnauthenticated)
+		}
 	})
 	t.Run("unset", func(t *testing.T) {
-		url := startServer(t, pg, map[string]string{"PUBLIRA_WEB_SERVICE_TOKEN": ""}) + "/rpc"
-		genres := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
+		url := startServer(t, pg, map[string]string{
+			"PUBLIRA_WEB_SERVICE_TOKEN":      "",
+			"PUBLIRA_PLATFORM_SERVICE_TOKEN": "",
+		}) + "/rpc"
+		genres, tenants := clients(url)
 
-		_, err := genres.ListGenres(testutil.WithBearer(t.Context(), token), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
+		_, err := genres.ListGenres(testutil.WithBearer(t.Context(), webToken), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
 			t.Fatalf("ListGenres code = %v, want %v", code, connect.CodeUnauthenticated)
 		}
-		tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
-		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), token), &publirasplatformv1.ListTenantsRequest{})
+		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.ListTenantsRequest{})
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
 			t.Fatalf("ListTenants code = %v, want %v", code, connect.CodeUnauthenticated)
 		}

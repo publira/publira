@@ -2,7 +2,8 @@
 title: Kubernetes에서의 운영
 description: Kubernetes 클러스터에서 실행되는 설치 환경에 테넌트를 추가하고, 콘솔의 자격 증명을 테넌트의 도메인에서 떼어 두고, 이미지와 공개 API를 분리해 제공하고, 메트릭을 노출하고, 업그레이드합니다.
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 [Kubernetes](./index.md)로 서비스를 시작한 설치 환경에 이후 가하는 변경입니다. 각각은 그 페이지와 [Kubernetes의 엣지](./1-edge.md)에서 만든 리소스를 변경합니다.
@@ -18,7 +19,7 @@ cert-manager의 챌린지가 엣지에 도달하도록, 변경을 적용하기 �
 
 ## 콘솔의 자격 증명을 테넌트의 도메인에서 떼어 두기
 
-엣지는 이미 콘솔의 API를 인터넷에서 차단하지만, 엣지가 테넌트의 도메인을 전달하는 `publira-server`는 여전히 그 API를 제공하며, 이를 위해 데이터베이스 로그인과 웹 서비스 토큰을 가지고 있습니다. [공개 API만 엣지를 거친다](../4-edge/index.md#공개-api만-엣지를-거친다)에서 설명하듯 엣지 규칙과는 별개의 계층으로서, 이 세 가지를 독자가 도달하는 프로세스에서 모두 빼려면 `--role storefront`로 두 번째 Deployment를 실행하고 테넌트의 도메인과 `web-storefront`를 그쪽으로 라우팅하세요. [역할별로 서버 나누기](../7-scaling-out.md#역할별로-서버-나누기)에서 설명하듯, 각 Deployment가 고유한 복제본을 가지므로 이 분할로 독자 트래픽을 콘솔과 따로 확장할 수도 있습니다.
+엣지는 이미 콘솔의 API를 인터넷에서 차단하지만, 엣지가 테넌트의 도메인을 전달하는 `publira-server`는 여전히 그 API를 제공하며, 이를 위해 데이터베이스 로그인과 서비스 토큰을 가지고 있습니다. [공개 API만 엣지를 거친다](../4-edge/index.md#공개-api만-엣지를-거친다)에서 설명하듯 엣지 규칙과는 별개의 계층으로서, 이것들을 독자가 도달하는 프로세스에서 빼려면 `--role storefront`로 두 번째 Deployment를 실행하고 테넌트의 도메인과 `web-storefront`를 그쪽으로 라우팅하세요. [역할별로 서버 나누기](../7-scaling-out.md#역할별로-서버-나누기)에서 설명하듯, 각 Deployment가 고유한 복제본을 가지므로 이 분할로 독자 트래픽을 콘솔과 따로 확장할 수도 있습니다.
 
 ```yaml
 apiVersion: apps/v1
@@ -82,7 +83,7 @@ spec:
       targetPort: http
 ```
 
-이 Deployment의 Secret에는 그것이 읽는 `publira server`의 값을 담으며, 웹 서비스 토큰과 `publira_public` 이외의 모든 연결은 빠집니다. [다른 Secret을 만든](./index.md#1-secret-만들기) 셸, 즉 그 값들이 아직 남아 있는 셸에서 만드세요.
+이 Deployment의 Secret에는 그것이 읽는 `publira server`의 값을 담으며, 콘솔의 서비스 토큰과 `publira_public` 이외의 모든 연결은 빠집니다. [다른 Secret을 만든](./index.md#1-secret-만들기) 셸, 즉 그 값들이 아직 남아 있는 셸에서 만드세요.
 
 ```bash
 kubectl create secret generic publira-storefront \

@@ -52,9 +52,13 @@ start_web_app() {
     run_dir="${standalone_app_dir}"
     command=(node server.js)
   fi
-  # Only the consoles call the server with the web apps' own credential.
-  local service_token=""
-  [[ "${app_name}" == "web-storefront" ]] || service_token="${PUBLIRA_WEB_SERVICE_TOKEN}"
+  # Only the consoles call the server with a credential of their own, each
+  # with its own.
+  local web_service_token="" platform_service_token=""
+  case "${app_name}" in
+    web-admin) web_service_token="${PUBLIRA_WEB_SERVICE_TOKEN}" ;;
+    web-platform) platform_service_token="${PUBLIRA_PLATFORM_SERVICE_TOKEN}" ;;
+  esac
   : > "${LOG_DIR}/${app_name}.log"
   start_process_group "${app_name}" "${run_dir}" "${LOG_DIR}/${app_name}.log" \
     env \
@@ -63,7 +67,8 @@ start_web_app() {
     PUBLIRA_AUTH_SECRET="${PUBLIRA_AUTH_SECRET}" \
     PUBLIRA_REDIS_URL="${PUBLIRA_REDIS_URL}" \
     PUBLIRA_REVALIDATE_TOKEN="${PUBLIRA_REVALIDATE_TOKEN}" \
-    PUBLIRA_WEB_SERVICE_TOKEN="${service_token}" \
+    PUBLIRA_WEB_SERVICE_TOKEN="${web_service_token}" \
+    PUBLIRA_PLATFORM_SERVICE_TOKEN="${platform_service_token}" \
     PNCH_REDIS_URL="${PNCH_REDIS_URL}" \
     PNCH_CACHE_APP="${cache_app}" \
     PUBLIRA_GRPC_URL="${PUBLIRA_GRPC_URL}" \

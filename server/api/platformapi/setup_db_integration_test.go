@@ -18,21 +18,21 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// newSetupEnv starts the server with the web service token, which the
+// newSetupEnv starts the server with the platform service token, which the
 // Platform Console's setup screen creates the first operator with.
 func newSetupEnv(t *testing.T) (*httptest.Server, *testutil.PostgresEnv) {
 	t.Helper()
-	return newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	return newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
 }
 
-// withSetupToken carries the web service token, as the setup screen's call
+// withSetupToken carries the platform service token, as the setup screen's call
 // does.
 func withSetupToken(ctx context.Context) context.Context {
-	return testutil.WithBearer(ctx, testWebServiceToken)
+	return testutil.WithBearer(ctx, testPlatformServiceToken)
 }
 
 // Whoever reaches the server first would otherwise claim the platform, so
-// creating the first operator is refused to whoever lacks the web service
+// creating the first operator is refused to whoever lacks the platform service
 // token, before the handler runs:
 // no bearer, another bearer, an operator's access token, or any bearer on a
 // server given no token at all. Whether setup is complete stays readable to
@@ -54,9 +54,9 @@ func TestDBCreateInitialUserTakesTheWebServiceTokenAlone(t *testing.T) {
 		configured *auth.ServiceToken
 		ctx        context.Context
 	}{
-		"no bearer":                  {auth.NewServiceToken(testWebServiceToken), context.Background()},
-		"a different token":          {auth.NewServiceToken(testWebServiceToken), testutil.WithBearer(context.Background(), "not-"+testWebServiceToken)},
-		"an operator's access token": {auth.NewServiceToken(testWebServiceToken), testutil.WithBearer(context.Background(), operatorToken)},
+		"no bearer":                  {auth.NewServiceToken(testPlatformServiceToken), context.Background()},
+		"a different token":          {auth.NewServiceToken(testPlatformServiceToken), testutil.WithBearer(context.Background(), "not-"+testPlatformServiceToken)},
+		"an operator's access token": {auth.NewServiceToken(testPlatformServiceToken), testutil.WithBearer(context.Background(), operatorToken)},
 		"a server with no token":     {nil, withSetupToken(context.Background())},
 	} {
 		t.Run(name, func(t *testing.T) {

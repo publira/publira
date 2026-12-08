@@ -63,6 +63,7 @@ var Secrets = []Secret{
 	// Generated although the Platform Console is optional, so turning it on
 	// later is a matter of the profile and its URLs.
 	{"PUBLIRA_WEB_PLATFORM_AUTH_SECRET", Base64},
+	{"PUBLIRA_PLATFORM_SERVICE_TOKEN", Base64},
 }
 
 // keyBytes is how many random bytes every generated value carries.

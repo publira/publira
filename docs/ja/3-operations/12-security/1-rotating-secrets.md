@@ -2,8 +2,8 @@
 title: シークレットのローテーション
 description: シークレットの暗号化キー、データベースのロールのパスワード、署名キーとトークンを、それらが守るデータを失わずに入れ替える手順を説明します。
 published: 2026-10-29
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 このページでは、[各シークレットの置き場所](./index.md#各シークレットの置き場所)に挙げたシークレットを入れ替える手順を説明します。どの手順も、インシデントの最中より平常時のほうが落ち着いて進められるので、必要になる前に目を通しておいてください。
@@ -132,9 +132,10 @@ Docker Composeの構成では、PostgreSQLが`PUBLIRA_POSTGRES_PASSWORD`を読�
 | `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 全員がログアウトします。すべてのテナントのサイトとモバイルアプリの読者、すべてのテナント管理画面のスタッフ、プラットフォーム管理画面のオペレーターが対象です |
 | 1つのWebアプリの`PUBLIRA_AUTH_SECRET` | そのWebアプリ | そのアプリのユーザーだけがログアウトします |
 | キャッシュ再検証トークン | `publira server`、`publira worker`、すべてのWebアプリ | 誰もログアウトしません |
-| Webサービストークン | `publira server`、`web-admin`、`web-platform` | 誰もログアウトしません |
+| Webサービストークン | `publira server`、`web-admin` | 誰もログアウトしません |
+| プラットフォームサービストークン | `publira server`、`web-platform` | 誰もログアウトしません |
 
-Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`がこれらの値です。どれか1つを変更して`docker compose up -d`を実行すると、その変数を読むプロセスだけが再起動します。
+Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がこれらの値です。どれか1つを変更して`docker compose up -d`を実行すると、その変数を読むプロセスだけが再起動します。
 
 ### アクセストークンの署名キー
 
@@ -156,4 +157,8 @@ Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WE
 
 ### Webサービストークン
 
-`web-admin`と`web-platform`は、スタッフ全員に共通する情報を読み込むときにこのトークンを送ります。`publira server`のトークンと食い違っている間はこの読み込みが拒否され、どちらの管理画面もダッシュボードに「セッションが無効です。再ログインしてください。」と表示します。ログインし直しても解決しないので、3つのプロセスを同じトークンで再起動してください。
+`web-admin`は、スタッフ全員に共通する情報を読み込むときにこのトークンを送ります。`publira server`のトークンと食い違っている間はこの読み込みが拒否され、管理画面はダッシュボードに「セッションが無効です。再ログインしてください。」と表示します。ログインし直しても解決しないので、両方のプロセスを同じトークンで再起動してください。
+
+### プラットフォームサービストークン
+
+`web-platform`は、オペレーター全員に共通する情報を読み込むときと、セットアップ画面で最初のオペレーターを作成するときにこのトークンを送ります。`publira server`のトークンと食い違っている間はこの読み込みが拒否され、管理画面はダッシュボードに「セッションが無効です。再ログインしてください。」と表示します。ログインし直しても解決しないので、両方のプロセスを同じトークンで再起動してください。値はWebサービストークンとは別にしてください。`publira server`は、Webサービストークンをテナント管理画面のAPIでしか受け付けません。

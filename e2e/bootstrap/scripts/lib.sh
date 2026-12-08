@@ -60,6 +60,9 @@ export PUBLIRA_AUTH_JWT_SECRET="${PUBLIRA_AUTH_JWT_SECRET:-publira-bootstrap-onl
 # refuses to start without, and which publira server admits to those reads.
 # Exported here for the same reason as the lines above.
 export PUBLIRA_WEB_SERVICE_TOKEN="${PUBLIRA_WEB_SERVICE_TOKEN:-publira-bootstrap-only-insecure-web-service-token}"
+# The Platform Console's counterpart, which publira server admits to the
+# platform-level reads alone.
+export PUBLIRA_PLATFORM_SERVICE_TOKEN="${PUBLIRA_PLATFORM_SERVICE_TOKEN:-publira-bootstrap-only-insecure-platform-service-token}"
 export PUBLIRA_S3_BUCKET="${PUBLIRA_S3_BUCKET:-publira}"
 export PUBLIRA_S3_ENDPOINT="http://127.0.0.1:${PUBLIRA_BOOTSTRAP_RUSTFS_PORT}"
 export PUBLIRA_S3_FORCE_PATH_STYLE="true"

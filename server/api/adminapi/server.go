@@ -336,7 +336,7 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 }
 
 // NewWithAsyncRecorder is New with an AsyncRecorder, and with the service
-// token the web apps read tenant-level data with; a nil one admits no web app.
+// token web-admin reads tenant-level data with; a nil one admits no web app.
 // The asynchronous writer acquires a fresh tenant-scoped connection for every
 // tenant audit entry.
 //

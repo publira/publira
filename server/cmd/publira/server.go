@@ -276,12 +276,9 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		served.public = publicAPI
 	}
 
-	// The web service token is how the web apps call the consoles' APIs, so it
-	// is read only where one of them is served.
-	var webServiceToken *auth.ServiceToken
-	if pools.admin != nil || pools.platform != nil {
-		webServiceToken = newWebServiceToken(logger)
-	}
+	// A console's service token is how it calls its API as itself, so each is
+	// read only where that API is served.
+	serviceTokens := newConsoleServiceTokens(logger, pools.admin != nil, pools.platform != nil)
 	smtpTester := internalsmtp.NewClient()
 	smtpTester.AllowedAddresses = cfg.smtpAllowed
 
@@ -296,7 +293,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 			Logger:  logger,
 		}, platformstorage.NewStorage)}
 		adminRecorder := auditlog.NewAsync(dbmodels.New(pools.admin), pools.admin, logger)
-		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, webServiceToken, cfg.payments, login, mail)
+		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize admin api handler", err)
 		}
@@ -306,7 +303,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 
 	if pools.platform != nil {
 		platformRecorder := auditlog.NewAsync(dbmodels.New(pools.platform), nil, logger)
-		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, webServiceToken, login, mail)
+		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, serviceTokens.platform, login, mail)
 		drain = append(drain, platformRecorder.Shutdown)
 	}
 

@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-11-02
+updated: 2026-12-08
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -46,7 +46,7 @@ Keep every key the list holds, including one you rotated away from while a value
 
 - **Valkey** holds the image conversion cache, the rate limit counters, and the web apps' cache. Every entry in it is either rebuilt from the database and the bucket or expires on its own, so an install starts on an empty Valkey without losing anything.
 - **The search engine's index**, when the search runs on OpenSearch or Elasticsearch, is built from the database, and [rebuilt](#5-rebuild-the-search-index) after a restore.
-- **The other secrets** can each be replaced. A role password is set again with `publiractl db roles`, and a new access token signing key or web app session key signs everyone out once. The cache revalidation token and the web service token only have to agree between the processes that share them. Keeping all of them in your secret store beside the encryption keys still saves you that work.
+- **The other secrets** can each be replaced. A role password is set again with `publiractl db roles`, and a new access token signing key or web app session key signs everyone out once. The cache revalidation token and the two service tokens only have to agree between the processes that share them. Keeping all of them in your secret store beside the encryption keys still saves you that work.
 - **The images of the processes** are pulled again for the release you run, or rebuilt if you build your own. Write down which release that is with every backup: a database backup restores onto the schema of the release it was taken on.
 
 ## Take a backup

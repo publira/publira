@@ -110,7 +110,7 @@ The server determines the client's address from the forwarded headers of the cal
 
 `@publira/api-client/forwarded-hop` exports `appendPeerAddressOnEveryRequest()`, which an app calls from `register()` in `instrumentation.ts`, and `appendPeerAddress(headers, peerAddress)`, what it applies to each request the process's HTTP server receives: the address the request arrived from is appended to the `X-Forwarded-For` and the `Forwarded` that arrived, and becomes an `X-Forwarded-For` of its own when neither did.
 
-`@publira/api-client/forwarded` exports `forwardedHeadersOf(headers)`, which picks `X-Forwarded-For` and `Forwarded` out of the request being served as they are, and `createForwardedInterceptor(resolve)`, which sets them from `resolve()` on every call that carries `Authorization`. A call that sets either header itself keeps it, which is how a sessionless call passes them on; `serviceCallContextValues()` is the `contextValues` of a call made with the web service credential, which the interceptor leaves alone.
+`@publira/api-client/forwarded` exports `forwardedHeadersOf(headers)`, which picks `X-Forwarded-For` and `Forwarded` out of the request being served as they are, and `createForwardedInterceptor(resolve)`, which sets them from `resolve()` on every call that carries `Authorization`. A call that sets either header itself keeps it, which is how a sessionless call passes them on; `serviceCallContextValues()` is the `contextValues` of a call made with a console's service credential, which the interceptor leaves alone.
 
 ```ts
 // instrumentation.ts
