@@ -53,6 +53,30 @@ export const fillLoginForm = async (
   await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 };
 
+/**
+ * Open the header's account menu and leave it open. The public site and both
+ * consoles label the trigger "Account menu", the consoles followed by the
+ * signed-in name.
+ *
+ * A press that lands before the header is hydrated reaches no listener and
+ * opens nothing, which a page that has just navigated — a sign-in's redirect,
+ * or a form's redirect back with its message — makes likely. The trigger is
+ * pressed again only while it still reports itself closed, so a retry never
+ * closes a menu that did open.
+ */
+export const openAccountMenu = async (page: Page): Promise<void> => {
+  const trigger = page.getByRole("button", { name: "Account menu" });
+  await expect(async () => {
+    if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+      await trigger.click();
+    }
+
+    await expect(trigger).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 15_000 });
+};
+
 export const expectLoginPage = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL(/\/login/u);
   await expect(
