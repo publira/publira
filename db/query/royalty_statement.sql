@@ -350,6 +350,7 @@ SELECT (
 
 -- name: InsertRoyaltyStatement :one
 -- A second close of the same month fails on royalty_statements_tenant_id_period_key.
+-- The close writes down every subscription payment it counts, shared or not.
 INSERT INTO royalty_statements (
     id,
     tenant_id,
@@ -365,7 +366,8 @@ INSERT INTO royalty_statements (
     total_payout,
     withholding_rate_bps,
     total_tax,
-    total_withholding
+    total_withholding,
+    records_unshared_payments
 ) VALUES (
     sqlc.arg('id'),
     sqlc.arg('tenant_id'),
@@ -381,7 +383,8 @@ INSERT INTO royalty_statements (
     sqlc.arg('total_payout'),
     sqlc.narg('withholding_rate_bps'),
     sqlc.narg('total_tax'),
-    sqlc.narg('total_withholding')
+    sqlc.narg('total_withholding'),
+    true
 )
 RETURNING *;
 

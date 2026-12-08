@@ -73,7 +73,8 @@ ORDER BY str.title, s.id, e.order_index, e.id, ec.display_order, ec.creator_id, 
 -- A payment counts while it is paid in currency, the tenant's, was not made
 -- in Stripe's test mode, which paid the tenant nothing, is not refunded in
 -- full, and is not lost to a dispute, which is no sale, as a payment refunded
--- in full is. One a statement has already counted is left out: the previous
+-- in full is. One a statement has already counted is left out, and so is one
+-- a close of the previous release left unshared without writing it down: that
 -- release counted a payment in the month its period ends in, which may be
 -- earlier than the one it falls in now.
 SELECT sp.id
@@ -90,6 +91,12 @@ WHERE sp.tenant_id = sqlc.arg('tenant_id')
         FROM royalty_statement_subscription_payments rssp
         WHERE rssp.tenant_id = sp.tenant_id
             AND rssp.subscription_payment_id = sp.id
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM royalty_subscription_payments_left_unshared u
+        WHERE u.tenant_id = sp.tenant_id
+            AND u.subscription_payment_id = sp.id
     )
 UNION ALL
 SELECT l.subscription_payment_id

@@ -2,6 +2,10 @@ DROP VIEW royalty_late_subscription_payments;
 
 DROP VIEW royalty_late_purchases;
 
+DROP VIEW royalty_subscription_payments_left_unshared;
+
+ALTER TABLE royalty_statements DROP COLUMN records_unshared_payments;
+
 -- VIEW: royalty_uncarried_refunds
 -- Back to the statement whose bounds the purchase falls within.
 CREATE OR REPLACE VIEW royalty_uncarried_refunds WITH (security_invoker = true) AS

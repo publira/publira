@@ -9,7 +9,39 @@
 --
 -- Each close writes down every purchase and payment it counts, so "in no
 -- statement" is the absence of a row in royalty_statement_purchases or
--- royalty_statement_subscription_payments.
+-- royalty_statement_subscription_payments, but for the subscription payments
+-- a close before this one left unshared, which it did not write down.
+
+-- COLUMN: royalty_statements records_unshared_payments
+-- Whether the close wrote down every subscription payment it counted, the
+-- ones it shared with no one included. A close before this column, or by the
+-- previous release, wrote down only the ones it shared, and leaves it false.
+ALTER TABLE royalty_statements
+    ADD COLUMN records_unshared_payments boolean DEFAULT false NOT NULL;
+
+-- VIEW: royalty_subscription_payments_left_unshared
+-- Each subscription payment a close that did not write down the payments it
+-- shared with no one counted and shared with no one. Such a close counted the
+-- payments whose period ends within its bounds, in its currency, that were
+-- recorded before it began; one of those it has no row for, it shared with
+-- no one, and it stays so.
+CREATE VIEW royalty_subscription_payments_left_unshared WITH (security_invoker = true) AS
+SELECT
+    sp.tenant_id,
+    sp.id AS subscription_payment_id
+FROM royalty_statements rs
+JOIN subscription_payments sp ON sp.tenant_id = rs.tenant_id
+    AND sp.period_end >= rs.starts_at
+    AND sp.period_end < rs.ends_at
+    AND sp.currency = rs.currency
+    AND sp.created_at < rs.closed_at
+WHERE NOT rs.records_unshared_payments
+    AND NOT EXISTS (
+        SELECT 1
+        FROM royalty_statement_subscription_payments rssp
+        WHERE rssp.tenant_id = sp.tenant_id
+            AND rssp.subscription_payment_id = sp.id
+    );
 
 -- VIEW: royalty_uncarried_refunds
 -- Each purchase a statement has counted whose net, its royalty basis less the
@@ -120,7 +152,9 @@ WHERE p.refunded_at IS NULL
 -- Whether the payment is shared with anyone is left to the close that counts
 -- it, which writes down a payment it shares with no one as well, as counted
 -- with nothing: the episodes a payment is shared among are fixed by the first
--- close that counts it, and one it shared with no one stays so.
+-- close that counts it, and one it shared with no one stays so. One an
+-- earlier close left unshared without writing it down is not late, and is
+-- left out.
 CREATE VIEW royalty_late_subscription_payments WITH (security_invoker = true) AS
 SELECT
     sp.tenant_id,
@@ -141,4 +175,10 @@ WHERE COALESCE(sp.refunded_amount, 0) < sp.amount
         FROM royalty_statement_subscription_payments rssp
         WHERE rssp.tenant_id = sp.tenant_id
             AND rssp.subscription_payment_id = sp.id
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM royalty_subscription_payments_left_unshared u
+        WHERE u.tenant_id = sp.tenant_id
+            AND u.subscription_payment_id = sp.id
     );

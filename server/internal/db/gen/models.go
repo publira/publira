@@ -1201,22 +1201,23 @@ type RoyaltyLateSubscriptionPayment struct {
 }
 
 type RoyaltyStatement struct {
-	ID                 uuid.UUID     `json:"id"`
-	TenantID           uuid.UUID     `json:"tenant_id"`
-	Period             time.Time     `json:"period"`
-	TimeZone           string        `json:"time_zone"`
-	ClosedAt           time.Time     `json:"closed_at"`
-	ClosedByUserID     uuid.NullUUID `json:"closed_by_user_id"`
-	TotalGross         int64         `json:"total_gross"`
-	TotalRefunded      int64         `json:"total_refunded"`
-	TotalPayout        int64         `json:"total_payout"`
-	StartsAt           time.Time     `json:"starts_at"`
-	EndsAt             time.Time     `json:"ends_at"`
-	Currency           string        `json:"currency"`
-	TotalAdjustment    int64         `json:"total_adjustment"`
-	WithholdingRateBps sql.NullInt32 `json:"withholding_rate_bps"`
-	TotalTax           sql.NullInt64 `json:"total_tax"`
-	TotalWithholding   sql.NullInt64 `json:"total_withholding"`
+	ID                      uuid.UUID     `json:"id"`
+	TenantID                uuid.UUID     `json:"tenant_id"`
+	Period                  time.Time     `json:"period"`
+	TimeZone                string        `json:"time_zone"`
+	ClosedAt                time.Time     `json:"closed_at"`
+	ClosedByUserID          uuid.NullUUID `json:"closed_by_user_id"`
+	TotalGross              int64         `json:"total_gross"`
+	TotalRefunded           int64         `json:"total_refunded"`
+	TotalPayout             int64         `json:"total_payout"`
+	StartsAt                time.Time     `json:"starts_at"`
+	EndsAt                  time.Time     `json:"ends_at"`
+	Currency                string        `json:"currency"`
+	TotalAdjustment         int64         `json:"total_adjustment"`
+	WithholdingRateBps      sql.NullInt32 `json:"withholding_rate_bps"`
+	TotalTax                sql.NullInt64 `json:"total_tax"`
+	TotalWithholding        sql.NullInt64 `json:"total_withholding"`
+	RecordsUnsharedPayments bool          `json:"records_unshared_payments"`
 }
 
 type RoyaltyStatementCreatorSubtotal struct {
@@ -1278,6 +1279,11 @@ type RoyaltyStatementSubscriptionPayment struct {
 	SaleCount             int32     `json:"sale_count"`
 	GrossAmount           int32     `json:"gross_amount"`
 	RefundedAmount        int32     `json:"refunded_amount"`
+}
+
+type RoyaltySubscriptionPaymentsLeftUnshared struct {
+	TenantID              uuid.UUID `json:"tenant_id"`
+	SubscriptionPaymentID uuid.UUID `json:"subscription_payment_id"`
 }
 
 type RoyaltyUncarriedEpisodeRefund struct {

@@ -155,7 +155,7 @@ func (q *Queries) GetRoyaltySalesTotalsForPeriod(ctx context.Context, arg GetRoy
 
 const GetRoyaltyStatementByPeriod = `-- name: GetRoyaltyStatementByPeriod :one
 SELECT
-    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding,
+    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding, rs.records_unshared_payments,
     u.public_id AS closed_by_user_public_id,
     u.name AS closed_by_user_name
 FROM royalty_statements rs
@@ -170,24 +170,25 @@ type GetRoyaltyStatementByPeriodParams struct {
 }
 
 type GetRoyaltyStatementByPeriodRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	TenantID             uuid.UUID      `json:"tenant_id"`
-	Period               time.Time      `json:"period"`
-	TimeZone             string         `json:"time_zone"`
-	ClosedAt             time.Time      `json:"closed_at"`
-	ClosedByUserID       uuid.NullUUID  `json:"closed_by_user_id"`
-	TotalGross           int64          `json:"total_gross"`
-	TotalRefunded        int64          `json:"total_refunded"`
-	TotalPayout          int64          `json:"total_payout"`
-	StartsAt             time.Time      `json:"starts_at"`
-	EndsAt               time.Time      `json:"ends_at"`
-	Currency             string         `json:"currency"`
-	TotalAdjustment      int64          `json:"total_adjustment"`
-	WithholdingRateBps   sql.NullInt32  `json:"withholding_rate_bps"`
-	TotalTax             sql.NullInt64  `json:"total_tax"`
-	TotalWithholding     sql.NullInt64  `json:"total_withholding"`
-	ClosedByUserPublicID sql.NullString `json:"closed_by_user_public_id"`
-	ClosedByUserName     sql.NullString `json:"closed_by_user_name"`
+	ID                      uuid.UUID      `json:"id"`
+	TenantID                uuid.UUID      `json:"tenant_id"`
+	Period                  time.Time      `json:"period"`
+	TimeZone                string         `json:"time_zone"`
+	ClosedAt                time.Time      `json:"closed_at"`
+	ClosedByUserID          uuid.NullUUID  `json:"closed_by_user_id"`
+	TotalGross              int64          `json:"total_gross"`
+	TotalRefunded           int64          `json:"total_refunded"`
+	TotalPayout             int64          `json:"total_payout"`
+	StartsAt                time.Time      `json:"starts_at"`
+	EndsAt                  time.Time      `json:"ends_at"`
+	Currency                string         `json:"currency"`
+	TotalAdjustment         int64          `json:"total_adjustment"`
+	WithholdingRateBps      sql.NullInt32  `json:"withholding_rate_bps"`
+	TotalTax                sql.NullInt64  `json:"total_tax"`
+	TotalWithholding        sql.NullInt64  `json:"total_withholding"`
+	RecordsUnsharedPayments bool           `json:"records_unshared_payments"`
+	ClosedByUserPublicID    sql.NullString `json:"closed_by_user_public_id"`
+	ClosedByUserName        sql.NullString `json:"closed_by_user_name"`
 }
 
 func (q *Queries) GetRoyaltyStatementByPeriod(ctx context.Context, arg GetRoyaltyStatementByPeriodParams) (GetRoyaltyStatementByPeriodRow, error) {
@@ -210,6 +211,7 @@ func (q *Queries) GetRoyaltyStatementByPeriod(ctx context.Context, arg GetRoyalt
 		&i.WithholdingRateBps,
 		&i.TotalTax,
 		&i.TotalWithholding,
+		&i.RecordsUnsharedPayments,
 		&i.ClosedByUserPublicID,
 		&i.ClosedByUserName,
 	)
@@ -232,7 +234,8 @@ INSERT INTO royalty_statements (
     total_payout,
     withholding_rate_bps,
     total_tax,
-    total_withholding
+    total_withholding,
+    records_unshared_payments
 ) VALUES (
     $1,
     $2,
@@ -248,9 +251,10 @@ INSERT INTO royalty_statements (
     $12,
     $13,
     $14,
-    $15
+    $15,
+    true
 )
-RETURNING id, tenant_id, period, time_zone, closed_at, closed_by_user_id, total_gross, total_refunded, total_payout, starts_at, ends_at, currency, total_adjustment, withholding_rate_bps, total_tax, total_withholding
+RETURNING id, tenant_id, period, time_zone, closed_at, closed_by_user_id, total_gross, total_refunded, total_payout, starts_at, ends_at, currency, total_adjustment, withholding_rate_bps, total_tax, total_withholding, records_unshared_payments
 `
 
 type InsertRoyaltyStatementParams struct {
@@ -272,6 +276,7 @@ type InsertRoyaltyStatementParams struct {
 }
 
 // A second close of the same month fails on royalty_statements_tenant_id_period_key.
+// The close writes down every subscription payment it counts, shared or not.
 func (q *Queries) InsertRoyaltyStatement(ctx context.Context, arg InsertRoyaltyStatementParams) (RoyaltyStatement, error) {
 	row := q.db.QueryRowContext(ctx, InsertRoyaltyStatement,
 		arg.ID,
@@ -308,6 +313,7 @@ func (q *Queries) InsertRoyaltyStatement(ctx context.Context, arg InsertRoyaltyS
 		&i.WithholdingRateBps,
 		&i.TotalTax,
 		&i.TotalWithholding,
+		&i.RecordsUnsharedPayments,
 	)
 	return i, err
 }
@@ -1404,7 +1410,7 @@ func (q *Queries) ListRoyaltyStatementPeriodsFrom(ctx context.Context, arg ListR
 
 const ListRoyaltyStatementsAsc = `-- name: ListRoyaltyStatementsAsc :many
 SELECT
-    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding,
+    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding, rs.records_unshared_payments,
     u.public_id AS closed_by_user_public_id,
     u.name AS closed_by_user_name
 FROM royalty_statements rs
@@ -1422,24 +1428,25 @@ type ListRoyaltyStatementsAscParams struct {
 }
 
 type ListRoyaltyStatementsAscRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	TenantID             uuid.UUID      `json:"tenant_id"`
-	Period               time.Time      `json:"period"`
-	TimeZone             string         `json:"time_zone"`
-	ClosedAt             time.Time      `json:"closed_at"`
-	ClosedByUserID       uuid.NullUUID  `json:"closed_by_user_id"`
-	TotalGross           int64          `json:"total_gross"`
-	TotalRefunded        int64          `json:"total_refunded"`
-	TotalPayout          int64          `json:"total_payout"`
-	StartsAt             time.Time      `json:"starts_at"`
-	EndsAt               time.Time      `json:"ends_at"`
-	Currency             string         `json:"currency"`
-	TotalAdjustment      int64          `json:"total_adjustment"`
-	WithholdingRateBps   sql.NullInt32  `json:"withholding_rate_bps"`
-	TotalTax             sql.NullInt64  `json:"total_tax"`
-	TotalWithholding     sql.NullInt64  `json:"total_withholding"`
-	ClosedByUserPublicID sql.NullString `json:"closed_by_user_public_id"`
-	ClosedByUserName     sql.NullString `json:"closed_by_user_name"`
+	ID                      uuid.UUID      `json:"id"`
+	TenantID                uuid.UUID      `json:"tenant_id"`
+	Period                  time.Time      `json:"period"`
+	TimeZone                string         `json:"time_zone"`
+	ClosedAt                time.Time      `json:"closed_at"`
+	ClosedByUserID          uuid.NullUUID  `json:"closed_by_user_id"`
+	TotalGross              int64          `json:"total_gross"`
+	TotalRefunded           int64          `json:"total_refunded"`
+	TotalPayout             int64          `json:"total_payout"`
+	StartsAt                time.Time      `json:"starts_at"`
+	EndsAt                  time.Time      `json:"ends_at"`
+	Currency                string         `json:"currency"`
+	TotalAdjustment         int64          `json:"total_adjustment"`
+	WithholdingRateBps      sql.NullInt32  `json:"withholding_rate_bps"`
+	TotalTax                sql.NullInt64  `json:"total_tax"`
+	TotalWithholding        sql.NullInt64  `json:"total_withholding"`
+	RecordsUnsharedPayments bool           `json:"records_unshared_payments"`
+	ClosedByUserPublicID    sql.NullString `json:"closed_by_user_public_id"`
+	ClosedByUserName        sql.NullString `json:"closed_by_user_name"`
 }
 
 // ListRoyaltyStatementsDesc walked backwards, for a previous-page token.
@@ -1469,6 +1476,7 @@ func (q *Queries) ListRoyaltyStatementsAsc(ctx context.Context, arg ListRoyaltyS
 			&i.WithholdingRateBps,
 			&i.TotalTax,
 			&i.TotalWithholding,
+			&i.RecordsUnsharedPayments,
 			&i.ClosedByUserPublicID,
 			&i.ClosedByUserName,
 		); err != nil {
@@ -1487,7 +1495,7 @@ func (q *Queries) ListRoyaltyStatementsAsc(ctx context.Context, arg ListRoyaltyS
 
 const ListRoyaltyStatementsDesc = `-- name: ListRoyaltyStatementsDesc :many
 SELECT
-    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding,
+    rs.id, rs.tenant_id, rs.period, rs.time_zone, rs.closed_at, rs.closed_by_user_id, rs.total_gross, rs.total_refunded, rs.total_payout, rs.starts_at, rs.ends_at, rs.currency, rs.total_adjustment, rs.withholding_rate_bps, rs.total_tax, rs.total_withholding, rs.records_unshared_payments,
     u.public_id AS closed_by_user_public_id,
     u.name AS closed_by_user_name
 FROM royalty_statements rs
@@ -1509,24 +1517,25 @@ type ListRoyaltyStatementsDescParams struct {
 }
 
 type ListRoyaltyStatementsDescRow struct {
-	ID                   uuid.UUID      `json:"id"`
-	TenantID             uuid.UUID      `json:"tenant_id"`
-	Period               time.Time      `json:"period"`
-	TimeZone             string         `json:"time_zone"`
-	ClosedAt             time.Time      `json:"closed_at"`
-	ClosedByUserID       uuid.NullUUID  `json:"closed_by_user_id"`
-	TotalGross           int64          `json:"total_gross"`
-	TotalRefunded        int64          `json:"total_refunded"`
-	TotalPayout          int64          `json:"total_payout"`
-	StartsAt             time.Time      `json:"starts_at"`
-	EndsAt               time.Time      `json:"ends_at"`
-	Currency             string         `json:"currency"`
-	TotalAdjustment      int64          `json:"total_adjustment"`
-	WithholdingRateBps   sql.NullInt32  `json:"withholding_rate_bps"`
-	TotalTax             sql.NullInt64  `json:"total_tax"`
-	TotalWithholding     sql.NullInt64  `json:"total_withholding"`
-	ClosedByUserPublicID sql.NullString `json:"closed_by_user_public_id"`
-	ClosedByUserName     sql.NullString `json:"closed_by_user_name"`
+	ID                      uuid.UUID      `json:"id"`
+	TenantID                uuid.UUID      `json:"tenant_id"`
+	Period                  time.Time      `json:"period"`
+	TimeZone                string         `json:"time_zone"`
+	ClosedAt                time.Time      `json:"closed_at"`
+	ClosedByUserID          uuid.NullUUID  `json:"closed_by_user_id"`
+	TotalGross              int64          `json:"total_gross"`
+	TotalRefunded           int64          `json:"total_refunded"`
+	TotalPayout             int64          `json:"total_payout"`
+	StartsAt                time.Time      `json:"starts_at"`
+	EndsAt                  time.Time      `json:"ends_at"`
+	Currency                string         `json:"currency"`
+	TotalAdjustment         int64          `json:"total_adjustment"`
+	WithholdingRateBps      sql.NullInt32  `json:"withholding_rate_bps"`
+	TotalTax                sql.NullInt64  `json:"total_tax"`
+	TotalWithholding        sql.NullInt64  `json:"total_withholding"`
+	RecordsUnsharedPayments bool           `json:"records_unshared_payments"`
+	ClosedByUserPublicID    sql.NullString `json:"closed_by_user_public_id"`
+	ClosedByUserName        sql.NullString `json:"closed_by_user_name"`
 }
 
 // Newest month first. The period is unique per tenant, so it alone is the
@@ -1562,6 +1571,7 @@ func (q *Queries) ListRoyaltyStatementsDesc(ctx context.Context, arg ListRoyalty
 			&i.WithholdingRateBps,
 			&i.TotalTax,
 			&i.TotalWithholding,
+			&i.RecordsUnsharedPayments,
 			&i.ClosedByUserPublicID,
 			&i.ClosedByUserName,
 		); err != nil {

@@ -2052,6 +2052,7 @@ type Querier interface {
 	// reduction over the log.
 	InsertRatingEvent(ctx context.Context, arg InsertRatingEventParams) (ContentEvent, error)
 	// A second close of the same month fails on royalty_statements_tenant_id_period_key.
+	// The close writes down every subscription payment it counts, shared or not.
 	InsertRoyaltyStatement(ctx context.Context, arg InsertRoyaltyStatementParams) (RoyaltyStatement, error)
 	// Writes every Author's subtotal of a statement in one statement, as
 	// InsertRoyaltyStatementLines writes its lines.
@@ -3597,7 +3598,8 @@ type Querier interface {
 	// A payment counts while it is paid in currency, the tenant's, was not made
 	// in Stripe's test mode, which paid the tenant nothing, is not refunded in
 	// full, and is not lost to a dispute, which is no sale, as a payment refunded
-	// in full is. One a statement has already counted is left out: the previous
+	// in full is. One a statement has already counted is left out, and so is one
+	// a close of the previous release left unshared without writing it down: that
 	// release counted a payment in the month its period ends in, which may be
 	// earlier than the one it falls in now.
 	ListRoyaltySubscriptionPaymentsForPeriod(ctx context.Context, arg ListRoyaltySubscriptionPaymentsForPeriodParams) ([]uuid.UUID, error)

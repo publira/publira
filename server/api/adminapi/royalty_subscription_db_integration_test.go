@@ -280,6 +280,51 @@ func TestDBAdminRoyaltyStatementCountsWhatWasRecordedAfterItsMonthWasClosed(t *t
 	assertRoyaltyTotals(t, "September", statement.Totals, 0, 0, 0, 0)
 }
 
+// A close of the previous release wrote down only the subscription payments it
+// shared. One it counted and shared with no one is not taken for one recorded
+// after the close, and stays unshared though an episode finished in its period
+// reaches the database afterwards; one recorded after that close is counted
+// by the next.
+func TestDBAdminRoyaltyStatementLeavesAPaymentAnEarlierCloseLeftUnsharedSo(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RLU")
+	tenantID := f.admin.Tenant.ID
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RLUAUTHOR001", Name: "First Author"})
+	env.creditEpisode(t, tenantID, f.episode.ID, author.ID, "Original Author", "episode", 10000)
+	plan := env.PG.SeedSubscriptionPlan(t, tenantID, testutil.SubscriptionPlanSeed{Scope: "all"})
+	subscription := env.PG.SeedSubscription(t, tenantID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+
+	periodStart := inRoyaltyZone(2026, time.June, 15, 12, 0, 0)
+	periodEnd := inRoyaltyZone(2026, time.July, 15, 12, 0, 0)
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{amount: 980, periodStart: periodStart, periodEnd: periodEnd})
+
+	// July, as the previous release closed it: nothing was read in the
+	// payment's period, so it has no line and no row for the payment.
+	if _, err := env.PG.DB.ExecContext(context.Background(), `
+		INSERT INTO royalty_statements (id, tenant_id, period, time_zone, starts_at, ends_at, closed_at, currency, total_gross, total_refunded, total_adjustment, total_payout)
+		VALUES ($1, $2, '2026-07-01', $3, $4, $5, $6, $7, 0, 0, 0, 0)
+	`, uuid.Must(uuid.NewV7()), tenantID, royaltyZoneName,
+		inRoyaltyZone(2026, time.July, 1, 0, 0, 0), inRoyaltyZone(2026, time.August, 1, 0, 0, 0), inRoyaltyZone(2026, time.August, 1, 10, 0, 0),
+		env.PG.TenantCurrency(t, tenantID)); err != nil {
+		t.Fatalf("write July as the previous release closed it: %v", err)
+	}
+
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.June, 20, 12, 0, 0))
+	// Paid after July's close for the same period.
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{
+		amount: 1000, periodStart: periodStart, periodEnd: periodEnd, paidAt: inRoyaltyZone(2026, time.August, 5, 12, 0, 0),
+	})
+
+	preview := env.previewRoyalties(t, f.admin, "2026-08")
+	assertRoyaltyTotals(t, "August's preview", preview.Totals, 1000, 0, 0, 1000)
+	statement := env.closeRoyalties(t, f.admin, "2026-08")
+	assertRoyaltyTotals(t, "August", statement.Totals, 1000, 0, 0, 1000)
+	statement = env.closeRoyalties(t, f.admin, "2026-09")
+	assertRoyaltyTotals(t, "September", statement.Totals, 0, 0, 0, 0)
+}
+
 // A payment the statement shares is divided so that its parts add up to it,
 // however many episodes it is shared among.
 func TestDBAdminRoyaltyStatementSharesAPaymentToTheLastMinorUnit(t *testing.T) {
