@@ -14,17 +14,17 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-const testWebServiceToken = "test-web-service-token"
+const testPlatformServiceToken = "test-platform-service-token"
 
 func TestDBServiceTokenReadsTheTenantList(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	listed, err := client.ListTenants(testutil.WithBearer(t.Context(), testWebServiceToken), &publirasplatformv1.ListTenantsRequest{})
+	listed, err := client.ListTenants(testutil.WithBearer(t.Context(), testPlatformServiceToken), &publirasplatformv1.ListTenantsRequest{})
 	if err != nil {
 		t.Fatalf("ListTenants: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestDBServiceTokenReadsTheTenantList(t *testing.T) {
 func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	endUser := pg.SeedEndUser(t, tenant.ID, "ENDUSER001", "reader@tenant-a.example.com", "Reader")
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
@@ -69,63 +69,63 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 
 	reads := map[string]func(context.Context) error{
 		publirasplatformv1connect.PlatformTenantServiceListTenantsProcedure: func(ctx context.Context) error {
-			_, err := tenants.ListTenants(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListTenantsRequest{})
+			_, err := tenants.ListTenants(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListTenantsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformTenantServiceGetTenantProcedure: func(ctx context.Context) error {
-			_, err := tenants.GetTenant(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetTenantRequest{PublicId: tenant.PublicID})
+			_, err := tenants.GetTenant(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetTenantRequest{PublicId: tenant.PublicID})
 			return err
 		},
 		publirasplatformv1connect.PlatformTenantServiceListTenantMembersProcedure: func(ctx context.Context) error {
-			_, err := tenants.ListTenantMembers(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListTenantMembersRequest{TenantId: tenant.ID.String()})
+			_, err := tenants.ListTenantMembers(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListTenantMembersRequest{TenantId: tenant.ID.String()})
 			return err
 		},
 		publirasplatformv1connect.PlatformTenantServiceListTenantAdminInvitationsProcedure: func(ctx context.Context) error {
-			_, err := tenants.ListTenantAdminInvitations(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenant.ID.String()})
+			_, err := tenants.ListTenantAdminInvitations(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenant.ID.String()})
 			return err
 		},
 		publirasplatformv1connect.PlatformPolicyServiceGetPlatformPolicyProcedure: func(ctx context.Context) error {
-			_, err := policy.GetPlatformPolicy(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformPolicyRequest{})
+			_, err := policy.GetPlatformPolicy(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformPolicyRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformPolicyServiceGetPlatformRetentionDefaultsProcedure: func(ctx context.Context) error {
-			_, err := policy.GetPlatformRetentionDefaults(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformRetentionDefaultsRequest{})
+			_, err := policy.GetPlatformRetentionDefaults(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformRetentionDefaultsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformSettingsServiceGetPlatformSettingsProcedure: func(ctx context.Context) error {
-			_, err := settings.GetPlatformSettings(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformSettingsRequest{})
+			_, err := settings.GetPlatformSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformSettingsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformEmailSettingsServiceGetPlatformEmailSettingsProcedure: func(ctx context.Context) error {
-			_, err := email.GetPlatformEmailSettings(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformEmailSettingsRequest{})
+			_, err := email.GetPlatformEmailSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformEmailSettingsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformStorageSettingsServiceGetPlatformStorageSettingsProcedure: func(ctx context.Context) error {
-			_, err := storage.GetPlatformStorageSettings(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformStorageSettingsRequest{})
+			_, err := storage.GetPlatformStorageSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformStorageSettingsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformSearchSettingsServiceGetPlatformSearchSettingsProcedure: func(ctx context.Context) error {
-			_, err := search.GetPlatformSearchSettings(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+			_, err := search.GetPlatformSearchSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformDashboardServiceGetDashboardSummaryProcedure: func(ctx context.Context) error {
-			_, err := dashboard.GetDashboardSummary(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetDashboardSummaryRequest{})
+			_, err := dashboard.GetDashboardSummary(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetDashboardSummaryRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformOperatorServiceListOperatorsProcedure: func(ctx context.Context) error {
-			_, err := operators.ListOperators(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListOperatorsRequest{})
+			_, err := operators.ListOperators(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListOperatorsRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformOperatorServiceGetOperatorProcedure: func(ctx context.Context) error {
-			_, err := operators.GetOperator(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetOperatorRequest{PublicId: operator.PublicID})
+			_, err := operators.GetOperator(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetOperatorRequest{PublicId: operator.PublicID})
 			return err
 		},
 		publirasplatformv1connect.PlatformUserServiceListEndUsersProcedure: func(ctx context.Context) error {
-			_, err := users.ListEndUsers(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListEndUsersRequest{})
+			_, err := users.ListEndUsers(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListEndUsersRequest{})
 			return err
 		},
 		publirasplatformv1connect.PlatformUserServiceGetEndUserProcedure: func(ctx context.Context) error {
-			_, err := users.GetEndUser(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetEndUserRequest{PublicId: endUser.PublicID})
+			_, err := users.GetEndUser(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetEndUserRequest{PublicId: endUser.PublicID})
 			return err
 		},
 	}
@@ -146,13 +146,13 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
 	pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	httpClient, url := ts.Client(), ts.URL
 
 	calls := map[string]func(context.Context) error{
 		"creating a tenant": func(ctx context.Context) error {
-			_, err := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).CreateTenant(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.CreateTenantRequest{
+			_, err := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).CreateTenant(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.CreateTenantRequest{
 				DefaultLocale: "en",
 				Name:          "Tenant B",
 				Domain:        "tenant-b.example.com",
@@ -160,15 +160,15 @@ func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 			return err
 		},
 		"updating the platform policy": func(ctx context.Context) error {
-			_, err := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).UpdatePlatformPolicy(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.UpdatePlatformPolicyRequest{})
+			_, err := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).UpdatePlatformPolicy(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.UpdatePlatformPolicyRequest{})
 			return err
 		},
 		"a read that stores the key pair it generates": func(ctx context.Context) error {
-			_, err := publirasplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).GetPlatformWebPushSettings(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.GetPlatformWebPushSettingsRequest{})
+			_, err := publirasplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).GetPlatformWebPushSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformWebPushSettingsRequest{})
 			return err
 		},
 		"a read of the caller's own notifications": func(ctx context.Context) error {
-			_, err := publirasplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).ListNotifications(testutil.WithBearer(ctx, testWebServiceToken), &publirasplatformv1.ListNotificationsRequest{})
+			_, err := publirasplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).ListNotifications(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListNotificationsRequest{})
 			return err
 		},
 	}
@@ -195,8 +195,8 @@ func TestDBServiceTokenIsUnauthenticatedUnlessItIsTheConfiguredOne(t *testing.T)
 		configured *auth.ServiceToken
 		bearer     string
 	}{
-		"a different token":          {configured: auth.NewServiceToken(testWebServiceToken), bearer: "not-" + testWebServiceToken},
-		"a server with no token set": {configured: nil, bearer: testWebServiceToken},
+		"a different token":          {configured: auth.NewServiceToken(testPlatformServiceToken), bearer: "not-" + testPlatformServiceToken},
+		"a server with no token set": {configured: nil, bearer: testPlatformServiceToken},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

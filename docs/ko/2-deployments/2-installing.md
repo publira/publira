@@ -2,7 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -149,7 +150,8 @@ docker run --rm -it \
 
 `web-platform`은 운영자가 `publiractl` 대신 브라우저에서 테넌트와 플랫폼 설정을 관리하는 플랫폼 콘솔입니다. 실행하려면 다음을 수행하세요.
 
-- 다른 웹 앱과 같은 방법으로 세션 키를 생성해 32바이트 이상의 값을 `PUBLIRA_AUTH_SECRET`으로 설정합니다. 이 키가 없으면 어떤 운영자도 로그인할 수 없습니다. `PUBLIRA_GRPC_URL`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PNCH_REDIS_URL`, `PUBLIRA_REVALIDATE_TOKEN`은 `web-admin`과 같은 값을 지정합니다.
+- 다른 웹 앱과 같은 방법으로 세션 키를 생성해 32바이트 이상의 값을 `PUBLIRA_AUTH_SECRET`으로 설정합니다. 이 키가 없으면 어떤 운영자도 로그인할 수 없습니다. `PUBLIRA_GRPC_URL`, `PNCH_REDIS_URL`, `PUBLIRA_REVALIDATE_TOKEN`은 `web-admin`과 같은 값을 지정합니다.
+- `openssl rand -base64 32`로 플랫폼 서비스 토큰을 생성해 `web-platform`과 `publira server` 양쪽에 `PUBLIRA_PLATFORM_SERVICE_TOKEN`으로 설정합니다. 플랫폼 콘솔은 운영자 개인이 아니라 콘솔 자신으로서 이 토큰으로 플랫폼의 테넌트, 설정, 운영자, 독자를 읽고, 첫 운영자도 이 토큰으로 만듭니다. 따라서 이 토큰이 없으면 `web-platform`은 시작하지 않습니다. 웹 서비스 토큰과는 다른 고유한 값을 지정하세요. `publira server`는 각 토큰을 그 토큰을 가진 콘솔의 API에서만 받아들이므로, `web-admin`이 가진 값으로는 플랫폼의 데이터에 닿을 수 없습니다.
 - 캐시 재검증이 `web-platform`에 도달하도록 `publira server`와 `publira worker`에 `PUBLIRA_WEB_PLATFORM_INTERNAL_URL`을 설정하고, `publira worker`에 `PUBLIRA_PLATFORM_APP_URL`을 설정합니다. 이는 운영자가 플랫폼 콘솔을 여는 주소이며, 플랫폼 콘솔 메일의 링크가 이 주소로 만들어집니다.
 - `platform.example.com` 같은 호스트 이름을 정해 엣지를 가리키게 하고, 엣지에 그 인증서를 설정한 다음, [라우팅](./4-edge/index.md#라우팅)에서 설명하는 대로 다른 호스트와 같은 경로로 `web-platform`에 라우팅합니다. 샘플 구성에서는 이 호스트 이름을 `PUBLIRA_EDGE_PLATFORM_HOSTS`로 받습니다.
 

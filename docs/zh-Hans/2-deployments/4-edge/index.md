@@ -64,7 +64,7 @@ redirect_from:
 
 `publira server`在`/rpc`下、在公开API旁边提供租户控制台和平台控制台的API，即`publira.admin.v1`和`publira.platform.v1`，使用的是边缘转发到的同一个端口。没有任何请求通过边缘到达它们：`web-admin`和`web-platform`从它们自己的服务器端，通过私有网络上的`PUBLIRA_GRPC_URL`调用这些API，而移动应用只调用公开API。没有任何主机需要转发它们，因此边缘会用自己的`404`应答它们，在控制台主机上和在租户域名上都是如此。仍然转发它们的边缘会白白将两个API暴露在互联网上，连同它们在建立会话之前运行的每个调用：登录、重置密码、确认电子邮件地址，以及创建平台控制台的第一位运营人员。它们自身的身份验证（详见[控制台API](../../3-operations/12-security/index.md#控制台api)）在边缘规则之后依然有效。
 
-以`publira server --role storefront`运行租户域名所到达的进程，是另一层独立的防护。边缘规则让控制台API的路径远离互联网；`--role storefront`则让控制台的数据库登录和Web服务令牌根本不出现在读者所到达的进程中。请继续将控制台主机的`/images`发送到`web-admin`通过`PUBLIRA_GRPC_URL`调用的那个`publira server`，并将它们的`/rpc/publira.v1.`发送到`web-admin`调用公开API时所用的那个：两者是同一个进程，除非`web-admin`的`PUBLIRA_PUBLIC_GRPC_URL`指向一个`--role storefront`进程，详见[按角色拆分服务器](../7-scaling-out.md#按角色拆分服务器)。
+以`publira server --role storefront`运行租户域名所到达的进程，是另一层独立的防护。边缘规则让控制台API的路径远离互联网；`--role storefront`则让控制台的数据库登录和服务令牌根本不出现在读者所到达的进程中。请继续将控制台主机的`/images`发送到`web-admin`通过`PUBLIRA_GRPC_URL`调用的那个`publira server`，并将它们的`/rpc/publira.v1.`发送到`web-admin`调用公开API时所用的那个：两者是同一个进程，除非`web-admin`的`PUBLIRA_PUBLIC_GRPC_URL`指向一个`--role storefront`进程，详见[按角色拆分服务器](../7-scaling-out.md#按角色拆分服务器)。
 
 ### TLS
 

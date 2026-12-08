@@ -66,7 +66,7 @@ redirect_from:
 
 どのホストでも転送する必要がないので、管理画面のホストでもテナントのドメインでも、リバースプロキシが独自の`404`を返します。それでも転送すると、2つのAPIを意味もなくインターネットに公開することになります。ログイン、パスワードの再設定、メールアドレスの確認、プラットフォーム管理画面の最初のオペレーターの作成のように、セッションができる前に呼ばれる処理もすべて公開されます。各APIの認証はこのルールとは別にあり、引き続き働きます。詳しくは[管理画面のAPI](../../3-operations/12-security/index.md#管理画面のapi)を参照してください。
 
-テナントのドメインから届くプロセスを`publira server --role storefront`で動かすのは、これとは別の2つ目の防御です。リバースプロキシのルールは、管理画面のAPIのパスをインターネットから遮ります。`--role storefront`は、管理画面のデータベースログインとWebサービストークンを、読者が届くプロセスにそもそも持たせません。この場合も、管理画面のホストの`/images`は`web-admin`が`PUBLIRA_GRPC_URL`で呼び出す`publira server`に、`/rpc/publira.v1.`は`web-admin`が公開APIを呼び出す`publira server`に送ってください。`web-admin`の`PUBLIRA_PUBLIC_GRPC_URL`で`--role storefront`のものを指定していなければ、この2つは同じプロセスです。詳しくは[サーバーをロールごとに分ける](../7-scaling-out.md#サーバーをロールごとに分ける)を参照してください。
+テナントのドメインから届くプロセスを`publira server --role storefront`で動かすのは、これとは別の2つ目の防御です。リバースプロキシのルールは、管理画面のAPIのパスをインターネットから遮ります。`--role storefront`は、管理画面のデータベースログインとサービストークンを、読者が届くプロセスにそもそも持たせません。この場合も、管理画面のホストの`/images`は`web-admin`が`PUBLIRA_GRPC_URL`で呼び出す`publira server`に、`/rpc/publira.v1.`は`web-admin`が公開APIを呼び出す`publira server`に送ってください。`web-admin`の`PUBLIRA_PUBLIC_GRPC_URL`で`--role storefront`のものを指定していなければ、この2つは同じプロセスです。詳しくは[サーバーをロールごとに分ける](../7-scaling-out.md#サーバーをロールごとに分ける)を参照してください。
 
 ### TLS
 

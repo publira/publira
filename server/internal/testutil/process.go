@@ -219,6 +219,7 @@ func DeploymentSecrets() map[string]string {
 		"PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID": "k1",
 		"PUBLIRA_REVALIDATE_TOKEN":                 "startup-test-revalidate-token",
 		"PUBLIRA_WEB_SERVICE_TOKEN":                "startup-test-web-service-token",
+		"PUBLIRA_PLATFORM_SERVICE_TOKEN":           "startup-test-platform-service-token",
 	}
 }
 

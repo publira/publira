@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每個版本發布的Compose檔案在單一主機上執行整個安裝實例，從下載檔案到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-11-08
-source_updated: 2026-11-08
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 每個版本都會發布一個Compose檔案，可在單一主機上執行整個安裝實例：Publira依賴的服務、安裝實例的各個處理程序，以及位於它們前方的反向代理，全都已經串接好。這是取得可運作安裝實例的最短途徑，本頁帶您從一台空的主機開始，直到首次登入租戶主控台。
@@ -123,7 +123,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 | `PUBLIRA_PUBLIC_DB_PASSWORD`、`PUBLIRA_ADMIN_DB_PASSWORD`、`PUBLIRA_PLATFORM_DB_PASSWORD`、`PUBLIRA_OUTBOX_DB_PASSWORD`、`PUBLIRA_TICKER_DB_PASSWORD`、`PUBLIRA_CONTENT_STATS_DB_PASSWORD` | 以十六進位表示的32個隨機位元組，各一個 |
 | `PUBLIRA_SECRET_ENCRYPTION_KEYS` | `k1:`加上以base64表示的32個隨機位元組 |
 | `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `k1`，即上述金鑰前方的ID |
-| `PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_WEB_SERVICE_TOKEN` | 以base64表示的32個隨機位元組，各一個 |
+| `PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN` | 以base64表示的32個隨機位元組，各一個 |
 | `PUBLIRA_REVALIDATE_TOKEN` | 以十六進位表示的32個隨機位元組 |
 | `PUBLIRA_RUSTFS_ACCESS_KEY`、`PUBLIRA_RUSTFS_SECRET_KEY` | 以十六進位表示的32個隨機位元組，各一個 |
 
@@ -131,7 +131,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 
 ### 會讓`docker compose`停止的情況
 
-`PUBLIRA_IMAGE_TAG`與兩個主機清單是必填的，除了`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`以外的所有密鑰也是。只要其中任何一個是空的，每個`docker compose`命令（包括`run`）都會在啟動任何東西之前停止，並指出每個缺少的變數，每個讀取該變數的服務各一次：
+`PUBLIRA_IMAGE_TAG`與兩個主機清單是必填的，除了平台主控台的兩個密鑰`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`與`PUBLIRA_PLATFORM_SERVICE_TOKEN`以外，所有密鑰也是。只要其中任何一個是空的，每個`docker compose`命令（包括`run`）都會在啟動任何東西之前停止，並指出每個缺少的變數，每個讀取該變數的服務各一次：
 
 ```text
 error while interpolating services.email-renderer.image: required variable PUBLIRA_IMAGE_TAG is missing a value
@@ -149,7 +149,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | 設定檔 | 增加的功能 | `.env`中還需設定的項目 |
 | --- | --- | --- |
 | `email-renderer` | 在每封郵件中加入HTML部分 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
-| `web-platform` | 平台主控台 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`；將`PUBLIRA_PLATFORM_APP_URL`設為營運人員開啟它的位址，例如`https://platform.example.com`；並將`PUBLIRA_EDGE_PLATFORM_HOSTS`設為該位址中的主機名稱，例如`platform.example.com`。`env generate`已填入它的工作階段金鑰`PUBLIRA_WEB_PLATFORM_AUTH_SECRET` |
+| `web-platform` | 平台主控台 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`；將`PUBLIRA_PLATFORM_APP_URL`設為營運人員開啟它的位址，例如`https://platform.example.com`；並將`PUBLIRA_EDGE_PLATFORM_HOSTS`設為該位址中的主機名稱，例如`platform.example.com`。`env generate`已填入它的工作階段金鑰`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`，以及它的服務權杖`PUBLIRA_PLATFORM_SERVICE_TOKEN` |
 
 例如，若要同時執行兩者：
 
@@ -157,7 +157,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
-`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`為空時，`docker compose`不會停止，因為只有在該設定檔執行時才需要它；但沒有它，任何營運人員都無法登入平台主控台，因此請保留`env generate`所寫入的值。它的主機名稱也需要指向這台主機的DNS，設定了`PUBLIRA_EDGE_ACME_EMAIL`時，代理伺服器會連同其他名稱一起取得它的憑證。
+`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`或`PUBLIRA_PLATFORM_SERVICE_TOKEN`為空時，`docker compose`不會停止，因為只有在該設定檔執行時才需要它們；但沒有前者，任何營運人員都無法登入平台主控台，沒有後者，`web-platform`不會啟動，因此請保留`env generate`所寫入的值。它的主機名稱也需要指向這台主機的DNS，設定了`PUBLIRA_EDGE_ACME_EMAIL`時，代理伺服器會連同其他名稱一起取得它的憑證。
 
 您可以現在選擇，也可以之後再選擇。若要在已執行中的安裝實例中啟用其中一個，請將它加入`COMPOSE_PROFILES`，設定其變數，然後再次執行`docker compose up -d`：它會啟動新的處理程序，並重新啟動變數有所變更的處理程序。每個處理程序執行後的作用，請參閱[啟用選用處理程序](./2-installing.md#啟用選用處理程序)。
 

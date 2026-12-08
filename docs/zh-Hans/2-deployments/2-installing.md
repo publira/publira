@@ -2,7 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -149,7 +150,8 @@ docker run --rm -it \
 
 `web-platform`就是平台控制台，运营人员可以在浏览器中而不是通过`publiractl`管理租户和平台设置。运行它需要：
 
-- 用与其他Web应用相同的方式为它生成一个会话密钥，并设为它的`PUBLIRA_AUTH_SECRET`，长度至少32字节；没有它，任何运营人员都无法登录。为它设置与`web-admin`相同的`PUBLIRA_GRPC_URL`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PNCH_REDIS_URL`和`PUBLIRA_REVALIDATE_TOKEN`。
+- 用与其他Web应用相同的方式为它生成一个会话密钥，并设为它的`PUBLIRA_AUTH_SECRET`，长度至少32字节；没有它，任何运营人员都无法登录。为它设置与`web-admin`相同的`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`和`PUBLIRA_REVALIDATE_TOKEN`。
+- 用`openssl rand -base64 32`生成一个平台服务令牌，并在`web-platform`和`publira server`上都设为`PUBLIRA_PLATFORM_SERVICE_TOKEN`。控制台用它以自身身份而不是以某位运营人员的身份读取平台的租户、设置、运营人员和读者，并用它创建第一位运营人员，因此没有它，`web-platform`不会启动。请为它设置一个独立的值，而不是沿用Web服务令牌的值：`publira server`只在各自控制台的API上接受各自的令牌，这样`web-admin`持有的令牌就接触不到平台的数据。
 - 在`publira server`和`publira worker`上设置`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`，使缓存重新验证能够到达它；并在`publira worker`上设置`PUBLIRA_PLATFORM_APP_URL`，即运营人员打开它的地址，其邮件中的链接以此构建。
 - 为它选择一个主机名，例如`platform.example.com`，将其指向边缘，为边缘提供该主机名的证书，并将其路由到`web-platform`，路径与其他主机相同，详见[路由](./4-edge/index.md#路由)。示例配置通过`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 

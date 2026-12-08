@@ -2,7 +2,7 @@
 title: Operating on Kubernetes
 description: Add a tenant, keep the consoles' credentials off the tenants' domains, serve the images and the public API apart, expose the metrics, and upgrade an install that runs on a Kubernetes cluster.
 published: 2026-10-21
-updated: 2026-10-25
+updated: 2026-12-08
 ---
 
 These are the changes made to an install once [Kubernetes](./index.md) has brought it into service. Each one changes the resources that page and [The edge on Kubernetes](./1-edge.md) created.
@@ -18,7 +18,7 @@ Point both names at the edge's address before you apply the change, so cert-mana
 
 ## Keeping the consoles' credentials off the tenants' domains
 
-The edge already keeps the consoles' APIs off the internet, but the `publira-server` it forwards the tenants' domains to still serves them, and holds their database logins and the web service token to do so. To take all three out of the process readers reach, a layer apart from the edge rule as [Only the public API goes through the edge](../4-edge/index.md#only-the-public-api-goes-through-the-edge) describes, run a second Deployment with `--role storefront`, and route the tenants' domains and `web-storefront` to it. The split also lets reader traffic scale apart from the consoles, since each Deployment has replicas of its own, as [Splitting the server by role](../7-scaling-out.md#splitting-the-server-by-role) describes:
+The edge already keeps the consoles' APIs off the internet, but the `publira-server` it forwards the tenants' domains to still serves them, and holds their database logins and service tokens to do so. To take them out of the process readers reach, a layer apart from the edge rule as [Only the public API goes through the edge](../4-edge/index.md#only-the-public-api-goes-through-the-edge) describes, run a second Deployment with `--role storefront`, and route the tenants' domains and `web-storefront` to it. The split also lets reader traffic scale apart from the consoles, since each Deployment has replicas of its own, as [Splitting the server by role](../7-scaling-out.md#splitting-the-server-by-role) describes:
 
 ```yaml
 apiVersion: apps/v1
@@ -82,7 +82,7 @@ spec:
       targetPort: http
 ```
 
-Its Secret holds the `publira server` values it reads, which leaves out the web service token and every connection but `publira_public`. Create it in the shell you [created the other Secrets](./index.md#1-create-the-secrets) in, which still holds their values:
+Its Secret holds the `publira server` values it reads, which leaves out the consoles' service tokens and every connection but `publira_public`. Create it in the shell you [created the other Secrets](./index.md#1-create-the-secrets) in, which still holds their values:
 
 ```bash
 kubectl create secret generic publira-storefront \

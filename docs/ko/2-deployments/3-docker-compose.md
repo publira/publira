@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 모든 릴리스가 게시하는 Compose 파일로 설치 환경 전체를 한 대의 호스트에서 실행하는 방법을, 파일 다운로드부터 테넌트 콘솔에 처음 로그인하기까지 설명합니다.
 published: 2026-11-03
-updated: 2026-11-08
-source_updated: 2026-11-08
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 모든 릴리스는 설치 환경 전체를 한 대의 호스트에서 실행하는 Compose 파일을 게시합니다. 이 파일에는 Publira가 의존하는 서비스, 설치 환경의 프로세스, 그 앞에 놓이는 리버스 프록시가 이미 서로 연결된 상태로 들어 있습니다. 동작하는 설치 환경을 얻는 가장 빠른 방법이며, 이 페이지에서는 빈 호스트에서 시작해 테넌트 콘솔에 처음 로그인하기까지 안내합니다.
@@ -123,7 +123,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 | `PUBLIRA_PUBLIC_DB_PASSWORD`, `PUBLIRA_ADMIN_DB_PASSWORD`, `PUBLIRA_PLATFORM_DB_PASSWORD`, `PUBLIRA_OUTBOX_DB_PASSWORD`, `PUBLIRA_TICKER_DB_PASSWORD`, `PUBLIRA_CONTENT_STATS_DB_PASSWORD` | 32바이트 난수의 hex. 각각 하나씩 |
 | `PUBLIRA_SECRET_ENCRYPTION_KEYS` | `k1:`과 32바이트 난수의 base64 |
 | `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `k1`. 위 키 앞에 붙은 ID |
-| `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN` | 32바이트 난수의 base64. 각각 하나씩 |
+| `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN` | 32바이트 난수의 base64. 각각 하나씩 |
 | `PUBLIRA_REVALIDATE_TOKEN` | 32바이트 난수의 hex |
 | `PUBLIRA_RUSTFS_ACCESS_KEY`, `PUBLIRA_RUSTFS_SECRET_KEY` | 32바이트 난수의 hex. 각각 하나씩 |
 
@@ -131,7 +131,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 
 ### `docker compose`를 멈추게 하는 것
 
-`PUBLIRA_IMAGE_TAG`와 두 호스트 목록은 필수이며, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`을 제외한 모든 시크릿도 필수입니다. 이 중 하나라도 비어 있으면 `run`을 포함한 모든 `docker compose` 명령이 아무것도 시작하기 전에 멈추고, 누락된 각 환경 변수의 이름을 그 변수를 읽는 서비스마다 한 번씩 출력합니다.
+`PUBLIRA_IMAGE_TAG`와 두 호스트 목록은 필수이며, 플랫폼 콘솔의 두 값인 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 `PUBLIRA_PLATFORM_SERVICE_TOKEN`을 제외한 모든 시크릿도 필수입니다. 이 중 하나라도 비어 있으면 `run`을 포함한 모든 `docker compose` 명령이 아무것도 시작하기 전에 멈추고, 누락된 각 환경 변수의 이름을 그 변수를 읽는 서비스마다 한 번씩 출력합니다.
 
 ```text
 error while interpolating services.email-renderer.image: required variable PUBLIRA_IMAGE_TAG is missing a value
@@ -149,7 +149,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | 프로필 | 추가되는 것 | `.env`에 추가로 설정할 것 |
 | --- | --- | --- |
 | `email-renderer` | 모든 메일의 HTML 파트 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
-| `web-platform` | 플랫폼 콘솔 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, 운영자가 플랫폼 콘솔을 여는 주소(예: `https://platform.example.com`)로 설정한 `PUBLIRA_PLATFORM_APP_URL`, 그 주소의 호스트 이름(예: `platform.example.com`)으로 설정한 `PUBLIRA_EDGE_PLATFORM_HOSTS`. 세션 키 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`은 `env generate`가 이미 채워 넣었습니다 |
+| `web-platform` | 플랫폼 콘솔 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, 운영자가 플랫폼 콘솔을 여는 주소(예: `https://platform.example.com`)로 설정한 `PUBLIRA_PLATFORM_APP_URL`, 그 주소의 호스트 이름(예: `platform.example.com`)으로 설정한 `PUBLIRA_EDGE_PLATFORM_HOSTS`. 세션 키 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 서비스 토큰 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 `env generate`가 이미 채워 넣었습니다 |
 
 예를 들어 둘 다 실행하려면 다음과 같이 설정합니다.
 
@@ -157,7 +157,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
-`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`은 해당 프로필이 실행될 때만 의미가 있으므로 비어 있어도 `docker compose`가 멈추지 않지만, 이 값이 없으면 어떤 운영자도 플랫폼 콘솔에 로그인할 수 없으므로 `env generate`가 쓴 값을 그대로 두세요. 플랫폼 콘솔의 호스트 이름도 이 호스트를 가리키는 DNS가 필요하며, `PUBLIRA_EDGE_ACME_EMAIL`을 설정했다면 프록시가 다른 인증서와 함께 그 인증서도 발급받습니다.
+`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 해당 프로필이 실행될 때만 의미가 있으므로 비어 있어도 `docker compose`가 멈추지 않지만, 앞의 값이 없으면 어떤 운영자도 플랫폼 콘솔에 로그인할 수 없고 뒤의 값이 없으면 `web-platform`이 시작하지 않으므로 `env generate`가 쓴 값을 그대로 두세요. 플랫폼 콘솔의 호스트 이름도 이 호스트를 가리키는 DNS가 필요하며, `PUBLIRA_EDGE_ACME_EMAIL`을 설정했다면 프록시가 다른 인증서와 함께 그 인증서도 발급받습니다.
 
 이 프로세스들은 지금 골라도 되고 나중에 골라도 됩니다. 이미 실행 중인 설치 환경에서 하나를 켜려면 `COMPOSE_PROFILES`에 추가하고, 그 환경 변수를 설정한 다음 `docker compose up -d`를 다시 실행하세요. 새 프로세스가 시작되고 환경 변수가 바뀐 프로세스가 다시 시작됩니다. 각 프로세스가 실행된 뒤 하는 일은 [선택 프로세스 켜기](./2-installing.md#선택-프로세스-켜기)에서 설명합니다.
 

@@ -94,7 +94,7 @@ The secrets are the ones `deployenv.Secrets` (`internal/deployenv`) lists, each 
 | Shape | Variables |
 | --- | --- |
 | 32 random bytes as hex, which a connection URL carries unescaped | `PUBLIRA_POSTGRES_PASSWORD`, the six `PUBLIRA_*_DB_PASSWORD`s, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_RUSTFS_ACCESS_KEY`, `PUBLIRA_RUSTFS_SECRET_KEY` |
-| 32 random bytes as base64 | `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN` |
+| 32 random bytes as base64 | `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN` |
 | One encryption key, `k1:` and 32 random bytes as base64, and `k1` as the primary | `PUBLIRA_SECRET_ENCRYPTION_KEYS`, `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` |
 
 `task deploy:check` fails when `infra/deploy/.env.example` gains a secret the list does not hold. The image runs it as well, with the working directory mounted and the host user's IDs, so the file it writes is the operator's:

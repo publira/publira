@@ -2,7 +2,7 @@
 title: Installing
 description: Bring an empty install into service, from the services it depends on to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-10-25
+updated: 2026-12-08
 ---
 
 This page takes an install from nothing to a tenant console its first administrator signs in to. It follows the order the steps have to run in and explains what each one decides; the full list of variables each process reads, and every flag of `publiractl`, stay in the reference linked from each step.
@@ -149,7 +149,8 @@ Without `email-renderer`, the worker sends every mail as plain text. Run it, and
 
 `web-platform` is the Platform Console, where operators manage tenants and platform settings from a browser rather than from `publiractl`. To run it:
 
-- Generate a session key for it the way you did for the other web apps, and set it as its `PUBLIRA_AUTH_SECRET`, at least 32 bytes; without one no operator can sign in. Give it the same `PUBLIRA_GRPC_URL`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PNCH_REDIS_URL`, and `PUBLIRA_REVALIDATE_TOKEN` as `web-admin`.
+- Generate a session key for it the way you did for the other web apps, and set it as its `PUBLIRA_AUTH_SECRET`, at least 32 bytes; without one no operator can sign in. Give it the same `PUBLIRA_GRPC_URL`, `PNCH_REDIS_URL`, and `PUBLIRA_REVALIDATE_TOKEN` as `web-admin`.
+- Generate a platform service token with `openssl rand -base64 32`, and set it as `PUBLIRA_PLATFORM_SERVICE_TOKEN` on both `web-platform` and `publira server`. The console reads the platform's tenants, settings, operators, and readers with it as itself rather than as one of its operators, and creates its first operator with it, so `web-platform` does not start without it. Give it a value of its own rather than the web service token's: `publira server` accepts each token on its own console's API alone, which keeps what `web-admin` holds away from the platform's data.
 - Set `PUBLIRA_WEB_PLATFORM_INTERNAL_URL` on `publira server` and `publira worker`, so cache revalidation reaches it, and `PUBLIRA_PLATFORM_APP_URL` on `publira worker`, the address operators open it at, which the links in its mail are built from.
 - Choose a host name for it, such as `platform.example.com`, point it at the edge, give the edge a certificate for it, and route it to `web-platform`, with the same paths as the other hosts, as [Routing](./4-edge/index.md#routing) describes. The sample configurations take it in `PUBLIRA_EDGE_PLATFORM_HOSTS`.
 

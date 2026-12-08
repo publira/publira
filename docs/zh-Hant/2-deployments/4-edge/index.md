@@ -64,7 +64,7 @@ redirect_from:
 
 `publira server`會在`/rpc`下、公開API的旁邊，於邊緣所轉送的同一個連接埠上，提供租戶主控台與平台主控台的API，也就是`publira.admin.v1`與`publira.platform.v1`。沒有任何東西會經由邊緣存取它們：`web-admin`與`web-platform`從自己的伺服器端，透過私人網路以`PUBLIRA_GRPC_URL`呼叫它們，而行動應用程式只呼叫公開API。沒有任何主機需要轉送它們，因此邊緣會自行以`404`回應，在主控台主機上與在租戶網域上都一樣。仍然轉送它們的邊緣，會毫無意義地將兩個API暴露在網際網路上，連同它們在工作階段建立之前執行的所有呼叫：登入、重設密碼、確認電子郵件地址，以及建立平台主控台的第一位營運人員。它們本身的驗證機制（如[主控台的API](../../3-operations/12-security/index.md#主控台的api)所述）在邊緣規則之後仍然有效。
 
-以`publira server --role storefront`執行租戶網域所存取的處理程序，是另一層獨立的防護。邊緣規則讓主控台API的路徑不暴露在網際網路上；`--role storefront`則讓主控台的資料庫登入帳戶與Web服務權杖完全不出現在讀者所存取的處理程序中。請繼續將主控台主機的`/images`送往`web-admin`以`PUBLIRA_GRPC_URL`呼叫的`publira server`，並將其`/rpc/publira.v1.`送往它呼叫公開API的那一個：兩者是同一個處理程序，除非`web-admin`的`PUBLIRA_PUBLIC_GRPC_URL`指向一個`--role storefront`的處理程序，如[依角色拆分伺服器](../7-scaling-out.md#依角色拆分伺服器)所述。
+以`publira server --role storefront`執行租戶網域所存取的處理程序，是另一層獨立的防護。邊緣規則讓主控台API的路徑不暴露在網際網路上；`--role storefront`則讓主控台的資料庫登入帳戶與服務權杖完全不出現在讀者所存取的處理程序中。請繼續將主控台主機的`/images`送往`web-admin`以`PUBLIRA_GRPC_URL`呼叫的`publira server`，並將其`/rpc/publira.v1.`送往它呼叫公開API的那一個：兩者是同一個處理程序，除非`web-admin`的`PUBLIRA_PUBLIC_GRPC_URL`指向一個`--role storefront`的處理程序，如[依角色拆分伺服器](../7-scaling-out.md#依角色拆分伺服器)所述。
 
 ### TLS
 

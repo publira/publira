@@ -2,8 +2,8 @@
 title: 輪替密鑰
 description: 替換安裝實例的密鑰加密金鑰、資料庫角色的密碼，以及其簽署金鑰和權杖，而不遺失它們所保護的內容。
 published: 2026-11-03
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 這些程序用來替換[每個密鑰可以放在哪裡](./index.md#每個密鑰可以放在哪裡)所列的每個密鑰。請在需要之前先閱讀——每項程序在平靜的日子執行，都比在事故當下執行容易。
@@ -123,9 +123,10 @@ docker compose up -d
 | `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 登出所有人：每個租戶網站和其行動應用程式中的讀者、每個租戶主控台中的工作人員，以及平台主控台中的營運人員 |
 | 單一Web應用程式的`PUBLIRA_AUTH_SECRET` | 該Web應用程式 | 只登出該應用程式的使用者 |
 | 快取重新驗證權杖 | `publira server`、`publira worker`和每個Web應用程式 | 不會登出任何人 |
-| Web服務權杖 | `publira server`、`web-admin`和`web-platform` | 不會登出任何人 |
+| Web服務權杖 | `publira server`和`web-admin` | 不會登出任何人 |
+| 平台服務權杖 | `publira server`和`web-platform` | 不會登出任何人 |
 
-在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`和`PUBLIRA_WEB_SERVICE_TOKEN`。變更其中一個後，`docker compose up -d`會正好重新啟動讀取它的處理程序。
+在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。變更其中一個後，`docker compose up -d`會正好重新啟動讀取它的處理程序。
 
 ### 存取權杖簽署金鑰
 
@@ -147,4 +148,8 @@ docker compose up -d
 
 ### Web服務權杖
 
-`web-admin`和`web-platform`會傳送它，以讀取其所有工作人員都看到的相同內容。當`publira server`持有不同的權杖時，這些讀取會被拒絕，兩個主控台都會在其儀表板上顯示「登入狀態已失效。請重新登入。」重新登入並沒有幫助：請以相同的權杖重新啟動這三者。
+`web-admin`會傳送它，以讀取其所有工作人員都看到的相同內容。當`publira server`持有不同的權杖時，這些讀取會被拒絕，主控台會在其儀表板上顯示「登入狀態已失效。請重新登入。」重新登入並沒有幫助：請以相同的權杖重新啟動兩者。
+
+### 平台服務權杖
+
+`web-platform`會傳送它，以讀取所有營運人員都看到的相同內容，並在設定畫面上建立第一位營運人員。當`publira server`持有不同的權杖時，這些讀取會被拒絕，主控台會在其儀表板上顯示「登入狀態已失效。請重新登入。」重新登入並沒有幫助：請以相同的權杖重新啟動兩者。請讓它的值與Web服務權杖不同；`publira server`只在租戶主控台的API上接受Web服務權杖。

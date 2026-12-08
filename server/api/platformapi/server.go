@@ -120,8 +120,8 @@ func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettin
 }
 
 // NewWithAsyncRecorder is New with an AsyncRecorder, and with the service
-// token the web apps read platform-level data with; a nil one admits no web
-// app.
+// token web-platform reads platform-level data with, which is not web-admin's;
+// a nil one admits no web app.
 //
 // login and mail are the sign-in limit and the mail limit the process hands
 // every namespace it serves, as publicapi.New describes; a nil one counts on
@@ -148,7 +148,7 @@ func (s *platformServer) shareLoginGuard() {
 // Register mounts the publira.platform.v1 services on mux. Whatever mux this
 // is reached through answers the platform console's RPCs on whatever host a
 // request names, and the edge forwards only publira.v1. Behind it, every one
-// of them refuses a caller without an operator session or the web service
+// of them refuses a caller without an operator session or the platform service
 // token before its handler runs, except the few that run before a session
 // exists, which guard themselves.
 func (a *API) Register(mux *http.ServeMux) {
@@ -249,7 +249,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	// authenticate it themselves. Only the procedures [platformProcedures]
 	// names platformOpen are let through. Creating the first operator is the
 	// one of them that hands out the platform, so it is refused without the
-	// web service token, which the Platform Console's setup screen sends from
+	// platform service token, which the Platform Console's setup screen sends from
 	// its server: on an install whose operator has not been created yet, or
 	// that runs no Platform Console at all, anyone who reaches this process,
 	// through an edge that forwards more than the public API or around it,

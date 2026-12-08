@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-11-26
+updated: 2026-12-08
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -122,9 +122,10 @@ These values are read when a process starts. Rotating one is a matter of giving 
 | `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | Signs everyone out: readers on every tenant's site and in its mobile app, staff in every tenant console, and operators in the Platform Console |
 | `PUBLIRA_AUTH_SECRET` of one web app | That web app | Signs out the users of that app alone |
 | The cache revalidation token | `publira server`, `publira worker`, and every web app | Signs nobody out |
-| The web service token | `publira server`, `web-admin`, and `web-platform` | Signs nobody out |
+| The web service token | `publira server` and `web-admin` | Signs nobody out |
+| The platform service token | `publira server` and `web-platform` | Signs nobody out |
 
-On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, and `PUBLIRA_WEB_SERVICE_TOKEN` in `.env`. Change one, and `docker compose up -d` restarts exactly the processes that read it.
+On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` in `.env`. Change one, and `docker compose up -d` restarts exactly the processes that read it.
 
 ### The access token signing key
 
@@ -146,4 +147,8 @@ The value has to be at least 32 bytes. Generate a whole new one with `openssl ra
 
 ### The web service token
 
-`web-admin` and `web-platform` send it to read what every member of their staff sees alike. While `publira server` holds a different one, those reads are refused, and both consoles show "Your session is no longer valid. Please sign in again." on their dashboards. Signing in again does not help: restart all three with the same token.
+`web-admin` sends it to read what every member of its staff sees alike. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token.
+
+### The platform service token
+
+`web-platform` sends it to read what every operator sees alike, and to create the first operator on the setup screen. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token. Keep it a different value from the web service token, which `publira server` accepts on the tenant console's API alone.

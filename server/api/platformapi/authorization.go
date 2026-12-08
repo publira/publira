@@ -18,7 +18,7 @@ type platformAccess int
 
 const (
 	// platformAnyRole admits an operator session of any platform role, and the
-	// web apps' service token for the procedures in [serviceProcedures].
+	// platform service token for the procedures in [serviceProcedures].
 	platformAnyRole platformAccess = iota + 1
 	// platformWriteRole admits an operator session whose role may change
 	// shared platform or tenant state, which platform_auditor's may not.

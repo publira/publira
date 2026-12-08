@@ -64,7 +64,7 @@ redirect_from:
 
 `publira server`는 테넌트 콘솔과 플랫폼 콘솔의 API인 `publira.admin.v1`과 `publira.platform.v1`을 공개 API와 함께 `/rpc` 아래에서, 엣지가 전달하는 하나의 포트로 제공합니다. 이 API들에는 엣지를 거쳐 도달하는 것이 없습니다. `web-admin`과 `web-platform`은 자기 서버에서 사설 네트워크를 통해 `PUBLIRA_GRPC_URL`로 호출하며, 모바일 앱은 공개 API만 호출합니다. 어떤 호스트도 이 API들의 전달이 필요하지 않으므로, 엣지는 테넌트의 도메인에서와 마찬가지로 콘솔 호스트에서도 자체적으로 `404`를 응답합니다. 그래도 전달하는 엣지는 아무 이득 없이 두 API를 인터넷에 노출하며, 세션이 생기기 전에 실행되는 호출, 즉 로그인, 비밀번호 재설정, 이메일 주소 확인, 플랫폼 콘솔의 첫 운영자 생성도 함께 노출합니다. [콘솔 API](../../3-operations/12-security/index.md#콘솔-api)에서 설명하는 이 API들 자체의 인증은 엣지 규칙 뒤에서 그대로 유지됩니다.
 
-테넌트의 도메인이 도달하는 프로세스를 `publira server --role storefront`로 실행하는 것은 이와 별개인 두 번째 방어층입니다. 엣지 규칙은 콘솔 API의 경로를 인터넷에서 떼어 놓고, `--role storefront`는 콘솔의 데이터베이스 로그인과 웹 서비스 토큰을 독자가 도달하는 프로세스에 아예 두지 않습니다. 콘솔 호스트의 `/images`는 계속 `web-admin`이 `PUBLIRA_GRPC_URL`로 호출하는 `publira server`로 보내고, `/rpc/publira.v1.`은 `web-admin`이 공개 API를 호출하는 서버로 보내세요. [역할별로 서버 나누기](../7-scaling-out.md#역할별로-서버-나누기)에서 설명하는 대로 `web-admin`의 `PUBLIRA_PUBLIC_GRPC_URL`이 `--role storefront` 서버를 가리키지 않는 한 둘은 같은 프로세스입니다.
+테넌트의 도메인이 도달하는 프로세스를 `publira server --role storefront`로 실행하는 것은 이와 별개인 두 번째 방어층입니다. 엣지 규칙은 콘솔 API의 경로를 인터넷에서 떼어 놓고, `--role storefront`는 콘솔의 데이터베이스 로그인과 서비스 토큰을 독자가 도달하는 프로세스에 아예 두지 않습니다. 콘솔 호스트의 `/images`는 계속 `web-admin`이 `PUBLIRA_GRPC_URL`로 호출하는 `publira server`로 보내고, `/rpc/publira.v1.`은 `web-admin`이 공개 API를 호출하는 서버로 보내세요. [역할별로 서버 나누기](../7-scaling-out.md#역할별로-서버-나누기)에서 설명하는 대로 `web-admin`의 `PUBLIRA_PUBLIC_GRPC_URL`이 `--role storefront` 서버를 가리키지 않는 한 둘은 같은 프로세스입니다.
 
 ### TLS
 

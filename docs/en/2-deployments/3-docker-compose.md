@@ -2,7 +2,7 @@
 title: Docker Compose
 description: Run a whole install on one host with the Compose file every release publishes, from downloading it to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-11-08
+updated: 2026-12-08
 ---
 
 Every release publishes a Compose file that runs a whole install on one host: the services Publira depends on, the processes of an install, and a reverse proxy in front of them, already wired together. It is the shortest way to a working install, and this page takes you from an empty host to the first sign-in to the tenant console.
@@ -122,7 +122,7 @@ PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.example.com
 | `PUBLIRA_PUBLIC_DB_PASSWORD`, `PUBLIRA_ADMIN_DB_PASSWORD`, `PUBLIRA_PLATFORM_DB_PASSWORD`, `PUBLIRA_OUTBOX_DB_PASSWORD`, `PUBLIRA_TICKER_DB_PASSWORD`, `PUBLIRA_CONTENT_STATS_DB_PASSWORD` | 32 random bytes as hex, one each |
 | `PUBLIRA_SECRET_ENCRYPTION_KEYS` | `k1:` and 32 random bytes as base64 |
 | `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `k1`, the ID in front of the key above |
-| `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN` | 32 random bytes as base64, one each |
+| `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN` | 32 random bytes as base64, one each |
 | `PUBLIRA_REVALIDATE_TOKEN` | 32 random bytes as hex |
 | `PUBLIRA_RUSTFS_ACCESS_KEY`, `PUBLIRA_RUSTFS_SECRET_KEY` | 32 random bytes as hex, one each |
 
@@ -130,7 +130,7 @@ Leave them as they are. The database passwords go into connection URLs unescaped
 
 ### What stops `docker compose`
 
-`PUBLIRA_IMAGE_TAG` and the two host lists are required, and so is every secret but `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`. While one of them is empty, every `docker compose` command, `run` included, stops before it starts anything and names each variable missing, once for every service that reads it:
+`PUBLIRA_IMAGE_TAG` and the two host lists are required, and so is every secret but the Platform Console's two, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET` and `PUBLIRA_PLATFORM_SERVICE_TOKEN`. While one of them is empty, every `docker compose` command, `run` included, stops before it starts anything and names each variable missing, once for every service that reads it:
 
 ```text
 error while interpolating services.email-renderer.image: required variable PUBLIRA_IMAGE_TAG is missing a value
@@ -148,7 +148,7 @@ The optional processes run when `COMPOSE_PROFILES` names them, as a comma-separa
 | Profile | What it adds | What else to set in `.env` |
 | --- | --- | --- |
 | `email-renderer` | An HTML part in every mail | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
-| `web-platform` | The Platform Console | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, `PUBLIRA_PLATFORM_APP_URL` set to the address operators open it at, such as `https://platform.example.com`, and `PUBLIRA_EDGE_PLATFORM_HOSTS` set to the host name in that address, such as `platform.example.com`. `env generate` already filled in its session key, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET` |
+| `web-platform` | The Platform Console | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, `PUBLIRA_PLATFORM_APP_URL` set to the address operators open it at, such as `https://platform.example.com`, and `PUBLIRA_EDGE_PLATFORM_HOSTS` set to the host name in that address, such as `platform.example.com`. `env generate` already filled in its session key, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, and its service token, `PUBLIRA_PLATFORM_SERVICE_TOKEN` |
 
 For example, to run both:
 
@@ -156,7 +156,7 @@ For example, to run both:
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
-`docker compose` does not stop on an empty `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, since it only matters when the profile runs, but no operator can sign in to the Platform Console without it, so keep the value `env generate` wrote. Its host name also needs DNS pointing at the host, and with `PUBLIRA_EDGE_ACME_EMAIL` set the proxy obtains its certificate with the others.
+`docker compose` does not stop on an empty `PUBLIRA_WEB_PLATFORM_AUTH_SECRET` or `PUBLIRA_PLATFORM_SERVICE_TOKEN`, since they only matter when the profile runs, but no operator can sign in to the Platform Console without the first, and `web-platform` does not start without the second, so keep the values `env generate` wrote. Its host name also needs DNS pointing at the host, and with `PUBLIRA_EDGE_ACME_EMAIL` set the proxy obtains its certificate with the others.
 
 You can choose these now or later. To turn one on in an install that is already running, add it to `COMPOSE_PROFILES`, set its variables, and run `docker compose up -d` again: it starts the new process and restarts the ones whose variables changed. What each process does once it runs is in [Turning on the optional processes](./2-installing.md#turning-on-the-optional-processes).
 

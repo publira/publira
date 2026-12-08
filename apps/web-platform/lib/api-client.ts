@@ -17,7 +17,7 @@ import {
   PLATFORM_SESSION_CACHE_TAG,
   PLATFORM_SESSION_COOKIE_NAME,
 } from "./auth-shared";
-import { resolveWebServiceToken } from "./web-service-token";
+import { resolvePlatformServiceToken } from "./platform-service-token";
 
 // gRPC transport is used for internal Next.js → Go API communication
 const grpcBaseUrl = process.env.PUBLIRA_GRPC_URL ?? "http://localhost:8000/rpc";
@@ -52,7 +52,7 @@ type CallOptions = NonNullable<Parameters<(typeof apiClient.auth)["getMe"]>[1]>;
 
 /**
  * Call options for creating the first operator, which the API takes only from
- * the console's own server: the web service token rides beside the client's
+ * the console's own server: the platform service token rides beside the client's
  * address, which the setup is still held against.
  */
 export const buildInitialSetupHeaders = async () => {
@@ -61,7 +61,7 @@ export const buildInitialSetupHeaders = async () => {
   return {
     headers: {
       ...forwarded,
-      Authorization: `Bearer ${resolveWebServiceToken()}`,
+      Authorization: `Bearer ${resolvePlatformServiceToken()}`,
     },
   };
 };
@@ -79,7 +79,7 @@ export const buildInitialSetupHeaders = async () => {
  */
 export const withServiceHeaders = (): CallOptions => ({
   contextValues: serviceCallContextValues(),
-  headers: { Authorization: `Bearer ${resolveWebServiceToken()}` },
+  headers: { Authorization: `Bearer ${resolvePlatformServiceToken()}` },
 });
 
 /**

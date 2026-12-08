@@ -254,10 +254,10 @@ describe("resolveSetupState", () => {
 
 describe("createInitialUser", () => {
   beforeEach(() => {
-    vi.stubEnv("PUBLIRA_WEB_SERVICE_TOKEN", "service-token");
+    vi.stubEnv("PUBLIRA_PLATFORM_SERVICE_TOKEN", "service-token");
   });
 
-  it("sends the chosen default locale, time zone, and currency with the web service token and reports success", async () => {
+  it("sends the chosen default locale, time zone, and currency with the platform service token and reports success", async () => {
     mockCreateInitialUser.mockResolvedValueOnce({});
 
     await expect(

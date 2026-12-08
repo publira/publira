@@ -2,8 +2,8 @@
 title: 轮换密钥
 description: 替换安装实例的密钥加密密钥、数据库角色的密码以及签名密钥和令牌，同时不丢失它们所保护的内容。
 published: 2026-11-03
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 这些步骤用于替换[每个密钥可以放在哪里](./index.md#每个密钥可以放在哪里)中列出的每个密钥。请在需要之前就读一遍——每个步骤在平静的日子里执行都比在事故中执行容易。
@@ -123,9 +123,10 @@ docker compose up -d
 | `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 让所有人退出登录：每个租户网站及其移动应用中的读者、每个租户控制台中的工作人员，以及平台控制台中的运营人员 |
 | 某个Web应用的`PUBLIRA_AUTH_SECRET` | 该Web应用 | 只让该应用的用户退出登录 |
 | 缓存重新验证令牌 | `publira server`、`publira worker`以及每个Web应用 | 不会让任何人退出登录 |
-| Web服务令牌 | `publira server`、`web-admin`和`web-platform` | 不会让任何人退出登录 |
+| Web服务令牌 | `publira server`和`web-admin` | 不会让任何人退出登录 |
+| 平台服务令牌 | `publira server`和`web-platform` | 不会让任何人退出登录 |
 
-在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`和`PUBLIRA_WEB_SERVICE_TOKEN`。更改其中一个后，`docker compose up -d`会恰好重启读取它的那些进程。
+在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。更改其中一个后，`docker compose up -d`会恰好重启读取它的那些进程。
 
 ### 访问令牌签名密钥
 
@@ -147,4 +148,8 @@ docker compose up -d
 
 ### Web服务令牌
 
-`web-admin`和`web-platform`在读取对其所有工作人员都相同的内容时发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，两个控制台都会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这三者。
+`web-admin`在读取对其所有工作人员都相同的内容时发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。
+
+### 平台服务令牌
+
+`web-platform`在读取对所有运营人员都相同的内容时发送它，在设置界面上创建第一位运营人员时也会发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。请让它的值与Web服务令牌不同，`publira server`只在租户控制台的API上接受Web服务令牌。
