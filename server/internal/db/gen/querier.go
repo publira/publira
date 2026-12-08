@@ -1549,9 +1549,9 @@ type Querier interface {
 	// to the period too, which is what keeps them from reading the parts of every
 	// purchase the tenant ever made.
 	GetRevenueTotals(ctx context.Context, arg GetRevenueTotalsParams) (GetRevenueTotalsRow, error)
-	// Totals what ListRoyaltyAdjustmentLinesForPeriod takes back, each refunded
-	// sale and subscription payment counted once however many episodes and
-	// creators it is credited to.
+	// Totals what ListRoyaltyAdjustmentLinesForPeriod takes back, less what it
+	// puts back for refunds that failed, each sale and subscription payment
+	// counted once however many episodes and creators it is credited to.
 	GetRoyaltyAdjustmentTotalForPeriod(ctx context.Context, arg GetRoyaltyAdjustmentTotalForPeriodParams) (int64, error)
 	// The instants a tenant month runs between. A month starts where the statement
 	// of the month before it ended, and ends where the statement of the month
@@ -3550,15 +3550,18 @@ type Querier interface {
 	ListRevenueByDay(ctx context.Context, arg ListRevenueByDayParams) ([]ListRevenueByDayRow, error)
 	// Computes the adjustment lines of one tenant month: for each line of a
 	// statement of an earlier month, the refunds and lost disputes recorded on its
-	// sales since they were counted, at the share that line applied and under the names it was
-	// closed with. A credit added or edited since that close changes nothing
-	// here. A sale in another currency than the one asked for was never counted
-	// by a statement in it.
+	// sales since they were counted, and the refunds that failed at the provider
+	// after a statement carried them, at the share that line applied and under
+	// the names it was closed with. A credit added or edited since that close
+	// changes nothing here. A sale in another currency than the one asked for was
+	// never counted by a statement in it.
 	//
-	// The payout is what the refunds take off the adjusted line's payout: the
-	// line's net after them times its share, floored as the line was, less the
-	// same over its net before them, which is the line's own net and every
-	// adjustment it has had since. A statement lists these after the month's own
+	// The payout is what the changes take off the adjusted line's payout, or put
+	// back on it for a failed refund: the line's net after them times its share,
+	// floored as the line was, less the same over its net before them, which is
+	// the line's own net and every adjustment it has had since. Changes of several
+	// sales that cancel out on one line, a failed refund of one and a refund of
+	// another of the same amount, leave it no adjustment. A statement lists these after the month's own
 	// lines, oldest adjusted month first. A refund of a volume or of the rest of
 	// a series is carried to the line of each episode in it, by the part
 	// royalty_uncarried_episode_refunds gives that episode.
@@ -4863,9 +4866,11 @@ type Querier interface {
 	RecordFailedRefundOnPurchase(ctx context.Context, arg RecordFailedRefundOnPurchaseParams) (Purchase, error)
 	// Records that a refund of a subscription payment failed after Stripe
 	// accepted it, taking the total that stays refunded from Stripe as it now
-	// stands, the one place a recorded amount goes down. Nothing matches a
-	// PaymentIntent no payment here was paid through, or a total in a currency
-	// other than the payment's.
+	// stands, the one place a recorded amount goes down. A total of nothing is
+	// still recorded as an amount, so that royalty_uncarried_subscription_refunds
+	// finds the payment and the next close puts back what a closed statement took
+	// off for the refund. Nothing matches a PaymentIntent no payment here was paid
+	// through, or a total in a currency other than the payment's.
 	RecordFailedRefundOnSubscriptionPayment(ctx context.Context, arg RecordFailedRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error)
 	// Records that the dispute of the payment was lost: the reader's bank has
 	// returned the money to them for good, so royalty statements no longer count

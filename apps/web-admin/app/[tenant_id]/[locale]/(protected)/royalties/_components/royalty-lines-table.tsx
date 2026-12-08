@@ -65,8 +65,8 @@ const TaxSubtotalCells = ({
  * The lines grouped by author: a heading row naming the author, their lines,
  * and what those lines pay them. Each group is its own `<tbody>`, so the author
  * row heads exactly the rows under it. An adjustment names the closed month it
- * takes refunds back from under its episode, which is what tells its negative
- * figures from a line of the month's own sales. A line of tips or of
+ * adjusts under its episode, which is what tells its figures, changes to that
+ * month's line, from a line of the month's own sales. A line of tips or of
  * subscription payments says so under its episode too, and an author who has
  * one is given a subtotal for each source above their total. Where a line
  * has a tax rate, every line gives its rate and the tax its payout includes,

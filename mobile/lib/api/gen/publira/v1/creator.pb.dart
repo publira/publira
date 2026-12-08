@@ -853,10 +853,10 @@ class MyCreatorStatement extends $pb.GeneratedMessage {
   void clearCurrency() => $_clearField(4);
 
   /// Each a sum over the creator's lines, as AdminRoyaltyService's
-  /// RoyaltyStatementLine states them, so an adjustment takes off what it
-  /// carries and sale_count counts the subscription payments a subscription
-  /// line shares beside the sales. All zero for a month that credited the
-  /// creator nothing.
+  /// RoyaltyStatementLine states them, so an adjustment adds the change it
+  /// carries, negative for a refund, and sale_count counts the subscription
+  /// payments a subscription line shares beside the sales. All zero for a
+  /// month that credited the creator nothing.
   @$pb.TagNumber(5)
   $fixnum.Int64 get saleCount => $_getI64(4);
   @$pb.TagNumber(5)

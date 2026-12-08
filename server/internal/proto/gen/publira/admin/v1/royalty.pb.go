@@ -407,9 +407,10 @@ type RoyaltyStatementTotals struct {
 	// gross net of refunds and adjustment is the tenant's own.
 	Payout int64 `protobuf:"varint,3,opt,name=payout,proto3" json:"payout,omitempty"`
 	// The net sales and shared payments of earlier closed months that refunds
-	// recorded since their close take back, each sale and payment counted once:
-	// zero, or a negative amount. The adjustment lines carry it to the
-	// creators.
+	// recorded since their close take back, less what refunds that failed after
+	// a close carried them put back, each sale and payment counted once:
+	// negative when refunds outweigh, positive when failed refunds do. The
+	// adjustment lines carry it to the creators.
 	Adjustment int64 `protobuf:"varint,4,opt,name=adjustment,proto3" json:"adjustment,omitempty"`
 	// The tax the lines' payouts include, the sum of their tax_amount. Unset
 	// where no line has a tax rate.
@@ -698,12 +699,14 @@ func (x *RoyaltyStatement) GetWithholdingRateBps() int32 {
 //
 // A line with adjusted_period set is an adjustment instead: it carries the
 // refunds recorded since that earlier month was closed on the sales one of its
-// lines counted, with that line's names and share. Its figures are changes and
-// never positive: sale_count is minus the sales refunded in full, gross_amount
-// minus their price, and refunded_amount the change in what is refunded of the
-// sales counted, negative when a sale partly refunded at close was then
-// refunded in full. Adjustment lines follow the month's own lines, oldest
-// adjusted month first.
+// lines counted, with that line's names and share. Its figures are changes:
+// sale_count is minus the sales refunded in full, gross_amount minus their
+// price, and refunded_amount the change in what is refunded of the sales
+// counted, negative when a sale partly refunded at close was then refunded in
+// full. A refund that fails at the provider after a close carried it is put
+// back the same way with the signs turned: a sale refunded in full comes back
+// with its count and price, and what stays refunded of it in refunded_amount.
+// Adjustment lines follow the month's own lines, oldest adjusted month first.
 //
 // On a subscription line, sale_count is the payments shared to the episode,
 // gross_amount the parts of them it was given, and refunded_amount the same
@@ -735,9 +738,9 @@ type RoyaltyStatementLine struct {
 	ShareBps int32 `protobuf:"varint,13,opt,name=share_bps,json=shareBps,proto3" json:"share_bps,omitempty"`
 	// On a line of sales, (gross_amount - refunded_amount) * share_bps / 10000,
 	// floored to the minor unit of the statement's currency. On an adjustment,
-	// what its refunds take off the payout of the line it adjusts: that line's
-	// payout worked out the same way over its net after them, less the same
-	// over its net before them. A line and its adjustments therefore pay
+	// what its refunds take off the payout of the line it adjusts, or what a
+	// failed refund puts back on it: that line's payout worked out the same way
+	// over its net after them, less the same over its net before them. A line and its adjustments therefore pay
 	// nothing once every sale in the line is refunded.
 	PayoutAmount int64 `protobuf:"varint,14,opt,name=payout_amount,json=payoutAmount,proto3" json:"payout_amount,omitempty"`
 	// YYYY-MM of the closed month an adjustment line adjusts. Empty for a line
@@ -1542,8 +1545,8 @@ type ExportRoyaltyStatementResponse struct {
 	//	currency          the statement's ISO 4217 code, the same on every row
 	//	adjusted_period   YYYY-MM of the closed month an adjustment line
 	//	                  adjusts; empty for a line of the month's own sales.
-	//	                  The amounts of an adjustment line are changes, zero
-	//	                  or negative, as RoyaltyStatementLine describes
+	//	                  The amounts of an adjustment line are changes, as
+	//	                  RoyaltyStatementLine describes
 	//	source            sale, tip, or subscription, what the line credits,
 	//	                  as RoyaltyLineSource describes
 	//

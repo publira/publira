@@ -72,9 +72,11 @@ RETURNING sp.*;
 -- name: RecordFailedRefundOnSubscriptionPayment :one
 -- Records that a refund of a subscription payment failed after Stripe
 -- accepted it, taking the total that stays refunded from Stripe as it now
--- stands, the one place a recorded amount goes down. Nothing matches a
--- PaymentIntent no payment here was paid through, or a total in a currency
--- other than the payment's.
+-- stands, the one place a recorded amount goes down. A total of nothing is
+-- still recorded as an amount, so that royalty_uncarried_subscription_refunds
+-- finds the payment and the next close puts back what a closed statement took
+-- off for the refund. Nothing matches a PaymentIntent no payment here was paid
+-- through, or a total in a currency other than the payment's.
 UPDATE subscription_payments sp
 SET refunded_amount = LEAST(sp.amount, sqlc.arg('refunded_amount')::integer)
 WHERE sp.tenant_id = sqlc.arg('tenant_id')

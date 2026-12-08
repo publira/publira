@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -333,4 +334,117 @@ func TestDBAdminLostDisputeIsNoSale(t *testing.T) {
 
 	march := env.closeRoyalties(t, f.admin, "2026-03")
 	assertRoyaltyTotals(t, "March", march.Totals, 0, 0, 0, 0)
+}
+
+// failSaleRefund stands in for the notification that a refund of the
+// purchase's payment failed at the provider, through the query the webhook
+// records it with: refunded is the total that stays refunded.
+func (e *adminDBEnv) failSaleRefund(t *testing.T, f royaltyFixture, purchaseID uuid.UUID, refunded int32) {
+	t.Helper()
+
+	ctx := context.Background()
+	if _, err := e.PG.DB.ExecContext(ctx, `
+		UPDATE purchases
+		SET provider = 'stripe', provider_checkout_id = 'cs_' || id, provider_payment_id = 'pi_' || id
+		WHERE id = $1
+	`, purchaseID); err != nil {
+		t.Fatalf("pay purchase %s through Stripe: %v", purchaseID, err)
+	}
+	if _, err := dbmodels.New(e.PG.DB).RecordFailedRefundOnPurchase(ctx, dbmodels.RecordFailedRefundOnPurchaseParams{
+		RefundedAmount:    refunded,
+		RefundKey:         "re_failed",
+		TenantID:          f.admin.Tenant.ID,
+		Provider:          "stripe",
+		ProviderPaymentID: "pi_" + purchaseID.String(),
+		Currency:          e.PG.TenantCurrency(t, f.admin.Tenant.ID),
+	}); err != nil {
+		t.Fatalf("fail the refund of purchase %s down to %d: %v", purchaseID, refunded, err)
+	}
+}
+
+// A refund that fails at the provider after a statement took it off the
+// Authors is put back by the next close, as an adjustment of the line it was
+// taken off, its tax included: the sale comes back with its count and price
+// once a refund in full fails. A sale refunded in full before its own month
+// closed is in no statement, so one whose refund fails afterwards is counted
+// by the next close as a sale of its own. A failed refund of one sale and a
+// refund of another that cancel out on a line leave it no adjustment.
+func TestDBAdminRefundFailedAfterCloseIsPutBack(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RYB")
+	creator := env.PG.SeedCreator(t, f.admin.Tenant.ID, testutil.CreatorSeed{PublicID: "RYBCREATOR01", Name: "Creator"})
+	env.creditEpisode(t, f.admin.Tenant.ID, f.episode.ID, creator.ID, "Artist", "series", 5000)
+	credit := [3]string{"Creator", "Artist", "Episode 1"}
+
+	carried := env.seedSale(t, f, f.episode.ID, royaltySale{price: 500, purchasedAt: inRoyaltyZone(2026, time.January, 10, 12, 0, 0)})
+	other := env.seedSale(t, f, f.episode.ID, royaltySale{price: 500, purchasedAt: inRoyaltyZone(2026, time.January, 11, 12, 0, 0)})
+	refundedBeforeClose := env.seedSale(t, f, f.episode.ID, royaltySale{
+		price:          500,
+		purchasedAt:    inRoyaltyZone(2026, time.January, 12, 12, 0, 0),
+		refundedAmount: sql.NullInt32{Int32: 500, Valid: true},
+		refundedAt:     sql.NullTime{Time: inRoyaltyZone(2026, time.January, 13, 12, 0, 0), Valid: true},
+	})
+	if _, err := env.PG.DB.ExecContext(context.Background(), `
+		UPDATE purchases SET tax_rate_bps = 1000, tax_amount = tax_included(price_at_purchase, 1000) WHERE tenant_id = $1
+	`, f.admin.Tenant.ID); err != nil {
+		t.Fatalf("record a tax rate on the sales: %v", err)
+	}
+
+	january := env.closeRoyalties(t, f.admin, "2026-01")
+	assertRoyaltyTotals(t, "January", january.Totals, 1000, 0, 0, 500)
+
+	env.refundSale(t, carried, 200)
+	february := env.closeRoyalties(t, f.admin, "2026-02")
+	assertRoyaltyTotals(t, "February", february.Totals, 0, 0, -200, -100)
+	env.refundSale(t, carried, 500)
+	march := env.closeRoyalties(t, f.admin, "2026-03")
+	assertRoyaltyTotals(t, "March", march.Totals, 0, 0, -300, -150)
+
+	// The refund in full fails and leaves the first part of it refunded, and
+	// the refund of the sale refunded before January's close fails in full.
+	env.failSaleRefund(t, f, carried, 200)
+	env.failSaleRefund(t, f, refundedBeforeClose, 0)
+	want := []expectedRoyaltyLine{
+		{credit, adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 500, shareBps: 5000, payout: 250}}},
+		{credit, adjustedLineFigures{"2026-01", royaltyLineFigures{saleCount: 1, gross: 500, refunded: 200, shareBps: 5000, payout: 150}}},
+	}
+	preview := env.previewRoyalties(t, f.admin, "2026-04")
+	assertRoyaltyLines(t, "April's preview", preview.Lines, want)
+	assertRoyaltyTotals(t, "April's preview", preview.Totals, 500, 0, 300, 400)
+
+	april := env.closeRoyalties(t, f.admin, "2026-04")
+	assertRoyaltyTotals(t, "April", april.Totals, 500, 0, 300, 400)
+	closed := env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-04"})
+	assertRoyaltyLines(t, "April", closed.Lines, want)
+	// January's line pays 250 after the refunds and 400 after the failed one;
+	// 400 includes 37 of tax and 250 includes 23, so the adjustment puts back
+	// 14.
+	if tax := closed.Lines[1].TaxAmount; tax == nil || *tax != 14 {
+		t.Fatalf("April's adjustment tax = %v, want 14", tax)
+	}
+	currency := env.PG.TenantCurrency(t, f.admin.Tenant.ID)
+	if csv := env.exportRoyalties(t, f.admin, "2026-04"); !containsRow(csv, "2026-04,", ",1,500,200,50.00,150,"+currency+",2026-01,sale,line,10.00,14,\r\n") {
+		t.Fatalf("April's csv =\n%s\nwant the adjustment that puts the sale back", csv)
+	}
+
+	// The rest of the first refund fails as another sale on the same line is
+	// refunded by as much.
+	env.failSaleRefund(t, f, carried, 0)
+	env.refundSale(t, other, 200)
+	if lines := env.previewRoyalties(t, f.admin, "2026-05").Lines; len(lines) != 0 {
+		t.Fatalf("May's preview = %+v, want no adjustment for changes that cancel out", lines)
+	}
+	may := env.closeRoyalties(t, f.admin, "2026-05")
+	assertRoyaltyTotals(t, "May", may.Totals, 0, 0, 0, 0)
+
+	// January's line now pays for 1,000 less 200 refunded, and April's for the
+	// sale whose refund failed in full.
+	if paid := january.Totals.Payout + february.Totals.Payout + march.Totals.Payout + april.Totals.Payout + may.Totals.Payout; paid != 650 {
+		t.Fatalf("the statements pay %d together, want 650", paid)
+	}
+	if lines := env.previewRoyalties(t, f.admin, "2026-06").Lines; len(lines) != 0 {
+		t.Fatalf("June's preview = %+v, want nothing left to carry", lines)
+	}
 }

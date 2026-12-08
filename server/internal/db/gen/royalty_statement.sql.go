@@ -40,9 +40,9 @@ type GetRoyaltyAdjustmentTotalForPeriodParams struct {
 	Period   time.Time `json:"period"`
 }
 
-// Totals what ListRoyaltyAdjustmentLinesForPeriod takes back, each refunded
-// sale and subscription payment counted once however many episodes and
-// creators it is credited to.
+// Totals what ListRoyaltyAdjustmentLinesForPeriod takes back, less what it
+// puts back for refunds that failed, each sale and subscription payment
+// counted once however many episodes and creators it is credited to.
 func (q *Queries) GetRoyaltyAdjustmentTotalForPeriod(ctx context.Context, arg GetRoyaltyAdjustmentTotalForPeriodParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, GetRoyaltyAdjustmentTotalForPeriod, arg.TenantID, arg.Currency, arg.Period)
 	var total_adjustment int64
@@ -589,6 +589,9 @@ matched AS (
             )
         )
     GROUP BY carried.source, carried.period, l.tenant_id, l.statement_id, l.line_number
+    HAVING sum(carried.sale_count) <> 0
+        OR sum(carried.gross_amount) <> 0
+        OR sum(carried.refunded_amount) <> 0
 )
 SELECT
     matched.source,
@@ -676,15 +679,18 @@ type ListRoyaltyAdjustmentLinesForPeriodRow struct {
 
 // Computes the adjustment lines of one tenant month: for each line of a
 // statement of an earlier month, the refunds and lost disputes recorded on its
-// sales since they were counted, at the share that line applied and under the names it was
-// closed with. A credit added or edited since that close changes nothing
-// here. A sale in another currency than the one asked for was never counted
-// by a statement in it.
+// sales since they were counted, and the refunds that failed at the provider
+// after a statement carried them, at the share that line applied and under
+// the names it was closed with. A credit added or edited since that close
+// changes nothing here. A sale in another currency than the one asked for was
+// never counted by a statement in it.
 //
-// The payout is what the refunds take off the adjusted line's payout: the
-// line's net after them times its share, floored as the line was, less the
-// same over its net before them, which is the line's own net and every
-// adjustment it has had since. A statement lists these after the month's own
+// The payout is what the changes take off the adjusted line's payout, or put
+// back on it for a failed refund: the line's net after them times its share,
+// floored as the line was, less the same over its net before them, which is
+// the line's own net and every adjustment it has had since. Changes of several
+// sales that cancel out on one line, a failed refund of one and a refund of
+// another of the same amount, leave it no adjustment. A statement lists these after the month's own
 // lines, oldest adjusted month first. A refund of a volume or of the rest of
 // a series is carried to the line of each episode in it, by the part
 // royalty_uncarried_episode_refunds gives that episode.

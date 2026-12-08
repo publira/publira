@@ -36,7 +36,8 @@ export interface RoyaltyTotals {
   refunded: bigint;
   /**
    * The net sales of earlier closed months that refunds recorded since their
-   * close take back: zero, or a negative amount. `payout` already includes the
+   * close take back, less what refunds that failed after a close carried them
+   * put back: negative when refunds outweigh. `payout` already includes the
    * adjustment lines that carry it to the authors.
    */
   adjustment: bigint;

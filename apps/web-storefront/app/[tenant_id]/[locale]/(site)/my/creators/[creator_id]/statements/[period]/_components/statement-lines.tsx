@@ -63,9 +63,9 @@ const StatementLinesHeader = () => (
 /**
  * The Author's lines of one closed month, in the statement's order. A line of
  * tips or of subscription payments says so under its episode, and an adjustment
- * names the closed month it takes refunds back from there too, which is what
- * tells its negative figures from a line of the month's own sales — as the
- * console's statement marks them.
+ * names the closed month it adjusts there too, which is what tells its
+ * figures, changes to that month's line, from a line of the month's own sales —
+ * as the console's statement marks them.
  */
 export const StatementLines = ({
   currency,

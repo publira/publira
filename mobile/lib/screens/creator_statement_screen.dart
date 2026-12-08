@@ -409,8 +409,8 @@ class _LineRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final number = line.lineNumber;
     // A tip or subscription line is not the episode's sales, so it says what
-    // it is. An adjustment takes back what it carries and keeps the source of
-    // the line it adjusts, so it is marked apart beside that source.
+    // it is. An adjustment carries a change of the line it adjusts and keeps
+    // that line's source, so it is marked apart beside that source.
     final marks = [
       if (line.source == CreatorStatementLineSource.tip)
         (

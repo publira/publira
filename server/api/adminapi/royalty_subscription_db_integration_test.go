@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/contentevents"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
@@ -623,5 +624,65 @@ func TestDBAdminGetRevenueStatsCountsALostSubscriptionDisputeAsRefundedInFull(t 
 		"2026-01-12,0,0,0,0,1480,980,"+currency,
 	); got != want {
 		t.Fatalf("by day csv =\n%q\nwant\n%q", got, want)
+	}
+}
+
+// A refund in full of a subscription payment that fails after a statement
+// took it off the episodes it was shared to is put back by the next close,
+// from each episode by its part, the payment back as a sale net of the part
+// that stays refunded.
+func TestDBAdminRoyaltyStatementPutsBackAFailedSubscriptionRefund(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RSF")
+	tenantID := f.admin.Tenant.ID
+	second := env.PG.SeedEpisode(t, tenantID, f.series.ID, testutil.EpisodeSeed{
+		PublicID: "RSFEPISODE2", Title: "Episode 2", Price: 300, Status: testutil.EpisodeStatusPublished,
+	})
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RSFAUTHOR001", Name: "First Author"})
+	other := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RSFAUTHOR002", Name: "Second Author"})
+	env.creditEpisode(t, tenantID, f.episode.ID, author.ID, "Original Author", "episode", 10000)
+	env.creditEpisode(t, tenantID, second.ID, other.ID, "Original Author", "episode", 10000)
+	firstCredit := [3]string{"First Author", "Original Author", "Episode 1"}
+	secondCredit := [3]string{"Second Author", "Original Author", "Episode 2"}
+
+	plan := env.PG.SeedSubscriptionPlan(t, tenantID, testutil.SubscriptionPlanSeed{Scope: "all"})
+	subscription := env.PG.SeedSubscription(t, tenantID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+	payment := env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{
+		amount: 1000, periodStart: inRoyaltyZone(2026, time.June, 15, 12, 0, 0), periodEnd: inRoyaltyZone(2026, time.July, 15, 12, 0, 0),
+	})
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.June, 20, 12, 0, 0))
+	env.finishEpisode(t, tenantID, f.reader.ID, second, f.series.ID, inRoyaltyZone(2026, time.July, 1, 12, 0, 0))
+
+	july := env.closeRoyalties(t, f.admin, "2026-07")
+	assertRoyaltyTotals(t, "July", july.Totals, 1000, 0, 0, 1000)
+	env.refundSubscriptionPayment(t, payment, 1000)
+	august := env.closeRoyalties(t, f.admin, "2026-08")
+	assertRoyaltyTotals(t, "August", august.Totals, 0, 0, -1000, -1000)
+
+	if _, err := dbmodels.New(env.PG.DB).RecordFailedRefundOnSubscriptionPayment(context.Background(), dbmodels.RecordFailedRefundOnSubscriptionPaymentParams{
+		RefundedAmount:        400,
+		TenantID:              tenantID,
+		StripePaymentIntentID: "pi_" + payment.String(),
+		Currency:              env.PG.TenantCurrency(t, tenantID),
+	}); err != nil {
+		t.Fatalf("fail the refund of subscription payment %s down to 400: %v", payment, err)
+	}
+	want := []expectedRoyaltyLine{
+		{credit: firstCredit, figures: adjustedLineFigures{"2026-07", royaltyLineFigures{saleCount: 1, gross: 500, refunded: 200, shareBps: 10000, payout: 300}}},
+		{credit: secondCredit, figures: adjustedLineFigures{"2026-07", royaltyLineFigures{saleCount: 1, gross: 500, refunded: 200, shareBps: 10000, payout: 300}}},
+	}
+	preview := env.previewRoyalties(t, f.admin, "2026-09")
+	assertRoyaltyLines(t, "September's preview", preview.Lines, want)
+	assertRoyaltyTotals(t, "September's preview", preview.Totals, 0, 0, 600, 600)
+	september := env.closeRoyalties(t, f.admin, "2026-09")
+	assertRoyaltyTotals(t, "September", september.Totals, 0, 0, 600, 600)
+	closed := env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-09"})
+	assertRoyaltyLines(t, "September", closed.Lines, want)
+	assertSources(t, "September", closed.Lines, sourceSubscription, sourceSubscription)
+
+	if lines := env.previewRoyalties(t, f.admin, "2026-10").Lines; len(lines) != 0 {
+		t.Fatalf("October's preview = %+v, want nothing left to carry", lines)
 	}
 }

@@ -209,7 +209,7 @@ A payment's parts are lines of their own, apart from the episode's lines of sale
 
 ### A refund after the close
 
-A refund recorded after the month of the purchase was closed cannot change that statement. It is taken off the next statement closed after it instead, as an adjustment line: a line under the same Author, series, episode, and role as the closed line that counted the sale, naming the closed month it adjusts. An adjustment comes after the month's own lines, and its figures are changes, so they are negative where a line of sales has them positive:
+A refund recorded after the month of the purchase was closed cannot change that statement. It is taken off the next statement closed after it instead, as an adjustment line: a line under the same Author, series, episode, and role as the closed line that counted the sale, naming the closed month it adjusts. An adjustment comes after the month's own lines, and its figures are changes, so for a refund they are negative where a line of sales has them positive:
 
 - **Sales** is minus the purchases refunded in full, and **Gross** minus their price.
 - **Refunded** is the change in the refunds of the purchases that are still sales. It is negative when a purchase that was partly refunded at the close has since been refunded in full, since that purchase now leaves through **Gross** instead.
@@ -220,6 +220,8 @@ A refund of a purchase a promotion code discounted is taken off at the same shar
 A refund of a subscription payment after the close is taken off in the same way, from the subscription lines of the episodes the closed month shared it among, each by its part of the refund. A payment whose dispute was lost after the close is taken off as a full refund. A refund of a tip after the close is taken off in the same way, from the closed line of tips.
 
 Each part of a refund is taken off once. A purchase refunded in part after one close and in full after the next is taken off in two adjustments, the second for what the first did not cover, and the statements together pay nothing for it.
+
+A refund can fail at the payment provider after it was recorded, which leaves the tenant with the money. When a statement has already taken that refund off, the next statement closed after the failure puts it back, as an adjustment of the same closed line with the signs turned: **Sales** and **Gross** count a purchase that was refunded in full back in, **Refunded** is the change in what stays refunded, and **Payout** is what the closed line's payout gains, worked out as above. The closed line and its adjustments then pay what the line would have paid had the refund never been made. A subscription payment is put back in the same way, to the episodes it was shared among. A purchase refunded in full before its own month was closed is in no statement, so one whose refund fails afterwards is counted by the next month closed as a sale recorded after the close, as [A sale recorded after the close](#a-sale-recorded-after-the-close) describes.
 
 An adjustment is carried only into a month later than the one it adjusts. A month closed out of order, before an earlier one, carries none of that earlier month's refunds; the next month closed after both carries them. When a month's adjustments outweigh its own sales, its **Payout to authors** is negative, and so is an Author's subtotal when their adjustments outweigh their lines of sales.
 
@@ -250,7 +252,7 @@ Publira works these amounts out and states them; paying the tax and the withheld
 | --- | --- |
 | **Sales** | Every sale of the month, at its price, including sales of episodes that credit no Author, and every [subscription payment](#subscription-payments) the month shares |
 | **Refunds** | The refunds on those sales and payments |
-| **Refund adjustments** | What the month takes back of the sales and the subscription payments of closed months refunded since their close, as [A refund after the close](#a-refund-after-the-close) describes, each counted once: zero, or a negative amount |
+| **Refund adjustments** | What the month takes back of the sales and the subscription payments of closed months refunded since their close, less what it puts back for refunds that failed afterwards, as [A refund after the close](#a-refund-after-the-close) describes, each counted once: negative when the refunds outweigh, and positive when the failed refunds do |
 | **Payout to authors** | What the month owes its Authors, the sum of the lines below, adjustments included. The rest of **Sales** after **Refunds** and **Refund adjustments** is the publisher's |
 | **Tax in payouts** | The tax **Payout to authors** includes, the sum of the lines' tax. Shown only where a line has a tax rate |
 | **Withholding** | What is withheld from the Authors, the sum of their withholding. Shown only where a withholding rate applies |
@@ -314,7 +316,7 @@ The file is named `royalties-<tenant>-<YYYY-MM>.csv`. It is UTF-8, with a byte o
 | `share_percent` | The share, with two decimals, such as `12.50` |
 | `payout_amount` | The payout, in the same unit |
 | `currency` | The statement's currency, such as `USD`: the tenant's when the month was closed, and the only one whose sales it counts |
-| `adjusted_period` | Empty for a line of the month's own sales. On an adjustment, the closed month it takes a refund back from, `YYYY-MM`, and its amounts are the negative changes [A refund after the close](#a-refund-after-the-close) describes |
+| `adjusted_period` | Empty for a line of the month's own sales. On an adjustment, the closed month it adjusts, `YYYY-MM`, and its amounts are the changes [A refund after the close](#a-refund-after-the-close) describes |
 | `source` | `sale` for a line of sales, `subscription` for a line of [subscription payments](#subscription-payments), `tip` for a line of [tips](./4-selling-episodes.md#tips). An adjustment has the source of the line it adjusts |
 | `row_type` | `line` on a line, `creator_subtotal` on an Author's subtotal. A subtotal fills `period`, `creator_id`, `creator_name`, `payout_amount`, `currency`, and the columns below, and leaves the others empty |
 | `tax_rate_percent` | A line's tax rate, with two decimals, such as `10.00`. Empty on a line without one, and on a subtotal |

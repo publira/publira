@@ -611,10 +611,10 @@ type MyCreatorStatement struct {
 	// The ISO 4217 code every amount is in: the tenant's at close.
 	Currency string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
 	// Each a sum over the creator's lines, as AdminRoyaltyService's
-	// RoyaltyStatementLine states them, so an adjustment takes off what it
-	// carries and sale_count counts the subscription payments a subscription
-	// line shares beside the sales. All zero for a month that credited the
-	// creator nothing.
+	// RoyaltyStatementLine states them, so an adjustment adds the change it
+	// carries, negative for a refund, and sale_count counts the subscription
+	// payments a subscription line shares beside the sales. All zero for a
+	// month that credited the creator nothing.
 	SaleCount      int64 `protobuf:"varint,5,opt,name=sale_count,json=saleCount,proto3" json:"sale_count,omitempty"`
 	GrossAmount    int64 `protobuf:"varint,6,opt,name=gross_amount,json=grossAmount,proto3" json:"gross_amount,omitempty"`
 	RefundedAmount int64 `protobuf:"varint,7,opt,name=refunded_amount,json=refundedAmount,proto3" json:"refunded_amount,omitempty"`
