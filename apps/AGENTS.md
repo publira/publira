@@ -62,19 +62,32 @@ if (typeof body.name !== "string" || !body.name.trim()) {
 ### OK (preferred)
 
 ```tsx
+import {
+  toFieldErrors,
+  validationErrorMessage,
+} from "@publira/utils/field-errors";
 import { z } from "zod";
 
-const formSchema = z.object({
-  title: z.string().trim().min(1).max(255),
-});
+// The wording follows the request's locale, so the schema is built per call.
+const formSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
 
-const parsed = formSchema.safeParse({
+  return z.object({
+    title: z
+      .string()
+      .trim()
+      .min(1, t("admin.series.validation.title_required")),
+  });
+};
+
+const locale = await getActionLocale(formData);
+const parsed = (await formSchema(locale)).safeParse({
   title: formData.get("title"),
 });
 if (!parsed.success) {
   return {
-    fieldErrors: parsed.error.flatten().fieldErrors,
-    message: "入力内容を確認してください。",
+    fieldErrors: toFieldErrors(parsed.error),
+    message: validationErrorMessage(locale),
     ok: false,
   };
 }
@@ -304,7 +317,7 @@ A failure that only kills part of a page must not be hand-rolled into that page.
 
 | What the screen has | Use |
 | --- | --- |
-| A classified `ok: false` result with a message | Render `SectionError` from `@publira/ui-components/section-error` with that message as `description` — this is the normal case, because a cached read reports failure as a value (see below) |
+| A classified `ok: false` result with a message | Render `SectionError` from `@publira/ui-components/section-error` with that message in `SectionError.Description` — this is the normal case, because a cached read reports failure as a value (see below) |
 | An `ok: false` that leaves nothing to show around it — a detail route whose whole content is that one read | Render that app's `PageLoadError` |
 | A throw it never sees — a bug, or an uncached read that failed | Wrap the section's `<Suspense>` in that app's `SectionErrorBoundary` (`components/section-error-boundary.tsx`) |
 | A submission the server rejected | `FormMessage` next to the control — unchanged |
@@ -314,7 +327,13 @@ A failure that only kills part of a page must not be hand-rolled into that page.
 The boundary goes **outside** the `<Suspense>`, not inside, so `retry()` puts that section's own skeleton back while the re-run is in flight:
 
 ```tsx
-<SectionErrorBoundary title="おすすめ作品を表示できませんでした">
+<SectionErrorBoundary
+  title={
+    <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+      <Message message="storefront.top.recommended_error" />
+    </Suspense>
+  }
+>
   <Suspense fallback={<CardGridSkeleton />}>
     <RecommendedSeriesSection />
   </Suspense>
@@ -349,15 +368,21 @@ try {
 />;
 ```
 
-A list component that receives the failure as a prop (`listErrorMessage` and friends) renders `SectionError` itself, with the same title the pages use. The prop carries the message from `rpcErrorMessage`, so the component supplies the title and passes the prop through as `description`:
+A list component that receives the failure as a prop (`listErrorMessage` and friends) renders `SectionError` itself, with the same title the pages use. The prop carries the message from `rpcErrorMessage`, so the component writes the title from its own catalog and renders the prop as the description:
 
 ```tsx
 if (listErrorMessage) {
   return (
-    <SectionError.Root
-      description={listErrorMessage}
-      title="シリーズ一覧を表示できませんでした"
-    />
+    <SectionError.Root>
+      <SectionError.Heading>
+        <SectionError.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.series.list_error" />
+          </Suspense>
+        </SectionError.Title>
+        <SectionError.Description>{listErrorMessage}</SectionError.Description>
+      </SectionError.Heading>
+    </SectionError.Root>
   );
 }
 ```

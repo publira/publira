@@ -58,6 +58,7 @@ import {
 } from "@publira/utils";
 
 const timeZone = await getTenantDisplayTimeZone(tenantId);
+const t = await getMessagesFor(locale);
 
 // OK: wall clock resolved against the tenant's zone
 const iso = toInstantIsoString(raw, timeZone);
@@ -65,7 +66,10 @@ const iso = toInstantIsoString(raw, timeZone);
 // OK: "is it in the past?" without leaving Temporal
 const at = parseInstant(iso);
 if (at && Temporal.Instant.compare(at, Temporal.Now.instant()) <= 0) {
-  return { message: "未来の日時を指定してください。", ok: false };
+  return {
+    message: t("admin.announcements.validation.deliver_at_future"),
+    ok: false,
+  };
 }
 
 // OK: absolute-time ordering (parseInstant returns null, so decide where

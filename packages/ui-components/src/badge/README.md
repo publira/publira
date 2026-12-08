@@ -6,14 +6,24 @@ A component for status indicators and supplementary labels.
 
 ```tsx
 import { Badge, StatusChip } from "@publira/ui-components/badge";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { Suspense } from "react";
+
+import { Message } from "#components/message";
 
 export default function Example() {
   return (
     <div className="flex gap-2">
       <Badge tone="muted" variant="outline">
-        Preview
+        <Suspense fallback={<SkeletonLine className="h-3 w-12" />}>
+          <Message message="admin.settings.theme.tabs.preview" />
+        </Suspense>
       </Badge>
-      <StatusChip status="success">公開中</StatusChip>
+      <StatusChip status="success">
+        <Suspense fallback={<SkeletonLine className="h-3 w-12" />}>
+          <Message message="admin.subscription_plans.status.published" />
+        </Suspense>
+      </StatusChip>
     </div>
   );
 }
