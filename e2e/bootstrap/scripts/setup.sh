@@ -35,7 +35,7 @@ expected_version="$((10#${expected_version}))"
 assert_equals "schema_migrations" "${expected_version} false" "$(migration_state)"
 
 # The seed tenant every E2E scenario resolves by Host header, stored on the
-# edge port `task db:seed` was given.
+# edge port `task db:seed ENV=dev` was given.
 seed_domain="localhost:${PUBLIRA_EDGE_PORT:-3080}"
 assert_equals "seed tenant domain=${seed_domain}" "Seed Tenant" \
   "$(psql_value "SELECT name FROM tenants WHERE domain = '${seed_domain}'")"
@@ -51,7 +51,7 @@ done <<< "${snapshot}"
 
 # Re-running the seed must neither fail nor duplicate rows (db/seeds/README.md).
 bootstrap_log "re-applying the dev seed (idempotency)"
-(cd "${REPO_ROOT}" && task db:seed)
+(cd "${REPO_ROOT}" && task db:seed ENV=dev)
 
 reseeded="$(seed_snapshot)"
 if [[ "${snapshot}" != "${reseeded}" ]]; then

@@ -55,9 +55,9 @@ tasks:
         ignore_error: true
 
   seed:
-    desc: "Seed the database. ENV=prod for production seed, default: dev"
-    vars:
-      ENV: '{{.ENV | default "dev"}}'
+    desc: "Seed the database: ENV=dev for the development data, ENV=prod for the roles and grants alone"
+    # ENV has no default: the development seed sets published passwords and
+    # accounts, so applying it is never what an omitted argument means.
     requires:
       vars:
         - name: ENV
@@ -70,3 +70,5 @@ tasks:
     cmds:
       - task: migrate
       - task: seed
+        vars:
+          ENV: dev

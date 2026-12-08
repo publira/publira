@@ -37,7 +37,7 @@ server/
 
 ```bash
 task db:setup
-task db:seed
+task db:seed ENV=dev
 task db:create NAME=add_example_column
 task server:dev-server
 task server:dev-worker
@@ -823,7 +823,7 @@ A request to `publira.v1` or `publira.admin.v1` holds one connection of its pool
 
 ### Production
 
-`publiractl db roles` creates the users from the same files and sets the password each is given, after `publiractl db migrate` and on the same connection; [its README](cmd/publiractl/README.md#db) has the flags and the order of first use. `task db:seed ENV=prod` applies the same files through `psql` and leaves every new user without a password, to be set with `ALTER ROLE ... PASSWORD` or with `publiractl db roles`.
+`publiractl db roles` creates the users from the same files and sets the password each is given, after `publiractl db migrate` and on the same connection; [its README](cmd/publiractl/README.md#db) has the flags and the order of first use.
 
 Then set each variable (`PUBLIRA_PLATFORM_DB_URL`, `PUBLIRA_CONTENT_STATS_DB_URL`, `PUBLIRA_WORKER_DB_URL`, `PUBLIRA_TICKER_DB_URL`, `PUBLIRA_ADMIN_DB_URL`, `PUBLIRA_PUBLIC_DB_URL`) to a URL containing the matching password. The servers and each of the worker's pools read only the variables named for the roles they connect as, and never fall back from one to another, so an unset one leaves that pool on a development password it cannot authenticate with; the `publiractl job` subcommands an operator runs by hand fall through the chain in the table above to `PUBLIRA_DB_URL` before their development URL, so set `PUBLIRA_CONTENT_STATS_DB_URL` for them rather than leaving them on the migration tooling's connection.
 
