@@ -5,7 +5,7 @@ import {
   parseCreatorsListSearchParams,
 } from "./search-params";
 
-// Token normalization itself is covered in `lib/cursor-token.test.ts`; these
+// Token normalization itself is covered by `searchParamCursorToken` in `@publira/utils`; these
 // only pin down that this list is wired to it and points at `/creators`.
 describe("parseCreatorsListSearchParams", () => {
   it("The base64url token is passed by removing only the leading and trailing spaces.", () => {

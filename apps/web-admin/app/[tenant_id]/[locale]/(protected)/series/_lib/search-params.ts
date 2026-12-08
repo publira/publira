@@ -1,5 +1,6 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
@@ -39,7 +40,7 @@ const seriesFiltersSchema = z.object({
     z.union([z.literal(""), z.guid()]).catch("")
   ),
   status: searchParamEnum(SERIES_STATUS_VALUES, { fallback: "" }),
-  token: searchParamString({ fallback: "" }),
+  token: searchParamCursorToken(),
 });
 
 export const parseSeriesFilters = (

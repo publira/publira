@@ -1,5 +1,6 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamDate,
   searchParamEnum,
   searchParamString,
@@ -35,7 +36,7 @@ const createAuditLogFiltersSchema = (
     actor: searchParamString({ fallback: "" }),
     from: searchParamDate({ fallback: "" }),
     to: searchParamDate({ fallback: "" }),
-    token: searchParamString({ fallback: "" }),
+    token: searchParamCursorToken(),
   });
 
 export const parseAuditLogFilters = (

@@ -1,7 +1,7 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-token";
 import {
   genreFilterSchema,
   seriesFreeFilterSchema,
@@ -16,7 +16,7 @@ const seriesListSearchParamsSchema = z.object({
   genre: genreFilterSchema,
   order: seriesOrderSchema,
   status: seriesStatusFilterSchema,
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 interface ParseSeriesListSearchParamsInput {

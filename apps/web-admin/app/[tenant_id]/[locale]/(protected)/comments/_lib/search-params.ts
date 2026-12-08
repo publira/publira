@@ -1,5 +1,6 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
@@ -55,10 +56,10 @@ const allowedReportStatusValues: ReadonlySet<string> = new Set(
 const commentFiltersSchema = z.object({
   episode: searchParamString({ fallback: "" }),
   reportStatus: searchParamEnum(allowedReportStatusValues, { fallback: "" }),
-  reportToken: searchParamString({ fallback: "" }),
+  reportToken: searchParamCursorToken(),
   series: searchParamString({ fallback: "" }),
   status: searchParamEnum(allowedStatusValues, { fallback: "" }),
-  token: searchParamString({ fallback: "" }),
+  token: searchParamCursorToken(),
 });
 
 export const parseCommentFilters = (

@@ -1,3 +1,4 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import { buildQueryString } from "./query-string";
@@ -29,26 +30,13 @@ export interface CursorSearchParams {
   token: string;
 }
 
-/** Whether a query value arrived once, rather than repeated or absent. */
-const isSingleValue = (value: unknown): value is string =>
-  typeof value === "string";
-
-/**
- * Cursor tokens are opaque, so the only check the UI can make is that the value
- * arrived as a single string. Anything else falls back to the first page.
- */
-export const cursorTokenSchema = z.preprocess(
-  (value) => (isSingleValue(value) ? value.trim() : ""),
-  z.string()
-);
-
 const cursorSearchParamsSchema = z.object({
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 /**
  * Read the cursor out of `searchParams`. Screens that also carry filters build
- * their own schema on {@link cursorTokenSchema} instead.
+ * their own schema with `searchParamCursorToken` instead.
  */
 export const parseCursorSearchParams = (input: {
   token?: QueryParamValue;

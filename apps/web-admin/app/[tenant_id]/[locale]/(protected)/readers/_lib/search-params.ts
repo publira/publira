@@ -1,11 +1,10 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-page";
 
 import { READER_STATUSES } from "../reader-types";
 
@@ -32,7 +31,7 @@ const allowedStatusValues: ReadonlySet<string> = new Set(READER_STATUSES);
 const readerFiltersSchema = z.object({
   q: searchParamString({ fallback: "" }),
   status: searchParamEnum(allowedStatusValues, { fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseReaderFilters = (

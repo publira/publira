@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   searchParamBoolean,
+  searchParamCursorToken,
   searchParamDate,
   searchParamEnum,
   searchParamNumber,
@@ -72,6 +73,90 @@ describe("searchParamString", () => {
     expect(
       searchParamString({ maxLength: 3, truncate: true }).parse("a𝒜b")
     ).toBe("a𝒜");
+  });
+});
+
+/**
+ * Mirrors the server's `pagination.Encode`: query-escape each key, join as
+ * `v1|<dir>|<keys...>`, then unpadded base64url. Used to pin the bound against
+ * tokens the server actually issues.
+ */
+const encodeLikeServer = (direction: "b" | "f", ...keys: string[]): string =>
+  Buffer.from(
+    ["v1", direction, ...keys.map(encodeURIComponent)].join("|"),
+    "utf-8"
+  ).toString("base64url");
+
+const ROW_ID = "00000000-0000-0000-0000-000000000000";
+const ROW_TIME = "2026-01-02T03:04:05.123456789Z";
+
+describe("searchParamCursorToken", () => {
+  const schema = searchParamCursorToken();
+
+  it("trims a base64url token and passes it through", () => {
+    expect(schema.parse(" djF8Zg-_ ")).toBe("djF8Zg-_");
+  });
+
+  it("reads a missing or empty token as the first page", () => {
+    expect(schema.parse("")).toBe("");
+    expect(schema.parse("   ")).toBe("");
+    expect(z.object({ token: schema }).parse({})).toEqual({ token: "" });
+  });
+
+  it("accepts the token of a list filtered by an action and a period", () => {
+    const listKey = [
+      "created_at_desc",
+      `action:${encodeURIComponent("series.published,tenant.updated")}`,
+      `from:${encodeURIComponent(ROW_TIME)}`,
+      `to:${encodeURIComponent(ROW_TIME)}`,
+    ].join("+");
+
+    const token = encodeLikeServer("f", listKey, ROW_TIME, ROW_ID, "inclusive");
+
+    expect(token.length).toBeGreaterThan(255);
+    expect(schema.parse(token)).toBe(token);
+  });
+
+  it("accepts a token of several thousand characters built from non-ASCII keys", () => {
+    const emojiTitle = encodeLikeServer("f", "😀".repeat(255), ROW_ID);
+
+    const keyword = encodeLikeServer(
+      "b",
+      `created_at_desc+query:${encodeURIComponent("あ".repeat(255))}`,
+      ROW_TIME,
+      ROW_ID,
+      "inclusive"
+    );
+
+    expect(emojiTitle.length).toBeGreaterThan(4000);
+    expect(keyword.length).toBeGreaterThan(5000);
+    expect(schema.parse(emojiTitle)).toBe(emojiTitle);
+    expect(schema.parse(keyword)).toBe(keyword);
+  });
+
+  it("reads characters outside unpadded base64url as the first page", () => {
+    expect(schema.parse("djF8Zg==")).toBe("");
+    expect(schema.parse("v1|f|2026")).toBe("");
+    expect(schema.parse("dj F8Zg")).toBe("");
+    expect(schema.parse("next/page")).toBe("");
+  });
+
+  it("reads a length unpadded base64url cannot produce as the first page", () => {
+    expect(schema.parse("a")).toBe("");
+    expect(schema.parse("abcde")).toBe("");
+    expect(schema.parse("ab")).toBe("ab");
+    expect(schema.parse("abc")).toBe("abc");
+    expect(schema.parse("abcd")).toBe("abcd");
+  });
+
+  it("reads a repeated key as the first page, even when its values agree", () => {
+    expect(schema.parse(["djF8Zg", "djF8Yg"])).toBe("");
+    expect(schema.parse(["djF8Zg", "djF8Zg"])).toBe("");
+  });
+
+  it("reads a token over the bound as the first page", () => {
+    expect(schema.parse("a".repeat(8192))).toBe("a".repeat(8192));
+    expect(schema.parse("a".repeat(8196))).toBe("");
   });
 });
 

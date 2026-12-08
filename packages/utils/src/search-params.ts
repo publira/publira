@@ -43,6 +43,21 @@ const PLAIN_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 const TRUE_VALUES: ReadonlySet<string> = new Set(["1", "on", "true", "yes"]);
 const FALSE_VALUES: ReadonlySet<string> = new Set(["0", "false", "no", "off"]);
 
+/**
+ * Upper bound on a list's cursor token, in characters. The server's
+ * `pagination.Encode` query-escapes each key, joins `v1|<dir>|<keys...>`, and
+ * base64url-encodes the result, so a token grows with what the list sorts and
+ * filters by. A sort key of 255 emoji, plus the row's UUID and the recovery
+ * `inclusive` flag, gives about 4150 characters. A filtered list adds its
+ * filters as one more key whose values are escaped twice, so a 255-character
+ * CJK search keyword gives about 5250. 8192 leaves room above both without
+ * accepting an unbounded query string.
+ */
+const MAX_CURSOR_TOKEN_LENGTH = 8192;
+
+/** Unpadded base64url, the only alphabet `pagination.Encode` emits. */
+const CURSOR_TOKEN_RE = /^[A-Za-z0-9_-]+$/u;
+
 const HIGH_SURROGATE_FIRST = 0xd8_00;
 const HIGH_SURROGATE_LAST = 0xdb_ff;
 
@@ -237,6 +252,44 @@ export const searchParamString = (
 
   return withFallback(schema, options?.fallback);
 };
+
+/**
+ * Length is part of the encoding check, not only a bound. Unpadded base64url
+ * writes 3 bytes as 4 characters and ends in a tail of 2 or 3, so a length
+ * that leaves a remainder of 1 cannot decode: `"a"` is in the alphabet but is
+ * not a token any encoder produces.
+ */
+const isCursorToken = (value: string): boolean =>
+  value.length <= MAX_CURSOR_TOKEN_LENGTH &&
+  value.length % 4 !== 1 &&
+  CURSOR_TOKEN_RE.test(value);
+
+/**
+ * A list's cursor token (`token`, `members_token`, ...). The token is opaque to
+ * the client, so the only thing this boundary checks is that it has a shape
+ * the server can issue. Anything else — a hand-edited URL, a repeated key, a
+ * value over the bound — resolves to `""`, the first page, which is a
+ * meaningful default view, instead of being forwarded for the server to
+ * reject. A repeated key is refused even when its values agree: no page link
+ * repeats it, unlike a filter a visitor may have submitted twice.
+ *
+ * It has no `fallback` option because there is no other safe default, and it
+ * does not go through {@link searchParamString}: that bound fits text a
+ * visitor types, and a token for a filtered or name-sorted list exceeds it.
+ */
+export const searchParamCursorToken = (): z.ZodType<string, unknown> =>
+  z
+    .unknown()
+    .optional()
+    .transform((value) => {
+      if (!isString(value)) {
+        return "";
+      }
+
+      const trimmed = value.trim();
+
+      return isCursorToken(trimmed) ? trimmed : "";
+    });
 
 /**
  * Repeated query key → trimmed, non-empty entries. A single `?tag=a` is read as

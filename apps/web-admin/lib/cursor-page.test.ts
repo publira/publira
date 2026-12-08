@@ -11,9 +11,15 @@ import {
 } from "./cursor-page";
 
 describe("parseCursorSearchParams", () => {
-  it("passes a string token through", () => {
-    expect(parseCursorSearchParams({ token: " cursor-token " })).toEqual({
-      token: "cursor-token",
+  it("passes a token through without its surrounding whitespace", () => {
+    expect(parseCursorSearchParams({ token: " djF8Zg-_ " })).toEqual({
+      token: "djF8Zg-_",
+    });
+  });
+
+  it("falls back to the first page for a value that is not a token", () => {
+    expect(parseCursorSearchParams({ token: "next/page" })).toEqual({
+      token: "",
     });
   });
 

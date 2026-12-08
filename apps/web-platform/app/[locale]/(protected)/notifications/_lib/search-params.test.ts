@@ -6,10 +6,12 @@ import {
 } from "./search-params";
 
 describe("parseNotificationsSearchParams", () => {
-  it("returns the cursor token unchanged", () => {
-    const token = ` ${"x".repeat(256)} `;
+  it("keeps a cursor token without its surrounding whitespace", () => {
+    const token = "x".repeat(256);
 
-    expect(parseNotificationsSearchParams({ token })).toEqual({ token });
+    expect(parseNotificationsSearchParams({ token: ` ${token} ` })).toEqual({
+      token,
+    });
   });
 
   it("uses an empty value for multiple or missing tokens", () => {

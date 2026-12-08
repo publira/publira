@@ -1,8 +1,10 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
-import { searchParamEnum } from "@publira/utils/search-params";
+import {
+  searchParamCursorToken,
+  searchParamEnum,
+} from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-page";
 import { buildQueryString } from "#lib/query-string";
 
 /** The statuses the delivery list can be narrowed to; `""` lists every one. */
@@ -21,7 +23,7 @@ export interface DeliveryFilters {
  */
 const deliveryFiltersSchema = z.object({
   status: searchParamEnum(DELIVERY_STATUS_FILTERS, { fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseDeliveryFilters = (input: {

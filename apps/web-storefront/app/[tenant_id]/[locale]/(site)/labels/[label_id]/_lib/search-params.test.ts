@@ -6,7 +6,7 @@ import {
   parseLabelDetailSearchParams,
 } from "./search-params";
 
-// Token normalization itself is covered in `lib/cursor-token.test.ts`; these
+// Token normalization itself is covered by `searchParamCursorToken` in `@publira/utils`; these
 // only pin down that this detail route is wired to it and points at the
 // label.
 describe("parseLabelDetailParams", () => {

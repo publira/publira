@@ -1,6 +1,7 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 // public_id is 12 standard Base58 characters (server/internal/publicid).
 const labelIdSchema = z
@@ -13,7 +14,7 @@ const labelDetailParamsSchema = z.object({
 });
 
 const labelDetailSearchParamsSchema = z.object({
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 interface ParseLabelDetailSearchParamsInput {

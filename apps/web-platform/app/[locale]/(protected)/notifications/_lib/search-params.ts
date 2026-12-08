@@ -1,6 +1,7 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 export const defaultNotificationsPageSize = 20;
 
@@ -15,7 +16,7 @@ export interface NotificationsSearchParams {
 }
 
 const notificationsSearchParamsSchema = z.object({
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseNotificationsSearchParams = (

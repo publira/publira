@@ -1,6 +1,7 @@
 import { LinkButton } from "@publira/ui-components/button";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -17,7 +18,6 @@ import {
   creatorPageHref,
 } from "#lib/creator-page-paths";
 import { listMyCreators } from "#lib/creator-pages";
-import { cursorTokenSchema } from "#lib/cursor-token";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
@@ -47,8 +47,8 @@ type CreatorPageProps =
 
 /** The cursors of the page's two lists: the episodes and the closed months. */
 const searchParamsSchema = z.object({
-  statements: cursorTokenSchema,
-  token: cursorTokenSchema,
+  statements: searchParamCursorToken(),
+  token: searchParamCursorToken(),
 });
 
 const CreatorPageSkeleton = () => (

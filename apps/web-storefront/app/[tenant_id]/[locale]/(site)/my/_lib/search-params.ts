@@ -1,6 +1,7 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 export const defaultReadingHistoryPageSize = 20;
 
@@ -16,7 +17,7 @@ export interface MySearchParams {
  * `/my` shows one paginated list, the reading history, so the bare `token` is
  * unambiguous and reads the same way it does on `/my/library`.
  */
-const mySearchParamsSchema = z.object({ token: cursorTokenSchema });
+const mySearchParamsSchema = z.object({ token: searchParamCursorToken() });
 
 export const parseMySearchParams = (
   input: ParseMySearchParamsInput

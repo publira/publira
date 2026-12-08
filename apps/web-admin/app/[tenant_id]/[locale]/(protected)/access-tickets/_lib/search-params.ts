@@ -1,11 +1,10 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
   searchParamBoolean,
+  searchParamCursorToken,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-page";
 
 interface ParseAccessTicketFiltersInput {
   active?: SearchParamValue;
@@ -29,7 +28,7 @@ export interface AccessTicketFilters {
 const accessTicketFiltersSchema = z.object({
   active: searchParamBoolean({ fallback: false }),
   episode: searchParamString({ fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
   user: searchParamString({ fallback: "" }),
 });
 

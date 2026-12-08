@@ -14,7 +14,7 @@ describe("parseAuditLogFilters", () => {
           created_from: " 2026-01-01 ",
           created_to: "2026-01-31",
           tenant_id: " tenant_a ",
-          token: "next-page",
+          token: "djF8Zg",
         },
         allowedActions
       )
@@ -24,7 +24,7 @@ describe("parseAuditLogFilters", () => {
       createdFrom: "2026-01-01",
       createdTo: "2026-01-31",
       tenantPublicId: "tenant_a",
-      token: "next-page",
+      token: "djF8Zg",
     });
   });
 

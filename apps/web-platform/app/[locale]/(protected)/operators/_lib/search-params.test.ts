@@ -6,10 +6,18 @@ import {
 } from "./search-params";
 
 describe("parseOperatorsSearchParams", () => {
-  it("returns the cursor token unchanged", () => {
-    const token = ` ${"x".repeat(256)} `;
+  it("keeps a cursor token without its surrounding whitespace", () => {
+    const token = "x".repeat(256);
 
-    expect(parseOperatorsSearchParams({ token })).toEqual({ token });
+    expect(parseOperatorsSearchParams({ token: ` ${token} ` })).toEqual({
+      token,
+    });
+  });
+
+  it("uses the first page for a value that is not a cursor token", () => {
+    expect(parseOperatorsSearchParams({ token: "next/page" })).toEqual({
+      token: "",
+    });
   });
 
   it("uses an empty value for multiple or missing tokens", () => {

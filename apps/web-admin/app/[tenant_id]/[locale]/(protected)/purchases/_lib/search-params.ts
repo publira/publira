@@ -1,12 +1,12 @@
 import { startOfDayIsoString } from "@publira/utils";
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamDate,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-page";
 import { buildQueryString } from "#lib/query-string";
 
 interface ParsePurchaseFiltersInput {
@@ -47,7 +47,7 @@ const purchaseFiltersSchema = z.object({
   ),
   series: searchParamString({ fallback: "" }),
   to: searchParamDate({ fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parsePurchaseFilters = (

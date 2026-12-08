@@ -1,6 +1,7 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 export const defaultPurchasesPageSize = 20;
 
@@ -12,7 +13,9 @@ export interface PurchasesSearchParams {
   token: string;
 }
 
-const purchasesSearchParamsSchema = z.object({ token: cursorTokenSchema });
+const purchasesSearchParamsSchema = z.object({
+  token: searchParamCursorToken(),
+});
 
 export const parsePurchasesSearchParams = (
   input: ParsePurchasesSearchParamsInput

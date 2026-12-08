@@ -1,8 +1,8 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import type { CursorPageHrefs, CursorPageTokens } from "#lib/cursor-page";
-import { cursorTokenSchema } from "#lib/cursor-page";
 import { buildQueryString } from "#lib/query-string";
 
 /**
@@ -15,8 +15,8 @@ export interface MembersSearchParams {
 }
 
 const membersSearchParamsSchema = z.object({
-  invitations_token: cursorTokenSchema,
-  members_token: cursorTokenSchema,
+  invitations_token: searchParamCursorToken(),
+  members_token: searchParamCursorToken(),
 });
 
 export const parseMembersSearchParams = (input: {
