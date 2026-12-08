@@ -58,9 +58,25 @@ beforeEach(() => {
   mockUnregisterAction.mockResolvedValue({ ok: true });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("SignOutForm", () => {
+  it("forgets which reader this browser's subscription was registered for", async () => {
+    const storageKey = `publira.push-subscription-owner.${TENANT_ID}`;
+    window.localStorage.setItem(storageKey, "reader-signing-out");
+    mockReadSubscription.mockResolvedValue({
+      endpoint: ENDPOINT,
+      unsubscribe: vi.fn(),
+    });
+
+    await submit(vi.fn());
+
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
+  });
+
   it("drops this browser's registration before ending the session", async () => {
     const order: string[] = [];
 

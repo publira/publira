@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   readWebStorage,
+  removeWebStorage,
   subscribeToWebStorage,
   useWebStorage,
   writeWebStorage,
@@ -73,6 +74,28 @@ describe("web storage", () => {
     writeWebStorage("session", "publira.refused", "kept");
 
     expect(readWebStorage("session", "publira.refused")).toBe("kept");
+  });
+
+  it("forgets a removed value, stored or kept for the page", () => {
+    writeWebStorage("local", "publira.removed", "stored");
+    removeWebStorage("local", "publira.removed");
+
+    expect(readWebStorage("local", "publira.removed")).toBeNull();
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+
+    writeWebStorage("local", "publira.removed", "kept");
+    removeWebStorage("local", "publira.removed");
+
+    expect(readWebStorage("local", "publira.removed")).toBeNull();
   });
 
   it("re-renders a component when its key is written", () => {

@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { recordPushSubscriptionOwner } from "#lib/browser-push-owner";
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import { BrowserNotificationsCard } from "./browser-notifications-card";
@@ -44,6 +45,8 @@ vi.mock("#lib/push-actions", () => ({
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ENDPOINT = "https://push.test/subscriptions/abc";
 const KEYS = { auth: "auth-key", endpoint: ENDPOINT, p256dh: "p256dh-key" };
+const OWNER_KEY = "reader-signed-in";
+const OWNER_STORAGE_KEY = `publira.push-subscription-owner.${TENANT_ID}`;
 
 /** What the English catalog words each state as. */
 const copy = {
@@ -59,10 +62,21 @@ const renderCard = () =>
   renderWithClientMessages(
     <BrowserNotificationsCard
       locale="en"
+      ownerKey={OWNER_KEY}
       tenantId={TENANT_ID}
       vapidPublicKey="AAECAwQFBgcICQoLDA0ODw"
     />
   );
+
+/** A subscription the browser stops holding once it is given back. */
+const givenBackOnUnsubscribe = () => ({
+  endpoint: ENDPOINT,
+  unsubscribe: vi.fn(() => {
+    mockReadSubscription.mockResolvedValue(null);
+
+    return Promise.resolve(true);
+  }),
+});
 
 /** Throws unless the switch is on screen in exactly this state. */
 const findSwitch = (checked: boolean) =>
@@ -84,9 +98,15 @@ beforeEach(() => {
   mockReadSubscription.mockResolvedValue(null);
   mockRegisterAction.mockResolvedValue({ ok: true });
   mockToKeys.mockReturnValue(KEYS);
+  // The site chrome's check has recorded this reader for whatever the browser
+  // holds, unless a test says otherwise.
+  recordPushSubscriptionOwner(TENANT_ID, OWNER_KEY);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("BrowserNotificationsCard", () => {
   it("leaves the card out entirely where the browser has no Push API", async () => {
@@ -112,6 +132,31 @@ describe("BrowserNotificationsCard", () => {
       tenantId: TENANT_ID,
     });
     expect(subscription.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("starts off and gives back a subscription recorded for another reader without registering it", async () => {
+    const subscription = givenBackOnUnsubscribe();
+    mockReadSubscription.mockResolvedValue(subscription);
+    recordPushSubscriptionOwner(TENANT_ID, "reader-before");
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(mockRegisterAction).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("starts off and gives back a subscription recorded for no one without registering it", async () => {
+    const subscription = givenBackOnUnsubscribe();
+    mockReadSubscription.mockResolvedValue(subscription);
+    window.localStorage.clear();
+
+    await renderCard();
+
+    expect(await findSwitch(false)).toBeTruthy();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(mockRegisterAction).not.toHaveBeenCalled();
   });
 
   it("starts off and gives the subscription back when the server will not register it to the reader signed in", async () => {
@@ -169,10 +214,11 @@ describe("BrowserNotificationsCard", () => {
     expect(await findSwitch(false)).toBeTruthy();
   });
 
-  it("subscribes and registers the browser when the reader turns it on", async () => {
+  it("subscribes and registers the browser, and records for whom, when the reader turns it on", async () => {
     const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
     mockSubscribe.mockResolvedValue(subscription);
     mockRegisterAction.mockResolvedValue({ ok: true });
+    window.localStorage.clear();
 
     await renderCard();
     await toggle(false);
@@ -184,6 +230,7 @@ describe("BrowserNotificationsCard", () => {
       tenantId: TENANT_ID,
     });
     expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBe(OWNER_KEY);
   });
 
   it("settles back to off and points at browser settings when permission is refused", async () => {
@@ -241,6 +288,8 @@ describe("BrowserNotificationsCard", () => {
   });
 
   it("keeps the switch on and says so when the browser cannot be read", async () => {
+    // Once for the check of whose it is, once for the card's own read.
+    mockReadSubscription.mockResolvedValueOnce({ endpoint: ENDPOINT });
     mockReadSubscription.mockResolvedValueOnce({ endpoint: ENDPOINT });
     mockReadSubscription.mockRejectedValue(new Error("the worker is gone"));
 
@@ -251,7 +300,7 @@ describe("BrowserNotificationsCard", () => {
     expect(await findSwitch(true)).toBeTruthy();
   });
 
-  it("unregisters on the server before unsubscribing the browser", async () => {
+  it("unregisters on the server before unsubscribing the browser, and forgets for whom", async () => {
     const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
     mockReadSubscription.mockResolvedValue(subscription);
     mockUnregisterAction.mockResolvedValue({ ok: true });
@@ -266,6 +315,7 @@ describe("BrowserNotificationsCard", () => {
       tenantId: TENANT_ID,
     });
     expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBeNull();
   });
 
   it("keeps the switch on when the server could not unregister the browser", async () => {

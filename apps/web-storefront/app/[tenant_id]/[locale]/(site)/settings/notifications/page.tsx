@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LocaleField } from "#components/locale-field";
 import { Message } from "#components/message";
 import {
+  getMyAccount,
   getNotificationSettings,
   UNSAVED_NOTIFICATION_PREFERENCE_CELLS,
 } from "#lib/auth";
@@ -12,6 +13,7 @@ import {
   withPublicSessionReauth,
 } from "#lib/auth-session";
 import { getLocale } from "#lib/locale";
+import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
 import { getTenantWebPushPublicKey } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
@@ -72,18 +74,25 @@ const NotificationsSection = async () => {
  * platform that has not configured Web Push publishes no VAPID key, and
  * `RegisterPushDevice` refuses a web registration there, so the card is left
  * out rather than shown as a switch every subscription would fail behind.
+ * So is a session whose account cannot be read: the switch records whom it
+ * registered the browser for, and there is no one to record.
  */
 const BrowserNotificationsSection = async () => {
   const [locale, tenantId] = await Promise.all([getLocale(), getTenantId()]);
-  const vapidPublicKey = await getTenantWebPushPublicKey(tenantId);
 
-  if (!vapidPublicKey) {
+  const [vapidPublicKey, me] = await Promise.all([
+    getTenantWebPushPublicKey(tenantId),
+    getMyAccount(tenantId),
+  ]);
+
+  if (!(vapidPublicKey && me)) {
     return null;
   }
 
   return (
     <BrowserNotificationsCard
       locale={locale}
+      ownerKey={pushSubscriptionOwnerKey(tenantId, me.publicId)}
       tenantId={tenantId}
       vapidPublicKey={vapidPublicKey}
     />

@@ -8,6 +8,7 @@ import {
   isBrowserPushSupported,
   readPushSubscription,
 } from "#lib/browser-push";
+import { forgetPushSubscriptionOwner } from "#lib/browser-push-owner";
 import { unregisterBrowserPushAction } from "#lib/push-actions";
 
 /**
@@ -36,6 +37,7 @@ const dropBrowserPushSubscription = async (
   }
 
   try {
+    forgetPushSubscriptionOwner(tenantId);
     const subscription = await readPushSubscription();
 
     if (!subscription) {
