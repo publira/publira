@@ -10,11 +10,8 @@ import { z } from "zod";
 import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import {
-  positiveInt64FormSchema,
-  requiredRecordId,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
+import { MAX_INT64 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import { parseAmountInput, readCurrency } from "#lib/price";
 import {
@@ -48,15 +45,13 @@ const refundPurchaseSchema = async (locale: Locale) => {
 interface RefundAmount {
   amount: bigint;
   currency: string;
-  left: bigint;
 }
 
 /**
  * The amount staff entered, read in the purchase's currency into its minor
- * unit, and what was left to refund when the drawer was rendered, which is
- * what the amount is held to and what tells a refund in part from one of all
- * that is left. The API holds the amount to what is left as it stands when
- * the refund is made.
+ * unit and held to what the API's `int64` carries. Its real upper bound is
+ * what is left to refund, which the drawer holds it to as it stood when the
+ * drawer was rendered, and the API as it stands when the refund is made.
  */
 const refundAmountSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -69,28 +64,29 @@ const refundAmountSchema = async (locale: Locale) => {
       currency: z
         .string({ error: target })
         .refine((value) => readCurrency(value) !== null, target),
-      left: positiveInt64FormSchema(target),
     })
     .transform((value, context): RefundAmount => {
       const amount = parseAmountInput(value.amount, value.currency);
 
-      if (amount === null || amount <= 0n || amount > value.left) {
+      if (amount === null || amount <= 0n || amount > MAX_INT64) {
         context.addIssue({ code: "custom", message: invalid });
 
         return z.NEVER;
       }
 
-      return { amount, currency: value.currency, left: value.left };
+      return { amount, currency: value.currency };
     });
 };
 
 /**
  * Refunds one purchase with the reason staff gave, which the API records on
- * the audit log entry: all that is left of it, or, when the form carries an
- * amount below that, a refund in part, which leaves what the reader bought
- * open to them. A form without an amount is a refund of all that is left. The
- * drawer the form sits in is re-rendered from the cleared reads, so the
- * purchase it shows is the refunded one.
+ * the audit log entry. A form without an amount is a refund of all that is
+ * left. A form with one asks for exactly that amount, even one that is all the
+ * drawer showed as left, since what is left may have changed since: the API
+ * tells all that is left, which closes the purchase, from a refund in part,
+ * which leaves what the reader bought open to them. The drawer the form sits
+ * in is re-rendered from the cleared reads, so the purchase it shows is the
+ * refunded one.
  */
 export const refundPurchaseAction = async (
   _prevState: RefundPurchaseActionState,
@@ -124,7 +120,6 @@ export const refundPurchaseAction = async (
       toFormDataInput(formData, {
         amount: "value",
         currency: "value",
-        left: "value",
       })
     );
 
@@ -140,7 +135,7 @@ export const refundPurchaseAction = async (
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(parsed.data.tenantId, locale, () =>
-      amount && amount.amount < amount.left
+      amount
         ? refundPurchaseInPart(
             { ...parsed.data, amount: amount.amount },
             locale

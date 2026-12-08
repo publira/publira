@@ -195,7 +195,6 @@ describe("RefundPurchaseButton", () => {
     const [[, formData]] = refund.mock.calls;
     expect(formData.get("amount")).toBe("120");
     expect(formData.get("currency")).toBe("JPY");
-    expect(formData.get("left")).toBe("300");
     expect(
       await screen.findByText("A refund of ¥120 was requested.")
     ).toBeTruthy();

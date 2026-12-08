@@ -57,10 +57,7 @@ export const RefundPurchaseButton = ({
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="purchase_id" type="hidden" value={purchaseId} />
       {bounds ? (
-        <>
-          <input name="currency" type="hidden" value={bounds.currency} />
-          <input name="left" type="hidden" value={String(bounds.left)} />
-        </>
+        <input name="currency" type="hidden" value={bounds.currency} />
       ) : null}
       <SettledToast />
       <ActionForm.Fieldset className="grid justify-start">

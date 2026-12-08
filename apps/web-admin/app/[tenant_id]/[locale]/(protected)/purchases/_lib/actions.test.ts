@@ -45,12 +45,14 @@ const refundFormData = (reason: string): FormData => {
   return formData;
 };
 
-/** The form of a purchase a refund in part is possible on, `left` being 500 yen. */
+/**
+ * The form of a purchase a refund in part is possible on, whose drawer was
+ * rendered with 500 yen left to refund.
+ */
 const amountFormData = (amount: string, currency = "JPY"): FormData => {
   const formData = refundFormData("Half of the pages would not load.");
   formData.set("amount", amount);
   formData.set("currency", currency);
-  formData.set("left", "500");
 
   return formData;
 };
@@ -164,24 +166,44 @@ describe("refundPurchaseAction", () => {
     });
   });
 
-  it("refunds all that is left as a whole refund, which a server of any release takes", async () => {
-    mockRefundPurchase.mockResolvedValue({ ok: true, purchase: {} });
+  it("asks for the amount entered when it is all the drawer showed as left, and leaves the rest to the API", async () => {
+    mockRefundPurchaseInPart.mockResolvedValue({ ok: true, purchase: {} });
 
     const { refundPurchaseAction } = await import("./actions");
     const state = await refundPurchaseAction(null, amountFormData("500"));
 
-    expect(mockRefundPurchase).toHaveBeenCalledWith(
+    expect(mockRefundPurchaseInPart).toHaveBeenCalledWith(
       {
+        amount: 500n,
         purchaseId: PURCHASE_ID,
         reason: "Half of the pages would not load.",
         tenantId: "TENANT001",
       },
       "en"
     );
-    expect(mockRefundPurchaseInPart).not.toHaveBeenCalled();
+    expect(mockRefundPurchase).not.toHaveBeenCalled();
     expect(state).toEqual({
       message: "A refund of ¥500 was requested.",
       ok: true,
+    });
+  });
+
+  it("passes on the API refusing an amount above what is left now", async () => {
+    mockRefundPurchaseInPart.mockResolvedValue({
+      message:
+        "The amount is more than is left to refund now. Open the purchase again to see what is left.",
+      ok: false,
+    });
+
+    const { refundPurchaseAction } = await import("./actions");
+    const state = await refundPurchaseAction(null, amountFormData("500"));
+
+    expect(mockRefundPurchase).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(state).toEqual({
+      message:
+        "The amount is more than is left to refund now. Open the purchase again to see what is left.",
+      ok: false,
     });
   });
 
@@ -200,7 +222,7 @@ describe("refundPurchaseAction", () => {
   it.each([
     ["nothing", ""],
     ["zero", "0"],
-    ["more than is left", "501"],
+    ["more than the API carries", "9223372036854775808"],
     ["a fraction of a yen", "1.5"],
     ["a negative amount", "-1"],
   ])("refuses %s without asking the API", async (_label, amount) => {
