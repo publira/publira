@@ -51,6 +51,9 @@ message UpdatePlatformEmailSettingsRequest {
   // password until it states the password again or clears it.
   SecretUpdateMode password_update_mode = 4;
   string password = 5;
+  // One of tls, starttls, and none. none is refused beside a username with
+  // INVALID_ARGUMENT naming this field, since the password would cross the
+  // network in clear; a relay that takes no credentials may use it.
   string encryption = 6;
   string from_address = 7;
   string reply_to = 8;
@@ -80,6 +83,8 @@ message SendPlatformSmtpTestEmailRequest {
   // password until it states its own.
   SecretUpdateMode password_update_mode = 6;
   string password = 7;
+  // As in the save: none is refused beside a username with INVALID_ARGUMENT
+  // naming this field.
   string encryption = 8;
   string from_address = 9;
   string reply_to = 10;

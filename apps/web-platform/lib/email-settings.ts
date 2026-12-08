@@ -73,7 +73,11 @@ export type PlatformSmtpSettingsResult =
        * What the save refused about one field, in the form's words. Only
        * {@link updatePlatformEmailSettings} sets it.
        */
-      fieldErrors?: { password?: string; username?: string };
+      fieldErrors?: {
+        encryption?: string;
+        password?: string;
+        username?: string;
+      };
       message: string;
       ok: false;
     };
@@ -246,6 +250,18 @@ export const updatePlatformEmailSettings = async (
       };
     }
 
+    // The select offers only the encryptions the API takes, so the one refusal
+    // naming the encryption is None beside a username.
+    if (rpcErrorHasFieldViolation(error, "encryption")) {
+      return {
+        fieldErrors: {
+          encryption: t("platform.settings.username_requires_tls"),
+        },
+        message: t("errors.validation"),
+        ok: false,
+      };
+    }
+
     // The form keeps the stored password only while it is not opened for
     // editing, and the server keeps it only for the server it was saved for,
     // so a kept password refused is one saved for another server.
@@ -305,6 +321,15 @@ export const sendPlatformSmtpTestEmail = async (
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
+
+    // The dialog has no encryption field of its own, so the refusal is its
+    // message.
+    if (rpcErrorHasFieldViolation(error, "encryption")) {
+      return {
+        message: t("platform.settings.username_requires_tls"),
+        ok: false,
+      };
+    }
 
     return {
       message: await parseSmtpTestErrorMessage(error, input.locale),

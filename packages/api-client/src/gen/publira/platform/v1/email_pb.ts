@@ -138,6 +138,10 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
   password: string;
 
   /**
+   * One of tls, starttls, and none. none is refused beside a username with
+   * INVALID_ARGUMENT naming this field, since the password would cross the
+   * network in clear; a relay that takes no credentials may use it.
+   *
    * @generated from field: string encryption = 6;
    */
   encryption: string;
@@ -236,6 +240,9 @@ export type SendPlatformSmtpTestEmailRequest = Message<"publira.platform.v1.Send
   password: string;
 
   /**
+   * As in the save: none is refused beside a username with INVALID_ARGUMENT
+   * naming this field.
+   *
    * @generated from field: string encryption = 8;
    */
   encryption: string;

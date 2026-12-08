@@ -605,7 +605,7 @@ func TestTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
 				Port:                sql.NullInt32{Int32: server.Port, Valid: true},
 				Username:            sql.NullString{String: "tenant-mailer", Valid: true},
 				PasswordEncrypted:   sql.NullString{String: password, Valid: true},
-				Encryption:          sql.NullString{String: "none", Valid: true},
+				Encryption:          sql.NullString{String: "starttls", Valid: true},
 				FromName:            tc.fromName,
 				FromAddress:         sql.NullString{String: "tenant-mail@example.com", Valid: true},
 			}); err != nil {

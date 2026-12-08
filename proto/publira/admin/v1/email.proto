@@ -55,6 +55,9 @@ message UpdateTenantEmailSettingsRequest {
   // password until it states the password again or clears it.
   SecretUpdateMode password_update_mode = 6;
   string password = 7;
+  // One of tls, starttls, and none. none is refused beside a username with
+  // INVALID_ARGUMENT naming this field, since the password would cross the
+  // network in clear; a relay that takes no credentials may use it.
   string encryption = 8;
   string from_name = 9;
   string from_address = 10;
@@ -92,6 +95,8 @@ message SendTenantSmtpTestEmailRequest {
   // password until it states its own.
   SecretUpdateMode password_update_mode = 8;
   string password = 9;
+  // As in the save: none is refused beside a username with INVALID_ARGUMENT
+  // naming this field.
   string encryption = 10;
   string from_name = 11;
   string from_address = 12;

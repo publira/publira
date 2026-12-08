@@ -438,6 +438,29 @@ describe("TenantEmailSettingsForm", () => {
     expect(screen.queryByText(note)).toBeNull();
   });
 
+  it("shows the refusal of a username over None on the encryption field", async () => {
+    const refusal =
+      "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.";
+
+    const saveAction = vi.fn(
+      (_previousState: TenantEmailSettingsFormState, _formData: FormData) =>
+        Promise.resolve<TenantEmailSettingsFormState>({
+          fieldErrors: { encryption: refusal },
+          message: "Please check the information you entered.",
+          ok: false,
+        })
+    );
+
+    await renderForm(storedSettings({ encryption: "none" }), { saveAction });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const message = await screen.findByText(refusal);
+    expect(saveAction.mock.calls[0]?.[1].get("encryption")).toBe("none");
+    const encryption = screen.getByRole("combobox", { name: /Encryption/u });
+    expect(encryption.parentElement?.contains(message)).toBe(true);
+  });
+
   it("shows the refusal of a password without a username on the username field", async () => {
     const refusal =
       "A password needs a username. Enter the username, or remove the password to send without authenticating.";

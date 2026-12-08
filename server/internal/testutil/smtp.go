@@ -3,17 +3,32 @@ package testutil
 import (
 	"bufio"
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
+	"encoding/pem"
+	"errors"
 	"fmt"
+	"math/big"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
-// SMTPServer is a plaintext SMTP server on the loopback that keeps every
-// message it accepts. It offers AUTH PLAIN and takes any credentials, and
-// accepts a message whether or not the client authenticated.
+// SMTPServer is an SMTP server on the loopback that keeps every message it
+// accepts. It offers STARTTLS under a certificate for 127.0.0.1, which a
+// process verifies once [TrustSMTPServers] has run, and AUTH PLAIN only once
+// the connection is encrypted, as a provider that keeps passwords off the wire
+// does: no test signs in over a connection in clear, which net/smtp allows only
+// because the server is a loopback one. It takes any credentials, and accepts
+// a message whether or not the client authenticated.
 type SMTPServer struct {
 	Host string
 	Port int32
@@ -93,9 +108,10 @@ func (s *SMTPServer) Logins() []SMTPLogin {
 }
 
 func (s *SMTPServer) serve(conn net.Conn) {
-	defer conn.Close() //nolint:errcheck
+	defer func() { _ = conn.Close() }()
 	r := bufio.NewReader(conn)
 	reply := func(line string) { _, _ = fmt.Fprintf(conn, "%s\r\n", line) }
+	encrypted := false
 
 	reply("220 publira-test ESMTP")
 	for {
@@ -106,15 +122,43 @@ func (s *SMTPServer) serve(conn net.Conn) {
 		verb, arg, _ := strings.Cut(strings.TrimSpace(line), " ")
 		switch strings.ToUpper(verb) {
 		case "EHLO":
-			if s.offersAuth {
-				reply("250-publira-test")
-				reply("250 AUTH PLAIN")
-			} else {
-				reply("250 publira-test")
+			extensions := []string{"publira-test"}
+			if !encrypted {
+				extensions = append(extensions, "STARTTLS")
+			}
+			if encrypted && s.offersAuth {
+				extensions = append(extensions, "AUTH PLAIN")
+			}
+			for i, extension := range extensions {
+				separator := "-"
+				if i == len(extensions)-1 {
+					separator = " "
+				}
+				reply("250" + separator + extension)
 			}
 		case "HELO":
 			reply("250 publira-test")
+		case "STARTTLS":
+			if encrypted {
+				reply("503 5.5.1 TLS already active")
+				continue
+			}
+			certificate, err := smtpCertificate()
+			if err != nil {
+				reply("454 4.7.0 TLS not available")
+				continue
+			}
+			reply("220 2.0.0 Ready to start TLS")
+			tlsConn := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12})
+			if err := tlsConn.Handshake(); err != nil {
+				return
+			}
+			conn, r, encrypted = tlsConn, bufio.NewReader(tlsConn), true
 		case "AUTH":
+			if !encrypted {
+				reply("530 5.7.0 Must issue a STARTTLS command first")
+				continue
+			}
 			login, ok := s.plainLogin(arg)
 			if !ok {
 				reply("504 Unrecognized authentication")
@@ -177,4 +221,103 @@ func (s *SMTPServer) plainLogin(arg string) (SMTPLogin, bool) {
 		return SMTPLogin{}, false
 	}
 	return SMTPLogin{Username: string(parts[1]), Password: string(parts[2])}, true
+}
+
+// smtpCertificate is the certificate every [SMTPServer] presents, made once per
+// process. It is its own issuer, so trusting it as a root is all a client
+// needs, and it names the loopback addresses and localhost, where the servers
+// listen. It is valid from 1970 to 2100 so that a test on a fake clock, such as
+// one in a synctest bubble, still verifies it.
+var smtpCertificate = sync.OnceValues(func() (tls.Certificate, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	template := &x509.Certificate{
+		SerialNumber:          serial,
+		Subject:               pkix.Name{CommonName: "publira-test SMTP"},
+		NotBefore:             time.Unix(0, 0),
+		NotAfter:              time.Date(2100, time.January, 1, 0, 0, 0, 0, time.UTC),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+		IsCA:                  true,
+		DNSNames:              []string{"localhost"},
+		IPAddresses:           []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	leaf, err := x509.ParseCertificate(der)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}, nil
+})
+
+// TrustSMTPServers makes this process, and every child it starts, verify the
+// certificate an [SMTPServer] presents, the way an install verifies its SMTP
+// provider's: through the system's roots, which crypto/x509 reads from
+// SSL_CERT_FILE once, at the first certificate the process verifies. A
+// package that sends over TLS to an SMTPServer calls it from TestMain, before
+// m.Run, and calls the returned func once m.Run is done. It fails when the
+// process read the system's roots already, which would leave the certificate
+// unverified.
+func TrustSMTPServers() (func(), error) {
+	certificate, err := smtpCertificate()
+	if err != nil {
+		return nil, fmt.Errorf("make the SMTP server certificate: %w", err)
+	}
+	file, err := os.CreateTemp("", "publira-test-smtp-*.pem")
+	if err != nil {
+		return nil, err
+	}
+	cleanup := func() { _ = os.Remove(file.Name()) }
+	if err := errors.Join(
+		pem.Encode(file, &pem.Block{Type: "CERTIFICATE", Bytes: certificate.Leaf.Raw}),
+		file.Close(),
+	); err != nil {
+		cleanup()
+		return nil, err
+	}
+	previous, wasSet := os.LookupEnv("SSL_CERT_FILE")
+	if err := os.Setenv("SSL_CERT_FILE", file.Name()); err != nil {
+		cleanup()
+		return nil, err
+	}
+	restore := func() {
+		if wasSet {
+			_ = os.Setenv("SSL_CERT_FILE", previous)
+		} else {
+			_ = os.Unsetenv("SSL_CERT_FILE")
+		}
+		cleanup()
+	}
+	roots, err := x509.SystemCertPool()
+	if err == nil {
+		_, err = certificate.Leaf.Verify(x509.VerifyOptions{Roots: roots, DNSName: "127.0.0.1"})
+	}
+	if err != nil {
+		restore()
+		return nil, fmt.Errorf("the system's roots do not hold the SMTP server certificate; call TrustSMTPServers before anything verifies a certificate: %w", err)
+	}
+	return restore, nil
+}
+
+// MainTrustingSMTPServers is the body of a TestMain whose tests send over TLS
+// to an [SMTPServer]: it runs m with [TrustSMTPServers] in force and answers
+// the exit code.
+func MainTrustingSMTPServers(m *testing.M) int {
+	restore, err := TrustSMTPServers()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer restore()
+	return m.Run()
 }

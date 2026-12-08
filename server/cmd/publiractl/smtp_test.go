@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/config"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
+	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -35,13 +36,13 @@ func mustSMTPCommand(t *testing.T, stdin string, args ...string) string {
 	return stdout
 }
 
-// smtpSetArgs saves the plaintext server at host:port.
+// smtpSetArgs saves the server at host:port, signed in to over STARTTLS.
 func smtpSetArgs(server *testutil.SMTPServer, extra ...string) []string {
 	return append([]string{
 		"set",
 		"--host", server.Host,
 		"--port", strconv.Itoa(int(server.Port)),
-		"--encryption", "none",
+		"--encryption", "starttls",
 		"--username", "mailer",
 		"--from-address", "no-reply@example.com",
 	}, extra...)
@@ -93,7 +94,7 @@ func TestSMTPSetKeepsThePasswordAndShowNeverPrintsIt(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Host:          " + server.Host + "\n",
-		"Encryption:    none\n",
+		"Encryption:    starttls\n",
 		"Password:      saved\n",
 		"Reply-To:      support@example.com\n",
 		"Revision:      2\n",
@@ -143,6 +144,7 @@ func TestSMTPSetNamesTheRefusedFlag(t *testing.T) {
 		{name: "missing host", args: args("--host", ""), want: "publiractl: --host: host is required\n"},
 		{name: "port out of range", args: args("--port", "70000"), want: "publiractl: --port: port must be between 1 and 65535\n"},
 		{name: "unknown encryption", args: args("--encryption", "ssl"), want: "publiractl: --encryption: encryption must be one of tls, starttls, none\n"},
+		{name: "a username without encryption", args: args("--host", "smtp.internal.example", "--port", "25", "--encryption", "none"), want: "publiractl: --encryption: " + emailsettings.ErrUsernameWithoutEncryption.Error() + "\n"},
 		{name: "malformed sender", args: args("--from-address", "nobody"), want: "publiractl: --from-address: from_address must be a valid email address\n"},
 		{name: "malformed reply-to", args: args("--reply-to", "nobody"), want: "publiractl: --reply-to: reply_to must be a valid email address\n"},
 		{name: "no password to keep", args: args(), want: "publiractl: --password-stdin: password is required\n"},
@@ -210,7 +212,7 @@ func TestSMTPTestExitsOneWhenTheServerRefuses(t *testing.T) {
 	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
 	setEncryptionKeys(t)
 	// Nothing listens on the loopback's port 1, so the connection is refused.
-	mustSMTPCommand(t, testSecretValue, "set", "--host", "127.0.0.1", "--port", "1", "--encryption", "none",
+	mustSMTPCommand(t, testSecretValue, "set", "--host", "127.0.0.1", "--port", "1", "--encryption", "starttls",
 		"--username", "mailer", "--from-address", "no-reply@example.com", "--password-stdin")
 
 	code, _, stderr := smtpCommand(t, "", "test", "--to", "operator@example.com")

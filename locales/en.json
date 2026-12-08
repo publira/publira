@@ -3772,6 +3772,7 @@
         "username": "Username",
         "username_description": "Leave blank for a relay that takes no credentials; email is then sent without authenticating.",
         "username_required_with_password": "A password needs a username. Enter the username, or remove the password to send without authenticating.",
+        "username_requires_tls": "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.",
         "password": "Password",
         "password_change": "Change",
         "password_change_cancel": "Cancel the change",
@@ -8878,6 +8879,7 @@
       "username": "Username",
       "username_help": "Leave blank for a relay that takes no credentials; email is then sent without authenticating.",
       "username_required_with_password": "A password needs a username. Enter the username, or remove the password to send without authenticating.",
+      "username_requires_tls": "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.",
       "wrong_password": "The password is incorrect. Check it and try again."
     },
     "shell": {

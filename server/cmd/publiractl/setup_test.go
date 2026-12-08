@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -88,7 +89,7 @@ func (e *setupEnv) everyFlag(t *testing.T) []string {
 		"--secret-access-key-file", writeSecretFile(t, e.s3.SecretKey+"\n"),
 		"--host", e.smtp.Host,
 		"--port", strconv.Itoa(int(e.smtp.Port)),
-		"--encryption", "none",
+		"--encryption", "starttls",
 		"--username", "mailer",
 		"--from-address", "no-reply@example.com",
 		"--smtp-password-file", writeSecretFile(t, testSecretValue),
@@ -327,7 +328,7 @@ func TestSetupResumesAnInterruptedRun(t *testing.T) {
 	second := strings.Join([]string{
 		env.smtp.Host,                    // SMTP host
 		strconv.Itoa(int(env.smtp.Port)), // SMTP port
-		"none",                           // encryption
+		"starttls",                       // encryption
 		"mailer",                         // username
 		"no-reply@example.com",           // from address
 		"",                               // reply-to
@@ -498,6 +499,26 @@ func TestSetupSavesSMTPSettingsForARelayWithoutCredentials(t *testing.T) {
 	}
 }
 
+// A username would cross the network with its password in clear over
+// encryption none, so the SMTP step refuses it naming --encryption, as
+// publiractl smtp set does, and saves and sends nothing.
+func TestSetupRefusesAnSMTPUsernameWithoutEncryption(t *testing.T) {
+	env := startSetupEnv(t)
+	args := append(withoutFlags(env.everyFlag(t), "--encryption"), "--encryption", "none", "--non-interactive", "--generate-admin-password")
+
+	var stderr bytes.Buffer
+	code, _ := runSetup(t, pipedConsole("", &stderr), args...)
+	if code != 1 || !strings.Contains(stderr.String(), "publiractl: --encryption: "+emailsettings.ErrUsernameWithoutEncryption.Error()+"\n") {
+		t.Fatalf("exit code = %d, stderr = %q; want the refusal naming --encryption", code, stderr.String())
+	}
+	if got := countPlatformRows(t, env.pg, `SELECT count(*) FROM platform_smtp_config`); got != 0 {
+		t.Fatalf("platform_smtp_config rows = %d, want 0", got)
+	}
+	if logins, messages := env.smtp.Logins(), env.smtp.Messages(); len(logins) != 0 || len(messages) != 0 {
+		t.Fatalf("logins = %v, messages = %d; want the server never reached", logins, len(messages))
+	}
+}
+
 // A password has no username to go with when --username is left out, so the
 // SMTP step refuses it naming --username, as publiractl smtp set does, and
 // saves nothing.
@@ -522,7 +543,7 @@ func TestSetupAsksForTheSMTPPasswordWhenTheServerMoves(t *testing.T) {
 	env := startSetupEnv(t)
 	if _, err := env.pg.DB.ExecContext(context.Background(),
 		`INSERT INTO platform_smtp_config (host, port, username, password_encrypted, encryption, from_address)
-		VALUES ('smtp.saved.example', $1, 'mailer', 'enc:v1:k1:nonce:ciphertext', 'none', 'no-reply@example.com')`,
+		VALUES ('smtp.saved.example', $1, 'mailer', 'enc:v1:k1:nonce:ciphertext', 'starttls', 'no-reply@example.com')`,
 		env.smtp.Port,
 	); err != nil {
 		t.Fatalf("seed platform_smtp_config: %v", err)

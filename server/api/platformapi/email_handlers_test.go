@@ -296,6 +296,41 @@ func TestSendPlatformSmtpTestEmailUsesRequestSettings(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// A test of a username over encryption none is refused on the encryption, and
+// nothing is sent.
+func TestSendPlatformSmtpTestEmailRefusesAUsernameWithoutEncryption(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	server.encryptor = newTestEncryptor(t)
+	tester := &smtpTesterStub{}
+	server.tester = tester
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
+
+	ctx := context.WithValue(context.Background(), platformActorContextKey{}, platformActor{
+		UserID: uuid.Must(uuid.NewV7()),
+		Role:   "platform_operator",
+		Email:  "operator@example.com",
+	})
+	_, err := server.SendPlatformSmtpTestEmail(ctx, &publirasplatformv1.SendPlatformSmtpTestEmailRequest{
+		RecipientType:      publirasplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		Host:               "smtp.internal.example",
+		Port:               25,
+		Username:           "mailer",
+		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		Password:           "relay-password",
+		Encryption:         "none",
+		FromAddress:        "no-reply@example.com",
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("SendPlatformSmtpTestEmail code = %v, want %v (err=%v)", connect.CodeOf(err), connect.CodeInvalidArgument, err)
+	}
+	assertFieldViolation(t, err, emailsettings.FieldEncryption)
+	if tester.recipient != "" {
+		t.Fatalf("tester.recipient = %q, want no test message sent", tester.recipient)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
 func TestGetPlatformEmailSettingsRejectsNonPlatformRole(t *testing.T) {
 	ts, mock := newIntegrationTestServer(t)
 	now := time.Now()

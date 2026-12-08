@@ -75,6 +75,22 @@ const passwordRefusedError = (message: string) =>
     },
   ]);
 
+const usernameWithoutEncryptionError = () =>
+  new ConnectError(
+    "a username is sent only over tls or starttls; choose one of them, or clear the username",
+    Code.InvalidArgument,
+    undefined,
+    [
+      {
+        desc: BadRequestSchema,
+        value: { fieldViolations: [{ field: "encryption" }] },
+      },
+    ]
+  );
+
+const usernameWithoutEncryptionMessage =
+  "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.";
+
 const smtpAuthenticationError = () =>
   new ConnectError(
     "smtp connection test failed",
@@ -266,6 +282,20 @@ describe("updatePlatformEmailSettings", () => {
     });
   });
 
+  it("puts a username refused over None on the encryption field", async () => {
+    mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
+      usernameWithoutEncryptionError()
+    );
+
+    await expect(
+      updatePlatformEmailSettings({ ...input, encryption: "none" })
+    ).resolves.toEqual({
+      fieldErrors: { encryption: usernameWithoutEncryptionMessage },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+  });
+
   it("puts a kept password refused for another server on the password field", async () => {
     mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
       passwordRefusedError(
@@ -367,6 +397,31 @@ describe("sendPlatformSmtpTestEmail", () => {
     ).resolves.toEqual({
       message:
         "SMTP認証に失敗しました。SMTPの設定を確認して再試行してください。",
+      ok: false,
+    });
+  });
+
+  it("says a username needs encryption when the test is refused for None", async () => {
+    mockSendPlatformSmtpTestEmail.mockRejectedValueOnce(
+      usernameWithoutEncryptionError()
+    );
+
+    await expect(
+      sendPlatformSmtpTestEmail({
+        encryption: "none",
+        fromAddress: "noreply@example.com",
+        host: "smtp.internal.example",
+        locale: "en",
+        password: "secret",
+        passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
+        port: 25,
+        recipientEmail: "",
+        recipientType: TEST_EMAIL_RECIPIENT_TYPE_SELF,
+        replyTo: "",
+        username: "mailer",
+      })
+    ).resolves.toEqual({
+      message: usernameWithoutEncryptionMessage,
       ok: false,
     });
   });

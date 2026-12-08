@@ -13,8 +13,8 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// relayOverride is a tenant override naming a relay, with the credentials
-// left to each case.
+// relayOverride is a tenant override naming a relay over STARTTLS, with the
+// credentials left to each case.
 func relayOverride(tenant adminDBTenant, username string, mode publiraadminv1.SecretUpdateMode, password string) *publiraadminv1.UpdateTenantEmailSettingsRequest {
 	return &publiraadminv1.UpdateTenantEmailSettingsRequest{
 		Tenant:              tenant.tenantContext(),
@@ -24,7 +24,7 @@ func relayOverride(tenant adminDBTenant, username string, mode publiraadminv1.Se
 		Username:            username,
 		PasswordUpdateMode:  mode,
 		Password:            password,
-		Encryption:          "none",
+		Encryption:          "starttls",
 		FromAddress:         "mail@tenant.example.com",
 	}
 }
@@ -97,6 +97,37 @@ func TestDBTenantSMTPOverrideRefusesAPasswordWithoutAUsername(t *testing.T) {
 	}
 }
 
+// A username is refused beside encryption none, on the encryption, whether or
+// not the override is on, and a relay that takes no credentials is still saved
+// without encryption.
+func TestDBTenantSMTPOverrideRefusesAUsernameWithoutEncryption(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+
+	for _, overrideEnabled := range []bool{true, false} {
+		req := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
+		req.SmtpOverrideEnabled = overrideEnabled
+		req.Encryption = "none"
+		_, err := updateDBTenantEmailSettings(env, tenant, req)
+		assertRefusedOn(t, err, emailsettings.FieldEncryption, emailsettings.ErrUsernameWithoutEncryption)
+	}
+	got, err := env.emailSettingsClient().GetTenantEmailSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.GetTenantEmailSettingsRequest{Tenant: tenant.tenantContext()})
+	if err != nil {
+		t.Fatalf("GetTenantEmailSettings: %v", err)
+	}
+	if got.Settings.Username != "" || got.Settings.HasPassword {
+		t.Fatalf("saved settings = %v, want nothing saved", got.Settings)
+	}
+
+	relay := relayOverride(tenant, "", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, "")
+	relay.Encryption = "none"
+	if _, err := updateDBTenantEmailSettings(env, tenant, relay); err != nil {
+		t.Fatalf("UpdateTenantEmailSettings(a relay over none): %v", err)
+	}
+}
+
 // A username still needs the password it signs in with.
 func TestDBTenantSMTPOverrideRefusesAUsernameWithoutAPassword(t *testing.T) {
 	t.Parallel()
@@ -129,7 +160,7 @@ func TestDBTenantSMTPSaveOfAnotherServerKeepsTheStoredPassword(t *testing.T) {
 		{name: "another host", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Host = "relay.elsewhere.example" }},
 		{name: "another port", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Port = 2525 }},
 		{name: "another username", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Username = "someone-else" }},
-		{name: "another encryption", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Encryption = "starttls" }},
+		{name: "another encryption", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Encryption = "tls" }},
 	} {
 		for _, overrideEnabled := range []bool{true, false} {
 			for _, mode := range []publiraadminv1.SecretUpdateMode{

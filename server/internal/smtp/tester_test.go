@@ -13,15 +13,21 @@ import (
 	"net/http/httptest"
 	"net/mail"
 	"net/netip"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/publira/publira/server/internal/emailsettings"
+	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testutil.MainTrustingSMTPServers(m))
+}
 
 func TestTestFailureReasonClassifiesSMTPFailures(t *testing.T) {
 	tests := []struct {
@@ -206,14 +212,15 @@ func TestSendEmailRejectsSubjectHeaderInjection(t *testing.T) {
 }
 
 // settingsFor are the platform's settings, which reach the loopback server
-// these tests run without an allowed address.
+// these tests run without an allowed address, over STARTTLS, since a username
+// is refused without encryption.
 func settingsFor(server *testutil.SMTPServer, username, password string) emailsettings.SMTPSettings {
 	return emailsettings.SMTPSettings{
 		Host:        server.Host,
 		Port:        server.Port,
 		Username:    username,
 		Password:    password,
-		Encryption:  "none",
+		Encryption:  "starttls",
 		FromAddress: "from@example.com",
 		Platform:    true,
 	}
@@ -335,6 +342,27 @@ func TestSendTestEmailAuthenticatesOnlyWithAUsername(t *testing.T) {
 			t.Fatalf("SendTestEmail error = %v, want ErrPasswordWithoutUsername", err)
 		}
 	})
+}
+
+// A username over a connection in clear is refused on the encryption before
+// anything is dialled, under a server name that is not a loopback one as under
+// one that is. net/smtp sends PLAIN credentials in clear only to localhost,
+// 127.0.0.1, and ::1, so such settings could sign in nowhere else, and
+// refusing them on the loopback too keeps a test from passing on that
+// exception alone.
+func TestSendTestEmailRefusesAUsernameWithoutEncryption(t *testing.T) {
+	server := testutil.StartSMTPServer(t)
+	for _, host := range []string{"smtp.internal.example", server.Host, "localhost"} {
+		settings := settingsFor(server, "mailer", "password")
+		settings.Host, settings.Encryption = host, "none"
+		err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com")
+		if !errors.Is(err, emailsettings.ErrUsernameWithoutEncryption) || fielderr.Field(err) != emailsettings.FieldEncryption {
+			t.Fatalf("a test send to %s with a username over none = %v on %q, want %v on %q", host, err, fielderr.Field(err), emailsettings.ErrUsernameWithoutEncryption, emailsettings.FieldEncryption)
+		}
+	}
+	if logins, messages := server.Logins(), server.Messages(); len(logins) != 0 || len(messages) != 0 {
+		t.Fatalf("logins = %v, messages = %d; want the server never reached", logins, len(messages))
+	}
 }
 
 func decodeQuotedPrintablePart(t *testing.T, part string) string {

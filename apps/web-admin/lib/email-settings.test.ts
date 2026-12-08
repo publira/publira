@@ -125,6 +125,22 @@ const passwordRefusedError = (message: string) =>
 const passwordWithoutUsernameMessage =
   "A password needs a username. Enter the username, or remove the password to send without authenticating.";
 
+const usernameWithoutEncryptionError = () =>
+  new ConnectError(
+    "a username is sent only over tls or starttls; choose one of them, or clear the username",
+    Code.InvalidArgument,
+    undefined,
+    [
+      {
+        desc: BadRequestSchema,
+        value: { fieldViolations: [{ field: "encryption" }] },
+      },
+    ]
+  );
+
+const usernameWithoutEncryptionMessage =
+  "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.";
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("sess_abc");
@@ -164,6 +180,19 @@ describe("sendTenantSmtpTestEmail", () => {
       sendTenantSmtpTestEmail({ ...smtpTestInput, username: "" }, "en")
     ).resolves.toEqual({ message: passwordWithoutUsernameMessage, ok: false });
   });
+
+  it("says a username needs encryption when the test is refused for None", async () => {
+    mockSendTenantSmtpTestEmail.mockRejectedValueOnce(
+      usernameWithoutEncryptionError()
+    );
+
+    await expect(
+      sendTenantSmtpTestEmail({ ...smtpTestInput, encryption: "none" }, "en")
+    ).resolves.toEqual({
+      message: usernameWithoutEncryptionMessage,
+      ok: false,
+    });
+  });
 });
 
 describe("updateTenantEmailSettings", () => {
@@ -176,6 +205,23 @@ describe("updateTenantEmailSettings", () => {
       updateTenantEmailSettings({ ...smtpSettingsInput, username: "" }, "en")
     ).resolves.toEqual({
       fieldErrors: { username: passwordWithoutUsernameMessage },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+  });
+
+  it("puts a username refused over None on the encryption field", async () => {
+    mockUpdateTenantEmailSettings.mockRejectedValueOnce(
+      usernameWithoutEncryptionError()
+    );
+
+    await expect(
+      updateTenantEmailSettings(
+        { ...smtpSettingsInput, encryption: "none" },
+        "en"
+      )
+    ).resolves.toEqual({
+      fieldErrors: { encryption: usernameWithoutEncryptionMessage },
       message: "Please check the information you entered.",
       ok: false,
     });

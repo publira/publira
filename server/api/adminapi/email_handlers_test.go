@@ -176,7 +176,7 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 		{name: "another host", host: "smtp.elsewhere.example", port: 465, username: "saved-user", encryption: "tls"},
 		{name: "another port", host: "smtp.saved.example", port: 2525, username: "saved-user", encryption: "tls"},
 		{name: "another username", host: "smtp.saved.example", port: 465, username: "someone-else", encryption: "tls"},
-		{name: "no encryption", host: "smtp.saved.example", port: 465, username: "saved-user", encryption: "none"},
+		{name: "another encryption", host: "smtp.saved.example", port: 465, username: "saved-user", encryption: "starttls"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

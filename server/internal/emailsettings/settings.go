@@ -34,6 +34,11 @@ var (
 	// send it with.
 	ErrPasswordWithoutUsername = errors.New("username is required with a password")
 	ErrInvalidRecipient        = errors.New("invalid recipient")
+	// ErrUsernameWithoutEncryption refuses a username over a connection that is
+	// not encrypted, which would carry the password in clear. Go's net/smtp
+	// refuses to send it to any server but a loopback one, so such settings
+	// could not sign in anywhere else either.
+	ErrUsernameWithoutEncryption = errors.New("a username is sent only over tls or starttls; choose one of them, or clear the username")
 	// ErrServerChanged refuses to send the saved password to a server other
 	// than the one it was saved for.
 	ErrServerChanged = errors.New("the saved password belongs to another server; give the password as well")
@@ -99,6 +104,9 @@ func Validate(settings SMTPSettings, requirePassword bool) error {
 	if !isSupportedEncryption(settings.Encryption) {
 		return invalid(FieldEncryption, "encryption must be one of tls, starttls, none")
 	}
+	if err := requireEncryptionForUsername(settings); err != nil {
+		return err
+	}
 	if _, err := mail.ParseAddress(settings.FromAddress); err != nil {
 		return invalid(FieldFromAddress, "from_address must be a valid email address")
 	}
@@ -120,6 +128,9 @@ func ValidateOptional(settings SMTPSettings, hasPassword bool) error {
 	if settings.Encryption != "" && !isSupportedEncryption(settings.Encryption) {
 		return invalid(FieldEncryption, "encryption must be one of tls, starttls, none")
 	}
+	if err := requireEncryptionForUsername(settings); err != nil {
+		return err
+	}
 	if settings.FromAddress != "" {
 		if _, err := mail.ParseAddress(settings.FromAddress); err != nil {
 			return invalid(FieldFromAddress, "from_address must be a valid email address")
@@ -132,6 +143,17 @@ func ValidateOptional(settings SMTPSettings, hasPassword bool) error {
 	}
 	if strings.TrimSpace(settings.Password) != "" && !hasPassword {
 		return &fielderr.Invalid{Field: FieldPassword, Err: ErrPasswordRequired}
+	}
+	return nil
+}
+
+// requireEncryptionForUsername refuses a username beside encryption none, on
+// the encryption: the username is what the relay was saved to sign in with,
+// and the encryption is what keeps its password from crossing the network in
+// clear.
+func requireEncryptionForUsername(settings SMTPSettings) error {
+	if settings.Username != "" && settings.Encryption == "none" {
+		return &fielderr.Invalid{Field: FieldEncryption, Err: ErrUsernameWithoutEncryption}
 	}
 	return nil
 }

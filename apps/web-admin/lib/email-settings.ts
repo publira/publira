@@ -68,7 +68,11 @@ export type TenantSmtpSettingsResult =
        * What the save refused about one field, in the form's words. Only
        * {@link updateTenantEmailSettings} sets it.
        */
-      fieldErrors?: { password?: string; username?: string };
+      fieldErrors?: {
+        encryption?: string;
+        password?: string;
+        username?: string;
+      };
       /**
        * The API rejected the session while reading the settings — the page
        * raises the login redirect. The update path throws instead, so only
@@ -343,6 +347,18 @@ export const updateTenantEmailSettings = async (
       };
     }
 
+    // The select offers only the encryptions the API takes, so the one refusal
+    // naming the encryption is None beside a username.
+    if (rpcErrorHasFieldViolation(error, "encryption")) {
+      return {
+        fieldErrors: {
+          encryption: t("admin.settings.email.username_requires_tls"),
+        },
+        message: t("errors.validation"),
+        ok: false,
+      };
+    }
+
     // The form keeps the stored password only while it is not opened for
     // editing, and the server keeps it only for the server it was saved for,
     // so a kept password refused is one saved for another server.
@@ -403,11 +419,18 @@ export const sendTenantSmtpTestEmail = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    // The dialog has no username field of its own, so the refusal is its
-    // message.
+    // The dialog has no username or encryption field of its own, so the
+    // refusal is its message.
     if (rpcErrorHasFieldViolation(error, "username")) {
       return {
         message: t("admin.settings.email.username_required_with_password"),
+        ok: false,
+      };
+    }
+
+    if (rpcErrorHasFieldViolation(error, "encryption")) {
+      return {
+        message: t("admin.settings.email.username_requires_tls"),
         ok: false,
       };
     }

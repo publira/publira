@@ -9,7 +9,11 @@ export type TenantEmailSettingsFormState =
   | {
       ok: false;
       message: string;
-      fieldErrors?: { password?: string; username?: string };
+      fieldErrors?: {
+        encryption?: string;
+        password?: string;
+        username?: string;
+      };
     }
   | null;
 
