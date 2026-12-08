@@ -47,10 +47,12 @@ func (s *apiServer) GetTenant(
 		return nil, s.internalError(ctx, "tenant supported locales name an unsupported locale", err, "tenant_id", tenant.ID.String())
 	}
 
-	// Fetch tenant config (optional)
+	// Failed rather than answered with the defaults below, which web-storefront
+	// would cache as this tenant's choices: a sign-up form without a birth date
+	// on a tenant that requires one, for instance.
 	config, err := queries.GetTenantConfigByTenantID(ctx, tenant.ID)
-	// A tenant with no config row, and one whose config could not be read, have
-	// chosen nothing about commenting. That is the column's own default too.
+	// A tenant with no config row has chosen nothing about commenting. That is
+	// the column's own default too.
 	commentMode := publirattypesv1.CommentMode_COMMENT_MODE_DISABLED
 	// The same for the age rule, whose column defaults to asking for no proof.
 	// What this field decides is whether the sign-up form asks for a birth date
@@ -85,9 +87,8 @@ func (s *apiServer) GetTenant(
 		if err != nil {
 			return nil, s.internalError(ctx, "tenant age verification is not a supported rule", err, "tenant_id", tenant.ID.String())
 		}
-	} else if err != sql.ErrNoRows {
-		// Log error but don't fail the request
-		_ = err
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, s.internalDBError(ctx, "failed to read the tenant config", err, "tenant_id", tenant.ID.String())
 	}
 	// A tenant that has written no copy in any locale answers none. A failed
 	// read is not answered that way: web-storefront would cache a site without

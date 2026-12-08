@@ -1044,9 +1044,10 @@ func TestGetTenantReportsTheTenantCommentMode(t *testing.T) {
 	}
 }
 
-// A tenant that has saved nothing at all has chosen nothing about commenting,
-// which is the same answer the column's own default carries.
-func TestGetTenantReportsCommentingOffWithoutAConfigRow(t *testing.T) {
+// A tenant that has saved nothing at all is answered with what the config
+// columns default to: commenting off, no age verification, the external
+// checkout, no Author pages, and no store links.
+func TestGetTenantReportsTheConfigDefaultsWithoutAConfigRow(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
@@ -1077,7 +1078,44 @@ func TestGetTenantReportsCommentingOffWithoutAConfigRow(t *testing.T) {
 	if resp.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode = %v, want COMMENT_MODE_DISABLED", resp.CommentMode)
 	}
+	if resp.AgeVerification != publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE {
+		t.Fatalf("age_verification = %v, want AGE_VERIFICATION_NONE", resp.AgeVerification)
+	}
+	if resp.AppPurchaseRoute != publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT {
+		t.Fatalf("app_purchase_route = %v, want APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT", resp.AppPurchaseRoute)
+	}
+	if resp.CreatorPagesEnabled {
+		t.Fatal("creator_pages_enabled = true, want false")
+	}
+	if resp.AppStoreUrl != "" || resp.GooglePlayUrl != "" {
+		t.Fatalf("store urls = %q, %q, want none", resp.AppStoreUrl, resp.GooglePlayUrl)
+	}
 	assertPublicExpectations(t, mock)
+}
+
+// A failed read of the config row is not answered with the defaults above,
+// which web-storefront would cache as this tenant's choices.
+func TestGetTenantFailsWhenTheConfigCannotBeRead(t *testing.T) {
+	env := newPublicPaymentServer(t, nil)
+	readFailure := errors.New("connection reset")
+	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantLookup(env.mock, tenantID, "TENANT001", time.Now())
+	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnError(readFailure)
+
+	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
+	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
+		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+	})
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
+	}
+	logs := env.logs.String()
+	if !strings.Contains(logs, "failed to read the tenant config") || !strings.Contains(logs, readFailure.Error()) {
+		t.Fatalf("logs = %q, want the config read failure", logs)
+	}
+	assertPublicExpectations(t, env.mock)
 }
 
 // A stored mode this build cannot act on fails the read instead of being
