@@ -6,7 +6,7 @@ import {
   SCENARIO_PLATFORM_OPERATOR,
   SEED_PLATFORM_SUPER_ADMIN,
 } from "./scenarios/platform-tenants";
-import { fillLoginForm } from "./session";
+import { fillLoginForm, openAccountMenu } from "./session";
 import { WEB_PLATFORM_BASE_URL } from "./urls";
 
 const platformUrl = (pathname: string): string =>
@@ -37,9 +37,9 @@ export const signInAsScenarioPlatformOperator = async (
   await signInAsPlatformOperator(page, SCENARIO_PLATFORM_OPERATOR, nextPath);
 };
 
-/** Open the console header's user menu (avatar). */
+/** Open the console header's account menu and leave it open. */
 export const openPlatformUserMenu = async (page: Page): Promise<void> => {
-  await page.getByRole("button", { name: "Account menu" }).click();
+  await openAccountMenu(page);
 };
 
 export const signOutPlatform = async (page: Page): Promise<void> => {

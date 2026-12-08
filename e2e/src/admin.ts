@@ -9,7 +9,7 @@ import {
 import { ANNOUNCEMENT_BANNER_ADMIN } from "./scenarios/announcement-banner";
 import { ANNOUNCEMENT_DELIVERY_ADMIN } from "./scenarios/announcement-delivery";
 import { NOTIFICATION_INBOX_ADMIN } from "./scenarios/notification-inbox";
-import { fillLoginForm } from "./session";
+import { fillLoginForm, openAccountMenu } from "./session";
 import {
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,
   WEB_ADMIN_ANNOUNCEMENT_DELIVERY_BASE_URL,
@@ -112,9 +112,9 @@ export const signInAsAnnouncementDeliveryAdmin = async (
   );
 };
 
-/** Open the console header's user menu (avatar). */
+/** Open the console header's account menu and leave it open. */
 export const openAdminUserMenu = async (page: Page): Promise<void> => {
-  await page.getByRole("button", { name: "Account menu" }).click();
+  await openAccountMenu(page);
 };
 
 export const signOutAdmin = async (page: Page): Promise<void> => {
