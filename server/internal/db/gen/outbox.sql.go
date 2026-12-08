@@ -236,6 +236,8 @@ type InsertOutboxEventParams struct {
 //	  -> idx_outbox_events_pending_available_at
 //	GetOutboxEventByIdempotencyKey
 //	  -> outbox_events_idempotency_key_key
+//	RecoverStaleProcessingOutboxEvents
+//	  -> idx_outbox_events_processing_updated_at
 //
 // Worker insert. Same idempotency_key is a no-op so retries of the
 // producing transaction do not create a second row. :one returns no
