@@ -7724,6 +7724,7 @@
       "open": "Open"
     },
     "search": {
+      "age_rated_hidden": "Some results stay hidden until you confirm your age.",
       "all": "All",
       "clear": "Clear the keyword",
       "creators_failed": "Could not show the author results. Try again.",

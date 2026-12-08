@@ -7724,6 +7724,7 @@
       "open": "打开"
     },
     "search": {
+      "age_rated_hidden": "在确认年龄之前，部分搜索结果不会显示。",
       "all": "全部",
       "clear": "清除关键词",
       "creators_failed": "无法显示作者搜索结果。请重试。",

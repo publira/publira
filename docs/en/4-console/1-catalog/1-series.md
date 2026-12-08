@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-11-26
+updated: 2026-12-08
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -65,7 +65,7 @@ When a hidden series becomes public, for the first time or again, the episodes p
 
 ### Age rating
 
-**Age rating** is **All ages**, **R15**, or **R18**. A series rated **R15** or **R18** carries the rating on the site, and its pages ask the reader to confirm their age before they open. Until a reader has confirmed it, rated series are also left out of the top page and of search results.
+**Age rating** is **All ages**, **R15**, or **R18**. A series rated **R15** or **R18** carries the rating on the site and in the app, and its pages ask the reader to confirm their age before they open. Until a reader has confirmed it, rated series are also left out of the site's top page and the app's **Home**, of search results, which say that some were hidden, and of the reader's recommendations, reading history, and new episodes from their follows. The lists of a label, an Author, a genre, or a tag keep them, with the rating and without the synopsis, so a reader can open one there and confirm.
 
 ![The Age rating field set to All ages, with what All ages, R15, and R18 each ask of a reader.](./series-age-rating.png)
 

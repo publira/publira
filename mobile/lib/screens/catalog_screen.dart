@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/announcements/announcement_board.dart';
 import 'package:publira/announcements/pinned_announcement_banner.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/campaign_banner_band.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
@@ -66,6 +67,11 @@ import 'package:publira/typography/autospaced_tooltip.dart';
 /// chart of a window that has closed, or one reader's own history, none of
 /// which the device can answer on its own, so offline each reports that it
 /// could not reach the API.
+///
+/// Every section that lists series leaves out a rated one this install has
+/// not confirmed, as the storefront's home does, so a first-time visitor
+/// meets no rated cover before the series page asks; the labels, the genres,
+/// and the authors lead to lists that keep it under its badge.
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
 
@@ -224,6 +230,7 @@ class _ContinueReadingShelf extends StatelessWidget {
       heading: messages.catalogContinueHeading,
       failureMessage: messages.catalogContinueFailed,
       reloadToken: '$readerId#$refreshes',
+      ageRatingOf: (item) => item.series.ageRating,
       load: (catalog, locale) async {
         if (readerId.isEmpty) {
           return const [];
@@ -295,6 +302,7 @@ class _PopularShelf extends StatelessWidget {
       heading: messages.catalogRankingHeading,
       failureMessage: messages.catalogRankingFailed,
       reloadToken: '$readerId#$refreshes',
+      ageRatingOf: (card) => card.series.ageRating,
       action: rankingAll,
       frameFor: (cards) => cards.first.rank != null
           ? (heading: messages.catalogRankingHeading, action: rankingAll)
@@ -376,6 +384,7 @@ class _NewArrivalsShelf extends StatelessWidget {
       heading: messages.catalogNewArrivalsHeading,
       failureMessage: messages.catalogNewArrivalsFailed,
       reloadToken: '$refreshes',
+      ageRatingOf: (item) => item.ageRating,
       load: (catalog, locale) =>
           catalog.listNewestSeries(limit: _newArrivalsLimit, locale: locale),
       cardBuilder: (context, item) => SeriesShelfCard(
@@ -841,8 +850,8 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         ),
       );
     }
-    final series = _series;
-    if (series == null) {
+    final read = _series;
+    if (read == null) {
       return const SliverToBoxAdapter(
         child: Padding(
           key: ValueKey('catalog-loading'),
@@ -854,7 +863,9 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
     // The footer is the page under the list: a spinner while there is one left
     // to read, and what went wrong when the last attempt at it failed.
     final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    if (series.isEmpty && !hasFooter) {
+    // A catalog whose every series was left out is not an empty one, so the
+    // empty message waits for one that published nothing.
+    if (read.isEmpty && !hasFooter) {
       return SliverToBoxAdapter(
         child: CatalogMessage(
           key: const ValueKey('catalog-empty'),
@@ -862,6 +873,7 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         ),
       );
     }
+    final series = ageRatedVisible(context, read, (item) => item.ageRating);
     final columns = columnCount(context);
     final rows = rowCount(series.length, columns);
     return SliverPadding(
