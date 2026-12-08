@@ -2,6 +2,7 @@
 title: Offline reading
 description: What the app keeps on the device for reading without a network, how it protects and limits it, and what it sends once the network returns.
 published: 2026-10-28
+updated: 2026-12-08
 ---
 
 The app keeps the episodes a reader opens so that they can be read again without a network, and lets the reader save a whole episode ahead of time. Nothing about it is set in the tenant console or the manifest: every tenant's app behaves the same way. This page is for the publisher's staff deciding whether that meets their expectations for protecting their content, and for staff answering a reader who asks why a saved episode stopped opening. What each part means for the stores' review is at the end.
@@ -13,7 +14,7 @@ An episode reaches the device in one of two ways:
 - **By reading it.** Every episode the app opens is kept, with the pages the reader turned to, so an episode read halfway is kept with half its pages. The first page of the catalog and every series screen the reader opened are kept too.
 - **With Save for offline** on the episode's row of the series screen, which fetches every page at once, or only the pages still missing from an episode read partway. The row then says **Saved on this device**.
 
-The row offers the save on an episode the reader can open right now: a free one, or one their account opens, whether a purchase, a rental, a plan, or a ticket opened it. A paid episode is kept only for a signed-in reader, so a signed-out reader saves free episodes alone.
+The row offers the save on an episode the reader can open right now: a free one, or one their account opens, whether a purchase, a rental, a plan, or a ticket opened it. A paid episode, and a free episode of a series rated **R15** or **R18**, are kept only for a signed-in reader, so a signed-out reader saves only the free episodes of series for all ages.
 
 **Library** › **Downloads** lists what the device holds, by series: the space it takes against the cap, when each episode was saved, until when it opens offline where that has an end, and how many of its pages are saved when not all of them are. **Delete** removes one episode, and **Clear all** removes every episode saved on the device, those saved while another account was signed in included.
 
@@ -42,9 +43,11 @@ Every other paid episode — a purchase, a rental, a plan, an access ticket issu
 
 A paid episode opens only to the account it was saved for. Signing out closes it, and so does another account signing in on the same device; signing back in with the account it was saved for opens it again, within its seven days.
 
+A free episode of a series rated **R15** or **R18** is kept the same way: it opens offline only to the account it was saved for, and for seven days after the app last opened it online. Where [Age verification](../4-console/3-setup/1-settings.md#age-verification) asks for a proven age, the install opens such an episode only to a reader whose date of birth meets the rating, and offline the app cannot ask whether the person holding the device now is that reader.
+
 The seven days are counted on the device's clock, which the reader can change. A save confirmed at a time the clock has not reached yet is refused, so moving the clock forward and back again gains nothing; a clock kept set back keeps the episode open, since the app has no time source the reader cannot change.
 
-A free episode has no owner and no seven days. It opens for anyone holding the device until it is deleted, removed by the cap, or found locked or gone the next time the app opens it online.
+Any other free episode has no owner and no seven days. It opens for anyone holding the device until it is deleted, removed by the cap, or found locked or gone the next time the app opens it online.
 
 ## The 512 MB cap
 

@@ -51,6 +51,7 @@ EpisodeDetail _detail({
   int spreadStartIndex = 1,
   int price = 0,
   DateTime? freeUntil,
+  SeriesAgeRating? ageRating,
 }) {
   return EpisodeDetail(
     episode: EpisodeItem(
@@ -85,6 +86,7 @@ EpisodeDetail _detail({
     imageRequestHeaders: headers,
     readingDirection: readingDirection,
     spreadStartIndex: spreadStartIndex,
+    ageRating: ageRating,
   );
 }
 
@@ -459,6 +461,139 @@ void main() {
     final saved = library.episodes.values.single;
     expect(saved.ownerId, isEmpty);
     expect(saved.checkedAt, _checkedAt);
+  });
+
+  group('a free body of a series behind an age rating', () {
+    const otherReader = 'SeedMMBRAAA2';
+
+    void answerRated(SeriesAgeRating ageRating) {
+      origin.episodes = {
+        episodeKey(_seriesId, _episodeId): _detail(ageRating: ageRating),
+      };
+    }
+
+    for (final ageRating in [
+      SeriesAgeRating.r15,
+      SeriesAgeRating.r18,
+      SeriesAgeRating.unknown,
+    ]) {
+      test(
+        'rated ${ageRating.name} is kept for the reader who read it',
+        () async {
+          readerId = _reader;
+          answerRated(ageRating);
+
+          await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+          final saved = library.episodes.values.single;
+          expect(saved.ownerId, _reader);
+          expect(
+            offlineReadableUntil(saved),
+            _checkedAt.add(offlineGracePeriod),
+          );
+        },
+      );
+
+      test('rated ${ageRating.name} is not kept for a guest', () async {
+        answerRated(ageRating);
+
+        await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+        expect(library.episodes, isEmpty);
+      });
+    }
+
+    test('a series open to all ages is still kept without an owner', () async {
+      readerId = _reader;
+      answerRated(SeriesAgeRating.all);
+
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      expect(library.episodes.values.single.ownerId, isEmpty);
+    });
+
+    test('opens without the API for the reader who read it', () async {
+      readerId = _reader;
+      answerRated(SeriesAgeRating.r18);
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+      origin.episodeError = _network;
+
+      final detail = await build().getEpisode(
+        _seriesId,
+        _episodeId,
+        locale: 'en',
+      );
+
+      expect(detail?.access, EpisodeAccess.free);
+      expect(detail?.ageRating, SeriesAgeRating.r18);
+    });
+
+    for (final (name, reader) in [
+      ('a guest', ''),
+      ('another reader', otherReader),
+    ]) {
+      test('stays closed without the API to $name', () async {
+        readerId = _reader;
+        answerRated(SeriesAgeRating.r18);
+        await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+        origin.episodeError = _network;
+
+        readerId = reader;
+
+        expect(
+          await failureOf(
+            () => build().getEpisode(_seriesId, _episodeId, locale: 'en'),
+          ),
+          CatalogFailureKind.notSaved,
+        );
+        expect(library.episodes.values.single.ownerId, _reader);
+      });
+    }
+
+    test('closes once the grace window has passed', () async {
+      readerId = _reader;
+      answerRated(SeriesAgeRating.r18);
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+      origin.episodeError = _network;
+
+      now = _checkedAt.add(offlineGracePeriod + const Duration(seconds: 1));
+
+      expect(
+        await failureOf(
+          () => build().getEpisode(_seriesId, _episodeId, locale: 'en'),
+        ),
+        CatalogFailureKind.saveExpired,
+      );
+      expect(library.episodes, isEmpty);
+    });
+
+    test('read by a guest takes an ownerless copy off the device', () async {
+      // A copy saved without an owner, as a build that did not bind a rated
+      // body to its reader left it.
+      await library.writeEpisode(
+        SavedEpisode(
+          detail: _detail(headers: const {}, ageRating: SeriesAgeRating.r18),
+          ownerId: '',
+          checkedAt: _checkedAt,
+        ),
+      );
+      answerRated(SeriesAgeRating.r18);
+
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      expect(library.episodes, isEmpty);
+    });
+
+    test('read by a guest leaves the copy saved for a reader', () async {
+      readerId = _reader;
+      answerRated(SeriesAgeRating.r18);
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      readerId = '';
+      await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+      expect(library.episodes.values.single.ownerId, _reader);
+    });
   });
 
   test('an entitled body is kept for the reader it was granted to', () async {
