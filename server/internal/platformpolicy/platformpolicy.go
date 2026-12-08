@@ -160,7 +160,9 @@ type Policy struct {
 	// together. A checkout writes the reader's latest checkout, may expire the
 	// one before it, and asks the payment provider for a checkout, and a store
 	// start writes an intent, so what this bounds is the writes and the
-	// provider requests one account can make the storefront repeat.
+	// provider requests one account can make the storefront repeat. Reading
+	// the reader's subscription again from its provider or store once its
+	// period has passed is such a request too, and counts with them.
 	SubscriptionCheckout MinuteDay
 	// CoinPayment bounds the episodes one reader may pay for with coins. Each
 	// payment writes a purchase and the coins it spent, so what this bounds is

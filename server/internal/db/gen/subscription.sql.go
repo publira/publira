@@ -273,6 +273,67 @@ func (q *Queries) ListBilledStripeSubscriptionIDsForUser(ctx context.Context, ar
 	return items, nil
 }
 
+const ListLapsedBilledSubscriptionsForUser = `-- name: ListLapsedBilledSubscriptionsForUser :many
+SELECT s.provider,
+    s.stripe_subscription_id,
+    s.store_subscription_id,
+    s.is_test
+FROM billed_subscriptions b
+    JOIN subscriptions s ON s.tenant_id = b.tenant_id
+    AND s.id = b.id
+WHERE b.tenant_id = $1
+    AND b.user_id = $2::uuid
+    AND b.current_period_end <= NOW()
+ORDER BY b.created_at,
+    b.id
+`
+
+type ListLapsedBilledSubscriptionsForUserParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListLapsedBilledSubscriptionsForUserRow struct {
+	Provider             string         `json:"provider"`
+	StripeSubscriptionID sql.NullString `json:"stripe_subscription_id"`
+	StoreSubscriptionID  sql.NullString `json:"store_subscription_id"`
+	IsTest               bool           `json:"is_test"`
+}
+
+// The reader's subscriptions still recorded as billed whose paid period has
+// passed. Only a notification writes a subscription again, and the one that
+// ends it may never arrive, so a start reads these again from whoever bills
+// them before UserHoldsLiveSubscription refuses the reader on one. The columns
+// are read from the table: billed_subscriptions keeps the columns it was
+// created with, which predate the stores'.
+func (q *Queries) ListLapsedBilledSubscriptionsForUser(ctx context.Context, arg ListLapsedBilledSubscriptionsForUserParams) ([]ListLapsedBilledSubscriptionsForUserRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListLapsedBilledSubscriptionsForUser, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLapsedBilledSubscriptionsForUserRow
+	for rows.Next() {
+		var i ListLapsedBilledSubscriptionsForUserRow
+		if err := rows.Scan(
+			&i.Provider,
+			&i.StripeSubscriptionID,
+			&i.StoreSubscriptionID,
+			&i.IsTest,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockSubscriptionCheckoutsOfUser = `-- name: LockSubscriptionCheckoutsOfUser :exec
 SELECT pg_advisory_xact_lock(
         hashtextextended(

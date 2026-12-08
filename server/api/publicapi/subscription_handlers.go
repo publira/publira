@@ -174,6 +174,10 @@ func (s *apiServer) StartSubscriptionCheckout(
 		return nil, s.internalDBError(ctx, "failed to get the subscription plan", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", planID.String())
 	}
 
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID, nil); err != nil {
+		return nil, err
+	}
+
 	// The reader's checkouts are serialized from here to the commit, provider
 	// calls included, so two requests cannot each find no open checkout and
 	// each start one: a reader who paid both would hold two subscriptions.
@@ -263,6 +267,77 @@ func (s *apiServer) StartSubscriptionCheckout(
 
 func readerHoldsSubscriptionError() error {
 	return connect.NewError(connect.CodeAlreadyExists, "the reader already holds a subscription")
+}
+
+// refreshLapsedSubscriptions reads again, from whoever bills it, each of the
+// reader's subscriptions still recorded as billed after the period it was paid
+// for has passed, and records it as that provider or store holds it now, before
+// a start asks whether the reader already holds one, and before
+// GetMySubscription answers the subscription the site and the app decide from
+// whether to offer the reader a plan at all. Only a notification writes a
+// subscription again, and the one that ends it can be lost for good: Stripe,
+// the App Store, and Pub/Sub each stop redelivering, and an endpoint may not
+// send the event at all. Without this read, one such row would refuse the
+// reader every subscription for as long as it stood.
+//
+// Each is read in a transaction of its own, under the locks a notification
+// takes, so it runs before the start's transaction begins. One that cannot be
+// answered for here — the tenant holds no provider or store key to ask with
+// any more, or the account asked holds no such subscription — stays as
+// recorded, and the caller decides on it as it stands. Any other failure is
+// answered.
+//
+// Each read is a request on the tenant's credentials, so a caller that has not
+// already spent the reader's subscription allowance names charge, which is
+// spent only when there is something to read again: an ordinary visit to the
+// reader's page costs nothing.
+func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, readerID uuid.UUID, charge func() error) error {
+	rows, err := s.queriesFor(ctx).ListLapsedBilledSubscriptionsForUser(ctx, dbmodels.ListLapsedBilledSubscriptionsForUserParams{TenantID: tenantID, UserID: readerID})
+	if err != nil {
+		return s.internalDBError(ctx, "failed to list the reader's lapsed subscriptions", err, "tenant_id", tenantID.String())
+	}
+	if len(rows) > 0 && charge != nil {
+		if err := charge(); err != nil {
+			return err
+		}
+	}
+	for _, row := range rows {
+		err := s.refreshLapsedSubscription(ctx, tenantID, row)
+		if err == nil {
+			continue
+		}
+		switch connect.CodeOf(err) {
+		case connect.CodeInvalidArgument, connect.CodeFailedPrecondition, connect.CodePermissionDenied:
+		default:
+			if !errors.Is(err, errStoreSubscriptionUnclaimed) {
+				return err
+			}
+		}
+		s.logger.WarnContext(ctx, "a subscription past its period could not be read again and stays as recorded", "tenant_id", tenantID, "provider", row.Provider, "error", err)
+	}
+	return nil
+}
+
+func (s *apiServer) refreshLapsedSubscription(ctx context.Context, tenantID uuid.UUID, row dbmodels.ListLapsedBilledSubscriptionsForUserRow) error {
+	switch row.Provider {
+	case subscriptionProviderStripe:
+		provider, _, credentials, err := s.loadBillingProvider(ctx, tenantID)
+		if err != nil {
+			return err
+		}
+		return s.recordSubscription(ctx, tenantID, provider, credentials, paymentprovider.SubscriptionChanged{SubscriptionID: row.StripeSubscriptionID.String}, nil)
+	case storesubscription.ProviderAppStore:
+		_, err := s.recordStoreSubscription(ctx, tenantID, uuid.NullUUID{}, row.Provider, row.StoreSubscriptionID.String, func() (storeSubscription, error) {
+			return s.recordedAppStoreSubscription(ctx, tenantID, row.StoreSubscriptionID.String, row.IsTest)
+		}, nil)
+		return err
+	case storesubscription.ProviderGooglePlay:
+		_, err := s.recordStoreSubscription(ctx, tenantID, uuid.NullUUID{}, row.Provider, row.StoreSubscriptionID.String, func() (storeSubscription, error) {
+			return s.verifyGooglePlaySubscription(ctx, tenantID, "", row.StoreSubscriptionID.String)
+		}, s.googlePlaySubscriptionReader(ctx, tenantID))
+		return err
+	}
+	return nil
 }
 
 // settlePreviousSubscriptionCheckout deals with the reader's latest checkout
@@ -362,6 +437,16 @@ func (s *apiServer) GetMySubscription(
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
+	}
+	// A subscription that cannot be read again, or not past the reader's
+	// allowance, is answered as recorded rather than leaving the reader's page
+	// without one.
+	charge := func() error { return s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID) }
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID, charge); err != nil {
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		s.logger.WarnContext(ctx, "answering the reader's subscription as recorded after failing to read it again", "tenant_id", tenant.ID, "error", err)
 	}
 	queries := s.queriesFor(ctx)
 	row, err := queries.GetMySubscription(ctx, dbmodels.GetMySubscriptionParams{
@@ -526,24 +611,24 @@ func (s *apiServer) loadSubscriptionProvider(ctx context.Context, tenantID uuid.
 }
 
 // loadBillingProvider answers the provider that bills the subscriptions the
-// tenant's plans sold: the one they are sold through, or the one they were
-// sold through until the tenant retired it. A tenant that holds none is
-// failed_precondition.
-func (s *apiServer) loadBillingProvider(ctx context.Context, tenantID uuid.UUID) (paymentprovider.Subscriptions, paymentprovider.Credentials, error) {
+// tenant's plans sold, and its subscriptions: the one they are sold through,
+// or the one they were sold through until the tenant retired it. A tenant that
+// holds none is failed_precondition.
+func (s *apiServer) loadBillingProvider(ctx context.Context, tenantID uuid.UUID) (paymentprovider.Provider, paymentprovider.Subscriptions, paymentprovider.Credentials, error) {
 	store := s.paymentStore(ctx)
 	held, err := store.Held(ctx, tenantID)
 	if err != nil {
-		return nil, nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
+		return nil, nil, nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
 	}
 	plans, subscriptions, ok := store.PlanProvider(held, true)
 	if !ok {
-		return nil, nil, paymentsNotConfiguredError()
+		return nil, nil, nil, paymentsNotConfiguredError()
 	}
-	_, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
+	provider, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return subscriptions, credentials, nil
+	return provider, subscriptions, credentials, nil
 }
 
 // subscriptionPlanTargets reads the labels and series the plans open.

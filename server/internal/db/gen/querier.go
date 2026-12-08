@@ -2803,6 +2803,13 @@ type Querier interface {
 	// ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListLabelsByTenantDesc(ctx context.Context, arg ListLabelsByTenantDescParams) ([]ListLabelsByTenantDescRow, error)
+	// The reader's subscriptions still recorded as billed whose paid period has
+	// passed. Only a notification writes a subscription again, and the one that
+	// ends it may never arrive, so a start reads these again from whoever bills
+	// them before UserHoldsLiveSubscription refuses the reader on one. The columns
+	// are read from the table: billed_subscriptions keeps the columns it was
+	// created with, which predate the stores'.
+	ListLapsedBilledSubscriptionsForUser(ctx context.Context, arg ListLapsedBilledSubscriptionsForUserParams) ([]ListLapsedBilledSubscriptionsForUserRow, error)
 	// The newest computation of each period for one genre, surface, age rating,
 	// and ranking key, newest period first. A ranking screen takes two of them:
 	// the period to show, and the one before it, which is where a position's

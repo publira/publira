@@ -88,7 +88,10 @@ const (
 	// app's store, counted together: one reader starts one subscription at a
 	// time whichever way they pay. A checkout writes the reader's latest
 	// checkout, may expire the one before it, and asks the payment provider
-	// for a checkout; a store start writes an intent.
+	// for a checkout; a store start writes an intent. Reading the reader's
+	// subscription again from its provider or store, when GetMySubscription
+	// finds one recorded past its period, spends the same allowance, since it
+	// is a request on the tenant's credentials too.
 	actionStartSubscriptionCheckout readerAction = "subscription_checkout.start"
 	// An episode paid for with coins. Each payment writes a purchase and the
 	// coins it spent.

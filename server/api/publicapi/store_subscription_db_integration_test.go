@@ -532,6 +532,77 @@ func TestDBStartStoreSubscriptionRefusesWhatItCannotSell(t *testing.T) {
 	}
 }
 
+// A store subscription still recorded as billed after the period it was paid
+// for has passed is read again from its store before a start decides, so a
+// reader whose subscription expired without the store's notification arriving
+// can subscribe again.
+func TestDBStartStoreSubscriptionReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	lapsed := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Millisecond)
+	recorded := func(t *testing.T, provider, id string) string {
+		t.Helper()
+		var status string
+		if err := env.pg.DB.QueryRowContext(context.Background(),
+			"SELECT status FROM subscriptions WHERE tenant_id = $1 AND provider = $2 AND store_subscription_id = $3", env.tenant.ID, provider, id,
+		).Scan(&status); err != nil {
+			t.Fatalf("read the %s subscription: %v", provider, err)
+		}
+		return status
+	}
+
+	const originalID = "2000000500000020"
+	env.pg.SeedSubscription(t, env.tenant.ID, env.reader.ID, env.plan.ID, testutil.SubscriptionSeed{
+		Provider:            "app_store",
+		StoreSubscriptionID: originalID,
+		StoreProductID:      storeSubscriptionAppStoreProduct,
+		CurrentPeriodEnd:    lapsed,
+	})
+	env.appStore.subscriptions[originalID] = fakeAppStoreSubscription{
+		status: appstore.SubscriptionStatusExpired,
+		latest: appstoretest.Transaction{
+			TransactionID:         originalID,
+			OriginalTransactionID: originalID,
+			BundleID:              storeTestBundleIdentifier,
+			ProductID:             storeSubscriptionAppStoreProduct,
+			Type:                  appstore.TypeAutoRenewableSubscription,
+			Environment:           appstore.EnvironmentProduction,
+			PurchaseDate:          lapsed.AddDate(0, -1, 0).UnixMilli(),
+			SignedDate:            time.Now().UnixMilli(),
+			ExpiresDate:           lapsed.UnixMilli(),
+		},
+		renewal: appstoretest.RenewalInfo{
+			OriginalTransactionID: originalID,
+			ProductID:             storeSubscriptionAppStoreProduct,
+			AutoRenewProductID:    storeSubscriptionAppStoreProduct,
+			AutoRenewStatus:       appstore.AutoRenewOff,
+			Environment:           appstore.EnvironmentProduction,
+			SignedDate:            time.Now().UnixMilli(),
+		},
+	}
+	env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	if got := recorded(t, "app_store", originalID); got != "canceled" {
+		t.Fatalf("the expired App Store subscription is recorded %s, want canceled", got)
+	}
+
+	const purchaseToken = "lapsed-google-play-token"
+	playReader := env.pg.SeedEndUser(t, env.tenant.ID, "STOREREADER5", "play@example.com", "Google Play subscriber")
+	env.pg.SeedSubscription(t, env.tenant.ID, playReader.ID, env.plan.ID, testutil.SubscriptionSeed{
+		Provider:            "google_play",
+		StoreSubscriptionID: purchaseToken,
+		StoreProductID:      storeSubscriptionGooglePlayProduct,
+		CurrentPeriodEnd:    lapsed,
+	})
+	env.play.PutSubscription(t, storeTestPackageName, purchaseToken, googleplaytest.SubscriptionExpired, storeSubscriptionGooglePlayProduct, "", lapsed)
+	if _, err := env.startSubscription(t, tokenFor(t, env.tenant, playReader), publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY); err != nil {
+		t.Fatalf("StartStoreSubscription over an expired Google Play subscription: %v", err)
+	}
+	if got := recorded(t, "google_play", purchaseToken); got != "canceled" {
+		t.Fatalf("the expired Google Play subscription is recorded %s, want canceled", got)
+	}
+}
+
 // A store start spends the allowance a checkout on the site spends, so a
 // reader past it is refused before any intent is written.
 func TestDBStartStoreSubscriptionSpendsTheReadersAllowance(t *testing.T) {

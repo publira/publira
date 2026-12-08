@@ -460,6 +460,92 @@ func TestDBStartSubscriptionCheckoutRefusesAStoreSubscriber(t *testing.T) {
 	}
 }
 
+// A subscription still recorded as active after the period it was paid for
+// has passed is read again from Stripe before the checkout decides. One Stripe
+// has ended, whose notification never arrived, is recorded canceled, owes its
+// reader the mail of its end, and lets them subscribe again; one Stripe has
+// renewed is recorded on its new period, and still refuses a second.
+func TestDBStartSubscriptionCheckoutReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	lapsed := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Second)
+	seed := func(t *testing.T, reader testutil.TenantUser, id string) {
+		t.Helper()
+		f.pg.SeedSubscription(t, f.tenant.ID, reader.ID, plan.ID, testutil.SubscriptionSeed{
+			StripeSubscriptionID: id,
+			StripeCustomerID:     "cus_" + id,
+			StripePriceID:        "price_monthly",
+			CurrentPeriodEnd:     lapsed,
+		})
+	}
+	start := func(t *testing.T, reader testutil.TenantUser) error {
+		t.Helper()
+		token, _, err := testutil.TokenManager().Issue(reader.PublicID, auth.AudiencePublic, f.tenant.ID.String(), reader.Role, reader.CredentialsVersion, time.Now())
+		if err != nil {
+			t.Fatalf("issue token: %v", err)
+		}
+		_, err = f.subscriptions.StartSubscriptionCheckout(testutil.WithBearer(context.Background(), token), &publirav1.StartSubscriptionCheckoutRequest{Tenant: tenantContext(f.tenant), PlanId: plan.ID.String()})
+		return err
+	}
+	recorded := func(t *testing.T, id string) (string, time.Time) {
+		t.Helper()
+		var status string
+		var periodEnd time.Time
+		if err := f.pg.DB.QueryRowContext(context.Background(),
+			"SELECT status, current_period_end FROM subscriptions WHERE tenant_id = $1 AND stripe_subscription_id = $2", f.tenant.ID, id,
+		).Scan(&status, &periodEnd); err != nil {
+			t.Fatalf("read subscription %s: %v", id, err)
+		}
+		return status, periodEnd.UTC()
+	}
+
+	seed(t, f.reader, "sub_end_lost")
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stripetest.Subscription{
+		ID:               "sub_end_lost",
+		CustomerID:       "cus_sub_end_lost",
+		PriceID:          "price_monthly",
+		Status:           "canceled",
+		CurrentPeriodEnd: lapsed.Unix(),
+		EndedAt:          lapsed.Unix(),
+		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+	})
+	if err := start(t, f.reader); err != nil {
+		t.Fatalf("StartSubscriptionCheckout over a subscription Stripe has ended: %v", err)
+	}
+	if got, _ := recorded(t, "sub_end_lost"); got != "canceled" {
+		t.Fatalf("the ended subscription is recorded %s, want canceled", got)
+	}
+	if mails := f.subscriptionEndedMails(t); len(mails) != 1 || !mails[0].EndedAt.Equal(lapsed) {
+		t.Fatalf("mails of the end = %+v, want one ending at %s", mails, lapsed)
+	}
+	if sessions := f.stripe.API.CheckoutSessions(); len(sessions) != 1 || sessions[0].Form.Get("customer") != "cus_sub_end_lost" {
+		t.Fatalf("checkout sessions = %+v, want one for the reader's customer", sessions)
+	}
+
+	renewed := f.pg.SeedEndUser(t, f.tenant.ID, "SUBREADER02", "renewed@example.com", "Renewed subscriber")
+	seed(t, renewed, "sub_renewal_lost")
+	nextEnd := time.Now().UTC().Add(29 * 24 * time.Hour).Truncate(time.Second)
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stripetest.Subscription{
+		ID:               "sub_renewal_lost",
+		CustomerID:       "cus_sub_renewal_lost",
+		PriceID:          "price_monthly",
+		Status:           "active",
+		CurrentPeriodEnd: nextEnd.Unix(),
+		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, renewed.ID, plan.ID, "price_monthly"),
+	})
+	if err := start(t, renewed); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("StartSubscriptionCheckout over a subscription Stripe has renewed = %v, want already_exists", err)
+	}
+	if got, periodEnd := recorded(t, "sub_renewal_lost"); got != "active" || !periodEnd.Equal(nextEnd) {
+		t.Fatalf("the renewed subscription is recorded %s until %s, want active until %s", got, periodEnd, nextEnd)
+	}
+	if got := len(f.stripe.API.CheckoutSessions()); got != 1 {
+		t.Fatalf("checkout sessions = %d, want the first reader's alone", got)
+	}
+}
+
 func TestDBCreateBillingPortalSessionRefusesAReaderWhoNeverSubscribed(t *testing.T) {
 	t.Parallel()
 
@@ -612,6 +698,99 @@ func TestDBGetMySubscriptionPrefersOneThatIsNotOver(t *testing.T) {
 	}
 	if _, err := f.subscriptions.GetMySubscription(context.Background(), &publirav1.GetMySubscriptionRequest{Tenant: tenantContext(f.tenant)}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetMySubscription without a session = %v, want unauthenticated", err)
+	}
+}
+
+// The site and the app offer a plan only to a reader GetMySubscription
+// answers no live subscription for, so a subscription still recorded as active
+// after its period has passed is read again from Stripe before it is answered:
+// one Stripe has ended is answered as ended. One Stripe no longer holds, as
+// after the tenant replaced its keys, is answered as recorded.
+func TestDBGetMySubscriptionReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	lapsed := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Second)
+	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{
+		StripeSubscriptionID: "sub_unknown_to_stripe",
+		StripePriceID:        "price_monthly",
+		CurrentPeriodEnd:     lapsed,
+	})
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+		t.Fatalf("a subscription Stripe does not hold = %+v, want it answered active as recorded", got)
+	}
+
+	if _, err := f.pg.DB.ExecContext(context.Background(), "DELETE FROM subscriptions WHERE tenant_id = $1", f.tenant.ID); err != nil {
+		t.Fatalf("delete the subscription: %v", err)
+	}
+	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{
+		StripeSubscriptionID: "sub_end_lost",
+		StripeCustomerID:     "cus_end_lost",
+		StripePriceID:        "price_monthly",
+		CurrentPeriodEnd:     lapsed,
+	})
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stripetest.Subscription{
+		ID:               "sub_end_lost",
+		CustomerID:       "cus_end_lost",
+		PriceID:          "price_monthly",
+		Status:           "canceled",
+		CurrentPeriodEnd: lapsed.Unix(),
+		EndedAt:          lapsed.Unix(),
+		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+	})
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+		t.Fatalf("a subscription Stripe has ended = %+v, want it answered canceled", got)
+	}
+}
+
+// Reading a subscription again asks Stripe on the tenant's credentials, so
+// GetMySubscription spends the allowance a subscription start spends, and only
+// when there is a subscription to read again. Past it, the subscription is
+// answered as recorded without asking Stripe, and the start that shares the
+// allowance is refused.
+func TestDBGetMySubscriptionSpendsTheReadersAllowanceToReadAgain(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixtureWithGuards(t, guardsWith(func(policy *platformpolicy.Policy) {
+		policy.SubscriptionCheckout = platformpolicy.MinuteDay{PerMinute: 1, PerDay: 1}
+	}))
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+	for range 2 {
+		if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+			t.Fatalf("a subscription within its period = %+v, want it answered active", got)
+		}
+	}
+
+	if _, err := f.pg.DB.ExecContext(context.Background(), "UPDATE subscriptions SET current_period_end = NOW() - INTERVAL '1 day' WHERE tenant_id = $1", f.tenant.ID); err != nil {
+		t.Fatalf("move the period into the past: %v", err)
+	}
+	var id string
+	if err := f.pg.DB.QueryRowContext(context.Background(), "SELECT stripe_subscription_id FROM subscriptions WHERE tenant_id = $1", f.tenant.ID).Scan(&id); err != nil {
+		t.Fatalf("read the subscription: %v", err)
+	}
+	stillUnpaid := stripetest.Subscription{
+		ID:               id,
+		CustomerID:       "cus_unpaid",
+		PriceID:          "price_monthly",
+		Status:           "unpaid",
+		CurrentPeriodEnd: time.Now().Add(-24 * time.Hour).Unix(),
+		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+	}
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stillUnpaid)
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
+		t.Fatalf("a subscription Stripe holds unpaid = %+v, want it read again and answered unpaid", got)
+	}
+
+	stillUnpaid.Status = "canceled"
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stillUnpaid)
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
+		t.Fatalf("a subscription past the reader's allowance = %+v, want it answered unpaid as recorded", got)
+	}
+	_, err := f.subscriptions.StartSubscriptionCheckout(f.readerCtx(t), &publirav1.StartSubscriptionCheckoutRequest{Tenant: tenantContext(f.tenant), PlanId: plan.ID.String()})
+	if connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("StartSubscriptionCheckout after the allowance was spent reading again = %v, want resource_exhausted", err)
 	}
 }
 

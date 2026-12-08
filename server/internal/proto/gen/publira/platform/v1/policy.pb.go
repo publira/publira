@@ -345,7 +345,9 @@ type PlatformPolicy struct {
 	SeriesRemainderCheckout *MinuteDayLimit `protobuf:"bytes,16,opt,name=series_remainder_checkout,json=seriesRemainderCheckout,proto3" json:"series_remainder_checkout,omitempty"`
 	// How often one reader may ask SubscriptionService.StartSubscriptionCheckout
 	// to start a subscription checkout, or StartStoreSubscription to start one
-	// through the app's store, counted together.
+	// through the app's store, counted together with each GetMySubscription
+	// that reads the reader's subscription again from its provider or store
+	// because the period it was paid for has passed.
 	//
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
