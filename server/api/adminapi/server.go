@@ -484,6 +484,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 	limits := rpcmiddleware.ReadLimits(readLimits)
 
 	services := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{
+		server.credentialInterceptor(),
 		server.tenantScopedQuerierInterceptor(),
 		rpcmiddleware.NewUnaryContextBuilderInterceptor(server.sessionContextBuilder()),
 	})...)

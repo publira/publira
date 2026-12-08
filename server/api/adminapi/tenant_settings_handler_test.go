@@ -231,9 +231,7 @@ func TestUpdateTenantTimezoneRequiresTenantAdmin(t *testing.T) {
 
 func TestUpdateTenantTimezoneRequiresSession(t *testing.T) {
 	ts, mock := newTestAdminServer(t)
-	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
-	expectTenantLookup(mock, tenantID, "TENANT001", now)
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantTimezone(context.Background(), &publiraadminv1.UpdateTenantTimezoneRequest{
@@ -449,9 +447,7 @@ func TestUpdateTenantDefaultLocaleRequiresTenantAdmin(t *testing.T) {
 
 func TestUpdateTenantDefaultLocaleRequiresSession(t *testing.T) {
 	ts, mock := newTestAdminServer(t)
-	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
-	expectTenantLookup(mock, tenantID, "TENANT001", now)
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantDefaultLocale(context.Background(), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
@@ -735,9 +731,7 @@ func TestUpdateTenantCommentSettingsRequiresTenantAdmin(t *testing.T) {
 
 func TestUpdateTenantCommentSettingsRequiresSession(t *testing.T) {
 	ts, mock := newTestAdminServer(t)
-	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
-	expectTenantLookup(mock, tenantID, "TENANT001", now)
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantCommentSettings(context.Background(), &publiraadminv1.UpdateTenantCommentSettingsRequest{

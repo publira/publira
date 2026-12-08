@@ -142,8 +142,6 @@ func TestAdminSeriesRequiresSession(t *testing.T) {
 	testServer, mock := newTestAdminServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
-	now := time.Now()
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListSeries(context.Background(), &publiraadminv1.ListSeriesRequest{
