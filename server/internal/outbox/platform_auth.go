@@ -40,7 +40,14 @@ const (
 // the mail around it says why it came.
 const PlatformPasswordLinkOperatorAdded = "operator_added"
 
-const defaultPlatformAppURL = "http://platform.localhost:3080"
+// PlatformAppURLEnv names the address operators open the Platform Console at,
+// which the links in its mail are built on.
+const PlatformAppURLEnv = "PUBLIRA_PLATFORM_APP_URL"
+
+// DevelopmentPlatformAppURL is the Platform Console's address in the local
+// development stack, which [PlatformAppURLFromEnv] answers when
+// [PlatformAppURLEnv] is unset.
+const DevelopmentPlatformAppURL = "http://platform.localhost:3080"
 
 // platformUserStatusActive is the platform_users status of an account that can
 // sign in; a suspended or an inactive one cannot.
@@ -160,7 +167,7 @@ func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "operator_not_active")
 			return nil
 		}
-		resetURL, err := platformConsoleURL("/confirm-password", payload.Token)
+		resetURL, err := cfg.platformConsoleURL("/confirm-password", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build platform password reset url: %w", err)
 		}
@@ -219,7 +226,7 @@ func NewPlatformOperatorRoleGrantedEmailHandler(cfg EmailHandlerConfig) Handler 
 		if err != nil {
 			return err
 		}
-		signInURL, err := platformConsoleURL("/login", "")
+		signInURL, err := cfg.platformConsoleURL("/login", "")
 		if err != nil {
 			return fmt.Errorf("build platform sign-in url: %w", err)
 		}
@@ -278,7 +285,7 @@ func NewPlatformEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Hand
 		if err != nil {
 			return err
 		}
-		confirmURL, err := platformConsoleURL("/confirm-email", payload.Token)
+		confirmURL, err := cfg.platformConsoleURL("/confirm-email", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build platform email change confirmation url: %w", err)
 		}
@@ -535,24 +542,39 @@ func resolvePlatformSMTPSettings(
 	return settings, nil
 }
 
+// PlatformAppURLFromEnv reads [PlatformAppURLEnv] once, when the worker
+// starts, so a value no link can be built on stops it there rather than
+// failing every Platform Console mail. set reports whether the variable was
+// set: unset answers [DevelopmentPlatformAppURL], which only the local
+// development stack serves, and the caller is the one to say so.
+func PlatformAppURLFromEnv() (_ *url.URL, set bool, _ error) {
+	raw := strings.TrimSpace(os.Getenv(PlatformAppURLEnv))
+	if raw == "" {
+		parsed, err := url.Parse(DevelopmentPlatformAppURL)
+		return parsed, false, err
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return nil, true, fmt.Errorf("%s: %w", PlatformAppURLEnv, err)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return nil, true, fmt.Errorf("%s must be an http or https URL, not %q", PlatformAppURLEnv, raw)
+	}
+	if parsed.Host == "" {
+		return nil, true, fmt.Errorf("%s names no host: %q", PlatformAppURLEnv, raw)
+	}
+	return parsed, true, nil
+}
+
 // platformConsoleURL builds a link into the platform console, carrying token
 // when there is one. The worker runs outside the request that produced the
-// event, so the console's origin comes from PUBLIRA_PLATFORM_APP_URL rather
-// than from an incoming Host header.
-func platformConsoleURL(path, token string) (string, error) {
-	baseURL := strings.TrimSpace(os.Getenv("PUBLIRA_PLATFORM_APP_URL"))
-	if baseURL == "" {
-		baseURL = defaultPlatformAppURL
+// event, so the console's origin is the one it was started with rather than
+// an incoming Host header.
+func (cfg EmailHandlerConfig) platformConsoleURL(path, token string) (string, error) {
+	if cfg.PlatformAppURL == nil {
+		return "", Blocked(errors.New("the platform console url is not configured"))
 	}
-	parsed, err := url.Parse(baseURL)
-	if err != nil {
-		return "", err
-	}
-	if parsed.Scheme == "" || parsed.Host == "" {
-		return "", errors.New("platform app url is invalid")
-	}
-
-	target := parsed.ResolveReference(&url.URL{Path: path})
+	target := cfg.PlatformAppURL.ResolveReference(&url.URL{Path: path})
 	if token != "" {
 		query := target.Query()
 		query.Set("token", token)

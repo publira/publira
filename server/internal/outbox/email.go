@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/mail"
+	"net/url"
 	"strings"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -16,8 +17,8 @@ import (
 )
 
 // EmailHandlerConfig provides the worker-owned dependencies every mail handler
-// needs. One type rather than one per handler family: the worker resolves these
-// five once at startup and hands the same set to each registration. Renderer is
+// needs. One type rather than one per handler family: the worker resolves them
+// once at startup and hands the same set to each registration. Renderer is
 // the one that may be absent, and a nil one means text-only mail.
 type EmailHandlerConfig struct {
 	DB        *sql.DB
@@ -25,6 +26,10 @@ type EmailHandlerConfig struct {
 	Logger    *slog.Logger
 	Mailer    internalsmtp.RenderedSender
 	Renderer  emailrenderer.Renderer
+	// PlatformAppURL is the origin the Platform Console's links are built on,
+	// read once by [PlatformAppURLFromEnv]. A Platform Console mail handled
+	// without one waits as [Blocked].
+	PlatformAppURL *url.URL
 }
 
 // require reports a dependency the process was started without. It is
