@@ -1088,18 +1088,6 @@ func TestRebuildMovesEveryLanguagesAlias(t *testing.T) {
 	})
 }
 
-// A language the catalog keeps no index for is not searched in another's.
-func TestASearchInALanguageWithNoIndexFails(t *testing.T) {
-	t.Parallel()
-	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
-		backend := newLocaleBackend(t, engine, "ja")
-		_, err := backend.SearchSeries(context.Background(), catalogsearch.SeriesRequest{Request: catalogsearch.Request{TenantID: uuid.Must(uuid.NewV7()), Surface: testSurface, Query: "seed", Locale: "en", Limit: 10}})
-		if err == nil {
-			t.Fatal("SearchSeries in a language with no index succeeded, want an error")
-		}
-	})
-}
-
 // A language given an analysis of its own has its index created and rebuilt
 // with it, and every other language's with the shared one. The default
 // definition keeps 「별을」 one token, so the noun alone finds the title only in

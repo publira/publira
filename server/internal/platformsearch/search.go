@@ -16,14 +16,17 @@ import (
 // through: the engine the search answers from, resolved for each search.
 type Searcher struct {
 	Resolver *Resolver
-	// SQL answers while the search is on the SQL engine.
+	// SQL answers while the search is on the SQL engine, and a search in a
+	// language the engine's indices were built without: it matches the text a
+	// reader in that language is shown, which another language's index does
+	// not carry.
 	SQL catalogsearch.Backend
 }
 
 var _ catalogsearch.Backend = Searcher{}
 
-func (s Searcher) backend(ctx context.Context) (catalogsearch.Backend, error) {
-	serving, err := s.Resolver.Serving(ctx)
+func (s Searcher) backend(ctx context.Context, locale string) (catalogsearch.Backend, error) {
+	serving, err := s.Resolver.ServingIn(ctx, locale)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +40,7 @@ func (s Searcher) backend(ctx context.Context) (catalogsearch.Backend, error) {
 
 // SearchSeries implements catalogsearch.Backend.
 func (s Searcher) SearchSeries(ctx context.Context, req catalogsearch.SeriesRequest) (catalogsearch.Page, error) {
-	backend, err := s.backend(ctx)
+	backend, err := s.backend(ctx, req.Locale)
 	if err != nil {
 		return catalogsearch.Page{}, err
 	}
@@ -46,7 +49,7 @@ func (s Searcher) SearchSeries(ctx context.Context, req catalogsearch.SeriesRequ
 
 // SearchCreators implements catalogsearch.Backend.
 func (s Searcher) SearchCreators(ctx context.Context, req catalogsearch.Request) (catalogsearch.Page, error) {
-	backend, err := s.backend(ctx)
+	backend, err := s.backend(ctx, req.Locale)
 	if err != nil {
 		return catalogsearch.Page{}, err
 	}
@@ -55,7 +58,7 @@ func (s Searcher) SearchCreators(ctx context.Context, req catalogsearch.Request)
 
 // SearchLabels implements catalogsearch.Backend.
 func (s Searcher) SearchLabels(ctx context.Context, req catalogsearch.Request) (catalogsearch.Page, error) {
-	backend, err := s.backend(ctx)
+	backend, err := s.backend(ctx, req.Locale)
 	if err != nil {
 		return catalogsearch.Page{}, err
 	}
