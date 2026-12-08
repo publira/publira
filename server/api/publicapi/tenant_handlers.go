@@ -113,7 +113,10 @@ func (s *apiServer) GetTenant(
 		return nil, s.internalDBError(ctx, "failed to read the tenant tax rate", err, "tenant_id", tenant.ID.String())
 	}
 
-	paymentProviders := s.tenantPaymentProviders(ctx, tenant.ID)
+	paymentProviders, err := s.tenantPaymentProviders(ctx, tenant.ID)
+	if err != nil {
+		return nil, err
+	}
 	currency, err := s.tenantCurrency(ctx, queries, tenant.ID)
 	if err != nil {
 		return nil, err
@@ -126,7 +129,10 @@ func (s *apiServer) GetTenant(
 	}
 	var acceptsAppStorePayments, acceptsGooglePlayPayments bool
 	if appPurchaseRoute == publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
-		acceptsAppStorePayments, acceptsGooglePlayPayments = s.tenantAcceptsStorePayments(ctx, tenant.ID)
+		acceptsAppStorePayments, acceptsGooglePlayPayments, err = s.tenantAcceptsStorePayments(ctx, tenant.ID)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// A failed read is not answered as a tenant without a theme: web-storefront
@@ -197,6 +203,16 @@ func (s *apiServer) GetTenant(
 		signUpClosedMessage = signUp.ClosedMessage
 	}
 
+	// Failed rather than answered without a key, which web-storefront would
+	// cache as an installation whose readers cannot turn notifications on. The
+	// key is served from memory once read, and a reread that fails keeps the
+	// last one, so only a process that has never read it fails here, and the
+	// database it cannot reach fails the other reads of GetTenant too.
+	webPushPublicKey, err := s.webPushKeys.PublicKey(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to read the web push public key", err)
+	}
+
 	return &publirav1.GetTenantResponse{
 		TenantPublicId:            tenant.PublicID,
 		TenantName:                tenant.Name,
@@ -215,7 +231,7 @@ func (s *apiServer) GetTenant(
 		Currency:                  currency,
 		AgeVerification:           ageVerification,
 		CommentMode:               commentMode,
-		WebPushVapidPublicKey:     s.publishedWebPushPublicKey(ctx),
+		WebPushVapidPublicKey:     webPushPublicKey,
 		AppStoreUrl:               appStoreURL,
 		GooglePlayUrl:             googlePlayURL,
 		AppPurchaseRoute:          appPurchaseRoute,
@@ -287,16 +303,18 @@ func tenantLegalPagesFromRow(row dbmodels.GetTenantLegalPagesRow) (terms, privac
 }
 
 // tenantPaymentProviders answers the providers a reader can pay the tenant
-// through, and deliberately fails closed: a provider counts only once its
-// credentials open, and none does when they cannot be read. The public
-// response only exposes which checkouts can be offered; plaintext credentials
-// remain inside paymentsettings while it verifies that they can be decrypted.
-func (s *apiServer) tenantPaymentProviders(ctx context.Context, tenantID uuid.UUID) []*publirav1.TenantPaymentProvider {
+// through. A provider counts only once its credentials open: one the tenant
+// holds disabled, that this build does not register, or whose credentials are
+// missing or do not decrypt is left out. A read that fails is not answered
+// that way, since web-storefront would cache it as a tenant nobody can pay. The
+// public response only exposes which checkouts can be offered; plaintext
+// credentials remain inside paymentsettings while it verifies that they can be
+// decrypted.
+func (s *apiServer) tenantPaymentProviders(ctx context.Context, tenantID uuid.UUID) ([]*publirav1.TenantPaymentProvider, error) {
 	store := s.paymentStore(ctx)
 	held, err := store.Held(ctx, tenantID)
 	if err != nil {
-		s.logger.WarnContext(ctx, "could not determine tenant payment availability", "tenant_id", tenantID, "error", err)
-		return nil
+		return nil, s.internalDBError(ctx, "failed to read the tenant payment providers", err, "tenant_id", tenantID.String())
 	}
 	plans, _, sellsPlans := store.PlanProvider(held, false)
 	var providers []*publirav1.TenantPaymentProvider
@@ -309,10 +327,10 @@ func (s *apiServer) tenantPaymentProviders(ctx context.Context, tenantID uuid.UU
 			continue
 		}
 		if _, _, err := store.LoadProvider(ctx, tenantID, config.Provider); err != nil {
-			if !paymentsettings.IsUnavailable(err) {
-				s.logger.WarnContext(ctx, "could not determine tenant payment availability", "tenant_id", tenantID, "provider", config.Provider, "error", err)
+			if paymentsettings.IsUnavailable(err) {
+				continue
 			}
-			continue
+			return nil, s.internalDBError(ctx, "failed to read the tenant payment provider credentials", err, "tenant_id", tenantID.String(), "provider", config.Provider)
 		}
 		providers = append(providers, &publirav1.TenantPaymentProvider{
 			Id:            config.Provider,
@@ -320,40 +338,51 @@ func (s *apiServer) tenantPaymentProviders(ctx context.Context, tenantID uuid.UU
 			Subscriptions: sellsPlans && plans.Provider == config.Provider,
 		})
 	}
-	return providers
+	return providers, nil
 }
 
 // tenantAcceptsStorePayments answers which stores the tenant's app can charge
 // through, for a tenant on the store route, on the terms requireStoreSelling
 // sets: a store counts while it is ready and only once its key decrypts, since
-// ConfirmStorePurchase cannot verify a charge without it, so this fails closed
-// like tenantPaymentProviders.
-func (s *apiServer) tenantAcceptsStorePayments(ctx context.Context, tenantID uuid.UUID) (appStore, googlePlay bool) {
+// ConfirmStorePurchase cannot verify a charge without it. A read that fails
+// fails the call, like tenantPaymentProviders.
+func (s *apiServer) tenantAcceptsStorePayments(ctx context.Context, tenantID uuid.UUID) (appStore, googlePlay bool, err error) {
 	stores := s.appStores(ctx)
 	config, err := stores.Get(ctx, tenantID)
 	if err != nil {
-		s.logger.WarnContext(ctx, "could not determine tenant store payment availability", "tenant_id", tenantID, "error", err)
-		return false, false
+		return false, false, s.internalDBError(ctx, "failed to read the tenant store settings", err, "tenant_id", tenantID.String())
 	}
 	if config.AppStore.Ready {
 		_, err := stores.LoadAppStoreCredentials(ctx, tenantID)
-		appStore = s.storeAcceptsPayments(ctx, tenantID, storeAppStore, err)
+		if appStore, err = s.storeAcceptsPayments(ctx, tenantID, storeAppStore, err); err != nil {
+			return false, false, err
+		}
 	}
 	if config.GooglePlay.Ready {
 		_, err := stores.LoadGooglePlayCredentials(ctx, tenantID)
-		googlePlay = s.storeAcceptsPayments(ctx, tenantID, storeGooglePlay, err)
+		if googlePlay, err = s.storeAcceptsPayments(ctx, tenantID, storeGooglePlay, err); err != nil {
+			return false, false, err
+		}
 	}
-	return appStore, googlePlay
+	return appStore, googlePlay, nil
 }
 
 // storeAcceptsPayments reads the outcome of loading a ready store's
-// credentials, whose key not decrypting is a fault an operator has to see.
-func (s *apiServer) storeAcceptsPayments(ctx context.Context, tenantID uuid.UUID, store string, err error) bool {
-	if err == nil {
-		return true
+// credentials. A store without its key or its app, or whose key does not
+// decrypt, takes no payment, and the key not decrypting is a fault an operator
+// has to see; any other failure is a read that failed.
+func (s *apiServer) storeAcceptsPayments(ctx context.Context, tenantID uuid.UUID, store string, err error) (bool, error) {
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, paymentsettings.ErrStoreNotConfigured):
+		return false, nil
+	case paymentsettings.IsUnavailable(err):
+		s.logger.WarnContext(ctx, "store payments are off because the store's key does not decrypt", "tenant_id", tenantID, "store", store, "error", err)
+		return false, nil
+	default:
+		return false, s.internalDBError(ctx, "failed to load the tenant store credentials", err, "tenant_id", tenantID.String(), "store", store)
 	}
-	s.logger.WarnContext(ctx, "could not determine tenant store payment availability", "tenant_id", tenantID, "store", store, "error", err)
-	return false
 }
 
 // tenantBrandingImageVariants reads the variants of the theme's icon, logo,
@@ -422,15 +451,4 @@ func (s *apiServer) tenantBrandMarks(ctx context.Context, queries Querier, tenan
 		marks = append(marks, mark)
 	}
 	return marks, nil
-}
-
-// publishedWebPushPublicKey answers the key GetTenant publishes. A failed read
-// publishes none rather than failing the site chrome over it.
-func (s *apiServer) publishedWebPushPublicKey(ctx context.Context) string {
-	publicKey, err := s.webPushKeys.PublicKey(ctx)
-	if err != nil {
-		s.logger.WarnContext(ctx, "failed to read the web push public key", "error", err)
-		return ""
-	}
-	return publicKey
 }
