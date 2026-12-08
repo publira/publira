@@ -17,7 +17,8 @@ import (
 
 const ClaimUserDataExport = `-- name: ClaimUserDataExport :one
 UPDATE user_data_exports
-SET claimed_at = $1
+SET claimed_at = $1,
+    attempts = attempts + 1
 WHERE id = (
         SELECT d.id
         FROM user_data_exports d
@@ -33,7 +34,7 @@ WHERE id = (
         LIMIT 1
         FOR UPDATE SKIP LOCKED
     )
-RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes
+RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 `
 
 type ClaimUserDataExportParams struct {
@@ -44,6 +45,8 @@ type ClaimUserDataExportParams struct {
 // Takes up the oldest request no worker is building: one never claimed, or
 // one whose claim is older than stale_before, which a worker that died
 // mid-build left behind. A request whose account is gone is the purge's.
+// Each claim counts as one attempt, so the worker can tell a request it has
+// tried as often as it allows, however the attempts before ended.
 func (q *Queries) ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExportParams) (UserDataExport, error) {
 	row := q.db.QueryRowContext(ctx, ClaimUserDataExport, arg.ClaimedAt, arg.StaleBefore)
 	var i UserDataExport
@@ -58,6 +61,7 @@ func (q *Queries) ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExpo
 		&i.ExpiresAt,
 		&i.ObjectKey,
 		&i.SizeBytes,
+		&i.Attempts,
 	)
 	return i, err
 }
@@ -67,7 +71,7 @@ const CreateUserDataExport = `-- name: CreateUserDataExport :one
 INSERT INTO user_data_exports (id, tenant_id, user_id)
 VALUES ($1, $2, $3)
 ON CONFLICT (tenant_id, user_id) WHERE ready_at IS NULL AND failed_at IS NULL DO NOTHING
-RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes
+RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 `
 
 type CreateUserDataExportParams struct {
@@ -128,6 +132,7 @@ func (q *Queries) CreateUserDataExport(ctx context.Context, arg CreateUserDataEx
 		&i.ExpiresAt,
 		&i.ObjectKey,
 		&i.SizeBytes,
+		&i.Attempts,
 	)
 	return i, err
 }
@@ -180,7 +185,7 @@ func (q *Queries) FailUserDataExport(ctx context.Context, arg FailUserDataExport
 }
 
 const GetDownloadableUserDataExport = `-- name: GetDownloadableUserDataExport :one
-SELECT id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes
+SELECT id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 FROM user_data_exports
 WHERE tenant_id = $1
     AND user_id = $2
@@ -213,12 +218,13 @@ func (q *Queries) GetDownloadableUserDataExport(ctx context.Context, arg GetDown
 		&i.ExpiresAt,
 		&i.ObjectKey,
 		&i.SizeBytes,
+		&i.Attempts,
 	)
 	return i, err
 }
 
 const GetLatestUserDataExport = `-- name: GetLatestUserDataExport :one
-SELECT id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes
+SELECT id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 FROM user_data_exports
 WHERE tenant_id = $1
     AND user_id = $2
@@ -250,6 +256,7 @@ func (q *Queries) GetLatestUserDataExport(ctx context.Context, arg GetLatestUser
 		&i.ExpiresAt,
 		&i.ObjectKey,
 		&i.SizeBytes,
+		&i.Attempts,
 	)
 	return i, err
 }
@@ -2054,7 +2061,7 @@ WHERE tenant_id = $5
     AND ready_at IS NULL
     AND failed_at IS NULL
     AND user_id IS NOT NULL
-RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes
+RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 `
 
 type MarkUserDataExportReadyParams struct {
@@ -2092,6 +2099,7 @@ func (q *Queries) MarkUserDataExportReady(ctx context.Context, arg MarkUserDataE
 		&i.ExpiresAt,
 		&i.ObjectKey,
 		&i.SizeBytes,
+		&i.Attempts,
 	)
 	return i, err
 }

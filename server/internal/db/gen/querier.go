@@ -147,6 +147,8 @@ type Querier interface {
 	// Takes up the oldest request no worker is building: one never claimed, or
 	// one whose claim is older than stale_before, which a worker that died
 	// mid-build left behind. A request whose account is gone is the purge's.
+	// Each claim counts as one attempt, so the worker can tell a request it has
+	// tried as often as it allows, however the attempts before ended.
 	ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExportParams) (UserDataExport, error)
 	// Spends the link: no row affected means another request already spent it.
 	ClaimUserEmailVerificationToken(ctx context.Context, id uuid.UUID) (int64, error)
