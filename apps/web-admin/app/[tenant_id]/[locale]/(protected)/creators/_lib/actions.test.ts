@@ -266,8 +266,6 @@ describe("deleteCreatorAction", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("creators-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/creators?deleted=1&deleted_name=Mina+Sato"
-    );
+    expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });
 });

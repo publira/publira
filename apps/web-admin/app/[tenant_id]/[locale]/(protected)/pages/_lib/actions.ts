@@ -677,7 +677,5 @@ export const deletePageAction = async (
   updateTag(pagesCacheTag(tenantId));
   updateTag(pageCacheTag(tenantId, pageId));
 
-  redirect(
-    `/pages?${new URLSearchParams({ deleted: "1", deleted_title: target.page.title }).toString()}`
-  );
+  redirect("/pages?deleted=1");
 };

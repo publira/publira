@@ -7,12 +7,10 @@ describe("parseForgotPasswordSearchParams", () => {
     expect(
       parseForgotPasswordSearchParams({
         email: "admin@example.com",
-        error: "  Something went wrong  ",
         requested: "done",
       })
     ).toEqual({
       defaultEmail: "admin@example.com",
-      errorMessage: "Something went wrong",
       requested: true,
     });
   });
@@ -25,7 +23,6 @@ describe("parseForgotPasswordSearchParams", () => {
       })
     ).toEqual({
       defaultEmail: "",
-      errorMessage: undefined,
       requested: false,
     });
   });

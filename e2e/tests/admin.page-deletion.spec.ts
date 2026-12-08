@@ -63,7 +63,7 @@ test.describe("admin page deletion", () => {
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/pages");
-    await expect(page.getByText(`“${title}” was deleted.`)).toBeVisible();
+    await expect(page.getByText("Page deleted.")).toBeVisible();
     await expect(page.getByRole("cell", { name: title })).toHaveCount(0);
 
     await page.goto(editorUrl(pageId));

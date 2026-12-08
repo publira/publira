@@ -26,22 +26,13 @@ interface FlashToastProps {
    * on it.
    */
   type?: "destructive" | "success";
-  /**
-   * The query parameter each placeholder of `message` is filled from, which
-   * leaves the URL with the flag. A screen redirected to once a record is gone
-   * names the record this way, since nothing is left to read its name from.
-   */
-  valueParams?: Readonly<Record<string, string>>;
 }
-
-const noValueParams: Readonly<Record<string, string>> = {};
 
 const FlashToastEffect = ({
   keyName = "created",
   message,
   title,
   type = "success",
-  valueParams = noValueParams,
 }: FlashToastProps) => {
   const t = useClientMessages();
   // A prerendered shell reports the path `proxy.ts` rewrote the request onto,
@@ -51,14 +42,7 @@ const FlashToastEffect = ({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const values = Object.fromEntries(
-    Object.entries(valueParams).map(([placeholder, param]) => [
-      placeholder,
-      searchParams.get(param) ?? "",
-    ])
-  );
-
-  const resolvedTitle = title ?? (message ? t(message, values) : "");
+  const resolvedTitle = title ?? (message ? t(message) : "");
   const { add } = Toast.useManager();
   const firedRef = useRef(false);
 
@@ -71,10 +55,6 @@ const FlashToastEffect = ({
     startTransition(() => {
       const next = new URLSearchParams(searchParams.toString());
       next.delete(keyName);
-
-      for (const param of Object.values(valueParams)) {
-        next.delete(param);
-      }
 
       const nextQuery = next.toString();
       // This lands a round trip after the reader may have scrolled on, even

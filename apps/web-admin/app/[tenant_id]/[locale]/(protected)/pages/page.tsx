@@ -98,11 +98,7 @@ const PagesPage = ({ searchParams }: PagesPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast
-        keyName="deleted"
-        message="admin.pages.delete.deleted"
-        valueParams={{ title: "deleted_title" }}
-      />
+      <FlashToast keyName="deleted" message="admin.pages.delete.deleted" />
       <Suspense fallback={<Table.Skeleton />}>
         <PageManagerData searchParams={searchParams} />
       </Suspense>

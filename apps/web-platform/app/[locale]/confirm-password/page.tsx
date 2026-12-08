@@ -1,5 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Button, LinkButton } from "@publira/ui-components/button";
+import * as ActionForm from "@publira/ui-components/action-form";
+import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
@@ -71,12 +72,11 @@ const ConfirmPasswordPageContent = async ({
   searchParams,
 }: {
   searchParams: Promise<{
-    error?: string | string[];
     status?: string | string[];
     token?: string | string[];
   }>;
 }) => {
-  const { errorMessage, status, token } = parseConfirmPasswordSearchParams(
+  const { status, token } = parseConfirmPasswordSearchParams(
     await searchParams
   );
 
@@ -96,7 +96,7 @@ const ConfirmPasswordPageContent = async ({
         </Suspense>
       </AuthScreen.Note>
 
-      <form action={confirmPasswordAction} className="grid gap-4">
+      <ActionForm.Root action={confirmPasswordAction} className="grid gap-4">
         <input name="token" type="hidden" value={token} />
 
         <Field.Root>
@@ -145,16 +145,12 @@ const ConfirmPasswordPageContent = async ({
           </Field.Content>
         </Field.Root>
 
-        {errorMessage ? (
-          <FormMessage variant="destructive">{errorMessage}</FormMessage>
-        ) : null}
-
-        <Button className="justify-self-start" type="submit">
+        <ActionForm.Submit className="justify-self-start">
           <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
             <Message message="platform.auth.confirm_password.submit" />
           </Suspense>
-        </Button>
-      </form>
+        </ActionForm.Submit>
+      </ActionForm.Root>
     </AuthScreen.Body>
   );
 };
@@ -163,7 +159,6 @@ const ConfirmPasswordPage = ({
   searchParams,
 }: {
   searchParams: Promise<{
-    error?: string | string[];
     status?: string | string[];
     token?: string | string[];
   }>;

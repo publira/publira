@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
@@ -38,40 +39,17 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
     });
 };
 
-const buildConfirmPasswordPath = ({
-  error,
-  status,
-  token,
-}: {
-  error?: string;
-  status?: "expired" | "invalid";
-  token?: string;
-}): string => {
-  const params = new URLSearchParams();
-
-  if (error) {
-    params.set("error", error);
-  }
-
-  if (status) {
-    params.set("status", status);
-  }
-
-  if (token) {
-    params.set("token", token);
-  }
-
-  const query = params.toString();
-
-  return query ? `/confirm-password?${query}` : "/confirm-password";
-};
+/** The link cannot be used, so the form gives way to the screen that says why. */
+const buildFailurePath = (status: "expired" | "invalid"): string =>
+  `/confirm-password?${new URLSearchParams({ status }).toString()}`;
 
 const buildLoginPath = (): string =>
   `/login?${new URLSearchParams({ reset: "done" }).toString()}`;
 
 export const confirmPasswordAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getPlatformLocale();
 
@@ -88,15 +66,13 @@ export const confirmPasswordAction = async (
     const token = await tokenOrEmpty(locale, input.token);
 
     if (!token) {
-      redirect(buildConfirmPasswordPath({ status: "invalid" }));
+      redirect(buildFailurePath("invalid"));
     }
 
-    redirect(
-      buildConfirmPasswordPath({
-        error: toFormErrorMessage(parsed.error, { locale }),
-        token,
-      })
-    );
+    return {
+      message: toFormErrorMessage(parsed.error, { locale }),
+      ok: false,
+    };
   }
 
   const { password, token } = parsed.data;
@@ -104,15 +80,10 @@ export const confirmPasswordAction = async (
 
   if (!result.ok) {
     if (result.reason === "expired" || result.reason === "invalid") {
-      redirect(buildConfirmPasswordPath({ status: result.reason }));
+      redirect(buildFailurePath(result.reason));
     }
 
-    redirect(
-      buildConfirmPasswordPath({
-        error: result.message,
-        token,
-      })
-    );
+    return { message: result.message, ok: false };
   }
 
   redirect(buildLoginPath());

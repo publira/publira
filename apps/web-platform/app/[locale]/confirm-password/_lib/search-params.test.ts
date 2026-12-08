@@ -5,14 +5,8 @@ import { parseConfirmPasswordSearchParams } from "./search-params";
 const VALID_TOKEN = "a".repeat(64);
 
 describe("parseConfirmPasswordSearchParams", () => {
-  it("reads a valid token and an error message", () => {
-    expect(
-      parseConfirmPasswordSearchParams({
-        error: "  It did not work  ",
-        token: VALID_TOKEN,
-      })
-    ).toEqual({
-      errorMessage: "It did not work",
+  it("reads a valid token", () => {
+    expect(parseConfirmPasswordSearchParams({ token: VALID_TOKEN })).toEqual({
       status: "",
       token: VALID_TOKEN,
     });
@@ -25,7 +19,6 @@ describe("parseConfirmPasswordSearchParams", () => {
         token: "not-a-token",
       })
     ).toEqual({
-      errorMessage: undefined,
       status: "expired",
       token: "",
     });
@@ -33,7 +26,6 @@ describe("parseConfirmPasswordSearchParams", () => {
 
   it("ignores an unknown status", () => {
     expect(parseConfirmPasswordSearchParams({ status: "nope" })).toEqual({
-      errorMessage: undefined,
       status: "",
       token: "",
     });

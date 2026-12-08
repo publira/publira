@@ -765,9 +765,7 @@ export const deleteSeriesAction = async (
   updateTag(seriesFreeAfterSettingsCacheTag(tenantId, id));
   updateTag(promotionCodesCacheTag(tenantId));
 
-  redirect(
-    `/series?${new URLSearchParams({ deleted: "1", deleted_title: title }).toString()}`
-  );
+  redirect("/series?deleted=1");
 };
 
 const eyeCatchAspectSchema = async (locale: Locale) => {

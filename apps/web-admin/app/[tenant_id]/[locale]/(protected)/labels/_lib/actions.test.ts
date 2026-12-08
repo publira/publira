@@ -280,8 +280,6 @@ describe("deleteLabelAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/labels?deleted=1&deleted_name=Harbor+Press"
-    );
+    expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
   });
 });

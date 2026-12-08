@@ -136,11 +136,7 @@ const SeriesPage = ({ searchParams }: SeriesPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast
-        keyName="deleted"
-        message="admin.series.delete.deleted"
-        valueParams={{ title: "deleted_title" }}
-      />
+      <FlashToast keyName="deleted" message="admin.series.delete.deleted" />
       <Suspense fallback={<Table.Skeleton />}>
         <SeriesManagerData searchParams={searchParams} />
       </Suspense>

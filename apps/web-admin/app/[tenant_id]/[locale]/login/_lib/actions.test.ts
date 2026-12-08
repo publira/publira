@@ -86,7 +86,7 @@ describe("loginAction", () => {
 
     const { loginAction } = await import("./actions");
 
-    await expect(loginAction(loginFormData())).rejects.toThrow(
+    await expect(loginAction(null, loginFormData())).rejects.toThrow(
       "NEXT_REDIRECT:/works"
     );
     expect(mockLoginAdmin).toHaveBeenCalledWith(
@@ -116,7 +116,7 @@ describe("loginAction", () => {
 
     const { loginAction } = await import("./actions");
 
-    await expect(loginAction(loginFormData())).rejects.toThrow(
+    await expect(loginAction(null, loginFormData())).rejects.toThrow(
       "NEXT_REDIRECT:/mfa"
     );
     expect(mockWriteLoginDeviceCookie).toHaveBeenCalledWith(device);
@@ -131,9 +131,11 @@ describe("loginAction", () => {
 
     const { loginAction } = await import("./actions");
 
-    await expect(loginAction(loginFormData())).rejects.toThrow(
-      "NEXT_REDIRECT:/login?error="
-    );
+    await expect(loginAction(null, loginFormData())).resolves.toEqual({
+      message: "The email address or password is incorrect.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
     expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
     expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
   });

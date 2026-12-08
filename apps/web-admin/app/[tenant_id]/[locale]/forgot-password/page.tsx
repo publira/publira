@@ -1,5 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Button, LinkButton } from "@publira/ui-components/button";
+import * as ActionForm from "@publira/ui-components/action-form";
+import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
@@ -25,7 +26,6 @@ interface ForgotPasswordPageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
     email?: string;
-    error?: string;
     requested?: string;
   }>;
 }
@@ -42,8 +42,9 @@ const ForgotPasswordPageContent = async ({
 }: ForgotPasswordPageProps) => {
   const tenantId = await getTenantId();
 
-  const { defaultEmail, errorMessage, requested } =
-    parseForgotPasswordSearchParams(await searchParams);
+  const { defaultEmail, requested } = parseForgotPasswordSearchParams(
+    await searchParams
+  );
 
   return requested ? (
     <AuthScreen.Body>
@@ -73,7 +74,10 @@ const ForgotPasswordPageContent = async ({
   ) : (
     <>
       <AuthScreen.Body>
-        <form action={requestPasswordResetAction} className="grid gap-4">
+        <ActionForm.Root
+          action={requestPasswordResetAction}
+          className="grid gap-4"
+        >
           <input name="tenant_id" type="hidden" value={tenantId} />
 
           <Field.Root>
@@ -94,16 +98,12 @@ const ForgotPasswordPageContent = async ({
             </Field.Content>
           </Field.Root>
 
-          {errorMessage ? (
-            <FormMessage variant="destructive">{errorMessage}</FormMessage>
-          ) : null}
-
-          <Button className="justify-self-start" type="submit">
+          <ActionForm.Submit className="justify-self-start">
             <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
               <Message message="admin.auth.forgot_password.submit" />
             </Suspense>
-          </Button>
-        </form>
+          </ActionForm.Submit>
+        </ActionForm.Root>
       </AuthScreen.Body>
 
       <AuthScreen.Footer>

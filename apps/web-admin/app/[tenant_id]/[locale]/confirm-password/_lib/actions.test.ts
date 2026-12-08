@@ -54,7 +54,7 @@ describe("confirmPasswordAction", () => {
     const { confirmPasswordAction } = await import("./actions");
 
     await expect(
-      confirmPasswordAction(confirmFormData("  correct horse  "))
+      confirmPasswordAction(null, confirmFormData("  correct horse  "))
     ).rejects.toThrow("NEXT_REDIRECT:/login?reset=done");
     expect(mockConfirmPasswordReset).toHaveBeenCalledWith(
       TENANT_ID,
@@ -68,8 +68,44 @@ describe("confirmPasswordAction", () => {
     const { confirmPasswordAction } = await import("./actions");
 
     await expect(
-      confirmPasswordAction(confirmFormData("correct horse ", "correct horse"))
-    ).rejects.toThrow("NEXT_REDIRECT:/confirm-password?error=");
+      confirmPasswordAction(
+        null,
+        confirmFormData("correct horse ", "correct horse")
+      )
+    ).resolves.toMatchObject({ ok: false });
     expect(mockConfirmPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("answers a refusal on the form instead of carrying its wording in the URL", async () => {
+    mockConfirmPasswordReset.mockResolvedValueOnce({
+      message: "Could not set the new password.",
+      ok: false,
+      reason: "system",
+    });
+
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmFormData("correct horse"))
+    ).resolves.toEqual({
+      message: "Could not set the new password.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("sends an expired link to the screen that says so", async () => {
+    mockConfirmPasswordReset.mockResolvedValueOnce({
+      message: "The link has expired.",
+      ok: false,
+      reason: "expired",
+    });
+
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmFormData("correct horse"))
+    ).rejects.toThrow("NEXT_REDIRECT:/confirm-password?status=expired");
   });
 });

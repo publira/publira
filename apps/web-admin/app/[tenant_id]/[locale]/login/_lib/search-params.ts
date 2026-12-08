@@ -5,13 +5,11 @@ import { z } from "zod";
 import { SESSION_REVOKED_REASON } from "#lib/admin-auth-shared";
 import {
   emailSearchParamSchema,
-  errorSearchParamSchema,
   nextPathSearchParamSchema,
 } from "#lib/auth-input";
 
 interface ParseLoginSearchParamsInput {
   email?: SearchParamValue;
-  error?: SearchParamValue;
   invited?: SearchParamValue;
   next?: SearchParamValue;
   reason?: SearchParamValue;
@@ -20,7 +18,6 @@ interface ParseLoginSearchParamsInput {
 
 export interface LoginSearchParams {
   defaultEmail: string;
-  errorMessage?: string;
   invitedDone: boolean;
   nextPath: string;
   passwordResetDone: boolean;
@@ -29,7 +26,6 @@ export interface LoginSearchParams {
 
 const loginSearchParamsSchema = z.object({
   email: emailSearchParamSchema,
-  error: errorSearchParamSchema,
   invited: searchParamEnum(["done"], { fallback: "" }),
   next: nextPathSearchParamSchema,
   reason: searchParamEnum([SESSION_REVOKED_REASON], { fallback: "" }),
@@ -43,7 +39,6 @@ export const parseLoginSearchParams = (
 
   return {
     defaultEmail: parsed.email,
-    errorMessage: parsed.error || undefined,
     invitedDone: parsed.invited === "done",
     nextPath: parsed.next,
     passwordResetDone: parsed.reset === "done",

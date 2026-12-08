@@ -5,7 +5,6 @@ import {
   authTokenSearchParamSchema,
   emailFormSchema,
   emailSearchParamSchema,
-  errorSearchParamSchema,
   nextPathFormSchema,
   nextPathSearchParamSchema,
   passwordFormSchema,
@@ -113,15 +112,6 @@ describe("emailSearchParamSchema", () => {
     );
     expect(emailSearchParamSchema.parse("not-an-email")).toBe("");
     expect(emailSearchParamSchema.parse(null)).toBe("");
-  });
-});
-
-describe("errorSearchParamSchema", () => {
-  it("trims a message and falls back to empty", () => {
-    expect(errorSearchParamSchema.parse("  It did not work  ")).toBe(
-      "It did not work"
-    );
-    expect(errorSearchParamSchema.parse(null)).toBe("");
   });
 });
 
