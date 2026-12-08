@@ -156,8 +156,12 @@ func TestDBAnAPIKeyPastItsAllowanceIsRefused(t *testing.T) {
 			t.Fatalf("request %d within the allowance: %v", i+1, err)
 		}
 	}
-	if code := connect.CodeOf(call()); code != connect.CodeResourceExhausted {
-		t.Fatalf("request past the allowance = %v, want %v", code, connect.CodeResourceExhausted)
+	err := call()
+	if err == nil {
+		t.Fatalf("request past the allowance succeeded, want %v", connect.CodeResourceExhausted)
+	}
+	if code := connect.CodeOf(err); code != connect.CodeResourceExhausted {
+		t.Fatalf("request past the allowance = %v, want %v", err, connect.CodeResourceExhausted)
 	}
 }
 

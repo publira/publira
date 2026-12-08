@@ -123,7 +123,8 @@ func newAdminDBEnvWithPaymentProviders(t *testing.T, registry *paymentprovider.R
 }
 
 // newAdminDBEnvWith starts the server, over login when it is not nil. A nil
-// login keeps the built-in limits over counters of the server's own. Each of
+// login keeps the built-in limits over counters of the server's own. The API
+// keys are charged on testutil.Limiter, whose clock never moves. Each of
 // configure changes the server before it starts serving.
 func newAdminDBEnvWith(t *testing.T, provider storage.Provider, mail *mailguard.Guard, serviceToken *auth.ServiceToken, login *loginguard.Guard, configure ...func(*adminServer)) *adminDBEnv {
 	t.Helper()
@@ -136,6 +137,7 @@ func newAdminDBEnvWith(t *testing.T, provider storage.Provider, mail *mailguard.
 		t.Fatalf("new admin handler: %v", err)
 	}
 	api.server.serviceToken = serviceToken
+	api.server.apiKeyLimiter = testutil.Limiter()
 	if login != nil {
 		api.server.login = login
 	}
