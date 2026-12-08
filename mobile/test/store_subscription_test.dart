@@ -18,6 +18,7 @@ import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/purchase/store_subscriber.dart';
+import 'package:publira/purchase/store_transactions.dart';
 import 'package:publira/router.dart';
 
 import 'support/fake_auth.dart';
@@ -886,6 +887,74 @@ void main() {
 
       expect(none, findsNothing);
       expect(restore, findsNothing);
+    });
+  });
+
+  group('a subscription the store says nothing it can confirm about', () {
+    /// What a subscription the reader started has answered, `null` until it
+    /// has.
+    StoreSubscriptionOutcome? outcome;
+
+    setUp(() => outcome = null);
+
+    /// Opens the sheet for the plan and pumps until it is open. The two start
+    /// listening to the store here rather than in [setUp], so what the store
+    /// reports is handled on the test's clock.
+    Future<void> open(WidgetTester tester) async {
+      await subscriber.start();
+      await purchaser.start();
+      final opened = platform.bought.length;
+      unawaited(subscriber.subscribe(planId).then((value) => outcome = value));
+      await pumpUntilTrue(tester, () => platform.bought.length > opened);
+    }
+
+    /// Subscribes again as the store sells the plan, which the first order no
+    /// longer keeps from opening.
+    Future<void> expectNextSubscriptionOpens(WidgetTester tester) async {
+      outcome = null;
+      platform.subscriptionSheet = FakeInAppPurchasePlatform.subscribesAtOnce;
+      await open(tester);
+      await pumpUntilTrue(tester, () => outcome != null);
+      expect(outcome, StoreSubscriptionOutcome.subscribed);
+      expect(purchases.subscriptionIntents, [planId, planId]);
+    }
+
+    testWidgets('is pending once the store has reported nothing for a while', (
+      tester,
+    ) async {
+      platform.subscriptionSheet = (_) => [];
+      await open(tester);
+
+      await tester.pump(
+        StoreTransactions.unreportedWait - const Duration(seconds: 1),
+      );
+      expect(outcome, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(outcome, StoreSubscriptionOutcome.pending);
+      expect(purchases.subscriptionConfirmAttempts, isEmpty);
+
+      await expectNextSubscriptionOpens(tester);
+    });
+
+    testWidgets('is pending at once when the store reports no transaction to '
+        'send', (tester) async {
+      platform.subscriptionSheet = (param) => [
+        FakeInAppPurchasePlatform.subscriptionTransaction(
+          id: '3000000000000002',
+          productId: param.productDetails.id,
+          intentId: param.applicationUserName!,
+          serverVerificationData: '',
+        ),
+      ];
+      await open(tester);
+
+      await pumpUntilTrue(tester, () => outcome != null);
+      expect(outcome, StoreSubscriptionOutcome.pending);
+      expect(purchases.subscriptionConfirmAttempts, isEmpty);
+      expect(platform.finished, isEmpty);
+
+      await expectNextSubscriptionOpens(tester);
     });
   });
 }

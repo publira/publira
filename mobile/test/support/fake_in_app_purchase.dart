@@ -72,18 +72,21 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
   ];
 
   /// A transaction as StoreKit 2 reports it, its account token the intent it
-  /// was bought for.
+  /// was bought for. [serverVerificationData] is what the app sends the
+  /// server, `jws-` and [id] unless the store reports something else, such as
+  /// nothing at all.
   static SK2PurchaseDetails storeTransaction({
     required String id,
     required String productId,
     required String intentId,
     PurchaseStatus status = PurchaseStatus.purchased,
+    String? serverVerificationData,
   }) => SK2PurchaseDetails(
     productID: productId,
     purchaseID: id,
     verificationData: PurchaseVerificationData(
       localVerificationData: '',
-      serverVerificationData: 'jws-$id',
+      serverVerificationData: serverVerificationData ?? 'jws-$id',
       source: 'app_store',
     ),
     transactionDate: '0',
@@ -94,11 +97,13 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
 
   /// A transaction of an auto-renewable subscription as StoreKit 2 reports
   /// it, which carries the date the subscription renews or expires.
+  /// [serverVerificationData] is as [storeTransaction] takes it.
   static SK2PurchaseDetails subscriptionTransaction({
     required String id,
     required String productId,
     required String intentId,
     PurchaseStatus status = PurchaseStatus.purchased,
+    String? serverVerificationData,
   }) {
     final token = intentId.toUpperCase();
     return SK2PurchaseDetails(
@@ -106,7 +111,7 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
       purchaseID: id,
       verificationData: PurchaseVerificationData(
         localVerificationData: '',
-        serverVerificationData: 'jws-$id',
+        serverVerificationData: serverVerificationData ?? 'jws-$id',
         source: 'app_store',
       ),
       transactionDate: '0',
