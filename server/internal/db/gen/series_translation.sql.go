@@ -118,6 +118,38 @@ func (q *Queries) TouchSeriesUpdatedAt(ctx context.Context, arg TouchSeriesUpdat
 	return err
 }
 
+const UpdateSeriesTranslationSynopsis = `-- name: UpdateSeriesTranslationSynopsis :execrows
+UPDATE series_translations
+SET synopsis = $1,
+    updated_at = NOW()
+WHERE tenant_id = $2
+    AND series_id = $3
+    AND locale = $4
+`
+
+type UpdateSeriesTranslationSynopsisParams struct {
+	Synopsis string    `json:"synopsis"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	SeriesID uuid.UUID `json:"series_id"`
+	Locale   string    `json:"locale"`
+}
+
+// Writes the synopsis of a translation the series already has, and changes
+// no row when it has none in the locale: a new translation needs a title,
+// which a save that states only the synopsis does not carry.
+func (q *Queries) UpdateSeriesTranslationSynopsis(ctx context.Context, arg UpdateSeriesTranslationSynopsisParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, UpdateSeriesTranslationSynopsis,
+		arg.Synopsis,
+		arg.TenantID,
+		arg.SeriesID,
+		arg.Locale,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const UpsertSeriesTranslation = `-- name: UpsertSeriesTranslation :one
 
 INSERT INTO series_translations (

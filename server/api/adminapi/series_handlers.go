@@ -737,7 +737,11 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Title) == "" {
+	req, writes, err := applyUpdateSeriesMask(req)
+	if err != nil {
+		return nil, err
+	}
+	if writes.title && strings.TrimSpace(req.Title) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
 	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
@@ -798,32 +802,44 @@ func (s *adminServer) UpdateSeries(
 			return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "purchase_availability")
 		}
 	}
+	if !writes.publication {
+		publishedAt = current.PublishedAt
+	}
 	labelID, err := s.labelIDArg(ctx, tenant.ID, req.LabelId)
 	if err != nil {
 		return nil, err
 	}
-	if !labelID.Valid {
+	if !labelID.Valid && !writes.label {
 		labelID = current.LabelID
 	}
-	shares := make([]int32, len(req.CreatorCredits))
-	for index, credit := range req.CreatorCredits {
-		shares[index] = credit.GetShareBps()
+	var creditsToLink []creatorCredit
+	if writes.credits {
+		shares := make([]int32, len(req.CreatorCredits))
+		for index, credit := range req.CreatorCredits {
+			shares[index] = credit.GetShareBps()
+		}
+		if err := validateCreditShares(shares, "creator_credits"); err != nil {
+			return nil, err
+		}
+		creditsToLink, err = s.resolveCreatorCredits(ctx, tenant.ID, creatorCreditPairs(req.CreatorCredits), "creator_credits")
+		if err != nil {
+			return nil, err
+		}
+		setCreatorCreditShares(creditsToLink, shares)
 	}
-	if err := validateCreditShares(shares, "creator_credits"); err != nil {
-		return nil, err
+	var genresToLink []dbmodels.ListGenresByIDsForTenantRow
+	if writes.genres {
+		genresToLink, err = s.resolveGenres(ctx, tenant.ID, req.GenreIds)
+		if err != nil {
+			return nil, err
+		}
 	}
-	creditsToLink, err := s.resolveCreatorCredits(ctx, tenant.ID, creatorCreditPairs(req.CreatorCredits), "creator_credits")
-	if err != nil {
-		return nil, err
-	}
-	setCreatorCreditShares(creditsToLink, shares)
-	genresToLink, err := s.resolveGenres(ctx, tenant.ID, req.GenreIds)
-	if err != nil {
-		return nil, err
-	}
-	tagsToLink, err := normalizeTagNames(req.TagNames)
-	if err != nil {
-		return nil, err
+	var tagsToLink []normalizedCatalogName
+	if writes.tags {
+		tagsToLink, err = normalizeTagNames(req.TagNames)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -837,7 +853,7 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
-	if !mayChangeCreditShares(ctx) {
+	if writes.credits && !mayChangeCreditShares(ctx) {
 		// Read after UpdateSeriesBase, whose row lock on the series keeps
 		// another save from changing the shares between this read and the
 		// rewrite below.
@@ -857,8 +873,24 @@ func (s *adminServer) UpdateSeries(
 	if req.Synopsis != nil {
 		synopsis = new(storedSynopsis(req.GetSynopsis()))
 	}
-	if err := s.upsertSeriesTranslation(txCtx, tenant.ID, current.ID, translationLocale, req.Title, synopsis); err != nil {
-		return nil, err
+	switch {
+	case writes.title:
+		if err := s.upsertSeriesTranslation(txCtx, tenant.ID, current.ID, translationLocale, req.Title, synopsis); err != nil {
+			return nil, err
+		}
+	case synopsis != nil:
+		written, err := s.queriesFor(txCtx).UpdateSeriesTranslationSynopsis(txCtx, dbmodels.UpdateSeriesTranslationSynopsisParams{
+			Synopsis: *synopsis,
+			TenantID: tenant.ID,
+			SeriesID: current.ID,
+			Locale:   translationLocale,
+		})
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to write series synopsis", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String(), "locale", translationLocale)
+		}
+		if written == 0 {
+			return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the series has no translation in this locale yet, and one is written with its title"), "title")
+		}
 	}
 	_, err = s.queriesFor(txCtx).UpdateSeriesListing(txCtx, dbmodels.UpdateSeriesListingParams{
 		TenantID:                   tenant.ID,
@@ -885,12 +917,15 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update series listing", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
-	publication, err := s.queriesFor(txCtx).UpdateSeriesPublication(txCtx, dbmodels.UpdateSeriesPublicationParams{
-		ID:          current.ID,
-		PublishedAt: publishedAt,
-	})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to update series publication", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
+	var publication dbmodels.UpdateSeriesPublicationRow
+	if writes.publication {
+		publication, err = s.queriesFor(txCtx).UpdateSeriesPublication(txCtx, dbmodels.UpdateSeriesPublicationParams{
+			ID:          current.ID,
+			PublishedAt: publishedAt,
+		})
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to update series publication", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
+		}
 	}
 	// The save that makes the series public announces the episodes published
 	// while it was not, and owes the webhooks every episode it puts back on
@@ -948,15 +983,39 @@ func (s *adminServer) UpdateSeries(
 			return nil, s.internalDBError(ctx, "failed to update series eye catch image", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 		}
 	}
-	creators, creatorCredits, err := s.syncSeriesCredits(txCtx, tenant.ID, current.ID, creditsToLink, true)
+	var (
+		creators       []*publirattypesv1.Creator
+		creatorCredits []*publiraadminv1.SeriesCreatorCredit
+		genres         []*publirattypesv1.Genre
+		tags           []*publirattypesv1.Tag
+	)
+	if writes.credits {
+		creators, creatorCredits, err = s.syncSeriesCredits(txCtx, tenant.ID, current.ID, creditsToLink, true)
+	} else {
+		var rows []dbmodels.ListSeriesCreatorsBySeriesIDsRow
+		rows, err = s.seriesCreatorRows(txCtx, []uuid.UUID{current.ID})
+		creators, creatorCredits = seriesCreatorsFromRows(rows)[current.ID], seriesCreatorCreditsFromRows(rows)
+	}
 	if err != nil {
 		return nil, err
 	}
-	genres, err := s.syncSeriesGenres(txCtx, tenant.ID, current.ID, genresToLink, true)
+	if writes.genres {
+		genres, err = s.syncSeriesGenres(txCtx, tenant.ID, current.ID, genresToLink, true)
+	} else {
+		var bySeriesID map[uuid.UUID][]*publirattypesv1.Genre
+		bySeriesID, err = s.seriesGenresBySeriesIDs(txCtx, []uuid.UUID{current.ID})
+		genres = bySeriesID[current.ID]
+	}
 	if err != nil {
 		return nil, err
 	}
-	tags, err := s.syncSeriesTags(txCtx, tenant.ID, current.ID, tagsToLink, true)
+	if writes.tags {
+		tags, err = s.syncSeriesTags(txCtx, tenant.ID, current.ID, tagsToLink, true)
+	} else {
+		var bySeriesID map[uuid.UUID][]*publirattypesv1.Tag
+		bySeriesID, err = s.seriesTagsBySeriesIDs(txCtx, []uuid.UUID{current.ID})
+		tags = bySeriesID[current.ID]
+	}
 	if err != nil {
 		return nil, err
 	}

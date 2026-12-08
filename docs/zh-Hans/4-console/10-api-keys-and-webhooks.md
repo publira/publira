@@ -2,8 +2,8 @@
 title: API密钥与Webhook
 description: 为租户自己的系统提供读取管理API或通过管理API添加系列与章节的密钥，向它们发送关于销售、退款、注册、订阅章节发布和取消发布、读者评论以及咨询的签名事件，验证签名，以及重新发送已被放弃的发送。
 published: 2026-11-04
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 **集成** › **API密钥与Webhook**将租户与出版社自己运行的系统连接起来，例如CRM、数据仓库或会计系统。系统使用**API密钥**读取租户的作品目录和购买记录，或向作品目录添加系列与章节，并通过**Webhook端点**在销售、退款、新读者、订阅、章节发布或取消发布、读者评论、读者咨询发生时立即获知。Webhook端点是系统自己的一个URL，每个事件都会发送到这里。**发送记录**列出发送给每个端点的内容以及被放弃的内容。
@@ -57,6 +57,8 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 ### 通过密钥更改作品
 
 带**编辑作品**的密钥与控制台一样，逐个调用过程来添加章节：用`CreateSeries`和`UpdateSeries`添加系列，用`CreateEpisode`添加章节，用`UploadEpisodeImages`上传页面（也可以是打包好的ZIP或ePub），用`UpdateEpisodePublishSchedule`设置发布时间。其余的更改使用`UpdateEpisodeTitle`、`UpdateEpisodePricing`、`UpdateEpisodeLayout`、`ReplaceEpisodeImage`、`ReorderEpisodeImages`、`DeleteEpisodeImage`、`ReplaceEpisodeCredits`、`UploadSeriesEyeCatchAspectImage`、`UploadEpisodeEyeCatchImage`和`UploadEpisodeEyeCatchAspectImage`。密钥能更改的只有这些：租户的设置、成员、支付、读者，以及[发布前审核](./1-catalog/2-episodes.md#发布前审核)的决定，仍只能由已登录的成员更改。
+
+不指定`update_mask`时，`UpdateSeries`每次都会写入系列的发布状态、标签、题材和作者，即使请求中没有这些值；没有标题的请求会被拒绝。因此，只发送要更改内容的请求会取消系列的发布，并清除其标签、题材和作者。只更改一项内容（例如简介）的系统，应在请求的`update_mask`中指定要发送的字段名称，`update_mask`未指定的字段会保持系列中保存的值不变。
 
 每次更改都会像控制台中的更改一样记录在[审计日志](./3-setup/8-audit-log.md)中，其**操作者**显示密钥的名称和前缀，并以**API密钥**代替角色。每次更改也像其他请求一样计入密钥的请求上限。
 

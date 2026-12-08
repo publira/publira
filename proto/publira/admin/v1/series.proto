@@ -4,6 +4,7 @@ package publira.admin.v1;
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
+import "google/protobuf/field_mask.proto";
 import "publira/types/v1/types.proto";
 
 // One credit line on a series: who, and in what role. The same creator may
@@ -144,10 +145,22 @@ message SeriesScheduleWeekdays {
   repeated int32 weekdays = 1;
 }
 
-// Each field this request can leave absent — the optional ones and
+// Without update_mask, the request writes every field that has no presence,
+// whatever it holds: title, which empty is invalid_argument, is_published with
+// published_at, tag_names, creator_credits, and genre_ids. A request that
+// leaves the rest of them unset therefore takes the series off the site and
+// clears its tags, credits, and genres.
+// label_id is written only when it names a label: empty keeps the one the
+// series has. Each field the request can leave absent — the optional ones and
 // weekly_schedule — keeps the value stored when it does, so a caller that
-// predates a field, or states only what it edits, does not reset the rest.
-// Stating one writes it, its default and a cleared override included.
+// predates a field does not reset it; stating one writes it, its default and a
+// cleared override included. The eye-catch changes only when
+// eye_catch_image_data or clear_eye_catch_image says so, with or without
+// update_mask.
+//
+// A caller that changes one aspect of a series — an API key's integration
+// above all — sends update_mask naming the fields it edits, and the series
+// keeps everything else as stored.
 message UpdateSeriesRequest {
   // 7 held `creator_public_ids`, a creator list with no way to state a role.
   reserved 7;
@@ -223,6 +236,22 @@ message UpdateSeriesRequest {
   // Empty means the tenant's default locale; a locale the tenant does not offer
   // is invalid_argument.
   string locale = 28;
+  // The fields this request writes, by their names here: title, synopsis,
+  // is_published, published_at, reading_period_hours, rental_period_hours,
+  // bundle_discount_percent, status, weekly_schedule, age_rating, tag_names,
+  // creator_credits, comment_mode, reading_direction, spread_start_index,
+  // availability, purchase_availability, label_id, and genre_ids. Every field
+  // it does not name keeps the value stored, whatever the request holds for
+  // it, and a field it names is written from the request, its default
+  // included when the request leaves it unset: genre_ids named and empty
+  // clears the genres, and label_id named and empty takes the series out of
+  // its label; title named and empty is invalid_argument. is_published and published_at are one publication: naming
+  // either writes both. A synopsis written without the title goes to a
+  // translation the series already has in locale, and one it has none in yet
+  // is invalid_argument, because a translation needs a title. Any other name,
+  // a repeated one, or a mask that names nothing is invalid_argument. Absent,
+  // the request writes what the comment on this message lists.
+  google.protobuf.FieldMask update_mask = 31;
 }
 
 message UpdateSeriesResponse {
