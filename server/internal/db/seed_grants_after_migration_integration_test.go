@@ -87,6 +87,9 @@ func TestSeedReachesTablesALaterMigrationCreatesWhenItRunsAgain(t *testing.T) {
 			assertRefused(t, ctx, conn, role, "DELETE FROM "+table)
 		}
 	}
+	// The storefront reads the new table but is granted no write to it: its
+	// writes are named, so a table nobody named stays out of its reach.
+	assertRefused(t, ctx, public, "publira_public", "INSERT INTO tenant_grants_probe VALUES (gen_random_uuid(), 99)")
 
 	for role, conn := range everyRole {
 		want := len(tenants)

@@ -795,10 +795,10 @@ func TestDBReaderStateIsTenantScopedByRLS(t *testing.T) {
 	})
 }
 
-// A bell row is one reader's, and so is the record that they have seen it. The
-// write half of notifications stays tenant-wide, because an admin approving a
-// comment or a reader whose report hides one files the row for somebody else;
-// everything else about either table is the recipient's alone.
+// A bell row is one reader's, and so is the record that they have seen it.
+// Another member's rows are hidden from a storefront connection, its read state
+// is out of reach of the writes the storefront makes, and the writes it does not
+// make are refused outright.
 func TestDBNotificationsAreMemberScopedByRLS(t *testing.T) {
 	t.Parallel()
 
@@ -848,37 +848,32 @@ func TestDBNotificationsAreMemberScopedByRLS(t *testing.T) {
 		}
 		assertInsufficientPrivilege(t, err, "write another member's read state")
 
+		result, err := conn.ExecContext(ctx, "UPDATE notification_reads SET read_at = NOW() WHERE user_id = $1", owner.ID)
+		if err != nil {
+			t.Fatalf("update another member's read state: %v", err)
+		}
+		if changed, err := result.RowsAffected(); err != nil {
+			t.Fatalf("update another member's read state rows affected: %v", err)
+		} else if changed != 0 {
+			t.Fatalf("update another member's read state changed %d rows, want 0", changed)
+		}
+
+		// The storefront deletes no read state and files, rewrites, or deletes
+		// no bell row, the worker's delivery being what files one, so the
+		// grant refuses these before any policy is asked.
 		for _, attempt := range []struct{ what, query string }{
-			{"update another member's read state", "UPDATE notification_reads SET read_at = NOW() WHERE user_id = $1"},
 			{"delete another member's read state", "DELETE FROM notification_reads WHERE user_id = $1"},
 			{"update another member's bell row", "UPDATE notifications SET payload = '{}' WHERE user_id = $1"},
 			{"delete another member's bell row", "DELETE FROM notifications WHERE user_id = $1"},
 		} {
-			result, err := conn.ExecContext(ctx, attempt.query, owner.ID)
-			if err != nil {
-				t.Fatalf("%s: %v", attempt.what, err)
-			}
-			if changed, err := result.RowsAffected(); err != nil {
-				t.Fatalf("%s rows affected: %v", attempt.what, err)
-			} else if changed != 0 {
-				t.Fatalf("%s changed %d rows, want 0", attempt.what, changed)
-			}
+			_, err := conn.ExecContext(ctx, attempt.query, owner.ID)
+			assertInsufficientPrivilege(t, err, attempt.what)
 		}
-
-		// Filing a row for another member is the delivery path, and it goes
-		// through; reading it back is not the filer's to do.
-		if _, err := conn.ExecContext(ctx,
+		_, err = conn.ExecContext(ctx,
 			"INSERT INTO notifications (id, tenant_id, user_id, notification_type, subject_key, category) VALUES ($1, $2, $3, 'comment_approved', 'comment:CMT001', 'comments')",
 			uuid.Must(uuid.NewV7()), tenant.ID, unsaved.ID,
-		); err != nil {
-			t.Fatalf("file a bell row for another member: %v", err)
-		}
-		if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM notifications").Scan(&visibleBells); err != nil {
-			t.Fatalf("count notifications after filing: %v", err)
-		}
-		if visibleBells != 0 {
-			t.Fatalf("notifications visible to the filer = %d, want 0", visibleBells)
-		}
+		)
+		assertInsufficientPrivilege(t, err, "file a bell row for another member")
 	})
 
 	if got := env.countRows(t, "SELECT count(*) FROM notification_reads WHERE user_id = $1", owner.ID); got != 1 {
