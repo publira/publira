@@ -280,6 +280,56 @@ func TestAFailedBuildLeavesTheSearchWhereItWas(t *testing.T) {
 	}
 }
 
+// A release that adds a language leaves the search on indices built without
+// it until a build adds its index. A search in that language answers from the
+// SQL engine meanwhile instead of failing, and says so once in the log, while
+// every other language keeps its index.
+func TestASearchInALanguageWithNoIndexAnswersFromSQL(t *testing.T) {
+	e := newEnv(t)
+	series := e.pg.SeedSeries(t, e.tenantID, testutil.SeriesSeed{PublicID: "SEARCHSET003", Title: "Seed Garden", Published: true})
+	saved := e.save(t, e.saved(e.alias(t)))
+	if _, err := e.build(t); err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	added := platformsearch.IndexLocales[slices.IndexFunc(platformsearch.IndexLocales, func(locale string) bool { return locale != e.locale })]
+	built := slices.DeleteFunc(slices.Clone(platformsearch.IndexLocales), func(locale string) bool { return locale == added })
+	if _, err := dbmodels.New(e.pg.OpenContentStatsDB(t)).ServePlatformSearchConfig(context.Background(), dbmodels.ServePlatformSearchConfigParams{Revision: saved.Revision, Locales: built, DefaultAnalysisVersion: opensearchbackend.DefaultAnalysisVersion}); err != nil {
+		t.Fatalf("serve the indices of %v: %v", built, err)
+	}
+
+	var logs bytes.Buffer
+	searcher := platformsearch.Searcher{
+		Resolver: platformsearch.NewResolver(platformsearch.ResolverConfig{
+			Queries:  e.platform,
+			Secrets:  e.secrets,
+			Interval: -1,
+			Logger:   slog.New(slog.NewTextHandler(&logs, nil)),
+		}),
+		SQL: e.marker,
+	}
+	search := func(locale string) []uuid.UUID {
+		t.Helper()
+		page, err := searcher.SearchSeries(context.Background(), catalogsearch.SeriesRequest{Request: catalogsearch.Request{
+			TenantID: e.tenantID, Surface: testSurface, Query: "Seed", Locale: locale, Limit: 10,
+		}})
+		if err != nil {
+			t.Fatalf("SearchSeries in %s: %v", locale, err)
+		}
+		return page.IDs
+	}
+	for range 2 {
+		if got := search(added); !slices.Equal(got, []uuid.UUID{e.marker.id}) {
+			t.Fatalf("search in %s = %v, want the SQL engine's answer", added, got)
+		}
+	}
+	if got := search(e.locale); !slices.Equal(got, []uuid.UUID{series.ID}) {
+		t.Fatalf("search in %s = %v, want %v from its index", e.locale, got, series.ID)
+	}
+	if lines := strings.Count(logs.String(), "locale="+added); lines != 1 {
+		t.Fatalf("logged %d times about %s, want once:\n%s", lines, added, logs.String())
+	}
+}
+
 // While a build is due the worker writes every catalog change into the index
 // the search answers from and into the one being built, so neither misses a
 // write that commits while the other is in use. The write the search answers

@@ -2,7 +2,7 @@
 title: Search
 description: Choose the engine the storefront search finds works, authors, and labels with, move from the database to OpenSearch or Elasticsearch, and rebuild the index.
 published: 2026-10-06
-updated: 2026-11-25
+updated: 2026-12-08
 ---
 
 The search on every tenant's site finds series, authors, and labels through one engine, shared by every tenant. An install starts on the database itself and needs nothing more; OpenSearch or Elasticsearch is an option for an install that wants results ranked by relevance. This page compares the engines, moves the search from one to another, and covers the index an engine keeps.
@@ -121,7 +121,7 @@ The language's index is rebuilt with it, and the search in that language moves o
 
 ## Rebuilding the index
 
-The worker keeps the indices up to date as tenants publish, edit, and change their default language, and builds new ones whenever the engine or the text analysis changes, or a release changes the languages a reader can choose or the default text analysis, so an index rarely needs rebuilding by hand. While it builds them, **Search status** and `publiractl search show` show a build under way, and the storefront keeps answering from the indices it has. `publiractl search reindex` is for the two cases that are left:
+The worker keeps the indices up to date as tenants publish, edit, and change their default language, and builds new ones whenever the engine or the text analysis changes, or a release changes the languages a reader can choose or the default text analysis, so an index rarely needs rebuilding by hand. While it builds them, **Search status** and `publiractl search show` show a build under way, and the storefront keeps answering from the indices it has. A language the release adds has no index of its own until then, so the database answers a search in that language meanwhile, as it does on an install that searches with the database, and each server logs a warning naming the language the first time it does. `publiractl search reindex` is for the two cases that are left:
 
 - **A release changed the index.** When the [release notes](../2-deployments/8-upgrading.md#read-the-release-notes) say the catalog index changed, run it once the upgrade is done.
 - **The index was lost**, because the cluster was replaced or the index deleted.

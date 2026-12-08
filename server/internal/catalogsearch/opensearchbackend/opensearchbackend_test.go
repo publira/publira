@@ -226,3 +226,32 @@ func TestAHangulQueryIsNeverMatchedFuzzily(t *testing.T) {
 		}
 	}
 }
+
+// A language the backend keeps no index for is one it does not search, rather
+// than one searched in another language's index; the one index of an install
+// that predates per-language indices is searched in every language.
+func TestSearchesOnlyTheLanguagesItKeepsAnIndexFor(t *testing.T) {
+	t.Parallel()
+
+	perLocale := &Backend{index: "catalog", locales: []string{"ja"}}
+	if !perLocale.Searches("ja") {
+		t.Error("Searches(ja) = false, want true")
+	}
+	if index, err := perLocale.searchIndex("ja"); err != nil || index != LocaleAlias("catalog", "ja") {
+		t.Errorf("searchIndex(ja) = (%q, %v), want %q", index, err, LocaleAlias("catalog", "ja"))
+	}
+	if perLocale.Searches("en") {
+		t.Error("Searches(en) = true, want false")
+	}
+	if index, err := perLocale.searchIndex("en"); err == nil {
+		t.Errorf("searchIndex(en) = %q, want an error", index)
+	}
+
+	shared := &Backend{index: "catalog"}
+	if !shared.Searches("en") {
+		t.Error("Searches(en) of the shared index = false, want true")
+	}
+	if index, err := shared.searchIndex("en"); err != nil || index != "catalog" {
+		t.Errorf("searchIndex(en) of the shared index = (%q, %v), want catalog", index, err)
+	}
+}

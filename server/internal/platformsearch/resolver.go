@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -53,6 +55,14 @@ type Resolver struct {
 	found      bool
 	nextReadAt time.Time
 	open       map[openKey]*opensearchbackend.Backend
+	// unindexed are the languages each open backend has been found to keep no
+	// index for, which has been logged once.
+	unindexed map[unindexedKey]struct{}
+}
+
+type unindexedKey struct {
+	backend *opensearchbackend.Backend
+	locale  string
 }
 
 // openKey tells apart the configurations a Resolver opens a backend for: a
@@ -90,12 +100,13 @@ func NewResolver(cfg ResolverConfig) *Resolver {
 		logger = slog.Default()
 	}
 	return &Resolver{
-		queries:  cfg.Queries,
-		secrets:  cfg.Secrets,
-		interval: interval,
-		now:      time.Now,
-		logger:   logger,
-		open:     map[openKey]*opensearchbackend.Backend{},
+		queries:   cfg.Queries,
+		secrets:   cfg.Secrets,
+		interval:  interval,
+		now:       time.Now,
+		logger:    logger,
+		open:      map[openKey]*opensearchbackend.Backend{},
+		unindexed: map[unindexedKey]struct{}{},
 	}
 }
 
@@ -118,6 +129,30 @@ func (r *Resolver) Serving(ctx context.Context) (*opensearchbackend.Backend, err
 	backend, err := r.backend(ctx, cfg, false)
 	r.prune(cfg)
 	return backend, err
+}
+
+// ServingIn answers the backend a search in locale answers from: the one
+// Serving answers, nil on the SQL engine and while that backend has no index
+// for locale. A language the serving indices were built without is one a
+// release added, whose build has not completed yet or keeps failing; it is
+// searched on the SQL engine meanwhile, which logs once for each serving
+// configuration.
+func (r *Resolver) ServingIn(ctx context.Context, locale string) (*opensearchbackend.Backend, error) {
+	backend, err := r.Serving(ctx)
+	if err != nil || backend == nil {
+		return nil, err
+	}
+	if backend.Searches(locale) {
+		return backend, nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	key := unindexedKey{backend: backend, locale: locale}
+	if _, logged := r.unindexed[key]; !logged {
+		r.unindexed[key] = struct{}{}
+		r.logger.WarnContext(ctx, "searching a language the catalog indices were built without on the SQL engine until a build adds its index", "locale", locale, "index", backend.Index())
+	}
+	return nil, nil
 }
 
 // Targets are the backends a catalog write goes to.
@@ -276,7 +311,8 @@ func (r *Resolver) backend(ctx context.Context, cfg opensearchbackend.Config, bu
 	return backend, nil
 }
 
-// prune drops every open backend but keep's, which is what the row names now.
+// prune drops every open backend but keep's, which is what the row names now,
+// and what was logged about the ones it drops.
 func (r *Resolver) prune(keep ...opensearchbackend.Config) {
 	for key := range r.open {
 		kept := false
@@ -285,6 +321,12 @@ func (r *Resolver) prune(keep ...opensearchbackend.Config) {
 		}
 		if !kept {
 			delete(r.open, key)
+		}
+	}
+	open := slices.Collect(maps.Values(r.open))
+	for key := range r.unindexed {
+		if !slices.Contains(open, key.backend) {
+			delete(r.unindexed, key)
 		}
 	}
 }

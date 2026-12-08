@@ -158,12 +158,19 @@ func (b *Backend) analysisOf(t target) string {
 	return b.analysis
 }
 
+// Searches reports whether the backend has an index a search in locale reads.
+// The one index of an install that predates per-language indices is read in
+// every language.
+func (b *Backend) Searches(locale string) bool {
+	return len(b.locales) == 0 || slices.Contains(b.locales, locale)
+}
+
 // searchIndex is the alias a search in locale reads.
 func (b *Backend) searchIndex(locale string) (string, error) {
 	if len(b.locales) == 0 {
 		return b.index, nil
 	}
-	if !slices.Contains(b.locales, locale) {
+	if !b.Searches(locale) {
 		return "", fmt.Errorf("opensearchbackend: no catalog index is built for the locale %q", locale)
 	}
 	return LocaleAlias(b.index, locale), nil
