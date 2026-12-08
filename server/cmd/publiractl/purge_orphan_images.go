@@ -32,7 +32,7 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 		secrets = manager
 	}
 
-	db, err := sqldb.Open(resolveOrphanImagesDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveOrphanImagesDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -52,8 +52,8 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 	})
 }
 
-func resolveOrphanImagesDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveOrphanImagesDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_ORPHAN_IMAGES_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

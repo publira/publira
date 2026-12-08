@@ -16,7 +16,7 @@ func runAggregateContentStats(ctx context.Context, logger *slog.Logger, cfg *con
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -36,6 +36,6 @@ func runAggregateContentStats(ctx context.Context, logger *slog.Logger, cfg *con
 	return job.Run(ctx, maintenance.Deps{DB: db, Replica: replica, Logger: logger})
 }
 
-func resolveContentStatsDBURL(fallback string) string {
-	return resolveDBURL(fallback, "PUBLIRA_CONTENT_STATS_DB_URL")
+func resolveContentStatsDBURL() string {
+	return resolveJobDBURL("PUBLIRA_CONTENT_STATS_DB_URL")
 }

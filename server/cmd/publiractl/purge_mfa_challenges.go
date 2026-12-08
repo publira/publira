@@ -20,7 +20,7 @@ func runPurgeMfaChallenges(ctx context.Context, logger *slog.Logger, cfg *config
 		return err
 	}
 
-	db, err := sqldb.Open(resolveMfaChallengeDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveMfaChallengeDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,8 +30,8 @@ func runPurgeMfaChallenges(ctx context.Context, logger *slog.Logger, cfg *config
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveMfaChallengeDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveMfaChallengeDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_MFA_CHALLENGE_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

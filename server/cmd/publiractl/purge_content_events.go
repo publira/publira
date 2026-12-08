@@ -20,7 +20,7 @@ func runPurgeContentEvents(ctx context.Context, logger *slog.Logger, cfg *config
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentEventsDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveContentEventsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,8 +30,8 @@ func runPurgeContentEvents(ctx context.Context, logger *slog.Logger, cfg *config
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveContentEventsDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveContentEventsDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_CONTENT_EVENTS_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

@@ -7,16 +7,8 @@ import (
 	"strings"
 )
 
-const defaultDBURL = "postgres://postgres:password@db:5432/publira?sslmode=disable"
-
 type Config struct {
-	DB         DB
 	Encryption Encryption
-}
-
-type DB struct {
-	// URL is the generic DB connection string (used by migration tools and worker jobs).
-	URL string
 }
 
 type Encryption struct {
@@ -29,18 +21,7 @@ func New() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Config{
-		DB:         parseDB(),
-		Encryption: encryptionCfg,
-	}, nil
-}
-
-func parseDB() DB {
-	dbURL := strings.TrimSpace(os.Getenv("PUBLIRA_DB_URL"))
-	if dbURL == "" {
-		dbURL = defaultDBURL
-	}
-	return DB{URL: dbURL}
+	return &Config{Encryption: encryptionCfg}, nil
 }
 
 func parseEncryption() (Encryption, error) {

@@ -27,28 +27,6 @@ func setenv(t *testing.T, key, value string) {
 	})
 }
 
-func TestNew_DefaultDB(t *testing.T) {
-	setenv(t, "PUBLIRA_DB_URL", "")
-	cfg, err := New()
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	if cfg.DB.URL != defaultDBURL {
-		t.Fatalf("DB.URL = %q, want %q", cfg.DB.URL, defaultDBURL)
-	}
-}
-
-func TestNew_CustomDBURL(t *testing.T) {
-	setenv(t, "PUBLIRA_DB_URL", "  postgres://example/db  ")
-	cfg, err := New()
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	if cfg.DB.URL != "postgres://example/db" {
-		t.Fatalf("DB.URL = %q, want %q", cfg.DB.URL, "postgres://example/db")
-	}
-}
-
 func TestNew_MissingEncryptionKeys(t *testing.T) {
 	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "")
 	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")

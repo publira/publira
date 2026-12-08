@@ -20,7 +20,7 @@ func runBuildRecommendFeatures(ctx context.Context, logger *slog.Logger, cfg *co
 		return err
 	}
 
-	db, err := sqldb.Open(resolveRecommendFeaturesDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveRecommendFeaturesDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -39,8 +39,8 @@ func runBuildRecommendFeatures(ctx context.Context, logger *slog.Logger, cfg *co
 	return job.Run(ctx, maintenance.Deps{DB: db, Replica: replica, Logger: logger})
 }
 
-func resolveRecommendFeaturesDBURL(fallback string) string {
-	return resolveDBURL(fallback,
+func resolveRecommendFeaturesDBURL() string {
+	return resolveJobDBURL(
 		"PUBLIRA_RECOMMEND_FEATURES_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",
 	)

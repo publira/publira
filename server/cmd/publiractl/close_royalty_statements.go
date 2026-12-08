@@ -10,7 +10,7 @@ import (
 )
 
 func runCloseRoyaltyStatements(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
-	db, err := sqldb.Open(resolveContentStatsDBURL(cfg.DB.URL))
+	db, err := sqldb.Open(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
