@@ -32,6 +32,7 @@ import (
 // decides it; only the push and the mail are replaced, to see whether anything
 // would have been sent.
 func TestWorkerFilesASuspendedTenantsScheduledWorkInTheInboxes(t *testing.T) {
+	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
