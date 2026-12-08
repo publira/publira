@@ -1048,7 +1048,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = $1
     AND provider = $2
@@ -1071,6 +1072,7 @@ type ListReconciledPurchasesByPaymentIDsRow struct {
 	IsTest             bool           `json:"is_test"`
 	PurchasedAt        time.Time      `json:"purchased_at"`
 	CoinPackID         uuid.NullUUID  `json:"coin_pack_id"`
+	Kind               string         `json:"kind"`
 }
 
 // The purchases a provider's payments name, wherever they fall, so that a
@@ -1095,6 +1097,7 @@ func (q *Queries) ListReconciledPurchasesByPaymentIDs(ctx context.Context, arg L
 			&i.IsTest,
 			&i.PurchasedAt,
 			&i.CoinPackID,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -1118,7 +1121,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = $1
     AND store = $2
@@ -1141,6 +1145,7 @@ type ListReconciledPurchasesByStoreTransactionIDsRow struct {
 	IsTest             bool           `json:"is_test"`
 	PurchasedAt        time.Time      `json:"purchased_at"`
 	CoinPackID         uuid.NullUUID  `json:"coin_pack_id"`
+	Kind               string         `json:"kind"`
 }
 
 // ListReconciledPurchasesByPaymentIDs for a store's transactions.
@@ -1163,6 +1168,7 @@ func (q *Queries) ListReconciledPurchasesByStoreTransactionIDs(ctx context.Conte
 			&i.IsTest,
 			&i.PurchasedAt,
 			&i.CoinPackID,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -1186,7 +1192,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = $1
     AND purchased_at >= $2
@@ -1217,6 +1224,7 @@ type ListReconciledPurchasesInPeriodRow struct {
 	IsTest             bool           `json:"is_test"`
 	PurchasedAt        time.Time      `json:"purchased_at"`
 	CoinPackID         uuid.NullUUID  `json:"coin_pack_id"`
+	Kind               string         `json:"kind"`
 }
 
 // The purchases a source charged for in a range of instants, by the provider
@@ -1247,6 +1255,7 @@ func (q *Queries) ListReconciledPurchasesInPeriod(ctx context.Context, arg ListR
 			&i.IsTest,
 			&i.PurchasedAt,
 			&i.CoinPackID,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
