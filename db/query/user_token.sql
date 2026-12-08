@@ -84,7 +84,8 @@ WHERE tenant_id = $1
     AND token_hash = $2
 LIMIT 1;
 
--- name: MarkUserEmailVerificationTokenUsed :exec
+-- name: ClaimUserEmailVerificationToken :execrows
+-- Spends the link: no row affected means another request already spent it.
 UPDATE user_email_verification_tokens
 SET used_at = NOW()
 WHERE id = $1
@@ -105,7 +106,9 @@ UPDATE user_email_change_tokens
 SET completed_at = COALESCE(completed_at, NOW())
 WHERE id = $1;
 
--- name: MarkUserPasswordResetTokenCompleted :exec
+-- name: ClaimUserPasswordResetToken :execrows
+-- Spends the link: no row affected means another request already spent it.
 UPDATE user_password_reset_tokens
-SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1;
+SET completed_at = NOW()
+WHERE id = $1
+    AND completed_at IS NULL;

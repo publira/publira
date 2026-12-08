@@ -96,7 +96,8 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 			name:      "completed",
 			expiresAt: time.Now().Add(time.Hour),
 			spend: func(ctx context.Context, q *dbmodels.Queries, _, tokenID uuid.UUID) error {
-				return q.MarkUserPasswordResetTokenCompleted(ctx, tokenID)
+				_, err := q.ClaimUserPasswordResetToken(ctx, tokenID)
+				return err
 			},
 		},
 		{

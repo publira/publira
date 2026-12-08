@@ -54,10 +54,12 @@ FROM platform_user_email_change_tokens
 WHERE id = $1
 LIMIT 1;
 
--- name: MarkPlatformUserPasswordResetTokenCompleted :exec
+-- name: ClaimPlatformUserPasswordResetToken :execrows
+-- Spends the link: no row affected means another request already spent it.
 UPDATE platform_user_password_reset_tokens
-SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1;
+SET completed_at = NOW()
+WHERE id = $1
+    AND completed_at IS NULL;
 
 -- name: MarkPlatformUserEmailChangeCurrentEmailConfirmed :exec
 UPDATE platform_user_email_change_tokens

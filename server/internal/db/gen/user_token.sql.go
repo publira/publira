@@ -13,6 +13,38 @@ import (
 	"github.com/google/uuid"
 )
 
+const ClaimUserEmailVerificationToken = `-- name: ClaimUserEmailVerificationToken :execrows
+UPDATE user_email_verification_tokens
+SET used_at = NOW()
+WHERE id = $1
+    AND used_at IS NULL
+`
+
+// Spends the link: no row affected means another request already spent it.
+func (q *Queries) ClaimUserEmailVerificationToken(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClaimUserEmailVerificationToken, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const ClaimUserPasswordResetToken = `-- name: ClaimUserPasswordResetToken :execrows
+UPDATE user_password_reset_tokens
+SET completed_at = NOW()
+WHERE id = $1
+    AND completed_at IS NULL
+`
+
+// Spends the link: no row affected means another request already spent it.
+func (q *Queries) ClaimUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClaimUserPasswordResetToken, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const CreateUserEmailChangeToken = `-- name: CreateUserEmailChangeToken :one
 INSERT INTO user_email_change_tokens (
         id,
@@ -359,28 +391,5 @@ WHERE id = $1
 
 func (q *Queries) MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeNewEmailConfirmed, id)
-	return err
-}
-
-const MarkUserEmailVerificationTokenUsed = `-- name: MarkUserEmailVerificationTokenUsed :exec
-UPDATE user_email_verification_tokens
-SET used_at = NOW()
-WHERE id = $1
-    AND used_at IS NULL
-`
-
-func (q *Queries) MarkUserEmailVerificationTokenUsed(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkUserEmailVerificationTokenUsed, id)
-	return err
-}
-
-const MarkUserPasswordResetTokenCompleted = `-- name: MarkUserPasswordResetTokenCompleted :exec
-UPDATE user_password_reset_tokens
-SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1
-`
-
-func (q *Queries) MarkUserPasswordResetTokenCompleted(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkUserPasswordResetTokenCompleted, id)
 	return err
 }

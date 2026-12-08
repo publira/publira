@@ -303,8 +303,8 @@ func TestReaderEmailVerificationEmailSkipsASpentRequest(t *testing.T) {
 
 			ctx := context.Background()
 			if tc.markUsed {
-				if err := dbmodels.New(pg.DB).MarkUserEmailVerificationTokenUsed(ctx, tokenID); err != nil {
-					t.Fatalf("MarkUserEmailVerificationTokenUsed: %v", err)
+				if _, err := dbmodels.New(pg.DB).ClaimUserEmailVerificationToken(ctx, tokenID); err != nil {
+					t.Fatalf("ClaimUserEmailVerificationToken: %v", err)
 				}
 			}
 

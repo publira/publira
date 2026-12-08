@@ -13,6 +13,22 @@ import (
 	"github.com/google/uuid"
 )
 
+const ClaimPlatformUserPasswordResetToken = `-- name: ClaimPlatformUserPasswordResetToken :execrows
+UPDATE platform_user_password_reset_tokens
+SET completed_at = NOW()
+WHERE id = $1
+    AND completed_at IS NULL
+`
+
+// Spends the link: no row affected means another request already spent it.
+func (q *Queries) ClaimPlatformUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClaimPlatformUserPasswordResetToken, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const CreatePlatformUserEmailChangeToken = `-- name: CreatePlatformUserEmailChangeToken :one
 INSERT INTO platform_user_email_change_tokens (
         id,
@@ -258,16 +274,5 @@ WHERE id = $1
 
 func (q *Queries) MarkPlatformUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, MarkPlatformUserEmailChangeNewEmailConfirmed, id)
-	return err
-}
-
-const MarkPlatformUserPasswordResetTokenCompleted = `-- name: MarkPlatformUserPasswordResetTokenCompleted :exec
-UPDATE platform_user_password_reset_tokens
-SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1
-`
-
-func (q *Queries) MarkPlatformUserPasswordResetTokenCompleted(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkPlatformUserPasswordResetTokenCompleted, id)
 	return err
 }
