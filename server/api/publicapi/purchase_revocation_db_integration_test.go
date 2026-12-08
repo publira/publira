@@ -380,6 +380,79 @@ func TestDBALostDisputeKeepsThePurchaseRevoked(t *testing.T) {
 	})
 }
 
+// Nothing that takes back a refund reopens a purchase whose payment is under
+// an open dispute, even when a refund or staff revoked it first and the
+// revocation keeps their reason: the reader's bank holds the money.
+func TestDBAnOpenDisputeKeepsThePurchaseRevoked(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	failRefund := func(t *testing.T, env refundWebhookEnv, paymentIntentID string) {
+		t.Helper()
+		if _, err := env.queries.RecordFailedRefundOnPurchase(ctx, dbmodels.RecordFailedRefundOnPurchaseParams{
+			TenantID:          env.tenant.ID,
+			Provider:          stripe.ID,
+			ProviderPaymentID: paymentIntentID,
+			Currency:          "JPY",
+			RefundedAmount:    0,
+		}); err != nil {
+			t.Fatalf("RecordFailedRefundOnPurchase: %v", err)
+		}
+	}
+
+	t.Run("a refund that fails after the dispute opens", func(t *testing.T) {
+		env := newRefundWebhookEnv(t, "OPENFAIL", "open-refund-failed.example.com", "pi_open_refund_failed")
+		env.deliver(t, "charge.refunded", refundedCharge("pi_open_refund_failed", 500, 500))
+		env.deliverDispute(t, "pi_open_refund_failed")
+
+		failRefund(t, env, "pi_open_refund_failed")
+		if at, reason := env.revocation(t); !at.Valid || reason.String != "refund" {
+			t.Fatalf("revocation = (%v, %v), want the refund's kept", at, reason)
+		}
+		if env.hasContentAccess(t) {
+			t.Fatal("a purchase under an open dispute opens the episode again")
+		}
+	})
+
+	t.Run("a staff refund the provider refuses after the dispute opens", func(t *testing.T) {
+		env := newRefundWebhookEnv(t, "OPENSTAFF", "open-staff.example.com", "pi_open_staff")
+		purchaseID := env.purchaseID(t)
+		if _, err := env.queries.RevokePurchaseForStaff(ctx, dbmodels.RevokePurchaseForStaffParams{TenantID: env.tenant.ID, ID: purchaseID}); err != nil {
+			t.Fatalf("RevokePurchaseForStaff: %v", err)
+		}
+		env.deliverDispute(t, "pi_open_staff")
+
+		_, err := env.queries.LiftStaffRevocation(ctx, dbmodels.LiftStaffRevocationParams{TenantID: env.tenant.ID, ID: purchaseID, NextAttempt: true})
+		if !errors.Is(err, sql.ErrNoRows) {
+			t.Fatalf("LiftStaffRevocation error = %v, want no row lifted", err)
+		}
+		if at, reason := env.revocation(t); !at.Valid || reason.String != "staff" {
+			t.Fatalf("revocation = (%v, %v), want staff's kept", at, reason)
+		}
+		if env.hasContentAccess(t) {
+			t.Fatal("a purchase under an open dispute opens the episode again")
+		}
+	})
+
+	t.Run("a refund that fails after a held refund and dispute are applied", func(t *testing.T) {
+		env := newUnpaidRefundWebhookEnv(t, "OPENHELD", "open-held.example.com")
+		env.deliver(t, "charge.refunded", refundedCharge("pi_open_held", 500, 500))
+		env.deliverDispute(t, "pi_open_held")
+		env.deliverCheckout(t, "pi_open_held")
+		if at, reason := env.revocation(t); !at.Valid || reason.String != "refund" {
+			t.Fatalf("revocation = (%v, %v), want the held refund's", at, reason)
+		}
+
+		failRefund(t, env, "pi_open_held")
+		if at, reason := env.revocation(t); !at.Valid || reason.String != "refund" {
+			t.Fatalf("revocation = (%v, %v), want the refund's kept", at, reason)
+		}
+		if env.hasContentAccess(t) {
+			t.Fatal("a purchase under an open dispute opens the episode again")
+		}
+	})
+}
+
 // A reader whose checkout expired unpaid can start again: the next checkout is
 // a new one rather than the provider's answer for the key of the expired one,
 // and a repeated report of the same expiry does not move it again.
