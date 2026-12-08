@@ -424,6 +424,26 @@ describe("createPageAction's first version", () => {
       `/pages/${PAGE_ID}?locale=ja&created=1`
     );
   });
+
+  it("opens the created page, saying its content is unsaved, when the version fails", async () => {
+    mockCreatePageVersion.mockResolvedValueOnce({
+      message: "Could not save the page. Please try again later.",
+      ok: false,
+    });
+    const data = createForm();
+    data.set("content_markdown", "# Help\n");
+
+    const { createPageAction } = await import("./actions");
+    const state = await createPageAction(null, data);
+
+    expect(state).toBeUndefined();
+    expect(mockCreatePage).toHaveBeenCalledOnce();
+    expect(mockRedirect).toHaveBeenCalledOnce();
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/pages/${PAGE_ID}?locale=ja&created_content_unsaved=1`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
+  });
 });
 
 describe("publishVersionAction", () => {

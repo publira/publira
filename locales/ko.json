@@ -1958,6 +1958,7 @@
         "version_id_missing": "대상 버전 ID를 찾을 수 없습니다."
       },
       "created": "페이지를 만들었습니다.",
+      "created_content_unsaved": "페이지는 만들었지만 본문을 저장하지 못했습니다. 이 화면에서 본문을 다시 입력하고 저장하세요.",
       "saved": "페이지를 저장했습니다.",
       "published_success": "페이지를 공개했습니다.",
       "unpublished": "페이지 공개를 내렸습니다.",

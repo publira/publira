@@ -1958,6 +1958,7 @@
         "version_id_missing": "The version ID is missing."
       },
       "created": "Page created.",
+      "created_content_unsaved": "Page created, but its content could not be saved. Enter the content again here and save it.",
       "saved": "Page saved.",
       "published_success": "Page published.",
       "unpublished": "Page taken off the public site.",

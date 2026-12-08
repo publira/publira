@@ -1958,6 +1958,7 @@
         "version_id_missing": "缺少目標版本ID。"
       },
       "created": "頁面已建立。",
+      "created_content_unsaved": "頁面已建立，但內容未能儲存。請在此頁面重新輸入內容並儲存。",
       "saved": "頁面已儲存。",
       "published_success": "頁面已發布。",
       "unpublished": "頁面已從公開網站下架。",
