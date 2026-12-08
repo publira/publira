@@ -92,6 +92,26 @@ SELECT EXISTS (
             AND user_id = $2
     ) AS holds;
 
+-- name: ListLapsedBilledSubscriptionsForUser :many
+-- The reader's subscriptions still recorded as billed whose paid period has
+-- passed. Only a notification writes a subscription again, and the one that
+-- ends it may never arrive, so a start reads these again from whoever bills
+-- them before UserHoldsLiveSubscription refuses the reader on one. The columns
+-- are read from the table: billed_subscriptions keeps the columns it was
+-- created with, which predate the stores'.
+SELECT s.provider,
+    s.stripe_subscription_id,
+    s.store_subscription_id,
+    s.is_test
+FROM billed_subscriptions b
+    JOIN subscriptions s ON s.tenant_id = b.tenant_id
+    AND s.id = b.id
+WHERE b.tenant_id = sqlc.arg('tenant_id')
+    AND b.user_id = sqlc.arg('user_id')::uuid
+    AND b.current_period_end <= NOW()
+ORDER BY b.created_at,
+    b.id;
+
 -- name: GetLatestStripeCustomerIDForUser :one
 -- The Stripe customer the reader last subscribed as, and the provider that
 -- bills it, which a later checkout and the billing portal name, so the

@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storesubscription"
@@ -59,6 +60,9 @@ func (s *apiServer) StartStoreSubscription(
 	}
 	if !productID.Valid {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the plan is not sold in this store")
+	}
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID); err != nil {
+		return nil, err
 	}
 
 	// A store start takes the lock a checkout on the site takes, and settles
@@ -120,7 +124,7 @@ func (s *apiServer) settleSubscriptionCheckoutBeforeStore(
 	tenantID uuid.UUID,
 	previous dbmodels.GetSubscriptionCheckoutForUserRow,
 ) error {
-	subscriptions, credentials, err := s.loadBillingProvider(ctx, tenantID)
+	_, subscriptions, credentials, err := s.loadBillingProvider(ctx, tenantID)
 	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
 		return nil
 	}
@@ -269,7 +273,34 @@ func (s *apiServer) verifyAppStoreSubscription(ctx context.Context, tenantID uui
 	if claimed.Environment != appstore.EnvironmentProduction && claimed.Environment != appstore.EnvironmentSandbox {
 		return storeSubscription{}, connect.NewError(connect.CodeInvalidArgument, "transaction names no App Store environment")
 	}
+	return s.readAppStoreSubscription(ctx, tenantID, credentials, claimed)
+}
 
+// recordedAppStoreSubscription asks the App Store for a subscription already
+// recorded, by its original transaction ID, in the environment it was recorded
+// from, as verifyAppStoreSubscription does for one the app sent.
+func (s *apiServer) recordedAppStoreSubscription(ctx context.Context, tenantID uuid.UUID, originalTransactionID string, isTest bool) (storeSubscription, error) {
+	credentials, err := s.appStores(ctx).LoadAppStoreCredentials(ctx, tenantID)
+	if err != nil {
+		return storeSubscription{}, s.storeCredentialsError(ctx, tenantID, storesubscription.ProviderAppStore, err)
+	}
+	environment := appstore.EnvironmentProduction
+	if isTest {
+		environment = appstore.EnvironmentSandbox
+	}
+	return s.readAppStoreSubscription(ctx, tenantID, credentials, appstore.Transaction{
+		TransactionID:         originalTransactionID,
+		OriginalTransactionID: originalTransactionID,
+		BundleID:              credentials.BundleIdentifier,
+		Type:                  appstore.TypeAutoRenewableSubscription,
+		Environment:           environment,
+	})
+}
+
+// readAppStoreSubscription asks the App Store, through credentials, for the
+// subscription claimed belongs to, as it stands now.
+func (s *apiServer) readAppStoreSubscription(ctx context.Context, tenantID uuid.UUID, credentials paymentsettings.AppStoreCredentials, claimed appstore.Transaction) (storeSubscription, error) {
+	provider := storesubscription.ProviderAppStore
 	statuses, err := s.stores.appStore.GetAllSubscriptionStatuses(ctx, appstore.Credentials{
 		IssuerID:         credentials.IssuerID,
 		KeyID:            credentials.KeyID,
