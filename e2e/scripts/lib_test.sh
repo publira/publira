@@ -876,6 +876,42 @@ rm -f "${teardown_log}"
 trap - EXIT
 cleanup_stack_checks
 
+# run.sh copied beside stub phases and a stub lib.sh, so it runs its real
+# traps without a stack. The signal arrives while db-setup.sh runs, and bash
+# only handles it once that phase has returned: the run must stop there.
+run_root="$(mktemp -d "${TMPDIR:-/tmp}/publira-e2e-libtest-run.XXXXXX")"
+cleanup_run_checks() {
+  rm -rf "${run_root}"
+}
+trap cleanup_run_checks EXIT
+cp "${PUBLIRA_E2E_SCRIPTS_DIR}/run.sh" "${run_root}/run.sh"
+cat > "${run_root}/lib.sh" << 'EOF'
+PUBLIRA_E2E_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PUBLIRA_E2E_DIR="${PUBLIRA_E2E_SCRIPTS_DIR}"
+LOG_DIR="${PUBLIRA_E2E_SCRIPTS_DIR}"
+COMPOSE_PROJECT_NAME=publira-e2e-libtest
+ensure_run_dirs() { :; }
+acquire_e2e_lock() { :; }
+e2e_log() { printf '[e2e] %s\n' "$*"; }
+e2e_err() { printf '[e2e] ERROR: %s\n' "$*" >&2; }
+EOF
+for phase in lib_test up db-setup start-apps wait-ready test down; do
+  printf 'printf "%%s\\n" %s >> "$(dirname "$0")/phases"\n' "${phase}" > "${run_root}/${phase}.sh"
+done
+printf 'kill -TERM "${PPID}"\n' >> "${run_root}/db-setup.sh"
+
+run_status=0
+bash "${run_root}/run.sh" > "${run_root}/out" 2>&1 || run_status=$?
+run_phases="$(paste -sd ' ' "${run_root}/phases")"
+if [[ "${run_status}" -eq 143 && "${run_phases}" == "lib_test up db-setup down" ]]; then
+  pass "a signalled run tears the stack down once and starts no further phase"
+else
+  fail "signalled run exited ${run_status} after phases: ${run_phases}; $(cat "${run_root}/out")"
+fi
+
+trap - EXIT
+cleanup_run_checks
+
 if ((failures > 0)); then
   printf '[e2e] ERROR: lib_test failed (%s)\n' "${failures}" >&2
   exit 1
