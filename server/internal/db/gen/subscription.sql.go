@@ -474,7 +474,14 @@ SET plan_id = EXCLUDED.plan_id,
     stripe_customer_id = EXCLUDED.stripe_customer_id,
     stripe_price_id = EXCLUDED.stripe_price_id,
     status = EXCLUDED.status,
-    current_period_end = EXCLUDED.current_period_end,
+    current_period_end = CASE
+        WHEN subscriptions.status = 'past_due'
+        AND EXCLUDED.status = 'past_due' THEN LEAST(
+            subscriptions.current_period_end,
+            EXCLUDED.current_period_end
+        )
+        ELSE EXCLUDED.current_period_end
+    END,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
     updated_at = NOW()
 RETURNING id,
@@ -510,6 +517,11 @@ type RecordSubscriptionFromStripeRow struct {
 // may have been deleted since, which leaves user_id NULL rather than naming
 // whoever the metadata says. A reader whose account no longer exists is
 // recorded as NULL too.
+//
+// A subscription that stays past due keeps the earlier of the two period
+// ends: the grace it is given runs from the first period it did not pay for,
+// and a renewal Stripe raises while it is still past due moves its period on
+// without giving the reader a second one.
 func (q *Queries) RecordSubscriptionFromStripe(ctx context.Context, arg RecordSubscriptionFromStripeParams) (RecordSubscriptionFromStripeRow, error) {
 	row := q.db.QueryRowContext(ctx, RecordSubscriptionFromStripe,
 		arg.ID,

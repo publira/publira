@@ -161,12 +161,15 @@ type Price struct {
 // Subscription is a subscription on a fake account, in the shape Stripe
 // answers it.
 type Subscription struct {
-	ID                string
-	CustomerID        string
-	PriceID           string
-	Status            string
-	CurrentPeriodEnd  int64
-	CancelAtPeriodEnd bool
+	ID         string
+	CustomerID string
+	PriceID    string
+	Status     string
+	// CurrentPeriodStart and CurrentPeriodEnd bound the period its item is
+	// in, in seconds since the epoch; zero is none.
+	CurrentPeriodStart int64
+	CurrentPeriodEnd   int64
+	CancelAtPeriodEnd  bool
 	// EndedAt is when a canceled subscription stopped, and zero for one that
 	// has not, which Stripe answers as null.
 	EndedAt  int64
@@ -993,11 +996,12 @@ func SubscriptionObject(subscription Subscription) map[string]any {
 		"items": map[string]any{
 			"object": "list",
 			"data": []any{map[string]any{
-				"id":                 "si_" + subscription.ID,
-				"object":             "subscription_item",
-				"current_period_end": subscription.CurrentPeriodEnd,
-				"price":              map[string]any{"id": subscription.PriceID, "object": "price"},
-				"quantity":           1,
+				"id":                   "si_" + subscription.ID,
+				"object":               "subscription_item",
+				"current_period_start": subscription.CurrentPeriodStart,
+				"current_period_end":   subscription.CurrentPeriodEnd,
+				"price":                map[string]any{"id": subscription.PriceID, "object": "price"},
+				"quantity":             1,
 			}},
 		},
 	}

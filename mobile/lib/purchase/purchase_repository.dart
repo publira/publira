@@ -299,8 +299,8 @@ class MySubscription {
   final String planName;
   final SubscriptionStatus status;
 
-  /// The end of the period paid for, or of the grace period a store gives a
-  /// past due subscription; `null` when the API reported none.
+  /// The end of the period paid for, or of the grace period a past due
+  /// subscription is given to pay; `null` when the API reported none.
   final DateTime? currentPeriodEnd;
 
   /// Whether the reader has canceled it, which ends it at [currentPeriodEnd]
