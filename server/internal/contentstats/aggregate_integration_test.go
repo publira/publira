@@ -458,6 +458,68 @@ func TestRunLeavesATipUncounted(t *testing.T) {
 	}
 }
 
+// A coin pack is bought for no episode, so a day whose only activity is one
+// has nothing to aggregate, and finishes as an empty day rather than failing.
+func TestRunFinishesADayWhoseOnlyPurchaseIsACoinPack(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	statDate := time.Date(2026, time.August, 29, 0, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "STATSPACK001", "pack-stats.example.com", "Pack Stats")
+	pack := pg.SeedCoinPack(t, tenant.ID, testutil.CoinPackSeed{})
+	reader := pg.SeedEndUser(t, tenant.ID, "PACKBUYER001", "reader@pack-stats.example.com", "Reader")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO purchases (id, tenant_id, user_id, coin_pack_id, price_at_purchase, purchased_at, currency)
+		VALUES ($1, $2, $3, $4, 100, $5, 'JPY')
+	`, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, pack.ID, statDate.Add(10*time.Hour)); err != nil {
+		t.Fatalf("insert coin pack purchase: %v", err)
+	}
+
+	assertEmptyDay(t, pg, statDate)
+}
+
+// A tip names an episode but buys none of it, so a day whose only activity is
+// one has nothing to aggregate, and finishes as an empty day rather than
+// failing.
+func TestRunFinishesADayWhoseOnlyPurchaseIsATip(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	statDate := time.Date(2026, time.August, 29, 0, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "STATSTIP0002", "tip-only-stats.example.com", "Tip Only Stats")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "TIPSERIES002"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "TIPEP0002"})
+	reader := pg.SeedEndUser(t, tenant.ID, "TIPBUYER0002", "reader@tip-only-stats.example.com", "Reader")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO purchases (id, tenant_id, user_id, episode_id, kind, price_at_purchase, purchased_at, currency)
+		VALUES ($1, $2, $3, $4, 'tip', 300, $5, 'JPY')
+	`, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, episode.ID, statDate.Add(10*time.Hour)); err != nil {
+		t.Fatalf("insert tip: %v", err)
+	}
+
+	assertEmptyDay(t, pg, statDate)
+}
+
+// assertEmptyDay runs the aggregate for statDate over the one tenant seeded in pg
+// and requires it to finish that tenant with no rows written.
+func assertEmptyDay(t *testing.T, pg *testutil.PostgresEnv, statDate time.Time) {
+	t.Helper()
+	result, err := newAggregator(pg.OpenContentStatsDB(t)).Run(context.Background(), Options{StatDate: statDate})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if want := (Result{TenantCount: 1, RowCount: 0}); !reflect.DeepEqual(result, want) {
+		t.Fatalf("Run result = %+v, want %+v", result, want)
+	}
+	if stats := loadStats(t, pg.DB, statDate); len(stats) != 0 {
+		t.Fatalf("stats = %+v, want none", stats)
+	}
+}
+
 func TestRunRejectsTenantScopedRole(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

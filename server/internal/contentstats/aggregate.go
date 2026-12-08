@@ -332,6 +332,12 @@ func (s sourceCounts) total() int64 {
 	return s.events + s.purchases + s.comments
 }
 
+// countSources counts a day's source rows under the conditions the rebuild
+// reads them by. A purchase counts only where rebuiltStatsSQL's
+// purchases_by_episode reads it: a coin pack, a volume, a series bundle, or a
+// tip yields no stats row, so a day holding nothing else would otherwise fail
+// the check that a non-empty source produced rows, and stop the tenant's
+// catch-up at that day.
 func countSources(ctx context.Context, reads querier, tenantID uuid.UUID, statDate, timeZone string) (sourceCounts, error) {
 	var counts sourceCounts
 	err := reads.QueryRowContext(ctx, `
@@ -343,11 +349,13 @@ func countSources(ctx context.Context, reads querier, tenantID uuid.UUID, statDa
 			   AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
 			   AND event_type IN ('episode_view', 'series_view', 'episode_complete', 'rating', 'favorite')),
 			(SELECT count(*)
-			 FROM purchases
-			 WHERE tenant_id = $1
-			   AND purchased_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-			   AND NOT is_test),
+			 FROM purchases p
+			 JOIN episodes e ON e.tenant_id = p.tenant_id AND e.id = p.episode_id
+			 WHERE p.tenant_id = $1
+			   AND p.purchased_at >= ($2::date::timestamp AT TIME ZONE $3::text)
+			   AND p.purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+			   AND NOT p.is_test
+			   AND p.kind <> 'tip'),
 			(SELECT count(*)
 			 FROM episode_comments
 			 WHERE tenant_id = $1
