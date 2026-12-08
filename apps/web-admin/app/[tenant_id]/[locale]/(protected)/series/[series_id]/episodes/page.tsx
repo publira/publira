@@ -371,7 +371,6 @@ const SeriesEpisodesPage = ({
         <FlashToast
           keyName="deleted"
           message="admin.series.episodes.delete.deleted"
-          valueParams={{ title: "deleted_title" }}
         />
         {/*
           A failed read hands back an empty `episodes`, so the empty state

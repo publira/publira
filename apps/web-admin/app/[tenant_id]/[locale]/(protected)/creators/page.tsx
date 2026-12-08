@@ -93,11 +93,7 @@ const CreatorPage = ({ searchParams }: CreatorPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast
-        keyName="deleted"
-        message="admin.creators.delete.deleted"
-        valueParams={{ name: "deleted_name" }}
-      />
+      <FlashToast keyName="deleted" message="admin.creators.delete.deleted" />
       <Suspense fallback={<Table.Skeleton />}>
         <CreatorManagerData searchParams={searchParams} />
       </Suspense>

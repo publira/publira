@@ -2241,7 +2241,7 @@ describe("deleteEpisodeAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`volumes-TENANT001-${seriesId}`);
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes?deleted=1&deleted_title=Chapter+1"
+      "/series/SERIES001/episodes?deleted=1"
     );
   });
 });

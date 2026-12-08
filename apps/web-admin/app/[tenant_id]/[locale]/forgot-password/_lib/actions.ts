@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
@@ -18,37 +19,10 @@ const forgotPasswordFormSchema = async (locale: Locale) =>
     tenantId: await tenantIdFormSchema(locale),
   });
 
-const buildForgotPasswordPath = ({
-  email,
-  error,
-  requested,
-}: {
-  email?: string;
-  error?: string;
-  requested?: boolean;
-}): string => {
-  const params = new URLSearchParams();
-
-  if (email) {
-    params.set("email", email);
-  }
-
-  if (error) {
-    params.set("error", error);
-  }
-
-  if (requested) {
-    params.set("requested", "done");
-  }
-
-  const query = params.toString();
-
-  return query ? `/forgot-password?${query}` : "/forgot-password";
-};
-
 export const requestPasswordResetAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
   const t = await getMessagesFor(locale);
@@ -64,29 +38,21 @@ export const requestPasswordResetAction = async (
   if (!parsed.success) {
     const tenantIdResultSchema = await tenantIdFormSchema(locale);
     const tenantIdResult = tenantIdResultSchema.safeParse(input.tenantId);
-    const emailResultSchema = await emailFormSchema(locale);
-    const emailResult = emailResultSchema.safeParse(input.email);
-    redirect(
-      buildForgotPasswordPath({
-        email: emailResult.success ? emailResult.data : undefined,
-        error: tenantIdResult.success
-          ? toFormErrorMessage(parsed.error, { locale })
-          : t("admin.auth.errors.tenant_missing"),
-      })
-    );
+
+    return {
+      message: tenantIdResult.success
+        ? toFormErrorMessage(parsed.error, { locale })
+        : t("admin.auth.errors.tenant_missing"),
+      ok: false,
+    };
   }
 
   const { email, tenantId } = parsed.data;
   const result = await requestAdminPasswordReset(tenantId, email, locale);
 
   if (!result.ok) {
-    redirect(
-      buildForgotPasswordPath({
-        email,
-        error: result.message,
-      })
-    );
+    return { message: result.message, ok: false };
   }
 
-  redirect(buildForgotPasswordPath({ requested: true }));
+  redirect("/forgot-password?requested=done");
 };

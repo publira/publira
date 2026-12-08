@@ -274,9 +274,7 @@ export const deleteCreatorAction = async (
   updateTag(`creators-${tenantId}`);
   updateTag(`creator-${tenantId}-${publicId}`);
 
-  redirect(
-    `/creators?${new URLSearchParams({ deleted: "1", deleted_name: name }).toString()}`
-  );
+  redirect("/creators?deleted=1");
 };
 
 const creatorAccountSchema = async (locale: Locale) => {

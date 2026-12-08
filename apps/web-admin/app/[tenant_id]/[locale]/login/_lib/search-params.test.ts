@@ -7,14 +7,12 @@ describe("parseLoginSearchParams", () => {
     expect(
       parseLoginSearchParams({
         email: "  admin@example.com  ",
-        error: "  Something went wrong  ",
         invited: "done",
         next: "/series",
         reset: "done",
       })
     ).toEqual({
       defaultEmail: "admin@example.com",
-      errorMessage: "Something went wrong",
       invitedDone: true,
       nextPath: "/series",
       passwordResetDone: true,
@@ -26,14 +24,12 @@ describe("parseLoginSearchParams", () => {
     expect(
       parseLoginSearchParams({
         email: "not-an-email",
-        error: ["a", "b"],
         invited: "nope",
         next: "https://evil.example",
         reset: "nope",
       })
     ).toEqual({
       defaultEmail: "",
-      errorMessage: undefined,
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,
@@ -44,7 +40,6 @@ describe("parseLoginSearchParams", () => {
   it("defaults to the home path when the query is empty", () => {
     expect(parseLoginSearchParams({})).toEqual({
       defaultEmail: "",
-      errorMessage: undefined,
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,

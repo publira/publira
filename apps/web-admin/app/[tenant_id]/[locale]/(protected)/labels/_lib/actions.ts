@@ -343,9 +343,7 @@ export const deleteLabelAction = async (
   // them went with it.
   updateTag(promotionCodesCacheTag(tenantId));
 
-  redirect(
-    `/labels?${new URLSearchParams({ deleted: "1", deleted_name: name }).toString()}`
-  );
+  redirect("/labels?deleted=1");
 };
 
 const eyeCatchAspectSchema = async (locale: Locale) => {

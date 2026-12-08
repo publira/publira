@@ -63,7 +63,7 @@ test.describe("admin label deletion", () => {
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/labels");
-    await expect(page.getByText(`“${name}” was deleted.`)).toBeVisible();
+    await expect(page.getByText("Label deleted.")).toBeVisible();
     await expect(page.getByRole("cell", { name })).toHaveCount(0);
 
     await page.goto(`${WEB_ADMIN_BASE_URL}/labels/${labelPublicId}`);

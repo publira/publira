@@ -1067,8 +1067,6 @@ describe("deletePageAction", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
     expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/pages?deleted=1&deleted_title=About+us"
-    );
+    expect(mockRedirect).toHaveBeenCalledWith("/pages?deleted=1");
   });
 });

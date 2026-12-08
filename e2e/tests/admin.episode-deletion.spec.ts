@@ -90,7 +90,7 @@ test.describe("admin episode deletion", () => {
     await page.waitForURL(
       (url) => url.pathname === `/series/${seriesId}/episodes`
     );
-    await expect(page.getByText(`“${title}” was deleted.`)).toBeVisible();
+    await expect(page.getByText("Episode deleted.")).toBeVisible();
     await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 
     await page.goto(

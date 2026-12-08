@@ -55,7 +55,7 @@ test.describe("admin author deletion", () => {
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/creators");
-    await expect(page.getByText(`“${name}” was deleted.`)).toBeVisible();
+    await expect(page.getByText("Author deleted.")).toBeVisible();
     await expect(page.getByRole("cell", { name })).toHaveCount(0);
 
     await page.goto(`${WEB_ADMIN_BASE_URL}/creators/${creatorPublicId}`);

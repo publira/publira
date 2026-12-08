@@ -1696,8 +1696,6 @@ describe("deleteSeriesAction", () => {
       `series-free-after-TENANT001-${SERIES_ID}`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/series?deleted=1&deleted_title=Sea+Breeze+and+Letterpress"
-    );
+    expect(mockRedirect).toHaveBeenCalledWith("/series?deleted=1");
   });
 });

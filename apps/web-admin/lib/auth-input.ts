@@ -7,7 +7,7 @@
  * the call site; the schemas here describe what those fields may contain.
  *
  * `next` is sanitized here (not after a successful parse) so every
- * consumer — login query, login form, error-redirect builder — shares one
+ * consumer — login query and login form — shares one
  * open-redirect rule.
  */
 
@@ -52,9 +52,6 @@ export const nextPathFormSchema = z.preprocess((value) => {
 
   return sanitizeRedirectPath(trimmed);
 }, z.string());
-
-/** Flash / error query shown on a page. Invalid values hide the message. */
-export const errorSearchParamSchema = searchParamString({ fallback: "" });
 
 /**
  * Invite / password-reset / email-change token. Anything that is not the

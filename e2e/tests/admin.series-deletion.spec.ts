@@ -59,7 +59,7 @@ test.describe("admin series deletion", () => {
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/series");
-    await expect(page.getByText(`“${title}” was deleted.`)).toBeVisible();
+    await expect(page.getByText("Series deleted.")).toBeVisible();
     await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 
     await page.goto(`${WEB_ADMIN_BASE_URL}/series/${seriesId}`);

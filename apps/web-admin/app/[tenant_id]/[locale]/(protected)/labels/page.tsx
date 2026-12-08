@@ -90,11 +90,7 @@ const LabelPage = ({ searchParams }: LabelPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast
-        keyName="deleted"
-        message="admin.labels.delete.deleted"
-        valueParams={{ name: "deleted_name" }}
-      />
+      <FlashToast keyName="deleted" message="admin.labels.delete.deleted" />
       <Suspense fallback={<Table.Skeleton />}>
         <LabelManagerData searchParams={searchParams} />
       </Suspense>

@@ -753,9 +753,7 @@ export const deleteEpisodeAction = async (
   updateTag(volumesCacheTag(tenantId, seriesId));
   updateTag(promotionCodesCacheTag(tenantId));
 
-  redirect(
-    `/series/${seriesPublicId}/episodes?${new URLSearchParams({ deleted: "1", deleted_title: title }).toString()}`
-  );
+  redirect(`/series/${seriesPublicId}/episodes?deleted=1`);
 };
 
 const pricingFormSchema = async (locale: Locale) => {

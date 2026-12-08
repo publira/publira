@@ -1,5 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Button } from "@publira/ui-components/button";
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
@@ -26,7 +26,6 @@ interface LoginPageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
     email?: string;
-    error?: string;
     invited?: string;
     next?: string;
     reason?: string;
@@ -81,7 +80,6 @@ const LoginPageContent = async ({
 
   const {
     defaultEmail,
-    errorMessage,
     invitedDone,
     nextPath,
     passwordResetDone,
@@ -90,7 +88,7 @@ const LoginPageContent = async ({
 
   return (
     <AuthScreen.Body>
-      <form action={loginAction} className="grid gap-4">
+      <ActionForm.Root action={loginAction} className="grid gap-4">
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="next" type="hidden" value={nextPath} />
 
@@ -159,16 +157,12 @@ const LoginPageContent = async ({
           </FormMessage>
         ) : null}
 
-        {errorMessage ? (
-          <FormMessage variant="destructive">{errorMessage}</FormMessage>
-        ) : null}
-
-        <Button className="justify-self-start" type="submit">
+        <ActionForm.Submit className="justify-self-start">
           <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
             <Message message="admin.auth.login.submit" />
           </Suspense>
-        </Button>
-      </form>
+        </ActionForm.Submit>
+      </ActionForm.Root>
     </AuthScreen.Body>
   );
 };

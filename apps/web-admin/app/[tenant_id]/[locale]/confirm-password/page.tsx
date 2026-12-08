@@ -1,5 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Button, LinkButton } from "@publira/ui-components/button";
+import * as ActionForm from "@publira/ui-components/action-form";
+import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
@@ -26,7 +27,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 interface ConfirmPasswordPageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
-    error?: string;
     status?: string;
     token?: string;
   }>;
@@ -81,7 +81,7 @@ const ConfirmPasswordPageContent = async ({
 }: ConfirmPasswordPageProps) => {
   const tenantId = await getTenantId();
 
-  const { errorMessage, status, token } = parseConfirmPasswordSearchParams(
+  const { status, token } = parseConfirmPasswordSearchParams(
     await searchParams
   );
 
@@ -103,7 +103,7 @@ const ConfirmPasswordPageContent = async ({
         </Suspense>
       </AuthScreen.Note>
 
-      <form action={confirmPasswordAction} className="grid gap-4">
+      <ActionForm.Root action={confirmPasswordAction} className="grid gap-4">
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="token" type="hidden" value={token} />
 
@@ -153,16 +153,12 @@ const ConfirmPasswordPageContent = async ({
           </Field.Content>
         </Field.Root>
 
-        {errorMessage ? (
-          <FormMessage variant="destructive">{errorMessage}</FormMessage>
-        ) : null}
-
-        <Button className="justify-self-start" type="submit">
+        <ActionForm.Submit className="justify-self-start">
           <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
             <Message message="admin.auth.confirm_password.submit" />
           </Suspense>
-        </Button>
-      </form>
+        </ActionForm.Submit>
+      </ActionForm.Root>
     </AuthScreen.Body>
   );
 };
