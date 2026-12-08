@@ -2,7 +2,7 @@
 title: Submitting to the stores
 description: List a tenant's app on the App Store and Google Play, and give each store's review what it asks the publisher for.
 published: 2026-10-06
-updated: 2026-11-01
+updated: 2026-12-08
 ---
 
 The app is listed under the publisher's own developer accounts, and each store reviews it before readers can install it. Most of what a review asks for is about the publisher rather than the code: who runs the service, what data it keeps, and an account the reviewer can sign in with. This page lists what to prepare, then the steps in each store.
@@ -30,10 +30,14 @@ Make sure the tenant has published at least one series with an episode the accou
 
 Both stores ask what data the app collects and why, in **App Privacy** on the App Store and **Data safety** on Google Play. The answers are the publisher's, because they depend on how the tenant runs its service, and this is what the app sends to the install:
 
-- the reader's name, email address, and password, their date of birth where the tenant checks ages, and the Apple or Google account they sign in with;
+- the reader's name, email address, and password, their date of birth where the tenant checks ages, the Apple or Google account they sign in with, and the public key and name of each passkey they register;
+- the photo they choose from the phone's photo library as their account icon. The system's photo picker hands the app only that photo, not access to the rest of the library;
 - what they buy, and their purchases' store transactions;
 - what they read, where they stopped, and what they follow;
-- the comments and contact messages they write;
+- the reactions they give episodes, which make up each series' rating;
+- the words they search the catalog for;
+- the comments and contact messages they write, and the comments they report, with the reason and note they give;
+- which notifications they want, and the versions of the tenant's terms of use and privacy policy they agree to;
 - the phone's push notification token, when they turn notifications on;
 - a random identifier that counts a signed-out reader's views towards the tenant's rankings.
 
