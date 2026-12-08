@@ -701,6 +701,49 @@ func TestDBGetMySubscriptionPrefersOneThatIsNotOver(t *testing.T) {
 	}
 }
 
+// The site and the app offer a plan only to a reader GetMySubscription
+// answers no live subscription for, so a subscription still recorded as active
+// after its period has passed is read again from Stripe before it is answered:
+// one Stripe has ended is answered as ended. One Stripe no longer holds, as
+// after the tenant replaced its keys, is answered as recorded.
+func TestDBGetMySubscriptionReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	lapsed := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Second)
+	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{
+		StripeSubscriptionID: "sub_unknown_to_stripe",
+		StripePriceID:        "price_monthly",
+		CurrentPeriodEnd:     lapsed,
+	})
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+		t.Fatalf("a subscription Stripe does not hold = %+v, want it answered active as recorded", got)
+	}
+
+	if _, err := f.pg.DB.ExecContext(context.Background(), "DELETE FROM subscriptions WHERE tenant_id = $1", f.tenant.ID); err != nil {
+		t.Fatalf("delete the subscription: %v", err)
+	}
+	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{
+		StripeSubscriptionID: "sub_end_lost",
+		StripeCustomerID:     "cus_end_lost",
+		StripePriceID:        "price_monthly",
+		CurrentPeriodEnd:     lapsed,
+	})
+	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stripetest.Subscription{
+		ID:               "sub_end_lost",
+		CustomerID:       "cus_end_lost",
+		PriceID:          "price_monthly",
+		Status:           "canceled",
+		CurrentPeriodEnd: lapsed.Unix(),
+		EndedAt:          lapsed.Unix(),
+		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+	})
+	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+		t.Fatalf("a subscription Stripe has ended = %+v, want it answered canceled", got)
+	}
+}
+
 // A reader holds at most one checkout they could pay: asking again for the
 // same plan answers the open checkout, and asking for another expires it
 // first, so two subscriptions can never be paid for side by side.

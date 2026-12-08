@@ -272,18 +272,20 @@ func readerHoldsSubscriptionError() error {
 // refreshLapsedSubscriptions reads again, from whoever bills it, each of the
 // reader's subscriptions still recorded as billed after the period it was paid
 // for has passed, and records it as that provider or store holds it now, before
-// a start asks whether the reader already holds one. Only a notification
-// writes a subscription again, and the one that ends it can be lost for good:
-// Stripe, the App Store, and Pub/Sub each stop redelivering, and an endpoint
-// may not send the event at all. Without this read, one such row would refuse
-// the reader every subscription for as long as it stood.
+// a start asks whether the reader already holds one, and before
+// GetMySubscription answers the subscription the site and the app decide from
+// whether to offer the reader a plan at all. Only a notification writes a
+// subscription again, and the one that ends it can be lost for good: Stripe,
+// the App Store, and Pub/Sub each stop redelivering, and an endpoint may not
+// send the event at all. Without this read, one such row would refuse the
+// reader every subscription for as long as it stood.
 //
 // Each is read in a transaction of its own, under the locks a notification
 // takes, so it runs before the start's transaction begins. One that cannot be
 // answered for here — the tenant holds no provider or store key to ask with
 // any more, or the account asked holds no such subscription — stays as
-// recorded, and the start decides on it as it stands. Any other failure fails
-// the start.
+// recorded, and the caller decides on it as it stands. Any other failure is
+// answered.
 func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, readerID uuid.UUID) error {
 	rows, err := s.queriesFor(ctx).ListLapsedBilledSubscriptionsForUser(ctx, dbmodels.ListLapsedBilledSubscriptionsForUserParams{TenantID: tenantID, UserID: readerID})
 	if err != nil {
@@ -425,6 +427,14 @@ func (s *apiServer) GetMySubscription(
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
+	}
+	// A subscription that cannot be read again is answered as recorded rather
+	// than leaving the reader's page without one.
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID); err != nil {
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		s.logger.WarnContext(ctx, "answering the reader's subscription as recorded after failing to read it again", "tenant_id", tenant.ID, "error", err)
 	}
 	queries := s.queriesFor(ctx)
 	row, err := queries.GetMySubscription(ctx, dbmodels.GetMySubscriptionParams{
