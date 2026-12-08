@@ -2,7 +2,7 @@
 title: Edge
 description: What the load balancer, proxy, or CDN in front of an install has to do.
 published: 2026-10-06
-updated: 2026-11-24
+updated: 2026-12-08
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -147,6 +147,8 @@ An edge that knows no region only removes the header, and Google then reports th
 
 A reader's icon on the tenant's site, and the images uploaded in the tenant console — an author's icon, an eye-catch, and the branding logo and browser icon — are posted to the path of the page they are chosen on, with a body of up to 11 MiB. Every hop on the way has to admit a body that size on the paths of the site's and the console's pages. A smaller limit refuses the upload before it reaches Publira.
 
+The mobile app uploads a reader's icon to the public API instead, as an image of up to 10 MiB in the base64 of a JSON request, so every hop also has to admit a body of up to 15 MiB on `/rpc/publira.v1.`, on every host it routes there. A smaller limit refuses the icon a reader chooses in the app.
+
 ### Uploads in the tenant console
 
 The episode edit screen in the tenant console adds an episode's pages in one upload of up to 128 MiB, posted to `/api/v1/episode-pages` on the console host in a body of up to 129 MiB with the multipart framing. Every hop on the way has to admit a body that size there, a load balancer, a CDN, a web application firewall, and a proxy alike. A smaller limit makes a ZIP of a whole episode fail with a message telling the staff member to split it.
@@ -168,7 +170,7 @@ Outside services post to a URL on the tenant's site, under `/api/v1/webhook/`:
 
 - **The provider reaches the path from the internet.** An IP allowlist, a sign-in prompt, or a bot challenge in front of the tenant's site has to let these requests through, or payments are taken and never recorded, and replies never reach the console.
 - **The body arrives as the provider sent it.** Each notification is signed over its exact bytes, so a hop that rewrites the body on this path makes Publira refuse it.
-- **A body of up to 33 MiB** under `/api/v1/webhook/email/`. SendGrid posts a reply with its attachments, up to its own 30 MB limit for a mail. A smaller limit turns a reply with a large attachment into a failed delivery the provider retries for days and then drops.
+- **A body of up to 33 MiB** under `/api/v1/`, on every host, except on the two paths of [Uploads in the tenant console](#uploads-in-the-tenant-console), which take more. The inbound email webhooks are what need it: SendGrid posts a reply with its attachments, up to its own 30 MB limit for a mail. A smaller limit turns a reply with a large attachment into a failed delivery the provider retries for days and then drops.
 
 ## A WAF and rate limits
 
