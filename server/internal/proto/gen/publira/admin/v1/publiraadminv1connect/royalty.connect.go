@@ -121,8 +121,11 @@ type AdminRoyaltyServiceClient interface {
 	// A refund recorded after a month was closed is carried instead into the
 	// first statement closed after it for a later month, as adjustment lines at
 	// the shares the closed month applied, and each part of a refund is carried
-	// once. already_exists for a month that is already closed,
-	// failed_precondition for a month that is not over yet.
+	// once. A sale or a subscription payment recorded after the month it falls
+	// in was closed is counted by that statement too, as one of its own month's.
+	// already_exists for a month that is already closed, failed_precondition
+	// for a month that is not over yet, or that ended less than five minutes
+	// ago.
 	//
 	// Minimum role: tenant_admin.
 	CloseRoyaltyStatement(context.Context, *v1.CloseRoyaltyStatementRequest) (*v1.CloseRoyaltyStatementResponse, error)
@@ -172,8 +175,11 @@ type AdminRoyaltyServiceHandler interface {
 	// A refund recorded after a month was closed is carried instead into the
 	// first statement closed after it for a later month, as adjustment lines at
 	// the shares the closed month applied, and each part of a refund is carried
-	// once. already_exists for a month that is already closed,
-	// failed_precondition for a month that is not over yet.
+	// once. A sale or a subscription payment recorded after the month it falls
+	// in was closed is counted by that statement too, as one of its own month's.
+	// already_exists for a month that is already closed, failed_precondition
+	// for a month that is not over yet, or that ended less than five minutes
+	// ago.
 	//
 	// Minimum role: tenant_admin.
 	CloseRoyaltyStatement(context.Context, *v1.CloseRoyaltyStatementRequest) (*v1.CloseRoyaltyStatementResponse, error)

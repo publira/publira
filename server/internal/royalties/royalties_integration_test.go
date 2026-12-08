@@ -76,9 +76,9 @@ func (f royaltyTenant) month(period string, timeZone string) Month {
 	return Month{TenantID: f.id, Period: parsed, TimeZone: timeZone}
 }
 
-func (f royaltyTenant) close(t *testing.T, month Month, now time.Time) dbmodels.RoyaltyStatement {
+func (f royaltyTenant) close(t *testing.T, month Month) dbmodels.RoyaltyStatement {
 	t.Helper()
-	statement, err := CloseStatement(context.Background(), f.pg.DB, month, uuid.NullUUID{}, now, nil)
+	statement, err := CloseStatement(context.Background(), f.pg.DB, month, uuid.NullUUID{}, nil)
 	if err != nil {
 		t.Fatalf("close %s in %s: %v", FormatPeriod(month.Period), month.TimeZone, err)
 	}
@@ -114,13 +114,10 @@ func TestDBMonthEndsAtTheNextMidnightInItsZone(t *testing.T) {
 	july := f.month("2026-07", "Asia/Seoul")
 	endOfJulyInSeoul := utc(2026, time.July, 31, 15)
 
-	if _, err := CloseStatement(context.Background(), pg.DB, july, uuid.NullUUID{}, endOfJulyInSeoul.Add(-time.Second), nil); !errors.Is(err, ErrNotOver) {
-		t.Fatalf("close a second before the Seoul month ends error = %v, want ErrNotOver", err)
-	}
 	if _, err := PreviewStatement(context.Background(), pg.DB, july, utc(2026, time.June, 30, 15).Add(-time.Second)); !errors.Is(err, ErrNotStarted) {
 		t.Fatalf("preview a second before the Seoul month starts error = %v, want ErrNotStarted", err)
 	}
-	statement := f.close(t, july, endOfJulyInSeoul)
+	statement := f.close(t, july)
 	assertBounds(t, "July", Bounds{Start: statement.StartsAt, End: statement.EndsAt}, utc(2026, time.June, 30, 15), endOfJulyInSeoul)
 }
 
@@ -169,7 +166,7 @@ func TestDBMonthAfterAClosedStatementStartsWhereItEnded(t *testing.T) {
 			f := seedRoyaltyTenant(t, pg, tc.prefix, tc.closedIn)
 			f.sell(t, sale)
 
-			march := f.close(t, f.month("2026-03", tc.closedIn), utc(2026, time.April, 2, 0))
+			march := f.close(t, f.month("2026-03", tc.closedIn))
 			if march.TotalGross != tc.marchGross {
 				t.Fatalf("March gross = %d, want %d", march.TotalGross, tc.marchGross)
 			}
@@ -183,7 +180,7 @@ func TestDBMonthAfterAClosedStatementStartsWhereItEnded(t *testing.T) {
 				t.Fatalf("April's preview gross = %d, want %d", preview.Totals.Gross, tc.aprilGross)
 			}
 
-			statement := f.close(t, april, utc(2026, time.May, 2, 0))
+			statement := f.close(t, april)
 			assertBounds(t, "April's statement", Bounds{Start: statement.StartsAt, End: statement.EndsAt}, tc.aprilStarts, tc.aprilEnds)
 			if statement.TotalGross != tc.aprilGross {
 				t.Fatalf("April's statement gross = %d, want %d", statement.TotalGross, tc.aprilGross)
@@ -204,18 +201,15 @@ func TestDBMonthBeforeAClosedStatementEndsWhereItStarted(t *testing.T) {
 	f := seedRoyaltyTenant(t, pg, "ROYALGAP01", "Asia/Tokyo")
 	f.sell(t, utc(2026, time.March, 31, 20))
 
-	april := f.close(t, f.month("2026-04", "Asia/Tokyo"), utc(2026, time.May, 2, 0))
+	april := f.close(t, f.month("2026-04", "Asia/Tokyo"))
 	if april.TotalGross != 500 {
 		t.Fatalf("April gross = %d, want 500", april.TotalGross)
 	}
 
 	f.setTimeZone(t, "UTC")
 	march := f.month("2026-03", "UTC")
-	// March is over at April's start, nine hours before its UTC midnight.
-	if _, err := CloseStatement(context.Background(), pg.DB, march, uuid.NullUUID{}, utc(2026, time.March, 31, 15).Add(-time.Second), nil); !errors.Is(err, ErrNotOver) {
-		t.Fatalf("close March a second before April starts error = %v, want ErrNotOver", err)
-	}
-	statement := f.close(t, march, utc(2026, time.March, 31, 15))
+	// March ends at April's start, nine hours before its UTC midnight.
+	statement := f.close(t, march)
 	assertBounds(t, "March", Bounds{Start: statement.StartsAt, End: statement.EndsAt}, utc(2026, time.March, 1, 0), utc(2026, time.March, 31, 15))
 	if statement.TotalGross != 0 {
 		t.Fatalf("March gross = %d, want 0: the sale is April's", statement.TotalGross)
@@ -231,15 +225,14 @@ func TestDBAdjacentMonthsClosedAtOnceShareTheirBoundary(t *testing.T) {
 	pg.Reset(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALRACE1", "Asia/Tokyo")
 	f.sell(t, utc(2026, time.March, 31, 20))
-	now := utc(2026, time.May, 2, 0)
 
 	var april dbmodels.RoyaltyStatement
 	attempts := 0
-	march, err := CloseStatement(context.Background(), pg.DB, f.month("2026-03", "Asia/Tokyo"), uuid.NullUUID{}, now,
+	march, err := CloseStatement(context.Background(), pg.DB, f.month("2026-03", "Asia/Tokyo"), uuid.NullUUID{},
 		func(context.Context, *dbmodels.Queries, dbmodels.RoyaltyStatement) error {
 			attempts++
 			if attempts == 1 {
-				april = f.close(t, f.month("2026-04", "UTC"), now)
+				april = f.close(t, f.month("2026-04", "UTC"))
 			}
 			return nil
 		})
@@ -269,7 +262,7 @@ func TestDBStatementKeepsTheCurrencyItWasClosedIn(t *testing.T) {
 	closedIn := pg.TenantCurrency(t, f.id)
 	f.sell(t, utc(2026, time.July, 10, 0))
 	f.sell(t, utc(2026, time.August, 10, 0))
-	statement := f.close(t, f.month("2026-07", "UTC"), utc(2026, time.August, 1, 0))
+	statement := f.close(t, f.month("2026-07", "UTC"))
 	if statement.Currency != closedIn || statement.TotalGross != 500 {
 		t.Fatalf("July closed in %s with gross %d, want %s with 500", statement.Currency, statement.TotalGross, closedIn)
 	}
@@ -311,17 +304,16 @@ func TestDBRefundCarriedByTwoClosesAtOnceIsTakenBackOnce(t *testing.T) {
 	pg.Reset(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALTWICE", "UTC")
 	sale := f.sell(t, utc(2026, time.January, 10, 0))
-	now := utc(2026, time.May, 2, 0)
-	f.close(t, f.month("2026-01", "UTC"), now)
+	f.close(t, f.month("2026-01", "UTC"))
 	f.refundInFull(t, sale)
 
 	var april dbmodels.RoyaltyStatement
 	attempts := 0
-	february, err := CloseStatement(context.Background(), pg.DB, f.month("2026-02", "UTC"), uuid.NullUUID{}, now,
+	february, err := CloseStatement(context.Background(), pg.DB, f.month("2026-02", "UTC"), uuid.NullUUID{},
 		func(context.Context, *dbmodels.Queries, dbmodels.RoyaltyStatement) error {
 			attempts++
 			if attempts == 1 {
-				april = f.close(t, f.month("2026-04", "UTC"), now)
+				april = f.close(t, f.month("2026-04", "UTC"))
 			}
 			return nil
 		})
@@ -367,7 +359,7 @@ func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
 
 	closed := make(chan error, 1)
 	go func() {
-		_, err := CloseStatement(ctx, pg.DB, f.month("2026-03", "UTC"), uuid.NullUUID{}, utc(2026, time.April, 2, 0), nil)
+		_, err := CloseStatement(ctx, pg.DB, f.month("2026-03", "UTC"), uuid.NullUUID{}, nil)
 		closed <- err
 	}()
 
@@ -391,5 +383,136 @@ func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
 		if count != 0 {
 			t.Errorf("rows of %s naming the deleted Author = %d, want 0", table, count)
 		}
+	}
+}
+
+// A month is over a few minutes after it ends, on the database's clock: a sale
+// is dated by the start of the transaction that records it, and one that began
+// just before the end may still be committing. August is written here as
+// closed and starting some time ago by that clock, so that July ends then.
+func TestDBMonthIsOverAFewMinutesAfterItEndsOnTheDatabaseClock(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx := context.Background()
+
+	cases := []struct {
+		name     string
+		prefix   string
+		endedAgo time.Duration
+		want     error
+	}{
+		{name: "a minute ago", prefix: "ROYALMARG1", endedAgo: time.Minute, want: ErrNotOver},
+		{name: "ten minutes ago", prefix: "ROYALMARG2", endedAgo: 10 * time.Minute},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := seedRoyaltyTenant(t, pg, tc.prefix, "UTC")
+			var databaseNow time.Time
+			if err := pg.DB.QueryRowContext(ctx, "SELECT now()").Scan(&databaseNow); err != nil {
+				t.Fatalf("read the database clock: %v", err)
+			}
+			august := f.month("2026-08", "UTC")
+			if _, err := dbmodels.New(pg.DB).InsertRoyaltyStatement(ctx, dbmodels.InsertRoyaltyStatementParams{
+				ID:       uuid.Must(uuid.NewV7()),
+				TenantID: f.id,
+				Period:   august.Period,
+				TimeZone: august.TimeZone,
+				StartsAt: databaseNow.Add(-tc.endedAgo),
+				EndsAt:   databaseNow,
+				Currency: pg.TenantCurrency(t, f.id),
+			}); err != nil {
+				t.Fatalf("write August as closed: %v", err)
+			}
+
+			_, err := CloseStatement(ctx, pg.DB, f.month("2026-07", "UTC"), uuid.NullUUID{}, nil)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("close July error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+// A sale whose transaction began before its month ended and committed after
+// the month was closed is in no statement of that month. The next close of a
+// later month counts it with its own sales, on the line of the episode's
+// credit, and no close after that counts it again: a refund of it is taken
+// back from the line that counted it.
+func TestDBSaleRecordedAfterItsMonthWasClosedIsCountedByTheNextClose(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx := context.Background()
+	f := seedRoyaltyTenant(t, pg, "ROYALLATE1", "UTC")
+	creator := pg.SeedCreator(t, f.id, testutil.CreatorSeed{PublicID: "ROYALLATE1CR", Name: "Author"})
+	pg.SeedEpisodeCreator(t, f.id, f.episode, creator.ID, "")
+	if _, err := pg.DB.ExecContext(ctx, "UPDATE episode_creators SET share_bps = 5000 WHERE episode_id = $1", f.episode); err != nil {
+		t.Fatalf("set the share: %v", err)
+	}
+
+	f.sell(t, utc(2026, time.July, 10, 0))
+	july := f.close(t, f.month("2026-07", "UTC"))
+	if july.TotalGross != 500 {
+		t.Fatalf("July gross = %d, want 500", july.TotalGross)
+	}
+
+	late := f.sell(t, utc(2026, time.July, 31, 23))
+	f.sell(t, utc(2026, time.August, 10, 0))
+	// An earlier month closed out of order counts none of July's late sales,
+	// as it carries none of July's refunds.
+	if june := f.close(t, f.month("2026-06", "UTC")); june.TotalGross != 0 {
+		t.Fatalf("June gross = %d, want 0", june.TotalGross)
+	}
+	if preview := f.preview(t, f.month("2026-08", "UTC"), utc(2026, time.August, 15, 0)); preview.Totals.Gross != 1000 {
+		t.Fatalf("August's preview gross = %d, want 1000 with July's late sale", preview.Totals.Gross)
+	}
+	august := f.close(t, f.month("2026-08", "UTC"))
+	if august.TotalGross != 1000 || august.TotalPayout != 500 {
+		t.Fatalf("August gross = %d and payout = %d, want 1000 and 500 with July's late sale", august.TotalGross, august.TotalPayout)
+	}
+	augustLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
+		TenantID:    f.id,
+		StatementID: august.ID,
+	})
+	if err != nil {
+		t.Fatalf("read August's lines: %v", err)
+	}
+	if len(augustLines) != 1 || augustLines[0].SaleCount != 2 || augustLines[0].GrossAmount != 1000 {
+		t.Fatalf("August's lines = %+v, want one line of both sales", augustLines)
+	}
+
+	if september := f.close(t, f.month("2026-09", "UTC")); september.TotalGross != 0 || september.TotalAdjustment != 0 {
+		t.Fatalf("September gross = %d and adjustment = %d, want nothing counted twice", september.TotalGross, september.TotalAdjustment)
+	}
+
+	f.refundInFull(t, late)
+	october := f.close(t, f.month("2026-10", "UTC"))
+	if october.TotalAdjustment != -500 || october.TotalPayout != -250 {
+		t.Fatalf("October adjustment = %d and payout = %d, want -500 and -250", october.TotalAdjustment, october.TotalPayout)
+	}
+	octoberLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
+		TenantID:    f.id,
+		StatementID: october.ID,
+	})
+	if err != nil {
+		t.Fatalf("read October's lines: %v", err)
+	}
+	if len(octoberLines) != 1 || octoberLines[0].AdjustedStatementID != (uuid.NullUUID{UUID: august.ID, Valid: true}) || octoberLines[0].SaleCount != -1 {
+		t.Fatalf("October's lines = %+v, want one adjustment of August's line", octoberLines)
+	}
+
+	var (
+		counted   int
+		countedBy uuid.UUID
+	)
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT count(*), (array_agg(statement_id))[1]
+		FROM royalty_statement_purchases
+		WHERE purchase_id = $1 AND sale_count = 1
+	`, late).Scan(&counted, &countedBy); err != nil {
+		t.Fatalf("read what counted the late sale: %v", err)
+	}
+	if counted != 1 || countedBy != august.ID {
+		t.Fatalf("statements counting the late sale = %d, first %s, want August's %s alone", counted, countedBy, august.ID)
 	}
 }

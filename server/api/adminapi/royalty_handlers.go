@@ -309,7 +309,7 @@ func (s *adminServer) CloseRoyaltyStatement(
 
 	period := royalties.FormatPeriod(month.Period)
 	closedBy := uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true}
-	statement, err := royalties.CloseStatement(ctx, db, month, closedBy, time.Now(),
+	statement, err := royalties.CloseStatement(ctx, db, month, closedBy,
 		func(ctx context.Context, queries *dbmodels.Queries, _ dbmodels.RoyaltyStatement) error {
 			return auditlog.WriteTenant(ctx, queries, s.logger, auditlog.TenantEntry{
 				TenantID:    tenant.ID,

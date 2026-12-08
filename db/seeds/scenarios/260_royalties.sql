@@ -371,6 +371,8 @@ SELECT
 FROM subscription_plans p
 WHERE p.public_id = 'RoyaPLANAAA1';
 
+-- Recorded when it was paid: a payment falls in the later of its period's
+-- end and the time it was recorded, so one written now would leave January.
 INSERT INTO subscription_payments (
     id,
     tenant_id,
@@ -382,7 +384,8 @@ INSERT INTO subscription_payments (
     currency,
     period_start,
     period_end,
-    paid_at
+    paid_at,
+    created_at
 )
 SELECT
     '018f0f80-000e-7000-8000-000000000001'::uuid,
@@ -395,6 +398,7 @@ SELECT
     'JPY',
     '2026-01-01T00:00:00Z'::timestamptz,
     '2026-01-31T00:00:00Z'::timestamptz,
+    '2026-01-01T00:00:00Z'::timestamptz,
     '2026-01-01T00:00:00Z'::timestamptz
 FROM subscriptions s
 WHERE s.id = '018f0f80-000d-7000-8000-000000000001'::uuid;

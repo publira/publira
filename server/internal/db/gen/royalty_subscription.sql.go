@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const GetRoyaltySubscriptionTotalsForPeriod = `-- name: GetRoyaltySubscriptionTotalsForPeriod :one
@@ -19,12 +20,7 @@ SELECT
     COALESCE(sum(COALESCE(sp.refunded_amount, 0)), 0)::bigint AS total_refunded
 FROM subscription_payments sp
 WHERE sp.tenant_id = $1
-    AND COALESCE(sp.refunded_amount, 0) < sp.amount
-    AND sp.dispute_lost_at IS NULL
-    AND NOT sp.is_test
-    AND sp.currency = $2::text
-    AND sp.period_end >= $3::timestamptz
-    AND sp.period_end < $4::timestamptz
+    AND sp.id = ANY($2::uuid[])
     AND EXISTS (
         SELECT 1
         FROM subscription_payment_episode_parts pp
@@ -34,10 +30,8 @@ WHERE sp.tenant_id = $1
 `
 
 type GetRoyaltySubscriptionTotalsForPeriodParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	Currency string    `json:"currency"`
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
+	TenantID   uuid.UUID   `json:"tenant_id"`
+	PaymentIds []uuid.UUID `json:"payment_ids"`
 }
 
 type GetRoyaltySubscriptionTotalsForPeriodRow struct {
@@ -48,12 +42,7 @@ type GetRoyaltySubscriptionTotalsForPeriodRow struct {
 // Totals the month's shared payments once each, however many episodes and
 // creators a payment is shared to.
 func (q *Queries) GetRoyaltySubscriptionTotalsForPeriod(ctx context.Context, arg GetRoyaltySubscriptionTotalsForPeriodParams) (GetRoyaltySubscriptionTotalsForPeriodRow, error) {
-	row := q.db.QueryRowContext(ctx, GetRoyaltySubscriptionTotalsForPeriod,
-		arg.TenantID,
-		arg.Currency,
-		arg.StartsAt,
-		arg.EndsAt,
-	)
+	row := q.db.QueryRowContext(ctx, GetRoyaltySubscriptionTotalsForPeriod, arg.TenantID, pq.Array(arg.PaymentIds))
 	var i GetRoyaltySubscriptionTotalsForPeriodRow
 	err := row.Scan(&i.TotalGross, &i.TotalRefunded)
 	return i, err
@@ -76,36 +65,22 @@ SELECT
 FROM subscription_payments sp
 JOIN subscription_payment_episode_parts pp ON pp.tenant_id = sp.tenant_id
     AND pp.subscription_payment_id = sp.id
-    AND pp.period_end >= $2::timestamptz
-    AND pp.period_end < $3::timestamptz
-WHERE sp.tenant_id = $4
-    AND COALESCE(sp.refunded_amount, 0) < sp.amount
-    AND sp.dispute_lost_at IS NULL
-    AND NOT sp.is_test
-    AND sp.currency = $5::text
-    AND sp.period_end >= $2::timestamptz
-    AND sp.period_end < $3::timestamptz
+    AND pp.subscription_payment_id = ANY($2::uuid[])
+WHERE sp.tenant_id = $3
+    AND sp.id = ANY($2::uuid[])
 `
 
 type InsertRoyaltyStatementSubscriptionPartsParams struct {
-	StatementID uuid.UUID `json:"statement_id"`
-	StartsAt    time.Time `json:"starts_at"`
-	EndsAt      time.Time `json:"ends_at"`
-	TenantID    uuid.UUID `json:"tenant_id"`
-	Currency    string    `json:"currency"`
+	StatementID uuid.UUID   `json:"statement_id"`
+	PaymentIds  []uuid.UUID `json:"payment_ids"`
+	TenantID    uuid.UUID   `json:"tenant_id"`
 }
 
 // Writes down the parts the month's payments were shared by, as the lines
 // were computed from them in the same snapshot, so a refund carried later is
 // divided the way the close divided the payment.
 func (q *Queries) InsertRoyaltyStatementSubscriptionParts(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPartsParams) error {
-	_, err := q.db.ExecContext(ctx, InsertRoyaltyStatementSubscriptionParts,
-		arg.StatementID,
-		arg.StartsAt,
-		arg.EndsAt,
-		arg.TenantID,
-		arg.Currency,
-	)
+	_, err := q.db.ExecContext(ctx, InsertRoyaltyStatementSubscriptionParts, arg.StatementID, pq.Array(arg.PaymentIds), arg.TenantID)
 	return err
 }
 
@@ -122,23 +97,20 @@ SELECT
     sp.tenant_id,
     sp.id AS subscription_payment_id,
     $1::uuid AS statement_id,
-    1 AS sale_count,
-    sp.amount AS gross_amount,
-    COALESCE(sp.refunded_amount, 0) AS refunded_amount
+    CASE WHEN shared.shared THEN 1 ELSE 0 END AS sale_count,
+    CASE WHEN shared.shared THEN sp.amount ELSE 0 END AS gross_amount,
+    CASE WHEN shared.shared THEN COALESCE(sp.refunded_amount, 0) ELSE 0 END AS refunded_amount
 FROM subscription_payments sp
-WHERE sp.tenant_id = $2
-    AND COALESCE(sp.refunded_amount, 0) < sp.amount
-    AND sp.dispute_lost_at IS NULL
-    AND NOT sp.is_test
-    AND sp.currency = $3::text
-    AND sp.period_end >= $4::timestamptz
-    AND sp.period_end < $5::timestamptz
-    AND EXISTS (
+CROSS JOIN LATERAL (
+    SELECT EXISTS (
         SELECT 1
         FROM subscription_payment_episode_parts pp
         WHERE pp.tenant_id = sp.tenant_id
             AND pp.subscription_payment_id = sp.id
-    )
+    ) AS shared
+) shared
+WHERE sp.tenant_id = $2
+    AND sp.id = ANY($3::uuid[])
 UNION ALL
 SELECT
     u.tenant_id,
@@ -149,32 +121,35 @@ SELECT
     u.refunded_amount::integer AS refunded_amount
 FROM royalty_uncarried_subscription_refunds u
 WHERE u.tenant_id = $2
-    AND u.currency = $3::text
-    AND u.period < $6::date
+    AND u.currency = $4::text
+    AND u.period < $5::date
 `
 
 type InsertRoyaltyStatementSubscriptionPaymentsParams struct {
-	StatementID uuid.UUID `json:"statement_id"`
-	TenantID    uuid.UUID `json:"tenant_id"`
-	Currency    string    `json:"currency"`
-	StartsAt    time.Time `json:"starts_at"`
-	EndsAt      time.Time `json:"ends_at"`
-	Period      time.Time `json:"period"`
+	StatementID uuid.UUID   `json:"statement_id"`
+	TenantID    uuid.UUID   `json:"tenant_id"`
+	PaymentIds  []uuid.UUID `json:"payment_ids"`
+	Currency    string      `json:"currency"`
+	Period      time.Time   `json:"period"`
 }
 
 // Writes down what a statement counted of each subscription payment, as
-// InsertRoyaltyStatementPurchases does of each purchase: every payment of its
-// own month it shared, and the change it carries of each payment
+// InsertRoyaltyStatementPurchases does of each purchase: every payment it
+// counts as a sale of its own, and the change it carries of each payment
 // ListRoyaltyAdjustmentLinesForPeriod adjusts. Both halves read the payments
 // as they stood before this statement, which is the snapshot the lines were
 // computed in.
+//
+// A payment the statement shared with no one is written down as counted with
+// nothing, sale_count 0, so that no later close takes it for one recorded too
+// late to be counted: the episodes a payment is shared among are fixed by the
+// first close that counts it, and one it shared with no one stays so.
 func (q *Queries) InsertRoyaltyStatementSubscriptionPayments(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPaymentsParams) error {
 	_, err := q.db.ExecContext(ctx, InsertRoyaltyStatementSubscriptionPayments,
 		arg.StatementID,
 		arg.TenantID,
+		pq.Array(arg.PaymentIds),
 		arg.Currency,
-		arg.StartsAt,
-		arg.EndsAt,
 		arg.Period,
 	)
 	return err
@@ -204,8 +179,7 @@ SELECT
 FROM subscription_payments sp
 JOIN subscription_payment_episode_parts pp ON pp.tenant_id = sp.tenant_id
     AND pp.subscription_payment_id = sp.id
-    AND pp.period_end >= $1::timestamptz
-    AND pp.period_end < $2::timestamptz
+    AND pp.subscription_payment_id = ANY($1::uuid[])
 CROSS JOIN LATERAL (
     SELECT episode_part_of_purchase_amount(COALESCE(sp.refunded_amount, 0), pp.price, sp.amount) AS refunded_amount
 ) part
@@ -216,13 +190,8 @@ CROSS JOIN LATERAL series_translation_for(s.id, '') str
 JOIN episode_creators ec ON ec.tenant_id = pp.tenant_id AND ec.episode_id = pp.episode_id
 JOIN creators c ON c.tenant_id = ec.tenant_id AND c.id = ec.creator_id
 LEFT JOIN creator_roles r ON r.tenant_id = ec.tenant_id AND r.id = ec.role_id
-WHERE sp.tenant_id = $3
-    AND COALESCE(sp.refunded_amount, 0) < sp.amount
-    AND sp.dispute_lost_at IS NULL
-    AND NOT sp.is_test
-    AND sp.currency = $4::text
-    AND sp.period_end >= $1::timestamptz
-    AND sp.period_end < $2::timestamptz
+WHERE sp.tenant_id = $2
+    AND sp.id = ANY($1::uuid[])
 GROUP BY
     s.id, s.public_id, str.title,
     e.id, e.public_id, et.title, e.order_index,
@@ -234,10 +203,8 @@ ORDER BY str.title, s.id, e.order_index, e.id, ec.display_order, ec.creator_id, 
 `
 
 type ListRoyaltySubscriptionLinesForPeriodParams struct {
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
-	TenantID uuid.UUID `json:"tenant_id"`
-	Currency string    `json:"currency"`
+	PaymentIds []uuid.UUID `json:"payment_ids"`
+	TenantID   uuid.UUID   `json:"tenant_id"`
 }
 
 type ListRoyaltySubscriptionLinesForPeriodRow struct {
@@ -261,32 +228,25 @@ type ListRoyaltySubscriptionLinesForPeriodRow struct {
 	TaxRateBps      sql.NullInt32  `json:"tax_rate_bps"`
 }
 
-// The subscription lines of a royalty statement: the payments of plans whose
-// period ends in a tenant month, each shared among the episodes of its plan
-// its subscriber finished in that period, as subscription_payment_episode_parts
-// divides it.
+// The subscription lines of a royalty statement: the payments a tenant month
+// counts, each shared among the episodes of its plan its subscriber finished
+// in the period it paid for, as subscription_payment_episode_parts divides
+// it.
 //
-// Every query here counts the same payments: those whose period ends within
-// the bounds GetRoyaltyMonthBounds answers for the month, paid in currency,
-// the tenant's, not made in Stripe's test mode, which paid the tenant nothing,
-// not refunded in full, and not lost to a dispute. A partial refund stays
-// shared and is carried as refunded_amount, divided over the parts by
-// episode_part_of_purchase_amount as a purchase's is. A lost dispute is no
-// sale, as a payment refunded in full is. A payment no part of which falls on
-// anyone is in no line and in no total: it is the tenant's revenue alone.
+// ListRoyaltySubscriptionPaymentsForPeriod answers which payments those are,
+// and every other query here takes its answer, read in the same snapshot, as
+// payment_ids. A partial refund stays shared and is carried as
+// refunded_amount, divided over the parts by episode_part_of_purchase_amount
+// as a purchase's is. A payment no part of which falls on anyone is in no line
+// and in no total: it is the tenant's revenue alone.
 // Computes the subscription lines of one tenant month: every credit on an
-// episode a payment of the month was shared to, with the parts of the
-// month's payments that fall on it. sale_count is how many payments did. It
+// episode a payment the month counts was shared to, with the parts of those
+// payments that fall on it. sale_count is how many payments did. It
 // is what a close writes and what a preview shows, so the two cannot
 // disagree, and its columns and order are those of ListRoyaltyLinesForPeriod,
 // its cut by the payments' tax rates included.
 func (q *Queries) ListRoyaltySubscriptionLinesForPeriod(ctx context.Context, arg ListRoyaltySubscriptionLinesForPeriodParams) ([]ListRoyaltySubscriptionLinesForPeriodRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRoyaltySubscriptionLinesForPeriod,
-		arg.StartsAt,
-		arg.EndsAt,
-		arg.TenantID,
-		arg.Currency,
-	)
+	rows, err := q.db.QueryContext(ctx, ListRoyaltySubscriptionLinesForPeriod, pq.Array(arg.PaymentIds), arg.TenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -317,6 +277,88 @@ func (q *Queries) ListRoyaltySubscriptionLinesForPeriod(ctx context.Context, arg
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListRoyaltySubscriptionPaymentsForPeriod = `-- name: ListRoyaltySubscriptionPaymentsForPeriod :many
+SELECT sp.id
+FROM subscription_payments sp
+WHERE sp.tenant_id = $1
+    AND COALESCE(sp.refunded_amount, 0) < sp.amount
+    AND sp.dispute_lost_at IS NULL
+    AND NOT sp.is_test
+    AND sp.currency = $2::text
+    AND GREATEST(sp.period_end, sp.created_at) >= $3::timestamptz
+    AND GREATEST(sp.period_end, sp.created_at) < $4::timestamptz
+    AND NOT EXISTS (
+        SELECT 1
+        FROM royalty_statement_subscription_payments rssp
+        WHERE rssp.tenant_id = sp.tenant_id
+            AND rssp.subscription_payment_id = sp.id
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM royalty_subscription_payments_left_unshared u
+        WHERE u.tenant_id = sp.tenant_id
+            AND u.subscription_payment_id = sp.id
+    )
+UNION ALL
+SELECT l.subscription_payment_id
+FROM royalty_late_subscription_payments l
+WHERE l.tenant_id = $1
+    AND l.currency = $2::text
+    AND l.period < $5::date
+`
+
+type ListRoyaltySubscriptionPaymentsForPeriodParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Currency string    `json:"currency"`
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+	Period   time.Time `json:"period"`
+}
+
+// The payments a tenant month counts. A payment falls at the later of the end
+// of its period and when it was recorded, so that one paid after its period
+// ended falls in a month still open when it was recorded; the month counts
+// those that fall within the bounds GetRoyaltyMonthBounds answers for it, and
+// the payments of earlier closed months recorded after those were closed, as
+// royalty_late_subscription_payments finds them. Only a later month counts
+// those, as only a later month carries a closed month's refunds.
+//
+// A payment counts while it is paid in currency, the tenant's, was not made
+// in Stripe's test mode, which paid the tenant nothing, is not refunded in
+// full, and is not lost to a dispute, which is no sale, as a payment refunded
+// in full is. One a statement has already counted is left out, and so is one
+// a close of the previous release left unshared without writing it down: that
+// release counted a payment in the month its period ends in, which may be
+// earlier than the one it falls in now.
+func (q *Queries) ListRoyaltySubscriptionPaymentsForPeriod(ctx context.Context, arg ListRoyaltySubscriptionPaymentsForPeriodParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListRoyaltySubscriptionPaymentsForPeriod,
+		arg.TenantID,
+		arg.Currency,
+		arg.StartsAt,
+		arg.EndsAt,
+		arg.Period,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

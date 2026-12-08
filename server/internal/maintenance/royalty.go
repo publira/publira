@@ -145,7 +145,7 @@ func closeTenant(
 			continue
 		}
 		month := royalties.Month{TenantID: config.TenantID, Period: period, TimeZone: timeZone}
-		statement, err := royalties.CloseStatement(ctx, deps.DB, month, uuid.NullUUID{}, now,
+		statement, err := royalties.CloseStatement(ctx, deps.DB, month, uuid.NullUUID{},
 			func(ctx context.Context, queries *dbmodels.Queries, _ dbmodels.RoyaltyStatement) error {
 				return auditlog.WriteTenant(ctx, queries, logger, auditlog.TenantEntry{
 					TenantID:   config.TenantID,
@@ -163,6 +163,14 @@ func closeTenant(
 			logger.InfoContext(ctx, "royalty statement already closed",
 				"period", royalties.FormatPeriod(period),
 			)
+		case errors.Is(err, royalties.ErrNotOver):
+			// The close day has come, but the month ended moments ago on the
+			// database's clock: the next pass closes it, and the months after
+			// it are not over either.
+			logger.InfoContext(ctx, "royalty statement not over yet",
+				"period", royalties.FormatPeriod(period),
+			)
+			return closedCount, nil
 		case err != nil:
 			return closedCount, fmt.Errorf("close %s: %w", royalties.FormatPeriod(period), err)
 		default:

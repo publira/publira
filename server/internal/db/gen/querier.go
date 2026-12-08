@@ -1544,12 +1544,16 @@ type Querier interface {
 	// month's own midnight in the given zone, the tenant's current one. A closed
 	// month's bounds never move, so a tenant that changes its zone between two
 	// closes leaves no hour in neither month and none in both.
+	//
+	// database_now is the instant the transaction started on the database's
+	// clock, the one every purchase is dated by, which is what a close decides
+	// whether the month is over on.
 	GetRoyaltyMonthBounds(ctx context.Context, arg GetRoyaltyMonthBoundsParams) (GetRoyaltyMonthBoundsRow, error)
 	// Totals the month's sales once each, however many episodes and creators a
-	// sale is credited to. The month, the refund rule, the currency, and the
-	// royalty basis are those of ListRoyaltyLinesForPeriod. A purchase of a pack of coins is left
-	// out: its money is the price of the purchases its coins paid for, which
-	// are counted here.
+	// sale is credited to. The month, the late sales, the refund rule, the
+	// currency, and the royalty basis are those of ListRoyaltyLinesForPeriod. A
+	// purchase of a pack of coins is left out: its money is the price of the
+	// purchases its coins paid for, which are counted here.
 	GetRoyaltySalesTotalsForPeriod(ctx context.Context, arg GetRoyaltySalesTotalsForPeriodParams) (GetRoyaltySalesTotalsForPeriodRow, error)
 	GetRoyaltyStatementByPeriod(ctx context.Context, arg GetRoyaltyStatementByPeriodParams) (GetRoyaltyStatementByPeriodRow, error)
 	// Totals the month's shared payments once each, however many episodes and
@@ -2080,6 +2084,7 @@ type Querier interface {
 	// reduction over the log.
 	InsertRatingEvent(ctx context.Context, arg InsertRatingEventParams) (ContentEvent, error)
 	// A second close of the same month fails on royalty_statements_tenant_id_period_key.
+	// The close writes down every subscription payment it counts, shared or not.
 	InsertRoyaltyStatement(ctx context.Context, arg InsertRoyaltyStatementParams) (RoyaltyStatement, error)
 	// Writes every Author's subtotal of a statement in one statement, as
 	// InsertRoyaltyStatementLines writes its lines.
@@ -2089,8 +2094,9 @@ type Querier interface {
 	// array parameter per column cannot carry.
 	InsertRoyaltyStatementLines(ctx context.Context, arg InsertRoyaltyStatementLinesParams) error
 	// Writes down what a statement counted of each purchase: every sale of its
-	// own month, by the rules of ListRoyaltyLinesForPeriod, and the change it
-	// carries of each sale ListRoyaltyAdjustmentLinesForPeriod adjusts. Both
+	// own month and every late sale it counts, by the rules of
+	// ListRoyaltyLinesForPeriod, and the change it carries of each sale
+	// ListRoyaltyAdjustmentLinesForPeriod adjusts. Both
 	// halves read the purchases as they stood before this statement, which is the
 	// snapshot the lines were computed in. A purchase of a pack of coins is no
 	// sale, and nothing of it is written down.
@@ -2100,11 +2106,16 @@ type Querier interface {
 	// divided the way the close divided the payment.
 	InsertRoyaltyStatementSubscriptionParts(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPartsParams) error
 	// Writes down what a statement counted of each subscription payment, as
-	// InsertRoyaltyStatementPurchases does of each purchase: every payment of its
-	// own month it shared, and the change it carries of each payment
+	// InsertRoyaltyStatementPurchases does of each purchase: every payment it
+	// counts as a sale of its own, and the change it carries of each payment
 	// ListRoyaltyAdjustmentLinesForPeriod adjusts. Both halves read the payments
 	// as they stood before this statement, which is the snapshot the lines were
 	// computed in.
+	//
+	// A payment the statement shared with no one is written down as counted with
+	// nothing, sale_count 0, so that no later close takes it for one recorded too
+	// late to be counted: the episodes a payment is shared among are fixed by the
+	// first close that counts it, and one it shared with no one stays so.
 	InsertRoyaltyStatementSubscriptionPayments(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPaymentsParams) error
 	InsertTenantCommunityLimitOverrides(ctx context.Context, arg InsertTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
 	// The entries arrive validated, lowercased, and without duplicates.
@@ -3552,6 +3563,11 @@ type Querier interface {
 	// there reaches the credit's line with none, and the refunds of every rate
 	// carried to one line are added up into one adjustment of it.
 	ListRoyaltyAdjustmentLinesForPeriod(ctx context.Context, arg ListRoyaltyAdjustmentLinesForPeriodParams) ([]ListRoyaltyAdjustmentLinesForPeriodRow, error)
+	// The sales of closed months earlier than the one asked for that no statement
+	// has counted, recorded after their month was closed, which a close of the
+	// month counts as its own sales. Only a later month counts them, as only a
+	// later month carries a closed month's refunds.
+	ListRoyaltyLatePurchasesForPeriod(ctx context.Context, arg ListRoyaltyLatePurchasesForPeriodParams) ([]ListRoyaltyLatePurchasesForPeriodRow, error)
 	// Computes the lines of one tenant month: every credit on an episode sold in
 	// the month, with the month's sales of that episode. It is what a close
 	// writes and what a preview shows, so the two cannot disagree.
@@ -3568,8 +3584,13 @@ type Querier interface {
 	// alone is not pushed into the branches of the view's union, and each branch
 	// would read the purchases of every month the tenant ever sold in.
 	//
-	// The month runs between the bounds GetRoyaltyMonthBounds answers for it. A
-	// fully refunded sale is not a sale, and neither is one whose dispute was
+	// The month runs between the bounds GetRoyaltyMonthBounds answers for it, and
+	// counts besides the sales of earlier months recorded after those were
+	// closed, late_purchase_ids, as ListRoyaltyLatePurchasesForPeriod answers
+	// them. parts_from is the earlier of starts_at and the earliest instant any
+	// of them was sold at, from which the parts are read.
+	//
+	// A fully refunded sale is not a sale, and neither is one whose dispute was
 	// lost, whose money the reader's bank returned; a partial refund stays a sale
 	// and is carried as refunded_amount. A test purchase, from a store's sandbox or a
 	// payment provider's test mode, paid the tenant nothing and is not a sale
@@ -3613,26 +3634,40 @@ type Querier interface {
 	// Newest month first. The period is unique per tenant, so it alone is the
 	// keyset.
 	ListRoyaltyStatementsDesc(ctx context.Context, arg ListRoyaltyStatementsDescParams) ([]ListRoyaltyStatementsDescRow, error)
-	// The subscription lines of a royalty statement: the payments of plans whose
-	// period ends in a tenant month, each shared among the episodes of its plan
-	// its subscriber finished in that period, as subscription_payment_episode_parts
-	// divides it.
+	// The subscription lines of a royalty statement: the payments a tenant month
+	// counts, each shared among the episodes of its plan its subscriber finished
+	// in the period it paid for, as subscription_payment_episode_parts divides
+	// it.
 	//
-	// Every query here counts the same payments: those whose period ends within
-	// the bounds GetRoyaltyMonthBounds answers for the month, paid in currency,
-	// the tenant's, not made in Stripe's test mode, which paid the tenant nothing,
-	// not refunded in full, and not lost to a dispute. A partial refund stays
-	// shared and is carried as refunded_amount, divided over the parts by
-	// episode_part_of_purchase_amount as a purchase's is. A lost dispute is no
-	// sale, as a payment refunded in full is. A payment no part of which falls on
-	// anyone is in no line and in no total: it is the tenant's revenue alone.
+	// ListRoyaltySubscriptionPaymentsForPeriod answers which payments those are,
+	// and every other query here takes its answer, read in the same snapshot, as
+	// payment_ids. A partial refund stays shared and is carried as
+	// refunded_amount, divided over the parts by episode_part_of_purchase_amount
+	// as a purchase's is. A payment no part of which falls on anyone is in no line
+	// and in no total: it is the tenant's revenue alone.
 	// Computes the subscription lines of one tenant month: every credit on an
-	// episode a payment of the month was shared to, with the parts of the
-	// month's payments that fall on it. sale_count is how many payments did. It
+	// episode a payment the month counts was shared to, with the parts of those
+	// payments that fall on it. sale_count is how many payments did. It
 	// is what a close writes and what a preview shows, so the two cannot
 	// disagree, and its columns and order are those of ListRoyaltyLinesForPeriod,
 	// its cut by the payments' tax rates included.
 	ListRoyaltySubscriptionLinesForPeriod(ctx context.Context, arg ListRoyaltySubscriptionLinesForPeriodParams) ([]ListRoyaltySubscriptionLinesForPeriodRow, error)
+	// The payments a tenant month counts. A payment falls at the later of the end
+	// of its period and when it was recorded, so that one paid after its period
+	// ended falls in a month still open when it was recorded; the month counts
+	// those that fall within the bounds GetRoyaltyMonthBounds answers for it, and
+	// the payments of earlier closed months recorded after those were closed, as
+	// royalty_late_subscription_payments finds them. Only a later month counts
+	// those, as only a later month carries a closed month's refunds.
+	//
+	// A payment counts while it is paid in currency, the tenant's, was not made
+	// in Stripe's test mode, which paid the tenant nothing, is not refunded in
+	// full, and is not lost to a dispute, which is no sale, as a payment refunded
+	// in full is. One a statement has already counted is left out, and so is one
+	// a close of the previous release left unshared without writing it down: that
+	// release counted a payment in the month its period ends in, which may be
+	// earlier than the one it falls in now.
+	ListRoyaltySubscriptionPaymentsForPeriod(ctx context.Context, arg ListRoyaltySubscriptionPaymentsForPeriodParams) ([]uuid.UUID, error)
 	// ListSeriesAudienceDesc walked the other way, to build a previous page. The
 	// order it describes is the same one.
 	ListSeriesAudienceAsc(ctx context.Context, arg ListSeriesAudienceAscParams) ([]ListSeriesAudienceAscRow, error)

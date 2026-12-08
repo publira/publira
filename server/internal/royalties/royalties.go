@@ -10,11 +10,17 @@
 // every purchase, so a later close carries only the part of a refund that no
 // statement has counted yet.
 //
-// A month also shares the subscription payments whose period ends in it,
-// each among the episodes of its plan the subscriber finished in that period,
-// as subscription lines beside the lines of sales. The close writes down the
-// parts it shared each payment by, so a refund of one recorded later is
-// carried back from the same episodes.
+// A month also shares the subscription payments whose period ends in it, or
+// that were recorded in it after their period ended, each among the episodes
+// of its plan the subscriber finished in that period, as subscription lines
+// beside the lines of sales. The close writes down the parts it shared each
+// payment by, so a refund of one recorded later is carried back from the same
+// episodes.
+//
+// A sale or a subscription payment recorded after the month it falls in was
+// closed is in no statement until the next close of a later month, which
+// counts it as a sale of its own month. A close waits a few minutes past the
+// month's end, on the database's clock, so that this is rare.
 //
 // A statement states the tax its payouts include and what is withheld from
 // each Author. Each purchase and payment records the tenant's tax rate when it
@@ -46,7 +52,8 @@ var (
 	ErrInvalidPeriod = errors.New("period must be a month in YYYY-MM form")
 	// ErrAlreadyClosed is a month that already has a statement.
 	ErrAlreadyClosed = errors.New("the month is already closed")
-	// ErrNotOver is a close of a month the tenant has not finished yet.
+	// ErrNotOver is a close of a month the tenant has not finished yet, or
+	// finished less than closeMargin ago.
 	ErrNotOver = errors.New("the month is not over yet")
 	// ErrNotStarted is a preview of a month the tenant has not reached yet.
 	ErrNotStarted = errors.New("the month has not started yet")
@@ -83,17 +90,18 @@ type Bounds struct {
 
 // bounds reads the range the month covers as the tenant's statements stand in
 // the transaction: its own midnights in TimeZone, except where a closed month
-// next to it already fixed the instant between the two.
-func (m Month) bounds(ctx context.Context, queries *dbmodels.Queries) (Bounds, error) {
+// next to it already fixed the instant between the two. It also answers the
+// database's clock at the start of the transaction.
+func (m Month) bounds(ctx context.Context, queries *dbmodels.Queries) (Bounds, time.Time, error) {
 	row, err := queries.GetRoyaltyMonthBounds(ctx, dbmodels.GetRoyaltyMonthBoundsParams{
 		TenantID: m.TenantID,
 		Period:   m.Period,
 		TimeZone: m.TimeZone,
 	})
 	if err != nil {
-		return Bounds{}, fmt.Errorf("read month bounds: %w", err)
+		return Bounds{}, time.Time{}, fmt.Errorf("read month bounds: %w", err)
 	}
-	return Bounds{Start: row.StartsAt, End: row.EndsAt}, nil
+	return Bounds{Start: row.StartsAt, End: row.EndsAt}, row.DatabaseNow, nil
 }
 
 // TxBeginner is a *sql.DB for a caller that bypasses row-level security, or
@@ -204,6 +212,13 @@ type Computation struct {
 	// Subtotals are what each Author is paid, in the order of their first
 	// line.
 	Subtotals []CreatorSubtotal
+
+	// latePurchaseIDs are the sales of closed months recorded after their
+	// close, which the month counts as its own.
+	latePurchaseIDs []uuid.UUID
+	// subscriptionPaymentIDs are the payments the month counts, its own and
+	// those of closed months recorded after their close.
+	subscriptionPaymentIDs []uuid.UUID
 }
 
 // PreviewStatement computes a month that is not closed, exactly as closing it
@@ -225,7 +240,7 @@ func PreviewStatement(ctx context.Context, db TxBeginner, month Month, now time.
 		return Computation{}, fmt.Errorf("read statement: %w", err)
 	}
 
-	bounds, err := month.bounds(ctx, queries)
+	bounds, _, err := month.bounds(ctx, queries)
 	if err != nil {
 		return Computation{}, err
 	}
@@ -241,7 +256,8 @@ func PreviewStatement(ctx context.Context, db TxBeginner, month Month, now time.
 }
 
 // CloseStatement closes a month that is over into a statement and its lines,
-// in one transaction. closedBy is the account that asked, or invalid for a
+// in one transaction. A month is over closeMargin after its end on the
+// database's clock. closedBy is the account that asked, or invalid for a
 // close no user started. record runs in that transaction after the statement
 // is written, so whatever it writes commits or rolls back with the close; nil
 // records nothing.
@@ -262,11 +278,10 @@ func CloseStatement(
 	db TxBeginner,
 	month Month,
 	closedBy uuid.NullUUID,
-	now time.Time,
 	record func(ctx context.Context, queries *dbmodels.Queries, statement dbmodels.RoyaltyStatement) error,
 ) (dbmodels.RoyaltyStatement, error) {
 	for attempt := 1; ; attempt++ {
-		statement, err := closeStatementOnce(ctx, db, month, closedBy, now, record)
+		statement, err := closeStatementOnce(ctx, db, month, closedBy, record)
 		if !dberr.IsSerializationFailure(err) || attempt == maxCloseAttempts {
 			return statement, err
 		}
@@ -278,12 +293,19 @@ func CloseStatement(
 // it, so a second attempt already sees what the first could not.
 const maxCloseAttempts = 3
 
+// closeMargin is how long after its end a month is still not over. A purchase
+// is dated by the start of the transaction that records it, so one that began
+// just before the month ended commits just after, and a close in between would
+// miss it until the next month's close counts it late. The margin is measured
+// on the database's clock, the one purchases are dated by, so a server whose
+// own clock runs ahead does not close early.
+const closeMargin = 5 * time.Minute
+
 func closeStatementOnce(
 	ctx context.Context,
 	db TxBeginner,
 	month Month,
 	closedBy uuid.NullUUID,
-	now time.Time,
 	record func(ctx context.Context, queries *dbmodels.Queries, statement dbmodels.RoyaltyStatement) error,
 ) (dbmodels.RoyaltyStatement, error) {
 	// One snapshot keeps the bounds, the lines and the totals together, so a
@@ -295,11 +317,11 @@ func closeStatementOnce(
 	defer tx.Rollback() //nolint:errcheck
 
 	queries := dbmodels.New(tx)
-	bounds, err := month.bounds(ctx, queries)
+	bounds, now, err := month.bounds(ctx, queries)
 	if err != nil {
 		return dbmodels.RoyaltyStatement{}, err
 	}
-	if now.Before(bounds.End) {
+	if now.Before(bounds.End.Add(closeMargin)) {
 		return dbmodels.RoyaltyStatement{}, ErrNotOver
 	}
 
@@ -367,30 +389,28 @@ func closeStatementOnce(
 	// Written after the lines were computed, and read in the same snapshot, so
 	// what the statement records having counted is what its lines counted.
 	if err := queries.InsertRoyaltyStatementPurchases(ctx, dbmodels.InsertRoyaltyStatementPurchasesParams{
-		StatementID: statement.ID,
-		TenantID:    month.TenantID,
-		Currency:    computation.Currency,
-		StartsAt:    bounds.Start,
-		EndsAt:      bounds.End,
-		Period:      month.Period,
+		StatementID:     statement.ID,
+		TenantID:        month.TenantID,
+		Currency:        computation.Currency,
+		StartsAt:        bounds.Start,
+		EndsAt:          bounds.End,
+		LatePurchaseIds: computation.latePurchaseIDs,
+		Period:          month.Period,
 	}); err != nil {
 		return dbmodels.RoyaltyStatement{}, fmt.Errorf("record counted purchases: %w", err)
 	}
 	if err := queries.InsertRoyaltyStatementSubscriptionParts(ctx, dbmodels.InsertRoyaltyStatementSubscriptionPartsParams{
 		StatementID: statement.ID,
 		TenantID:    month.TenantID,
-		Currency:    computation.Currency,
-		StartsAt:    bounds.Start,
-		EndsAt:      bounds.End,
+		PaymentIds:  computation.subscriptionPaymentIDs,
 	}); err != nil {
 		return dbmodels.RoyaltyStatement{}, fmt.Errorf("record shared subscription parts: %w", err)
 	}
 	if err := queries.InsertRoyaltyStatementSubscriptionPayments(ctx, dbmodels.InsertRoyaltyStatementSubscriptionPaymentsParams{
 		StatementID: statement.ID,
 		TenantID:    month.TenantID,
+		PaymentIds:  computation.subscriptionPaymentIDs,
 		Currency:    computation.Currency,
-		StartsAt:    bounds.Start,
-		EndsAt:      bounds.End,
 		Period:      month.Period,
 	}); err != nil {
 		return dbmodels.RoyaltyStatement{}, fmt.Errorf("record counted subscription payments: %w", err)
@@ -415,38 +435,63 @@ func compute(ctx context.Context, queries *dbmodels.Queries, month Month, bounds
 	if err != nil {
 		return Computation{}, fmt.Errorf("resolve tenant currency: %w", err)
 	}
-	lines, err := queries.ListRoyaltyLinesForPeriod(ctx, dbmodels.ListRoyaltyLinesForPeriodParams{
+	late, err := queries.ListRoyaltyLatePurchasesForPeriod(ctx, dbmodels.ListRoyaltyLatePurchasesForPeriodParams{
 		TenantID: tenantID,
 		Currency: currency,
-		StartsAt: bounds.Start,
-		EndsAt:   bounds.End,
+		Period:   month.Period,
+	})
+	if err != nil {
+		return Computation{}, fmt.Errorf("list late sales: %w", err)
+	}
+	latePurchaseIDs := make([]uuid.UUID, 0, len(late))
+	partsFrom := bounds.Start
+	for _, sale := range late {
+		latePurchaseIDs = append(latePurchaseIDs, sale.PurchaseID)
+		if sale.PurchasedAt.Before(partsFrom) {
+			partsFrom = sale.PurchasedAt
+		}
+	}
+	lines, err := queries.ListRoyaltyLinesForPeriod(ctx, dbmodels.ListRoyaltyLinesForPeriodParams{
+		TenantID:        tenantID,
+		Currency:        currency,
+		StartsAt:        bounds.Start,
+		EndsAt:          bounds.End,
+		PartsFrom:       partsFrom,
+		LatePurchaseIds: latePurchaseIDs,
 	})
 	if err != nil {
 		return Computation{}, fmt.Errorf("compute statement lines: %w", err)
 	}
 	sales, err := queries.GetRoyaltySalesTotalsForPeriod(ctx, dbmodels.GetRoyaltySalesTotalsForPeriodParams{
-		TenantID: tenantID,
-		Currency: currency,
-		StartsAt: bounds.Start,
-		EndsAt:   bounds.End,
+		TenantID:        tenantID,
+		Currency:        currency,
+		StartsAt:        bounds.Start,
+		EndsAt:          bounds.End,
+		LatePurchaseIds: latePurchaseIDs,
 	})
 	if err != nil {
 		return Computation{}, fmt.Errorf("total sales: %w", err)
 	}
-	subscriptionLines, err := queries.ListRoyaltySubscriptionLinesForPeriod(ctx, dbmodels.ListRoyaltySubscriptionLinesForPeriodParams{
+	paymentIDs, err := queries.ListRoyaltySubscriptionPaymentsForPeriod(ctx, dbmodels.ListRoyaltySubscriptionPaymentsForPeriodParams{
 		TenantID: tenantID,
 		Currency: currency,
 		StartsAt: bounds.Start,
 		EndsAt:   bounds.End,
+		Period:   month.Period,
+	})
+	if err != nil {
+		return Computation{}, fmt.Errorf("list subscription payments: %w", err)
+	}
+	subscriptionLines, err := queries.ListRoyaltySubscriptionLinesForPeriod(ctx, dbmodels.ListRoyaltySubscriptionLinesForPeriodParams{
+		TenantID:   tenantID,
+		PaymentIds: paymentIDs,
 	})
 	if err != nil {
 		return Computation{}, fmt.Errorf("compute subscription lines: %w", err)
 	}
 	subscriptions, err := queries.GetRoyaltySubscriptionTotalsForPeriod(ctx, dbmodels.GetRoyaltySubscriptionTotalsForPeriodParams{
-		TenantID: tenantID,
-		Currency: currency,
-		StartsAt: bounds.Start,
-		EndsAt:   bounds.End,
+		TenantID:   tenantID,
+		PaymentIds: paymentIDs,
 	})
 	if err != nil {
 		return Computation{}, fmt.Errorf("total subscription payments: %w", err)
@@ -488,6 +533,8 @@ func compute(ctx context.Context, queries *dbmodels.Queries, month Month, bounds
 			Refunded:   sales.TotalRefunded + subscriptions.TotalRefunded,
 			Adjustment: adjustment,
 		},
+		latePurchaseIDs:        latePurchaseIDs,
+		subscriptionPaymentIDs: paymentIDs,
 	}
 	computation.Subtotals = subtotalsOf(computation)
 	for _, subtotal := range computation.Subtotals {

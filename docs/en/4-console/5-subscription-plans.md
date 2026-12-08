@@ -2,7 +2,7 @@
 title: Subscription plans
 description: Sell readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, and see what a subscriber does on the site.
 published: 2026-10-25
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 A subscription plan lets a reader pay every period, through Stripe, and read every episode the plan covers without buying each one. Selling one takes three things that have to agree, the same three a sale of an episode takes: a recurring Price in the tenant's Stripe account, a plan in the tenant console that names it, and the webhook through which Stripe tells the install that a reader subscribed, paid, renewed, fell behind, or canceled. Stripe bills the reader, but only the webhook opens the plan's episodes to them and closes them again, so a setup with any of the three wrong takes the reader's money and leaves the episodes locked, or leaves them open to a reader who has stopped paying. This page walks through all three in that order, and ends with a test subscription that proves they agree.
@@ -93,7 +93,7 @@ An episode a subscriber also bought is still listed as their purchase, and stays
 
 Every payment Stripe takes for a plan, the first one and every renewal, is recorded when the `invoice.paid` notification reaches the install. It counts in the tenant's revenue on the day it was paid, apart from the purchases, and a refund made in the Stripe Dashboard is taken off that day.
 
-The royalty statement of the month the period it paid for ends in shares it among the episodes of the plan the subscriber finished during that period, and pays each episode's part to its Authors at their shares. A payment whose subscriber finished none of them is shared with no one, and stays the publisher's. The rule, and how a refund after the close is taken back, is in [Reports and royalties](./6-reports-and-royalties.md#subscription-payments).
+The royalty statement of the month the period it paid for ends in, or of the month the payment was recorded in when that is later, shares it among the episodes of the plan the subscriber finished during that period, and pays each episode's part to its Authors at their shares. A payment whose subscriber finished none of them is shared with no one, and stays the publisher's. The rule, and how a refund after the close is taken back, is in [Reports and royalties](./6-reports-and-royalties.md#subscription-payments).
 
 ## What a reader sees
 

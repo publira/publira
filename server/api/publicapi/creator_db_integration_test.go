@@ -99,7 +99,7 @@ func (e *publicDBEnv) seedCreatorPages(t *testing.T, prefix string) creatorPages
 		t.Fatalf("insert last month's sale: %v", err)
 	}
 	if _, err := royalties.CloseStatement(ctx, e.PG.DB,
-		royalties.Month{TenantID: tenant.ID, Period: lastMonth, TimeZone: "UTC"}, uuid.NullUUID{}, now, nil,
+		royalties.Month{TenantID: tenant.ID, Period: lastMonth, TimeZone: "UTC"}, uuid.NullUUID{}, nil,
 	); err != nil {
 		t.Fatalf("close last month: %v", err)
 	}

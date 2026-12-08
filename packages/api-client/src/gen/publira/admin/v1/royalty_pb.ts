@@ -897,9 +897,10 @@ export enum RoyaltyLineSource {
 
   /**
    * The parts of subscription payments shared to the episode. A payment is
-   * counted in the month its period ends in, and shared evenly among the
-   * episodes of its plan its subscriber first finished in that period; one
-   * whose subscriber finished none is shared to no one.
+   * counted in the month its period ends in, or in the month it was recorded
+   * in when that is later, and shared evenly among the episodes of its plan
+   * its subscriber first finished in that period; one whose subscriber
+   * finished none is shared to no one.
    *
    * @generated from enum value: ROYALTY_LINE_SOURCE_SUBSCRIPTION = 2;
    */
@@ -971,8 +972,11 @@ export const AdminRoyaltyService: GenService<{
    * A refund recorded after a month was closed is carried instead into the
    * first statement closed after it for a later month, as adjustment lines at
    * the shares the closed month applied, and each part of a refund is carried
-   * once. already_exists for a month that is already closed,
-   * failed_precondition for a month that is not over yet.
+   * once. A sale or a subscription payment recorded after the month it falls
+   * in was closed is counted by that statement too, as one of its own month's.
+   * already_exists for a month that is already closed, failed_precondition
+   * for a month that is not over yet, or that ended less than five minutes
+   * ago.
    *
    * Minimum role: tenant_admin.
    *
