@@ -45,6 +45,14 @@ func newNotificationEmailFixture(t *testing.T, ctx context.Context, prefix strin
 // answers the addresses it reached.
 func (f notificationEmailFixture) mail(t *testing.T, ctx context.Context, notificationType, subjectKey string) []string {
 	t.Helper()
+	return f.mailRefusing(t, ctx, notificationType, subjectKey, nil).sent
+}
+
+// mailRefusing is mail through a relay that answers the addresses in refuse
+// with their error, and answers the mailer to tell the addresses it was asked
+// about from the ones it took.
+func (f notificationEmailFixture) mailRefusing(t *testing.T, ctx context.Context, notificationType, subjectKey string, refuse map[string]error) *failingRecipientMailer {
+	t.Helper()
 	var event dbmodels.OutboxEvent
 	if err := f.pg.DB.QueryRowContext(ctx,
 		"SELECT id, tenant_id, event_type, payload FROM outbox_events WHERE idempotency_key = $1",
@@ -52,13 +60,65 @@ func (f notificationEmailFixture) mail(t *testing.T, ctx context.Context, notifi
 	).Scan(&event.ID, &event.TenantID, &event.EventType, &event.Payload); err != nil {
 		t.Fatalf("load the queued mail of %s: %v", subjectKey, err)
 	}
-	mailer := &failingRecipientMailer{}
+	mailer := &failingRecipientMailer{fail: refuse}
 	handler := NewNotificationEmailHandler(EmailHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("notification email handler: %v", err)
 	}
+	slices.Sort(mailer.attempted)
 	slices.Sort(mailer.sent)
-	return mailer.sent
+	return mailer
+}
+
+// An address the relay refused for good is not asked about again by a later
+// notification, until the reader confirms an address again; a reader the same
+// relay took goes on being mailed throughout.
+func TestNotificationEmailLeavesOutAnAddressRefusedForGoodUntilItIsConfirmedAgain(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	f := newNotificationEmailFixture(t, ctx, "NEUD")
+
+	gone := f.pg.SeedEndUser(t, f.tenant.ID, "NEUDREADER01", "gone@neud.example.com", "Gone")
+	kept := f.pg.SeedEndUser(t, f.tenant.ID, "NEUDREADER02", "kept@neud.example.com", "Kept")
+	for _, userID := range []uuid.UUID{gone.ID, kept.ID} {
+		f.followSeries(t, ctx, userID)
+	}
+	later := f.pg.SeedEpisode(t, f.tenant.ID, f.series.ID, testutil.EpisodeSeed{
+		PublicID: "NEUDEPISOD03",
+		Title:    "Later Episode",
+		Status:   testutil.EpisodeStatusPublished,
+	})
+	latest := f.pg.SeedEpisode(t, f.tenant.ID, f.series.ID, testutil.EpisodeSeed{
+		PublicID: "NEUDEPISOD04",
+		Title:    "Latest Episode",
+		Status:   testutil.EpisodeStatusPublished,
+	})
+
+	f.publish(t, ctx, f.seriesEpisode.ID)
+	refused := f.mailRefusing(t, ctx, NotificationTypeEpisodePublished, f.seriesEpisodeKey, map[string]error{gone.Email: errRefusedPermanently})
+	if want := []string{gone.Email, kept.Email}; !slices.Equal(refused.attempted, want) {
+		t.Fatalf("the first episode asked the relay about %v, want %v", refused.attempted, want)
+	}
+
+	f.publish(t, ctx, later.ID)
+	after := f.mailRefusing(t, ctx, NotificationTypeEpisodePublished, "episode:"+later.PublicID, nil)
+	if want := []string{kept.Email}; !slices.Equal(after.attempted, want) {
+		t.Fatalf("the episode after the refusal asked the relay about %v, want %v", after.attempted, want)
+	}
+
+	if _, err := dbmodels.New(f.pg.DB).UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		ID:              gone.ID,
+		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
+	}); err != nil {
+		t.Fatalf("confirm the address again: %v", err)
+	}
+
+	f.publish(t, ctx, latest.ID)
+	confirmed := f.mailRefusing(t, ctx, NotificationTypeEpisodePublished, "episode:"+latest.PublicID, nil)
+	if want := []string{gone.Email, kept.Email}; !slices.Equal(confirmed.sent, want) {
+		t.Fatalf("the episode after the address was confirmed again mailed %v, want %v", confirmed.sent, want)
+	}
 }
 
 // An episode of a series a reader follows mails them while their

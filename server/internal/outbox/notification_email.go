@@ -117,70 +117,96 @@ func (l notificationEmailLinks) site(path string) (string, error) {
 	return link, nil
 }
 
+// notificationEmail is one recipient's mail as its type words it.
+type notificationEmail struct {
+	template string
+	data     map[string]any
+	// unsubscribe is the notification settings page when a setting there
+	// would have kept the mail out, sent as the mail's List-Unsubscribe so a
+	// mail client can offer the way out beside the sender. Empty for a mail
+	// no setting keeps out, which names no way out it does not have.
+	unsubscribe string
+}
+
+// notificationEmailComposer words one recipient's mail from their row.
+type notificationEmailComposer func(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (notificationEmail, error)
+
 // notificationEmailTemplates words the mail of each notification type that is
 // mailed, from the row's payload. A type missing here is never mailed, the way
 // a type missing from the push allowlist is never pushed.
-var notificationEmailTemplates = map[string]func(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error){
+var notificationEmailTemplates = map[string]notificationEmailComposer{
 	NotificationTypeEpisodePublished:   episodePublishedEmail,
 	NotificationTypeAnnouncementPosted: announcementPostedEmail,
 	NotificationTypeCommentApproved:    commentApprovedEmail,
 	NotificationTypeDataExportReady:    dataExportReadyEmail,
 }
 
-func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error) {
+func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (notificationEmail, error) {
 	var body EpisodePublishedNotificationBody
 	if err := json.Unmarshal(row.Payload, &body); err != nil {
-		return "", nil, Permanent(fmt.Errorf("decode episode published notification: %w", err))
+		return notificationEmail{}, Permanent(fmt.Errorf("decode episode published notification: %w", err))
 	}
 	episodeURL, err := links.site(episodePath(body.SeriesID, body.EpisodeID))
 	if err != nil {
-		return "", nil, err
+		return notificationEmail{}, err
 	}
-	return "reader_episode_published", map[string]any{
-		"episode_title": body.EpisodeTitle,
-		"episode_url":   episodeURL,
-		"series_title":  body.SeriesTitle,
-		"settings_url":  links.settings,
+	return notificationEmail{
+		template: "reader_episode_published",
+		data: map[string]any{
+			"episode_title": body.EpisodeTitle,
+			"episode_url":   episodeURL,
+			"series_title":  body.SeriesTitle,
+			"settings_url":  links.settings,
+		},
+		unsubscribe: links.settings,
 	}, nil
 }
 
 // announcementPostedEmail says when the announcement was sent to every reader,
 // and links no settings then, because they could not have kept it out.
-func announcementPostedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error) {
+func announcementPostedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (notificationEmail, error) {
 	var body announcementNotificationBody
 	if err := json.Unmarshal(row.Payload, &body); err != nil {
-		return "", nil, Permanent(fmt.Errorf("decode announcement notification: %w", err))
+		return notificationEmail{}, Permanent(fmt.Errorf("decode announcement notification: %w", err))
 	}
 	announcementsURL, err := links.site(announcementsPath)
 	if err != nil {
-		return "", nil, err
+		return notificationEmail{}, err
 	}
 	everyone := row.Category == string(NotificationCategoryEveryone)
-	data := map[string]any{
-		"announcement_title": body.AnnouncementTitle,
-		"announcements_url":  announcementsURL,
-		"sent_to_everyone":   everyone,
+	email := notificationEmail{
+		template: "reader_announcement_posted",
+		data: map[string]any{
+			"announcement_title": body.AnnouncementTitle,
+			"announcements_url":  announcementsURL,
+			"sent_to_everyone":   everyone,
+		},
 	}
 	if !everyone {
-		data["settings_url"] = links.settings
+		email.data["settings_url"] = links.settings
+		email.unsubscribe = links.settings
 	}
-	return "reader_announcement_posted", data, nil
+	return email, nil
 }
 
-func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error) {
+func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (notificationEmail, error) {
 	var body commentAuthorNotificationBody
 	if err := json.Unmarshal(row.Payload, &body); err != nil {
-		return "", nil, Permanent(fmt.Errorf("decode comment approved notification: %w", err))
+		return notificationEmail{}, Permanent(fmt.Errorf("decode comment approved notification: %w", err))
 	}
 	episodeURL, err := links.site(episodePath(body.SeriesID, body.EpisodeID))
 	if err != nil {
-		return "", nil, err
+		return notificationEmail{}, err
 	}
-	return "reader_comment_approved", map[string]any{
-		"episode_title": body.EpisodeTitle,
-		"episode_url":   episodeURL,
-		"series_title":  body.SeriesTitle,
-		"settings_url":  links.settings,
+	return notificationEmail{
+		template: "reader_comment_approved",
+		data: map[string]any{
+			"episode_title": body.EpisodeTitle,
+			"episode_url":   episodeURL,
+			"series_title":  body.SeriesTitle,
+			"settings_url":  links.settings,
+		},
+		unsubscribe: links.settings,
 	}, nil
 }
 
@@ -191,21 +217,24 @@ const accountSettingsPath = "/settings"
 // dataExportReadyEmail links the account settings, where the archive is
 // downloaded, and links no notification settings: none of them could have
 // kept it out.
-func dataExportReadyEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error) {
+func dataExportReadyEmail(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (notificationEmail, error) {
 	var body dataExportNotificationBody
 	if err := json.Unmarshal(row.Payload, &body); err != nil {
-		return "", nil, Permanent(fmt.Errorf("decode data export notification: %w", err))
+		return notificationEmail{}, Permanent(fmt.Errorf("decode data export notification: %w", err))
 	}
 	if body.ExpiresAt == "" {
-		return "", nil, Permanent(errors.New("data export notification names no expiry"))
+		return notificationEmail{}, Permanent(errors.New("data export notification names no expiry"))
 	}
 	settingsURL, err := links.site(accountSettingsPath)
 	if err != nil {
-		return "", nil, err
+		return notificationEmail{}, err
 	}
-	return "reader_data_export_ready", map[string]any{
-		"expires_at":   body.ExpiresAt,
-		"settings_url": settingsURL,
+	return notificationEmail{
+		template: "reader_data_export_ready",
+		data: map[string]any{
+			"expires_at":   body.ExpiresAt,
+			"settings_url": settingsURL,
+		},
 	}, nil
 }
 
@@ -219,6 +248,7 @@ func episodePath(seriesPublicID, episodePublicID string) string {
 type notificationEmailQuerier interface {
 	ListNotificationEmailRecipients(ctx context.Context, arg dbmodels.ListNotificationEmailRecipientsParams) ([]dbmodels.ListNotificationEmailRecipientsRow, error)
 	MarkNotificationEmailed(ctx context.Context, arg dbmodels.MarkNotificationEmailedParams) error
+	MarkUserEmailUndeliverable(ctx context.Context, arg dbmodels.MarkUserEmailUndeliverableParams) error
 	RecordOutboxEventProgress(ctx context.Context, arg dbmodels.RecordOutboxEventProgressParams) (int64, error)
 }
 
@@ -329,7 +359,9 @@ func newNotificationEmailHandler(
 		// is passed over without failing the pass, and one refused for now is
 		// failed like any other mail and asked about again on the retry. An
 		// address that is not one is passed over the same way, before the relay
-		// is asked about it at all.
+		// is asked about it at all. An address passed over is recorded on the
+		// reader as one that does not take mail, so no later notification is
+		// mailed to it until the reader proves it again.
 		var failures []error
 		attempted, sent, refused := 0, 0, 0
 		// Every mail of the run so far failed without the relay answering for
@@ -376,6 +408,13 @@ func newNotificationEmailHandler(
 							"error", err,
 						)
 					}
+					if err := queries.MarkUserEmailUndeliverable(ctx, dbmodels.MarkUserEmailUndeliverableParams{
+						TenantID: tenantID,
+						ID:       recipient.UserID,
+						Email:    recipient.Email,
+					}); err != nil {
+						return fmt.Errorf("mark notification email recipient undeliverable: %w", err)
+					}
 				case IsPermanent(err):
 					return err
 				case err != nil:
@@ -420,23 +459,23 @@ func sendNotificationEmail(
 	cfg EmailHandlerConfig,
 	delivery tenantDelivery,
 	links notificationEmailLinks,
-	compose func(row dbmodels.ListNotificationEmailRecipientsRow, links notificationEmailLinks) (string, map[string]any, error),
+	compose notificationEmailComposer,
 	recipient dbmodels.ListNotificationEmailRecipientsRow,
 	timeout time.Duration,
 ) error {
-	template, data, err := compose(recipient, links)
+	email, err := compose(recipient, links)
 	if err != nil {
 		return err
 	}
-	data["tenant_name"] = delivery.tenantName
+	email.data["tenant_name"] = delivery.tenantName
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	return deliverEmail(sendCtx, cfg, delivery.settings, recipient.Email, emailrenderer.Request{
-		Template: template,
+	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, emailrenderer.Request{
+		Template: email.template,
 		Locale:   delivery.locale,
-		Data:     data,
+		Data:     email.data,
 		TimeZone: delivery.timeZone,
-	})
+	}, mailHeaders{ListUnsubscribe: email.unsubscribe})
 }
 
 // notificationEmailCursor is the last recipient a run asked about, and whether

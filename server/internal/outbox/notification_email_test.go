@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -26,6 +27,8 @@ type stubNotificationEmailQuerier struct {
 	emailed    map[uuid.UUID]bool
 	recorded   []sql.NullString
 	listCalls  int
+	// undeliverable is the address recorded as refused, by user.
+	undeliverable map[uuid.UUID]string
 }
 
 func (s *stubNotificationEmailQuerier) ListNotificationEmailRecipients(
@@ -54,6 +57,14 @@ func (s *stubNotificationEmailQuerier) MarkNotificationEmailed(_ context.Context
 	return nil
 }
 
+func (s *stubNotificationEmailQuerier) MarkUserEmailUndeliverable(_ context.Context, arg dbmodels.MarkUserEmailUndeliverableParams) error {
+	if s.undeliverable == nil {
+		s.undeliverable = map[uuid.UUID]string{}
+	}
+	s.undeliverable[arg.ID] = arg.Email
+	return nil
+}
+
 func (s *stubNotificationEmailQuerier) RecordOutboxEventProgress(_ context.Context, arg dbmodels.RecordOutboxEventProgressParams) (int64, error) {
 	s.recorded = append(s.recorded, arg.ProgressCursor)
 	return 1, nil
@@ -62,9 +73,10 @@ func (s *stubNotificationEmailQuerier) RecordOutboxEventProgress(_ context.Conte
 // failingRecipientMailer answers the addresses in fail with their error and
 // records the rest as sent.
 type failingRecipientMailer struct {
-	fail  map[string]error
-	sent  []string
-	mails []internalsmtp.RenderedEmail
+	fail      map[string]error
+	attempted []string
+	sent      []string
+	mails     []internalsmtp.RenderedEmail
 }
 
 var (
@@ -74,6 +86,7 @@ var (
 )
 
 func (m *failingRecipientMailer) SendRenderedEmail(_ context.Context, _ emailsettings.SMTPSettings, recipient string, email internalsmtp.RenderedEmail) error {
+	m.attempted = append(m.attempted, recipient)
 	if err := m.fail[recipient]; err != nil {
 		return err
 	}
@@ -202,6 +215,9 @@ func TestNotificationEmailRetriesOnlyTheRecipientsItFailed(t *testing.T) {
 	if len(queries.recorded) != 1 || queries.recorded[0].Valid {
 		t.Fatalf("recorded cursors = %+v, want the cursor cleared once", queries.recorded)
 	}
+	if len(queries.undeliverable) != 0 {
+		t.Fatalf("recorded undeliverable %v, want nothing for a refusal for now", queries.undeliverable)
+	}
 
 	mailer.sent = nil
 	mailer.fail = nil
@@ -214,7 +230,9 @@ func TestNotificationEmailRetriesOnlyTheRecipientsItFailed(t *testing.T) {
 }
 
 // A recipient refused for good is passed over: the rest are mailed, and the
-// event is done rather than retried for a mailbox that will not take it.
+// event is done rather than retried for a mailbox that will not take it. The
+// refused address is recorded on its reader, so later notifications leave it
+// out.
 func TestNotificationEmailPassesOverARecipientRefusedForGood(t *testing.T) {
 	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "gone@example.test", "c@example.test")}
 	mailer := &failingRecipientMailer{fail: map[string]error{"gone@example.test": errRefusedPermanently}}
@@ -228,6 +246,90 @@ func TestNotificationEmailPassesOverARecipientRefusedForGood(t *testing.T) {
 	}
 	if len(queries.emailed) != 2 {
 		t.Fatalf("rows marked emailed = %d, want 2", len(queries.emailed))
+	}
+	gone := queries.recipients[1]
+	if want := map[uuid.UUID]string{gone.UserID: gone.Email}; !maps.Equal(queries.undeliverable, want) {
+		t.Fatalf("recorded undeliverable %v, want %v", queries.undeliverable, want)
+	}
+}
+
+// A mail a notification setting could have kept out names that setting's page
+// as its List-Unsubscribe, and one no setting keeps out names none.
+func TestNotificationEmailNamesTheSettingsAsListUnsubscribeOnlyWhereASettingKeepsItOut(t *testing.T) {
+	links := notificationEmailLinks{
+		tenant:   dbmodels.Tenant{Domain: "aoto.example.test"},
+		settings: "https://aoto.example.test/settings/notifications",
+	}
+	encode := func(body any) []byte {
+		t.Helper()
+		payload, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("encode payload: %v", err)
+		}
+		return payload
+	}
+	episode := encode(EpisodePublishedNotificationBody{EpisodeID: "EPISODE00001", SeriesID: "SERIES000001"})
+	announcement := encode(announcementNotificationBody{AnnouncementTitle: "Closed for the holidays"})
+	for name, tc := range map[string]struct {
+		notificationType string
+		row              dbmodels.ListNotificationEmailRecipientsRow
+		want             string
+	}{
+		"an episode of a followed series": {
+			notificationType: NotificationTypeEpisodePublished,
+			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryFollowedEpisodes), Payload: episode},
+			want:             links.settings,
+		},
+		"an approved comment": {
+			notificationType: NotificationTypeCommentApproved,
+			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryComments), Payload: encode(commentAuthorNotificationBody{EpisodeID: "EPISODE00001", SeriesID: "SERIES000001"})},
+			want:             links.settings,
+		},
+		"an announcement the readers' cells decide": {
+			notificationType: NotificationTypeAnnouncementPosted,
+			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryAnnouncements), Payload: announcement},
+			want:             links.settings,
+		},
+		"an announcement for everyone": {
+			notificationType: NotificationTypeAnnouncementPosted,
+			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryEveryone), Payload: announcement},
+		},
+		"a ready data export": {
+			notificationType: NotificationTypeDataExportReady,
+			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryAccount), Payload: encode(dataExportNotificationBody{ExpiresAt: "2026-12-15T00:00:00Z"})},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			email, err := notificationEmailTemplates[tc.notificationType](tc.row, links)
+			if err != nil {
+				t.Fatalf("compose: %v", err)
+			}
+			if email.unsubscribe != tc.want {
+				t.Fatalf("unsubscribe = %q, want %q", email.unsubscribe, tc.want)
+			}
+		})
+	}
+}
+
+// The unsubscribe URL a mail is composed with is the header the relay is
+// handed.
+func TestNotificationEmailHandsTheRelayItsListUnsubscribe(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
+	mailer := &failingRecipientMailer{}
+	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
+
+	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(mailer.mails) != 1 {
+		t.Fatalf("mailed %d mails, want 1", len(mailer.mails))
+	}
+	want, err := tenantSiteURL(dbmodels.Tenant{Domain: "aoto.example.test"}, notificationSettingsPath)
+	if err != nil {
+		t.Fatalf("tenantSiteURL: %v", err)
+	}
+	if got := mailer.mails[0].ListUnsubscribe; got != want {
+		t.Fatalf("ListUnsubscribe = %q, want %q", got, want)
 	}
 }
 

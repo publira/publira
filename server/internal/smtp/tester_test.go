@@ -156,14 +156,38 @@ func TestBuildMessageFallsBackToTheSettingsReplyTo(t *testing.T) {
 	if got := parsed.Header.Get("Reply-To"); got != "desk@example.com" {
 		t.Errorf("Reply-To = %q, want the settings' address", got)
 	}
-	for _, name := range []string{"Message-ID", "In-Reply-To", "References"} {
+	for _, name := range []string{"Message-ID", "In-Reply-To", "References", "List-Unsubscribe"} {
 		if got := parsed.Header.Get(name); got != "" {
 			t.Errorf("%s = %q, want no header for a mail that names none", name, got)
 		}
 	}
 }
 
-func TestSendRenderedEmailRejectsThreadHeaderInjection(t *testing.T) {
+func TestBuildMessageWritesTheUnsubscribeURLAMailNames(t *testing.T) {
+	message, err := buildMessage(emailsettings.SMTPSettings{FromAddress: "from@example.com"}, "to@example.com", RenderedEmail{
+		Subject:         "New episode",
+		Text:            "Read it now.",
+		ListUnsubscribe: "https://aoto.example.test/settings/notifications",
+	})
+	if err != nil {
+		t.Fatalf("buildMessage: %v", err)
+	}
+
+	parsed, err := mail.ReadMessage(strings.NewReader(message))
+	if err != nil {
+		t.Fatalf("ReadMessage: %v", err)
+	}
+	if got, want := parsed.Header.Get("List-Unsubscribe"), "<https://aoto.example.test/settings/notifications>"; got != want {
+		t.Errorf("List-Unsubscribe = %q, want %q", got, want)
+	}
+	// The settings page asks the reader to sign in, which is not the POST
+	// RFC 8058 promises a mail client will unsubscribe with by itself.
+	if got := parsed.Header.Get("List-Unsubscribe-Post"); got != "" {
+		t.Errorf("List-Unsubscribe-Post = %q, want no one-click header", got)
+	}
+}
+
+func TestSendRenderedEmailRejectsMailHeaderInjection(t *testing.T) {
 	settings := emailsettings.SMTPSettings{
 		Host:        "smtp.example.com",
 		Port:        587,
@@ -178,13 +202,19 @@ func TestSendRenderedEmailRejectsThreadHeaderInjection(t *testing.T) {
 		"in-reply-to with brackets":  {InReplyTo: "<id@example.com>"},
 		"an empty references entry":  {References: []string{""}},
 		"a references entry spacing": {References: []string{"id@example.com other@example.com"}},
+		"unsubscribe with a header":  {ListUnsubscribe: "https://example.com/>\r\nBcc: victim@example.com"},
+		"unsubscribe with a comma":   {ListUnsubscribe: "https://example.com/a,b"},
+		"unsubscribe as mailto":      {ListUnsubscribe: "mailto:leave@example.com"},
+		"unsubscribe with no host":   {ListUnsubscribe: "/settings/notifications"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			email.Subject = "Re: Question"
 			email.Text = "Answer"
 			// The check runs before the dial, so no server is needed to see it.
 			err := NewClient().SendRenderedEmail(t.Context(), settings, "to@example.com", email)
-			if err == nil || (!strings.Contains(err.Error(), "reply-to must be") && !strings.Contains(err.Error(), "is not a message id")) {
+			if err == nil || (!strings.Contains(err.Error(), "reply-to must be") &&
+				!strings.Contains(err.Error(), "is not a message id") &&
+				!strings.Contains(err.Error(), "is not an unsubscribe url")) {
 				t.Fatalf("SendRenderedEmail error = %v, want the header refused", err)
 			}
 		})

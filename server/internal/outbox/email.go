@@ -85,16 +85,18 @@ func deliverEmail(
 
 // mailHeaders are the headers one mail names for itself instead of taking them
 // from the tenant's settings or leaving them to the relay: who the answer goes
-// to, and where the mail sits in a thread.
+// to, where the mail sits in a thread, and where the recipient stops mail like
+// it.
 type mailHeaders struct {
-	ReplyTo    string
-	MessageID  string
-	InReplyTo  string
-	References []string
+	ReplyTo         string
+	MessageID       string
+	InReplyTo       string
+	References      []string
+	ListUnsubscribe string
 }
 
-// deliverEmailWithHeaders is deliverEmail for a mail that is part of an
-// exchange.
+// deliverEmailWithHeaders is deliverEmail for a mail that names headers of its
+// own: one that is part of an exchange, or one the recipient can stop.
 func deliverEmailWithHeaders(
 	ctx context.Context,
 	cfg EmailHandlerConfig,
@@ -114,6 +116,7 @@ func deliverEmailWithHeaders(
 	email.MessageID = headers.MessageID
 	email.InReplyTo = headers.InReplyTo
 	email.References = headers.References
+	email.ListUnsubscribe = headers.ListUnsubscribe
 	if cfg.Renderer != nil {
 		rendered, err := cfg.Renderer.Render(ctx, request)
 		if err != nil {
