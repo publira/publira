@@ -1,9 +1,10 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 const creatorDetailSearchParamsSchema = z.object({
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 interface ParseCreatorDetailSearchParamsInput {

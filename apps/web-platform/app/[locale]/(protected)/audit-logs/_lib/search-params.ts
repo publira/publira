@@ -1,12 +1,11 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamDate,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-token";
 
 interface ParseAuditLogFiltersInput {
   action?: SearchParamValue;
@@ -63,7 +62,7 @@ const createAuditLogFiltersSchema = (
     created_from: searchParamDate({ fallback: "" }),
     created_to: searchParamDate({ fallback: "" }),
     tenant_id: searchParamString({ fallback: "" }),
-    token: cursorTokenSchema,
+    token: searchParamCursorToken(),
   });
 
 export const parseAuditLogFilters = (

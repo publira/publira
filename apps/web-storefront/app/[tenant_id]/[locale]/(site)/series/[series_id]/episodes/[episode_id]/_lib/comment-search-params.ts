@@ -1,7 +1,6 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-token";
 
 /**
  * The comment section pages within the episode page, so its cursor cannot be
@@ -11,7 +10,7 @@ import { cursorTokenSchema } from "#lib/cursor-token";
 export const COMMENT_TOKEN_PARAM = "comments";
 
 const commentSearchParamsSchema = z.object({
-  [COMMENT_TOKEN_PARAM]: cursorTokenSchema,
+  [COMMENT_TOKEN_PARAM]: searchParamCursorToken(),
 });
 
 interface ParseCommentSearchParamsInput {

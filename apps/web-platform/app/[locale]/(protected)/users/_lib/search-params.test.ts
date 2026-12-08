@@ -13,7 +13,7 @@ describe("parseUsersFilters", () => {
         status: " active ",
         tenant_id: " tenant_a ",
         tenant_q: " Press ",
-        token: "next-page",
+        token: "djF8Zg",
       })
     ).toEqual({
       createdFrom: "2026-03-01",
@@ -23,7 +23,7 @@ describe("parseUsersFilters", () => {
       status: "active",
       tenantId: "tenant_a",
       tenantQuery: "Press",
-      token: "next-page",
+      token: "djF8Zg",
     });
   });
 

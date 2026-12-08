@@ -1,11 +1,11 @@
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import type { RankingAgeRatingName, RankingPeriodName } from "#lib/catalog";
-import { cursorTokenSchema } from "#lib/cursor-token";
 import {
   DEFAULT_RANKING_AGE_RATING,
   DEFAULT_RANKING_PERIOD,
@@ -49,7 +49,7 @@ const rankingSearchParamsSchema = z.object({
   rating: searchParamEnum(RANKING_AGE_RATINGS, {
     fallback: DEFAULT_RANKING_AGE_RATING,
   }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 type SearchParamValue = string | string[] | undefined;

@@ -6,7 +6,7 @@ import {
   seriesListHref,
 } from "./search-params";
 
-// Token normalization itself is covered in `lib/cursor-token.test.ts`, and the
+// Token normalization itself is covered by `searchParamCursorToken` in `@publira/utils`, and the
 // sort and filter schemas in `lib/series-filters.test.ts`; these only pin down
 // that this list is wired to them and points at `/series`.
 describe("parseSeriesListSearchParams", () => {

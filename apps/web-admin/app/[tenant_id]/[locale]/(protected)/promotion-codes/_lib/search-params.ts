@@ -1,11 +1,11 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-page";
 import { buildQueryString } from "#lib/query-string";
 
 interface ParsePromotionCodeParamsInput {
@@ -39,8 +39,8 @@ const promotionCodeParamsSchema = z.object({
   edit: searchParamEnum(["1"], { fallback: "" }).transform(
     (value) => value === "1"
   ),
-  redemptions: cursorTokenSchema,
-  token: cursorTokenSchema,
+  redemptions: searchParamCursorToken(),
+  token: searchParamCursorToken(),
 });
 
 export const parsePromotionCodeParams = (

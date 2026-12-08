@@ -1,12 +1,12 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamDate,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-token";
 import {
   DEFAULT_LIST_PAGE_SIZE,
   listLimitSearchParam,
@@ -51,7 +51,7 @@ const usersFiltersSchema = z.object({
   status: searchParamEnum(statusValues, { fallback: "" }),
   tenant_id: searchParamString({ fallback: "" }),
   tenant_q: searchParamString({ fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseUsersFilters = (

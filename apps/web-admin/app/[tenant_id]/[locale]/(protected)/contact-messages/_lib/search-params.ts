@@ -1,8 +1,9 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
-import { searchParamEnum } from "@publira/utils/search-params";
+import {
+  searchParamCursorToken,
+  searchParamEnum,
+} from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-page";
 
 import { CONTACT_MESSAGE_STATUSES } from "../contact-message-types";
 
@@ -28,7 +29,7 @@ const allowedStatusValues: ReadonlySet<string> = new Set(
  */
 const contactMessageFiltersSchema = z.object({
   status: searchParamEnum(allowedStatusValues, { fallback: "" }),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseContactMessageFilters = (

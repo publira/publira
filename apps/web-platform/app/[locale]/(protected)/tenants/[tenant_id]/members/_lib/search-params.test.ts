@@ -7,20 +7,20 @@ import {
 } from "./search-params";
 
 describe("parseMemberInvitationFilters", () => {
-  it("accepts the page token unchanged", () => {
+  it("accepts both page tokens without their surrounding whitespace", () => {
     expect(
       parseMemberInvitationFilters({
-        members_token: " members-token ",
+        members_token: " djF8Yg ",
         token: " page-token ",
       })
     ).toEqual({
-      membersToken: " members-token ",
-      token: " page-token ",
+      membersToken: "djF8Yg",
+      token: "page-token",
     });
   });
 
-  it("keeps the cursor token unchanged including length and whitespace", () => {
-    const token = ` ${"x".repeat(256)} `;
+  it("keeps a cursor token longer than a typed filter value", () => {
+    const token = "x".repeat(256);
 
     expect(parseMemberInvitationFilters({ token }).token).toBe(token);
   });

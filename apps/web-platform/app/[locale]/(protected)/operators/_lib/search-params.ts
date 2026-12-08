@@ -1,6 +1,7 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 type QueryParamValue = string | string[] | undefined;
 
@@ -13,7 +14,7 @@ export interface OperatorsSearchParams {
 }
 
 const operatorsSearchParamsSchema = z.object({
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseOperatorsSearchParams = (

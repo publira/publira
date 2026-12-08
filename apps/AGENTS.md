@@ -111,7 +111,7 @@ The normalization every boundary needs lives in `@publira/utils`, so a screen wr
 
 | Boundary | Use |
 | --- | --- |
-| `searchParams` | `@publira/utils/search-params`: `searchParamString` / `searchParamStringArray` / `searchParamEnum` / `searchParamNumber` / `searchParamBoolean` / `searchParamDate` |
+| `searchParams` | `@publira/utils/search-params`: `searchParamString` / `searchParamStringArray` / `searchParamEnum` / `searchParamNumber` / `searchParamBoolean` / `searchParamDate`, and `searchParamCursorToken` for every list's cursor token |
 | Dynamic segments | `@publira/utils/route-params`: `routeParamString` / `routeParamStringArray` / `parseRouteParams` — compose a schema for the whole `params` object, then `notFound()` when parse returns `null` |
 | `FormData` | `@publira/utils/form-data`: `toFormDataInput(formData, fields)`, declaring each field as `value` / `values` / `file` / `files` |
 | `safeParse` failure → Action state | `@publira/utils/field-errors`: `toFieldErrors`, `toFormErrorMessage`, `validationErrorMessage` / `VALIDATION_ERROR_MESSAGE` |

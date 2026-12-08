@@ -1,4 +1,5 @@
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
@@ -6,7 +7,6 @@ import type { SearchParamValue } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import { SEARCH_QUERY_MAX_LENGTH } from "#lib/catalog";
-import { cursorTokenSchema } from "#lib/cursor-token";
 import {
   appendSeriesSearchFilters,
   genreFilterSchema,
@@ -46,7 +46,7 @@ const searchPageSearchParamsSchema = z.object({
     truncate: true,
   }),
   status: seriesStatusFilterSchema,
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 interface ParseSearchPageSearchParamsInput {

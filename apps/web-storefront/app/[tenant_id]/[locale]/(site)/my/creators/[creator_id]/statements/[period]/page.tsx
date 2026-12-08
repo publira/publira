@@ -4,6 +4,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainYearMonth, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -22,7 +23,6 @@ import {
   periodParamSchema,
 } from "#lib/creator-page-paths";
 import { getMyCreatorStatement, listMyCreators } from "#lib/creator-pages";
-import { cursorTokenSchema } from "#lib/cursor-token";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -52,7 +52,7 @@ const paramsSchema = z.object({
   period: periodParamSchema,
 });
 
-const searchParamsSchema = z.object({ token: cursorTokenSchema });
+const searchParamsSchema = z.object({ token: searchParamCursorToken() });
 
 /**
  * The Route Handler that answers the Author's lines of a closed month as CSV.

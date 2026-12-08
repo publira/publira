@@ -1,11 +1,11 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-page";
 import {
   PAYMENT_RECONCILIATION_FINDING_KINDS,
   PAYMENT_RECONCILIATION_MODES,
@@ -42,7 +42,7 @@ export interface ReconciliationSearchParams {
  * closed, since no run is addressed by anything else.
  */
 const reconciliationSearchParamsSchema = z.object({
-  findingsToken: cursorTokenSchema,
+  findingsToken: searchParamCursorToken(),
   kind: searchParamEnum(PAYMENT_RECONCILIATION_FINDING_KINDS, {
     fallback: "",
   }),
@@ -50,7 +50,7 @@ const reconciliationSearchParamsSchema = z.object({
   run: searchParamString({ fallback: "" }).transform((value) =>
     z.guid().safeParse(value).success ? value : ""
   ),
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 export const parseReconciliationSearchParams = ({

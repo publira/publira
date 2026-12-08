@@ -18,14 +18,20 @@ describe("parseTenantFilters", () => {
     ).toEqual({
       name: "Test Publishing",
       status: "active",
-      token: " page-token ",
+      token: "page-token",
     });
   });
 
-  it("keeps the cursor token unchanged including length and whitespace", () => {
-    const token = ` ${"x".repeat(256)} `;
+  it("keeps a cursor token longer than a typed filter value", () => {
+    const token = "x".repeat(256);
 
     expect(parseTenantFilters({ token }, allowedStatuses).token).toBe(token);
+  });
+
+  it("uses the first page for a value that is not a cursor token", () => {
+    expect(
+      parseTenantFilters({ token: "next/page" }, allowedStatuses).token
+    ).toBe("");
   });
 
   it("uses an empty value for multiple values or an invalid status", () => {

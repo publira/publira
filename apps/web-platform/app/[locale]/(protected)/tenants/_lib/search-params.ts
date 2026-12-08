@@ -1,11 +1,10 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import {
+  searchParamCursorToken,
   searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
-
-import { cursorTokenSchema } from "#lib/cursor-token";
 
 interface ParseTenantFiltersInput {
   name?: SearchParamValue;
@@ -52,7 +51,7 @@ const createTenantFiltersSchema = (allowedStatusValues: ReadonlySet<string>) =>
   z.object({
     name: searchParamString({ fallback: "" }),
     status: searchParamEnum(allowedStatusValues, { fallback: "" }),
-    token: cursorTokenSchema,
+    token: searchParamCursorToken(),
   });
 
 export const parseTenantFilters = (

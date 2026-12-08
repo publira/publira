@@ -11,18 +11,18 @@ describe("parseReconciliationSearchParams", () => {
   it("reads the run, its filters, and both pages", () => {
     expect(
       parseReconciliationSearchParams({
-        findings_token: "findings-page",
+        findings_token: "djF8Yg",
         kind: "record_unmatched",
         mode: "test",
         run: RUN_ID,
-        token: "runs-page",
+        token: "djF8Zg",
       })
     ).toEqual({
-      findingsToken: "findings-page",
+      findingsToken: "djF8Yg",
       kind: "record_unmatched",
       mode: "test",
       run: RUN_ID,
-      token: "runs-page",
+      token: "djF8Zg",
     });
   });
 

@@ -170,6 +170,8 @@ const filters = filtersSchema.parse(await searchParams);
 
 `searchParamStringArray()` is the multi-value form, and `searchParamBoolean()` reads a checkbox. `searchParamDate` checks calendar validity through `Temporal`.
 
+`searchParamCursorToken()` reads a list's cursor token (`token`, `members_token`, ...) and is the only schema for one: it takes no options, and anything the server could not have issued resolves to `""`, the first page.
+
 A real example: [web-admin's audit log filters](../../apps/web-admin/app/%5Btenant_id%5D/%5Blocale%5D/%28protected%29/audit-logs/_lib/search-params.ts)
 
 ### Dynamic route segments (`params`)

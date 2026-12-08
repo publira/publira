@@ -1,6 +1,6 @@
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorTokenSchema } from "#lib/cursor-page";
 import { buildQueryString } from "#lib/query-string";
 
 /**
@@ -9,9 +9,9 @@ import { buildQueryString } from "#lib/query-string";
  * before the page held another list.
  */
 const readerPageSearchParamsSchema = z.object({
-  purchases_token: cursorTokenSchema,
-  tickets_token: cursorTokenSchema,
-  token: cursorTokenSchema,
+  purchases_token: searchParamCursorToken(),
+  tickets_token: searchParamCursorToken(),
+  token: searchParamCursorToken(),
 });
 
 export type ReaderPageCursors = z.output<typeof readerPageSearchParamsSchema>;

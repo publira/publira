@@ -1,8 +1,11 @@
-import { searchParamEnum } from "@publira/utils/search-params";
+import {
+  searchParamCursorToken,
+  searchParamEnum,
+} from "@publira/utils/search-params";
 import type { SearchParamValue } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { cursorPageHref, cursorTokenSchema } from "#lib/cursor-token";
+import { cursorPageHref } from "#lib/cursor-page";
 
 /**
  * How the reader arrives back from buying a pack: `success` and `cancelled`
@@ -20,7 +23,7 @@ const checkoutStateSchema = searchParamEnum(
  */
 const coinsSearchParamsSchema = z.object({
   checkout: checkoutStateSchema,
-  token: cursorTokenSchema,
+  token: searchParamCursorToken(),
 });
 
 interface ParseCoinsSearchParamsInput {

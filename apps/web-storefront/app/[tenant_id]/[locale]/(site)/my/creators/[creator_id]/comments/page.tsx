@@ -3,6 +3,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -21,7 +22,6 @@ import {
   creatorPageHref,
 } from "#lib/creator-page-paths";
 import { listMyCreatorComments, listMyCreators } from "#lib/creator-pages";
-import { cursorTokenSchema } from "#lib/cursor-token";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -44,7 +44,7 @@ type CreatorCommentsPageProps =
 
 const paramsSchema = z.object({ creator_id: creatorIdParamSchema });
 
-const searchParamsSchema = z.object({ token: cursorTokenSchema });
+const searchParamsSchema = z.object({ token: searchParamCursorToken() });
 
 const resolveRequest = async ({
   params,
