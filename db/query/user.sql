@@ -769,17 +769,35 @@ WHERE id = $1
 RETURNING *;
 
 -- name: UpdateUserEmailVerifiedAtByID :one
+-- Confirming the address proves it takes mail again, so a refusal recorded
+-- for it no longer keeps notification mail from it.
 UPDATE users
-SET email_verified_at = $2
+SET email_verified_at = $2,
+    email_undeliverable_at = NULL
 WHERE id = $1
 RETURNING *;
 
+-- name: MarkUserEmailUndeliverable :exec
+-- Records that the relay refused a notification mail to the address for good.
+-- The address has to be the one the mail went to: an account whose address
+-- changed while the mail was out keeps the new one, which nothing has refused.
+-- The first refusal is the one kept.
+UPDATE users
+SET email_undeliverable_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
+    AND email = sqlc.arg('email')
+    AND email_undeliverable_at IS NULL;
+
 -- name: UpdateUserEmailByID :one
 -- Whoever set the password proved the address being replaced, not this one,
--- so the password is no longer proven.
+-- so the password is no longer proven. A refusal recorded for the old address
+-- says nothing about the new one, which the link that confirmed the change
+-- reached.
 UPDATE users
 SET email = $2,
-    password_proven_at = NULL
+    password_proven_at = NULL,
+    email_undeliverable_at = NULL
 WHERE id = $1
 RETURNING *;
 
@@ -793,10 +811,12 @@ RETURNING *;
 
 -- name: ResetUserPasswordHashByID :one
 -- Replaces the password on the strength of a link mailed to the address, which
--- proves whoever set it holds the address.
+-- proves whoever set it holds the address, and that the address takes mail
+-- again.
 UPDATE users
 SET password_hash = $2,
-    password_proven_at = NOW()
+    password_proven_at = NOW(),
+    email_undeliverable_at = NULL
 WHERE id = $1
 RETURNING *;
 
@@ -808,6 +828,7 @@ UPDATE users
 SET password_hash = NULL,
     password_proven_at = NULL,
     email_verified_at = NOW(),
+    email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'
         ELSE status
@@ -830,6 +851,7 @@ SET name = sqlc.arg('name'),
     password_hash = sqlc.arg('password_hash'),
     password_proven_at = NOW(),
     email_verified_at = NOW(),
+    email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'
         ELSE status

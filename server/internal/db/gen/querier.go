@@ -3020,7 +3020,7 @@ type Querier interface {
 	// never mailed: they read the console's bell. A notification shown on the app alone is not mailed either, because
 	// the mail links into the site. The address has to be one the reader
 	// confirmed and the account active, which is what every mail to a reader
-	// takes.
+	// takes, and one no notification mail has been refused at for good since.
 	//
 	// The recipient / type / subject key is unique, so user_id alone orders the
 	// rows of one notification, and `idx_notifications_tenant_subject_user` walks
@@ -4609,6 +4609,11 @@ type Querier interface {
 	MarkUserEmailChangeCompleted(ctx context.Context, id uuid.UUID) error
 	MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, id uuid.UUID) error
 	MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error
+	// Records that the relay refused a notification mail to the address for good.
+	// The address has to be the one the mail went to: an account whose address
+	// changed while the mail was out keeps the new one, which nothing has refused.
+	// The first refusal is the one kept.
+	MarkUserEmailUndeliverable(ctx context.Context, arg MarkUserEmailUndeliverableParams) error
 	// The INSERT is the claim on the challenge rather than a lookup followed by
 	// one: two requests presenting the same token both find it unspent, and only
 	// the one whose row lands may exchange it. Affecting no row is therefore a
@@ -5083,7 +5088,8 @@ type Querier interface {
 	// enrollment, so a stalled attempt never blocks the next one.
 	ResetUserMfaFailures(ctx context.Context, userID uuid.UUID) error
 	// Replaces the password on the strength of a link mailed to the address, which
-	// proves whoever set it holds the address.
+	// proves whoever set it holds the address, and that the address takes mail
+	// again.
 	ResetUserPasswordHashByID(ctx context.Context, arg ResetUserPasswordHashByIDParams) (User, error)
 	// Staff deciding one report, either way. It names 'open' as the state it moves
 	// from, so a report a second moderator decided in between returns no row and
@@ -5468,8 +5474,12 @@ type Querier interface {
 	UpdateTenantTimezone(ctx context.Context, arg UpdateTenantTimezoneParams) (Tenant, error)
 	UpdateTenantWebhookEndpoint(ctx context.Context, arg UpdateTenantWebhookEndpointParams) (TenantWebhookEndpoint, error)
 	// Whoever set the password proved the address being replaced, not this one,
-	// so the password is no longer proven.
+	// so the password is no longer proven. A refusal recorded for the old address
+	// says nothing about the new one, which the link that confirmed the change
+	// reached.
 	UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailByIDParams) (User, error)
+	// Confirming the address proves it takes mail again, so a refusal recorded
+	// for it no longer keeps notification mail from it.
 	UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateUserEmailVerifiedAtByIDParams) (User, error)
 	UpdateUserNameByID(ctx context.Context, arg UpdateUserNameByIDParams) (User, error)
 	// Replaces the password on the strength of the one it replaces, so the new

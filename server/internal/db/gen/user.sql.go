@@ -32,7 +32,7 @@ const BumpUserCredentialsVersion = `-- name: BumpUserCredentialsVersion :one
 UPDATE users
 SET credentials_version = credentials_version + 1
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 func (q *Queries) BumpUserCredentialsVersion(ctx context.Context, id uuid.UUID) (User, error) {
@@ -54,6 +54,7 @@ func (q *Queries) BumpUserCredentialsVersion(ctx context.Context, id uuid.UUID) 
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -89,6 +90,7 @@ SET name = $1,
     password_hash = $2,
     password_proven_at = NOW(),
     email_verified_at = NOW(),
+    email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'
         ELSE status
@@ -99,7 +101,7 @@ WHERE id = $3
         email_verified_at IS NULL
         OR (password_hash IS NOT NULL AND password_proven_at IS NULL)
     )
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type ClaimUnprovenUserByIDParams struct {
@@ -134,6 +136,7 @@ func (q *Queries) ClaimUnprovenUserByID(ctx context.Context, arg ClaimUnprovenUs
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -219,7 +222,7 @@ func (q *Queries) CreateTenantUserRole(ctx context.Context, arg CreateTenantUser
 const CreateUser = `-- name: CreateUser :one
 INSERT INTO users (id, tenant_id, public_id, email, password_hash, name, birth_date, password_proven_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type CreateUserParams struct {
@@ -263,6 +266,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -460,7 +464,7 @@ func (q *Queries) GetTenantReaderByPublicID(ctx context.Context, arg GetTenantRe
 }
 
 const GetUserByCanonicalEmailForTenant = `-- name: GetUserByCanonicalEmailForTenant :one
-SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
 WHERE tenant_id = $1
     AND canonical_email(email) = canonical_email($2::text)
@@ -496,12 +500,13 @@ func (q *Queries) GetUserByCanonicalEmailForTenant(ctx context.Context, arg GetU
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
 
 const GetUserByEmailForTenant = `-- name: GetUserByEmailForTenant :one
-SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
 WHERE tenant_id = $1
     AND email = $2
@@ -532,12 +537,13 @@ func (q *Queries) GetUserByEmailForTenant(ctx context.Context, arg GetUserByEmai
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
 
 const GetUserByID = `-- name: GetUserByID :one
-SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
 WHERE id = $1
 `
@@ -561,6 +567,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -610,7 +617,7 @@ func (q *Queries) GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTe
 }
 
 const GetUserByIDForUpdate = `-- name: GetUserByIDForUpdate :one
-SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
 WHERE id = $1
 FOR UPDATE
@@ -635,6 +642,7 @@ func (q *Queries) GetUserByIDForUpdate(ctx context.Context, id uuid.UUID) (User,
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -1749,12 +1757,37 @@ func (q *Queries) LockCanonicalEmailForTenant(ctx context.Context, arg LockCanon
 	return err
 }
 
+const MarkUserEmailUndeliverable = `-- name: MarkUserEmailUndeliverable :exec
+UPDATE users
+SET email_undeliverable_at = NOW()
+WHERE tenant_id = $1::uuid
+    AND id = $2
+    AND email = $3
+    AND email_undeliverable_at IS NULL
+`
+
+type MarkUserEmailUndeliverableParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+	Email    string    `json:"email"`
+}
+
+// Records that the relay refused a notification mail to the address for good.
+// The address has to be the one the mail went to: an account whose address
+// changed while the mail was out keeps the new one, which nothing has refused.
+// The first refusal is the one kept.
+func (q *Queries) MarkUserEmailUndeliverable(ctx context.Context, arg MarkUserEmailUndeliverableParams) error {
+	_, err := q.db.ExecContext(ctx, MarkUserEmailUndeliverable, arg.TenantID, arg.ID, arg.Email)
+	return err
+}
+
 const ResetUserPasswordHashByID = `-- name: ResetUserPasswordHashByID :one
 UPDATE users
 SET password_hash = $2,
-    password_proven_at = NOW()
+    password_proven_at = NOW(),
+    email_undeliverable_at = NULL
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type ResetUserPasswordHashByIDParams struct {
@@ -1763,7 +1796,8 @@ type ResetUserPasswordHashByIDParams struct {
 }
 
 // Replaces the password on the strength of a link mailed to the address, which
-// proves whoever set it holds the address.
+// proves whoever set it holds the address, and that the address takes mail
+// again.
 func (q *Queries) ResetUserPasswordHashByID(ctx context.Context, arg ResetUserPasswordHashByIDParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, ResetUserPasswordHashByID, arg.ID, arg.PasswordHash)
 	var i User
@@ -1783,6 +1817,7 @@ func (q *Queries) ResetUserPasswordHashByID(ctx context.Context, arg ResetUserPa
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -1868,7 +1903,7 @@ UPDATE users
 SET birth_date = $2
 WHERE id = $1
     AND birth_date IS NULL
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type SetUserBirthDateByIDParams struct {
@@ -1899,6 +1934,7 @@ func (q *Queries) SetUserBirthDateByID(ctx context.Context, arg SetUserBirthDate
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2025,6 +2061,7 @@ UPDATE users
 SET password_hash = NULL,
     password_proven_at = NULL,
     email_verified_at = NOW(),
+    email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'
         ELSE status
@@ -2032,7 +2069,7 @@ SET password_hash = NULL,
     credentials_version = credentials_version + 1
 WHERE id = $1
     AND email_verified_at IS NULL
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 // Confirms an address nobody had confirmed on the strength of a provider's
@@ -2057,6 +2094,7 @@ func (q *Queries) TakeOverUnverifiedUserByID(ctx context.Context, id uuid.UUID) 
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2139,7 +2177,7 @@ const UnsuspendUserByID = `-- name: UnsuspendUserByID :one
 UPDATE users
 SET status = CASE WHEN email_verified_at IS NULL THEN 'inactive' ELSE 'active' END
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 // A user who never confirmed their address goes back to inactive, the state
@@ -2163,6 +2201,7 @@ func (q *Queries) UnsuspendUserByID(ctx context.Context, id uuid.UUID) (User, er
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2170,9 +2209,10 @@ func (q *Queries) UnsuspendUserByID(ctx context.Context, id uuid.UUID) (User, er
 const UpdateUserEmailByID = `-- name: UpdateUserEmailByID :one
 UPDATE users
 SET email = $2,
-    password_proven_at = NULL
+    password_proven_at = NULL,
+    email_undeliverable_at = NULL
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserEmailByIDParams struct {
@@ -2181,7 +2221,9 @@ type UpdateUserEmailByIDParams struct {
 }
 
 // Whoever set the password proved the address being replaced, not this one,
-// so the password is no longer proven.
+// so the password is no longer proven. A refusal recorded for the old address
+// says nothing about the new one, which the link that confirmed the change
+// reached.
 func (q *Queries) UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailByIDParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, UpdateUserEmailByID, arg.ID, arg.Email)
 	var i User
@@ -2201,15 +2243,17 @@ func (q *Queries) UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailBy
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
 
 const UpdateUserEmailVerifiedAtByID = `-- name: UpdateUserEmailVerifiedAtByID :one
 UPDATE users
-SET email_verified_at = $2
+SET email_verified_at = $2,
+    email_undeliverable_at = NULL
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserEmailVerifiedAtByIDParams struct {
@@ -2217,6 +2261,8 @@ type UpdateUserEmailVerifiedAtByIDParams struct {
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
 }
 
+// Confirming the address proves it takes mail again, so a refusal recorded
+// for it no longer keeps notification mail from it.
 func (q *Queries) UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateUserEmailVerifiedAtByIDParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, UpdateUserEmailVerifiedAtByID, arg.ID, arg.EmailVerifiedAt)
 	var i User
@@ -2236,6 +2282,7 @@ func (q *Queries) UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateU
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2244,7 +2291,7 @@ const UpdateUserNameByID = `-- name: UpdateUserNameByID :one
 UPDATE users
 SET name = $2
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserNameByIDParams struct {
@@ -2271,6 +2318,7 @@ func (q *Queries) UpdateUserNameByID(ctx context.Context, arg UpdateUserNameByID
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2279,7 +2327,7 @@ const UpdateUserPasswordHashByID = `-- name: UpdateUserPasswordHashByID :one
 UPDATE users
 SET password_hash = $2
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserPasswordHashByIDParams struct {
@@ -2308,6 +2356,7 @@ func (q *Queries) UpdateUserPasswordHashByID(ctx context.Context, arg UpdateUser
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }
@@ -2316,7 +2365,7 @@ const UpdateUserStatusByID = `-- name: UpdateUserStatusByID :one
 UPDATE users
 SET status = $2
 WHERE id = $1
-RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserStatusByIDParams struct {
@@ -2343,6 +2392,7 @@ func (q *Queries) UpdateUserStatusByID(ctx context.Context, arg UpdateUserStatus
 		&i.IconPresetID,
 		&i.LastLocale,
 		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
 	)
 	return i, err
 }

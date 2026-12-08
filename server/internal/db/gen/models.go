@@ -2118,21 +2118,22 @@ type UnappliedStoreRefund struct {
 }
 
 type User struct {
-	ID                 uuid.UUID      `json:"id"`
-	PublicID           string         `json:"public_id"`
-	Email              string         `json:"email"`
-	PasswordHash       sql.NullString `json:"password_hash"`
-	Name               string         `json:"name"`
-	CreatedAt          time.Time      `json:"created_at"`
-	Status             string         `json:"status"`
-	TenantID           uuid.NullUUID  `json:"tenant_id"`
-	EmailVerifiedAt    sql.NullTime   `json:"email_verified_at"`
-	CredentialsVersion int32          `json:"credentials_version"`
-	BirthDate          sql.NullTime   `json:"birth_date"`
-	IconImageID        uuid.NullUUID  `json:"icon_image_id"`
-	IconPresetID       uuid.NullUUID  `json:"icon_preset_id"`
-	LastLocale         sql.NullString `json:"last_locale"`
-	PasswordProvenAt   sql.NullTime   `json:"password_proven_at"`
+	ID                   uuid.UUID      `json:"id"`
+	PublicID             string         `json:"public_id"`
+	Email                string         `json:"email"`
+	PasswordHash         sql.NullString `json:"password_hash"`
+	Name                 string         `json:"name"`
+	CreatedAt            time.Time      `json:"created_at"`
+	Status               string         `json:"status"`
+	TenantID             uuid.NullUUID  `json:"tenant_id"`
+	EmailVerifiedAt      sql.NullTime   `json:"email_verified_at"`
+	CredentialsVersion   int32          `json:"credentials_version"`
+	BirthDate            sql.NullTime   `json:"birth_date"`
+	IconImageID          uuid.NullUUID  `json:"icon_image_id"`
+	IconPresetID         uuid.NullUUID  `json:"icon_preset_id"`
+	LastLocale           sql.NullString `json:"last_locale"`
+	PasswordProvenAt     sql.NullTime   `json:"password_proven_at"`
+	EmailUndeliverableAt sql.NullTime   `json:"email_undeliverable_at"`
 }
 
 type UserDataExport struct {

@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"net/smtp"
 	"net/textproto"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -53,6 +54,11 @@ type RenderedEmail struct {
 	MessageID  string
 	InReplyTo  string
 	References []string
+	// ListUnsubscribe is the absolute http or https URL of the page where the
+	// recipient stops mail like this one, written as the RFC 2369
+	// List-Unsubscribe header a mail client offers beside the sender. Empty
+	// leaves the header out, for a mail nobody can stop.
+	ListUnsubscribe string
 }
 
 type Client struct {
@@ -97,7 +103,7 @@ func (c *Client) SendRenderedEmail(ctx context.Context, settings emailsettings.S
 	if strings.TrimSpace(email.Text) == "" {
 		return errors.New("body is required")
 	}
-	if err := validateThreadHeaders(email); err != nil {
+	if err := validateMailHeaders(email); err != nil {
 		return err
 	}
 
@@ -247,6 +253,9 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 		}
 		headers = append(headers, "References: "+strings.Join(references, "\r\n "))
 	}
+	if email.ListUnsubscribe != "" {
+		headers = append(headers, fmt.Sprintf("List-Unsubscribe: <%s>", email.ListUnsubscribe))
+	}
 	if email.HTML == "" {
 		headers = append(headers, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: quoted-printable")
 		return strings.Join(headers, "\r\n") + "\r\n\r\n" + text, nil
@@ -274,10 +283,14 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 	return strings.Join(headers, "\r\n") + "\r\n\r\n" + strings.Join(parts, "\r\n"), nil
 }
 
-// validateThreadHeaders refuses a per-mail header that would break the header
-// block it is written into: an address that is not one, or a msg-id carrying
-// whitespace or the brackets the writer adds around it.
-func validateThreadHeaders(email RenderedEmail) error {
+// validateMailHeaders refuses a per-mail header that would break the header
+// block it is written into: an address that is not one, a msg-id carrying
+// whitespace or the brackets the writer adds around it, or an unsubscribe URL
+// that is not an absolute web URL or carries the same.
+func validateMailHeaders(email RenderedEmail) error {
+	if email.ListUnsubscribe != "" && !validUnsubscribeURL(email.ListUnsubscribe) {
+		return fmt.Errorf("%q is not an unsubscribe url", email.ListUnsubscribe)
+	}
 	if email.ReplyTo != "" {
 		address, err := mail.ParseAddress(email.ReplyTo)
 		if err != nil || address.Name != "" || address.Address != email.ReplyTo {
@@ -295,6 +308,19 @@ func validateThreadHeaders(email RenderedEmail) error {
 		}
 	}
 	return nil
+}
+
+// validUnsubscribeURL accepts an absolute http or https URL with nothing in it
+// that would end the header or the bracketed URL early. A comma is refused as
+// well, since RFC 2369 reads one as the end of a URL in the list.
+func validUnsubscribeURL(raw string) bool {
+	for _, r := range raw {
+		if r <= ' ' || r >= 0x7f || r == '<' || r == '>' || r == ',' {
+			return false
+		}
+	}
+	parsed, err := url.Parse(raw)
+	return err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host != ""
 }
 
 // validMsgID accepts the inside of an RFC 5322 msg-id: a left and a right
