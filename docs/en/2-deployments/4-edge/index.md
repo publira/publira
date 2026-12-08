@@ -157,7 +157,7 @@ The episode edit screen in the tenant console adds an episode's pages in one upl
 
 The upload also needs time to arrive: 300 seconds, which is enough for 256 MiB over an uplink of about 7.2 Mbit/s, and as long as `web-admin` gives a request to arrive whole. A hop that limits how long a request may take, rather than how long the connection may sit idle, has to allow at least that long on these paths.
 
-The import answers only once every episode in the ZIP has been created, so it also needs time after the body has arrived. A hop that limits how long it waits for an answer has to allow 15 minutes on `/api/v1/series-import`. A shorter limit makes the import look cut off to the staff member while it carries on, and the console asks them to check the series before importing again.
+The import answers only once every episode in the ZIP has been created, so it also needs time after the body has arrived. A hop that limits how long it waits for an answer has to allow 15 minutes on `/api/v1/series-import`. A shorter limit makes the import look cut off to the staff member while it carries on, and the console asks them to check the series before importing again. CloudFront cannot allow 15 minutes, since it closes a connection on which nothing has arrived for 10, so an install behind it cuts off an import that takes longer, as [CloudFront in front of ECS](../6-ecs-fargate/1-cloudfront.md#the-distribution) describes.
 
 ### Webhooks
 

@@ -2,8 +2,8 @@
 title: CloudFrontを使った公開
 description: Amazon ECS (Fargate) で動かすPubliraの内部向けApplication Load Balancerの前にCloudFrontを置き、VPCの外から動作を確かめます。
 published: 2026-10-29
-updated: 2026-10-31
-source_updated: 2026-10-22
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 このページは[Amazon ECS (Fargate)](./index.md) の手順8です。それまでの手順と同じシェルで実行し、そこで定義した`VPC`、`VPC_CIDR`、`ALB`などの変数や、`allow`などの関数を使います。
@@ -193,6 +193,8 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 ページはフォームを送信し、APIは`POST`で呼び出すので、既定のビヘイビアではすべてのメソッドを許可します。`/images`が応答するのは読み取りだけです。
 
 CloudFrontには、ここで問題になるようなボディのサイズの上限がないので、アップロードやWebhookはそのまま通ります。`OriginReadTimeout`はCloudFrontがロードバランサーの応答を待つ時間で、指定しなければ30秒です。120秒は、クォータを引き上げずに設定できる最大の値です。これだけあれば、エピソードのページがすべて届いたあと、管理画面がそれを保存し終えるまでの時間を確保できます。
+
+120秒では、ZIPからの取り込みには足りません。取り込みはZIPのすべてのエピソードを作成し終えてから応答するので、[テナント管理画面でのアップロード](../4-edge/index.md#テナント管理画面でのアップロード)では`/api/v1/series-import`に15分を求めています。しかしCloudFrontはそこまで待てません。オリジンから10分間何も送られてこない接続も閉じるからで、AWSはこの上限を引き上げません。CloudFrontが待てるだけ待つようにするには、AWSサポートに依頼してアカウントのクォータ **Response timeout per origin** を600秒に引き上げ、`distribution.json`と作成済みのすべてのディストリビューションで`OriginReadTimeout`を`600`にしてください。クォータを引き上げただけでは、オリジンの設定は変わりません。ロードバランサーのアイドルタイムアウトも、[ロードバランサーを作成する](./index.md#5-ロードバランサーを作成する)で説明しているとおり同じ値に引き上げます。CloudFrontが待つ時間は、どちらも引き上げるまでは120秒、引き上げたあとは10分です。これより長くかかる取り込みはCloudFrontが`504`で打ち切り、`web-admin`ではエピソードの作成が続きます。CloudFrontは`POST`を再送しないので、取り込みが二重に行われることはありません。管理画面は、接続が切れたことと、もう一度取り込む前にシリーズのエピソードを確認するようスタッフに伝えます。この時間内に取り込めない長いシリーズは、[ZIPからの取り込み](../../4-console/1-catalog/2-episodes.md#zipからの取り込み)で説明しているとおり、同じシリーズをIDで指定した複数のZIPに分けて取り込みます。
 
 関数は両方のビヘイビアに関連付けます。関数を指定していないビヘイビアは、呼び出し元が送ったヘッダーを何も変えずに転送してしまいます。
 

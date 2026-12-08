@@ -2,7 +2,8 @@
 title: ECS前方的CloudFront
 description: 在AWS Fargate上之Amazon ECS安裝實例的內部Application Load Balancer前方設置CloudFront，並從VPC外部進行檢查。
 published: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 本頁是[在AWS Fargate上執行Amazon ECS](./index.md)的第8步，並在與先前步驟相同的shell中執行：其指令會使用那些步驟所定義的變數與函式，例如`VPC`、`VPC_CIDR`、`ALB`與`allow`。
@@ -190,6 +191,7 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 - **ID**。`4135ea2d-…`是`Managed-CachingDisabled`，`33f36d7e-…`是`Managed-AllViewerAndCloudFrontHeaders-2022-06`，`216adef6-…`是`Managed-AllViewer`。`aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'`會印出負載平衡器的DNS名稱。
 - **方法**。預設行為允許所有方法，因為頁面會提交表單，而API是以`POST`呼叫的；`/images`只回應讀取。
 - **上傳逾時**。CloudFront對請求本文沒有任何在此有影響的限制，因此上傳與webhook都能原樣通過。`OriginReadTimeout`是CloudFront等待負載平衡器回應的時間，未設定時為30秒；120秒是不提高配額時可設定的上限，足以讓主控台在一整個章節的頁面抵達後將其儲存。
+- **從ZIP匯入**。匯入在ZIP中的所有章節都建立完成後才會回應，因此[租戶主控台中的上傳](../4-edge/index.md#租戶主控台中的上傳)要求在`/api/v1/series-import`上允許15分鐘，而CloudFront無法等待這麼久：來源在10分鐘內沒有傳送任何內容的連線，它也會關閉，且AWS不會提高這項限制。若要讓CloudFront盡可能久地等待，請向AWS Support申請將帳戶的配額**Response timeout per origin**提高到600秒，再於`distribution.json`與每個已建立的分佈上將`OriginReadTimeout`設為`600`：提高配額本身不會變更任何來源。負載平衡器的閒置逾時也要依[建立負載平衡器](./index.md#5-建立負載平衡器)所述提高到相同的值。耗時超過CloudFront等待時間（兩者都提高之前為120秒，提高之後為10分鐘）的匯入會被CloudFront以`504`中斷，而`web-admin`仍會繼續建立章節。CloudFront不會重新傳送`POST`，因此匯入不會重複執行；主控台會告訴工作人員連線已中斷，並請他們在再次匯入前檢查系列的章節。長到無法在這段時間內匯入的系列，可依[從ZIP匯入](../../4-console/1-catalog/2-episodes.md#從zip匯入)所述，分成多個指定同一系列ID的ZIP匯入。
 - **函式**與兩個行為都有關聯：未指定函式的行為會原封不動地轉送呼叫端的標頭。
 
 分佈部署完成後，請把兩個主機名稱指向其網域名稱（例如`d111111abcdef8.cloudfront.net`）：為每個名稱建立`CNAME`記錄，若區域位於Route 53中，則建立別名記錄。
