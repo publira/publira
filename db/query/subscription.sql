@@ -4,11 +4,6 @@
 -- may have been deleted since, which leaves user_id NULL rather than naming
 -- whoever the metadata says. A reader whose account no longer exists is
 -- recorded as NULL too.
---
--- A subscription that stays past due keeps the earlier of the two period
--- ends: the grace it is given runs from the first period it did not pay for,
--- and a renewal Stripe raises while it is still past due moves its period on
--- without giving the reader a second one.
 INSERT INTO subscriptions (
         id,
         tenant_id,
@@ -45,14 +40,7 @@ SET plan_id = EXCLUDED.plan_id,
     stripe_customer_id = EXCLUDED.stripe_customer_id,
     stripe_price_id = EXCLUDED.stripe_price_id,
     status = EXCLUDED.status,
-    current_period_end = CASE
-        WHEN subscriptions.status = 'past_due'
-        AND EXCLUDED.status = 'past_due' THEN LEAST(
-            subscriptions.current_period_end,
-            EXCLUDED.current_period_end
-        )
-        ELSE EXCLUDED.current_period_end
-    END,
+    current_period_end = EXCLUDED.current_period_end,
     cancel_at_period_end = EXCLUDED.cancel_at_period_end,
     updated_at = NOW()
 RETURNING id,

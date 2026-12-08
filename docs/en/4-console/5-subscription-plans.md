@@ -83,7 +83,7 @@ Unchecking **Publish** takes the plan off the site: it is no longer listed, and 
 A subscription opens the episodes its plan covers, on the site and in the tenant's app, for as long as Stripe reports it in good standing and its current period has not ended:
 
 - **Active**, or in a trial, while its period runs. A subscription set to cancel at the end of its period stays open until then.
-- **Past due**, while Stripe retries a renewal it failed to collect, for 14 days at most from the day that renewal was due. This is the grace a reader gets to fix their card. Stripe moves a subscription on to its next period when it bills the renewal, paid or not, so the 14 days run from the start of the first period the reader has not paid for, and a renewal Stripe bills while the subscription is still past due does not start them again. Once a payment goes through, the plan opens until the end of the period it paid for.
+- **Past due**, while Stripe retries a payment it failed to collect, for 14 days at most from when Stripe billed the oldest invoice the reader has not paid. This is the grace a reader gets to fix their card. Stripe moves a subscription on to its next period when it bills the renewal, paid or not, so the 14 days are counted from that invoice rather than from the period, and a renewal Stripe bills while the subscription is still past due does not start them again. Once the reader has paid every invoice they owe, the plan opens until the end of the period Stripe reports.
 
 A subscription that is canceled, unpaid, paused, or whose first payment never went through opens nothing.
 

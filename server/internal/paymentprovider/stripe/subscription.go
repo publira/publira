@@ -411,7 +411,22 @@ func subscriptionChangedEvent(event *stripego.Event, subscriptionID string) paym
 	return paymentprovider.SubscriptionChanged{ID: event.ID, SubscriptionID: subscriptionID}
 }
 
-// RetrieveSubscription reads a subscription as Stripe holds it now.
+// PastDueGrace is how long a past-due subscription goes on opening its plan's
+// episodes after Stripe created the oldest of its invoices still unpaid,
+// whatever the plan's billing period. Stripe moves a subscription's period on
+// when it raises the renewal invoice, paid or not, so the period it reports
+// for a past-due subscription is one nobody has paid for, and retry settings
+// that leave the subscription past due once the retries end would have it
+// moved on at every renewal. Two weeks is the window of Stripe's default retry
+// schedule.
+const PastDueGrace = 14 * 24 * time.Hour
+
+// RetrieveSubscription reads a subscription as Stripe holds it now. A past-due
+// subscription's current period ends where its grace does, PastDueGrace after
+// the oldest of its open invoices was created. The invoice is what dates the
+// grace, rather than the period: a proration invoiced in the middle of a
+// period can fail as a renewal does, and a renewal paid late and followed by
+// another that fails leaves only the later one open.
 func (p *Provider) RetrieveSubscription(ctx context.Context, credentials paymentprovider.Credentials, subscriptionID string) (paymentprovider.Subscription, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -425,7 +440,40 @@ func (p *Provider) RetrieveSubscription(ctx context.Context, credentials payment
 	if err != nil {
 		return paymentprovider.Subscription{}, fmt.Errorf("read subscription %s: %w", subscriptionID, err)
 	}
+	if read.Status == paymentprovider.SubscriptionPastDue {
+		unpaidSince, err := oldestOpenInvoice(ctx, client, subscriptionID)
+		if err != nil {
+			return paymentprovider.Subscription{}, err
+		}
+		// A past-due subscription with nothing open is one whose invoice was
+		// just settled, and the notification of its new status follows.
+		if !unpaidSince.IsZero() {
+			read.CurrentPeriodEnd = unpaidSince.Add(PastDueGrace)
+		}
+	}
 	return read, nil
+}
+
+// oldestOpenInvoice answers when Stripe created the oldest invoice of a
+// subscription still open, or zero for a subscription with none.
+func oldestOpenInvoice(ctx context.Context, client *stripego.Client, subscriptionID string) (time.Time, error) {
+	params := &stripego.InvoiceListParams{
+		Subscription: stripego.String(subscriptionID),
+		Status:       stripego.String(string(stripego.InvoiceStatusOpen)),
+	}
+	var oldest int64
+	for invoice, err := range client.V1Invoices.List(ctx, params).All(ctx) {
+		if err != nil {
+			return time.Time{}, subscriptionError("list open invoices", err)
+		}
+		if invoice.Created > 0 && (oldest == 0 || invoice.Created < oldest) {
+			oldest = invoice.Created
+		}
+	}
+	if oldest == 0 {
+		return time.Time{}, nil
+	}
+	return time.Unix(oldest, 0).UTC(), nil
 }
 
 // CancelSubscription cancels a subscription at once. Stripe neither prorates
@@ -458,20 +506,8 @@ func subscriptionError(call string, err error) error {
 	return fmt.Errorf("%s: %w", call, err)
 }
 
-// PastDueGrace is how long a past-due subscription goes on opening its plan's
-// episodes after the start of the period whose invoice Stripe failed to
-// collect, whatever the plan's billing period. Stripe moves a subscription's
-// period on when it raises the renewal invoice, paid or not, so the period it
-// reports for a past-due subscription is one nobody has paid for, and retry
-// settings that leave the subscription past due once the retries end would
-// have it moved on at every renewal. Two weeks is the window of Stripe's
-// default retry schedule.
-const PastDueGrace = 14 * 24 * time.Hour
-
 // readSubscription reads the subscription a subscription checkout started. A
 // plan bills one Price, so the subscription's first item is the one it bills.
-// A past-due subscription's current period ends where its grace does,
-// PastDueGrace after the start of the period it has not paid for.
 func readSubscription(subscription *stripego.Subscription) (paymentprovider.Subscription, error) {
 	parseID := func(key string) (uuid.UUID, error) {
 		id, err := uuid.Parse(subscription.Metadata[key])
@@ -512,9 +548,6 @@ func readSubscription(subscription *stripego.Subscription) (paymentprovider.Subs
 	var currentPeriodEnd time.Time
 	if item.CurrentPeriodEnd > 0 {
 		currentPeriodEnd = time.Unix(item.CurrentPeriodEnd, 0).UTC()
-	}
-	if status == paymentprovider.SubscriptionPastDue && item.CurrentPeriodStart > 0 {
-		currentPeriodEnd = time.Unix(item.CurrentPeriodStart, 0).UTC().Add(PastDueGrace)
 	}
 	var endedAt time.Time
 	if subscription.EndedAt > 0 {

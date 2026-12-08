@@ -296,34 +296,41 @@ func TestRetrieveSubscriptionAnswersTheSubscriptionAsStripeHoldsItNow(t *testing
 
 // Stripe moves a subscription's period on when it raises a renewal invoice,
 // paid or not, so a past-due subscription is read as ending PastDueGrace after
-// the start of the period it has not paid for, however long Stripe's period
-// runs. Any other subscription ends where Stripe says its period does.
+// the oldest of its open invoices was created, however long Stripe's period
+// runs and wherever in it that invoice fell. One with no invoice open, and any
+// other subscription, ends where Stripe says its period does.
 func TestRetrieveSubscriptionEndsAPastDueSubscriptionWithItsGrace(t *testing.T) {
 	fixture := stripetest.NewFixture(t)
 	provider := stripe.New(stripe.WithAPIURL(fixture.API.URL()))
 	credentials := fixture.Credentials()
-	periodStart := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	periodEnd := time.Date(2027, 6, 1, 0, 0, 0, 0, time.UTC)
+	renewal := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		name      string
-		status    string
-		periodEnd time.Time
-		want      time.Time
+		name   string
+		status string
+		open   []time.Time
+		want   time.Time
 	}{
-		{"past due on a monthly period", "past_due", periodStart.AddDate(0, 1, 0), periodStart.Add(stripe.PastDueGrace)},
-		{"past due on a yearly period", "past_due", periodStart.AddDate(1, 0, 0), periodStart.Add(stripe.PastDueGrace)},
-		{"past due on a weekly period", "past_due", periodStart.AddDate(0, 0, 7), periodStart.Add(stripe.PastDueGrace)},
-		{"active", "active", periodStart.AddDate(0, 1, 0), periodStart.AddDate(0, 1, 0)},
-		{"unpaid", "unpaid", periodStart.AddDate(0, 1, 0), periodStart.AddDate(0, 1, 0)},
+		{"past due on one renewal", "past_due", []time.Time{renewal}, renewal.Add(stripe.PastDueGrace)},
+		{"past due on renewals raised since", "past_due", []time.Time{renewal.AddDate(0, 2, 0), renewal, renewal.AddDate(0, 1, 0)}, renewal.Add(stripe.PastDueGrace)},
+		{"past due on a proration in the middle of the period", "past_due", []time.Time{renewal.AddDate(0, 0, 10)}, renewal.AddDate(0, 0, 10).Add(stripe.PastDueGrace)},
+		{"past due with nothing open", "past_due", nil, periodEnd},
+		{"active", "active", nil, periodEnd},
+		{"unpaid", "unpaid", []time.Time{renewal}, periodEnd},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			var open []int64
+			for _, at := range tc.open {
+				open = append(open, at.Unix())
+			}
 			fixture.API.SetSubscription(credentials[stripe.FieldSecretKey], stripetest.Subscription{
-				ID:                 "sub_grace",
-				CustomerID:         "cus_grace",
-				PriceID:            "price_monthly",
-				Status:             tc.status,
-				CurrentPeriodStart: periodStart.Unix(),
-				CurrentPeriodEnd:   tc.periodEnd.Unix(),
-				Metadata:           stripetest.SubscriptionMetadata(uuid.New(), uuid.New(), uuid.New(), "price_monthly"),
+				ID:               "sub_grace",
+				CustomerID:       "cus_grace",
+				PriceID:          "price_monthly",
+				Status:           tc.status,
+				CurrentPeriodEnd: periodEnd.Unix(),
+				OpenInvoices:     open,
+				Metadata:         stripetest.SubscriptionMetadata(uuid.New(), uuid.New(), uuid.New(), "price_monthly"),
 			})
 			got, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_grace")
 			if err != nil {

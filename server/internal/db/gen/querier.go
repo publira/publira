@@ -4963,11 +4963,6 @@ type Querier interface {
 	// may have been deleted since, which leaves user_id NULL rather than naming
 	// whoever the metadata says. A reader whose account no longer exists is
 	// recorded as NULL too.
-	//
-	// A subscription that stays past due keeps the earlier of the two period
-	// ends: the grace it is given runs from the first period it did not pay for,
-	// and a renewal Stripe raises while it is still past due moves its period on
-	// without giving the reader a second one.
 	RecordSubscriptionFromStripe(ctx context.Context, arg RecordSubscriptionFromStripeParams) (RecordSubscriptionFromStripeRow, error)
 	// Records an invoice Stripe reports paid, on the subscription and the plan it
 	// is recorded on. A redelivered notification of the same invoice matches the
