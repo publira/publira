@@ -12,7 +12,6 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/my_creator.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -135,8 +134,6 @@ class _CreatorPagesScreenState extends State<CreatorPagesScreen> {
     }
     final failure = _failure;
     if (failure != null) {
-      // Retrying would send the token the API just refused.
-      final signIn = failure.kind == CreatorFailureKind.sessionExpired;
       return CatalogMessage(
         key: const ValueKey('creator-pages-error'),
         message: creatorFailureCopy(
@@ -145,11 +142,9 @@ class _CreatorPagesScreenState extends State<CreatorPagesScreen> {
           fallback: messages.creatorPagesLoadFailed,
         ),
         failure: failure,
-        actionKey: ValueKey(
-          signIn ? 'creator-pages-sign-in' : 'creator-pages-retry',
-        ),
-        actionLabel: signIn ? messages.commonSignIn : messages.commonRetry,
-        onAction: signIn ? () => context.pushInTab(AppRoutes.signIn) : _read,
+        actionKey: const ValueKey('creator-pages-retry'),
+        actionLabel: messages.commonRetry,
+        onAction: _read,
       );
     }
     final creators = _creators;

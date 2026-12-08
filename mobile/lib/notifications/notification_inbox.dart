@@ -28,17 +28,15 @@ class NotificationInbox extends ChangeNotifier {
   /// Reads the unread count again.
   ///
   /// The badge is chrome, so a failure keeps the count it had rather than
-  /// failing anything; only a session the API no longer takes clears it.
+  /// failing anything. A session the API no longer takes signs the reader
+  /// out, which clears it through [reset].
   Future<void> refresh() async {
     final read = ++_reads;
-    int count;
+    final int count;
     try {
       count = await _repository.countUnread();
-    } on NotificationFailure catch (failure) {
-      if (failure.kind != NotificationFailureKind.sessionExpired) {
-        return;
-      }
-      count = 0;
+    } on NotificationFailure {
+      return;
     }
     if (read != _reads || count == _unreadCount) {
       return;

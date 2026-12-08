@@ -219,11 +219,6 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
       throw pageFailure!;
     }
     final (own, ownFailure) = await ownRead;
-    // The public page is read without a session, so the reader's own comments
-    // are where a refused session shows, and it takes the whole screen.
-    if (ownFailure?.kind == CommentFailureKind.sessionExpired) {
-      throw ownFailure!;
-    }
 
     final unpublished = [if (own != null && viewer != null) ...own];
     final published = {for (final comment in page.comments) comment.id};
@@ -274,10 +269,6 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
             );
           }
           if (snapshot.error case final error?) {
-            // Retrying would send the token the API just refused.
-            final signIn =
-                error is CommentFailure &&
-                error.kind == CommentFailureKind.sessionExpired;
             return _CommentsMessage(
               key: const ValueKey('episode-comments-error'),
               message: _failureCopy(
@@ -285,17 +276,9 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
                 error,
                 messages.commentsListFailed,
               ),
-              actionKey: ValueKey(
-                signIn
-                    ? 'episode-comments-error-sign-in'
-                    : 'episode-comments-error-retry',
-              ),
-              actionLabel: signIn
-                  ? messages.commonSignIn
-                  : messages.commonRetry,
-              onAction: signIn
-                  ? () => context.pushInTab(AppRoutes.signIn)
-                  : _reload,
+              actionKey: const ValueKey('episode-comments-error-retry'),
+              actionLabel: messages.commonRetry,
+              onAction: _reload,
             );
           }
           return _body(messages, snapshot.data!);

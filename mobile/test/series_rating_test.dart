@@ -12,6 +12,7 @@ import 'package:publira/screens/episode_viewer_screen.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 import 'support/tap.dart';
 
 void main() {
@@ -180,6 +181,8 @@ void main() {
     );
     await pumpSeries(tester);
     await pumpUntilAsked(tester, 1);
+    await refuseHeldToken(tester, publicRating);
+    await tester.pump();
 
     expect(ownRating, findsNothing);
     expect(ownRatingFailed, findsNothing);

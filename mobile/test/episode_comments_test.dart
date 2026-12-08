@@ -14,6 +14,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_comment_repository.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -382,7 +383,7 @@ void main() {
     expect(find.byKey(const ValueKey('comment-body')), findsNothing);
   });
 
-  testWidgets('a reader whose session was refused is sent to sign in', (
+  testWidgets('a reader whose session was refused reads on as a guest', (
     tester,
   ) async {
     comments
@@ -391,21 +392,18 @@ void main() {
         '': EpisodeCommentPage(comments: [otherReader()]),
       };
     await pumpComments(tester, session: fakeSession);
-    await pumpUntilRouteSettled(
+    await pumpUntilRouteSettled(tester, find.text(otherReader().body));
+
+    comments.ownFailure = null;
+    await refuseHeldToken(tester, find.text(otherReader().body));
+    await pumpUntilFound(
       tester,
-      find.byKey(const ValueKey('episode-comments-error')),
+      find.byKey(const ValueKey('episode-comments-sign-in')),
     );
 
     expect(find.byKey(const ValueKey('comment-body')), findsNothing);
-
-    expect(
-      find.byKey(const ValueKey('episode-comments-error-retry')),
-      findsNothing,
-    );
-    await tester.tap(
-      find.byKey(const ValueKey('episode-comments-error-sign-in')),
-    );
-    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
+    expect(find.text(otherReader().body), findsOneWidget);
+    expect(find.byKey(const ValueKey('episode-comments-error')), findsNothing);
   });
 
   testWidgets('a signed-in reader posts a comment and reads it back', (

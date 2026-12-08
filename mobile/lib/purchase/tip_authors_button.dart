@@ -150,7 +150,8 @@ class _TipAuthorsButtonState extends State<TipAuthorsButton> {
       }
       switch (failure.kind) {
         case PurchaseFailureKind.sessionExpired:
-          _signIn();
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.network:
           tell(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.storeUnavailable:

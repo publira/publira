@@ -17,6 +17,10 @@ import 'package:publira/tenant/tenant_availability.dart';
 /// or a sign-out reaches the very next call without rebuilding the client.
 typedef AccessTokenReader = String Function();
 
+/// Told that the API refused [accessToken], the token a request carried, as
+/// `unauthenticated`.
+typedef AccessTokenRefusal = void Function(String accessToken);
+
 /// What one call sends beside its message, and what it hands back beside the
 /// answer: the generated `*ServiceApi` stubs take it as their context.
 class ConnectCallContext extends ClientContext {
@@ -24,6 +28,7 @@ class ConnectCallContext extends ClientContext {
     this.tenantId,
     this.accessToken,
     this.headers = const {},
+    this.reportsRefusedToken = true,
     super.timeout,
   });
 
@@ -37,6 +42,15 @@ class ConnectCallContext extends ClientContext {
 
   /// Sent beside the Connect headers.
   final Map<String, String> headers;
+
+  /// Whether an `unauthenticated` refusal of this call is reported to the
+  /// client's `onAccessTokenRefused` as a refusal of the token it carried.
+  ///
+  /// False for a call that presents another credential beside the token — a
+  /// password, a provider's ID token, a sign-in challenge — which the API
+  /// turns down with the same code, and for a check whose caller settles the
+  /// session from the answer itself.
+  final bool reportsRefusedToken;
 
   /// The answer's headers, under lower-cased names, once the call has been
   /// answered.
@@ -62,6 +76,7 @@ class ConnectClient implements RpcClient {
     this._accessToken,
     this._availability,
     this._onLegalPageAgreementRequired,
+    this._onAccessTokenRefused,
     this.timeout = const Duration(seconds: 10),
   }) : _http = httpClient ?? http.Client();
 
@@ -80,6 +95,17 @@ class ConnectClient implements RpcClient {
   /// so the app asks for it from whichever request the API refused first,
   /// rather than each screen reporting the refusal as a failure of its own.
   final void Function()? _onLegalPageAgreementRequired;
+
+  /// Told of every `unauthenticated` refusal of a request that carried a
+  /// token, with that token, so the app ends the session from whichever
+  /// request the API refused first, rather than each screen deciding on its
+  /// own that the reader is signed out.
+  ///
+  /// A refusal that names a reason is about something else the request
+  /// carried, such as a wrong two-step verification code, and is not
+  /// reported. The listener compares the token against the one it holds now,
+  /// since a request sent before a sign-in can be answered after it.
+  final AccessTokenRefusal? _onAccessTokenRefused;
 
   final http.Client _http;
 
@@ -127,7 +153,8 @@ class ConnectClient implements RpcClient {
   ) async {
     final call = ctx is ConnectCallContext ? ctx : null;
     final uri = _procedureUri(serviceName, methodName);
-    final requestHeaders = _requestHeaders(call, _protoContentType);
+    final token = _sentToken(call);
+    final requestHeaders = _requestHeaders(call, token, _protoContentType);
 
     late final http.Response response;
     try {
@@ -156,6 +183,8 @@ class ConnectClient implements RpcClient {
 
     throw _reported(
       _httpRefusal(response.statusCode, response.headers, response.body),
+      call,
+      token,
     );
   }
 
@@ -184,9 +213,10 @@ class ConnectClient implements RpcClient {
     final envelope = Uint8List(_envelopePrefixLength + message.length);
     ByteData.sublistView(envelope).setUint32(1, message.length);
     envelope.setAll(_envelopePrefixLength, message);
+    final token = _sentToken(ctx);
     final outgoing =
         http.Request('POST', _procedureUri(serviceName, methodName))
-          ..headers.addAll(_requestHeaders(ctx, _streamContentType))
+          ..headers.addAll(_requestHeaders(ctx, token, _streamContentType))
           ..bodyBytes = envelope;
     final wait = ctx?.timeout ?? timeout;
 
@@ -219,6 +249,8 @@ class ConnectClient implements RpcClient {
       }
       throw _reported(
         _httpRefusal(response.statusCode, response.headers, body),
+        ctx,
+        token,
       );
     }
     final contentType = response.headers['content-type'] ?? '';
@@ -254,7 +286,7 @@ class ConnectClient implements RpcClient {
           );
           pending = Uint8List.sublistView(pending, end);
           if (flags & _endStreamFlag != 0) {
-            _endStream(payload, response.headers);
+            _endStream(payload, response.headers, ctx, token);
             return;
           }
           if (flags & _compressedFlag != 0) {
@@ -288,10 +320,11 @@ class ConnectClient implements RpcClient {
     baseUrl,
   ).replace(path: '/rpc/$_package.$serviceName/$methodName');
 
-  /// The headers a call to the public API sends, the body named as
-  /// [contentType].
+  /// The headers a call to the public API sends, authorized with [token]
+  /// and the body named as [contentType].
   Map<String, String> _requestHeaders(
     ConnectCallContext? call,
+    String token,
     String contentType,
   ) {
     final headers = <String, String>{
@@ -303,12 +336,17 @@ class ConnectClient implements RpcClient {
     if (trimmedTenant.isNotEmpty) {
       headers[_tenantHeader] = trimmedTenant;
     }
-    final trimmedToken = (call?.accessToken ?? accessToken).trim();
-    if (trimmedToken.isNotEmpty) {
-      headers['authorization'] = 'Bearer $trimmedToken';
+    if (token.isNotEmpty) {
+      headers['authorization'] = 'Bearer $token';
     }
     return headers;
   }
+
+  /// The token a request made with [call] carries, empty for none. Read once
+  /// as the request goes out, since the reader may hold another by the time
+  /// the API answers.
+  String _sentToken(ConnectCallContext? call) =>
+      (call?.accessToken ?? accessToken).trim();
 
   /// The refusal an answer with a status outside 2xx carries in [body].
   ConnectException _httpRefusal(
@@ -355,14 +393,25 @@ class ConnectClient implements RpcClient {
     );
   }
 
-  /// Tells whoever listens of what [error] says about the tenant and the
-  /// reader, and hands it back to be thrown.
-  ConnectException _reported(ConnectException error) {
+  /// Tells whoever listens of what [error], the refusal of a request made
+  /// with [call] and sent with [token], says about the tenant and the reader,
+  /// and hands it back to be thrown.
+  ConnectException _reported(
+    ConnectException error,
+    ConnectCallContext? call,
+    String token,
+  ) {
     if (error.isTenantSuspended) {
       _availability?.reportSuspended();
     }
     if (error.isLegalPageAgreementRequired) {
       _onLegalPageAgreementRequired?.call();
+    }
+    if (error.code == 'unauthenticated' &&
+        error.reasons.isEmpty &&
+        token.isNotEmpty &&
+        (call?.reportsRefusedToken ?? true)) {
+      _onAccessTokenRefused?.call(token);
     }
     return error;
   }
@@ -373,7 +422,12 @@ class ConnectClient implements RpcClient {
   /// A streaming refusal's metadata travels in the message rather than as
   /// headers, since the headers went out before it, so its wait is read from
   /// there before the answer's headers.
-  void _endStream(Uint8List payload, Map<String, String> headers) {
+  void _endStream(
+    Uint8List payload,
+    Map<String, String> headers,
+    ConnectCallContext? call,
+    String token,
+  ) {
     late final Map<String, Object?> end;
     try {
       end = _decodeBody(utf8.decode(payload));
@@ -401,6 +455,8 @@ class ConnectClient implements RpcClient {
         fallbackMessage: 'the stream ended with an error',
         retryAfter: retryAfter,
       ),
+      call,
+      token,
     );
   }
 

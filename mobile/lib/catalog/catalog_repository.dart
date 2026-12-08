@@ -161,7 +161,9 @@ abstract class CatalogRepository {
   ///
   /// So is a reader who is signed out, or whose session the API refuses, as
   /// the storefront answers a stale session: it should not cost a reader the
-  /// shelf a guest would have seen.
+  /// shelf a guest would have seen. The refusal still reaches the API
+  /// client's listener, so the app signs the reader out as it does for any
+  /// other request.
   ///
   /// [limit] and [token] follow [listRecommendedSeries]. A token belongs to
   /// the order it was built in — the reader's own, or the tenant's — and the

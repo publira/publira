@@ -15,8 +15,6 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/links/link_scope.dart';
 import 'package:publira/models/my_creator.dart';
-import 'package:publira/navigation/app_tabs.dart';
-import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
 
@@ -275,7 +273,6 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
     }
     final failure = _failure;
     if (failure != null) {
-      final signIn = failure.kind == CreatorFailureKind.sessionExpired;
       return CatalogMessage(
         key: const ValueKey('creator-statement-error'),
         message: creatorFailureCopy(
@@ -284,13 +281,9 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
           fallback: messages.creatorPagesStatementFailed,
         ),
         failure: failure,
-        actionKey: ValueKey(
-          signIn ? 'creator-statement-sign-in' : 'creator-statement-retry',
-        ),
-        actionLabel: signIn ? messages.commonSignIn : messages.commonRetry,
-        onAction: signIn
-            ? () => context.pushInTab(AppRoutes.signIn)
-            : _readFirstPage,
+        actionKey: const ValueKey('creator-statement-retry'),
+        actionLabel: messages.commonRetry,
+        onAction: _readFirstPage,
       );
     }
     final creator = _creator;

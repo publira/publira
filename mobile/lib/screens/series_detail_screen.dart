@@ -702,10 +702,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     var failed = false;
     try {
       rating = await catalog.getMySeriesRating(seriesId);
-    } on CatalogFailure catch (failure) {
-      // A session the API no longer takes is answered as the guest it now
-      // is, with no rating rather than a failure to show one.
-      failed = failure.kind != CatalogFailureKind.sessionExpired;
+    } on CatalogFailure {
+      failed = true;
     }
     if (!mounted ||
         read != _ownRatingReads ||

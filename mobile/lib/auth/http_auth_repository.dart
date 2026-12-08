@@ -78,7 +78,7 @@ class HttpAuthRepository implements AuthRepository {
       final tenantId = await _tenants.resolve();
       final device = await _liveLoginDevice();
       final body = await _auth.login(
-        ConnectCallContext(tenantId: tenantId),
+        _signInContext(tenantId),
         pb.LoginRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           email: email,
@@ -143,7 +143,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.verifyMfa(
-        ConnectCallContext(tenantId: tenantId),
+        _signInContext(tenantId),
         pb.VerifyMfaRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           challengeToken: challenge.token,
@@ -230,7 +230,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.loginWithIdToken(
-        ConnectCallContext(tenantId: tenantId),
+        _signInContext(tenantId),
         pb.LoginWithIdTokenRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           provider: credential.provider.wire,
@@ -408,7 +408,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.finishPasskeyLogin(
-        ConnectCallContext(tenantId: tenantId),
+        _signInContext(tenantId),
         pb.FinishPasskeyLoginRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           credentialJson: credentialJson,
@@ -767,6 +767,12 @@ class HttpAuthRepository implements AuthRepository {
   ConnectCallContext _sessionContext(String tenantId, AuthSession session) =>
       ConnectCallContext(tenantId: tenantId, accessToken: session.accessToken);
 
+  /// The context of a sign-in, whose `unauthenticated` refusal turns down
+  /// the password, the provider's token, the passkey, or the challenge it
+  /// presents, never a session the app may hold beside it.
+  ConnectCallContext _signInContext(String tenantId) =>
+      ConnectCallContext(tenantId: tenantId, reportsRefusedToken: false);
+
   static Passkey _passkey(pb.Passkey passkey) => Passkey(
     id: passkey.id.trim(),
     name: passkey.name.trim(),
@@ -995,7 +1001,9 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<AuthSession> refresh(AuthSession session) async {
-    final user = await _getMe(session);
+    // The controller settles the session from this answer itself, telling
+    // the reader or not depending on why it asked.
+    final user = await _getMe(session, reportsRefusedToken: false);
     return _withUserOf(session, user);
   }
 
@@ -1786,13 +1794,17 @@ class HttpAuthRepository implements AuthRepository {
   ///
   /// The token under test travels explicitly, so a check does not depend on
   /// the app having already adopted the session it is checking.
-  Future<pb.User> _getMe(AuthSession session) async {
+  Future<pb.User> _getMe(
+    AuthSession session, {
+    bool reportsRefusedToken = true,
+  }) async {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.getMe(
         ConnectCallContext(
           tenantId: tenantId,
           accessToken: session.accessToken,
+          reportsRefusedToken: reportsRefusedToken,
         ),
         pb.GetMeRequest(tenant: pb.TenantContext(tenantId: tenantId)),
       );

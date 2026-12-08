@@ -3,12 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/coins/coin_shop.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
-import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// Buys [pack] with the store's payment sheet, as a consumable the server
@@ -94,7 +92,8 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
       }
       switch (failure.kind) {
         case PurchaseFailureKind.sessionExpired:
-          unawaited(context.pushInTab(AppRoutes.signIn));
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.network:
           say(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.storeUnavailable:

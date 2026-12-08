@@ -294,17 +294,17 @@ void main() {
       expect(said(tester), "This code can't be used on this episode.");
     });
 
-    testWidgets('sends a session that expired to sign in', (tester) async {
+    testWidgets('leaves a session that expired to the app', (tester) async {
       purchases.promotionFailure = const PurchaseFailure(
         PurchaseFailureKind.sessionExpired,
       );
       await pumpApp(tester);
       await applyCode(tester, 'SPRING10');
 
-      await pumpUntilFound(
-        tester,
-        find.byKey(const ValueKey('sign-in-submit')),
-      );
+      // Neither a refusal of the code nor a screen of its own: the app has
+      // signed the reader out and says so.
+      expect(message, findsNothing);
+      expect(find.byKey(const ValueKey('sign-in-submit')), findsNothing);
     });
 
     testWidgets('puts the button back when the checkout refuses the code', (

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
-import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -109,15 +108,8 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
     return ListenableBuilder(
       listenable: _pager,
       builder: (context, _) {
-        // A session the API refuses is refused for every page, so it takes
-        // the whole screen, where the way out is to sign in again.
-        final failure =
-            _pager.failure ??
-            (_pager.moreFailure?.kind == CatalogFailureKind.sessionExpired
-                ? _pager.moreFailure
-                : null);
+        final failure = _pager.failure;
         if (failure != null) {
-          final signIn = failure.kind == CatalogFailureKind.sessionExpired;
           return CatalogMessage(
             key: const ValueKey('follow-updates-error'),
             message: catalogFailureCopy(
@@ -125,13 +117,9 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
               failure,
               messages.followUpdatesFailed,
             ),
-            actionKey: ValueKey(
-              signIn ? 'follow-updates-sign-in' : 'follow-updates-retry',
-            ),
-            actionLabel: signIn ? messages.commonSignIn : messages.commonRetry,
-            onAction: signIn
-                ? () => context.pushInTab(AppRoutes.signIn)
-                : _pager.restart,
+            actionKey: const ValueKey('follow-updates-retry'),
+            actionLabel: messages.commonRetry,
+            onAction: _pager.restart,
             failure: failure,
           );
         }

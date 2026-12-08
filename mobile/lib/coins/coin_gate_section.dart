@@ -112,7 +112,8 @@ class _CoinGateSectionState extends State<CoinGateSection> {
             CoinFailureKind.notSold:
           widget.onChanged();
         case CoinFailureKind.sessionExpired:
-          unawaited(context.pushInTab(AppRoutes.signIn));
+          // The app has signed the reader out and offers the way back in.
+          break;
         case CoinFailureKind.network:
           say(messages.errorsRpcUnavailable);
         case CoinFailureKind.tooManyRequests || CoinFailureKind.unexpected:

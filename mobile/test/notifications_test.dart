@@ -20,6 +20,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_notification_repository.dart';
 import 'support/fake_push.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 import 'support/tooltip.dart';
 
 void main() {
@@ -433,7 +434,7 @@ void main() {
       );
     });
 
-    testWidgets('sends a reader whose session was refused to sign in', (
+    testWidgets('shows a reader whose session was refused signed out', (
       tester,
     ) async {
       repository.listFailure = const NotificationFailure(
@@ -445,36 +446,19 @@ void main() {
         find.byKey(const ValueKey('notifications-error')),
       );
 
-      expect(find.byKey(const ValueKey('notifications-retry')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('notifications-sign-in')));
-      await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
-      expect(
-        router.state.uri.path,
-        AppTab.notifications.locate(AppRoutes.signIn),
-      );
-    });
-
-    testWidgets('gives the whole screen to a session refused on a later page', (
-      tester,
-    ) async {
-      repository
-        ..notifications = [
-          for (var index = 1; index <= 30; index++)
-            episodePublished('n-$index'),
-        ]
-        ..pageSize = 10
-        ..moreFailure = const NotificationFailure(
-          NotificationFailureKind.sessionExpired,
-        );
-      await pumpApp(tester, initialLocation: AppRoutes.notifications);
-      await pumpUntilRouteSettled(
+      await refuseHeldToken(
         tester,
         find.byKey(const ValueKey('notifications-error')),
       );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('notifications-signed-out')),
+      );
 
-      expect(repository.listTokens, ['', '10']);
-      expect(find.byKey(const ValueKey('notifications-list')), findsNothing);
-      expect(find.byKey(const ValueKey('notifications-sign-in')), findsOne);
+      expect(
+        find.text('Your session is no longer valid. Please sign in again.'),
+        findsOne,
+      );
     });
 
     testWidgets('asks a guest to sign in', (tester) async {

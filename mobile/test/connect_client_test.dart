@@ -362,6 +362,157 @@ void main() {
     );
   });
 
+  group('a refused token', () {
+    http.Response refusal({List<Map<String, Object?>> details = const []}) =>
+        http.Response(
+          jsonEncode({
+            'code': 'unauthenticated',
+            'message': 'invalid token',
+            if (details.isNotEmpty) 'details': details,
+          }),
+          401,
+        );
+
+    test('is reported with the token the request carried', () async {
+      var token = 'old-token';
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => token,
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async {
+          // The reader signs in again while the request is out.
+          token = 'new-token';
+          return refusal();
+        }),
+      );
+
+      await expectLater(_getMe(client), throwsA(isA<ConnectException>()));
+
+      expect(refused, ['old-token']);
+    });
+
+    test('is reported for a token the call context names', () async {
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => 'held-token',
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async => refusal()),
+      );
+
+      await expectLater(
+        _getMe(client, ConnectCallContext(accessToken: 'sent-token')),
+        throwsA(isA<ConnectException>()),
+      );
+
+      expect(refused, ['sent-token']);
+    });
+
+    test('is reported from the end of a stream', () async {
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => 'held-token',
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async {
+          return http.Response.bytes(
+            _envelope(
+              0x02,
+              utf8.encode(
+                jsonEncode({
+                  'error': {'code': 'unauthenticated', 'message': 'no'},
+                }),
+              ),
+            ),
+            200,
+            headers: {'content-type': 'application/connect+proto'},
+          );
+        }),
+      );
+
+      await expectLater(
+        _download(client).toList(),
+        throwsA(isA<ConnectException>()),
+      );
+
+      expect(refused, ['held-token']);
+    });
+
+    test('is not reported for a refusal that names a reason', () async {
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => 'held-token',
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async {
+          return refusal(
+            details: [
+              ConnectFixtureServer.errorInfoDetail(mfaInvalidCodeReason),
+            ],
+          );
+        }),
+      );
+
+      await expectLater(_getMe(client), throwsA(isA<ConnectException>()));
+
+      expect(refused, isEmpty);
+    });
+
+    test(
+      'is not reported for a call that presents another credential',
+      () async {
+        final refused = <String>[];
+        final client = ConnectClient(
+          baseUrl: 'https://example.test',
+          accessToken: () => 'held-token',
+          onAccessTokenRefused: refused.add,
+          httpClient: MockClient((_) async => refusal()),
+        );
+
+        await expectLater(
+          _getMe(client, ConnectCallContext(reportsRefusedToken: false)),
+          throwsA(isA<ConnectException>()),
+        );
+
+        expect(refused, isEmpty);
+      },
+    );
+
+    test('is not reported for a request that carried none', () async {
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => '',
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async => refusal()),
+      );
+
+      await expectLater(_getMe(client), throwsA(isA<ConnectException>()));
+
+      expect(refused, isEmpty);
+    });
+
+    test('is not reported for another code', () async {
+      final refused = <String>[];
+      final client = ConnectClient(
+        baseUrl: 'https://example.test',
+        accessToken: () => 'held-token',
+        onAccessTokenRefused: refused.add,
+        httpClient: MockClient((_) async {
+          return http.Response(
+            jsonEncode(const {'code': 'permission_denied', 'message': 'no'}),
+            403,
+          );
+        }),
+      );
+
+      await expectLater(_getMe(client), throwsA(isA<ConnectException>()));
+
+      expect(refused, isEmpty);
+    });
+  });
+
   group('a server-streaming call', () {
     final ready = pb.DataExport(
       state: pb.DataExportState.DATA_EXPORT_STATE_READY,

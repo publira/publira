@@ -5535,7 +5535,7 @@ void main() {
               expect(targetedRow, findsNothing);
 
               // The address the member could open is no announcement to anyone
-              // else, and nothing they could sign in to fix.
+              // else.
               await pumpLive(
                 tester,
                 initialLocation: AppRoutes.announcementPath(targetedId),
@@ -5545,10 +5545,6 @@ void main() {
                 tester,
                 find.byKey(const ValueKey('announcement-not-found')),
                 timeout: const Duration(seconds: 20),
-              );
-              expect(
-                find.byKey(const ValueKey('announcement-sign-in')),
-                findsNothing,
               );
             },
           );

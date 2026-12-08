@@ -192,7 +192,8 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
         case PurchaseFailureKind.alreadyPurchased:
           widget.onAlreadyPurchased();
         case PurchaseFailureKind.sessionExpired:
-          _signIn();
+          // The app has signed the reader out and offers the way back in.
+          break;
         case PurchaseFailureKind.network:
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.errorsRpcUnavailable)),

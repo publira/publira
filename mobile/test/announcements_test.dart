@@ -21,6 +21,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_page_repository.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 import 'support/tap.dart';
 
 void main() {
@@ -474,50 +475,38 @@ void main() {
       );
     });
 
-    testWidgets('sends a reader whose session was refused to sign in', (
+    testWidgets('reads again as a guest once a refused session ends', (
       tester,
     ) async {
       repository.listFailure = const AnnouncementFailure(
         AnnouncementFailureKind.sessionExpired,
       );
-      await pumpApp(tester, initialLocation: AppRoutes.announcements);
+      final auth = fakeAuthController(session: fakeSession);
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.announcements,
+        auth: auth,
+      );
       await pumpUntilRouteSettled(
         tester,
         find.byKey(const ValueKey('announcements-error')),
       );
 
-      expect(find.byKey(const ValueKey('announcements-retry')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('announcements-sign-in')));
-      await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
-      expect(router.state.uri.path, AppRoutes.signIn);
-    });
-
-    testWidgets('gives the whole screen to a session refused on a later page', (
-      tester,
-    ) async {
-      repository
-        ..announcements = [
-          for (var i = 0; i < 30; i++) announcement('p-$i', isRead: true),
-        ]
-        ..pageSize = 20
-        ..moreFailure = const AnnouncementFailure(
-          AnnouncementFailureKind.sessionExpired,
-        );
-      await openList(tester);
-
-      await tester.fling(
-        find.byKey(const ValueKey('announcements-list')),
-        const Offset(0, -4000),
-        1000,
-      );
-      await pumpUntilFound(
+      repository.listFailure = null;
+      await refuseHeldToken(
         tester,
         find.byKey(const ValueKey('announcements-error')),
       );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('announcements-list')),
+      );
 
-      expect(repository.listTokens, ['', '20']);
-      expect(find.byKey(const ValueKey('announcements-list')), findsNothing);
-      expect(find.byKey(const ValueKey('announcements-sign-in')), findsOne);
+      expect(auth.isSignedIn, isFalse);
+      expect(
+        find.text('Your session is no longer valid. Please sign in again.'),
+        findsOne,
+      );
     });
 
     testWidgets('says so when there is nothing to show', (tester) async {
@@ -613,22 +602,31 @@ void main() {
       );
     });
 
-    testWidgets('sends a reader whose session was refused to sign in', (
+    testWidgets('reads again as a guest once a refused session ends', (
       tester,
     ) async {
       repository.getFailure = const AnnouncementFailure(
         AnnouncementFailureKind.sessionExpired,
       );
-      await pumpApp(tester, initialLocation: AppRoutes.announcementPath('a-1'));
+      final auth = fakeAuthController(session: fakeSession);
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.announcementPath('a-1'),
+        auth: auth,
+      );
       await pumpUntilRouteSettled(
         tester,
         find.byKey(const ValueKey('announcement-error')),
       );
 
-      expect(find.byKey(const ValueKey('announcement-retry')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('announcement-sign-in')));
-      await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-email')));
-      expect(router.state.uri.path, AppRoutes.signIn);
+      repository.getFailure = null;
+      await refuseHeldToken(
+        tester,
+        find.byKey(const ValueKey('announcement-error')),
+      );
+      await pumpUntilFound(tester, find.text('Body of a-1'));
+
+      expect(auth.isSignedIn, isFalse);
     });
 
     testWidgets('says so when it no longer exists', (tester) async {
@@ -765,7 +763,6 @@ void main() {
       );
 
       expect(find.text('Body of t-1'), findsNothing);
-      expect(find.byKey(const ValueKey('announcement-sign-in')), findsNothing);
     });
   });
 

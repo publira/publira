@@ -1235,7 +1235,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       case PurchaseFailure(:final kind):
         switch (kind) {
           case PurchaseFailureKind.sessionExpired:
-            unawaited(context.pushInTab(AppRoutes.signInPath()));
+            // The app has signed the reader out and offers the way back in.
+            break;
           case PurchaseFailureKind.alreadyPurchased:
             // The reader holds a plan already, which may be the one that
             // opens the episode.
