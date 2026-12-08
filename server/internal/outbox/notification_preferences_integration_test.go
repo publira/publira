@@ -30,8 +30,9 @@ type notificationPreferencesFixture struct {
 func newNotificationPreferencesFixture(t *testing.T, prefix string) notificationPreferencesFixture {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	// A database of the test's own, so a test that changes nothing the
+	// cluster shares may run in parallel.
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, prefix+"TENANT01", prefix+"-prefs.example.com", "Preferences Tenant")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SERIES01", Title: "Followed Series", Published: true})

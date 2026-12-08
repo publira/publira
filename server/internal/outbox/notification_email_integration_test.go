@@ -74,6 +74,7 @@ func (f notificationEmailFixture) mailRefusing(t *testing.T, ctx context.Context
 // notification, until the reader confirms an address again; a reader the same
 // relay took goes on being mailed throughout.
 func TestNotificationEmailLeavesOutAnAddressRefusedForGoodUntilItIsConfirmedAgain(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	f := newNotificationEmailFixture(t, ctx, "NEUD")

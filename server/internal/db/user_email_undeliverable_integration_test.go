@@ -28,8 +28,8 @@ func emailUndeliverableAt(t *testing.T, ctx context.Context, db *sql.DB, userID 
 // A refusal is recorded only against the address the mail went to, and the
 // first one recorded is the one kept.
 func TestMarkUserEmailUndeliverableKeepsToTheAddressRefused(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -69,8 +69,8 @@ func TestMarkUserEmailUndeliverableKeepsToTheAddressRefused(t *testing.T) {
 // it, replacing it with another they confirmed, and claiming the account
 // through a link mailed to it.
 func TestProvingTheAddressClearsItsRecordedRefusal(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
