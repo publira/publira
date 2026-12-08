@@ -33,7 +33,11 @@ import { getMessagesFor } from "#lib/messages";
 
 export type PlatformEmailSettingsFormState =
   | {
-      fieldErrors?: { password?: string; username?: string };
+      fieldErrors?: {
+        encryption?: string;
+        password?: string;
+        username?: string;
+      };
       message: string;
       ok: false;
     }

@@ -320,9 +320,12 @@ type UpdatePlatformEmailSettingsRequest struct {
 	// password until it states the password again or clears it.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
-	Encryption         string           `protobuf:"bytes,6,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromAddress        string           `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo            string           `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	// One of tls, starttls, and none. none is refused beside a username with
+	// INVALID_ARGUMENT naming this field, since the password would cross the
+	// network in clear; a relay that takes no credentials may use it.
+	Encryption  string `protobuf:"bytes,6,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromAddress string `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo     string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformEmailSettings.revision. Zero states that no settings are
 	// expected to exist yet. The write is refused with FAILED_PRECONDITION when
@@ -485,11 +488,13 @@ type SendPlatformSmtpTestEmailRequest struct {
 	// password until it states its own.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
-	Encryption         string           `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromAddress        string           `protobuf:"bytes,9,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo            string           `protobuf:"bytes,10,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// As in the save: none is refused beside a username with INVALID_ARGUMENT
+	// naming this field.
+	Encryption    string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromAddress   string `protobuf:"bytes,9,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo       string `protobuf:"bytes,10,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendPlatformSmtpTestEmailRequest) Reset() {

@@ -179,6 +179,30 @@ func TestDBUpdatePlatformEmailSettingsKeepsThePasswordOnlyForItsServer(t *testin
 	}
 }
 
+// A username is refused beside encryption none, on the encryption, and the
+// refused save leaves the row as it was.
+func TestDBPlatformEmailSettingsRefuseAUsernameWithoutEncryption(t *testing.T) {
+	t.Parallel()
+
+	client, pg, operator, _ := newEmailSettingsClient(t)
+	revision := seedEmailSettings(t, client, operator)
+	before := readStoredSMTPRow(t, pg)
+
+	save := emailUpdateRequest(revision)
+	save.Host = "smtp.internal.example"
+	save.Encryption = "none"
+	save.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	save.Password = "relay-password"
+	_, err := updateEmailSettings(context.Background(), client, operator, save)
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UpdatePlatformEmailSettings code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+	}
+	assertFieldViolation(t, err, emailsettings.FieldEncryption)
+	if after := readStoredSMTPRow(t, pg); after != before {
+		t.Fatalf("platform_smtp_config = %+v, want it untouched at %+v", after, before)
+	}
+}
+
 // Two saves from the same revision at the same time. The lock serializes them,
 // so exactly one applies and the other is told the row moved.
 func TestDBUpdatePlatformEmailSettingsConcurrentSavesOneWins(t *testing.T) {

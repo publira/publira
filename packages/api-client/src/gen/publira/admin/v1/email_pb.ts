@@ -155,6 +155,10 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
   password: string;
 
   /**
+   * One of tls, starttls, and none. none is refused beside a username with
+   * INVALID_ARGUMENT naming this field, since the password would cross the
+   * network in clear; a relay that takes no credentials may use it.
+   *
    * @generated from field: string encryption = 8;
    */
   encryption: string;
@@ -295,6 +299,9 @@ export type SendTenantSmtpTestEmailRequest = Message<"publira.admin.v1.SendTenan
   password: string;
 
   /**
+   * As in the save: none is refused beside a username with INVALID_ARGUMENT
+   * naming this field.
+   *
    * @generated from field: string encryption = 10;
    */
   encryption: string;

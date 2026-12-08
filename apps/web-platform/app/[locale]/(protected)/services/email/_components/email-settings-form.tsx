@@ -179,6 +179,7 @@ export const EmailSettingsForm = ({
               name="encryption"
               required
             />
+            <ActionForm.FieldError name="encryption" />
           </Field.Content>
         </Field.Root>
 

@@ -13,7 +13,7 @@ func TestMain(m *testing.M) {
 	if testutil.RunMainIfChild(main) {
 		return
 	}
-	os.Exit(m.Run())
+	os.Exit(testutil.MainTrustingSMTPServers(m))
 }
 
 // A scheduled run sets bootstrap secrets and infrastructure connections and

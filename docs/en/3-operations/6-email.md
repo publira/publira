@@ -51,7 +51,7 @@ The platform's account is required: without it, no operator can reset a password
 
 ![Email settings: Host, Port, Username, Password, Encryption, From address, Reply-to address (optional), Test connection, and Save.](./email-smtp-settings.png)
 
-Use the values your mail provider gives for SMTP submission. Port 587 is almost always STARTTLS and port 465 TLS from the start. Choose **None** only for a relay on your own private network.
+Use the values your mail provider gives for SMTP submission. Port 587 is almost always STARTTLS and port 465 TLS from the start. Choose **None** only for a relay on your own private network that takes no credentials: a username is refused beside **None**, since its password would cross the network unencrypted.
 
 Leave the username empty for a relay that takes mail without signing in; the worker then sends without authenticating, and no password is kept. The password is stored encrypted with the install's encryption keys, so `publira worker` has to run with the same keys that saved it.
 

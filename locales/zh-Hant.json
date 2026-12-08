@@ -3772,6 +3772,7 @@
         "username": "使用者名稱",
         "username_description": "若中繼伺服器不需要憑證，請留空。留空時將不經驗證寄送郵件。",
         "username_required_with_password": "使用密碼時需要填寫使用者名稱。請輸入使用者名稱；若要不經驗證寄送，請刪除密碼。",
+        "username_requires_tls": "若要使用使用者名稱進行驗證，請將加密方式設為TLS或STARTTLS：選擇「無」時，密碼會以未加密的形式傳送。若要不經驗證寄送，請清空使用者名稱。",
         "password": "密碼",
         "password_change": "變更",
         "password_change_cancel": "取消變更",
@@ -8878,6 +8879,7 @@
       "username": "使用者名稱",
       "username_help": "若中繼伺服器不需要憑證，請留空。留空時將不經驗證寄送郵件。",
       "username_required_with_password": "使用密碼時需要填寫使用者名稱。請輸入使用者名稱；若要不經驗證寄送，請刪除密碼。",
+      "username_requires_tls": "若要使用使用者名稱進行驗證，請將加密方式設為TLS或STARTTLS：選擇「無」時，密碼會以未加密的形式傳送。若要不經驗證寄送，請清空使用者名稱。",
       "wrong_password": "密碼不正確。"
     },
     "shell": {

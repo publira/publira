@@ -267,6 +267,19 @@ test.describe("web-platform email documentation screenshots", () => {
           await page
             .getByLabel(t("platform.settings.password"), { exact: true })
             .fill("docs-screenshots-password");
+          // The stack's Mailpit is saved without encryption, which a
+          // username is refused beside.
+          await page
+            .getByRole("combobox", {
+              name: docsLabelPattern(
+                locale,
+                "platform.settings.smtp_encryption"
+              ),
+            })
+            .click();
+          await page
+            .getByRole("option", { exact: true, name: "STARTTLS" })
+            .click();
           await page
             .getByRole("button", {
               exact: true,

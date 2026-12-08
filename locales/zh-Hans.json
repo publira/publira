@@ -3772,6 +3772,7 @@
         "username": "用户名",
         "username_description": "如果中继服务器不需要凭据，请留空。留空时将不经身份验证发送邮件。",
         "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
+        "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
         "password": "密码",
         "password_change": "变更",
         "password_change_cancel": "取消变更",
@@ -8878,6 +8879,7 @@
       "username": "用户名",
       "username_help": "如果中继服务器不需要凭据，请留空。留空时将不经身份验证发送邮件。",
       "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
+      "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
       "wrong_password": "密码不正确。"
     },
     "shell": {

@@ -3772,6 +3772,7 @@
         "username": "사용자 이름",
         "username_description": "자격 증명을 받지 않는 릴레이라면 비워 두세요. 비워 두면 인증 없이 메일을 보냅니다.",
         "username_required_with_password": "비밀번호를 사용하려면 사용자 이름이 필요합니다. 사용자 이름을 입력하거나, 인증 없이 보내려면 비밀번호를 삭제하세요.",
+        "username_requires_tls": "사용자 이름으로 인증하려면 암호화 방식에서 TLS 또는 STARTTLS를 선택하세요. '없음'을 선택하면 비밀번호가 암호화되지 않은 채 전송됩니다. 인증 없이 보내려면 사용자 이름을 비우세요.",
         "password": "비밀번호",
         "password_change": "변경",
         "password_change_cancel": "변경 취소",
@@ -8878,6 +8879,7 @@
       "username": "사용자 이름",
       "username_help": "자격 증명을 받지 않는 릴레이라면 비워 두세요. 비워 두면 인증 없이 메일을 보냅니다.",
       "username_required_with_password": "비밀번호를 사용하려면 사용자 이름이 필요합니다. 사용자 이름을 입력하거나, 인증 없이 보내려면 비밀번호를 삭제하세요.",
+      "username_requires_tls": "사용자 이름으로 인증하려면 암호화 방식에서 TLS 또는 STARTTLS를 선택하세요. '없음'을 선택하면 비밀번호가 암호화되지 않은 채 전송됩니다. 인증 없이 보내려면 사용자 이름을 비우세요.",
       "wrong_password": "비밀번호가 올바르지 않습니다."
     },
     "shell": {

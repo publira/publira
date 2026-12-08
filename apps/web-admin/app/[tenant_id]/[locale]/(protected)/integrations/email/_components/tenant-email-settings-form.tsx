@@ -208,6 +208,7 @@ export const TenantEmailSettingsForm = ({
                   name="encryption"
                   required
                 />
+                <ActionForm.FieldError name="encryption" />
               </Field.Content>
             </Field.Root>
 

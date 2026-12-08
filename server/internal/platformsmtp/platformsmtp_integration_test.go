@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
 	"testing"
 
 	"github.com/publira/publira/server/internal/auditlog"
@@ -27,12 +28,18 @@ func newEncryptor(t *testing.T) *secretcrypto.Manager {
 	return mgr
 }
 
+func TestMain(m *testing.M) {
+	os.Exit(testutil.MainTrustingSMTPServers(m))
+}
+
+// settingsFor sign in to server over STARTTLS, since a username is refused
+// without encryption.
 func settingsFor(server *testutil.SMTPServer) emailsettings.SMTPSettings {
 	return emailsettings.SMTPSettings{
 		Host:        server.Host,
 		Port:        server.Port,
 		Username:    "mailer",
-		Encryption:  "none",
+		Encryption:  "starttls",
 		FromAddress: "no-reply@example.com",
 		ReplyTo:     "support@example.com",
 	}
@@ -283,7 +290,7 @@ func TestATestOfAnotherServerKeepsTheSavedPassword(t *testing.T) {
 		{name: "another host", settings: with(saved, func(s *emailsettings.SMTPSettings) { s.Host = "localhost" })},
 		{name: "another port", settings: with(saved, func(s *emailsettings.SMTPSettings) { s.Port = elsewhere.Port })},
 		{name: "another username", settings: with(saved, func(s *emailsettings.SMTPSettings) { s.Username = "someone-else" })},
-		{name: "another encryption", settings: with(saved, func(s *emailsettings.SMTPSettings) { s.Encryption = "starttls" })},
+		{name: "another encryption", settings: with(saved, func(s *emailsettings.SMTPSettings) { s.Encryption = "tls" })},
 	} {
 		for _, mode := range []secretupdate.Mode{secretupdate.Unspecified, secretupdate.Unchanged} {
 			_, err := tester.Send(ctx, q, auditlog.SystemPlatformActor, platformsmtp.TestParams{
@@ -351,7 +358,7 @@ func TestASaveOfAnotherServerKeepsTheSavedPassword(t *testing.T) {
 		{name: "another host", settings: with(func(s *emailsettings.SMTPSettings) { s.Host = "localhost" })},
 		{name: "another port", settings: with(func(s *emailsettings.SMTPSettings) { s.Port = elsewhere.Port })},
 		{name: "another username", settings: with(func(s *emailsettings.SMTPSettings) { s.Username = "someone-else" })},
-		{name: "another encryption", settings: with(func(s *emailsettings.SMTPSettings) { s.Encryption = "starttls" })},
+		{name: "another encryption", settings: with(func(s *emailsettings.SMTPSettings) { s.Encryption = "tls" })},
 	} {
 		for _, mode := range []secretupdate.Mode{secretupdate.Unspecified, secretupdate.Unchanged} {
 			revision := stored.Revision

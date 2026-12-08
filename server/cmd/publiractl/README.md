@@ -400,7 +400,7 @@ go -C server run ./cmd/publiractl smtp test --to operator@example.com
 | Flag | What it sets |
 | --- | --- |
 | `--host`, `--port` | The SMTP server. Required |
-| `--encryption` | `tls` for a connection encrypted from the start, `starttls` for one upgraded after connecting, or `none`. Required |
+| `--encryption` | `tls` for a connection encrypted from the start, `starttls` for one upgraded after connecting, or `none`, which is refused beside `--username` since the password would cross the network unencrypted. Required |
 | `--username` | The user the server is signed in to as. Left out for a relay that takes no credentials, which the worker then sends through without authenticating, and a saved password is removed |
 | `--from-address` | The address the mail is sent from. Required |
 | `--reply-to` | The address replies go to, when it is not the sender's |

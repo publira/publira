@@ -57,7 +57,7 @@ func TestResolvePasswordForTestSendsTheSavedPasswordOnlyToItsServer(t *testing.T
 		{name: "another host", settings: with(func(s *SMTPSettings) { s.Host = "smtp.elsewhere.example" }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
 		{name: "another port", settings: with(func(s *SMTPSettings) { s.Port = 2525 }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
 		{name: "another username", settings: with(func(s *SMTPSettings) { s.Username = "someone-else" }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
-		{name: "no encryption", settings: with(func(s *SMTPSettings) { s.Encryption = "none" }), mode: secretupdate.Unspecified, field: FieldPassword, is: ErrServerChanged},
+		{name: "another encryption", settings: with(func(s *SMTPSettings) { s.Encryption = "tls" }), mode: secretupdate.Unspecified, field: FieldPassword, is: ErrServerChanged},
 		{name: "no username", settings: with(func(s *SMTPSettings) { s.Username = "" }), mode: secretupdate.Unchanged, field: FieldUsername, is: ErrPasswordWithoutUsername},
 		{name: "another host with a password of its own", settings: with(func(s *SMTPSettings) { s.Host = "smtp.elsewhere.example" }), mode: secretupdate.Replace, password: "its-own-password", want: "its-own-password"},
 	} {
@@ -111,7 +111,7 @@ func TestEncryptUpdatedPasswordKeepsTheSavedPasswordOnlyForItsServer(t *testing.
 		{name: "another host with no mode stated", settings: elsewhere, mode: secretupdate.Unspecified, field: FieldPassword, is: ErrServerChanged},
 		{name: "another port", settings: with(func(s *SMTPSettings) { s.Port = 2525 }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
 		{name: "another username", settings: with(func(s *SMTPSettings) { s.Username = "someone-else" }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
-		{name: "no encryption", settings: with(func(s *SMTPSettings) { s.Encryption = "none" }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
+		{name: "another encryption", settings: with(func(s *SMTPSettings) { s.Encryption = "tls" }), mode: secretupdate.Unchanged, field: FieldPassword, is: ErrServerChanged},
 		{name: "no username", settings: with(func(s *SMTPSettings) { s.Username = "" }), mode: secretupdate.Unchanged, field: FieldUsername, is: ErrPasswordWithoutUsername},
 		{name: "another host with the password stated", settings: elsewhere, mode: secretupdate.Replace, password: "its-own-password", want: "sealed:its-own-password"},
 		{name: "another host with the password cleared", settings: elsewhere, mode: secretupdate.Clear},
@@ -163,7 +163,7 @@ func TestEncryptUpdatedPasswordRefusesABlankReplacementAsAPassword(t *testing.T)
 }
 
 func TestValidateTakesNoUsernameForARelayWithoutCredentials(t *testing.T) {
-	base := SMTPSettings{Host: "smtp.example.com", Port: 25, Encryption: "none", FromAddress: "no-reply@example.com"}
+	base := SMTPSettings{Host: "smtp.example.com", Port: 587, Encryption: "starttls", FromAddress: "no-reply@example.com"}
 	with := func(username, password string) SMTPSettings {
 		settings := base
 		settings.Username, settings.Password = username, password
@@ -196,6 +196,51 @@ func TestValidateTakesNoUsernameForARelayWithoutCredentials(t *testing.T) {
 				t.Fatalf("Validate = %v on %q, want %v on %q", err, fielderr.Field(err), tc.is, tc.field)
 			}
 		})
+	}
+}
+
+// A username is refused beside encryption none, on the encryption, whether or
+// not its password is given: the password would cross the network in clear,
+// and Go's net/smtp refuses to send it so to any server that is not a loopback
+// one. A relay that takes no credentials still goes without encryption.
+func TestValidateRefusesAUsernameWithoutEncryption(t *testing.T) {
+	relay := SMTPSettings{Host: "smtp.internal.example", Port: 25, Encryption: "none", FromAddress: "no-reply@example.com"}
+	if err := Validate(relay, true); err != nil {
+		t.Fatalf("Validate(a relay without credentials over none) = %v, want nil", err)
+	}
+	if err := ValidateOptional(relay, false); err != nil {
+		t.Fatalf("ValidateOptional(a relay without credentials over none) = %v, want nil", err)
+	}
+
+	for _, tc := range []struct {
+		name     string
+		settings SMTPSettings
+	}{
+		{name: "a username and a password", settings: SMTPSettings{Username: "mailer", Password: "password"}},
+		{name: "a username whose password is kept", settings: SMTPSettings{Username: "mailer"}},
+		{name: "a padded username and encryption in capitals", settings: SMTPSettings{Username: " mailer ", Password: "password", Encryption: " NONE "}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := relay
+			settings.Username, settings.Password = tc.settings.Username, tc.settings.Password
+			if tc.settings.Encryption != "" {
+				settings.Encryption = tc.settings.Encryption
+			}
+			if err := Validate(settings, false); !errors.Is(err, ErrUsernameWithoutEncryption) || fielderr.Field(err) != FieldEncryption {
+				t.Fatalf("Validate = %v on %q, want %v on %q", err, fielderr.Field(err), ErrUsernameWithoutEncryption, FieldEncryption)
+			}
+			if err := ValidateOptional(settings, true); !errors.Is(err, ErrUsernameWithoutEncryption) || fielderr.Field(err) != FieldEncryption {
+				t.Fatalf("ValidateOptional = %v on %q, want %v on %q", err, fielderr.Field(err), ErrUsernameWithoutEncryption, FieldEncryption)
+			}
+		})
+	}
+
+	// Settings that may leave fields empty are judged on what they state.
+	for _, encryption := range []string{"", "starttls", "tls"} {
+		settings := SMTPSettings{Username: "mailer", Encryption: encryption}
+		if err := ValidateOptional(settings, true); err != nil {
+			t.Fatalf("ValidateOptional(a username over %q) = %v, want nil", encryption, err)
+		}
 	}
 }
 
