@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
@@ -280,6 +281,13 @@ func (a mfaAccount) Actions() mfaflow.Actions {
 
 func (a mfaAccount) Audit(ctx context.Context, action, outcome, reason string) {
 	auth.AuditEvent(ctx, action, outcome, a.actor.Tenant.PublicID, a.actor.User.PublicID, reason)
+}
+
+// AuditChange writes the security log line Audit writes, which is the only
+// record this principal keeps of its second factor.
+func (a mfaAccount) AuditChange(ctx context.Context, _ dbmodels.Querier, action, reason string) error {
+	a.Audit(ctx, action, auditlog.OutcomeSuccess, reason)
+	return nil
 }
 
 // LogVerification writes nothing: the security log is where Audit already

@@ -291,6 +291,10 @@ func (a mfaAccount) Audit(ctx context.Context, action, outcome, reason string) {
 	a.s.recordMfaAudit(ctx, a.actor, action, outcome, reason)
 }
 
+func (a mfaAccount) AuditChange(ctx context.Context, q dbmodels.Querier, action, reason string) error {
+	return auditlog.WriteTenant(ctx, q, a.s.logger, mfaAuditEntry(ctx, a.actor, action, auditlog.OutcomeSuccess, reason))
+}
+
 func (a mfaAccount) LogVerification(ctx context.Context, outcome, reason string) {
 	auth.AuditEvent(ctx, "admin_mfa_verify", outcome, a.actor.Tenant.PublicID, a.actor.User.PublicID, reason)
 }
@@ -507,7 +511,13 @@ func (s *adminServer) mfaActorFromSession(ctx context.Context, tenantCtx *publir
 }
 
 func (s *adminServer) recordMfaAudit(ctx context.Context, actor mfaActor, action, outcome, reason string) {
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	s.recorderFor(ctx).RecordTenant(ctx, mfaAuditEntry(ctx, actor, action, outcome, reason))
+}
+
+// mfaAuditEntry is one entry on the account's own record, filed under the
+// account.
+func mfaAuditEntry(ctx context.Context, actor mfaActor, action, outcome, reason string) auditlog.TenantEntry {
+	return auditlog.TenantEntry{
 		TenantID:    actor.Tenant.ID,
 		ActorUserID: actor.User.ID,
 		ActorRole:   actor.Role,
@@ -517,7 +527,7 @@ func (s *adminServer) recordMfaAudit(ctx context.Context, actor mfaActor, action
 		Outcome:     outcome,
 		Reason:      reason,
 		ClientIP:    clientip.FromContext(ctx),
-	})
+	}
 }
 
 // lockMfaFactors serialises the transaction behind q with every other change

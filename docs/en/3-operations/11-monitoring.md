@@ -2,7 +2,7 @@
 title: Monitoring
 description: Probing every process with /livez and /readyz, the log lines and metrics worth alerting on, and turning on OpenTelemetry metrics and traces.
 published: 2026-10-07
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 
 An install tells you how it is doing in four ways: every process answers a liveness and a readiness check, `publira server` and `publira worker` write a structured log, the same two export OpenTelemetry metrics once you turn them on, and every process but `email-renderer` can export OpenTelemetry traces. This page says what each of them reports, how to wire them into an orchestrator and an alerting system, and what is worth an alert. Which monitoring system receives them is your choice; the page names only what an install sends.
@@ -146,7 +146,7 @@ A healthy worker sends an entry within a few seconds of it becoming due, and put
 
 ### The audit log
 
-`publira server` writes the audit logs of the tenant console and the Platform Console through a queue, so a request does not wait for its entry. `publira.auditlog.queue.depth` is the number of entries waiting, and `publira.auditlog.entries.dropped` counts the entries lost, by `auditlog.drop_reason`. Alert on any drop, and on a queue depth that keeps growing: the database is not keeping up. The rest of the audit log's metrics are in its [reference](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log).
+`publira server` writes many audit log entries through a queue, so a request does not wait for its entry: refusals and failures in either console, sign-ins, connection tests, and many of the tenant console's changes. A change made in the Platform Console writes its entry in the same transaction as the change instead, and fails when the entry cannot be written, so its entry never waits in the queue. `publira.auditlog.queue.depth` is the number of entries waiting, and `publira.auditlog.entries.dropped` counts the entries lost, by `auditlog.drop_reason`. Alert on any drop, and on a queue depth that keeps growing: the database is not keeping up. The rest of the audit log's metrics are in its [reference](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log).
 
 ## Tracing
 

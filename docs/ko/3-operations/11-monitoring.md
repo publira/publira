@@ -2,8 +2,8 @@
 title: 모니터링
 description: /livez와 /readyz로 모든 프로세스를 확인하는 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스를 켜는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-11-24
-source_updated: 2026-11-24
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 설치 환경은 네 가지 방법으로 상태를 알려 줍니다. 모든 프로세스가 활성 상태 확인과 준비 상태 확인에 응답하고, `publira server`와 `publira worker`는 구조화된 로그를 쓰며, 같은 두 프로세스는 켜면 OpenTelemetry 메트릭을 내보내고, `email-renderer`를 제외한 모든 프로세스는 OpenTelemetry 트레이스를 내보낼 수 있습니다. 이 페이지에서는 각각이 무엇을 보고하는지, 오케스트레이터와 알림 시스템에 어떻게 연결하는지, 무엇에 알림을 걸 만한지 설명합니다. 이를 받는 모니터링 시스템은 직접 선택하며, 이 페이지는 설치 환경이 보내는 것만 다룹니다.
@@ -147,7 +147,7 @@ GROUP BY status;
 
 ### 감사 로그
 
-`publira server`는 테넌트 콘솔과 플랫폼 콘솔의 감사 로그를 큐를 통해 기록하므로, 요청이 그 항목을 기다리지 않습니다. `publira.auditlog.queue.depth`는 기다리는 항목 수이고, `publira.auditlog.entries.dropped`는 잃은 항목을 `auditlog.drop_reason`별로 셉니다. 항목을 하나라도 잃거나 큐 깊이가 계속 늘어나면 알림을 거세요. 데이터베이스가 따라가지 못하고 있다는 뜻입니다. 감사 로그의 나머지 메트릭은 [레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)에 있습니다.
+`publira server`는 감사 로그 항목의 상당수를 큐를 통해 기록하므로, 요청이 그 항목을 기다리지 않습니다. 큐를 거치는 것은 두 콘솔의 거부와 실패, 로그인, 연결 테스트, 그리고 테넌트 콘솔에서 한 변경의 상당수입니다. 플랫폼 콘솔에서 한 변경은 그 항목을 변경과 같은 트랜잭션에서 기록하고, 항목을 기록하지 못하면 변경 자체가 실패하므로, 그 항목이 큐에서 기다리는 일은 없습니다. `publira.auditlog.queue.depth`는 기다리는 항목 수이고, `publira.auditlog.entries.dropped`는 잃은 항목을 `auditlog.drop_reason`별로 셉니다. 항목을 하나라도 잃거나 큐 깊이가 계속 늘어나면 알림을 거세요. 데이터베이스가 따라가지 못하고 있다는 뜻입니다. 감사 로그의 나머지 메트릭은 [레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)에 있습니다.
 
 ## 트레이싱
 

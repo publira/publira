@@ -153,7 +153,6 @@ func ConfirmEnrollment(ctx context.Context, acct Account, code string) (Confirma
 	}
 
 	confirmation := Confirmation{RecoveryCodes: codes}
-	reason := FactorTotp
 	if acct.FromChallenge() {
 		user, accessToken, sessionErr := acct.IssueSession(ctx)
 		if sessionErr == nil {
@@ -163,11 +162,11 @@ func ConfirmEnrollment(ctx context.Context, acct Account, code string) (Confirma
 			// The factor is enabled and these codes are the only copy there
 			// will ever be, so answering with them and no session is better
 			// than an error that throws them away. The client sees an empty
-			// access token and sends the account back through sign-in.
-			reason = "session_issue_failed"
+			// access token and sends the account back through sign-in, which
+			// is the step recorded as failed: the enrollment itself stands.
+			acct.Audit(ctx, actions.Verified, auditlog.OutcomeFailure, "session_issue_failed")
 		}
 	}
-	acct.Audit(ctx, actions.Enrolled, auditlog.OutcomeSuccess, reason)
 	return confirmation, nil
 }
 
@@ -213,6 +212,9 @@ func enable(ctx context.Context, acct Account) ([]string, error) {
 		}
 		codes, err = ReplaceRecoveryCodes(ctx, acct, q)
 		if err != nil {
+			return err
+		}
+		if err := auditChange(ctx, acct, q, acct.Actions().Enrolled, FactorTotp); err != nil {
 			return err
 		}
 		// The first factor an enroll challenge adds finishes the owner's own
@@ -345,6 +347,10 @@ func Disable(ctx context.Context, acct Account, code string, required func(conte
 		return err
 	}
 
+	factor := FactorTotp
+	if outcome.RecoveryUsed {
+		factor = FactorRecoveryCode
+	}
 	err = acct.InTx(ctx, func(q dbmodels.Querier) error {
 		if mustKeepOne {
 			passkeys, err := acct.Passkeys(ctx, q)
@@ -363,22 +369,16 @@ func Disable(ctx context.Context, acct Account, code string, required func(conte
 		if err := acct.ReleaseRecoveryCodes(ctx, q); err != nil {
 			return acct.InternalError(ctx, "failed to delete mfa recovery codes", err)
 		}
+		if err := auditChange(ctx, acct, q, actions.Disabled, factor); err != nil {
+			return err
+		}
 		return notify(ctx, acct, q, ChangeTotpDisabled)
 	})
 	if errors.Is(err, ErrLastRequiredFactor) {
 		acct.Audit(ctx, actions.Disabled, auditlog.OutcomeFailure, ReasonLastRequiredFactor)
 		return LastRequiredFactorError()
 	}
-	if err != nil {
-		return err
-	}
-
-	factor := FactorTotp
-	if outcome.RecoveryUsed {
-		factor = FactorRecoveryCode
-	}
-	acct.Audit(ctx, actions.Disabled, auditlog.OutcomeSuccess, factor)
-	return nil
+	return err
 }
 
 // RegenerateRecoveryCodes replaces the account's recovery codes once a code
@@ -426,13 +426,24 @@ func RegenerateRecoveryCodesFor(ctx context.Context, acct Account, factor string
 		if err != nil {
 			return err
 		}
+		if err := auditChange(ctx, acct, q, acct.Actions().RecoveryCodesRegenerated, factor); err != nil {
+			return err
+		}
 		return notify(ctx, acct, q, ChangeRecoveryCodesRegenerated)
 	})
 	if err != nil {
 		return nil, err
 	}
-	acct.Audit(ctx, acct.Actions().RecoveryCodesRegenerated, auditlog.OutcomeSuccess, factor)
 	return codes, nil
+}
+
+// auditChange records the successful change action on q, the transaction
+// that makes it.
+func auditChange(ctx context.Context, acct Account, q dbmodels.Querier, action, reason string) error {
+	if err := acct.AuditChange(ctx, q, action, reason); err != nil {
+		return acct.InternalError(ctx, "failed to write the mfa audit entry", err)
+	}
+	return nil
 }
 
 // notify queues the notice of change on q, the transaction that makes it.

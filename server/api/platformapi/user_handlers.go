@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
-	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
@@ -97,6 +96,22 @@ func (s *platformServer) endUserTenant(ctx context.Context, userID uuid.UUID) (p
 		return "", "", s.internalDBError(ctx, "failed to get tenant by user id", err, "user_id", userID.String())
 	}
 	return tenant.PublicID, tenant.Name, nil
+}
+
+// writeEndUserEntry files action on the end user under actor and the user's
+// tenant, on q, the transaction that makes the change, so the change and its
+// entry commit together or not at all.
+func (s *platformServer) writeEndUserEntry(ctx context.Context, q auditlog.Querier, actor platformActor, action string, tenantID, userID uuid.UUID) error {
+	if err := auditlog.WritePlatform(ctx, q, s.logger, actor.audit(ctx).Entry(auditlog.PlatformEntry{
+		TenantID:   tenantID,
+		Action:     action,
+		TargetType: "user",
+		TargetID:   userID.String(),
+		Outcome:    auditlog.OutcomeSuccess,
+	})); err != nil {
+		return s.internalDBError(ctx, "failed to write the end user audit entry", err, "action", action, "user_id", userID.String())
+	}
+	return nil
 }
 
 func parseEndUserID(raw string) (uuid.UUID, error) {
@@ -372,8 +387,15 @@ func (s *platformServer) SuspendEndUser(
 		return nil, err
 	}
 
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin end user suspension", err, "user_id", user.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
 	// Update the status.
-	updated, err := s.queriesFor(ctx).UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
+	updated, err := txq.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
 		ID:     user.ID,
 		Status: userStatusSuspended,
 	})
@@ -382,25 +404,21 @@ func (s *platformServer) SuspendEndUser(
 	}
 
 	// Invalidate the existing sessions.
-	if _, err := s.queriesFor(ctx).BumpUserCredentialsVersion(ctx, updated.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, updated.ID); err != nil {
 		return nil, s.internalDBError(ctx, "failed to bump end user credentials version", err, "user_id", updated.ID.String())
+	}
+
+	if err := s.writeEndUserEntry(ctx, txq, actor, "user_suspended", updated.TenantID.UUID, updated.ID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit end user suspension", err, "user_id", updated.ID.String())
 	}
 
 	tenantPublicID, tenantName, err := s.endUserTenant(ctx, updated.ID)
 	if err != nil {
 		return nil, err
 	}
-
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		TenantID:            updated.TenantID.UUID,
-		Action:              "user_suspended",
-		TargetType:          "user",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.SuspendEndUserResponse{
 		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName),
@@ -426,7 +444,14 @@ func (s *platformServer) UnsuspendEndUser(
 		return nil, err
 	}
 
-	updated, err := s.queriesFor(ctx).UnsuspendUserByID(ctx, user.ID)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin end user unsuspension", err, "user_id", user.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	updated, err := txq.UnsuspendUserByID(ctx, user.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -434,21 +459,17 @@ func (s *platformServer) UnsuspendEndUser(
 		return nil, s.internalDBError(ctx, "failed to unsuspend end user", err, "user_id", user.ID.String())
 	}
 
+	if err := s.writeEndUserEntry(ctx, txq, actor, "user_unsuspended", updated.TenantID.UUID, updated.ID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit end user unsuspension", err, "user_id", updated.ID.String())
+	}
+
 	tenantPublicID, tenantName, err := s.endUserTenant(ctx, updated.ID)
 	if err != nil {
 		return nil, err
 	}
-
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		TenantID:            updated.TenantID.UUID,
-		Action:              "user_unsuspended",
-		TargetType:          "user",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.UnsuspendEndUserResponse{
 		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName),
@@ -492,20 +513,12 @@ func (s *platformServer) DeleteEndUser(
 	if err := txq.DeleteUserByID(ctx, user.ID); err != nil {
 		return nil, s.internalDBError(ctx, "failed to delete end user", err, "user_id", user.ID.String())
 	}
+	if err := s.writeEndUserEntry(ctx, txq, actor, "user_deleted", user.TenantID.UUID, user.ID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit end user deletion", err, "user_id", user.ID.String())
 	}
-
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		TenantID:            user.TenantID.UUID,
-		Action:              "user_deleted",
-		TargetType:          "user",
-		TargetID:            user.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.DeleteEndUserResponse{
 		PublicId: user.PublicID,

@@ -277,7 +277,16 @@ func (a operatorMfaAccount) Actions() mfaflow.Actions {
 }
 
 func (a operatorMfaAccount) Audit(ctx context.Context, action, outcome, reason string) {
-	a.s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
+	a.s.recorder.RecordPlatform(ctx, a.entry(ctx, action, outcome, reason))
+}
+
+func (a operatorMfaAccount) AuditChange(ctx context.Context, q dbmodels.Querier, action, reason string) error {
+	return auditlog.WritePlatform(ctx, q, a.s.logger, a.entry(ctx, action, auditlog.OutcomeSuccess, reason))
+}
+
+// entry is one entry on the operator's own record, filed under the operator.
+func (a operatorMfaAccount) entry(ctx context.Context, action, outcome, reason string) auditlog.PlatformEntry {
+	return auditlog.PlatformEntry{
 		ActorPlatformUserID: a.actor.User.ID,
 		ActorRole:           a.actor.Role,
 		Action:              action,
@@ -286,7 +295,7 @@ func (a operatorMfaAccount) Audit(ctx context.Context, action, outcome, reason s
 		Outcome:             outcome,
 		Reason:              reason,
 		ClientIP:            clientip.FromContext(ctx),
-	})
+	}
 }
 
 func (a operatorMfaAccount) LogVerification(ctx context.Context, outcome, reason string) {
