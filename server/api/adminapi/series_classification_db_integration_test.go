@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -126,6 +127,8 @@ func TestDBUpdateSeriesReplacesTheWholeClassification(t *testing.T) {
 	}
 }
 
+// Without update_mask the lists have no absent state, so a save that leaves
+// them empty clears them: the console always sends the whole form.
 func TestDBUpdateSeriesClearsTheClassificationWhenTheSaveNamesNone(t *testing.T) {
 	t.Parallel()
 
@@ -162,6 +165,56 @@ func TestDBUpdateSeriesClearsTheClassificationWhenTheSaveNamesNone(t *testing.T)
 	// The genre is the tenant's own list, so it outlives the assignment.
 	if got := len(listGenres(t, genres, tenant)); got != 1 {
 		t.Fatalf("genres = %d, want the tenant's list untouched", got)
+	}
+}
+
+// With update_mask, the lists it names are written as the request holds
+// them, empty ones included, and the ones it does not name stay: naming the
+// tags and the label with neither set clears the tags and takes the series out
+// of its label, and its genres are kept.
+func TestDBUpdateSeriesWithAMaskWritesOnlyTheClassificationItNames(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	client := env.seriesClient()
+
+	fantasy := createGenre(t, env.genreClient(), tenant, "Fantasy")
+	label, err := env.labelClient().CreateLabel(ctx, &publiraadminv1.CreateLabelRequest{Tenant: tenant.tenantContext(), Name: "Night Shelf"})
+	if err != nil {
+		t.Fatalf("CreateLabel: %v", err)
+	}
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{
+		Tenant:   tenant.tenantContext(),
+		Title:    "Classified Series",
+		LabelId:  label.Label.Id,
+		GenreIds: []string{fantasy.Id},
+		TagNames: []string{"Time Travel"},
+	})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+
+	updated, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+		Tenant:     tenant.tenantContext(),
+		SeriesId:   created.Series.Id,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"tag_names", "label_id"}},
+	})
+	if err != nil {
+		t.Fatalf("UpdateSeries: %v", err)
+	}
+	if len(updated.Series.Tags) != 0 {
+		t.Fatalf("tags = %v, want them cleared", tagNames(updated.Series.Tags))
+	}
+	if updated.Series.Label != nil {
+		t.Fatalf("label = %v, want the series out of its label", updated.Series.Label)
+	}
+	if got := genreNames(updated.Series.Genres); !slices.Equal(got, []string{"Fantasy"}) {
+		t.Fatalf("genres = %v, want the stored ones", got)
+	}
+	if count := env.countRows(t, "SELECT count(*) FROM tags WHERE tenant_id = $1", tenant.Tenant.ID); count != 0 {
+		t.Fatalf("tag rows = %d, want none left", count)
 	}
 }
 

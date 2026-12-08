@@ -7,7 +7,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -286,6 +288,8 @@ func TestDBSeriesCommentModeOverrideRoundTrips(t *testing.T) {
 
 // A save that states only the title leaves every listing field as it was,
 // including the ones whose stored value is not their default.
+// Without update_mask the publication has no absent state, so the save
+// states it to keep the series public; the listing fields have one.
 func TestDBUpdateSeriesKeepsTheListingFieldsItLeavesUnset(t *testing.T) {
 	t.Parallel()
 
@@ -881,5 +885,163 @@ func TestDBListSeriesNarrowsToOneLabel(t *testing.T) {
 
 	if theirs := list(theirLabelID, ""); len(theirs.Series) != 0 {
 		t.Fatalf("another tenant's label = %v, want no series", seriesPublicIDs(theirs.Series))
+	}
+}
+
+// An integration that edits one aspect of a series names it in update_mask,
+// and the series keeps everything else as stored: its title, its publication,
+// its tags, genres, credits, and label, and its listing fields. What the
+// request holds for a field the mask does not name is not written either.
+func TestDBUpdateSeriesWithAMaskKeepsWhatItDoesNotName(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	writer := createAPIKey(t, env, tenant, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_WRITE)
+	adminCtx := testutil.WithBearer(context.Background(), tenant.token())
+	client := env.seriesClient()
+
+	fantasy := createGenre(t, env.genreClient(), tenant, "Fantasy")
+	label, err := env.labelClient().CreateLabel(adminCtx, &publiraadminv1.CreateLabelRequest{Tenant: tenant.tenantContext(), Name: "Night Shelf"})
+	if err != nil {
+		t.Fatalf("CreateLabel: %v", err)
+	}
+	creator, err := env.creatorClient().CreateCreator(adminCtx, &publiraadminv1.CreateCreatorRequest{Tenant: tenant.tenantContext(), Name: "Aoi Sakura"})
+	if err != nil {
+		t.Fatalf("CreateCreator: %v", err)
+	}
+	role := env.PG.CreatorRoleByName(t, tenant.Tenant.ID, creatorroles.Defaults[0].Name)
+
+	created, err := client.CreateSeries(adminCtx, &publiraadminv1.CreateSeriesRequest{
+		Tenant:      tenant.tenantContext(),
+		Title:       "Kept Story",
+		Synopsis:    "Old synopsis",
+		IsPublished: true,
+		LabelId:     label.Label.Id,
+		GenreIds:    []string{fantasy.Id},
+		TagNames:    []string{"Time Travel"},
+		CreatorCredits: []*publiraadminv1.SeriesCreatorCredit{
+			{CreatorId: creator.Creator.Id, RoleId: role.ID.String()},
+		},
+		Status:    publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
+		AgeRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+	})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+
+	updated, err := client.UpdateSeries(testutil.WithBearer(context.Background(), writer.Key), &publiraadminv1.UpdateSeriesRequest{
+		Tenant:     tenant.tenantContext(),
+		SeriesId:   created.Series.Id,
+		Synopsis:   new("Revised synopsis"),
+		Title:      "Not named, so not written",
+		Status:     publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"synopsis"}},
+	})
+	if err != nil {
+		t.Fatalf("UpdateSeries with a catalog:write key: %v", err)
+	}
+
+	got, err := client.GetSeries(adminCtx, &publiraadminv1.GetSeriesRequest{Tenant: tenant.tenantContext(), PublicId: created.Series.PublicId})
+	if err != nil {
+		t.Fatalf("GetSeries: %v", err)
+	}
+	for name, series := range map[string]*publirattypesv1.Series{"UpdateSeries": updated.Series, "GetSeries": got.Series} {
+		if series.Synopsis != "Revised synopsis" {
+			t.Fatalf("%s synopsis = %q, want the one the mask named", name, series.Synopsis)
+		}
+		if series.Title != "Kept Story" {
+			t.Fatalf("%s title = %q, want the stored one", name, series.Title)
+		}
+		if !series.IsPublished || series.PublishedAt != created.Series.PublishedAt {
+			t.Fatalf("%s publication = (%v, %q), want the stored (true, %q)", name, series.IsPublished, series.PublishedAt, created.Series.PublishedAt)
+		}
+		if series.GetLabel().GetId() != label.Label.Id {
+			t.Fatalf("%s label = %q, want the stored %q", name, series.GetLabel().GetId(), label.Label.Id)
+		}
+		if names := genreNames(series.Genres); !slices.Equal(names, []string{"Fantasy"}) {
+			t.Fatalf("%s genres = %v, want the stored [Fantasy]", name, names)
+		}
+		if names := tagNames(series.Tags); !slices.Equal(names, []string{"Time Travel"}) {
+			t.Fatalf("%s tags = %v, want the stored [Time Travel]", name, names)
+		}
+		if len(series.Creators) != 1 || series.Creators[0].Id != creator.Creator.Id {
+			t.Fatalf("%s credits = %v, want the stored credit", name, series.Creators)
+		}
+		if series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS || series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+			t.Fatalf("%s status, age_rating = %s, %s, want the stored HIATUS, R15", name, series.Status, series.AgeRating)
+		}
+	}
+	if len(updated.CreatorCredits) != 1 || updated.CreatorCredits[0].RoleId != role.ID.String() {
+		t.Fatalf("UpdateSeries creator_credits = %v, want the stored credit", updated.CreatorCredits)
+	}
+}
+
+// A field update_mask names is written from the request, its default included:
+// naming the publication with neither of its fields set takes the series off
+// the site.
+func TestDBUpdateSeriesWithAMaskWritesThePublicationItNames(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	client := env.seriesClient()
+
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{
+		Tenant:      tenant.tenantContext(),
+		Title:       "Withdrawn Story",
+		IsPublished: true,
+	})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+
+	updated, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+		Tenant:     tenant.tenantContext(),
+		SeriesId:   created.Series.Id,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"is_published"}},
+	})
+	if err != nil {
+		t.Fatalf("UpdateSeries: %v", err)
+	}
+	if updated.Series.IsPublished || updated.Series.PublishedAt != "" {
+		t.Fatalf("publication = (%v, %q), want the series off the site", updated.Series.IsPublished, updated.Series.PublishedAt)
+	}
+	if updated.Series.Title != "Withdrawn Story" {
+		t.Fatalf("title = %q, want the stored one", updated.Series.Title)
+	}
+}
+
+// A mask the request cannot write from is refused before anything is written.
+func TestDBUpdateSeriesRefusesAMaskItCannotWriteFrom(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	client := env.seriesClient()
+
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{Tenant: tenant.tenantContext(), Title: "Masked Story"})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+
+	for name, paths := range map[string][]string{
+		"no field":           {},
+		"a selector":         {"series_id"},
+		"an unknown name":    {"subtitle"},
+		"a name twice":       {"title", "title"},
+		"an empty title":     {"title"},
+		"an eye-catch field": {"eye_catch_image_data"},
+	} {
+		_, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+			Tenant:     tenant.tenantContext(),
+			SeriesId:   created.Series.Id,
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+		})
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("UpdateSeries with a mask naming %s = %v, want %v", name, connect.CodeOf(err), connect.CodeInvalidArgument)
+		}
 	}
 }

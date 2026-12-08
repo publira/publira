@@ -5315,6 +5315,10 @@ type Querier interface {
 	// the site, and the two withdrawn_ columns are the publication it ends: its
 	// instant, and when the save or the batch applied it, null while nothing has.
 	UpdateSeriesPublication(ctx context.Context, arg UpdateSeriesPublicationParams) (UpdateSeriesPublicationRow, error)
+	// Writes the synopsis of a translation the series already has, and changes
+	// no row when it has none in the locale: a new translation needs a title,
+	// which a save that states only the synopsis does not carry.
+	UpdateSeriesTranslationSynopsis(ctx context.Context, arg UpdateSeriesTranslationSynopsisParams) (int64, error)
 	UpdateSubscriptionPlan(ctx context.Context, arg UpdateSubscriptionPlanParams) (int64, error)
 	// A resend passes the role the invitation already grants; inviting the same
 	// address again passes the role that invitation asks for.

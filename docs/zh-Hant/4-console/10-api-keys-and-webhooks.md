@@ -2,8 +2,8 @@
 title: API金鑰與Webhook
 description: 為租戶自有的系統提供讀取管理API或透過管理API新增系列與章節的金鑰、向它們傳送銷售、退款、註冊、訂閱、章節發布與取消發布、讀者留言，以及諮詢的簽章事件、驗證簽章，以及重新傳送已被放棄的傳送。
 published: 2026-11-04
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 **整合** › **API金鑰與Webhook**會將租戶與出版社自己運作的系統連接起來，例如CRM、資料倉儲或會計系統。系統以**API金鑰**讀取租戶的作品目錄與購買記錄，或在作品目錄中新增系列與章節，並透過**Webhook端點**在銷售、退款、新讀者、訂閱、章節發布或取消發布、讀者留言、讀者諮詢發生的當下得知。Webhook端點是系統自己的一個URL，每個事件都會傳送到那裡。**傳送記錄**會列出傳送給每個端點的內容，以及被放棄的內容。
@@ -57,6 +57,8 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 ### 透過金鑰變更作品
 
 具備**編輯作品**的金鑰與主控台一樣，逐一呼叫程序來新增章節：以`CreateSeries`與`UpdateSeries`新增系列，以`CreateEpisode`新增章節，以`UploadEpisodeImages`上傳頁面（也可以是打包好的ZIP或ePub），以`UpdateEpisodePublishSchedule`設定發布時間。其餘的變更使用`UpdateEpisodeTitle`、`UpdateEpisodePricing`、`UpdateEpisodeLayout`、`ReplaceEpisodeImage`、`ReorderEpisodeImages`、`DeleteEpisodeImage`、`ReplaceEpisodeCredits`、`UploadSeriesEyeCatchAspectImage`、`UploadEpisodeEyeCatchImage`與`UploadEpisodeEyeCatchAspectImage`。金鑰能變更的只有這些：租戶的設定、成員、付款、讀者，以及[發布前審核](./1-catalog/2-episodes.md#發布前審核)的決定，仍只能由已登入的成員變更。
+
+未指定`update_mask`時，`UpdateSeries`每次都會寫入系列的發布狀態、標籤、類型與作者，即使請求中沒有這些值；沒有標題的請求會被拒絕。因此，只傳送要變更內容的請求會取消系列的發布，並清除其標籤、類型與作者。只變更一項內容（例如簡介）的系統，應在請求的`update_mask`中指定要傳送的欄位名稱，`update_mask`未指定的欄位會保持系列中儲存的值不變。
 
 每次變更都會與主控台中的變更一樣記錄在[稽核記錄](./3-setup/8-audit-log.md)中，其**操作者**會顯示金鑰的名稱與前綴，並以**API金鑰**取代角色。每次變更也與其他請求一樣計入金鑰的請求上限。
 

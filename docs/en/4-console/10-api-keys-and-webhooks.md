@@ -2,7 +2,7 @@
 title: API keys and webhooks
 description: Give the tenant's own systems a key that reads the admin API or puts series and episodes in through it, send them signed events for sales, refunds, sign-ups, subscriptions, episodes published or taken off the site, readers' comments, and contact messages, verify the signature, and resend a delivery that was given up.
 published: 2026-11-04
-updated: 2026-11-26
+updated: 2026-12-08
 ---
 
 **Integrations** › **API keys and webhooks** connects the tenant to systems the publisher runs itself, such as a CRM, a data warehouse, or an accounting system. A system reads the tenant's catalog and purchases, or puts series and episodes into the catalog, with an **API key**, and learns of a sale, a refund, a new reader, a subscription, an episode published or taken off the site, a reader's comment, or a reader's contact message as it happens from a **webhook endpoint**, a URL of its own that each event is sent to. **Deliveries** lists what was sent to each endpoint and what was given up.
@@ -56,6 +56,8 @@ The procedures and their fields are in the [admin API's definitions](https://git
 ### Changing the catalog with a key
 
 A key with **Catalog changes** puts an episode in the way the console does, one procedure at a time: `CreateSeries` and `UpdateSeries` for the series, `CreateEpisode` for the episode, `UploadEpisodeImages` for its pages, a ZIP or ePub of them included, and `UpdateEpisodePublishSchedule` for its time. `UpdateEpisodeTitle`, `UpdateEpisodePricing`, `UpdateEpisodeLayout`, `ReplaceEpisodeImage`, `ReorderEpisodeImages`, `DeleteEpisodeImage`, `ReplaceEpisodeCredits`, `UploadSeriesEyeCatchAspectImage`, `UploadEpisodeEyeCatchImage`, and `UploadEpisodeEyeCatchAspectImage` change the rest. Nothing else changes with a key: the tenant's settings, its members, its payments, its readers, and the decisions of [Review before publishing](./1-catalog/2-episodes.md#review-before-publishing) stay with a signed-in member.
+
+Without `update_mask`, `UpdateSeries` writes the series' publication, tags, genres, and Authors on every request, even when the request holds no value for them, and refuses a request without a title. A request that sends only what it changes therefore takes the series off the site and clears its tags, genres, and Authors. A system that changes one thing, such as the synopsis, names the fields it sends in the request's `update_mask`, and the series keeps every field the mask does not name as it was.
 
 Each change is recorded in [Audit logs](./3-setup/8-audit-log.md) as the console's are, with the key as its **Actor**: the key's name, its prefix, and **API key** in place of a role. Each counts towards the key's limit on requests like any other.
 

@@ -2,8 +2,8 @@
 title: API 키와 웹훅
 description: 테넌트 자체 시스템에 관리 API를 읽거나 관리 API로 시리즈와 에피소드를 등록하는 키를 주고, 판매·환불·가입·구독·에피소드 공개와 공개 내림·독자 댓글·문의에 대한 서명된 이벤트를 보내며, 서명을 검증하고, 포기된 전송을 다시 보냅니다.
 published: 2026-11-04
-updated: 2026-11-26
-source_updated: 2026-11-26
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 **연동** › **API 키와 웹훅**은 CRM, 데이터 웨어하우스, 회계 시스템처럼 출판사가 직접 운영하는 시스템과 테넌트를 연결합니다. 시스템은 **API 키**로 테넌트의 카탈로그와 구매를 읽거나 카탈로그에 시리즈와 에피소드를 등록하고, 각 이벤트를 받을 시스템 자체의 URL인 **웹훅 엔드포인트**를 통해 판매, 환불, 새 독자, 구독, 에피소드 공개와 공개 내림, 독자 댓글, 독자의 문의를 일어나는 즉시 알게 됩니다. **전송 내역**에는 각 엔드포인트로 보낸 것과 포기한 것이 나열됩니다.
@@ -57,6 +57,8 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 ### 키로 카탈로그 변경하기
 
 **작품 편집**이 있는 키는 콘솔과 같은 방식으로, 프로시저를 하나씩 호출해 에피소드를 등록합니다. 시리즈는 `CreateSeries`와 `UpdateSeries`, 에피소드는 `CreateEpisode`, 페이지는 ZIP이나 ePub으로 묶은 것을 포함해 `UploadEpisodeImages`, 공개 시각은 `UpdateEpisodePublishSchedule`로 등록합니다. 나머지는 `UpdateEpisodeTitle`, `UpdateEpisodePricing`, `UpdateEpisodeLayout`, `ReplaceEpisodeImage`, `ReorderEpisodeImages`, `DeleteEpisodeImage`, `ReplaceEpisodeCredits`, `UploadSeriesEyeCatchAspectImage`, `UploadEpisodeEyeCatchImage`, `UploadEpisodeEyeCatchAspectImage`로 변경합니다. 키로 변경할 수 있는 것은 이것뿐입니다. 테넌트의 설정, 멤버, 결제, 독자, 그리고 [공개 전 검토](./1-catalog/2-episodes.md#공개-전-검토)의 결정은 로그인한 멤버만 변경할 수 있습니다.
+
+`update_mask`가 없으면 `UpdateSeries`는 요청에 값이 없어도 시리즈의 공개 상태, 태그, 장르, 작가를 매번 기록하고, 제목이 없는 요청은 거부합니다. 따라서 바꾸는 항목만 보내는 요청은 시리즈의 공개를 내리고 태그, 장르, 작가를 지웁니다. 줄거리처럼 한 가지만 바꾸는 시스템은 보내는 항목의 이름을 요청의 `update_mask`에 지정하고, 시리즈는 `update_mask`가 지정하지 않은 항목을 저장된 그대로 유지합니다.
 
 키로 한 변경은 콘솔에서 한 변경과 마찬가지로 [감사 로그](./3-setup/8-audit-log.md)에 기록되며, **실행자**에는 키의 이름과 접두사가 표시되고 역할 대신 **API 키**가 표시됩니다. 키로 한 변경도 다른 요청과 똑같이 키의 요청 한도에 포함됩니다.
 

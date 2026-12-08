@@ -31,6 +31,17 @@ SET title = EXCLUDED.title,
     updated_at = NOW()
 RETURNING *;
 
+-- name: UpdateSeriesTranslationSynopsis :execrows
+-- Writes the synopsis of a translation the series already has, and changes
+-- no row when it has none in the locale: a new translation needs a title,
+-- which a save that states only the synopsis does not carry.
+UPDATE series_translations
+SET synopsis = sqlc.arg('synopsis'),
+    updated_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_id = sqlc.arg('series_id')
+    AND locale = sqlc.arg('locale');
+
 -- name: ListSeriesTranslationsForTenant :many
 -- Oldest first, the order series_translation_for falls back through.
 SELECT *

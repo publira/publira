@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -90,6 +91,56 @@ func TestDBUpdateSeriesWritesTheTranslationItNames(t *testing.T) {
 	}
 	if locales := seriesTranslationLocales(got.Translations); len(locales) != 2 {
 		t.Fatalf("GetSeries translations = %v, want both", locales)
+	}
+}
+
+// A synopsis update_mask names without the title goes to a translation the
+// series has, and a locale it has none in is refused rather than given a
+// translation without a title.
+func TestDBUpdateSeriesWritesAMaskedSynopsisOnlyToATranslationItHas(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{
+		Tenant:   tenant.tenantContext(),
+		Title:    "Starlit Library",
+		Synopsis: "A library that opens at night.",
+	})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+	synopsisOnly := &fieldmaskpb.FieldMask{Paths: []string{"synopsis"}}
+
+	_, err = client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+		Tenant:     tenant.tenantContext(),
+		SeriesId:   created.Series.Id,
+		Locale:     "en",
+		Synopsis:   new("A library that opens after dark."),
+		UpdateMask: synopsisOnly,
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UpdateSeries of a synopsis in a locale with no translation = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	}
+
+	updated, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+		Tenant:     tenant.tenantContext(),
+		SeriesId:   created.Series.Id,
+		Locale:     "ja",
+		Synopsis:   new("A library that opens only at night."),
+		UpdateMask: synopsisOnly,
+	})
+	if err != nil {
+		t.Fatalf("UpdateSeries of the ja synopsis: %v", err)
+	}
+	if got := seriesTranslationLocales(updated.Translations); len(got) != 1 || got[0] != "ja" {
+		t.Fatalf("translations = %v, want only [ja]", got)
+	}
+	if ja := updated.Translations[0]; ja.Title != "Starlit Library" || ja.Synopsis != "A library that opens only at night." {
+		t.Fatalf("ja translation = (%q, %q), want the stored title and the new synopsis", ja.Title, ja.Synopsis)
 	}
 }
 
