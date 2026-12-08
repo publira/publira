@@ -1,11 +1,13 @@
-// Package emailaddress decides the form an email address is stored in, and
+// Package emailaddress decides the lowercased form of an email address, and
 // when two addresses reach one inbox.
 package emailaddress
 
 import "strings"
 
-// Normalize answers the form in which an address is stored and looked up:
-// without the space around it, and lowercased whole, local part included.
+// Normalize answers an address without the space around it, and lowercased
+// whole, local part included: the form an invitation, a member's account, and
+// an operator are stored under, and the one the login guard counts attempts
+// by. The lookups compare addresses lowercased the same way, so
 // John@Example.com and john@example.com are one account's address, whichever
 // way it was typed when the account was made and whichever way it is typed to
 // sign in.
@@ -27,10 +29,10 @@ func Normalize(address string) string {
 // whatever follows it in the local part, dropped. john+news@Example.com and
 // john@example.com are both john@example.com.
 //
-// The form decides comparisons and nothing else: the address stored and mailed
-// keeps its tag, in the form [Normalize] answers. Provider-specific rules, such
-// as Gmail ignoring dots, are not applied; the tag is the one convention shared
-// across providers.
+// The form decides comparisons and nothing else: the address a reader types is
+// still the one stored and mailed. Provider-specific rules, such as Gmail
+// ignoring dots, are not applied; the tag is the one convention shared across
+// providers.
 //
 // The local part is everything before the last @, since a quoted local part
 // may hold an @ of its own and mail.ParseAddress accepts one. A string with no

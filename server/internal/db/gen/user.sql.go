@@ -521,11 +521,12 @@ type GetUserByEmailForTenantParams struct {
 }
 
 // The account of the tenant that holds the address, in whatever letter case
-// either side spells it. Addresses are written lowercased, but the rows the
-// release before wrote keep the case they were typed in, and its processes
-// keep writing such rows while an upgrade replaces them. Should two accounts
-// hold one address in two cases, the one holding it exactly as given answers
-// first, and the oldest after it.
+// either side spells it: a reader's sign-up and an email change store the
+// address as typed, while an invitation lowercases it. The release before
+// matched it exactly, and its processes keep serving while an upgrade
+// replaces them, so two accounts may still come to hold one address in two
+// cases; the one holding it exactly as given answers first, and the oldest
+// after it.
 //
 // The canonical_email predicate is implied by the lower one; it is what lets
 // idx_users_tenant_id_canonical_email find the rows. lower uses the builtin

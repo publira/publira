@@ -13,7 +13,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformconfig"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -67,7 +66,7 @@ func (s *platformServer) CreateInitialUser(
 	req *publirasplatformv1.CreateInitialUserRequest,
 ) (*publirasplatformv1.CreateInitialUserResponse, error) {
 	name := strings.TrimSpace(req.Name)
-	email := emailaddress.Normalize(req.Email)
+	email := strings.TrimSpace(req.Email)
 	password := req.Password
 
 	if name == "" || email == "" || strings.TrimSpace(password) == "" {

@@ -4,18 +4,16 @@ import (
 	"context"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// An address names one account however its letters are cased: it is stored
-// lowercased, and every form that takes one matches it in any case. These
-// cases drive the forms against a real database.
+// An address names one account however its letters are cased: every form that
+// takes one matches it in any case. These cases drive the forms against a
+// real database.
 
-// A reader signs in with their address in any case, including an account the
-// release before stored as it was typed at sign-up.
+// A reader signs in with their address in any case, including an account
+// stored as it was typed at sign-up.
 func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
@@ -57,10 +55,9 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	}
 }
 
-// A sign-up stores the address lowercased, so the account it opens is the one
-// every other form finds, and a second sign-up in another case is answered as
-// a registered address rather than opening a second account.
-func TestDBCreateUserStoresTheAddressLowercased(t *testing.T) {
+// A second sign-up with the address in another case is answered as a
+// registered address rather than opening a second account.
+func TestDBCreateUserOpensOneAccountForAnAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
@@ -80,11 +77,6 @@ func TestDBCreateUserStoresTheAddressLowercased(t *testing.T) {
 
 	if accounts := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 1 {
 		t.Fatalf("accounts = %d, want one for both spellings", accounts)
-	}
-	if stored := countRows(t, env, `
-		SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'john.doe@tenant-a.example.com'
-	`, tenant.ID); stored != 1 {
-		t.Fatal("the account was not stored under the lowercased address")
 	}
 }
 
@@ -109,42 +101,5 @@ func TestDBRequestPasswordResetMatchesTheAddressInAnyLetterCase(t *testing.T) {
 		SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1
 	`, member.ID.String()); tokens != 1 {
 		t.Fatalf("password reset tokens = %d, want 1", tokens)
-	}
-}
-
-// An email change stores the new address lowercased, and a change that only
-// recases the current address is not a change.
-func TestDBEmailChangeStoresTheNewAddressLowercased(t *testing.T) {
-	t.Parallel()
-
-	env := newPublicDBEnv(t)
-	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	member := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
-	token := tokenFor(t, tenant, member)
-
-	_, err := env.authClient().RequestEmailChange(testutil.WithBearer(context.Background(), token), &publirav1.RequestEmailChangeRequest{
-		Tenant:          tenantContext(tenant),
-		CurrentEmail:    member.Email,
-		NewEmail:        "MEMBER@tenant-a.example.com",
-		CurrentPassword: testutil.SeededPassword,
-	})
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("RequestEmailChange to the same address recased code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
-	}
-
-	if _, err := env.authClient().RequestEmailChange(testutil.WithBearer(context.Background(), token), &publirav1.RequestEmailChangeRequest{
-		Tenant:          tenantContext(tenant),
-		CurrentEmail:    "Member@Tenant-A.example.com",
-		NewEmail:        "Moved@Tenant-A.Example.com",
-		CurrentPassword: testutil.SeededPassword,
-	}); err != nil {
-		t.Fatalf("RequestEmailChange: %v", err)
-	}
-	confirmEveryEmailChangeLink(t, env, tenant)
-
-	if moved := countRows(t, env, `
-		SELECT count(*) FROM users WHERE id = $1 AND email = 'moved@tenant-a.example.com'
-	`, member.ID); moved != 1 {
-		t.Fatal("the new address was not stored lowercased")
 	}
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
@@ -115,12 +114,10 @@ func parseReaderSignup(event dbmodels.OutboxEvent, payload ReaderSignupRequestPa
 	if strings.TrimSpace(payload.Email) == "" || strings.TrimSpace(payload.Name) == "" || payload.PasswordHash == "" {
 		return readerSignup{}, fmt.Errorf("%s payload is missing the email, the name, or the password hash", event.EventType)
 	}
-	// The address is normalized here as well as where the request is taken: a
-	// request the release before recorded kept it as typed.
 	signup := readerSignup{
 		tenantID:     tenantID,
 		userID:       userID,
-		email:        emailaddress.Normalize(payload.Email),
+		email:        payload.Email,
 		name:         payload.Name,
 		passwordHash: payload.PasswordHash,
 	}

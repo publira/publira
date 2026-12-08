@@ -9,7 +9,7 @@
 // both, the one that also decides whether an account already holds an inbox,
 // so a refused mailbox cannot come back with a sub-address tag added. The form
 // is for the comparison only: the address a reader signs up with is stored and
-// mailed with its tag, in the form emailaddress.Normalize answers.
+// mailed as typed.
 package emailrejection
 
 import (

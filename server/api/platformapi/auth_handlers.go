@@ -18,7 +18,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
@@ -486,7 +485,7 @@ func (s *platformServer) RequestEmailChange(
 		return nil, err
 	}
 
-	newEmail := emailaddress.Normalize(req.NewEmail)
+	newEmail := strings.TrimSpace(req.NewEmail)
 	currentEmail := strings.TrimSpace(req.CurrentEmail)
 	currentPassword := req.CurrentPassword
 	if currentEmail == "" || newEmail == "" || strings.TrimSpace(currentPassword) == "" {
@@ -730,11 +729,9 @@ func (s *platformServer) ConfirmEmailChange(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	// Normalized again: a request the release before recorded kept the new
-	// address as typed.
 	if _, err := txq.UpdatePlatformUserEmailByID(ctx, dbmodels.UpdatePlatformUserEmailByIDParams{
 		ID:    platformUser.ID,
-		Email: emailaddress.Normalize(changeToken.NewEmail),
+		Email: changeToken.NewEmail,
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "email_already_exists")

@@ -12,8 +12,8 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// An operator signs in with their address in any case, including one the
-// release before stored as it was typed at the initial setup.
+// An operator signs in with their address in any case, including one stored
+// as it was typed at the initial setup.
 func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
@@ -48,30 +48,5 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 				t.Fatalf("Login %q signed in to %q, want %q", tc.email, loginResp.User.PublicId, tc.publicID)
 			}
 		})
-	}
-}
-
-// The initial setup stores the first operator's address lowercased, the form
-// CreateOperator stores every later one in.
-func TestDBInitialSetupStoresTheAddressLowercased(t *testing.T) {
-	t.Parallel()
-
-	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
-		Name:          "Initial Admin",
-		Email:         "Initial.Admin@Example.COM",
-		Password:      "initial-admin-password",
-		DefaultLocale: "en",
-	}); err != nil {
-		t.Fatalf("CreateInitialUser: %v", err)
-	}
-	var stored string
-	if err := pg.DB.QueryRowContext(context.Background(), `SELECT email FROM platform_users`).Scan(&stored); err != nil {
-		t.Fatalf("read the initial operator's address: %v", err)
-	}
-	if stored != "initial.admin@example.com" {
-		t.Fatalf("stored email = %q, want initial.admin@example.com", stored)
 	}
 }

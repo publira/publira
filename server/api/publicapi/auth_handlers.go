@@ -21,7 +21,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailrejection"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -431,7 +430,7 @@ func (s *apiServer) CreateUser(
 	// John <john@example.com>. What is stored, mailed, and compared with the
 	// accounts already there is the address alone, or a sign-up could open an
 	// account per display name for one inbox.
-	email = emailaddress.Normalize(address.Address)
+	email = address.Address
 	if reason, err := s.refuseEmail(ctx, s.queriesFor(ctx), tenant.ID, email, "email"); err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", reason)
 		return nil, err
@@ -787,7 +786,7 @@ func (s *apiServer) RequestEmailChange(
 	}
 	// The address alone, without the display name mail.ParseAddress also
 	// accepts, for the reason CreateUser stores it that way.
-	newEmail = emailaddress.Normalize(newAddress.Address)
+	newEmail = newAddress.Address
 	if !strings.EqualFold(currentEmail, user.Email) {
 		auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "current_email_mismatch")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "current email does not match")
@@ -1081,11 +1080,9 @@ func (s *apiServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_already_exists")
 		return nil, connect.NewError(connect.CodeAlreadyExists, "email already exists")
 	}
-	// Normalized again: a request the release before recorded kept the new
-	// address as typed.
 	if _, err := txq.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{
 		ID:    user.ID,
-		Email: emailaddress.Normalize(changeToken.NewEmail),
+		Email: changeToken.NewEmail,
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_already_exists")
