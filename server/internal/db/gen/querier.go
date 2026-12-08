@@ -562,6 +562,32 @@ type Querier interface {
 	//
 	// A title is the one the locale the archive is written in shows, falling back
 	// the way the storefront's own reads do.
+	//
+	// What the archive leaves out, and why:
+	//
+	//   - The means to sign in as the reader or to reach their devices, which
+	//     whoever holds the archive could use: the password hash, the second
+	//     factor's secret and recovery codes, a passkey's key material, the
+	//     hashes of the links in the confirmation, password reset, and address
+	//     change emails, the sign-in ceremonies, lockouts, and signed-out sessions
+	//     that keep those safe, and the token, endpoint, and keys a push device is
+	//     sent to.
+	//   - user_recommend_features, which the recommendation batch rebuilds every
+	//     day from the events ListContentEventsForDataExport reads, as counts of
+	//     them over a recent window, and which holds nothing those events do not.
+	//   - Events recorded before the reader signed in. They are kept under a
+	//     browser's cookie rather than the account, and nothing ties the two.
+	//   - An icon the reader replaced or removed, which nothing shows any more
+	//     and the orphan sweep deletes, and a preset they picked, which is one of
+	//     the tenant's own images.
+	//   - The checkouts and in-app payment sheets the reader opened, which are
+	//     the install's bookkeeping with the payment provider or the store while
+	//     a payment is under way: what came of them is in the purchases and the
+	//     subscriptions.
+	//   - What is the tenant's record rather than the reader's: roles on the
+	//     staff, the Authors an account is linked to, the notes staff keep, which
+	//     member of staff handled something, and the IDs the payment providers and
+	//     the stores keep the tenant's records under.
 	// No row when the reader already has a request the worker has neither built
 	// nor given up on.
 	CreateUserDataExport(ctx context.Context, arg CreateUserDataExportParams) (UserDataExport, error)
@@ -1765,6 +1791,10 @@ type Querier interface {
 	// are not the reader's data but the means to sign in as them, so the archive
 	// says only whether there is one.
 	GetUserForDataExport(ctx context.Context, arg GetUserForDataExportParams) (GetUserForDataExportRow, error)
+	// The icon the reader uploaded and shows now, as the largest variant stored,
+	// which is the one image-server serves. No row is a reader who shows none, or
+	// one of the tenant's presets.
+	GetUserIconForDataExport(ctx context.Context, arg GetUserIconForDataExportParams) (GetUserIconForDataExportRow, error)
 	// The stored object behind an account's icon, and only while the account
 	// elects it. A reader who replaces or removes an icon expects it to stop being
 	// shown, so a superseded image is not served in the time before the orphan
@@ -2127,6 +2157,11 @@ type Querier interface {
 	// id is a UUIDv7, so the order stays unique even when created_at ties.
 	// cursor rules: proto/README.md. Staff tickets only, as GetAccessTicketForTenant.
 	ListAccessTicketsForTenantDesc(ctx context.Context, arg ListAccessTicketsForTenantDescParams) ([]ListAccessTicketsForTenantDescRow, error)
+	// Each day the reader viewed, finished, or bought something in a series, as
+	// the tenant's audience statistics count them. It is kept after the events it
+	// was counted from have been purged, so it is the record of those days that
+	// outlives them.
+	ListActiveDaysForDataExport(ctx context.Context, arg ListActiveDaysForDataExportParams) ([]ListActiveDaysForDataExportRow, error)
 	// Display data for the published series, narrowed by tenant id and by the
 	// surface the caller names.
 	// No ORDER BY: the caller sorts the rows into the id order stage one settled
@@ -2215,6 +2250,8 @@ type Querier interface {
 	// them or by id as the audience stores them, so one query turns either into
 	// the other.
 	ListAnnouncementAudienceSeries(ctx context.Context, arg ListAnnouncementAudienceSeriesParams) ([]ListAnnouncementAudienceSeriesRow, error)
+	// Each of the tenant's announcements the reader opened, and when.
+	ListAnnouncementReadsForDataExport(ctx context.Context, arg ListAnnouncementReadsForDataExportParams) ([]ListAnnouncementReadsForDataExportRow, error)
 	// Worker fan-out: everyone the announcement's audience selects at the moment
 	// it is delivered, each with the title of the translation they are told about.
 	// An announcement for everyone reaches every user the tenant owns, the
@@ -2308,6 +2345,10 @@ type Querier interface {
 	// reader in that locale is shown, the translation it falls back to included.
 	ListCatalogIndexSeries(ctx context.Context, arg ListCatalogIndexSeriesParams) ([]ListCatalogIndexSeriesRow, error)
 	ListCatalogIndexTenantIDs(ctx context.Context) ([]uuid.UUID, error)
+	// Each lot of coins the reader was granted, by a pack they bought or by
+	// staff, with what is left of it and when it expires. The transactions say
+	// when coins moved; this says which coins are still the reader's.
+	ListCoinGrantsForDataExport(ctx context.Context, arg ListCoinGrantsForDataExportParams) ([]ListCoinGrantsForDataExportRow, error)
 	// The packs the tenant has not retired, in the order it sells them.
 	ListCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) ([]TenantCoinPack, error)
 	// The packs a reader can buy now, in the order the tenant sells them.
@@ -2363,6 +2404,13 @@ type Querier interface {
 	ListContentEventsByTenantOccurredAt(ctx context.Context, arg ListContentEventsByTenantOccurredAtParams) ([]ContentEvent, error)
 	// Representative type-filtered timeline. EXPLAIN: idx_content_events_tenant_type_occurred_at.
 	ListContentEventsByTenantTypeOccurredAt(ctx context.Context, arg ListContentEventsByTenantTypeOccurredAtParams) ([]ContentEvent, error)
+	// The reader's activity log: each series and episode page they opened, each
+	// episode they finished, and each purchase, comment, and press of the rating
+	// control, as the install counts them for the tenant's statistics and the
+	// reader's recommendations. The payload says only how a view was
+	// counted, and the source columns name the row an event was projected from,
+	// which the archive already holds in its own file.
+	ListContentEventsForDataExport(ctx context.Context, arg ListContentEventsForDataExportParams) ([]ListContentEventsForDataExportRow, error)
 	// The accounts linked to one creator, oldest link first. The account columns
 	// are the ones GetTenantReaderByID selects, less the birth date.
 	ListCreatorAccountsByCreatorID(ctx context.Context, arg ListCreatorAccountsByCreatorIDParams) ([]ListCreatorAccountsByCreatorIDRow, error)
@@ -2426,6 +2474,10 @@ type Querier interface {
 	// belongs to, for an operator choosing what to requeue. Every filter is
 	// optional; one left NULL matches every row.
 	ListDeadOutboxEvents(ctx context.Context, arg ListDeadOutboxEventsParams) ([]ListDeadOutboxEventsRow, error)
+	// Each change of email address the reader asked for, completed or not, which
+	// is where the addresses they used before are kept. The hashes of the links
+	// the two emails carried are left out as the means to complete it.
+	ListEmailChangesForDataExport(ctx context.Context, arg ListEmailChangesForDataExportParams) ([]ListEmailChangesForDataExportRow, error)
 	// Every rule that is on, for the worker's pass. The pass reads each one again
 	// under the series lock before it writes, so a rule turned off after this
 	// listing writes nothing.
@@ -2945,6 +2997,10 @@ type Querier interface {
 	// them in that order. The nil UUID sorts below every UUID, so it is what the
 	// first page asks for.
 	ListNotificationEmailRecipients(ctx context.Context, arg ListNotificationEmailRecipientsParams) ([]ListNotificationEmailRecipientsRow, error)
+	// Every notification the install wrote for the reader, whether it was shown
+	// in their inbox, mailed, or both, with when they read it. The payload is
+	// what the storefront renders the notification from.
+	ListNotificationsForDataExport(ctx context.Context, arg ListNotificationsForDataExportParams) ([]ListNotificationsForDataExportRow, error)
 	ListNotificationsForUserAsc(ctx context.Context, arg ListNotificationsForUserAscParams) ([]ListNotificationsForUserAscRow, error)
 	// ListNotifications is (created_at, id) DESC. Forward uses the DESC query;
 	// backward uses ASC so the index can be scanned in reverse. The handler
@@ -3035,6 +3091,8 @@ type Querier interface {
 	// The purchases one code discounted, newest first, with the reader who made
 	// each, what was bought, and what it was sold at.
 	ListPromotionCodeRedemptionsDesc(ctx context.Context, arg ListPromotionCodeRedemptionsDescParams) ([]ListPromotionCodeRedemptionsDescRow, error)
+	// Each promotion code the reader used, and the purchase it was used on.
+	ListPromotionCodeRedemptionsForDataExport(ctx context.Context, arg ListPromotionCodeRedemptionsForDataExportParams) ([]ListPromotionCodeRedemptionsForDataExportRow, error)
 	// The codes the tenant has not deleted among ids, as the console shows them:
 	// with how many purchases each has discounted and the title of what it
 	// applies to, in the tenant's default locale. The order is the caller's to
@@ -3270,6 +3328,11 @@ type Querier interface {
 	// The requests the purge takes: those whose time is up, and those whose
 	// account is gone, archive and all.
 	ListPurgeableUserDataExports(ctx context.Context, arg ListPurgeableUserDataExportsParams) ([]ListPurgeableUserDataExportsRow, error)
+	// The browsers and app installs the reader turned push notifications on in.
+	// The token, the endpoint, and the keys are what the install sends a push
+	// to, and would let whoever holds the archive send one, so they are left out
+	// as a credential is, and with them what kind of token the app registered.
+	ListPushDevicesForDataExport(ctx context.Context, arg ListPushDevicesForDataExportParams) ([]ListPushDevicesForDataExportRow, error)
 	// One page of the devices to push one notification to, ordered by recipient
 	// and token after the previous page's last pair (the nil UUID and an empty
 	// token for the first page). The walk runs over the notification's recipients
@@ -3858,6 +3921,9 @@ type Querier interface {
 	// Every volume of the series, published or not, in the order the console put
 	// them in.
 	ListVolumesForSeries(ctx context.Context, arg ListVolumesForSeriesParams) ([]ListVolumesForSeriesRow, error)
+	// When the reader's next wait-free ticket on each series they used one on is
+	// ready.
+	ListWaitFreeTicketsForDataExport(ctx context.Context, arg ListWaitFreeTicketsForDataExportParams) ([]ListWaitFreeTicketsForDataExportRow, error)
 	// Every tenant, whose site starts offering browser notifications once the
 	// first subject is saved. Read as publira_platform, which bypasses RLS.
 	ListWebPushTenantIDs(ctx context.Context) ([]uuid.UUID, error)

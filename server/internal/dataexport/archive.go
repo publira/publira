@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"path"
 	"strconv"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
+	"github.com/publira/publira/server/internal/storage"
 )
 
 // The files of an archive, one per kind of record, in the order they are
@@ -23,23 +26,37 @@ import (
 // list or a null, so the archive says the install keeps none rather than
 // leaving the reader to guess whether it was left out.
 const (
-	FileAccount          = "account.json"
-	FileSignInMethods    = "sign_in_methods.json"
-	FileFollows          = "follows.json"
-	FileReadingPositions = "reading_positions.json"
-	FileReadingHistory   = "reading_history.json"
-	FileRatings          = "ratings.json"
-	FileComments         = "comments.json"
-	FileCommentReports   = "comment_reports.json"
-	FilePurchases        = "purchases.json"
-	FilePurchasesCSV     = "purchases.csv"
-	FileCoinTransactions = "coin_transactions.json"
-	FileSubscriptions    = "subscriptions.json"
-	FilePreferences      = "preferences.json"
-	FileLegalPageConsent = "legal_page_consents.json"
-	FileAccessTickets    = "access_tickets.json"
-	FileContactMessages  = "contact_messages.json"
+	FileAccount           = "account.json"
+	FileSignInMethods     = "sign_in_methods.json"
+	FileEmailChanges      = "email_changes.json"
+	FileFollows           = "follows.json"
+	FileReadingPositions  = "reading_positions.json"
+	FileReadingHistory    = "reading_history.json"
+	FileWaitFreeTickets   = "wait_free_tickets.json"
+	FileActivity          = "activity.json"
+	FileActiveDays        = "active_days.json"
+	FileRatings           = "ratings.json"
+	FileComments          = "comments.json"
+	FileCommentReports    = "comment_reports.json"
+	FilePurchases         = "purchases.json"
+	FilePurchasesCSV      = "purchases.csv"
+	FilePromotionCodes    = "promotion_codes.json"
+	FileCoinTransactions  = "coin_transactions.json"
+	FileCoinGrants        = "coin_grants.json"
+	FileSubscriptions     = "subscriptions.json"
+	FilePreferences       = "preferences.json"
+	FileNotifications     = "notifications.json"
+	FileAnnouncementReads = "announcement_reads.json"
+	FilePushDevices       = "push_devices.json"
+	FileLegalPageConsent  = "legal_page_consents.json"
+	FileAccessTickets     = "access_tickets.json"
+	FileContactMessages   = "contact_messages.json"
 )
+
+// FileIcon is the name of the icon the reader uploaded, written after the
+// account with the extension of the image as it is stored, and only when
+// they show one.
+const FileIcon = "icon"
 
 // ErrAccountNotFound is what Build answers for a reader the tenant no longer
 // holds.
@@ -47,8 +64,9 @@ var ErrAccountNotFound = errors.New("the account to export does not exist")
 
 // Build reads every record the install keeps about one reader of one tenant
 // and writes them into a ZIP, the titles in loc. Times are RFC 3339 in UTC.
-func Build(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID, loc string) ([]byte, error) {
-	files, err := collect(ctx, q, tenantID, userID, loc)
+// objects is the object store the reader's icon is read back from.
+func Build(ctx context.Context, q dbmodels.Querier, objects storage.Opener, tenantID, userID uuid.UUID, loc string) ([]byte, error) {
+	files, err := collect(ctx, q, objects, tenantID, userID, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +95,7 @@ type archiveFile struct {
 // collect reads each kind of record in turn. Each read is a query of its own
 // rather than one transaction: a record written between two of them is in
 // the next archive, which is all a reader asking for a copy is owed.
-func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID, loc string) ([]archiveFile, error) {
+func collect(ctx context.Context, q dbmodels.Querier, objects storage.Opener, tenantID, userID uuid.UUID, loc string) ([]archiveFile, error) {
 	var files []archiveFile
 	add := func(name string, value any) error {
 		data, err := json.MarshalIndent(value, "", "  ")
@@ -95,6 +113,10 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 	if err != nil {
 		return nil, fmt.Errorf("read the account: %w", err)
 	}
+	icon, image, err := readIcon(ctx, q, objects, tenantID, userID)
+	if err != nil {
+		return nil, err
+	}
 	if err := add(FileAccount, accountRecord{
 		PublicID:        account.PublicID,
 		Email:           account.Email,
@@ -104,8 +126,12 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		EmailVerifiedAt: nullInstant(account.EmailVerifiedAt),
 		BirthDate:       nullDate(account.BirthDate),
 		Locale:          nullString(account.LastLocale),
+		Icon:            icon,
 	}); err != nil {
 		return nil, err
+	}
+	if image != nil {
+		files = append(files, *image)
 	}
 
 	identities, err := q.ListUserIdentitiesForDataExport(ctx, dbmodels.ListUserIdentitiesForDataExportParams{TenantID: tenantID, UserID: userID})
@@ -139,6 +165,23 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		})
 	}
 	if err := add(FileSignInMethods, methods); err != nil {
+		return nil, err
+	}
+
+	emailChanges, err := q.ListEmailChangesForDataExport(ctx, dbmodels.ListEmailChangesForDataExportParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the email address changes: %w", err)
+	}
+	emailChangeRecords := make([]emailChangeRecord, 0, len(emailChanges))
+	for _, change := range emailChanges {
+		emailChangeRecords = append(emailChangeRecords, emailChangeRecord{
+			FromEmail:   change.CurrentEmail,
+			ToEmail:     change.NewEmail,
+			RequestedAt: instant(change.CreatedAt),
+			CompletedAt: nullInstant(change.CompletedAt),
+		})
+	}
+	if err := add(FileEmailChanges, emailChangeRecords); err != nil {
 		return nil, err
 	}
 
@@ -200,6 +243,66 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		})
 	}
 	if err := add(FileReadingHistory, readRecords); err != nil {
+		return nil, err
+	}
+
+	tickets, err := q.ListWaitFreeTicketsForDataExport(ctx, dbmodels.ListWaitFreeTicketsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the wait-free tickets: %w", err)
+	}
+	waitFreeRecords := make([]waitFreeTicketRecord, 0, len(tickets))
+	for _, ticket := range tickets {
+		waitFreeRecords = append(waitFreeRecords, waitFreeTicketRecord{
+			SeriesID:        ticket.SeriesPublicID,
+			SeriesTitle:     ticket.SeriesTitle,
+			NextAvailableAt: instant(ticket.NextAvailableAt),
+		})
+	}
+	if err := add(FileWaitFreeTickets, waitFreeRecords); err != nil {
+		return nil, err
+	}
+
+	events, err := q.ListContentEventsForDataExport(ctx, dbmodels.ListContentEventsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the activity: %w", err)
+	}
+	activityRecords := make([]activityRecord, 0, len(events))
+	for _, event := range events {
+		record := activityRecord{
+			Event:      event.EventType,
+			SeriesID:   nullString(event.SeriesPublicID),
+			EpisodeID:  nullString(event.EpisodePublicID),
+			OccurredAt: instant(event.OccurredAt),
+		}
+		if event.SeriesPublicID.Valid {
+			record.SeriesTitle = &event.SeriesTitle
+		}
+		if event.EpisodePublicID.Valid {
+			record.EpisodeTitle = &event.EpisodeTitle
+			record.EpisodeNumber = &event.EpisodeOrderIndex.Int32
+		}
+		if event.RatingScore.Valid {
+			record.RatingPoints = &event.RatingScore.Int16
+		}
+		activityRecords = append(activityRecords, record)
+	}
+	if err := add(FileActivity, activityRecords); err != nil {
+		return nil, err
+	}
+
+	days, err := q.ListActiveDaysForDataExport(ctx, dbmodels.ListActiveDaysForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the active days: %w", err)
+	}
+	dayRecords := make([]activeDayRecord, 0, len(days))
+	for _, day := range days {
+		dayRecords = append(dayRecords, activeDayRecord{
+			Date:        day.StatDate.Format(time.DateOnly),
+			SeriesID:    day.SeriesPublicID,
+			SeriesTitle: day.SeriesTitle,
+		})
+	}
+	if err := add(FileActiveDays, dayRecords); err != nil {
 		return nil, err
 	}
 
@@ -285,6 +388,22 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 	}
 	files = append(files, archiveFile{name: FilePurchasesCSV, data: csv})
 
+	redemptions, err := q.ListPromotionCodeRedemptionsForDataExport(ctx, dbmodels.ListPromotionCodeRedemptionsForDataExportParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the promotion codes used: %w", err)
+	}
+	redemptionRecords := make([]promotionCodeRecord, 0, len(redemptions))
+	for _, redemption := range redemptions {
+		redemptionRecords = append(redemptionRecords, promotionCodeRecord{
+			Code:       redemption.Code,
+			PurchaseID: redemption.PurchaseID.String(),
+			RedeemedAt: instant(redemption.RedeemedAt),
+		})
+	}
+	if err := add(FilePromotionCodes, redemptionRecords); err != nil {
+		return nil, err
+	}
+
 	coins, err := q.ListCoinTransactionsForDataExport(ctx, dbmodels.ListCoinTransactionsForDataExportParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return nil, fmt.Errorf("read the coin transactions: %w", err)
@@ -299,6 +418,30 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		coinRecords = append(coinRecords, record)
 	}
 	if err := add(FileCoinTransactions, coinRecords); err != nil {
+		return nil, err
+	}
+
+	grants, err := q.ListCoinGrantsForDataExport(ctx, dbmodels.ListCoinGrantsForDataExportParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the coin grants: %w", err)
+	}
+	grantRecords := make([]coinGrantRecord, 0, len(grants))
+	for _, grant := range grants {
+		record := coinGrantRecord{
+			Source:         grant.Source,
+			Coins:          grant.Coins,
+			RemainingCoins: grant.RemainingCoins,
+			GrantedAt:      instant(grant.GrantedAt),
+			ExpiresAt:      instant(grant.ExpiresAt),
+			RevokedAt:      nullInstant(grant.RevokedAt),
+		}
+		if grant.PurchaseID.Valid {
+			id := grant.PurchaseID.UUID.String()
+			record.PurchaseID = &id
+		}
+		grantRecords = append(grantRecords, record)
+	}
+	if err := add(FileCoinGrants, grantRecords); err != nil {
 		return nil, err
 	}
 
@@ -342,6 +485,59 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		return nil, err
 	}
 
+	notifications, err := q.ListNotificationsForDataExport(ctx, dbmodels.ListNotificationsForDataExportParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the notifications: %w", err)
+	}
+	notificationRecords := make([]notificationRecord, 0, len(notifications))
+	for _, notification := range notifications {
+		notificationRecords = append(notificationRecords, notificationRecord{
+			ID:        notification.ID.String(),
+			Type:      notification.NotificationType,
+			Category:  notification.Category,
+			Content:   notification.Payload,
+			InInbox:   notification.InInbox,
+			CreatedAt: instant(notification.CreatedAt),
+			EmailedAt: nullInstant(notification.EmailedAt),
+			ReadAt:    nullInstant(notification.ReadAt),
+		})
+	}
+	if err := add(FileNotifications, notificationRecords); err != nil {
+		return nil, err
+	}
+
+	announcements, err := q.ListAnnouncementReadsForDataExport(ctx, dbmodels.ListAnnouncementReadsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the announcements read: %w", err)
+	}
+	announcementRecords := make([]announcementReadRecord, 0, len(announcements))
+	for _, announcement := range announcements {
+		announcementRecords = append(announcementRecords, announcementReadRecord{
+			AnnouncementID: announcement.AnnouncementID.String(),
+			Title:          announcement.Title,
+			ReadAt:         instant(announcement.ReadAt),
+		})
+	}
+	if err := add(FileAnnouncementReads, announcementRecords); err != nil {
+		return nil, err
+	}
+
+	devices, err := q.ListPushDevicesForDataExport(ctx, dbmodels.ListPushDevicesForDataExportParams{TenantID: tenantID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("read the push devices: %w", err)
+	}
+	deviceRecords := make([]pushDeviceRecord, 0, len(devices))
+	for _, device := range devices {
+		deviceRecords = append(deviceRecords, pushDeviceRecord{
+			Platform:     device.Platform,
+			RegisteredAt: instant(device.CreatedAt),
+			UpdatedAt:    instant(device.UpdatedAt),
+		})
+	}
+	if err := add(FilePushDevices, deviceRecords); err != nil {
+		return nil, err
+	}
+
 	consents, err := q.ListPageConsentsForDataExport(ctx, dbmodels.ListPageConsentsForDataExportParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return nil, fmt.Errorf("read the legal page agreements: %w", err)
@@ -360,12 +556,12 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 		return nil, err
 	}
 
-	tickets, err := q.ListAccessTicketsForDataExport(ctx, dbmodels.ListAccessTicketsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
+	accessTickets, err := q.ListAccessTicketsForDataExport(ctx, dbmodels.ListAccessTicketsForDataExportParams{Locale: loc, TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return nil, fmt.Errorf("read the access tickets: %w", err)
 	}
-	ticketRecords := make([]accessTicketRecord, 0, len(tickets))
-	for _, ticket := range tickets {
+	ticketRecords := make([]accessTicketRecord, 0, len(accessTickets))
+	for _, ticket := range accessTickets {
 		ticketRecords = append(ticketRecords, accessTicketRecord{
 			ID: ticket.PublicID,
 			episodeRef: episodeRef{
@@ -429,6 +625,40 @@ func collect(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID
 	}
 
 	return files, nil
+}
+
+// readIcon reads the icon the reader uploaded and shows now, and the image
+// itself as the file the archive carries it in. A reader who shows none has
+// neither. An image the object store no longer holds is recorded with no
+// file rather than failing the archive, which would otherwise fail on every
+// retry and leave the reader with nothing.
+func readIcon(ctx context.Context, q dbmodels.Querier, objects storage.Opener, tenantID, userID uuid.UUID) (*iconRecord, *archiveFile, error) {
+	row, err := q.GetUserIconForDataExport(ctx, dbmodels.GetUserIconForDataExportParams{TenantID: tenantID, UserID: userID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the icon: %w", err)
+	}
+	if objects == nil {
+		return nil, nil, errors.New("read the icon: no object store to read it from")
+	}
+	record := &iconRecord{UploadedAt: instant(row.CreatedAt)}
+	body, err := objects.Open(ctx, row.ObjectKey)
+	if errors.Is(err, storage.ErrObjectNotFound) {
+		return record, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("open the icon: %w", err)
+	}
+	defer body.Close() //nolint:errcheck
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the icon: %w", err)
+	}
+	name := FileIcon + path.Ext(row.ObjectKey)
+	record.File = &name
+	return record, &archiveFile{name: name, data: data}, nil
 }
 
 // purchaseHeader is the header of the purchase history CSV the storefront's

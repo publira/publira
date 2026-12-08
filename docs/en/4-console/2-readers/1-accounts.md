@@ -2,7 +2,7 @@
 title: Reader accounts
 description: Find a reader's account, correct their date of birth, remove their icon, suspend or delete the account, remove the two-step verification of a reader who lost it, and know how a reader's two-step verification works and what a reader's download of their data holds.
 published: 2026-10-21
-updated: 2026-11-12
+updated: 2026-12-08
 ---
 
 **Readers** lists every account on the tenant's site, newest sign-up first, twenty to a page. That includes the staff, since a console account is also an account on the site: **Role** shows the highest role a member of the staff holds, and is empty for a reader. Only a Tenant admin sees it.
@@ -85,25 +85,31 @@ A reader can download a copy of everything the site keeps about them, from **Acc
 
 Once the reader asks, the copy is prepared within a minute or so. They are told it is ready in their notifications on the site and by email, whatever their notification settings say, and download it from the same place, as often as they like, for seven days. After that it is deleted, and they can ask again. A reader can ask once a day unless the operator allows more, as [Platform policies](../../3-operations/9-platform-policies.md) describes, and not while an earlier request is still being prepared. The copy is kept in the install's object storage, so a reader cannot ask for one while the operator has none set up.
 
-The copy is a ZIP file with one JSON file for each kind of record, and the purchase history CSV the reader can already download beside them:
+The copy is a ZIP file with one JSON file for each kind of record, the purchase history CSV the reader can already download beside them, and the icon they uploaded, if they show one:
 
 | File | What it holds |
 | --- | --- |
-| `account.json` | Their name, email address, status, date of birth, and when they signed up and confirmed their address |
+| `account.json`, `icon.png` or `icon.jpg` | Their name, email address, status, date of birth, when they signed up and confirmed their address, and the icon they uploaded, if they show one |
 | `sign_in_methods.json` | Whether the account has a password and a second factor, the Apple and Google accounts linked to it, and its passkeys |
+| `email_changes.json` | Each change of email address they asked for, with the address they changed from |
 | `follows.json` | The series, episodes, and Authors they follow |
 | `reading_positions.json`, `reading_history.json` | Where they stopped in each episode, and every episode they read |
+| `wait_free_tickets.json` | When their next ticket is ready on each series they read under **Free if you wait** |
+| `activity.json`, `active_days.json` | Every series and episode they opened, episode they finished, purchase, comment, and rating, as the site counts them for its statistics and recommendations, and the days they were active in each series |
 | `ratings.json` | The ratings they gave episodes |
 | `comments.json`, `comment_reports.json` | Every comment they wrote, in whatever state it is now, and the comments they reported |
 | `purchases.json`, `purchases.csv` | Everything they bought |
-| `coin_transactions.json` | The coins they were granted and spent |
+| `promotion_codes.json` | The promotion codes they used, and the purchase each was used on |
+| `coin_transactions.json`, `coin_grants.json` | The coins they were granted and spent, and how many of each grant are left and when they expire |
 | `subscriptions.json` | Their subscriptions, on the site and in the app |
 | `preferences.json` | Their notification settings and viewer preferences, if they ever saved any |
+| `notifications.json`, `announcement_reads.json` | Every notification sent to them, in their inbox or by email, with when they read it, and the announcements they read |
+| `push_devices.json` | The browsers and devices they turned push notifications on in |
 | `legal_page_consents.json` | Each version of the terms of service and the privacy policy they agreed to |
 | `access_tickets.json` | The access tickets the staff issued to them |
 | `contact_messages.json` | The contact messages they sent while signed in, with the replies on each |
 
-It leaves out what is the staff's rather than the reader's: the notes staff keep on an access ticket or a contact message, which member of the staff approved, hid, or handled something, and the IDs the payment providers and stores keep the tenant's records under. It holds no password or second-factor secret either, which the site does not keep in a form anyone could read.
+It leaves out what is the staff's rather than the reader's: the roles they hold on the staff and the Authors their account is linked to, the notes staff keep on an access ticket or a contact message, which member of the staff approved, hid, or handled something, and the IDs the payment providers and stores keep the tenant's records under. Nor does it hold anything that would let whoever has the copy sign in as the reader or reach their devices: no password or second-factor secret, which the site does not keep in a form anyone could read, no link from the emails that confirm an address or reset a password, and no address push notifications are sent to. It also leaves out the checkouts they started and did not pay for, what they did on the site before signing in, which the site records against the browser rather than the account, and the summary of their activity that recommendations are worked out from, which is counted from the activity the copy already holds.
 
 ## Deleting a reader
 

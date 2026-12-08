@@ -153,7 +153,8 @@ func buildOne(ctx context.Context, deps Deps, queries *dbmodels.Queries, request
 	if err != nil {
 		return false, err
 	}
-	archive, err := Build(ctx, queries, request.TenantID, userID, loc)
+	objects, _ := store.(storage.Opener)
+	archive, err := Build(ctx, queries, objects, request.TenantID, userID, loc)
 	if errors.Is(err, ErrAccountNotFound) {
 		// The account went between the claim and the read. The purge takes
 		// the request once the foreign key has let go of it.
