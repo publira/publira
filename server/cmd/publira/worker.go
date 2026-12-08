@@ -524,9 +524,12 @@ func workerConfig(
 	handlers.RegisterMessage(outbox.EventTypeDataExportReadyEmail, outbox.NewNotificationEmailHandler(emailHandlers))
 	handlers.RegisterMessage(outbox.EventTypeCommentAwaitingApprovalNotification, outbox.NewCommentAwaitingApprovalNotificationHandler(staffHandlers))
 	handlers.RegisterMessage(outbox.EventTypeCommentReportedNotification, outbox.NewCommentReportedNotificationHandler(staffHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
-	handlers.RegisterMessage(outbox.EventTypeTargetedAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
-	handlers.RegisterMessage(outbox.EventTypeEpisodePublishedNotification, outbox.NewEpisodePublishedNotificationHandler(episodePublishedHandlers))
+	// The inbox rows of a published episode or a delivered announcement are
+	// filed for a suspended tenant too; only the push and the mail they queue
+	// are dropped.
+	handlers.Register(outbox.EventTypeAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
+	handlers.Register(outbox.EventTypeTargetedAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
+	handlers.Register(outbox.EventTypeEpisodePublishedNotification, outbox.NewEpisodePublishedNotificationHandler(episodePublishedHandlers))
 	handlers.RegisterMessage(outbox.EventTypeCommentApprovedNotification, outbox.NewCommentApprovedNotificationHandler(commentApprovedHandlers))
 	handlers.RegisterMessage(outbox.EventTypeDataExportReadyNotification, outbox.NewDataExportReadyNotificationHandler(dataExportHandlers))
 	handlers.Register(outbox.EventTypeNextCacheRevalidation, outbox.NewNextCacheRevalidationHandler(invalidator))

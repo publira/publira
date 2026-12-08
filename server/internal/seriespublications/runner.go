@@ -21,6 +21,13 @@
 // applied once all of it is done, so a run that was down over one still
 // catches up on its next pass.
 //
+// A suspended tenant's publications are applied when their instant passes all
+// the same, as the rest of its schedule is carried out: the fan-out of each
+// announcement files it in the followers' inboxes, where it is once the
+// tenant is resumed, and only the push and the mail it queues are dropped, as
+// every message to a suspended tenant is. [outbox.Registry.Register] says why
+// the fan-out is not one of them.
+//
 // The search index needs no pass for the series: its document carries its
 // published_at, and the search filters on it at the moment it is asked. The
 // latest episode a document carries is another matter, so the runner queues

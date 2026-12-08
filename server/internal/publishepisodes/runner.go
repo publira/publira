@@ -2,6 +2,12 @@
 // notifications and the tenant's episode.published webhook on success,
 // tenant-admin notifications for the result, and operator notifications when
 // the final attempt fails.
+//
+// A suspended tenant's episodes are published on schedule all the same, as the
+// rest of its schedule is carried out. The followers' notifications are filed
+// in the transaction that publishes the episode, so they are in the inboxes
+// once the tenant is resumed, and only the push and the mail queued beside
+// them are dropped, as every message to a suspended tenant is.
 package publishepisodes
 
 import (
