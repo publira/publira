@@ -349,6 +349,7 @@ func TestGetTenantReadsTheSiteCopyInTheReadersLocale(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -392,6 +393,7 @@ func TestGetTenantAnswersTheTaxRateAndTheInvoiceDetails(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -431,6 +433,7 @@ func TestGetTenantStatesNoRateAfterAChangeToNone(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -531,6 +534,7 @@ func TestGetTenantIncludesBrandingImageVariants(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -610,6 +614,7 @@ func TestGetTenantAnswersNoThemeWithoutAThemeRow(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -657,6 +662,7 @@ func TestGetTenantAnswersTheBrandMarksWithoutWhoAcceptedThem(t *testing.T) {
 		}).AddRow(badgeImageID, "app_store_badge", "original", "image/png", int64(2048), int32(360), int32(120)))
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -793,6 +799,7 @@ func TestGetTenantReturnsConfiguredTimezone(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -830,6 +837,7 @@ func TestGetTenantFallsBackToDefaultTimezone(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -867,6 +875,7 @@ func TestGetTenantReturnsConfiguredDefaultLocale(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -938,6 +947,7 @@ func TestGetTenantReportsWhetherPaymentsCanBeAccepted(t *testing.T) {
 	expectNoBrandMarks(env.mock, tenantID)
 	expectSignInProvidersUnavailable(env.mock, tenantID)
 	expectNoSignUpSettings(env.mock, tenantID)
+	expectPublishedWebPushPublicKey(env.mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -981,6 +991,7 @@ func TestGetTenantDoesNotAcceptPaymentsWithUndecryptableSettings(t *testing.T) {
 	expectNoBrandMarks(env.mock, tenantID)
 	expectSignInProvidersUnavailable(env.mock, tenantID)
 	expectNoSignUpSettings(env.mock, tenantID)
+	expectPublishedWebPushPublicKey(env.mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -1028,6 +1039,7 @@ func TestGetTenantReportsTheTenantCommentMode(t *testing.T) {
 			expectNoBrandMarks(mock, tenantID)
 			expectSignInProvidersUnavailable(mock, tenantID)
 			expectNoSignUpSettings(mock, tenantID)
+			expectPublishedWebPushPublicKey(mock, "")
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -1067,6 +1079,7 @@ func TestGetTenantReportsTheConfigDefaultsWithoutAConfigRow(t *testing.T) {
 	expectNoBrandMarks(mock, tenantID)
 	expectSignInProvidersUnavailable(mock, tenantID)
 	expectNoSignUpSettings(mock, tenantID)
+	expectPublishedWebPushPublicKey(mock, "")
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -1208,6 +1221,7 @@ func TestGetTenantReportsTheTenantAgeVerification(t *testing.T) {
 			expectNoBrandMarks(mock, tenantID)
 			expectSignInProvidersUnavailable(mock, tenantID)
 			expectNoSignUpSettings(mock, tenantID)
+			expectPublishedWebPushPublicKey(mock, "")
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -1275,7 +1289,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 			expectPaymentsUnavailable(mock, tenantID)
 			expectNoPromotionCodes(mock, tenantID)
 			if tc.want == publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
-				expectStoreReadinessUnavailable(mock, tenantID, now)
+				expectStoresNotReady(mock, tenantID, now)
 			}
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantThemeByTenantID)).
 				WithArgs(tenantID).
@@ -1285,6 +1299,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 			expectNoBrandMarks(mock, tenantID)
 			expectSignInProvidersUnavailable(mock, tenantID)
 			expectNoSignUpSettings(mock, tenantID)
+			expectPublishedWebPushPublicKey(mock, "")
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
@@ -1293,8 +1308,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetTenant: %v", err)
 			}
-			// A store read that fails answers no store rather than failing the
-			// read, as accepts_payments does.
+			// Neither store is ready, so the app sells through neither.
 			if resp.AcceptsAppStorePayments || resp.AcceptsGooglePlayPayments {
 				t.Fatalf("store payments = %v / %v, want false / false", resp.AcceptsAppStorePayments, resp.AcceptsGooglePlayPayments)
 			}
@@ -1323,13 +1337,213 @@ func TestGetTenantFailsOnAnUnsupportedAppPurchaseRoute(t *testing.T) {
 	assertPublicExpectations(t, mock)
 }
 
-// expectStoreReadinessUnavailable stands in for the credential reads of both
-// stores failing after the route was read as store.
-func expectStoreReadinessUnavailable(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
+// expectStoresNotReady answers the store settings of a tenant on the store
+// route that has saved neither store.
+func expectStoresNotReady(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
 	expectTenantConfigWithAppPurchaseRoute(mock, tenantID, now, "store")
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantAppStoreConfigByTenantID)).
 		WithArgs(tenantID).
-		WillReturnError(errors.New("connection reset"))
+		WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantGooglePlayConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnError(sql.ErrNoRows)
+}
+
+// expectReadyStores answers one read of the store settings of a tenant on the
+// store route whose app is in both stores, each enabled and holding the stored
+// key given.
+func expectReadyStores(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, appStoreKey, googlePlayKey string) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnRows(sqlmock.NewRows(tenantConfigColumns()).
+			AddRow(tenantID, now, now, "disabled", int32(3), "single", ageverification.None, "all", nil, nil, nil, nil, testStoreAppID, "{}", nil, testStoreAppID, "store", "upload", false, false, false, nil, nil, nil, false, "{}"))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantAppStoreConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"tenant_id", "enabled", "issuer_id", "key_id", "private_key_encrypted", "private_key_hint", "created_at", "updated_at",
+		}).AddRow(tenantID, true, uuid.NewString(), "ABCDEFGHIJ", appStoreKey, "********", now, now))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantGooglePlayConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"tenant_id", "enabled", "service_account_email", "service_account_key_encrypted", "service_account_key_hint", "created_at", "updated_at",
+		}).AddRow(tenantID, true, "publisher@example.iam.gserviceaccount.com", googlePlayKey, "********", now, now))
+}
+
+// testStoreAppID is the bundle identifier and the application ID of the app
+// expectReadyStores names.
+const testStoreAppID = "com.example.reader"
+
+// expectTenantChromeAfterPayments answers the reads GetTenant makes after the
+// payment settings and before the Web Push key, for a tenant that has saved
+// none of them.
+func expectTenantChromeAfterPayments(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantThemeByTenantID)).
+		WithArgs(tenantID).
+		WillReturnError(sql.ErrNoRows)
+	expectNoDarkTheme(mock, tenantID)
+	expectNoBrandMarks(mock, tenantID)
+	expectSignInProvidersUnavailable(mock, tenantID)
+	expectNoSignUpSettings(mock, tenantID)
+}
+
+// A store whose key does not decrypt could not verify a charge, so the app is
+// told not to sell through it, while the other store still sells.
+func TestGetTenantLeavesOutAStoreWhoseKeyDoesNotDecrypt(t *testing.T) {
+	encryptor := newPublicTestEncryptor(t)
+	env := newPublicPaymentServer(t, encryptor)
+	googlePlayKey, err := encryptor.EncryptString(`{"type":"service_account"}`)
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	tenantID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
+	expectTenantConfigWithAppPurchaseRoute(env.mock, tenantID, now, "store")
+	expectNoSiteCopy(env.mock, tenantID)
+	expectNoTaxRate(env.mock, tenantID)
+	expectPaymentsUnavailable(env.mock, tenantID)
+	expectNoPromotionCodes(env.mock, tenantID)
+	// Once for the settings, then once for each ready store's key.
+	for range 3 {
+		expectReadyStores(env.mock, tenantID, now, "enc:v1:not-a-key", googlePlayKey)
+	}
+	expectTenantChromeAfterPayments(env.mock, tenantID)
+	expectPublishedWebPushPublicKey(env.mock, "")
+
+	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
+	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
+		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+	})
+	if err != nil {
+		t.Fatalf("GetTenant: %v", err)
+	}
+	if resp.AcceptsAppStorePayments || !resp.AcceptsGooglePlayPayments {
+		t.Fatalf("store payments = %v / %v, want false / true", resp.AcceptsAppStorePayments, resp.AcceptsGooglePlayPayments)
+	}
+	if logs := env.logs.String(); !strings.Contains(logs, "does not decrypt") {
+		t.Fatalf("logs = %q, want the App Store key that does not decrypt", logs)
+	}
+	assertPublicExpectations(t, env.mock)
+}
+
+// web-storefront caches whatever GetTenant answers, so a payment read that
+// failed, answered as a tenant that takes no payment, would leave the site
+// with no way to buy until the entry expires. Credentials that are missing or
+// do not decrypt are left out instead, as the tests above show.
+func TestGetTenantFailsWhenThePaymentSettingsCannotBeRead(t *testing.T) {
+	readFailure := errors.New("connection reset by peer")
+	tests := []struct {
+		name    string
+		wantLog string
+		// expect answers the reads after the tax rate, up to the one that
+		// fails.
+		expect func(t *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time)
+	}{
+		{
+			name:    "payment provider list",
+			wantLog: "failed to read the tenant payment providers",
+			expect: func(_ *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, _ time.Time) {
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantPaymentProviders)).
+					WithArgs(tenantID).
+					WillReturnError(readFailure)
+			},
+		},
+		{
+			name:    "payment provider credentials",
+			wantLog: "failed to read the tenant payment provider credentials",
+			expect: func(t *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantPaymentProviders)).
+					WithArgs(tenantID).
+					WillReturnRows(stripeProviderRow(t, tenantID, "enc:v1:secret", "enc:v1:webhook", "********", "********", now))
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentProvider)).
+					WithArgs(tenantID, stripe.ID).
+					WillReturnError(readFailure)
+			},
+		},
+		{
+			name:    "store settings",
+			wantLog: "failed to read the tenant store settings",
+			expect: func(_ *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, _ time.Time) {
+				expectPaymentsUnavailable(mock, tenantID)
+				expectNoPromotionCodes(mock, tenantID)
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
+					WithArgs(tenantID).
+					WillReturnError(readFailure)
+			},
+		},
+		{
+			name:    "store credentials",
+			wantLog: "failed to load the tenant store credentials",
+			expect: func(_ *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
+				expectPaymentsUnavailable(mock, tenantID)
+				expectNoPromotionCodes(mock, tenantID)
+				expectReadyStores(mock, tenantID, now, "enc:v1:app-store", "enc:v1:google-play")
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
+					WithArgs(tenantID).
+					WillReturnError(readFailure)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newPublicPaymentServer(t, nil)
+			tenantID := uuid.Must(uuid.NewV7())
+			now := time.Now().UTC().Truncate(time.Second)
+			expectTenantLookup(env.mock, tenantID, "TENANT001", now)
+			expectTenantConfigWithAppPurchaseRoute(env.mock, tenantID, now, "store")
+			expectNoSiteCopy(env.mock, tenantID)
+			expectNoTaxRate(env.mock, tenantID)
+			tt.expect(t, env.mock, tenantID, now)
+
+			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
+			_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
+				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			})
+			if connect.CodeOf(err) != connect.CodeInternal {
+				t.Fatalf("GetTenant error = %v, want CodeInternal", err)
+			}
+			logs := env.logs.String()
+			if !strings.Contains(logs, tt.wantLog) || !strings.Contains(logs, readFailure.Error()) {
+				t.Fatalf("logs = %q, want %q with the read error", logs, tt.wantLog)
+			}
+			assertPublicExpectations(t, env.mock)
+		})
+	}
+}
+
+// A failed read of the Web Push key is not answered as an installation
+// without Web Push, which web-storefront would cache as a site whose readers
+// cannot turn notifications on.
+func TestGetTenantFailsWhenTheWebPushKeyCannotBeRead(t *testing.T) {
+	env := newPublicPaymentServer(t, nil)
+	readFailure := errors.New("connection reset by peer")
+	tenantID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
+	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
+		WithArgs(tenantID).
+		WillReturnError(sql.ErrNoRows)
+	expectNoSiteCopy(env.mock, tenantID)
+	expectNoTaxRate(env.mock, tenantID)
+	expectPaymentsUnavailable(env.mock, tenantID)
+	expectNoPromotionCodes(env.mock, tenantID)
+	expectTenantChromeAfterPayments(env.mock, tenantID)
+	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedWebPushPublicKey)).
+		WillReturnError(readFailure)
+
+	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
+	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
+		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+	})
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
+	}
+	logs := env.logs.String()
+	if !strings.Contains(logs, "failed to read the web push public key") || !strings.Contains(logs, readFailure.Error()) {
+		t.Fatalf("logs = %q, want the web push key read failure", logs)
+	}
+	assertPublicExpectations(t, env.mock)
 }
 
 func expectTenantConfigWithAppPurchaseRoute(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, route string) {
