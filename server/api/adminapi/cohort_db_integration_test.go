@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -170,14 +171,31 @@ func TestDBAdminRetentionCohortsLeaveOutAWeekInProgress(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	f := env.seedRoyaltyFixture(t, "CHU")
-	today := time.Now().In(royaltyZone).Format(time.DateOnly)
+	// The day asked for and the sign-up are the same moment, so they fall in
+	// the same week however close to its end the run starts.
+	now := time.Now()
+	today := now.In(royaltyZone).Format(time.DateOnly)
 	env.setCreatedAt(t, f.reader.ID, inRoyaltyZone(2026, time.January, 6, 9, 0, 0))
-	env.signUp(t, f.admin.Tenant.ID, "CHUTODAY001", time.Now())
+	env.signUp(t, f.admin.Tenant.ID, "CHUTODAY001", now)
 
 	res := env.getRetentionCohorts(t, f.admin, &publiraadminv1.GetRetentionCohortsRequest{StartDate: today, EndDate: today})
-	if len(res.Cohorts) != 1 || res.Cohorts[0].CohortSize != 1 || len(res.Cohorts[0].ActiveCounts) != 0 {
-		t.Fatalf("this week's cohorts = %v, want one of 1 reader with no week counted", res.Cohorts)
+	// The report tells the week in progress from the database's clock, read
+	// after now. A run that crosses into the next week in between finds the
+	// sign-up week over, and counts it as a first week nobody was active in.
+	wantActive := []int64{}
+	if mondayOf(time.Now()) != mondayOf(now) {
+		wantActive = []int64{0}
 	}
+	if len(res.Cohorts) != 1 || res.Cohorts[0].CohortSize != 1 || !slices.Equal(res.Cohorts[0].ActiveCounts, wantActive) {
+		t.Fatalf("this week's cohorts = %v, want one of 1 reader with active counts %v", res.Cohorts, wantActive)
+	}
+}
+
+// mondayOf is the first day of the week at falls in, in the report's zone,
+// counted from Monday as the report counts its weeks.
+func mondayOf(at time.Time) string {
+	day := at.In(royaltyZone)
+	return day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7)).Format(time.DateOnly)
 }
 
 func TestDBAdminRetentionCohortsRefuseASeriesTheTenantDoesNotHave(t *testing.T) {
