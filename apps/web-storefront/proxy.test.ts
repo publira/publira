@@ -809,6 +809,19 @@ describe("web-storefront proxy search page limit", () => {
     );
   });
 
+  it("Charge the search page to the /64 an IPv6 reader's address is in", async () => {
+    const { proxy } = await import("./proxy");
+
+    await proxy(
+      searchRequest(
+        "https://shop.example.com/search?q=a",
+        "2001:db8:1:2:aaaa:bbbb:cccc:dddd, 10.0.0.2"
+      )
+    );
+
+    expect(mockChargeSearchPage).toHaveBeenCalledWith("2001:db8:1:2::/64");
+  });
+
   it("Charge the search page under a locale prefix", async () => {
     const { proxy } = await import("./proxy");
 

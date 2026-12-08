@@ -276,7 +276,7 @@ func (s *apiServer) startSiteSignInCeremony(ctx context.Context, tenantID uuid.U
 // that began it: enough to count that origin's open ceremonies, without
 // storing its address.
 func signInSourceDigest(ctx context.Context) []byte {
-	digest := sha256.Sum256([]byte(clientip.FromContext(ctx)))
+	digest := sha256.Sum256([]byte(clientip.RateKeyFromContext(ctx)))
 	return digest[:]
 }
 

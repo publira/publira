@@ -1,6 +1,9 @@
 import type { Locale } from "@publira/i18n";
 import { sharedMessage } from "@publira/i18n/catalog";
-import { getClientAddress } from "@publira/utils/client-address";
+import {
+  getClientAddress,
+  getClientRateKey,
+} from "@publira/utils/client-address";
 import { isHealthProbePath } from "@publira/utils/health";
 import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
@@ -297,7 +300,7 @@ const forwardGoogleTagGatewayPath = async (
  * `publira server` cannot tell one reader from another, so it is limited here.
  * Every request for the path is counted, the way the edge counts them,
  * whatever its query and whether or not a published page has taken it. A client is the reader's address as the forwarded
- * headers name it; a request naming none, which the peer address the app
+ * headers name it, or the IPv6 `/64` holding it; a request naming none, which the peer address the app
  * appends to every request rules out, is counted as one client with every
  * other such request. A setting the address cannot be read with, such as a
  * malformed `PUBLIRA_TRUSTED_PROXIES`, answers `500` rather than throwing out
@@ -309,7 +312,7 @@ const refuseSearchPageOverLimit = async (
   let client: string;
 
   try {
-    client = getClientAddress(request.headers) ?? "";
+    client = getClientRateKey(request.headers) ?? "";
   } catch (error) {
     console.error("[web-storefront] cannot resolve the client address", error);
 

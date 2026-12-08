@@ -309,7 +309,7 @@ func (s *apiServer) chargeReaderAction(ctx context.Context, action readerAction,
 // is signed in spends both, so neither a borrowed account nor a fresh one taken
 // out for the purpose widens what one client can send.
 func (s *apiServer) chargeClientAction(ctx context.Context, action readerAction, tenantID uuid.UUID) error {
-	client := clientip.FromContext(ctx)
+	client := clientip.RateKeyFromContext(ctx)
 	return s.chargeTenantAction(ctx, action, tenantID, clientActionSubject(action, client))
 }
 
@@ -321,7 +321,7 @@ func (s *apiServer) chargePlatformClientAction(ctx context.Context, action reade
 	if err != nil {
 		return err
 	}
-	return s.chargeAction(ctx, policy, action, clientActionSubject(action, clientip.FromContext(ctx)))
+	return s.chargeAction(ctx, policy, action, clientActionSubject(action, clientip.RateKeyFromContext(ctx)))
 }
 
 // tenantClientActionSubject names the allowance one caller holds at one
@@ -341,7 +341,7 @@ func (s *apiServer) chargeTenantClientAction(ctx context.Context, action readerA
 	if err != nil {
 		return err
 	}
-	return s.chargeAction(ctx, policy, action, tenantClientActionSubject(action, tenantID, clientip.FromContext(ctx)), "tenant_id", tenantID.String())
+	return s.chargeAction(ctx, policy, action, tenantClientActionSubject(action, tenantID, clientip.RateKeyFromContext(ctx)), "tenant_id", tenantID.String())
 }
 
 func (s *apiServer) chargeTenantAction(ctx context.Context, action readerAction, tenantID uuid.UUID, subject string, logAttrs ...any) error {

@@ -2,7 +2,7 @@
 title: Rate limits
 description: Which requests to limit per client in front of an install, which never to limit, and how to write the limits as AWS WAF, Cloud Armor, or Cloudflare rules, or in the proxy you run.
 published: 2026-10-30
-updated: 2026-11-26
+updated: 2026-12-07
 ---
 
 `publira server` limits what it can tell apart: password attempts, the mail it sends, and each reader action, such as posting a comment or using a wait-for-free ticket, as [Rate limits](../9-platform-policies.md#rate-limits) describes. It limits anonymous reads too, but only loosely, as [What publira server limits itself](#what-publira-server-limits-itself) describes: under that limit, one client can still fetch every page of every free episode, or run the search until the database falls behind, and the first sign of it is `/readyz` failing. Those requests have to be limited per client in front of it as well: by a managed WAF or CDN, or by the proxy at the edge.
@@ -67,7 +67,7 @@ The server cannot count what reaches it from inside the install. A request whose
 
 ## What web-storefront limits itself
 
-`web-storefront` limits the site's search page, `/search` or `/<locale>/search`, per reader's address, which it finds in the forwarded headers the way `publira server` does. It allows 80 requests in 10 seconds, twice the 10-second column of the table above, so that a reader behind an edge with the limits above is refused by the edge first, and answers a request past it with `429` and a `Retry-After` header naming the wait. Every instance of `web-storefront` counts a reader together through the Valkey or Redis its `PUBLIRA_REDIS_URL` names, which is the server's. Without that variable, and while that server cannot be reached, each instance counts on its own, so the limit loosens to one per instance rather than going away. A page published at `/search` in place of the search page is counted the same way.
+`web-storefront` limits the site's search page, `/search` or `/<locale>/search`, per reader's address, which it finds in the forwarded headers the way `publira server` does. A reader on IPv6 is counted by the /64 their address is in, since one client can send from any address of it. It allows 80 requests in 10 seconds, twice the 10-second column of the table above, so that a reader behind an edge with the limits above is refused by the edge first, and answers a request past it with `429` and a `Retry-After` header naming the wait. Every instance of `web-storefront` counts a reader together through the Valkey or Redis its `PUBLIRA_REDIS_URL` names, which is the server's. Without that variable, and while that server cannot be reached, each instance counts on its own, so the limit loosens to one per instance rather than going away. A page published at `/search` in place of the search page is counted the same way.
 
 It limits the page view a detail page records as it opens, sent to `/api/v1/views`, in the same way, at 30 requests in 10 seconds per reader's address. The edge does not limit that path. A view refused for its rate is not counted, and the page it came from is not affected. Readers behind one address, such as a carrier's NAT, share the allowance, so on an install whose readers do, some of their views go uncounted.
 

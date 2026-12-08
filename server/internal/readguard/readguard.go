@@ -105,5 +105,5 @@ func (g *Guard) Allow(ctx context.Context, allowance Allowance) (ratelimit.Decis
 	// The tenant is left out of the subject, the way the other per-client
 	// limits leave it out: what this bounds is one client spreading the same
 	// reads over every tenant on the platform.
-	return g.limiter.Allow(ctx, "read."+string(allowance)+"|"+clientip.FromContext(ctx), rule)
+	return g.limiter.Allow(ctx, "read."+string(allowance)+"|"+clientip.RateKeyFromContext(ctx), rule)
 }

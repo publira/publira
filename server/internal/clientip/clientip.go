@@ -1,6 +1,7 @@
 // Package clientip determines the address of the client a request came from,
 // once per request, so that the access token log, the audit log, and every
-// per-client limit count the same caller.
+// per-client limit count the same caller. The logs keep the address whole;
+// the limits count an IPv6 client by the /64 it sends from.
 //
 // The forwarded headers are believed only as far as the hops that wrote them
 // are trusted. The proxies in front of the server are the operator's, and a
@@ -281,6 +282,34 @@ func NewContext(ctx context.Context, ip string) context.Context {
 func FromContext(ctx context.Context) string {
 	ip, _ := ctx.Value(contextKey{}).(string)
 	return ip
+}
+
+// rateKeyPrefixBits is the length of the IPv6 prefix [RateKeyFromContext]
+// counts as one client. An IPv6 client is handed at least a /64 and can send
+// from any address in it, so a key per address would give it 2^64 allowances.
+const rateKeyPrefixBits = 64
+
+// RateKeyFromContext returns what every per-client limit counts the request
+// ctx belongs to under: the address [FromContext] returns when it is IPv4, and
+// the /64 holding it, written as a prefix, when it is IPv6. The audit and
+// access logs keep the whole address from [FromContext]; this is for limits
+// alone.
+func RateKeyFromContext(ctx context.Context) string {
+	return rateKey(FromContext(ctx))
+}
+
+// rateKey is [RateKeyFromContext] for one client address. A value that is not
+// an address, such as a peer that is not on IP, is its own key.
+func rateKey(client string) string {
+	addr, err := netip.ParseAddr(client)
+	if err != nil {
+		return client
+	}
+	addr = addr.WithZone("").Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr, rateKeyPrefixBits).Masked().String()
 }
 
 // forwardedForChain reads every X-Forwarded-For line in order, as one list.

@@ -326,3 +326,44 @@ func TestFromContextIsEmptyOutsideTheMiddleware(t *testing.T) {
 		t.Fatalf("FromContext() = %q, want empty", got)
 	}
 }
+
+func TestRateKeyFromContext(t *testing.T) {
+	tests := []struct {
+		name   string
+		client string
+		want   string
+	}{
+		{name: "IPv4 is kept whole", client: "203.0.113.7", want: "203.0.113.7"},
+		{name: "IPv6 is counted by its /64", client: "2001:db8:1:2:aaaa:bbbb:cccc:dddd", want: "2001:db8:1:2::/64"},
+		{name: "another address of the same /64 shares the key", client: "2001:db8:1:2::1", want: "2001:db8:1:2::/64"},
+		{name: "the next /64 has a key of its own", client: "2001:db8:1:3::1", want: "2001:db8:1:3::/64"},
+		{name: "IPv4-mapped IPv6 is the IPv4 address it maps", client: "::ffff:203.0.113.7", want: "203.0.113.7"},
+		{name: "a zone is dropped", client: "fe80::1:2:3:4%eth0", want: "fe80::/64"},
+		{name: "a value that is not an address is its own key", client: "unix-socket", want: "unix-socket"},
+		{name: "no address is no key", client: "", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := RateKeyFromContext(NewContext(t.Context(), tt.client)); got != tt.want {
+				t.Fatalf("RateKeyFromContext(%q) = %q, want %q", tt.client, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRateKeyFromContextLeavesTheLoggedAddressWhole(t *testing.T) {
+	var address, key string
+	handler := New(Config{TrustedProxies: DefaultTrustedProxies}).Middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		address, key = FromContext(r.Context()), RateKeyFromContext(r.Context())
+	}))
+	req := httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	req.RemoteAddr = "[2001:db8:1:2:aaaa:bbbb:cccc:dddd]:41000"
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	if address != "2001:db8:1:2:aaaa:bbbb:cccc:dddd" {
+		t.Fatalf("FromContext() = %q, want the whole address", address)
+	}
+	if key != "2001:db8:1:2::/64" {
+		t.Fatalf("RateKeyFromContext() = %q, want the /64 holding the address", key)
+	}
+}

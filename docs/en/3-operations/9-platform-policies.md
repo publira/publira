@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-11-26
+updated: 2026-12-07
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -108,7 +108,7 @@ Each limit is a count per minute or per hour, with a second count per day, and t
 
 Each invitation counts as one request, including every **Initial admin emails** address on **Create tenant**, which are all counted before the tenant is created: if one is over a limit, no tenant is created and no mail is sent. `publiractl` sends through no form and counts against none of these limits.
 
-The client address is the one `publira server` finds in `Forwarded` or `X-Forwarded-For` by stepping over the proxies it trusts, as [The proxies Publira trusts](../2-deployments/4-edge/index.md#the-proxies-publira-trusts) describes. Readers behind one shared address, such as an office or a mobile carrier's gateway, share its per-source and per-client counts.
+The client address is the one `publira server` finds in `Forwarded` or `X-Forwarded-For` by stepping over the proxies it trusts, as [The proxies Publira trusts](../2-deployments/4-edge/index.md#the-proxies-publira-trusts) describes. An IPv6 client is counted by the /64 its address falls in rather than by the address alone, since a client is handed at least a /64 and can send from any address in it; an IPv4 client is counted by its address. Readers behind one shared address, such as an office or a mobile carrier's gateway, share its per-source and per-client counts, and so do readers on one IPv6 /64. The audit log and the access token log keep the whole address.
 
 ### Sign-in attempts
 

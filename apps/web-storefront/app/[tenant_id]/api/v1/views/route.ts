@@ -1,4 +1,4 @@
-import { getClientAddress } from "@publira/utils/client-address";
+import { getClientRateKey } from "@publira/utils/client-address";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -22,8 +22,8 @@ const noContent = () => new NextResponse(null, { status: 204 });
 /**
  * The `429` for a client past the view beacon's allowance, or `null` for one
  * within it. Every request for the path is counted, whatever it carries. A
- * client is the reader's address as the forwarded headers name it, the way the
- * search page counts one; a setting the address cannot be read with, such as a
+ * client is the reader's address as the forwarded headers name it, or the IPv6
+ * `/64` holding it, the way the search page counts one; a setting the address cannot be read with, such as a
  * malformed `PUBLIRA_TRUSTED_PROXIES`, answers `500`.
  */
 const refuseOverLimit = async (
@@ -32,7 +32,7 @@ const refuseOverLimit = async (
   let client: string;
 
   try {
-    client = getClientAddress(request.headers) ?? "";
+    client = getClientRateKey(request.headers) ?? "";
   } catch (error) {
     console.error("[web-storefront] cannot resolve the client address", error);
 

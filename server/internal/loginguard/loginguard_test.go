@@ -420,6 +420,24 @@ func TestGuardChargesOneOriginAcrossAddressesAndScopes(t *testing.T) {
 	}
 }
 
+// An IPv6 client sends from any address of its /64, so the origin is the /64:
+// a new address in it per attempt buys no allowance of its own.
+func TestGuardChargesOneIPv6PrefixAsOneOrigin(t *testing.T) {
+	guard, _ := newTestGuard(t, openAccount, platformpolicy.HourDay{PerHour: 2, PerDay: 100})
+
+	for attempt, source := range []string{"2001:db8:1:2::1", "2001:db8:1:2:ffff:ffff:ffff:ffff"} {
+		if _, err := guard.Begin(callFrom(t, source), testScope, fmt.Sprintf("member%d@example.com", attempt), ""); err != nil {
+			t.Fatalf("attempt %d from %s = %v, want it allowed", attempt+1, source, err)
+		}
+	}
+	if _, err := guard.Begin(callFrom(t, "2001:db8:1:2::abcd"), testScope, "third@example.com", ""); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("a third address of the same /64 code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := guard.Begin(callFrom(t, "2001:db8:1:3::1"), testScope, "fourth@example.com", ""); err != nil {
+		t.Fatalf("an attempt from the next /64 = %v, want an allowance of its own", err)
+	}
+}
+
 // A stranger held off by the origin's allowance must not have spent the
 // allowance of every address they named on the way there, or refusing them
 // would lock out the accounts they were guessing at.

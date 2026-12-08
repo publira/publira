@@ -204,3 +204,54 @@ export const getClientAddress = (headers: HeadersLike): string | null => {
 
   return client ?? chain[0] ?? null;
 };
+
+/**
+ * The length of the IPv6 prefix {@link getClientRateKey} counts as one client.
+ * An IPv6 client is handed at least a `/64` and can send from any address in
+ * it, so a key per address would give it 2^64 allowances.
+ */
+const RATE_KEY_PREFIX_BITS = 64;
+
+/** An IPv6 address written by the URL parser: hex groups, in shortest form. */
+const shortestIPv6 = (address: string): string =>
+  new URL(`http://[${address}]/`).hostname.slice(1, -1);
+
+/** The eight hex groups of an IPv6 address, `::` expanded. */
+const ipv6Groups = (address: string): string[] => {
+  const [head = "", tail = ""] = shortestIPv6(address).split("::");
+
+  const headGroups = head === "" ? [] : head.split(":");
+  const tailGroups = tail === "" ? [] : tail.split(":");
+  const missing = 8 - headGroups.length - tailGroups.length;
+
+  return [
+    ...headGroups,
+    ...Array.from<string>({ length: missing }).fill("0"),
+    ...tailGroups,
+  ];
+};
+
+/**
+ * What a per-client limit counts the request under, the way `publira server`
+ * counts its own: the address {@link getClientAddress} finds when it is IPv4,
+ * and the `/64` holding it, written as a prefix, when it is IPv6. A request
+ * that has to pass the address on, such as one forwarded to a gateway, takes
+ * {@link getClientAddress} instead; this is for limits alone. `null` when no
+ * header names an address.
+ */
+export const getClientRateKey = (headers: HeadersLike): string | null => {
+  const client = getClientAddress(headers);
+
+  if (client === null || familyOf(client) !== "ipv6") {
+    return client;
+  }
+
+  const kept = RATE_KEY_PREFIX_BITS / 16;
+
+  const masked = [
+    ...ipv6Groups(client).slice(0, kept),
+    ...Array.from<string>({ length: 8 - kept }).fill("0"),
+  ].join(":");
+
+  return `${shortestIPv6(masked)}/${RATE_KEY_PREFIX_BITS}`;
+};

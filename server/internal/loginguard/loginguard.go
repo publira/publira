@@ -156,7 +156,7 @@ func (g *Guard) Begin(ctx context.Context, scope, address, deviceToken string) (
 		return nil, connect.NewError(connect.CodeInternal, "internal server error")
 	}
 	current := name + ":" + strconv.FormatInt(generation, 10)
-	source := clientip.FromContext(ctx)
+	source := clientip.RateKeyFromContext(ctx)
 	attempt := &Attempt{
 		guard:   g,
 		address: name,

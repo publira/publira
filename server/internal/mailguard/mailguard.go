@@ -130,7 +130,7 @@ func (g *Guard) charge(ctx context.Context, policy platformpolicy.Policy, scope,
 		subject string
 		rules   []ratelimit.Rule
 	}{
-		{sourceSubject(clientip.FromContext(ctx)), Rules(policy.MailRequestsPerSource)},
+		{sourceSubject(clientip.RateKeyFromContext(ctx)), Rules(policy.MailRequestsPerSource)},
 		{addressSubject(scope, address), Rules(policy.MailRequestsPerAddress)},
 	} {
 		decision, err := g.limiter.Allow(ctx, charge.subject, charge.rules...)

@@ -3,6 +3,7 @@ package readguard
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -77,6 +78,25 @@ func TestGuardRefusesAClientPastItsAllowanceAndServesAnother(t *testing.T) {
 				t.Fatal("another client refused, want each client counted on its own")
 			}
 		})
+	}
+}
+
+// An IPv6 client sends from any address of its /64, so a new address in it per
+// read buys no allowance of its own.
+func TestGuardCountsOneIPv6PrefixAsOneClient(t *testing.T) {
+	guard := guardOver(ratelimit.NewMemoryStoreWithClock(fixedClock))
+	limit := defaultLimit(Search)
+	for i := range limit {
+		reader := requestFrom(t, fmt.Sprintf(`"[2001:db8:1:2::%x]"`, i+1))
+		if !allow(t, guard, reader, Search).Allowed {
+			t.Fatalf("read %d of %d refused, want the whole allowance served", i+1, limit)
+		}
+	}
+	if allow(t, guard, requestFrom(t, `"[2001:db8:1:2:ffff:ffff:ffff:ffff]"`), Search).Allowed {
+		t.Fatalf("read %d from another address of the same /64 allowed, want it refused past the allowance of %d", limit+1, limit)
+	}
+	if !allow(t, guard, requestFrom(t, `"[2001:db8:1:3::1]"`), Search).Allowed {
+		t.Fatal("a client in the next /64 refused, want it counted on its own")
 	}
 }
 

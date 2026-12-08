@@ -64,6 +64,21 @@ describe("POST /api/v1/views", () => {
     expect(mockChargeViewBeacon).toHaveBeenCalledWith("198.51.100.7");
   });
 
+  it("charges an IPv6 reader's beacon to the /64 their address is in", async () => {
+    await POST(
+      beacon(
+        { id: "e0000000-0000-4000-8000-000000000001", kind: "episode" },
+        {
+          ...SAME_ORIGIN_HEADERS,
+          "x-forwarded-for": "2001:db8:1:2:aaaa:bbbb:cccc:dddd, 10.0.0.2",
+        }
+      ),
+      params()
+    );
+
+    expect(mockChargeViewBeacon).toHaveBeenCalledWith("2001:db8:1:2::/64");
+  });
+
   it("answers 429 with the wait and records nothing for a client past its allowance", async () => {
     mockChargeViewBeacon.mockResolvedValueOnce({
       allowed: false,

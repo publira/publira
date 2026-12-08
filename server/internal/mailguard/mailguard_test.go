@@ -184,6 +184,25 @@ func TestGuardChargesOneOriginAcrossAddressesAndScopes(t *testing.T) {
 	}
 }
 
+// An IPv6 client sends from any address of its /64, so the origin is the /64:
+// a new address in it per request buys no allowance of its own.
+func TestGuardChargesOneIPv6PrefixAsOneOrigin(t *testing.T) {
+	guard, _ := newTestGuard(t, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}, platformpolicy.HourDay{PerHour: 2, PerDay: 100})
+
+	if err := guard.Allow(callFrom(t, "2001:db8:1:2::1"), testScope, "first@example.com"); err != nil {
+		t.Fatalf("the first request = %v, want it allowed", err)
+	}
+	if err := guard.Allow(callFrom(t, "2001:db8:1:2:ffff:ffff:ffff:ffff"), testScope, "second@example.com"); err != nil {
+		t.Fatalf("the second request = %v, want it allowed", err)
+	}
+	if err := guard.Allow(callFrom(t, "2001:db8:1:2::abcd"), testScope, "third@example.com"); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("a third address of the same /64 code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
+	}
+	if err := guard.Allow(callFrom(t, "2001:db8:1:3::1"), testScope, "fourth@example.com"); err != nil {
+		t.Fatalf("a request from the next /64 = %v, want an allowance of its own", err)
+	}
+}
+
 // The forms this guards answer a registered address exactly as they answer a
 // free one, and a refusal that named one of them would give that away.
 func TestGuardRefusesEveryAddressTheSameWay(t *testing.T) {

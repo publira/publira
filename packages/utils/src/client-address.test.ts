@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getClientAddress,
+  getClientRateKey,
   parseTrustedProxies,
   TRUSTED_PROXIES_ENV,
 } from "./client-address";
@@ -127,5 +128,45 @@ describe("parseTrustedProxies", () => {
     "proxy.internal",
   ])("refuses %j", (value) => {
     expect(() => parseTrustedProxies(value)).toThrow(TRUSTED_PROXIES_ENV);
+  });
+});
+
+const keyOf = (address: string) =>
+  getClientRateKey(new Headers({ Forwarded: `for="[${address}]:51234"` }));
+
+describe("getClientRateKey", () => {
+  it("keeps an IPv4 address whole", () => {
+    expect(
+      getClientRateKey(
+        new Headers({ "X-Forwarded-For": "203.0.113.7, 172.18.0.5" })
+      )
+    ).toBe("203.0.113.7");
+  });
+
+  it("counts an IPv6 address by the /64 holding it", () => {
+    expect(
+      getClientRateKey(
+        new Headers({
+          "X-Forwarded-For": "2001:db8:1:2:aaaa:bbbb:cccc:dddd, 172.18.0.5",
+        })
+      )
+    ).toBe("2001:db8:1:2::/64");
+  });
+
+  it("gives every address of one /64 the same key, and the next /64 another", () => {
+    expect(keyOf("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(keyOf("2001:db8:1:2:ffff:ffff:ffff:ffff")).toBe("2001:db8:1:2::/64");
+    expect(keyOf("2001:db8:1:3::1")).toBe("2001:db8:1:3::/64");
+    expect(keyOf("2001:0:0:0:1::")).toBe("2001::/64");
+  });
+
+  it("counts an IPv4-mapped address as the IPv4 address it maps", () => {
+    expect(
+      getClientRateKey(new Headers({ "X-Forwarded-For": "::ffff:cb00:7107" }))
+    ).toBe("203.0.113.7");
+  });
+
+  it("answers null when no header names an address", () => {
+    expect(getClientRateKey(new Headers())).toBeNull();
   });
 });
