@@ -2,8 +2,8 @@
 title: 監視
 description: /livezと/readyzによる各プロセスの監視、アラートを設定すべきログとメトリクス、OpenTelemetryのメトリクスとトレースの有効化を説明します。
 published: 2026-10-29
-updated: 2026-11-24
-source_updated: 2026-11-24
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 Publiraは、次の4つの方法で稼働状況を知らせます。
@@ -156,7 +156,7 @@ GROUP BY status;
 
 ### 監査ログ
 
-`publira server`は、テナント管理画面とプラットフォーム管理画面の監査ログをキューを通じて書き込むので、リクエストはエントリーの書き込みを待ちません。`publira.auditlog.queue.depth`は書き込みを待っているエントリーの数、`publira.auditlog.entries.dropped`は失われたエントリーの数で、`auditlog.drop_reason`ごとに数えます。エントリーが1件でも失われたときと、キューの長さが増え続けるときにアラートを設定してください。キューが増え続けるのは、データベースへの書き込みが追いついていないからです。監査ログのその他のメトリクスは[リファレンス](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)にあります。
+`publira server`は、監査ログのエントリーの多くをキューを通じて書き込むので、リクエストはエントリーの書き込みを待ちません。どちらの管理画面でも、拒否された操作、失敗した操作、ログイン、接続テストのエントリーはキューを通ります。テナント管理画面では、変更のエントリーの多くもキューを通ります。プラットフォーム管理画面での変更は、エントリーを変更と同じトランザクションで書き込み、書き込めなければ変更そのものが失敗します。そのため、そのエントリーがキューで待つことはありません。`publira.auditlog.queue.depth`は書き込みを待っているエントリーの数、`publira.auditlog.entries.dropped`は失われたエントリーの数で、`auditlog.drop_reason`ごとに数えます。エントリーが1件でも失われたときと、キューの長さが増え続けるときにアラートを設定してください。キューが増え続けるのは、データベースへの書き込みが追いついていないからです。監査ログのその他のメトリクスは[リファレンス](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)にあります。
 
 ## トレース
 

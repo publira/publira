@@ -2,8 +2,8 @@
 title: 监控
 description: 通过/livez和/readyz探测每个进程，值得告警的日志行和指标，以及开启OpenTelemetry指标和链路追踪。
 published: 2026-11-03
-updated: 2026-11-24
-source_updated: 2026-11-24
+updated: 2026-12-08
+source_updated: 2026-12-08
 ---
 
 安装实例通过四种方式告诉您它的运行状况：每个进程都会响应存活检查和就绪检查，`publira server`和`publira worker`会写入结构化日志，这两者在开启后还会导出OpenTelemetry指标，而除`email-renderer`之外的每个进程都可以导出OpenTelemetry链路追踪。本页说明每种方式报告什么、如何将其接入编排系统和告警系统，以及哪些情况值得告警。由哪个监控系统接收这些数据由您决定；本页只说明安装实例发送什么。
@@ -147,7 +147,7 @@ GROUP BY status;
 
 ### 审计日志
 
-`publira server`通过队列写入租户控制台和平台控制台的审计日志，因此请求不必等待其条目写入。`publira.auditlog.queue.depth`是等待中的条目数，`publira.auditlog.entries.dropped`按`auditlog.drop_reason`统计丢失的条目。请针对任何丢失以及持续增长的队列深度设置告警：这说明数据库跟不上了。审计日志的其他指标请参阅其[参考](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)。
+`publira server`通过队列写入许多审计日志条目，因此请求不必等待其条目写入：两个控制台中的拒绝和失败、登录、连接测试，以及租户控制台中的许多更改。平台控制台中的更改则在与更改相同的事务中写入其条目，条目无法写入时更改本身会失败，因此这些条目不会在队列中等待。`publira.auditlog.queue.depth`是等待中的条目数，`publira.auditlog.entries.dropped`按`auditlog.drop_reason`统计丢失的条目。请针对任何丢失以及持续增长的队列深度设置告警：这说明数据库跟不上了。审计日志的其他指标请参阅其[参考](https://github.com/publira/publira/blob/main/server/README.md#operational-monitoring-for-the-asynchronous-audit-log)。
 
 ## 链路追踪
 

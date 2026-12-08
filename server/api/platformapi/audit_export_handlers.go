@@ -9,7 +9,6 @@ import (
 
 	"github.com/publira/publira/server/internal/auditexport"
 	"github.com/publira/publira/server/internal/auditlog"
-	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformconfig"
@@ -75,15 +74,18 @@ func (s *platformServer) ExportAuditLogs(
 		w.Row(append(fields, row.TenantPublicID, row.TenantName, row.TargetPublicID, row.TargetName)...)
 	}
 
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		TenantID:            tenantID.UUID,
-		Action:              auditexport.Action,
-		TargetType:          auditexport.TargetType,
-		TargetID:            period.ID(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
+	// The export is answered only once its entry has landed: the file takes
+	// the log out of the install, and the entry is the only record that it
+	// did, so it is written here rather than left to the asynchronous
+	// recorder, which may drop it.
+	if err := auditlog.WritePlatform(ctx, s.queriesFor(ctx), s.logger, actor.audit(ctx).Entry(auditlog.PlatformEntry{
+		TenantID:   tenantID.UUID,
+		Action:     auditexport.Action,
+		TargetType: auditexport.TargetType,
+		TargetID:   period.ID(),
+		Outcome:    auditlog.OutcomeSuccess,
+	})); err != nil {
+		return nil, s.internalDBError(ctx, "failed to write the audit log export entry", err, "platform_user_id", actor.UserID.String())
+	}
 	return &publirasplatformv1.ExportAuditLogsResponse{Csv: w.Bytes()}, nil
 }

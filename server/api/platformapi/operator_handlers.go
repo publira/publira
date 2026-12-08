@@ -15,7 +15,6 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
-	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/mailguard"
@@ -123,6 +122,33 @@ func parseOperatorID(raw string) (uuid.UUID, error) {
 		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "operator_id is not an identifier")
 	}
 	return parsed, nil
+}
+
+// writeOperatorEntry files action on the operator under actor, on q, the
+// transaction that makes the change, so the change and its entry commit
+// together or not at all: an entry left to the asynchronous recorder can be
+// dropped once the change has already committed.
+func (s *platformServer) writeOperatorEntry(ctx context.Context, q auditlog.Querier, actor platformActor, action string, operatorID uuid.UUID, reason string) error {
+	if err := auditlog.WritePlatform(ctx, q, s.logger, actor.audit(ctx).Entry(auditlog.PlatformEntry{
+		Action:     action,
+		TargetType: "operator",
+		TargetID:   operatorID.String(),
+		Outcome:    auditlog.OutcomeSuccess,
+		Reason:     reason,
+	})); err != nil {
+		return s.internalDBError(ctx, "failed to write the operator audit entry", err, "action", action, "platform_user_id", operatorID.String())
+	}
+	return nil
+}
+
+// operatorRoleReason is the reason an entry that gives an operator a role
+// records: the role given, and on a change the role it replaced, so the log
+// alone tells which way the operator's privileges moved.
+func operatorRoleReason(previous, role string) string {
+	if previous == "" {
+		return "role=" + role
+	}
+	return "role=" + previous + "->" + role
 }
 
 func createOperatorPassword() (string, error) {
@@ -373,18 +399,12 @@ func (s *platformServer) CreateOperator(
 		return nil, s.internalDBError(ctx, "failed to get created operator", err, "platform_user_id", user.ID.String())
 	}
 
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_created", operator.ID, operatorRoleReason("", role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create operator", err, "platform_user_id", user.ID.String())
 	}
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		Action:              "operator_created",
-		TargetType:          "operator",
-		TargetID:            operator.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.CreateOperatorResponse{
 		Operator: getOperatorRowToProto(operator),
@@ -448,18 +468,12 @@ func (s *platformServer) UpdateOperatorRole(
 		return nil, s.internalDBError(ctx, "failed to get updated operator", err, "platform_user_id", operator.ID.String())
 	}
 
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_updated", updated.ID, operatorRoleReason(operator.Role, role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update operator role", err, "platform_user_id", operator.ID.String())
 	}
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		Action:              "operator_updated",
-		TargetType:          "operator",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.UpdateOperatorRoleResponse{
 		Operator: getOperatorRowToProto(updated),
@@ -521,18 +535,12 @@ func (s *platformServer) SuspendOperator(
 		return nil, s.internalDBError(ctx, "failed to get suspended operator", err, "platform_user_id", operator.ID.String())
 	}
 
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_suspended", updated.ID, ""); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit suspend operator", err, "platform_user_id", operator.ID.String())
 	}
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		Action:              "operator_suspended",
-		TargetType:          "operator",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.SuspendOperatorResponse{
 		Operator: getOperatorRowToProto(updated),
@@ -588,18 +596,12 @@ func (s *platformServer) UnsuspendOperator(
 		return nil, s.internalDBError(ctx, "failed to get unsuspended operator", err, "platform_user_id", operator.ID.String())
 	}
 
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_resumed", updated.ID, ""); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit unsuspend operator", err, "platform_user_id", operator.ID.String())
 	}
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		Action:              "operator_resumed",
-		TargetType:          "operator",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.UnsuspendOperatorResponse{
 		Operator: getOperatorRowToProto(updated),
@@ -661,18 +663,12 @@ func (s *platformServer) DeactivateOperator(
 		return nil, s.internalDBError(ctx, "failed to get deactivated operator", err, "platform_user_id", operator.ID.String())
 	}
 
+	if err := s.writeOperatorEntry(ctx, txq, actor, "operator_deleted", updated.ID, ""); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit deactivate operator", err, "platform_user_id", operator.ID.String())
 	}
-	s.recorder.RecordPlatform(ctx, auditlog.PlatformEntry{
-		ActorPlatformUserID: actor.UserID,
-		ActorRole:           actor.Role,
-		Action:              "operator_deleted",
-		TargetType:          "operator",
-		TargetID:            updated.ID.String(),
-		Outcome:             auditlog.OutcomeSuccess,
-		ClientIP:            clientip.FromContext(ctx),
-	})
 
 	return &publirasplatformv1.DeactivateOperatorResponse{
 		Operator: getOperatorRowToProto(updated),

@@ -104,8 +104,15 @@ type Account interface {
 
 	// Actions names the audit actions the principal records.
 	Actions() Actions
-	// Audit records one entry on the principal's audit trail.
+	// Audit records one entry on the principal's audit trail. It may be
+	// written after the call has answered, or not at all, so it is for an
+	// entry that accompanies no change: a refusal, a failure, a sign-in.
 	Audit(ctx context.Context, action, outcome, reason string)
+	// AuditChange records the successful change action to the account's
+	// factors on q, the transaction that makes it, so the change and its
+	// entry commit together or not at all. reason names the factor that
+	// proved the account.
+	AuditChange(ctx context.Context, q dbmodels.Querier, action, reason string) error
 	// LogVerification writes the security log line for a sign-in's second
 	// step.
 	LogVerification(ctx context.Context, outcome, reason string)

@@ -76,8 +76,10 @@ type PlatformEntry struct {
 	TargetType string // e.g. "series", "episode", "tenant", "operator", "user"
 	TargetID   string // ID of the affected resource
 	Outcome    string // "success" or "failure"
-	Reason     string // populated on failure
-	ClientIP   string
+	// Why the action failed, or the detail of a successful change that the
+	// target alone does not tell, such as the role an operator was given.
+	Reason   string
+	ClientIP string
 	// What the entry keeps of the tenant once the tenant row is gone, which
 	// only the entries of a tenant's deletion carry. Every other entry names
 	// its tenant through the row.
@@ -123,7 +125,10 @@ type TenantEntry struct {
 
 // Recorder records structured audit log entries without affecting the caller's
 // result. Implementations may persist entries synchronously or enqueue them
-// for asynchronous persistence.
+// for asynchronous persistence, where an entry can be dropped, so a Recorder
+// is for an entry that accompanies no change: a refusal, a failure, a
+// connection test. The entry of a change is written with [WritePlatform] or
+// [WriteTenant] on the transaction that makes the change.
 type Recorder interface {
 	RecordPlatform(context.Context, PlatformEntry)
 	RecordTenant(context.Context, TenantEntry)

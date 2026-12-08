@@ -171,6 +171,7 @@ func TestSuspendEndUser(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
 	// Update the status to suspended.
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateUserStatusByID)).
 		WithArgs(endUserID, "suspended").
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
@@ -182,12 +183,14 @@ func TestSuspendEndUser(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
 			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", nil, nil, int32(2), nil, nil, nil, nil, nil))
 
+	// The entry commits with the suspension.
+	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
+
 	// Read the tenant, of which there is none.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByUserID)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
-
-	expectOperatorAuditLogInsert(mock)
 
 	resp, err := server.SuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
@@ -244,16 +247,17 @@ func TestUnsuspendEndUser(t *testing.T) {
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UnsuspendUserByID)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
 			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", nil, nil, int32(1), nil, nil, nil, nil, nil))
+	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByUserID)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
-
-	expectOperatorAuditLogInsert(mock)
 
 	resp, err := server.UnsuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
@@ -313,9 +317,8 @@ func TestDeleteEndUser(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteUserByID)).
 		WithArgs(endUserID).
 		WillReturnResult(sqlmock.NewResult(1, 1))
-	mock.ExpectCommit()
-
 	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := server.DeleteEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
 	if err != nil {

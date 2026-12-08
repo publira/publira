@@ -350,8 +350,8 @@ func TestCreateOperatorSuccess(t *testing.T) {
 		WithArgs(newOperatorID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(newOperatorID, "PLATNEW001", "new-operator@example.com", "New Operator", "platform_operator", "active", now))
-	mock.ExpectCommit()
 	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
@@ -407,8 +407,8 @@ func TestUpdateOperatorRoleSuccess(t *testing.T) {
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER002", "operator2@example.com", "Operator Two", "platform_auditor", "active", now))
-	mock.ExpectCommit()
 	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := server.UpdateOperatorRole(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UpdateOperatorRoleRequest{
 		OperatorId: targetID.String(),
@@ -447,8 +447,8 @@ func TestSuspendOperatorSuccess(t *testing.T) {
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER003", "operator3@example.com", "Operator Three", "platform_operator", "suspended", now))
-	mock.ExpectCommit()
 	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := server.SuspendOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendOperatorRequest{OperatorId: targetID.String()})
 	if err != nil {
@@ -505,8 +505,8 @@ func TestDeactivateOperatorSuccess(t *testing.T) {
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER005", "operator5@example.com", "Operator Five", "platform_operator", "inactive", now))
-	mock.ExpectCommit()
 	expectOperatorAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := server.DeactivateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
 	if err != nil {
