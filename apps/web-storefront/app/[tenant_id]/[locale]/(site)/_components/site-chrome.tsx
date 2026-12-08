@@ -27,6 +27,7 @@ import { logoutAction } from "#lib/logout-action";
 import { getMessagesFor } from "#lib/messages";
 import { countUnreadNotifications, listNotifications } from "#lib/notification";
 import { listPublishedPageLinks } from "#lib/pages";
+import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
 import {
   getTenantLinkDefaultLocale,
   getTenantSiteCopy,
@@ -41,6 +42,7 @@ import { AnalyticsConsentSettingsButton } from "./analytics-consent-settings-but
 import * as CatalogSearchDialog from "./catalog-search-dialog";
 import { LegalPageAgreementGate } from "./legal-page-agreement-gate";
 import { PinnedAnnouncementBanner } from "./pinned-announcement-banner";
+import { PushSubscriptionOwnerCheck } from "./push-subscription-owner-check";
 import * as ThemeSwitch from "./theme-switch";
 
 const notificationMenuLimit = 5;
@@ -196,6 +198,37 @@ const AccountMenuTrigger = async () => {
   );
 };
 
+/**
+ * Has the browser give back a push subscription registered to another reader,
+ * once the account signed in is known.
+ *
+ * An account that cannot be read leaves it for the next page rather than
+ * failing the header: the check guards against a leftover, and the header is
+ * every page's.
+ */
+const SignedInPushSubscriptionCheck = async () => {
+  const tenantId = await getTenantId();
+  let me: Awaited<ReturnType<typeof getMyAccount>>;
+
+  try {
+    me = await getMyAccount(tenantId);
+  } catch {
+    // Non-critical chrome; see above.
+    return null;
+  }
+
+  if (!me) {
+    return null;
+  }
+
+  return (
+    <PushSubscriptionOwnerCheck
+      ownerKey={pushSubscriptionOwnerKey(tenantId, me.publicId)}
+      tenantId={tenantId}
+    />
+  );
+};
+
 const HeaderActions = async () => {
   const [cookieStore, tenantId, locale] = await Promise.all([
     cookies(),
@@ -237,6 +270,9 @@ const HeaderActions = async () => {
 
   return (
     <div className="flex items-center gap-2">
+      <Suspense fallback={null}>
+        <SignedInPushSubscriptionCheck />
+      </Suspense>
       <NotificationBellErrorBoundary moreHref={moreHref}>
         <Suspense fallback={<NotificationBell.Skeleton />}>
           <StorefrontNotificationBell moreHref={moreHref} />

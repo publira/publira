@@ -14,6 +14,11 @@ import {
   toWebPushSubscriptionKeys,
 } from "#lib/browser-push";
 import {
+  forgetPushSubscriptionOwner,
+  giveBackPushSubscriptionNotOwnedBy,
+  recordPushSubscriptionOwner,
+} from "#lib/browser-push-owner";
+import {
   registerBrowserPushAction,
   unregisterBrowserPushAction,
 } from "#lib/push-actions";
@@ -30,13 +35,12 @@ type SubscriptionState = "checking" | "off" | "on" | "unavailable";
  * Register a subscription this browser already holds against the reader signed
  * in now, and give it back when that cannot be done.
  *
- * A subscription in the browser says nothing about whom the server delivers
- * through it: the reader before may have left it behind — their session ended
- * on the server before they signed out, or lapsed and someone else signed in —
- * and the server would still be pushing their notifications here. The endpoint
- * is the identity on the server, so registering it moves it to the reader
- * looking at the switch. When that fails the subscription is dropped instead,
- * so the switch never reads as on for a subscription that is not theirs.
+ * By the time this runs, a subscription recorded for another reader has been
+ * given back, so what is left was registered to this one. Their row may still
+ * be gone on the server — a newer browser of theirs can have replaced it — so
+ * the subscription is registered again rather than read as on. When that fails
+ * the subscription is dropped instead, so the switch never reads as on for a
+ * subscription nothing delivers through.
  *
  * A refusal carries the message the server worded for it, or `null` when
  * there is none to show.
@@ -44,7 +48,8 @@ type SubscriptionState = "checking" | "off" | "on" | "unavailable";
 const claimSubscription = async (
   subscription: PushSubscription,
   locale: Locale,
-  tenantId: string
+  tenantId: string,
+  ownerKey: string
 ): Promise<{ message: string | null; ok: false } | { ok: true }> => {
   const keys = toWebPushSubscriptionKeys(subscription);
   let message: string | null = null;
@@ -58,6 +63,8 @@ const claimSubscription = async (
       });
 
       if (result.ok) {
+        recordPushSubscriptionOwner(tenantId, ownerKey);
+
         return result;
       }
 
@@ -67,6 +74,8 @@ const claimSubscription = async (
       // subscription is not known to be this reader's.
     }
   }
+
+  forgetPushSubscriptionOwner(tenantId);
 
   try {
     await subscription.unsubscribe();
@@ -80,10 +89,13 @@ const claimSubscription = async (
 
 export const BrowserNotificationsCard = ({
   locale,
+  ownerKey,
   tenantId,
   vapidPublicKey,
 }: {
   locale: Locale;
+  /** The reader signed in, as `pushSubscriptionOwnerKey` gives them. */
+  ownerKey: string;
   tenantId: string;
   vapidPublicKey: string;
 }) => {
@@ -105,6 +117,10 @@ export const BrowserNotificationsCard = ({
         return;
       }
 
+      // The site chrome runs the same check on this page; the two share it, so
+      // a subscription it is giving back is not registered again here.
+      await giveBackPushSubscriptionNotOwnedBy(tenantId, ownerKey);
+
       let subscription: PushSubscription | null;
 
       try {
@@ -125,7 +141,12 @@ export const BrowserNotificationsCard = ({
         return;
       }
 
-      const claim = await claimSubscription(subscription, locale, tenantId);
+      const claim = await claimSubscription(
+        subscription,
+        locale,
+        tenantId,
+        ownerKey
+      );
 
       if (current) {
         setState(claim.ok ? "on" : "off");
@@ -138,7 +159,7 @@ export const BrowserNotificationsCard = ({
     return () => {
       current = false;
     };
-  }, [locale, tenantId]);
+  }, [locale, ownerKey, tenantId]);
 
   const turnOn = async (): Promise<void> => {
     const subscription = await subscribeToPush(vapidPublicKey);
@@ -186,6 +207,7 @@ export const BrowserNotificationsCard = ({
       return;
     }
 
+    recordPushSubscriptionOwner(tenantId, ownerKey);
     setState("on");
   };
 
@@ -212,6 +234,7 @@ export const BrowserNotificationsCard = ({
       return;
     }
 
+    forgetPushSubscriptionOwner(tenantId);
     await subscription.unsubscribe();
     setState("off");
   };

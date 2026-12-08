@@ -57,6 +57,21 @@ export const writeWebStorage = (
   notify(id);
 };
 
+/** Remove whatever is stored under `key` and tell this tab's subscribers. */
+export const removeWebStorage = (area: WebStorageArea, key: string): void => {
+  const id = entryId(area, key);
+  refusedWrites.delete(id);
+
+  try {
+    storageFor(area).removeItem(key);
+  } catch {
+    // Storage that refuses the removal held nothing this page wrote either:
+    // a refused write lives in `refusedWrites`, which is already cleared.
+  }
+
+  notify(id);
+};
+
 /**
  * Subscribe to `key`. A write from this tab is reported by
  * {@link writeWebStorage}; one from another tab arrives as a `storage` event.
