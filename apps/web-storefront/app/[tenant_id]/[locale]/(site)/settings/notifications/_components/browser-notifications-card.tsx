@@ -26,6 +26,58 @@ import {
  */
 type SubscriptionState = "checking" | "off" | "on" | "unavailable";
 
+/**
+ * Register a subscription this browser already holds against the reader signed
+ * in now, and give it back when that cannot be done.
+ *
+ * A subscription in the browser says nothing about whom the server delivers
+ * through it: the reader before may have left it behind — their session ended
+ * on the server before they signed out, or lapsed and someone else signed in —
+ * and the server would still be pushing their notifications here. The endpoint
+ * is the identity on the server, so registering it moves it to the reader
+ * looking at the switch. When that fails the subscription is dropped instead,
+ * so the switch never reads as on for a subscription that is not theirs.
+ *
+ * A refusal carries the message the server worded for it, or `null` when
+ * there is none to show.
+ */
+const claimSubscription = async (
+  subscription: PushSubscription,
+  locale: Locale,
+  tenantId: string
+): Promise<{ message: string | null; ok: false } | { ok: true }> => {
+  const keys = toWebPushSubscriptionKeys(subscription);
+  let message: string | null = null;
+
+  if (keys) {
+    try {
+      const result = await registerBrowserPushAction({
+        ...keys,
+        locale,
+        tenantId,
+      });
+
+      if (result.ok) {
+        return result;
+      }
+
+      ({ message } = result);
+    } catch {
+      // An outage, or a session the server no longer accepts: either way the
+      // subscription is not known to be this reader's.
+    }
+  }
+
+  try {
+    await subscription.unsubscribe();
+  } catch {
+    // The switch still reads off: whatever the push service kept is not
+    // registered to this reader, and turning the switch on registers it.
+  }
+
+  return { message, ok: false };
+};
+
 export const BrowserNotificationsCard = ({
   locale,
   tenantId,
@@ -41,7 +93,8 @@ export const BrowserNotificationsCard = ({
   const [isPending, startTransition] = useTransition();
 
   // Syncing with an external system: what this browser is subscribed to lives
-  // in the Push API, and only the browser can be asked.
+  // in the Push API, and who it delivers to lives on the server. Only the two
+  // together say whether the switch is on.
   useEffect(() => {
     let current = true;
 
@@ -52,16 +105,31 @@ export const BrowserNotificationsCard = ({
         return;
       }
 
-      try {
-        const subscription = await readPushSubscription();
+      let subscription: PushSubscription | null;
 
-        if (current) {
-          setState(subscription ? "on" : "off");
-        }
+      try {
+        subscription = await readPushSubscription();
       } catch {
         if (current) {
           setState("unavailable");
         }
+
+        return;
+      }
+
+      if (!subscription) {
+        if (current) {
+          setState("off");
+        }
+
+        return;
+      }
+
+      const claim = await claimSubscription(subscription, locale, tenantId);
+
+      if (current) {
+        setState(claim.ok ? "on" : "off");
+        setErrorMessage(claim.ok ? null : claim.message);
       }
     };
 
@@ -70,7 +138,7 @@ export const BrowserNotificationsCard = ({
     return () => {
       current = false;
     };
-  }, []);
+  }, [locale, tenantId]);
 
   const turnOn = async (): Promise<void> => {
     const subscription = await subscribeToPush(vapidPublicKey);

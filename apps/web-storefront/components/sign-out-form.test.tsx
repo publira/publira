@@ -94,6 +94,33 @@ describe("SignOutForm", () => {
     expect(order).toEqual(["unregister", "unsubscribe", "signOut"]);
   });
 
+  it("gives the browser's subscription back when the server refuses to drop the registration", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockUnregisterAction.mockRejectedValue(new Error("the session has ended"));
+    const signOut = vi.fn().mockResolvedValue(true);
+
+    await submit(signOut);
+
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalled();
+  });
+
+  it("gives the browser's subscription back when the server reports the drop failed", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockReadSubscription.mockResolvedValue(subscription);
+    mockUnregisterAction.mockResolvedValue({
+      message: "Sign in to continue.",
+      ok: false,
+    });
+    const signOut = vi.fn().mockResolvedValue(true);
+
+    await submit(signOut);
+
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalled();
+  });
+
   it("signs out without asking the Push API where the browser supports none", async () => {
     mockIsSupported.mockReturnValue(false);
     const signOut = vi.fn().mockResolvedValue(true);
