@@ -181,7 +181,7 @@ func reconcile(ctx context.Context, deps Deps, run dbmodels.PaymentReconciliatio
 	}
 	purchases := make([]Purchase, 0, len(widened))
 	for _, row := range widened {
-		purchases = append(purchases, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID))
+		purchases = append(purchases, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID, row.Kind))
 	}
 	if provider, ok := src.(providerSource); ok {
 		purchases = provider.readable(purchases)
@@ -306,7 +306,7 @@ func namedPurchases(ctx context.Context, queries *dbmodels.Queries, run dbmodels
 			return nil, fmt.Errorf("list the purchases of the payments: %w", err)
 		}
 		for _, row := range rows {
-			named = append(named, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID))
+			named = append(named, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID, row.Kind))
 		}
 		return named, nil
 	}
@@ -315,7 +315,7 @@ func namedPurchases(ctx context.Context, queries *dbmodels.Queries, run dbmodels
 		return nil, fmt.Errorf("list the purchases of the transactions: %w", err)
 	}
 	for _, row := range rows {
-		named = append(named, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID))
+		named = append(named, purchaseOf(row.ID, row.ProviderPaymentID, row.StoreTransactionID, row.PriceAtPurchase, row.RefundedAmount, row.Currency, row.IsTest, row.PurchasedAt, row.CoinPackID, row.Kind))
 	}
 	return named, nil
 }
@@ -422,8 +422,12 @@ func findingParams(run dbmodels.PaymentReconciliation, f Finding) dbmodels.Creat
 }
 
 // purchaseOf reads one of the purchase rows the queries answer. A store
-// purchase is of the product its price or its pack names.
-func purchaseOf(id uuid.UUID, paymentID, transactionID sql.NullString, price int32, refunded int64, currency string, test bool, purchasedAt time.Time, coinPackID uuid.NullUUID) Purchase {
+// purchase is of the product it was sold as: its pack's, a tip's of its
+// amount, or else the episode price tier of its price. Google Play looks a
+// purchase up by its product and its token together, so a purchase named by
+// any other product than the one it was sold as reads as one the store has
+// no record of.
+func purchaseOf(id uuid.UUID, paymentID, transactionID sql.NullString, price int32, refunded int64, currency string, test bool, purchasedAt time.Time, coinPackID uuid.NullUUID, kind string) Purchase {
 	p := Purchase{
 		ID:             id,
 		PaymentID:      paymentID.String,
@@ -435,9 +439,13 @@ func purchaseOf(id uuid.UUID, paymentID, transactionID sql.NullString, price int
 	}
 	if transactionID.Valid {
 		p.PaymentID = transactionID.String
-		p.ProductID = storeproduct.ProductID(price)
-		if coinPackID.Valid {
+		switch {
+		case coinPackID.Valid:
 			p.ProductID = storeproduct.CoinPackProductID(coinPackID.UUID)
+		case kind == string(paymentprovider.KindTip):
+			p.ProductID = storeproduct.TipProductID(price)
+		default:
+			p.ProductID = storeproduct.ProductID(price)
 		}
 	}
 	return p

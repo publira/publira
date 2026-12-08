@@ -246,7 +246,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND purchased_at >= sqlc.arg('purchased_from')
@@ -270,7 +271,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND provider = sqlc.arg('provider')
@@ -286,7 +288,8 @@ SELECT id,
     currency,
     is_test,
     purchased_at,
-    coin_pack_id
+    coin_pack_id,
+    kind
 FROM purchases
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND store = sqlc.arg('store')
