@@ -2,7 +2,7 @@
 title: Google tag
 description: Measure the site with Google Analytics or Google Tag Manager, choose where the tag is loaded from and whether readers are asked first, and set up what Google needs for each choice.
 published: 2026-10-22
-updated: 2026-11-03
+updated: 2026-12-08
 ---
 
 **Integrations** › **Google tag** has the tenant's site load the Google tag: Google Analytics 4 for a measurement ID, Google Tag Manager for a container ID, or both. This page takes a Tenant admin through the IDs, the three places the tag can be loaded from, what each of them needs set up in Google Analytics and Google Tag Manager, and whether readers are asked before the tag runs.
@@ -126,13 +126,14 @@ The choice is offered only while a **Tag Manager container ID** is entered, sinc
 
 ## Pages that load no tag
 
-The site loads the tag on every page except the ones where a reader gives it a password, a passkey, or a link from a mail:
+The site loads the tag on every page except the ones where a reader gives it a password, a passkey, a link from a mail, or their name and address:
 
 - **Sign in** and the sign-up page.
 - The steps an account mail leads through: confirming an email address, resetting a password, and resending a confirmation mail.
 - **Settings**, and every page under it.
+- The payment page where a reader paying through Paidy types the name and the billing address Paidy asks for.
 
-Payment is taken on the payment provider's checkout page, which loads none of the site's tags. The reader comes back from it to a page of the site that loads the tag as usual, so a purchase can be measured on the page they return to.
+Where payment is taken depends on the provider. Stripe, PAY.JP, and PayPay take it on their own checkout page, which loads none of the site's tags. Paidy takes it on the site's payment page above, which loads Paidy's script and no tag of the site's. Either way, the reader comes back to a page of the site that loads the tag as usual, so a purchase can be measured on the page they return to.
 
 None of them shows the consent banner either. One of these pages opened directly, or reloaded, loads no tag. A tag already running when a reader moves to one of these pages from another page of the site keeps running, since the site does not reload the page in between.
 
