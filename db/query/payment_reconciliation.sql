@@ -1,3 +1,17 @@
+-- name: LockPaymentReconciliationStarts :exec
+-- Serializes the starts of one tenant, so two that each count the periods
+-- waiting cannot both find room for one more.
+SELECT pg_advisory_xact_lock(hashtextextended('payment-reconciliation-start:' || sqlc.arg('tenant_id')::uuid::text, 0));
+
+-- name: CountUnfinishedPaymentReconciliationPeriods :one
+-- The periods other than the one given that have a run the worker has not
+-- finished.
+SELECT count(DISTINCT (start_date, end_date))
+FROM payment_reconciliations
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND finished_at IS NULL
+    AND (start_date, end_date) <> (sqlc.arg('start_date')::date, sqlc.arg('end_date')::date);
+
 -- name: DeleteFinishedPaymentReconciliation :exec
 -- The finished run of a period and source, which a run started again
 -- replaces. An unfinished one is left for the worker, and the run started
@@ -136,9 +150,12 @@ ORDER BY occurred_at DESC, id DESC
 LIMIT sqlc.arg('limit');
 
 -- name: ClaimPaymentReconciliation :one
--- The oldest run no worker has finished, and none holds a claim on younger
--- than stale_before, with the claim taken. SKIP LOCKED keeps two workers that
--- ask at once from taking the same run.
+-- The oldest unfinished run of the tenant whose runs a worker took up least
+-- recently, and none holds a claim on younger than stale_before, with the
+-- claim taken. Serving the tenants in turn rather than the runs in the order
+-- they were started keeps the runs one tenant starts from holding back every
+-- other tenant's. SKIP LOCKED keeps two workers that ask at once from taking
+-- the same run.
 UPDATE payment_reconciliations
 SET claimed_at = sqlc.arg('claimed_at')
 WHERE id = (
@@ -149,7 +166,13 @@ WHERE id = (
                 pr.claimed_at IS NULL
                 OR pr.claimed_at < sqlc.arg('stale_before')
             )
-        ORDER BY pr.started_at, pr.id
+        ORDER BY (
+                SELECT max(served.claimed_at)
+                FROM payment_reconciliations served
+                WHERE served.tenant_id = pr.tenant_id
+            ) ASC NULLS FIRST,
+            pr.started_at,
+            pr.id
         LIMIT 1 FOR UPDATE SKIP LOCKED
     )
 RETURNING *;
@@ -371,3 +394,9 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
     )
 ORDER BY p.purchased_at,
     p.id;
+
+-- name: DeleteExpiredPaymentReconciliations :execrows
+-- The runs that finished before finished_before, every tenant's, which take
+-- their findings with them.
+DELETE FROM payment_reconciliations
+WHERE finished_at < sqlc.arg('finished_before');

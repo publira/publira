@@ -77,10 +77,12 @@ type AdminPaymentReconciliationServiceClient interface {
 	// has ready: its enabled payment provider, and each store whose key and app
 	// are saved. A run of the same period and source that has finished is
 	// replaced, its findings with it; one the worker has not finished is
-	// answered as it is. No source ready is failed_precondition, and a period
-	// that does not parse, is reversed, runs past today, or covers more than
-	// 366 days is invalid_argument with a field violation on start_date or
-	// end_date.
+	// answered as it is. No source ready is failed_precondition, and so, with
+	// PAYMENT_RECONCILIATION_LIMIT, is a tenant that already has five other
+	// periods the worker has not finished. A period that does not parse, is
+	// reversed, runs past today, starts more than 10 years before today, or
+	// covers more than 366 days is invalid_argument with a field violation on
+	// start_date or end_date. A run is kept for 90 days after it finishes.
 	//
 	// Minimum role: tenant_admin.
 	StartPaymentReconciliation(context.Context, *v1.StartPaymentReconciliationRequest) (*v1.StartPaymentReconciliationResponse, error)
@@ -113,10 +115,12 @@ type AdminPaymentReconciliationServiceHandler interface {
 	// has ready: its enabled payment provider, and each store whose key and app
 	// are saved. A run of the same period and source that has finished is
 	// replaced, its findings with it; one the worker has not finished is
-	// answered as it is. No source ready is failed_precondition, and a period
-	// that does not parse, is reversed, runs past today, or covers more than
-	// 366 days is invalid_argument with a field violation on start_date or
-	// end_date.
+	// answered as it is. No source ready is failed_precondition, and so, with
+	// PAYMENT_RECONCILIATION_LIMIT, is a tenant that already has five other
+	// periods the worker has not finished. A period that does not parse, is
+	// reversed, runs past today, starts more than 10 years before today, or
+	// covers more than 366 days is invalid_argument with a field violation on
+	// start_date or end_date. A run is kept for 90 days after it finishes.
 	//
 	// Minimum role: tenant_admin.
 	StartPaymentReconciliation(context.Context, *v1.StartPaymentReconciliationRequest) (*v1.StartPaymentReconciliationResponse, error)

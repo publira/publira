@@ -4,7 +4,12 @@ import {
   PaymentReconciliationMode,
   PaymentReconciliationStatus,
 } from "@publira/api-client/admin/payment-reconciliation";
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  BadRequestSchema,
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -335,8 +340,33 @@ describe("payment reconciliation lib", () => {
         Code.InvalidArgument,
         "The period ends after today in the tenant's time zone.",
       ],
-    ])("words a refusal when %s", async (_label, code, message) => {
-      mockStart.mockRejectedValue(new ConnectError("refused", code));
+      [
+        "the tenant has as many periods waiting as it may",
+        Code.FailedPrecondition,
+        "Five periods are already waiting to be reconciled",
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "PAYMENT_RECONCILIATION_LIMIT" },
+        },
+      ],
+      [
+        "the period starts too early",
+        Code.InvalidArgument,
+        "A period starts at most 10 years before today.",
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "start_date" }] },
+        },
+      ],
+    ])("words a refusal when %s", async (_label, code, message, detail?) => {
+      mockStart.mockRejectedValue(
+        new ConnectError(
+          "refused",
+          code,
+          undefined,
+          detail === undefined ? undefined : [detail]
+        )
+      );
 
       const result = await startPaymentReconciliation(
         {

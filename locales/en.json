@@ -5545,6 +5545,7 @@
       "started": "The reconciliation was started. The list below shows each run once it finishes.",
       "start_failed": "Could not start the reconciliation. Please try again later.",
       "no_source": "No payment provider or store is ready to reconcile with. Set one up under Payment methods first.",
+      "limit_reached": "Five periods are already waiting to be reconciled, the most there may be at once. Start this one once one of them has finished.",
       "list_error": "Could not display the reconciliations",
       "list_failed": "Could not load the reconciliations. Please try again later.",
       "item_label": "reconciliations",
@@ -5562,7 +5563,8 @@
         "end_required": "Choose the last day of the period.",
         "reversed": "The start of the period is after its end. Choose a start on or before the end.",
         "too_long": "A period covers at most 366 days. Choose a shorter one.",
-        "future": "The period ends after today in the tenant's time zone. Choose an end on or before today."
+        "future": "The period ends after today in the tenant's time zone. Choose an end on or before today.",
+        "too_early": "A period starts at most 10 years before today. Choose a later start."
       },
       "columns": {
         "source": "Source",

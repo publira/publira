@@ -123,9 +123,12 @@ type Querier interface {
 	// Whether an account of the tenant other than the one named already holds the
 	// inbox an address reaches, under any tag.
 	CanonicalEmailHeldByAnotherUserForTenant(ctx context.Context, arg CanonicalEmailHeldByAnotherUserForTenantParams) (bool, error)
-	// The oldest run no worker has finished, and none holds a claim on younger
-	// than stale_before, with the claim taken. SKIP LOCKED keeps two workers that
-	// ask at once from taking the same run.
+	// The oldest unfinished run of the tenant whose runs a worker took up least
+	// recently, and none holds a claim on younger than stale_before, with the
+	// claim taken. Serving the tenants in turn rather than the runs in the order
+	// they were started keeps the runs one tenant starts from holding back every
+	// other tenant's. SKIP LOCKED keeps two workers that ask at once from taking
+	// the same run.
 	ClaimPaymentReconciliation(ctx context.Context, arg ClaimPaymentReconciliationParams) (PaymentReconciliation, error)
 	// Claim the next due pending rows. SKIP LOCKED lets concurrent workers
 	// drain without waiting on each other's locks. The CTE is required:
@@ -264,6 +267,9 @@ type Querier interface {
 	CountSubscriptionsAndCheckoutsForPlan(ctx context.Context, arg CountSubscriptionsAndCheckoutsForPlanParams) (int32, error)
 	CountSuspendedTenants(ctx context.Context) (int32, error)
 	CountTenantWebhookEndpoints(ctx context.Context, tenantID uuid.UUID) (int32, error)
+	// The periods other than the one given that have a run the worker has not
+	// finished.
+	CountUnfinishedPaymentReconciliationPeriods(ctx context.Context, arg CountUnfinishedPaymentReconciliationPeriodsParams) (int64, error)
 	CountUnreadNotificationsForUser(ctx context.Context, arg CountUnreadNotificationsForUserParams) (int32, error)
 	CountUnreadPlatformNotificationsForUser(ctx context.Context, platformUserID uuid.UUID) (int32, error)
 	CountUnusedPlatformUserMfaRecoveryCodes(ctx context.Context, platformUserID uuid.UUID) (int64, error)
@@ -714,6 +720,9 @@ type Querier interface {
 	// a code with it.
 	DeleteEpisodePromotionCodes(ctx context.Context, arg DeleteEpisodePromotionCodesParams) error
 	DeleteEpisodeTranslation(ctx context.Context, arg DeleteEpisodeTranslationParams) (int64, error)
+	// The runs that finished before finished_before, every tenant's, which take
+	// their findings with them.
+	DeleteExpiredPaymentReconciliations(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
 	// The finished run of a period and source, which a run started again
 	// replaces. An unfinished one is left for the worker, and the run started
 	// again answers it instead.
@@ -4163,6 +4172,9 @@ type Querier interface {
 	// with whether lifetime_seconds have passed since it was last started, after
 	// which no payment of it is captured.
 	LockPaymentCheckout(ctx context.Context, arg LockPaymentCheckoutParams) (LockPaymentCheckoutRow, error)
+	// Serializes the starts of one tenant, so two that each count the periods
+	// waiting cannot both find room for one more.
+	LockPaymentReconciliationStarts(ctx context.Context, tenantID uuid.UUID) error
 	// Holds, for the rest of the caller's transaction, the one refund of a payment
 	// that may be at its provider, so that a refund of the same payment from any
 	// other process waits until this one has been answered.

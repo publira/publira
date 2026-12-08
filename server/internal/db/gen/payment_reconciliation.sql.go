@@ -25,7 +25,13 @@ WHERE id = (
                 pr.claimed_at IS NULL
                 OR pr.claimed_at < $2
             )
-        ORDER BY pr.started_at, pr.id
+        ORDER BY (
+                SELECT max(served.claimed_at)
+                FROM payment_reconciliations served
+                WHERE served.tenant_id = pr.tenant_id
+            ) ASC NULLS FIRST,
+            pr.started_at,
+            pr.id
         LIMIT 1 FOR UPDATE SKIP LOCKED
     )
 RETURNING id, tenant_id, provider, store, start_date, end_date, time_zone, starts_at, ends_at, started_at, claimed_at, finished_at, failure, record_count, purchase_count, matched_count, finding_count
@@ -36,9 +42,12 @@ type ClaimPaymentReconciliationParams struct {
 	StaleBefore sql.NullTime `json:"stale_before"`
 }
 
-// The oldest run no worker has finished, and none holds a claim on younger
-// than stale_before, with the claim taken. SKIP LOCKED keeps two workers that
-// ask at once from taking the same run.
+// The oldest unfinished run of the tenant whose runs a worker took up least
+// recently, and none holds a claim on younger than stale_before, with the
+// claim taken. Serving the tenants in turn rather than the runs in the order
+// they were started keeps the runs one tenant starts from holding back every
+// other tenant's. SKIP LOCKED keeps two workers that ask at once from taking
+// the same run.
 func (q *Queries) ClaimPaymentReconciliation(ctx context.Context, arg ClaimPaymentReconciliationParams) (PaymentReconciliation, error) {
 	row := q.db.QueryRowContext(ctx, ClaimPaymentReconciliation, arg.ClaimedAt, arg.StaleBefore)
 	var i PaymentReconciliation
@@ -62,6 +71,29 @@ func (q *Queries) ClaimPaymentReconciliation(ctx context.Context, arg ClaimPayme
 		&i.FindingCount,
 	)
 	return i, err
+}
+
+const CountUnfinishedPaymentReconciliationPeriods = `-- name: CountUnfinishedPaymentReconciliationPeriods :one
+SELECT count(DISTINCT (start_date, end_date))
+FROM payment_reconciliations
+WHERE tenant_id = $1
+    AND finished_at IS NULL
+    AND (start_date, end_date) <> ($2::date, $3::date)
+`
+
+type CountUnfinishedPaymentReconciliationPeriodsParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	StartDate time.Time `json:"start_date"`
+	EndDate   time.Time `json:"end_date"`
+}
+
+// The periods other than the one given that have a run the worker has not
+// finished.
+func (q *Queries) CountUnfinishedPaymentReconciliationPeriods(ctx context.Context, arg CountUnfinishedPaymentReconciliationPeriodsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountUnfinishedPaymentReconciliationPeriods, arg.TenantID, arg.StartDate, arg.EndDate)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const CreatePaymentReconciliation = `-- name: CreatePaymentReconciliation :one
@@ -209,6 +241,21 @@ func (q *Queries) CreatePaymentReconciliationFinding(ctx context.Context, arg Cr
 		arg.OccurredAt,
 	)
 	return err
+}
+
+const DeleteExpiredPaymentReconciliations = `-- name: DeleteExpiredPaymentReconciliations :execrows
+DELETE FROM payment_reconciliations
+WHERE finished_at < $1
+`
+
+// The runs that finished before finished_before, every tenant's, which take
+// their findings with them.
+func (q *Queries) DeleteExpiredPaymentReconciliations(ctx context.Context, finishedBefore sql.NullTime) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteExpiredPaymentReconciliations, finishedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const DeleteFinishedPaymentReconciliation = `-- name: DeleteFinishedPaymentReconciliation :exec
@@ -1249,4 +1296,15 @@ func (q *Queries) ListReconciledSubscriptionPaymentIntents(ctx context.Context, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const LockPaymentReconciliationStarts = `-- name: LockPaymentReconciliationStarts :exec
+SELECT pg_advisory_xact_lock(hashtextextended('payment-reconciliation-start:' || $1::uuid::text, 0))
+`
+
+// Serializes the starts of one tenant, so two that each count the periods
+// waiting cannot both find room for one more.
+func (q *Queries) LockPaymentReconciliationStarts(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, LockPaymentReconciliationStarts, tenantID)
+	return err
 }

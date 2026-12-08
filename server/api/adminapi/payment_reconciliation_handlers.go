@@ -31,10 +31,24 @@ const (
 	// paymentReconciliationFindingOrder names the one order the findings are
 	// listed in, which a token carries with the filters it was issued for.
 	paymentReconciliationFindingOrder = "occurred_at_asc"
+
+	// maxWaitingPaymentReconciliationPeriods is how many periods one tenant
+	// may have waiting for the worker at once. The worker runs every
+	// tenant's runs on one queue, so what one tenant has waiting is what
+	// another's next start waits behind; the bound is well above the few
+	// periods an accountant closes at a time.
+	maxWaitingPaymentReconciliationPeriods = 5
+
+	// paymentReconciliationLookbackYears is how far before the tenant's today
+	// a period may start. Each run reads the source's records with the
+	// tenant's credentials, and this keeps a period within the years a
+	// publisher still closes accounts over.
+	paymentReconciliationLookbackYears = 10
 )
 
 var (
 	errPaymentReconciliationFuture     = errors.New("end_date must not be after today")
+	errPaymentReconciliationTooEarly   = errors.New("start_date must be at most 10 years before today")
 	errPaymentReconciliationIDRequired = errors.New("reconciliation_id must be a UUID")
 )
 
@@ -102,6 +116,9 @@ func (s *adminServer) StartPaymentReconciliation(
 	if period.dates.end.After(today) {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errPaymentReconciliationFuture, "end_date")
 	}
+	if period.dates.start.Before(today.AddDate(-paymentReconciliationLookbackYears, 0, 0)) {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errPaymentReconciliationTooEarly, "start_date")
+	}
 
 	sources, err := s.reconciliationSources(ctx, tenant.ID)
 	if err != nil {
@@ -117,6 +134,19 @@ func (s *adminServer) StartPaymentReconciliation(
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
+	if err := txq.LockPaymentReconciliationStarts(ctx, tenant.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock the tenant's payment reconciliation starts", err, "tenant_id", tenant.ID.String())
+	}
+	waiting, err := txq.CountUnfinishedPaymentReconciliationPeriods(ctx, dbmodels.CountUnfinishedPaymentReconciliationPeriodsParams{
+		TenantID: tenant.ID, StartDate: period.dates.start, EndDate: period.dates.end,
+	})
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to count the unfinished payment reconciliations", err, "tenant_id", tenant.ID.String())
+	}
+	if waiting >= maxWaitingPaymentReconciliationPeriods {
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+			errors.New("the tenant has as many periods waiting to be reconciled as it may"), rpcerrors.ReasonPaymentReconciliationLimit)
+	}
 	runs := make([]dbmodels.PaymentReconciliation, 0, len(sources))
 	for _, source := range sources {
 		run, err := startReconciliation(ctx, txq, tenant.ID, period, source)

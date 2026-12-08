@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"log/slog"
 	"slices"
 	"testing"
@@ -294,5 +295,104 @@ func TestDBReconciliationReadsEachProviderTheTenantHolds(t *testing.T) {
 		if run := s.run(t, runID); run.RecordCount.Int32 != 1 || run.PurchaseCount.Int32 != 1 || run.MatchedCount.Int32 != 1 {
 			t.Fatalf("run %s = %+v, want its provider's one payment matched to its one purchase", run.Provider.String, run)
 		}
+	}
+}
+
+// The worker takes the tenants in turn: a tenant that started several runs
+// has the next of them taken only after every other tenant waiting has had
+// one of its own taken, however late those were started.
+func TestDBReconciliationClaimsTheTenantsInTurn(t *testing.T) {
+	t.Parallel()
+	s := newStripeTenant(t)
+	ctx := context.Background()
+	other := s.pg.SeedTenant(t, "RECONCILE002", "reconcile-other.example.com", "Reconcile Other")
+	base := time.Now().Add(-time.Hour)
+	insert := func(tenantID uuid.UUID, month time.Month, startedAt time.Time) uuid.UUID {
+		t.Helper()
+		id := uuid.Must(uuid.NewV7())
+		first := time.Date(2026, month, 1, 0, 0, 0, 0, time.UTC)
+		if _, err := s.pg.DB.ExecContext(ctx, `
+			INSERT INTO payment_reconciliations (id, tenant_id, provider, start_date, end_date, time_zone, starts_at, ends_at, started_at)
+			VALUES ($1, $2, 'stripe', $3, $4, 'UTC', $5, $6, $7)
+		`, id, tenantID, first, first.AddDate(0, 1, -1), first, first.AddDate(0, 1, 0), startedAt); err != nil {
+			t.Fatalf("insert reconciliation: %v", err)
+		}
+		return id
+	}
+	first := insert(s.tenantID, time.January, base)
+	second := insert(s.tenantID, time.February, base.Add(time.Minute))
+	third := insert(s.tenantID, time.March, base.Add(2*time.Minute))
+	otherFirst := insert(other.ID, time.January, base.Add(3*time.Minute))
+	otherSecond := insert(other.ID, time.February, base.Add(4*time.Minute))
+
+	queries := dbmodels.New(s.deps.DB)
+	var claimed []uuid.UUID
+	for i := range 6 {
+		at := base.Add(10*time.Minute + time.Duration(i)*time.Second)
+		run, err := queries.ClaimPaymentReconciliation(ctx, dbmodels.ClaimPaymentReconciliationParams{
+			ClaimedAt:   sql.NullTime{Time: at, Valid: true},
+			StaleBefore: sql.NullTime{Time: at.Add(-paymentreconciliation.StaleClaim), Valid: true},
+		})
+		if errors.Is(err, sql.ErrNoRows) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("ClaimPaymentReconciliation: %v", err)
+		}
+		claimed = append(claimed, run.ID)
+	}
+	if want := []uuid.UUID{first, otherFirst, second, otherSecond, third}; !slices.Equal(claimed, want) {
+		t.Fatalf("claimed = %v, want %v", claimed, want)
+	}
+}
+
+// A pass deletes the runs that finished longer ago than the retention, with
+// their findings, and keeps every younger one.
+func TestDBReconciliationDeletesTheRunsPastTheirRetention(t *testing.T) {
+	t.Parallel()
+	s := newStripeTenant(t)
+	ctx := context.Background()
+	now := time.Now()
+	s.deps.Now = func() time.Time { return now }
+	expired := s.start(t, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	kept := s.start(t, time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC))
+	for id, finishedAt := range map[uuid.UUID]time.Time{
+		expired: now.Add(-paymentreconciliation.Retention - time.Minute),
+		kept:    now.Add(-paymentreconciliation.Retention + time.Minute),
+	} {
+		if _, err := s.pg.DB.ExecContext(ctx, `
+			UPDATE payment_reconciliations
+			SET claimed_at = $2, finished_at = $2, record_count = 1, purchase_count = 0, matched_count = 0, finding_count = 1
+			WHERE id = $1
+		`, id, finishedAt); err != nil {
+			t.Fatalf("finish the run: %v", err)
+		}
+		if _, err := s.pg.DB.ExecContext(ctx, `
+			INSERT INTO payment_reconciliation_findings (id, tenant_id, reconciliation_id, kind, is_test, provider_payment_id, occurred_at)
+			VALUES ($1, $2, $3, 'record_unmatched', false, 'pi_lost', $4)
+		`, uuid.Must(uuid.NewV7()), s.tenantID, id, finishedAt); err != nil {
+			t.Fatalf("insert a finding: %v", err)
+		}
+	}
+
+	summary, err := paymentreconciliation.RunPending(ctx, s.deps)
+	if err != nil {
+		t.Fatalf("RunPending: %v", err)
+	}
+	if summary != (paymentreconciliation.Summary{Expired: 1}) {
+		t.Fatalf("summary = %+v, want the one expired run deleted and nothing run", summary)
+	}
+	var runs, findings int
+	if err := s.pg.DB.QueryRowContext(ctx, `
+		SELECT (SELECT count(*) FROM payment_reconciliations WHERE id = $1),
+			(SELECT count(*) FROM payment_reconciliation_findings WHERE reconciliation_id = $1)
+	`, expired).Scan(&runs, &findings); err != nil {
+		t.Fatalf("count the expired run: %v", err)
+	}
+	if runs != 0 || findings != 0 {
+		t.Fatalf("expired run left %d rows and %d findings, want none", runs, findings)
+	}
+	if run := s.run(t, kept); run.ID != kept || len(s.findings(t, kept)) != 1 {
+		t.Fatalf("kept run = %+v, want it and its finding kept", run)
 	}
 }

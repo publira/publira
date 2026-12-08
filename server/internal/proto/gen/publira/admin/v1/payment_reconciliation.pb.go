@@ -561,7 +561,8 @@ type StartPaymentReconciliationRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
-	// zone. At most 366 days, ending no later than today.
+	// zone. At most 366 days, starting no more than 10 years before today and
+	// ending no later than today.
 	StartDate     string `protobuf:"bytes,2,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
 	EndDate       string `protobuf:"bytes,3,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
 	unknownFields protoimpl.UnknownFields
