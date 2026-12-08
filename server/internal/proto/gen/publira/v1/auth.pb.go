@@ -81,8 +81,9 @@ const (
 	DataExportState_DATA_EXPORT_STATE_PENDING DataExportState = 1
 	// Built, and DownloadMyDataExport streams it until expires_at.
 	DataExportState_DATA_EXPORT_STATE_READY DataExportState = 2
-	// Given up on, because the install had no object store to keep it in. The
-	// reader may ask again.
+	// Given up on, because the install had no object store to keep it in, or
+	// because building it failed every time it was tried. The reader may ask
+	// again.
 	DataExportState_DATA_EXPORT_STATE_FAILED DataExportState = 3
 )
 

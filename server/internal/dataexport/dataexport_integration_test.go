@@ -4,7 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"slices"
@@ -413,6 +415,108 @@ func TestRunPendingFailsARequestWhoseStoredLocaleIsUnsupported(t *testing.T) {
 	}
 	if keys := bucket.Keys(); len(keys) != 0 {
 		t.Fatalf("bucket = %v, want nothing stored", keys)
+	}
+}
+
+// failingUploads stores every archive in the bucket but those of one
+// request, whose upload fails every time, as an archive too large for the
+// upload's time limit would.
+type failingUploads struct {
+	*storagetest.Memory
+	request uuid.UUID
+}
+
+func (f failingUploads) Upload(ctx context.Context, req storage.UploadRequest) (storage.UploadResult, error) {
+	if strings.Contains(req.ObjectKey, f.request.String()) {
+		return storage.UploadResult{}, errors.New("upload timed out")
+	}
+	return f.Memory.Upload(ctx, req)
+}
+
+// A request whose build fails every time is given up on once it has been
+// tried MaxAttempts times, and the requests behind it are built on the first
+// pass rather than waiting for it, so neither its reader nor anyone after
+// them is stuck.
+func TestRunPendingFailsARequestThatKeepsFailingAndBuildsTheRest(t *testing.T) {
+	t.Parallel()
+	f := newExportFixture(t)
+	stuck := f.request(t, f.reader)
+	behind := f.request(t, f.other)
+	bucket := failingUploads{Memory: storagetest.NewMemory(), request: stuck}
+	db := f.pg.OpenContentStatsDB(t)
+	started := time.Date(2026, 11, 2, 6, 0, 0, 0, time.UTC)
+	pass := func(attempt int) (dataexport.Summary, error) {
+		at := started.Add(time.Duration(attempt-1) * (dataexport.StaleClaim + time.Minute))
+		return dataexport.RunPending(context.Background(), dataexport.Deps{
+			DB: db, Storage: bucket, Reclaimers: bucket, Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return at },
+		})
+	}
+
+	summary, err := pass(1)
+	if err == nil || !strings.Contains(err.Error(), stuck.String()) || summary != (dataexport.Summary{Built: 1}) {
+		t.Fatalf("first pass = %+v, %v, want the request behind built and the stuck one's failure returned", summary, err)
+	}
+	if row := f.row(t, behind); !row.ReadyAt.Valid {
+		t.Fatalf("request behind = %+v, want ready after the first pass", row)
+	}
+	for attempt := 2; attempt < dataexport.MaxAttempts; attempt++ {
+		if summary, err := pass(attempt); err == nil || summary != (dataexport.Summary{}) {
+			t.Fatalf("pass %d = %+v, %v, want the failure returned and the request kept", attempt, summary, err)
+		}
+		if row := f.row(t, stuck); row.FailedAt.Valid {
+			t.Fatalf("after attempt %d, request = %+v, want it still pending", attempt, row)
+		}
+	}
+	if summary, err := pass(dataexport.MaxAttempts); err == nil || summary != (dataexport.Summary{Failed: 1}) {
+		t.Fatalf("last pass = %+v, %v, want the request failed", summary, err)
+	}
+	if row := f.row(t, stuck); !row.FailedAt.Valid || row.ReadyAt.Valid || !row.ExpiresAt.Valid {
+		t.Fatalf("request = %+v, want failed and due for the purge", row)
+	}
+	if summary, err := pass(dataexport.MaxAttempts + 1); err != nil || summary != (dataexport.Summary{}) {
+		t.Fatalf("pass after = %+v, %v, want nothing left to try", summary, err)
+	}
+
+	if _, err := dbmodels.New(f.pg.DB).CreateUserDataExport(context.Background(), dbmodels.CreateUserDataExportParams{
+		ID:       uuid.Must(uuid.NewV7()),
+		TenantID: f.tenant.ID,
+		UserID:   uuid.NullUUID{UUID: f.reader.ID, Valid: true},
+	}); err != nil {
+		t.Fatalf("a new request by the same reader: %v, want it accepted", err)
+	}
+}
+
+// A request every worker that took it up died building is given up on
+// without being built again, once it has been taken up MaxAttempts times.
+func TestRunPendingFailsARequestEveryWorkerDiedBuilding(t *testing.T) {
+	t.Parallel()
+	f := newExportFixture(t)
+	id := f.request(t, f.reader)
+	db := f.pg.OpenContentStatsDB(t)
+	queries := dbmodels.New(db)
+	at := time.Date(2026, 11, 2, 6, 0, 0, 0, time.UTC)
+	for range dataexport.MaxAttempts {
+		if _, err := queries.ClaimUserDataExport(context.Background(), dbmodels.ClaimUserDataExportParams{
+			ClaimedAt:   sql.NullTime{Time: at, Valid: true},
+			StaleBefore: at.Add(-dataexport.StaleClaim),
+		}); err != nil {
+			t.Fatalf("claim at %s: %v", at, err)
+		}
+		at = at.Add(dataexport.StaleClaim + time.Minute)
+	}
+	bucket := storagetest.NewMemory()
+
+	summary, err := dataexport.RunPending(context.Background(), dataexport.Deps{
+		DB: db, Storage: bucket, Reclaimers: bucket, Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return at },
+	})
+	if err != nil || summary != (dataexport.Summary{Failed: 1}) {
+		t.Fatalf("RunPending = %+v, %v, want one failed", summary, err)
+	}
+	if row := f.row(t, id); !row.FailedAt.Valid || row.ReadyAt.Valid {
+		t.Fatalf("data export = %+v, want failed", row)
+	}
+	if keys := bucket.Keys(); len(keys) != 0 {
+		t.Fatalf("bucket = %v, want nothing built", keys)
 	}
 }
 

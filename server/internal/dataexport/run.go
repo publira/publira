@@ -30,6 +30,13 @@ const Retention = 7 * 24 * time.Hour
 // above how long one build takes, so a slow build is not built twice.
 const StaleClaim = 15 * time.Minute
 
+// MaxAttempts is how many times a request is taken up before it is given up
+// on. A build that fails for any reason but the two buildOne records itself
+// is tried again, since a store or a database that was briefly away may be
+// back by the next claim; one that fails this often will fail on the next
+// try too, and is recorded as failed so that its reader can ask again.
+const MaxAttempts = 3
+
 // ContentType is what an archive is stored and served as.
 const ContentType = "application/zip"
 
@@ -83,10 +90,12 @@ type Summary struct {
 }
 
 // RunPending builds every request waiting, oldest first, until none is left.
-// A request is failed rather than retried only when the platform has no
-// object store to keep it in, which the reader can ask again once it does.
-// Any other failure leaves the claim to grow stale, so a later pass takes the
-// request up again, and ends the pass.
+// A request is failed rather than retried when the platform has no object
+// store to keep it in, which the reader can ask again once it does, and when
+// it has been tried MaxAttempts times. Any other failure leaves the claim to
+// grow stale, so a later pass takes the request up again, and the pass goes
+// on to the requests behind it: the failures are returned together once none
+// is left.
 func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 	var summary Summary
 	if deps.DB == nil {
@@ -98,21 +107,52 @@ func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 		return summary, err
 	}
 	queries := dbmodels.New(deps.DB)
+	var failures []error
 	for {
+		if err := ctx.Err(); err != nil {
+			return summary, errors.Join(append(failures, err)...)
+		}
 		now := deps.now()
 		request, err := queries.ClaimUserDataExport(ctx, dbmodels.ClaimUserDataExportParams{
 			ClaimedAt:   sql.NullTime{Time: now, Valid: true},
 			StaleBefore: now.Add(-StaleClaim),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return summary, nil
+			return summary, errors.Join(failures...)
 		}
 		if err != nil {
-			return summary, fmt.Errorf("claim a data export: %w", err)
+			return summary, errors.Join(append(failures, fmt.Errorf("claim a data export: %w", err))...)
+		}
+		logger := deps.logger().With("tenant_id", request.TenantID, "data_export_id", request.ID, "attempt", request.Attempts)
+		if request.Attempts > MaxAttempts {
+			// Every attempt the worker allows has been made, and each ended
+			// without recording a result: a worker that died mid-build, or a
+			// last failure whose own record did not go through.
+			logger.ErrorContext(ctx, "data export failed: every attempt stopped without a result")
+			if err := fail(ctx, deps, queries, request); err != nil {
+				failures = append(failures, err)
+				continue
+			}
+			summary.Failed++
+			continue
 		}
 		built, err := buildOne(ctx, deps, queries, request)
 		if err != nil {
-			return summary, err
+			// A pass cut short is no failure of the request's.
+			if ctx.Err() != nil {
+				return summary, errors.Join(append(failures, err)...)
+			}
+			failures = append(failures, err)
+			if request.Attempts < MaxAttempts {
+				continue
+			}
+			logger.ErrorContext(ctx, "data export failed: every attempt failed", "error", err)
+			if err := fail(ctx, deps, queries, request); err != nil {
+				failures = append(failures, err)
+				continue
+			}
+			summary.Failed++
+			continue
 		}
 		if built {
 			summary.Built++

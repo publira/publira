@@ -71,8 +71,11 @@ LIMIT 1;
 -- Takes up the oldest request no worker is building: one never claimed, or
 -- one whose claim is older than stale_before, which a worker that died
 -- mid-build left behind. A request whose account is gone is the purge's.
+-- Each claim counts as one attempt, so the worker can tell a request it has
+-- tried as often as it allows, however the attempts before ended.
 UPDATE user_data_exports
-SET claimed_at = sqlc.arg('claimed_at')
+SET claimed_at = sqlc.arg('claimed_at'),
+    attempts = attempts + 1
 WHERE id = (
         SELECT d.id
         FROM user_data_exports d

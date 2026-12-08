@@ -2146,6 +2146,7 @@ type UserDataExport struct {
 	ExpiresAt   sql.NullTime   `json:"expires_at"`
 	ObjectKey   sql.NullString `json:"object_key"`
 	SizeBytes   sql.NullInt64  `json:"size_bytes"`
+	Attempts    int32          `json:"attempts"`
 }
 
 type UserEmailChangeToken struct {

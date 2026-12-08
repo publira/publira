@@ -52,8 +52,9 @@ class DataExportState extends $pb.ProtobufEnum {
   static const DataExportState DATA_EXPORT_STATE_READY =
       DataExportState._(2, _omitEnumNames ? '' : 'DATA_EXPORT_STATE_READY');
 
-  /// Given up on, because the install had no object store to keep it in. The
-  /// reader may ask again.
+  /// Given up on, because the install had no object store to keep it in, or
+  /// because building it failed every time it was tried. The reader may ask
+  /// again.
   static const DataExportState DATA_EXPORT_STATE_FAILED =
       DataExportState._(3, _omitEnumNames ? '' : 'DATA_EXPORT_STATE_FAILED');
 
