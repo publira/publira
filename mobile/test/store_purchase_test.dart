@@ -13,6 +13,7 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
+import 'package:publira/purchase/store_transactions.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -724,5 +725,115 @@ void main() {
     expect(await opening, StorePurchaseOutcome.purchased);
     expect(purchases.coinPackIntents, [first]);
     expect(platform.bought.single.productDetails.id, coinPackProductId(first));
+  });
+
+  group('an order the store says nothing it can confirm about', () {
+    const first = '0190a0a0-0000-7000-8000-000000000001';
+    const second = '0190a0a0-0000-7000-8000-000000000002';
+
+    /// What a purchase the reader started has answered, `null` until it has.
+    StorePurchaseOutcome? outcome;
+
+    setUp(() {
+      outcome = null;
+      platform.products = {coinPackProductId(first), coinPackProductId(second)};
+    });
+
+    /// Opens the sheet for [coinPackId] and pumps until it is open. The
+    /// purchaser starts listening to the store here rather than in [setUp],
+    /// so what the store reports is handled on the test's clock.
+    Future<void> open(WidgetTester tester, String coinPackId) async {
+      await purchaser.start();
+      final opened = platform.bought.length;
+      unawaited(
+        purchaser.buyCoinPack(coinPackId).then((value) => outcome = value),
+      );
+      await pumpUntilTrue(tester, () => platform.bought.length > opened);
+    }
+
+    /// Buys [second] as the store sells it, which the first order no longer
+    /// keeps from opening.
+    Future<void> expectNextOrderOpens(WidgetTester tester) async {
+      outcome = null;
+      platform.sheet = FakeInAppPurchasePlatform.paysAtOnce;
+      await open(tester, second);
+      await pumpUntilTrue(tester, () => outcome != null);
+      expect(outcome, StorePurchaseOutcome.purchased);
+      expect(purchases.coinPackIntents, [first, second]);
+    }
+
+    testWidgets('is pending once the store has reported nothing for a while', (
+      tester,
+    ) async {
+      platform.sheet = (_) => [];
+      await open(tester, first);
+
+      await tester.pump(
+        StoreTransactions.unreportedWait - const Duration(seconds: 1),
+      );
+      expect(outcome, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(outcome, StorePurchaseOutcome.pending);
+      expect(purchases.confirmAttempts, isEmpty);
+
+      await expectNextOrderOpens(tester);
+    });
+
+    testWidgets('waits for the store only while the app is in front', (
+      tester,
+    ) async {
+      platform.sheet = (_) => [];
+      await open(tester, first);
+
+      // Google Play's sheet covers the app for as long as the reader is in
+      // it, which may be longer than the wait.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump(StoreTransactions.unreportedWait * 2);
+      expect(outcome, isNull);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(
+        StoreTransactions.unreportedWait - const Duration(seconds: 1),
+      );
+      expect(outcome, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(outcome, StorePurchaseOutcome.pending);
+    });
+
+    testWidgets('is pending at once when the store reports no transaction to '
+        'send', (tester) async {
+      platform.sheet = (param) => [
+        FakeInAppPurchasePlatform.storeTransaction(
+          id: '2000000000000002',
+          productId: param.productDetails.id,
+          intentId: param.applicationUserName!,
+          serverVerificationData: '',
+        ),
+      ];
+      await open(tester, first);
+
+      await pumpUntilTrue(tester, () => outcome != null);
+      expect(outcome, StorePurchaseOutcome.pending);
+      expect(purchases.confirmAttempts, isEmpty);
+      expect(platform.finished, isEmpty);
+
+      await expectNextOrderOpens(tester);
+    });
+
+    testWidgets('takes the answer of a confirmation still under way when the '
+        'wait is over', (tester) async {
+      purchases.confirmGate = Completer<void>();
+      await open(tester, first);
+      await pumpUntilTrue(tester, () => purchases.confirmAttempts.isNotEmpty);
+
+      await tester.pump(StoreTransactions.unreportedWait * 2);
+      expect(outcome, isNull);
+
+      purchases.confirmGate!.complete();
+      await pumpUntilTrue(tester, () => outcome != null);
+      expect(outcome, StorePurchaseOutcome.purchased);
+    });
   });
 }

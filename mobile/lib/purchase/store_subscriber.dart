@@ -1,8 +1,6 @@
 /// @docImport 'package:publira/purchase/store_purchaser.dart';
 library;
 
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -11,6 +9,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/store_transactions.dart';
 
 /// How a subscription through the store's payment sheet ended.
 enum StoreSubscriptionOutcome {
@@ -103,19 +102,22 @@ Uri storeSubscriptionsUrl(
 /// to `ConfirmStoreSubscription`, and it is finished only once the server has
 /// recorded it — acknowledged on Google Play, never consumed. One the app
 /// could not confirm, for any reason a later attempt gets past, is reported
-/// as pending, stays with the store, and is confirmed again on sign-in and on
-/// resume, as a purchase is, never before the wait the server named.
-class StoreSubscriber {
+/// as pending, and so is one the store has not reported within
+/// [StoreTransactions.unreportedWait] of its sheet closing. It stays with the
+/// store, and is confirmed again on sign-in and on resume, as a purchase is,
+/// never before the wait the server named.
+class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
   StoreSubscriber({
-    required this.platform,
-    required this.store,
+    required super.platform,
+    required super.store,
     required this.repository,
     required this.applicationId,
     this.now = DateTime.now,
-  });
+  }) : super(
+         pending: StoreSubscriptionOutcome.pending,
+         cancelled: StoreSubscriptionOutcome.cancelled,
+       );
 
-  final InAppPurchasePlatform platform;
-  final InAppPurchaseStore store;
   final PurchaseRepository repository;
 
   /// The app's own ID in its store, which Google Play's page of subscriptions
@@ -126,59 +128,19 @@ class StoreSubscriber {
   /// replaces.
   final DateTime Function() now;
 
-  StreamSubscription<List<PurchaseDetails>>? _subscription;
-
-  final _recorded = StreamController<String>.broadcast();
-
-  /// The product ID of each subscription as the server records it, whenever
-  /// that is: one held pending is recorded on a later resume or sign-in, long
-  /// after the sheet that sold it was closed. A screen showing what a plan
-  /// opens reads it again on hearing of one.
-  Stream<String> get recorded => _recorded.stream;
-
   /// Whether each product the store has answered for is a subscription,
   /// keyed by product ID.
   final _kinds = <String, bool>{};
 
-  /// Transactions the server has not recorded yet, keyed by what is sent to
-  /// it, and the confirmation of each one under way, so a transaction
-  /// reported twice is confirmed once.
-  final _unconfirmed = <String, PurchaseDetails>{};
-  final _confirming = <String, Future<void>>{};
-
   /// The time before which the server asked not to be sent each transaction
-  /// again, and the refusal that named it, keyed as [_unconfirmed] is. Before
+  /// again, and the refusal that named it, keyed as [unconfirmed] is. Before
   /// it the server would only refuse the transaction the same way, so it is
   /// not sent even for a reader restoring, who is told of that refusal.
   final _waits = <String, ({DateTime until, PurchaseFailure failure})>{};
 
-  _OpenSubscription? _open;
-  var _subscribing = false;
-
   /// What each confirmation found while the reader is restoring, and `null`
   /// otherwise.
   _Restore? _restore;
-
-  /// Starts listening to what the store reports. On iOS that is where renewals
-  /// and the transactions an earlier run left unfinished arrive; Google Play
-  /// reports them only when asked, so they are asked for here.
-  Future<void> start() async {
-    _subscription ??= platform.purchaseStream.listen(
-      _onPurchases,
-      onError: (Object _) {},
-    );
-    await _askForUnfinished();
-  }
-
-  /// Confirms again every transaction the server has not recorded, and
-  /// returns once none is being confirmed any more.
-  Future<void> reconcile() async {
-    for (final purchase in _unconfirmed.values.toList()) {
-      await _confirm(purchase);
-    }
-    await _askForUnfinished();
-    await _settled();
-  }
 
   /// Asks the store for every subscription it holds for this device's store
   /// account — StoreKit's current entitlements, Google Play's purchases — and
@@ -190,13 +152,13 @@ class StoreSubscriber {
   /// that the server could not confirm, such as
   /// [PurchaseFailureKind.network].
   Future<StoreRestoreOutcome> restore() async {
-    if (!await _isAvailable()) {
+    if (!await isAvailable()) {
       throw const PurchaseFailure(PurchaseFailureKind.storeUnavailable);
     }
     final restore = _restore = _Restore();
     try {
-      for (final purchase in _unconfirmed.values.toList()) {
-        await _confirm(purchase);
+      for (final purchase in unconfirmed.values.toList()) {
+        await confirm(purchase);
       }
       try {
         await platform.restorePurchases();
@@ -206,7 +168,7 @@ class StoreSubscriber {
           message: '$error',
         );
       }
-      await _settled();
+      await settled();
     } finally {
       if (identical(_restore, restore)) {
         _restore = null;
@@ -242,12 +204,6 @@ class StoreSubscriber {
       productId: productId,
       applicationId: id,
     );
-  }
-
-  Future<void> dispose() async {
-    await _subscription?.cancel();
-    _subscription = null;
-    await _recorded.close();
   }
 
   /// Whether [purchase] is a transaction of a subscription, which is the
@@ -304,7 +260,7 @@ class StoreSubscriber {
       for (final plan in plans)
         if (plan.productIdIn(store) case final id when id.isNotEmpty) id,
     };
-    if (productIds.isEmpty || !await _isAvailable()) {
+    if (productIds.isEmpty || !await isAvailable()) {
       return const [];
     }
     final ProductDetailsResponse response;
@@ -345,23 +301,13 @@ class StoreSubscriber {
   /// Throws [PurchaseFailure]: [PurchaseFailureKind.storeUnavailable] when the
   /// device cannot pay, [PurchaseFailureKind.notSold] when the store has no
   /// product for the plan, and whatever [PurchaseRepository] throws.
-  Future<StoreSubscriptionOutcome> subscribe(String planId) async {
-    if (_subscribing) {
-      throw const PurchaseFailure(
-        PurchaseFailureKind.unexpected,
-        message: 'a subscription is already open',
-      );
-    }
-    _subscribing = true;
-    try {
-      return await _subscribeOnce(planId);
-    } finally {
-      _subscribing = false;
-    }
-  }
+  Future<StoreSubscriptionOutcome> subscribe(String planId) => exclusively(
+    'a subscription is already open',
+    () => _subscribeOnce(planId),
+  );
 
   Future<StoreSubscriptionOutcome> _subscribeOnce(String planId) async {
-    if (!await _isAvailable()) {
+    if (!await isAvailable()) {
       throw const PurchaseFailure(PurchaseFailureKind.storeUnavailable);
     }
     // A subscription the server could not take before is taken now, which may
@@ -369,60 +315,16 @@ class StoreSubscriber {
     await reconcile();
     final intent = await repository.startStoreSubscription(planId, store);
     final product = await _product(intent.productId);
-    final open = _OpenSubscription(intent);
-    _open = open;
-    try {
-      final launched = await platform.buyNonConsumable(
+    return openSheet(
+      intent,
+      () => platform.buyNonConsumable(
         purchaseParam: PurchaseParam(
           productDetails: product,
           // `appAccountToken` on iOS, `obfuscatedAccountId` on Android.
           applicationUserName: intent.intentId,
         ),
-      );
-      if (!launched) {
-        throw const PurchaseFailure(
-          PurchaseFailureKind.unexpected,
-          message: 'the payment sheet did not open',
-        );
-      }
-      return await open.outcome.future;
-    } on PlatformException catch (error) {
-      throw PurchaseFailure(
-        PurchaseFailureKind.unexpected,
-        message: error.code,
-      );
-    } finally {
-      if (identical(_open, open)) {
-        _open = null;
-      }
-    }
-  }
-
-  Future<void> _askForUnfinished() async {
-    if (store != InAppPurchaseStore.googlePlay) {
-      return;
-    }
-    try {
-      await platform.restorePurchases();
-    } on Object {
-      // A device with no Play services has nothing to report.
-    }
-  }
-
-  /// Returns once what the store reported has been confirmed. What Google Play
-  /// and StoreKit report arrives on the stream after the call that asked for
-  /// it has returned.
-  Future<void> _settled() async {
-    await Future<void>.delayed(Duration.zero);
-    await Future.wait(_confirming.values.toList());
-  }
-
-  Future<bool> _isAvailable() async {
-    try {
-      return await platform.isAvailable();
-    } on PlatformException {
-      return false;
-    }
+      ),
+    );
   }
 
   Future<ProductDetails> _product(String productId) async {
@@ -528,97 +430,71 @@ class StoreSubscriber {
     return billingPeriod == null ? null : parseBillingPeriod(billingPeriod);
   }
 
-  void _onPurchases(List<PurchaseDetails> purchases) {
-    for (final purchase in purchases) {
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          _settle(purchase, StoreSubscriptionOutcome.pending);
-        case PurchaseStatus.canceled:
-          _settle(purchase, StoreSubscriptionOutcome.cancelled);
-        case PurchaseStatus.error:
-          _fail(
-            purchase,
-            PurchaseFailure(
-              PurchaseFailureKind.unexpected,
-              message: purchase.error?.code ?? '',
-            ),
-          );
-        case PurchaseStatus.purchased || PurchaseStatus.restored:
-          unawaited(_confirm(purchase));
-      }
-    }
-  }
-
-  Future<void> _confirm(PurchaseDetails purchase) {
-    final transaction = purchase.verificationData.serverVerificationData;
-    if (transaction.isEmpty) {
-      return Future.value();
-    }
+  /// Whether [transaction] may be sent now: not before the time the server
+  /// named, which a reader restoring is told of rather than skipping.
+  @override
+  bool isDue(String transaction, {required bool immediately}) {
     if (_waits[transaction] case final wait? when now().isBefore(wait.until)) {
       _restore?.failure ??= wait.failure;
-      return Future.value();
+      return false;
     }
-    return _confirming[transaction] ??= _confirmOnce(purchase, transaction)
-        .whenComplete(() {
-          _confirming.remove(transaction);
-        });
+    return true;
   }
 
-  Future<void> _confirmOnce(
+  /// A transaction of a subscription the server has yet to record. A
+  /// subscription the store holds as finished is one the server recorded
+  /// already, and the server follows it through the store's notifications
+  /// from then on. Google Play reports it on every resume, so it is confirmed
+  /// again only when the reader asks to restore.
+  @override
+  Future<bool> takes(PurchaseDetails purchase, String transaction) async =>
+      await isSubscription(purchase) &&
+      (purchase.pendingCompletePurchase ||
+          _restore != null ||
+          unconfirmed.containsKey(transaction));
+
+  @override
+  Future<StoreSubscriptionOutcome> sendToServer(
     PurchaseDetails purchase,
     String transaction,
   ) async {
-    if (!await isSubscription(purchase)) {
-      return;
-    }
-    // A subscription the store holds as finished is one the server recorded
-    // already, and the server follows it through the store's notifications
-    // from then on. Google Play reports it on every resume, so it is confirmed
-    // again only when the reader asks to restore.
-    if (!purchase.pendingCompletePurchase &&
-        _restore == null &&
-        !_unconfirmed.containsKey(transaction)) {
-      return;
-    }
-    _unconfirmed[transaction] = purchase;
-    try {
-      await repository.confirmStoreSubscription(
-        store: store,
-        transaction: transaction,
-        productId: purchase.productID,
-      );
-    } on PurchaseFailure catch (failure) {
-      _waitFor(transaction, failure);
-      switch (failure.kind) {
-        case PurchaseFailureKind.otherAccount:
-          // The server has it, for its own account, and keeps it there.
-          _unconfirmed.remove(transaction);
-          _restore?.otherAccount = true;
-          await _finishQuietly(purchase);
-          _fail(purchase, failure);
-        case PurchaseFailureKind.sessionExpired ||
-            PurchaseFailureKind.notSettled ||
-            PurchaseFailureKind.network ||
-            PurchaseFailureKind.rateLimited ||
-            PurchaseFailureKind.serverFault:
-          // The store has charged the reader and keeps the transaction, and
-          // it is confirmed again later.
-          _restore?.failure ??= failure;
-          _settle(purchase, StoreSubscriptionOutcome.pending);
-        case _:
-          _restore?.failure ??= failure;
-          _fail(purchase, failure);
-      }
-      return;
-    }
-    _unconfirmed.remove(transaction);
+    await repository.confirmStoreSubscription(
+      store: store,
+      transaction: transaction,
+      productId: purchase.productID,
+    );
     _waits.remove(transaction);
     _restore?.restored = true;
-    if (!_recorded.isClosed) {
-      _recorded.add(purchase.productID);
+    return StoreSubscriptionOutcome.subscribed;
+  }
+
+  @override
+  Future<StoreSubscriptionOutcome> onRefused(
+    PurchaseDetails purchase,
+    String transaction,
+    PurchaseFailure failure,
+  ) async {
+    _waitFor(transaction, failure);
+    switch (failure.kind) {
+      case PurchaseFailureKind.otherAccount:
+        // The server has it, for its own account, and keeps it there.
+        unconfirmed.remove(transaction);
+        _restore?.otherAccount = true;
+        await finishQuietly(purchase);
+        throw failure;
+      case PurchaseFailureKind.sessionExpired ||
+          PurchaseFailureKind.notSettled ||
+          PurchaseFailureKind.network ||
+          PurchaseFailureKind.rateLimited ||
+          PurchaseFailureKind.serverFault:
+        // The store has charged the reader and keeps the transaction, and
+        // it is confirmed again later.
+        _restore?.failure ??= failure;
+        return StoreSubscriptionOutcome.pending;
+      case _:
+        _restore?.failure ??= failure;
+        throw failure;
     }
-    await _finishQuietly(purchase);
-    _settle(purchase, StoreSubscriptionOutcome.subscribed);
   }
 
   /// Holds [transaction] back until the wait [failure] names is over, or not
@@ -635,55 +511,12 @@ class StoreSubscriber {
   /// Finishes a transaction the server has recorded: acknowledged on Google
   /// Play, which a subscription is never consumed by, and finished on the App
   /// Store. One the store reports finished already is left as it is.
-  Future<void> _finishQuietly(PurchaseDetails purchase) async {
+  @override
+  Future<void> finish(PurchaseDetails purchase) async {
     if (!purchase.pendingCompletePurchase) {
       return;
     }
-    try {
-      await platform.completePurchase(purchase);
-    } on Object {
-      // The server has the subscription. The store reports the transaction
-      // again, the server answers it with the same subscription, and it is
-      // finished then.
-    }
-  }
-
-  /// The open subscription [purchase] answers, matched as [StorePurchaser]
-  /// matches an open purchase: by the intent the transaction carries, else by
-  /// its product, and a report that names no product answers whichever order
-  /// is open.
-  _OpenSubscription? _openFor(PurchaseDetails purchase) {
-    final open = _open;
-    if (open == null || open.outcome.isCompleted) {
-      return null;
-    }
-    final token = _accountToken(purchase);
-    if (token.isNotEmpty) {
-      return token == open.intent.intentId.toLowerCase() ? open : null;
-    }
-    final productId = purchase.productID;
-    return productId.isEmpty || productId == open.intent.productId
-        ? open
-        : null;
-  }
-
-  /// StoreKit writes the UUID it was handed in capitals.
-  String _accountToken(PurchaseDetails purchase) {
-    final token = switch (purchase) {
-      SK2PurchaseDetails(:final appAccountToken) => appAccountToken,
-      GooglePlayPurchaseDetails(:final billingClientPurchase) =>
-        billingClientPurchase.obfuscatedAccountId,
-      _ => null,
-    };
-    return (token ?? '').toLowerCase();
-  }
-
-  void _settle(PurchaseDetails purchase, StoreSubscriptionOutcome outcome) {
-    _openFor(purchase)?.outcome.complete(outcome);
-  }
-
-  void _fail(PurchaseDetails purchase, PurchaseFailure failure) {
-    _openFor(purchase)?.outcome.completeError(failure);
+    await platform.completePurchase(purchase);
   }
 }
 
@@ -704,13 +537,6 @@ StoreBillingPeriod? parseBillingPeriod(String value) {
     'M' => StoreBillingUnit.month,
     _ => StoreBillingUnit.year,
   }, count);
-}
-
-class _OpenSubscription {
-  _OpenSubscription(this.intent);
-
-  final StorePurchaseIntent intent;
-  final outcome = Completer<StoreSubscriptionOutcome>();
 }
 
 class _Restore {
