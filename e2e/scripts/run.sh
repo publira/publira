@@ -22,7 +22,20 @@ cleanup() {
   e2e_log "teardown (always)"
   bash "${PUBLIRA_E2E_SCRIPTS_DIR}/down.sh" || true
 }
-trap cleanup EXIT INT TERM
+
+# A signal handler that just returns would let the script resume at the next
+# command — with the stack already torn down. Exit explicitly instead.
+on_signal() {
+  local signal="$1"
+  e2e_err "received SIG${signal}; aborting"
+  cleanup
+  trap - EXIT
+  exit $((128 + $(kill -l "${signal}")))
+}
+
+trap cleanup EXIT
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
 
 e2e_log "=== E2E run start (project=${COMPOSE_PROJECT_NAME}) ==="
 
