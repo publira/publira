@@ -63,7 +63,7 @@ object_keys_text="$(
 )"
 
 if [[ -z "${object_keys_text}" ]]; then
-  err "no seeded image rows found in ${db_url}; run 'task db:seed' first"
+  err "no seeded image rows found in ${db_url}; run 'task db:seed ENV=dev' first"
   exit 1
 fi
 

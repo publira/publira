@@ -51,7 +51,7 @@ To preserve a local development `task dev`, run `PUBLIRA_BOOTSTRAP_SKIP_DEV=1 ta
 | Phase | Action | Assertions |
 | --- | --- | --- |
 | 1 | Start `db`, `redis`, and `rustfs` in dedicated project `publira-bootstrap`. | `publira-bootstrap_postgres-data` mounts at `/var/lib/postgresql`; `data_directory` is below it (for PG 18, `/var/lib/postgresql/18/docker`); `PG_VERSION` exists; `schema_migrations` does not yet exist; teardown removes the Postgres and RustFS volumes. |
-| 2 | Run `task setup` (or `task deps` + `task db:setup` + `task storage:seed` without Flutter). | `schema_migrations` is current and clean; seed tenant `localhost` exists; main tables are non-empty; a second `task db:seed` leaves counts unchanged; a second `task storage:seed` succeeds, proving the bucket and the images it names are both idempotent. |
+| 2 | Run `task setup` (or `task deps` + `task db:setup` + `task storage:seed` without Flutter). | `schema_migrations` is current and clean; seed tenant `localhost` exists; main tables are non-empty; a second `task db:seed ENV=dev` leaves counts unchanged; a second `task storage:seed` succeeds, proving the bucket and the images it names are both idempotent. |
 | 3 | `compose stop db rustfs`, wait until neither is up any more, then `compose up --wait db rustfs`. | Data directory, migration state, and all seed counts match before restart; a sentinel object and its contents remain in the bucket before rerunning the storage seed; subsequent `task db:setup` and `task storage:seed` stay clean. |
 | 4 | Run `task dev`. | `publira server` and three Next.js apps return 200 from `/livez` and `/readyz`; all 4 ports listen; the bootstrap Redis has application connections. |
 

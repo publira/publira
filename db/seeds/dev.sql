@@ -1,6 +1,29 @@
 \set ON_ERROR_STOP on
 
 -- Development seed: includes production seed + local dev sample dataset.
+
+-- The development seed gives the login roles and the sample accounts passwords
+-- this repository publishes, and it overwrites them on every run. It is for a
+-- database that is empty or that it seeded before, which it tells by the seed
+-- tenant, and it stops before writing anything to a database that holds tenants
+-- or platform operators of its own. A table that does not exist yet holds
+-- nothing.
+DO $guard$
+BEGIN
+    IF EXISTS (SELECT 1 FROM tenants WHERE public_id = 'SeedTNNTAAA1') THEN
+        RETURN;
+    END IF;
+    IF EXISTS (SELECT 1 FROM tenants) OR EXISTS (SELECT 1 FROM platform_users) THEN
+        RAISE EXCEPTION 'refusing to apply the development seed to a database it did not seed'
+            USING DETAIL = 'The database holds tenants or platform operators, and the seed tenant SeedTNNTAAA1 is not among them.',
+                HINT = 'Create the roles of a production database with publiractl db roles. Rebuild a development database with task db:reset.';
+    END IF;
+EXCEPTION
+    WHEN undefined_table THEN
+        RETURN;
+END
+$guard$;
+
 \ir prod.sql
 \ir dev/000_role_passwords.sql
 

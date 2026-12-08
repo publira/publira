@@ -12,7 +12,7 @@ Initial data for local development and UI checks, in two halves: the rows, as SQ
 
 | Half | What it puts where | How it is run |
 | --- | --- | --- |
-| Database | Every row, the images included: the `*_images` and `*_image_variants` rows that describe each image and name the object key it is stored at | `task db:seed`, which is plain SQL through `psql` |
+| Database | Every row, the images included: the `*_images` and `*_image_variants` rows that describe each image and name the object key it is stored at | `task db:seed ENV=dev`, which is plain SQL through `psql` |
 | Storage | The bytes, from `objects/` into the bucket, at the keys those rows name | `task storage:seed`, which reads the keys back out of the database |
 
 The split is what keeps the database half runnable with nothing but `psql`: a seed that had to upload its own images would need a runtime to talk to S3. It is also why neither half is useful alone — a row naming an object that is not there leaves a broken image, and an object no row names is never served — so `task setup`, `task dev-env:init`, and `task e2e:db` all run both.
@@ -24,7 +24,7 @@ The files themselves are rendered from the vector sources under [`assets/`](../.
 ## Directory layout
 
 - `prod.sql`: **Production** entry point — database users, roles, and object ownership only
-- `dev.sql`: **Development** entry point — `prod.sql` plus the development passwords and sample data
+- `dev.sql`: **Development** entry point — `prod.sql` plus the development passwords and sample data. It stops before writing anything when the database holds tenants or platform operators and the seed tenant (`SeedTNNTAAA1`) is not among them, so it runs only on an empty database or one it seeded before
 - `baseline/`: Minimal files shared between environments (referenced by both prod and dev). `publiractl db roles` applies the same files without `psql`, so they hold no `psql` meta-command, and `prod.sql` includes every one of them in name order
 - `creator_roles.sql`: The creator-role vocabulary a tenant starts with, for the tenant a seed created (included with `\ir` from every seed that inserts a tenant, after `\set seed_tenant <public_id>`)
 - `episode_creators.sql`: The credits of the episodes a seed wrote, copied from their series (included the same way from every seed that inserts an episode)
@@ -48,14 +48,16 @@ The files themselves are rendered from the vector sources under [`assets/`](../.
 ## Running seeds
 
 ```bash
-task db:seed             # Development seeds (default: ENV=dev)
-task db:seed ENV=prod    # Production seeds (database users, roles, and object ownership only, with no password)
+task db:seed ENV=dev     # Development seeds
+task db:seed ENV=prod    # Database users, roles, and object ownership only, with no password
 task storage:seed        # The images the development seed's rows name
 ```
 
-`task db:setup` runs `db:migrate` and `db:seed` (dev). `task storage:seed` creates the bucket first, so it needs no separate `task storage:init`.
+`ENV` has no default, so `task db:seed` alone applies nothing. `task db:setup` runs `db:migrate` and `db:seed ENV=dev`.
 
-A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `task db:seed` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
+A production database is set up with `publiractl db roles`, which applies `baseline/` and sets the passwords it is given; [its README](../../server/cmd/publiractl/README.md#db) has the order of first use. `task storage:seed` creates the bucket first, so it needs no separate `task storage:init`.
+
+A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `task db:seed ENV=dev` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
 
 The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/compose.yaml`.
 
@@ -107,7 +109,7 @@ A table a migration creates reaches no app role, and its rows no member of `publ
 
 `baseline/010_river_object_owner.sql` follows it and hands any existing `river_*` table, sequence, enum, or function to `publira_outbox`. On a database the worker has always connected to as that role there is nothing to move; on one whose River schema another role created, the transfer is what keeps `rivermigrate` able to alter those objects on the next River release. It then revokes every other login role's privileges on the tables and sequences `publira_outbox` owns, so River's job queue stays the worker's alone however many times `baseline/` runs.
 
-`dev/000_role_passwords.sql` sets the development passwords: `platformpass`, `contentstatspass`, `outboxpass`, `tickerpass`, `adminpass`, and `publicpass`. A production environment sets its own with `publiractl db roles`, which applies `baseline/` as well, or with `ALTER ROLE ... PASSWORD` after `task db:seed ENV=prod`.
+`dev/000_role_passwords.sql` sets the development passwords: `platformpass`, `contentstatspass`, `outboxpass`, `tickerpass`, `adminpass`, and `publicpass`. A production environment sets its own with `publiractl db roles`, which applies `baseline/` as well.
 
 ## Development data counts
 
