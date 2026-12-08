@@ -12,10 +12,12 @@
 -- that another account already holds, in any case, takes a counter after the
 -- tag (john+4fz9kq2mtw7b-1@example.com). A quoted local part takes the tag
 -- inside its quotes, where the result is still an address mail can be sent
--- to. The local part is shortened when the tag would take the address past
--- the 255 characters the column holds, and when a long domain leaves no room
--- for the whole tag even then, the public ID in it is shortened too, down to
--- the + and the counter alone, or as much of them as fits.
+-- to. The local part is never shortened, as a shorter one names another
+-- mailbox: when the tag would take the address past the 255 characters the
+-- column holds, the public ID in it is shortened instead, and an account
+-- whose address leaves no room for the + and one character of its public ID
+-- beside the counter keeps its address as stored, sharing it as the release
+-- before can still leave two accounts sharing one, as described below.
 --
 -- Every other row keeps the case it was stored in. The release before matches
 -- an address only as stored, and its processes keep serving until an upgrade
@@ -43,7 +45,6 @@ DECLARE
     quoted boolean;
     tag_id text;
     counter text;
-    tag_space integer;
     tag text;
     room integer;
     candidate text;
@@ -89,18 +90,21 @@ BEGIN
         END IF;
 
         tag_id := lower(moved.public_id COLLATE pg_c_utf8);
-        tag_space := 255 - length(address_domain) - CASE WHEN quoted THEN 2 ELSE 0 END;
+        room := 255 - length(address_domain) - length(address_local) - CASE WHEN quoted THEN 2 ELSE 0 END;
         attempt := 0;
         LOOP
             IF attempt > 1000 THEN
                 RAISE EXCEPTION 'no free address left for % %', moved.kind, moved.id;
             END IF;
             counter := CASE WHEN attempt > 0 THEN '-' || attempt ELSE '' END;
-            tag := right('+' || left(tag_id, greatest(0, tag_space - 1 - length(counter))) || counter, tag_space);
-            room := greatest(0, tag_space - length(tag));
+            IF room < 2 + length(counter) THEN
+                candidate := NULL;
+                EXIT;
+            END IF;
+            tag := '+' || left(tag_id, room - 1 - length(counter)) || counter;
             candidate := CASE
-                WHEN quoted THEN '"' || left(address_local, room) || tag || '"'
-                ELSE left(address_local, room) || tag
+                WHEN quoted THEN '"' || address_local || tag || '"'
+                ELSE address_local || tag
             END || address_domain;
 
             IF moved.kind = 'users' THEN
@@ -121,7 +125,9 @@ BEGIN
             attempt := attempt + 1;
         END LOOP;
 
-        IF moved.kind = 'users' THEN
+        IF candidate IS NULL THEN
+            CONTINUE;
+        ELSIF moved.kind = 'users' THEN
             UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
         ELSE
             UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
