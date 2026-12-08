@@ -349,6 +349,25 @@ func (q *Queries) RevokeTenantApiKey(ctx context.Context, arg RevokeTenantApiKey
 	return i, err
 }
 
+const TenantApiKeyIsLive = `-- name: TenantApiKeyIsLive :one
+SELECT tenant_api_key_is_live($1::text, $2::bytea)::boolean AS live
+`
+
+type TenantApiKeyIsLiveParams struct {
+	Prefix  string `json:"prefix"`
+	KeyHash []byte `json:"key_hash"`
+}
+
+// Whether a key that has not been revoked is stored under the prefix with the
+// digest, whichever tenant holds it: a request's headers are all there is to
+// ask with when it is checked, and they do not name the tenant.
+func (q *Queries) TenantApiKeyIsLive(ctx context.Context, arg TenantApiKeyIsLiveParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, TenantApiKeyIsLive, arg.Prefix, arg.KeyHash)
+	var live bool
+	err := row.Scan(&live)
+	return live, err
+}
+
 const TouchTenantApiKey = `-- name: TouchTenantApiKey :exec
 UPDATE tenant_api_keys
 SET last_used_at = now()

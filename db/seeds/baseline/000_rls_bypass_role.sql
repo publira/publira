@@ -345,7 +345,8 @@ REVOKE EXECUTE ON FUNCTION
     public.count_announcement_audience(jsonb),
     public.count_announcement_deliveries(uuid),
     public.count_announcement_opens(uuid),
-    public.erase_tenant_audit_logs(uuid, integer)
+    public.erase_tenant_audit_logs(uuid, integer),
+    public.tenant_api_key_is_live(text, bytea)
 FROM PUBLIC;
 
 -- tenant_image_shown_by_brand_mark is called from the restrictive policy on
@@ -370,6 +371,10 @@ GRANT EXECUTE ON FUNCTION
     public.count_announcement_deliveries(uuid),
     public.count_announcement_opens(uuid)
 TO publira_admin;
+
+-- tenant_api_key_is_live is the console's: it checks a request's API key from
+-- the headers, before the request is read and names its tenant.
+GRANT EXECUTE ON FUNCTION public.tenant_api_key_is_live(text, bytea) TO publira_admin;
 
 -- The storefront and the tenant console charge their rate limits, and decide
 -- whether a tenant admin owes a second factor, from the platform policy. It

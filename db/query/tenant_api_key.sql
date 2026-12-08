@@ -103,3 +103,9 @@ WHERE tenant_id = sqlc.arg('tenant_id')
         last_used_at IS NULL
         OR last_used_at < now() - interval '1 minute'
     );
+
+-- name: TenantApiKeyIsLive :one
+-- Whether a key that has not been revoked is stored under the prefix with the
+-- digest, whichever tenant holds it: a request's headers are all there is to
+-- ask with when it is checked, and they do not name the tenant.
+SELECT tenant_api_key_is_live(sqlc.arg('prefix')::text, sqlc.arg('key_hash')::bytea)::boolean AS live;

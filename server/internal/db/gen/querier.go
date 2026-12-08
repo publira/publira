@@ -5295,6 +5295,10 @@ type Querier interface {
 	// verified claim to it. The password goes: whoever set it never proved the
 	// address was theirs, and could otherwise sign in beside its owner.
 	TakeOverUnverifiedUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	// Whether a key that has not been revoked is stored under the prefix with the
+	// digest, whichever tenant holds it: a request's headers are all there is to
+	// ask with when it is checked, and they do not name the tenant.
+	TenantApiKeyIsLive(ctx context.Context, arg TenantApiKeyIsLiveParams) (bool, error)
 	// Whether the tenant has ever granted a coin, which fixes the value of one.
 	TenantHasCoinGrants(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// Whether the tenant holds a code a reader could enter now or later: one

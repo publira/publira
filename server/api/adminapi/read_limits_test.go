@@ -8,10 +8,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/google/uuid"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodeimages"
 	"github.com/publira/publira/server/internal/imageproc"
@@ -22,6 +24,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
+// newReadLimitHandler is the namespace with every request carrying an
+// operator's session token, which is what has a request read at all. The
+// session names a tenant nobody stored, so what the request is checked against
+// next is only ever refused.
 func newReadLimitHandler(t *testing.T) (http.Handler, sqlmock.Sqlmock) {
 	t.Helper()
 	db, mock, err := sqlmock.New()
@@ -33,13 +39,18 @@ func newReadLimitHandler(t *testing.T) (http.Handler, sqlmock.Sqlmock) {
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}
-	return handler, mock
+	token := issueTestAdminToken(uuid.NewString(), testUserPublicID, auth.RoleTenantAdmin)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("Authorization", "Bearer "+token)
+		handler.ServeHTTP(w, r)
+	}), mock
 }
 
 // Every procedure reads at most its bound of one request, and one byte more is
-// refused while it is read, before anything decodes it: the namespace is
-// reached before a session is checked. A request of exactly the bound is read
-// and then fails to decode, which is what tells the two apart.
+// refused while it is read, before anything decodes it: a request is read
+// before its session is checked against the tenant it names. A request of
+// exactly the bound is read and then fails to decode, which is what tells the
+// two apart.
 func TestReadLimitsBoundEveryProcedure(t *testing.T) {
 	handler, _ := newReadLimitHandler(t)
 	bounds := map[string]int{
