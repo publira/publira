@@ -1,5 +1,7 @@
 package dataexport
 
+import "encoding/json"
+
 // The shapes the JSON files are written in. A field the install has no value
 // for is null rather than left out, so every record of one file has the same
 // keys. IDs are the public IDs the storefront's URLs carry; a purchase is
@@ -16,6 +18,16 @@ type accountRecord struct {
 	// Locale is the language the reader last read in, which their
 	// notifications are written in.
 	Locale *string `json:"locale"`
+	// Icon is the icon the reader uploaded and shows now, null when they show
+	// none or one of the tenant's presets.
+	Icon *iconRecord `json:"icon"`
+}
+
+type iconRecord struct {
+	// File is the name of the image in the archive, null when the object
+	// store no longer holds it.
+	File       *string `json:"file"`
+	UploadedAt string  `json:"uploaded_at"`
 }
 
 type signInMethodsRecord struct {
@@ -224,4 +236,87 @@ type contactReplyRecord struct {
 	FromEmail *string `json:"from_email"`
 	Body      string  `json:"body"`
 	SentAt    string  `json:"sent_at"`
+}
+
+type activityRecord struct {
+	// Event is what the reader did, such as series_view, episode_view,
+	// episode_complete, purchase, comment, or rating.
+	Event         string  `json:"event"`
+	SeriesID      *string `json:"series_id"`
+	SeriesTitle   *string `json:"series_title"`
+	EpisodeID     *string `json:"episode_id"`
+	EpisodeTitle  *string `json:"episode_title"`
+	EpisodeNumber *int32  `json:"episode_number"`
+	// RatingPoints is what one press of the rating control added, on a rating
+	// event.
+	RatingPoints *int16 `json:"rating_points"`
+	OccurredAt   string `json:"occurred_at"`
+}
+
+type activeDayRecord struct {
+	// Date is the day in the tenant's time zone.
+	Date        string `json:"date"`
+	SeriesID    string `json:"series_id"`
+	SeriesTitle string `json:"series_title"`
+}
+
+type notificationRecord struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+	// Category is the setting the notification is sent under.
+	Category string `json:"category"`
+	// Content is what the notification is rendered from, as the site and the
+	// app read it.
+	Content   json.RawMessage `json:"content"`
+	InInbox   bool            `json:"in_inbox"`
+	CreatedAt string          `json:"created_at"`
+	EmailedAt *string         `json:"emailed_at"`
+	ReadAt    *string         `json:"read_at"`
+}
+
+type announcementReadRecord struct {
+	AnnouncementID string `json:"announcement_id"`
+	Title          string `json:"title"`
+	ReadAt         string `json:"read_at"`
+}
+
+type pushDeviceRecord struct {
+	// Platform is web, ios, or android.
+	Platform     string `json:"platform"`
+	RegisteredAt string `json:"registered_at"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type promotionCodeRecord struct {
+	Code string `json:"code"`
+	// PurchaseID names the purchase in purchases.json the code was used on.
+	PurchaseID string `json:"purchase_id"`
+	RedeemedAt string `json:"redeemed_at"`
+}
+
+type coinGrantRecord struct {
+	// Source is pack_purchase or staff.
+	Source string `json:"source"`
+	// PurchaseID names the purchase of the pack in purchases.json, null for
+	// coins staff granted.
+	PurchaseID     *string `json:"purchase_id"`
+	Coins          int32   `json:"coins"`
+	RemainingCoins int32   `json:"remaining_coins"`
+	GrantedAt      string  `json:"granted_at"`
+	ExpiresAt      string  `json:"expires_at"`
+	RevokedAt      *string `json:"revoked_at"`
+}
+
+type waitFreeTicketRecord struct {
+	SeriesID    string `json:"series_id"`
+	SeriesTitle string `json:"series_title"`
+	// NextAvailableAt is when the next ticket on the series is ready.
+	NextAvailableAt string `json:"next_available_at"`
+}
+
+type emailChangeRecord struct {
+	FromEmail   string  `json:"from_email"`
+	ToEmail     string  `json:"to_email"`
+	RequestedAt string  `json:"requested_at"`
+	CompletedAt *string `json:"completed_at"`
 }

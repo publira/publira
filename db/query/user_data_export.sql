@@ -7,6 +7,32 @@
 --
 -- A title is the one the locale the archive is written in shows, falling back
 -- the way the storefront's own reads do.
+--
+-- What the archive leaves out, and why:
+--
+--   - The means to sign in as the reader or to reach their devices, which
+--     whoever holds the archive could use: the password hash, the second
+--     factor's secret and recovery codes, a passkey's key material, the
+--     hashes of the links in the confirmation, password reset, and address
+--     change emails, the sign-in ceremonies, lockouts, and signed-out sessions
+--     that keep those safe, and the token, endpoint, and keys a push device is
+--     sent to.
+--   - user_recommend_features, which the recommendation batch rebuilds every
+--     day from the events ListContentEventsForDataExport reads, as counts of
+--     them over a recent window, and which holds nothing those events do not.
+--   - Events recorded before the reader signed in. They are kept under a
+--     browser's cookie rather than the account, and nothing ties the two.
+--   - An icon the reader replaced or removed, which nothing shows any more
+--     and the orphan sweep deletes, and a preset they picked, which is one of
+--     the tenant's own images.
+--   - The checkouts and in-app payment sheets the reader opened, which are
+--     the install's bookkeeping with the payment provider or the store while
+--     a payment is under way: what came of them is in the purchases and the
+--     subscriptions.
+--   - What is the tenant's record rather than the reader's: roles on the
+--     staff, the Authors an account is linked to, the notes staff keep, which
+--     member of staff handled something, and the IDs the payment providers and
+--     the stores keep the tenant's records under.
 
 -- name: CreateUserDataExport :one
 -- No row when the reader already has a request the worker has neither built
@@ -476,3 +502,179 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND contact_message_id = ANY(sqlc.arg('contact_message_ids')::uuid[])
 ORDER BY created_at,
     id;
+
+-- name: ListContentEventsForDataExport :many
+-- The reader's activity log: each series and episode page they opened, each
+-- episode they finished, and each purchase, comment, and press of the rating
+-- control, as the install counts them for the tenant's statistics and the
+-- reader's recommendations. The payload says only how a view was
+-- counted, and the source columns name the row an event was projected from,
+-- which the archive already holds in its own file.
+SELECT ce.event_type::text AS event_type,
+    s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    e.public_id AS episode_public_id,
+    COALESCE(et.title, '')::text AS episode_title,
+    e.order_index AS episode_order_index,
+    ce.rating_score,
+    ce.occurred_at
+FROM content_events ce
+    LEFT JOIN series s ON s.tenant_id = ce.tenant_id
+    AND s.id = ce.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) st ON TRUE
+    LEFT JOIN episodes e ON e.tenant_id = ce.tenant_id
+    AND e.id = ce.episode_id
+    LEFT JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et ON TRUE
+WHERE ce.tenant_id = sqlc.arg('tenant_id')
+    AND ce.user_id = sqlc.arg('user_id')::uuid
+ORDER BY ce.occurred_at,
+    ce.id;
+
+-- name: ListActiveDaysForDataExport :many
+-- Each day the reader viewed, finished, or bought something in a series, as
+-- the tenant's audience statistics count them. It is kept after the events it
+-- was counted from have been purged, so it is the record of those days that
+-- outlives them.
+SELECT a.stat_date,
+    s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title
+FROM reader_daily_activity a
+    JOIN series s ON s.tenant_id = a.tenant_id
+    AND s.id = a.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) st ON TRUE
+WHERE a.tenant_id = sqlc.arg('tenant_id')
+    AND a.user_id = sqlc.arg('user_id')
+ORDER BY a.stat_date,
+    s.public_id;
+
+-- name: ListNotificationsForDataExport :many
+-- Every notification the install wrote for the reader, whether it was shown
+-- in their inbox, mailed, or both, with when they read it. The payload is
+-- what the storefront renders the notification from.
+SELECT n.id,
+    n.notification_type,
+    n.category,
+    n.payload,
+    n.in_inbox,
+    n.created_at,
+    n.emailed_at,
+    nr.read_at
+FROM notifications n
+    LEFT JOIN notification_reads nr ON nr.tenant_id = n.tenant_id
+    AND nr.notification_id = n.id
+    AND nr.user_id = n.user_id
+WHERE n.tenant_id = sqlc.arg('tenant_id')
+    AND n.user_id = sqlc.arg('user_id')
+ORDER BY n.created_at,
+    n.id;
+
+-- name: ListAnnouncementReadsForDataExport :many
+-- Each of the tenant's announcements the reader opened, and when.
+SELECT a.id AS announcement_id,
+    COALESCE(tr.title, '')::text AS title,
+    r.read_at
+FROM announcement_reads r
+    JOIN announcements a ON a.tenant_id = r.tenant_id
+    AND a.id = r.announcement_id
+    LEFT JOIN LATERAL announcement_translation_for(a.id, sqlc.arg('locale')::text) tr ON TRUE
+WHERE r.tenant_id = sqlc.arg('tenant_id')
+    AND r.user_id = sqlc.arg('user_id')
+ORDER BY r.read_at,
+    r.announcement_id;
+
+-- name: ListPushDevicesForDataExport :many
+-- The browsers and app installs the reader turned push notifications on in.
+-- The token, the endpoint, and the keys are what the install sends a push
+-- to, and would let whoever holds the archive send one, so they are left out
+-- as a credential is, and with them what kind of token the app registered.
+SELECT platform,
+    created_at,
+    updated_at
+FROM user_push_devices
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
+ORDER BY created_at,
+    token;
+
+-- name: ListPromotionCodeRedemptionsForDataExport :many
+-- Each promotion code the reader used, and the purchase it was used on.
+SELECT pc.code,
+    r.purchase_id,
+    r.redeemed_at
+FROM promotion_code_redemptions r
+    JOIN promotion_codes pc ON pc.tenant_id = r.tenant_id
+    AND pc.id = r.promotion_code_id
+WHERE r.tenant_id = sqlc.arg('tenant_id')
+    AND r.user_id = sqlc.arg('user_id')::uuid
+ORDER BY r.redeemed_at,
+    r.id;
+
+-- name: ListCoinGrantsForDataExport :many
+-- Each lot of coins the reader was granted, by a pack they bought or by
+-- staff, with what is left of it and when it expires. The transactions say
+-- when coins moved; this says which coins are still the reader's.
+SELECT source,
+    purchase_id,
+    coins,
+    remaining_coins,
+    granted_at,
+    expires_at,
+    revoked_at
+FROM coin_grants
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')::uuid
+ORDER BY granted_at,
+    id;
+
+-- name: ListWaitFreeTicketsForDataExport :many
+-- When the reader's next wait-free ticket on each series they used one on is
+-- ready.
+SELECT s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    w.next_available_at
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+    AND s.id = w.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) st ON TRUE
+WHERE w.tenant_id = sqlc.arg('tenant_id')
+    AND w.user_id = sqlc.arg('user_id')
+ORDER BY w.next_available_at,
+    s.public_id;
+
+-- name: ListEmailChangesForDataExport :many
+-- Each change of email address the reader asked for, completed or not, which
+-- is where the addresses they used before are kept. The hashes of the links
+-- the two emails carried are left out as the means to complete it.
+SELECT current_email,
+    new_email,
+    created_at,
+    completed_at
+FROM user_email_change_tokens
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
+ORDER BY created_at,
+    id;
+
+-- name: GetUserIconForDataExport :one
+-- The icon the reader uploaded and shows now, as the largest variant stored,
+-- which is the one image-server serves. No row is a reader who shows none, or
+-- one of the tenant's presets.
+SELECT ui.created_at,
+    v.object_key,
+    v.content_type
+FROM user_images ui
+    JOIN users u ON u.tenant_id = ui.tenant_id
+    AND u.id = ui.user_id
+    AND u.icon_image_id = ui.id
+    JOIN LATERAL (
+        SELECT uiv.object_key,
+            uiv.content_type
+        FROM user_image_variants uiv
+        WHERE uiv.tenant_id = ui.tenant_id
+            AND uiv.user_image_id = ui.id
+        ORDER BY uiv.width DESC,
+            uiv.id
+        LIMIT 1
+    ) v ON TRUE
+WHERE ui.tenant_id = sqlc.arg('tenant_id')
+    AND ui.user_id = sqlc.arg('user_id');

@@ -8,6 +8,7 @@ package dbmodels
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -84,6 +85,33 @@ type CreateUserDataExportParams struct {
 //
 // A title is the one the locale the archive is written in shows, falling back
 // the way the storefront's own reads do.
+//
+// What the archive leaves out, and why:
+//
+//   - The means to sign in as the reader or to reach their devices, which
+//     whoever holds the archive could use: the password hash, the second
+//     factor's secret and recovery codes, a passkey's key material, the
+//     hashes of the links in the confirmation, password reset, and address
+//     change emails, the sign-in ceremonies, lockouts, and signed-out sessions
+//     that keep those safe, and the token, endpoint, and keys a push device is
+//     sent to.
+//   - user_recommend_features, which the recommendation batch rebuilds every
+//     day from the events ListContentEventsForDataExport reads, as counts of
+//     them over a recent window, and which holds nothing those events do not.
+//   - Events recorded before the reader signed in. They are kept under a
+//     browser's cookie rather than the account, and nothing ties the two.
+//   - An icon the reader replaced or removed, which nothing shows any more
+//     and the orphan sweep deletes, and a preset they picked, which is one of
+//     the tenant's own images.
+//   - The checkouts and in-app payment sheets the reader opened, which are
+//     the install's bookkeeping with the payment provider or the store while
+//     a payment is under way: what came of them is in the purchases and the
+//     subscriptions.
+//   - What is the tenant's record rather than the reader's: roles on the
+//     staff, the Authors an account is linked to, the notes staff keep, which
+//     member of staff handled something, and the IDs the payment providers and
+//     the stores keep the tenant's records under.
+//
 // No row when the reader already has a request the worker has neither built
 // nor given up on.
 func (q *Queries) CreateUserDataExport(ctx context.Context, arg CreateUserDataExportParams) (UserDataExport, error) {
@@ -323,6 +351,49 @@ func (q *Queries) GetUserForDataExport(ctx context.Context, arg GetUserForDataEx
 	return i, err
 }
 
+const GetUserIconForDataExport = `-- name: GetUserIconForDataExport :one
+SELECT ui.created_at,
+    v.object_key,
+    v.content_type
+FROM user_images ui
+    JOIN users u ON u.tenant_id = ui.tenant_id
+    AND u.id = ui.user_id
+    AND u.icon_image_id = ui.id
+    JOIN LATERAL (
+        SELECT uiv.object_key,
+            uiv.content_type
+        FROM user_image_variants uiv
+        WHERE uiv.tenant_id = ui.tenant_id
+            AND uiv.user_image_id = ui.id
+        ORDER BY uiv.width DESC,
+            uiv.id
+        LIMIT 1
+    ) v ON TRUE
+WHERE ui.tenant_id = $1
+    AND ui.user_id = $2
+`
+
+type GetUserIconForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type GetUserIconForDataExportRow struct {
+	CreatedAt   time.Time `json:"created_at"`
+	ObjectKey   string    `json:"object_key"`
+	ContentType string    `json:"content_type"`
+}
+
+// The icon the reader uploaded and shows now, as the largest variant stored,
+// which is the one image-server serves. No row is a reader who shows none, or
+// one of the tenant's presets.
+func (q *Queries) GetUserIconForDataExport(ctx context.Context, arg GetUserIconForDataExportParams) (GetUserIconForDataExportRow, error) {
+	row := q.db.QueryRowContext(ctx, GetUserIconForDataExport, arg.TenantID, arg.UserID)
+	var i GetUserIconForDataExportRow
+	err := row.Scan(&i.CreatedAt, &i.ObjectKey, &i.ContentType)
+	return i, err
+}
+
 const GetViewerPreferencesForDataExport = `-- name: GetViewerPreferencesForDataExport :one
 SELECT tenant_id, user_id, wide_viewer_enabled, updated_at
 FROM user_viewer_preferences
@@ -410,6 +481,173 @@ func (q *Queries) ListAccessTicketsForDataExport(ctx context.Context, arg ListAc
 			&i.EpisodeOrderIndex,
 			&i.Source,
 			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListActiveDaysForDataExport = `-- name: ListActiveDaysForDataExport :many
+SELECT a.stat_date,
+    s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title
+FROM reader_daily_activity a
+    JOIN series s ON s.tenant_id = a.tenant_id
+    AND s.id = a.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, $1::text) st ON TRUE
+WHERE a.tenant_id = $2
+    AND a.user_id = $3
+ORDER BY a.stat_date,
+    s.public_id
+`
+
+type ListActiveDaysForDataExportParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListActiveDaysForDataExportRow struct {
+	StatDate       time.Time `json:"stat_date"`
+	SeriesPublicID string    `json:"series_public_id"`
+	SeriesTitle    string    `json:"series_title"`
+}
+
+// Each day the reader viewed, finished, or bought something in a series, as
+// the tenant's audience statistics count them. It is kept after the events it
+// was counted from have been purged, so it is the record of those days that
+// outlives them.
+func (q *Queries) ListActiveDaysForDataExport(ctx context.Context, arg ListActiveDaysForDataExportParams) ([]ListActiveDaysForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListActiveDaysForDataExport, arg.Locale, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActiveDaysForDataExportRow
+	for rows.Next() {
+		var i ListActiveDaysForDataExportRow
+		if err := rows.Scan(&i.StatDate, &i.SeriesPublicID, &i.SeriesTitle); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListAnnouncementReadsForDataExport = `-- name: ListAnnouncementReadsForDataExport :many
+SELECT a.id AS announcement_id,
+    COALESCE(tr.title, '')::text AS title,
+    r.read_at
+FROM announcement_reads r
+    JOIN announcements a ON a.tenant_id = r.tenant_id
+    AND a.id = r.announcement_id
+    LEFT JOIN LATERAL announcement_translation_for(a.id, $1::text) tr ON TRUE
+WHERE r.tenant_id = $2
+    AND r.user_id = $3
+ORDER BY r.read_at,
+    r.announcement_id
+`
+
+type ListAnnouncementReadsForDataExportParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListAnnouncementReadsForDataExportRow struct {
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+	Title          string    `json:"title"`
+	ReadAt         time.Time `json:"read_at"`
+}
+
+// Each of the tenant's announcements the reader opened, and when.
+func (q *Queries) ListAnnouncementReadsForDataExport(ctx context.Context, arg ListAnnouncementReadsForDataExportParams) ([]ListAnnouncementReadsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListAnnouncementReadsForDataExport, arg.Locale, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAnnouncementReadsForDataExportRow
+	for rows.Next() {
+		var i ListAnnouncementReadsForDataExportRow
+		if err := rows.Scan(&i.AnnouncementID, &i.Title, &i.ReadAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListCoinGrantsForDataExport = `-- name: ListCoinGrantsForDataExport :many
+SELECT source,
+    purchase_id,
+    coins,
+    remaining_coins,
+    granted_at,
+    expires_at,
+    revoked_at
+FROM coin_grants
+WHERE tenant_id = $1
+    AND user_id = $2::uuid
+ORDER BY granted_at,
+    id
+`
+
+type ListCoinGrantsForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListCoinGrantsForDataExportRow struct {
+	Source         string        `json:"source"`
+	PurchaseID     uuid.NullUUID `json:"purchase_id"`
+	Coins          int32         `json:"coins"`
+	RemainingCoins int32         `json:"remaining_coins"`
+	GrantedAt      time.Time     `json:"granted_at"`
+	ExpiresAt      time.Time     `json:"expires_at"`
+	RevokedAt      sql.NullTime  `json:"revoked_at"`
+}
+
+// Each lot of coins the reader was granted, by a pack they bought or by
+// staff, with what is left of it and when it expires. The transactions say
+// when coins moved; this says which coins are still the reader's.
+func (q *Queries) ListCoinGrantsForDataExport(ctx context.Context, arg ListCoinGrantsForDataExportParams) ([]ListCoinGrantsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListCoinGrantsForDataExport, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCoinGrantsForDataExportRow
+	for rows.Next() {
+		var i ListCoinGrantsForDataExportRow
+		if err := rows.Scan(
+			&i.Source,
+			&i.PurchaseID,
+			&i.Coins,
+			&i.RemainingCoins,
+			&i.GrantedAt,
 			&i.ExpiresAt,
 			&i.RevokedAt,
 		); err != nil {
@@ -586,6 +824,138 @@ func (q *Queries) ListContactMessagesForDataExport(ctx context.Context, arg List
 			&i.Body,
 			&i.CreatedAt,
 			&i.HandledAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListContentEventsForDataExport = `-- name: ListContentEventsForDataExport :many
+SELECT ce.event_type::text AS event_type,
+    s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    e.public_id AS episode_public_id,
+    COALESCE(et.title, '')::text AS episode_title,
+    e.order_index AS episode_order_index,
+    ce.rating_score,
+    ce.occurred_at
+FROM content_events ce
+    LEFT JOIN series s ON s.tenant_id = ce.tenant_id
+    AND s.id = ce.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, $1::text) st ON TRUE
+    LEFT JOIN episodes e ON e.tenant_id = ce.tenant_id
+    AND e.id = ce.episode_id
+    LEFT JOIN LATERAL episode_translation_for(e.id, $1::text) et ON TRUE
+WHERE ce.tenant_id = $2
+    AND ce.user_id = $3::uuid
+ORDER BY ce.occurred_at,
+    ce.id
+`
+
+type ListContentEventsForDataExportParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListContentEventsForDataExportRow struct {
+	EventType         string         `json:"event_type"`
+	SeriesPublicID    sql.NullString `json:"series_public_id"`
+	SeriesTitle       string         `json:"series_title"`
+	EpisodePublicID   sql.NullString `json:"episode_public_id"`
+	EpisodeTitle      string         `json:"episode_title"`
+	EpisodeOrderIndex sql.NullInt32  `json:"episode_order_index"`
+	RatingScore       sql.NullInt16  `json:"rating_score"`
+	OccurredAt        time.Time      `json:"occurred_at"`
+}
+
+// The reader's activity log: each series and episode page they opened, each
+// episode they finished, and each purchase, comment, and press of the rating
+// control, as the install counts them for the tenant's statistics and the
+// reader's recommendations. The payload says only how a view was
+// counted, and the source columns name the row an event was projected from,
+// which the archive already holds in its own file.
+func (q *Queries) ListContentEventsForDataExport(ctx context.Context, arg ListContentEventsForDataExportParams) ([]ListContentEventsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListContentEventsForDataExport, arg.Locale, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListContentEventsForDataExportRow
+	for rows.Next() {
+		var i ListContentEventsForDataExportRow
+		if err := rows.Scan(
+			&i.EventType,
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.EpisodePublicID,
+			&i.EpisodeTitle,
+			&i.EpisodeOrderIndex,
+			&i.RatingScore,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListEmailChangesForDataExport = `-- name: ListEmailChangesForDataExport :many
+SELECT current_email,
+    new_email,
+    created_at,
+    completed_at
+FROM user_email_change_tokens
+WHERE tenant_id = $1
+    AND user_id = $2
+ORDER BY created_at,
+    id
+`
+
+type ListEmailChangesForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListEmailChangesForDataExportRow struct {
+	CurrentEmail string       `json:"current_email"`
+	NewEmail     string       `json:"new_email"`
+	CreatedAt    time.Time    `json:"created_at"`
+	CompletedAt  sql.NullTime `json:"completed_at"`
+}
+
+// Each change of email address the reader asked for, completed or not, which
+// is where the addresses they used before are kept. The hashes of the links
+// the two emails carried are left out as the means to complete it.
+func (q *Queries) ListEmailChangesForDataExport(ctx context.Context, arg ListEmailChangesForDataExportParams) ([]ListEmailChangesForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEmailChangesForDataExport, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEmailChangesForDataExportRow
+	for rows.Next() {
+		var i ListEmailChangesForDataExportRow
+		if err := rows.Scan(
+			&i.CurrentEmail,
+			&i.NewEmail,
+			&i.CreatedAt,
+			&i.CompletedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -969,6 +1339,76 @@ func (q *Queries) ListFollowsForDataExport(ctx context.Context, arg ListFollowsF
 	return items, nil
 }
 
+const ListNotificationsForDataExport = `-- name: ListNotificationsForDataExport :many
+SELECT n.id,
+    n.notification_type,
+    n.category,
+    n.payload,
+    n.in_inbox,
+    n.created_at,
+    n.emailed_at,
+    nr.read_at
+FROM notifications n
+    LEFT JOIN notification_reads nr ON nr.tenant_id = n.tenant_id
+    AND nr.notification_id = n.id
+    AND nr.user_id = n.user_id
+WHERE n.tenant_id = $1
+    AND n.user_id = $2
+ORDER BY n.created_at,
+    n.id
+`
+
+type ListNotificationsForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListNotificationsForDataExportRow struct {
+	ID               uuid.UUID       `json:"id"`
+	NotificationType string          `json:"notification_type"`
+	Category         string          `json:"category"`
+	Payload          json.RawMessage `json:"payload"`
+	InInbox          bool            `json:"in_inbox"`
+	CreatedAt        time.Time       `json:"created_at"`
+	EmailedAt        sql.NullTime    `json:"emailed_at"`
+	ReadAt           sql.NullTime    `json:"read_at"`
+}
+
+// Every notification the install wrote for the reader, whether it was shown
+// in their inbox, mailed, or both, with when they read it. The payload is
+// what the storefront renders the notification from.
+func (q *Queries) ListNotificationsForDataExport(ctx context.Context, arg ListNotificationsForDataExportParams) ([]ListNotificationsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListNotificationsForDataExport, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListNotificationsForDataExportRow
+	for rows.Next() {
+		var i ListNotificationsForDataExportRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.NotificationType,
+			&i.Category,
+			&i.Payload,
+			&i.InInbox,
+			&i.CreatedAt,
+			&i.EmailedAt,
+			&i.ReadAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListPageConsentsForDataExport = `-- name: ListPageConsentsForDataExport :many
 SELECT pg.slug,
     pt.locale,
@@ -1019,6 +1459,54 @@ func (q *Queries) ListPageConsentsForDataExport(ctx context.Context, arg ListPag
 			&i.VersionNumber,
 			&i.AgreedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListPromotionCodeRedemptionsForDataExport = `-- name: ListPromotionCodeRedemptionsForDataExport :many
+SELECT pc.code,
+    r.purchase_id,
+    r.redeemed_at
+FROM promotion_code_redemptions r
+    JOIN promotion_codes pc ON pc.tenant_id = r.tenant_id
+    AND pc.id = r.promotion_code_id
+WHERE r.tenant_id = $1
+    AND r.user_id = $2::uuid
+ORDER BY r.redeemed_at,
+    r.id
+`
+
+type ListPromotionCodeRedemptionsForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListPromotionCodeRedemptionsForDataExportRow struct {
+	Code       string    `json:"code"`
+	PurchaseID uuid.UUID `json:"purchase_id"`
+	RedeemedAt time.Time `json:"redeemed_at"`
+}
+
+// Each promotion code the reader used, and the purchase it was used on.
+func (q *Queries) ListPromotionCodeRedemptionsForDataExport(ctx context.Context, arg ListPromotionCodeRedemptionsForDataExportParams) ([]ListPromotionCodeRedemptionsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPromotionCodeRedemptionsForDataExport, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPromotionCodeRedemptionsForDataExportRow
+	for rows.Next() {
+		var i ListPromotionCodeRedemptionsForDataExportRow
+		if err := rows.Scan(&i.Code, &i.PurchaseID, &i.RedeemedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1197,6 +1685,55 @@ func (q *Queries) ListPurgeableUserDataExports(ctx context.Context, arg ListPurg
 	for rows.Next() {
 		var i ListPurgeableUserDataExportsRow
 		if err := rows.Scan(&i.ID, &i.ObjectKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListPushDevicesForDataExport = `-- name: ListPushDevicesForDataExport :many
+SELECT platform,
+    created_at,
+    updated_at
+FROM user_push_devices
+WHERE tenant_id = $1
+    AND user_id = $2
+ORDER BY created_at,
+    token
+`
+
+type ListPushDevicesForDataExportParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListPushDevicesForDataExportRow struct {
+	Platform  string    `json:"platform"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// The browsers and app installs the reader turned push notifications on in.
+// The token, the endpoint, and the keys are what the install sends a push
+// to, and would let whoever holds the archive send one, so they are left out
+// as a credential is, and with them what kind of token the app registered.
+func (q *Queries) ListPushDevicesForDataExport(ctx context.Context, arg ListPushDevicesForDataExportParams) ([]ListPushDevicesForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPushDevicesForDataExport, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPushDevicesForDataExportRow
+	for rows.Next() {
+		var i ListPushDevicesForDataExportRow
+		if err := rows.Scan(&i.Platform, &i.CreatedAt, &i.UpdatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1441,6 +1978,57 @@ func (q *Queries) ListUserPasskeysForDataExport(ctx context.Context, arg ListUse
 			&i.CreatedAt,
 			&i.LastUsedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListWaitFreeTicketsForDataExport = `-- name: ListWaitFreeTicketsForDataExport :many
+SELECT s.public_id AS series_public_id,
+    COALESCE(st.title, '')::text AS series_title,
+    w.next_available_at
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+    AND s.id = w.series_id
+    LEFT JOIN LATERAL series_translation_for(s.id, $1::text) st ON TRUE
+WHERE w.tenant_id = $2
+    AND w.user_id = $3
+ORDER BY w.next_available_at,
+    s.public_id
+`
+
+type ListWaitFreeTicketsForDataExportParams struct {
+	Locale   string    `json:"locale"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+type ListWaitFreeTicketsForDataExportRow struct {
+	SeriesPublicID  string    `json:"series_public_id"`
+	SeriesTitle     string    `json:"series_title"`
+	NextAvailableAt time.Time `json:"next_available_at"`
+}
+
+// When the reader's next wait-free ticket on each series they used one on is
+// ready.
+func (q *Queries) ListWaitFreeTicketsForDataExport(ctx context.Context, arg ListWaitFreeTicketsForDataExportParams) ([]ListWaitFreeTicketsForDataExportRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListWaitFreeTicketsForDataExport, arg.Locale, arg.TenantID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWaitFreeTicketsForDataExportRow
+	for rows.Next() {
+		var i ListWaitFreeTicketsForDataExportRow
+		if err := rows.Scan(&i.SeriesPublicID, &i.SeriesTitle, &i.NextAvailableAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

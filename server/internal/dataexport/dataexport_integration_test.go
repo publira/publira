@@ -24,13 +24,18 @@ import (
 
 // exportFixture is a tenant with one reader who holds a record of every kind
 // the archive is made of, and a second reader whose records must not appear.
+// The bucket holds the reader's icon.
 type exportFixture struct {
 	pg      *testutil.PostgresEnv
 	tenant  testutil.Tenant
 	reader  testutil.TenantUser
 	other   testutil.TenantUser
 	episode testutil.Episode
+	bucket  *storagetest.Memory
 }
+
+// exportIcon is the image the fixture's reader uploaded as their icon.
+var exportIcon = []byte("\x89PNG exported icon")
 
 func newExportFixture(t *testing.T) *exportFixture {
 	t.Helper()
@@ -44,7 +49,7 @@ func newExportFixture(t *testing.T) *exportFixture {
 	plan := pg.SeedSubscriptionPlan(t, tenant.ID, testutil.SubscriptionPlanSeed{Name: "Monthly", StripePriceID: "price_export", PriceAmount: 980, Published: true})
 	terms := pg.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "terms", Title: "Terms of service", ContentMarkdown: "Terms.", Published: true})
 
-	f := &exportFixture{pg: pg, tenant: tenant, reader: reader, other: other, episode: episode}
+	f := &exportFixture{pg: pg, tenant: tenant, reader: reader, other: other, episode: episode, bucket: storagetest.NewMemory()}
 	f.exec(t, `INSERT INTO series_follows (tenant_id, user_id, series_id) VALUES ($1, $2, $3)`, tenant.ID, reader.ID, series.ID)
 	f.exec(t, `INSERT INTO episode_follows (tenant_id, user_id, episode_id) VALUES ($1, $2, $3)`, tenant.ID, reader.ID, episode.ID)
 	f.exec(t, `INSERT INTO creator_follows (tenant_id, user_id, creator_id) VALUES ($1, $2, $3)`, tenant.ID, reader.ID, creator.ID)
@@ -76,6 +81,49 @@ func newExportFixture(t *testing.T) *exportFixture {
 	f.exec(t, `INSERT INTO user_webauthn_credentials (id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, aaguid, transports, backup_eligible, backed_up, name, relying_party)
 		VALUES ($1, 'EXPORTPAS001', $2, $3, 'export.example.com', '\x01', '\x02', $4, '{internal}', false, false, 'This laptop', 'site')`,
 		uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, uuid.Nil)
+
+	for _, user := range []testutil.TenantUser{reader, other} {
+		f.exec(t, `INSERT INTO content_events (id, tenant_id, event_type, user_id, series_id, episode_id, rating_score) VALUES ($1, $2, 'rating', $3, $4, $5, 4)`,
+			uuid.Must(uuid.NewV7()), tenant.ID, user.ID, series.ID, episode.ID)
+	}
+	f.exec(t, `INSERT INTO reader_daily_activity (tenant_id, stat_date, user_id, series_id) VALUES ($1, '2026-11-01', $2, $3)`, tenant.ID, reader.ID, series.ID)
+	f.exec(t, `INSERT INTO wait_free_ticket_states (tenant_id, user_id, series_id, next_available_at) VALUES ($1, $2, $3, now() + interval '1 day')`, tenant.ID, reader.ID, series.ID)
+
+	notification := uuid.Must(uuid.NewV7())
+	f.exec(t, `INSERT INTO notifications (id, tenant_id, user_id, notification_type, subject_key, payload, category) VALUES ($1, $2, $3, 'comment_approved', 'comment:EXPORTCOM001', '{"comment_id": "EXPORTCOM001"}', 'comments')`,
+		notification, tenant.ID, reader.ID)
+	f.exec(t, `INSERT INTO notification_reads (notification_id, tenant_id, user_id) VALUES ($1, $2, $3)`, notification, tenant.ID, reader.ID)
+	announcement := uuid.Must(uuid.NewV7())
+	f.exec(t, `INSERT INTO announcements (id, tenant_id, announcement_type) VALUES ($1, $2, 'announcement')`, announcement, tenant.ID)
+	f.exec(t, `INSERT INTO announcement_translations (id, announcement_id, tenant_id, locale, title, body) VALUES ($1, $2, $3, 'en', 'Maintenance tonight', 'The site is down from midnight.')`,
+		uuid.Must(uuid.NewV7()), announcement, tenant.ID)
+	f.exec(t, `INSERT INTO announcement_reads (announcement_id, tenant_id, user_id) VALUES ($1, $2, $3)`, announcement, tenant.ID, reader.ID)
+	f.exec(t, `INSERT INTO user_push_devices (tenant_id, user_id, token, platform) VALUES ($1, $2, 'export-push-token', 'android')`, tenant.ID, reader.ID)
+
+	var purchase uuid.UUID
+	if err := pg.DB.QueryRowContext(context.Background(), `SELECT id FROM purchases WHERE tenant_id = $1 AND user_id = $2`, tenant.ID, reader.ID).Scan(&purchase); err != nil {
+		t.Fatalf("read the reader's purchase: %v", err)
+	}
+	code := uuid.Must(uuid.NewV7())
+	f.exec(t, `INSERT INTO promotion_codes (id, tenant_id, code, discount_kind, discount_value, target_kind) VALUES ($1, $2, 'EXPORT10', 'percent', 10, 'catalog')`, code, tenant.ID)
+	f.exec(t, `INSERT INTO promotion_code_redemptions (id, tenant_id, promotion_code_id, user_id, purchase_id) VALUES ($1, $2, $3, $4, $5)`,
+		uuid.Must(uuid.NewV7()), tenant.ID, code, reader.ID, purchase)
+	f.exec(t, `INSERT INTO coin_grants (id, tenant_id, user_id, source, coins, remaining_coins, expires_at) VALUES ($1, $2, $3, 'staff', 100, 60, now() + interval '180 days')`,
+		uuid.Must(uuid.NewV7()), tenant.ID, reader.ID)
+	f.exec(t, `INSERT INTO user_email_change_tokens (id, tenant_id, user_id, current_email, new_email, current_email_token_hash, new_email_token_hash, expires_at, completed_at)
+		VALUES ($1, $2, $3, 'before@export.example.com', $4, 'export-current-hash', 'export-new-hash', now() + interval '1 day', now())`,
+		uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, reader.Email)
+
+	icon := uuid.Must(uuid.NewV7())
+	iconKey := "tenants/" + tenant.PublicID + "/users/" + reader.PublicID + "/" + icon.String() + "-original.png"
+	f.exec(t, `INSERT INTO user_images (id, tenant_id, user_id) VALUES ($1, $2, $3)`, icon, tenant.ID, reader.ID)
+	f.exec(t, `INSERT INTO user_image_variants (id, tenant_id, user_image_id, label, storage_provider, object_key, content_type, file_size_bytes, width, height)
+		VALUES ($1, $2, $3, 'original', 's3', $4, 'image/png', $5, 256, 256)`,
+		uuid.Must(uuid.NewV7()), tenant.ID, icon, iconKey, len(exportIcon))
+	f.exec(t, `UPDATE users SET icon_image_id = $1 WHERE id = $2`, icon, reader.ID)
+	if _, err := f.bucket.Upload(context.Background(), storage.UploadRequest{ObjectKey: iconKey, ContentType: "image/png", Data: exportIcon}); err != nil {
+		t.Fatalf("store the reader's icon: %v", err)
+	}
 	return f
 }
 
@@ -135,7 +183,7 @@ func TestBuildHoldsEveryKindOfRecordOfTheReaderAlone(t *testing.T) {
 	t.Parallel()
 	f := newExportFixture(t)
 
-	archive, err := dataexport.Build(context.Background(), dbmodels.New(f.pg.OpenContentStatsDB(t)), f.tenant.ID, f.reader.ID, "en")
+	archive, err := dataexport.Build(context.Background(), dbmodels.New(f.pg.OpenContentStatsDB(t)), f.bucket, f.tenant.ID, f.reader.ID, "en")
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
@@ -146,6 +194,9 @@ func TestBuildHoldsEveryKindOfRecordOfTheReaderAlone(t *testing.T) {
 		dataexport.FileRatings, dataexport.FileComments, dataexport.FileCommentReports,
 		dataexport.FilePurchases, dataexport.FileSubscriptions, dataexport.FileLegalPageConsent,
 		dataexport.FileAccessTickets, dataexport.FileContactMessages,
+		dataexport.FileEmailChanges, dataexport.FileWaitFreeTickets, dataexport.FileActivity,
+		dataexport.FileActiveDays, dataexport.FilePromotionCodes, dataexport.FileCoinGrants,
+		dataexport.FileNotifications, dataexport.FileAnnouncementReads, dataexport.FilePushDevices,
 	} {
 		var records []map[string]any
 		if err := json.Unmarshal(files[name], &records); err != nil {
@@ -168,10 +219,45 @@ func TestBuildHoldsEveryKindOfRecordOfTheReaderAlone(t *testing.T) {
 	var account struct {
 		ID    string `json:"id"`
 		Email string `json:"email"`
+		Icon  *struct {
+			File *string `json:"file"`
+		} `json:"icon"`
 	}
 	mustDecode(t, files[dataexport.FileAccount], &account)
 	if account.ID != f.reader.PublicID || account.Email != f.reader.Email {
 		t.Fatalf("account = %+v, want %s", account, f.reader.PublicID)
+	}
+	if account.Icon == nil || account.Icon.File == nil || *account.Icon.File != "icon.png" || !bytes.Equal(files["icon.png"], exportIcon) {
+		t.Fatalf("account icon = %s, icon.png = %q, want the uploaded icon carried as icon.png", files[dataexport.FileAccount], files["icon.png"])
+	}
+
+	var activity []struct {
+		Event        string `json:"event"`
+		EpisodeTitle string `json:"episode_title"`
+		RatingPoints int    `json:"rating_points"`
+	}
+	mustDecode(t, files[dataexport.FileActivity], &activity)
+	if len(activity) != 1 || activity[0].Event != "rating" || activity[0].EpisodeTitle != "The First Night" || activity[0].RatingPoints != 4 {
+		t.Fatalf("activity = %s, want the reader's one rating and none of the other reader's", files[dataexport.FileActivity])
+	}
+
+	var notifications []struct {
+		Content struct {
+			CommentID string `json:"comment_id"`
+		} `json:"content"`
+		ReadAt *string `json:"read_at"`
+	}
+	mustDecode(t, files[dataexport.FileNotifications], &notifications)
+	if len(notifications) != 1 || notifications[0].Content.CommentID != "EXPORTCOM001" || notifications[0].ReadAt == nil {
+		t.Fatalf("notifications = %s, want the reader's notification with its content and when it was read", files[dataexport.FileNotifications])
+	}
+
+	var emailChanges []struct {
+		FromEmail string `json:"from_email"`
+	}
+	mustDecode(t, files[dataexport.FileEmailChanges], &emailChanges)
+	if len(emailChanges) != 1 || emailChanges[0].FromEmail != "before@export.example.com" {
+		t.Fatalf("email changes = %s, want the address the reader changed from", files[dataexport.FileEmailChanges])
 	}
 
 	var methods struct {
@@ -205,6 +291,11 @@ func TestBuildHoldsEveryKindOfRecordOfTheReaderAlone(t *testing.T) {
 		if strings.Contains(string(data), "Spoilers ahead.") {
 			t.Fatalf("%s carries the body of another reader's comment", name)
 		}
+		for _, secret := range []string{"export-push-token", "export-current-hash", "export-new-hash"} {
+			if strings.Contains(string(data), secret) {
+				t.Fatalf("%s carries %q, the means to reach the reader's device or to complete their address change", name, secret)
+			}
+		}
 	}
 
 	csv := string(files[dataexport.FilePurchasesCSV])
@@ -229,7 +320,7 @@ func TestRunPendingBuildsStoresAndNotifiesInOnePass(t *testing.T) {
 	t.Parallel()
 	f := newExportFixture(t)
 	id := f.request(t, f.reader)
-	bucket := storagetest.NewMemory()
+	bucket := f.bucket
 	now := time.Date(2026, 11, 2, 6, 0, 0, 0, time.UTC)
 
 	summary, err := dataexport.RunPending(context.Background(), dataexport.Deps{
@@ -254,8 +345,8 @@ func TestRunPendingBuildsStoresAndNotifiesInOnePass(t *testing.T) {
 	if !ok || int64(len(stored)) != row.SizeBytes.Int64 {
 		t.Fatalf("stored archive = %d bytes (%v), want the %d the row records", len(stored), ok, row.SizeBytes.Int64)
 	}
-	if files := unzip(t, stored); len(files) != 16 {
-		t.Fatalf("archive holds %d files, want 16", len(files))
+	if files := unzip(t, stored); len(files) != 26 || !bytes.Equal(files["icon.png"], exportIcon) {
+		t.Fatalf("archive holds %d files, want 26, the icon among them", len(files))
 	}
 
 	f.pg.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
@@ -419,5 +510,32 @@ func TestPurgeSweepsAnArchiveNoRowNames(t *testing.T) {
 	}
 	if keys := bucket.Keys(); !slices.Equal(keys, []string{recorded}) {
 		t.Fatalf("bucket = %v, want the archive the row names alone", keys)
+	}
+}
+
+// An icon whose image the bucket no longer holds is recorded with no file
+// rather than failing the archive, which would fail again on every retry and
+// leave the reader with nothing.
+func TestBuildRecordsAnIconTheBucketNoLongerHolds(t *testing.T) {
+	t.Parallel()
+	f := newExportFixture(t)
+
+	archive, err := dataexport.Build(context.Background(), dbmodels.New(f.pg.OpenContentStatsDB(t)), storagetest.NewMemory(), f.tenant.ID, f.reader.ID, "en")
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	files := unzip(t, archive)
+	var account struct {
+		Icon *struct {
+			File       *string `json:"file"`
+			UploadedAt string  `json:"uploaded_at"`
+		} `json:"icon"`
+	}
+	mustDecode(t, files[dataexport.FileAccount], &account)
+	if account.Icon == nil || account.Icon.File != nil || account.Icon.UploadedAt == "" {
+		t.Fatalf("account = %s, want the icon recorded with no file", files[dataexport.FileAccount])
+	}
+	if _, ok := files["icon.png"]; ok {
+		t.Fatal("archive carries icon.png, want no image the bucket does not hold")
 	}
 }
