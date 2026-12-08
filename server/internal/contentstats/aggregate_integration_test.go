@@ -461,8 +461,8 @@ func TestRunLeavesATipUncounted(t *testing.T) {
 // A coin pack is bought for no episode, so a day whose only activity is one
 // has nothing to aggregate, and finishes as an empty day rather than failing.
 func TestRunFinishesADayWhoseOnlyPurchaseIsACoinPack(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 29, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSPACK001", "pack-stats.example.com", "Pack Stats")
@@ -484,8 +484,8 @@ func TestRunFinishesADayWhoseOnlyPurchaseIsACoinPack(t *testing.T) {
 // one has nothing to aggregate, and finishes as an empty day rather than
 // failing.
 func TestRunFinishesADayWhoseOnlyPurchaseIsATip(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 29, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSTIP0002", "tip-only-stats.example.com", "Tip Only Stats")
@@ -504,7 +504,7 @@ func TestRunFinishesADayWhoseOnlyPurchaseIsATip(t *testing.T) {
 	assertEmptyDay(t, pg, statDate)
 }
 
-// assertEmptyDay runs the aggregate for statDate over the one seeded tenant
+// assertEmptyDay runs the aggregate for statDate over the one tenant seeded in pg
 // and requires it to finish that tenant with no rows written.
 func assertEmptyDay(t *testing.T, pg *testutil.PostgresEnv, statDate time.Time) {
 	t.Helper()
