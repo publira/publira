@@ -10,7 +10,8 @@
 --
 -- A public ID does not reserve the address made from it, so a replacement
 -- that another account already holds, in any case, takes a counter after the
--- tag (john+4fz9kq2mtw7b-1@example.com). A quoted local part takes the tag
+-- tag (john+4fz9kq2mtw7b-1@example.com), and so does one that a process of
+-- the release before takes while this runs. A quoted local part takes the tag
 -- inside its quotes, where the result is still an address mail can be sent
 -- to. The local part is never shortened, as a shorter one names another
 -- mailbox: when the tag would take the address past the 255 characters the
@@ -97,10 +98,7 @@ BEGIN
                 RAISE EXCEPTION 'no free address left for % %', moved.kind, moved.id;
             END IF;
             counter := CASE WHEN attempt > 0 THEN '-' || attempt ELSE '' END;
-            IF room < 2 + length(counter) THEN
-                candidate := NULL;
-                EXIT;
-            END IF;
+            EXIT WHEN room < 2 + length(counter);
             tag := '+' || left(tag_id, room - 1 - length(counter)) || counter;
             candidate := CASE
                 WHEN quoted THEN '"' || address_local || tag || '"'
@@ -108,30 +106,39 @@ BEGIN
             END || address_domain;
 
             IF moved.kind = 'users' THEN
-                EXIT WHEN NOT EXISTS (
+                IF NOT EXISTS (
                     SELECT 1
                     FROM users
                     WHERE tenant_id = moved.tenant_id
                         AND canonical_email(email) = canonical_email(candidate)
                         AND lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
-                );
+                ) THEN
+                    BEGIN
+                        UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
+                        EXIT;
+                    EXCEPTION WHEN unique_violation THEN
+                        -- Taken by a process of the release before since
+                        -- the check above: try the next counter.
+                        NULL;
+                    END;
+                END IF;
             ELSE
-                EXIT WHEN NOT EXISTS (
+                IF NOT EXISTS (
                     SELECT 1
                     FROM platform_users
                     WHERE lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
-                );
+                ) THEN
+                    BEGIN
+                        UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
+                        EXIT;
+                    EXCEPTION WHEN unique_violation THEN
+                        -- As above.
+                        NULL;
+                    END;
+                END IF;
             END IF;
             attempt := attempt + 1;
         END LOOP;
-
-        IF candidate IS NULL THEN
-            CONTINUE;
-        ELSIF moved.kind = 'users' THEN
-            UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
-        ELSE
-            UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
-        END IF;
     END LOOP;
 END
 $$;

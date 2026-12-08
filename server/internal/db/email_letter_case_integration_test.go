@@ -331,8 +331,57 @@ func TestEmailLetterCaseCollisionsMigrationLeavesAnAddressChangedMeanwhile(t *te
 	}
 }
 
+// A process of the release before can take the replacement the migration
+// chose between its check that the address is free and its write. The
+// migration then takes the next counter rather than failing the upgrade.
+func TestEmailLetterCaseCollisionsMigrationTakesTheNextCounterForAReplacementTakenMeanwhile(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	pg.MigrateTo(t, beforeEmailLetterCaseCollisionsVersion)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	db := pg.DB
+
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	insertOperator := `
+		INSERT INTO platform_users (id, public_id, email, password_hash, name, created_at)
+		VALUES ($1, $2, $3, 'x', 'Operator', $4)
+	`
+	firstID, movedID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	mustExec(t, ctx, db, insertOperator, firstID, "OpFirstAc3", "Ops@Example.com", start)
+	mustExec(t, ctx, db, insertOperator, movedID, "OpMovedAc4", "ops@example.com", start.Add(time.Hour))
+
+	// The operator the release before creates with the address the migration
+	// will choose, held open until the migration waits on it, so the
+	// migration has already found the address free.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if _, err := tx.ExecContext(ctx, insertOperator, uuid.Must(uuid.NewV7()), "OpTakerAc5", "ops+opmovedac4@example.com", start); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("take the replacement: %v", err)
+	}
+	committed := make(chan error, 1)
+	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx) }()
+
+	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
+	if err := <-committed; err != nil {
+		t.Fatal(err)
+	}
+
+	var got string
+	if err := db.QueryRowContext(ctx, `SELECT email FROM platform_users WHERE id = $1`, movedID).Scan(&got); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if want := "ops+opmovedac4-1@example.com"; got != want {
+		t.Fatalf("email = %q, want %q", got, want)
+	}
+}
+
 // commitOnceTheMigrationWaits commits tx once another session of the database
-// waits on a row tx has locked, and rolls it back if none does in time, so
+// waits on a row tx has written, and rolls it back if none does in time, so
 // the migration it holds up goes on either way.
 func commitOnceTheMigrationWaits(ctx context.Context, db *sql.DB, tx *sql.Tx) error {
 	ticker := time.NewTicker(20 * time.Millisecond)
