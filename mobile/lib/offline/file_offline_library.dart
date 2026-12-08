@@ -666,9 +666,14 @@ class FileOfflineLibrary implements OfflineLibrary {
     await staged.rename(file.path);
   }
 
+  /// Empties the directory rather than removing it: the mark that keeps it
+  /// out of backups belongs to the directory itself, and one made again would
+  /// not carry it until the next launch marks it.
   Future<void> _wipe(_Home home) async {
     if (await home.dir.exists()) {
-      await home.dir.delete(recursive: true);
+      await for (final entry in home.dir.list(followLinks: false)) {
+        await entry.delete(recursive: true);
+      }
     }
     await home.pages.create(recursive: true);
     _pageBytes = 0;
