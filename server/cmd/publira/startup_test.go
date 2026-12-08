@@ -370,6 +370,38 @@ func TestWorkerRefusesAStripeAPIURLThatIsNotOne(t *testing.T) {
 	}
 }
 
+// A tenant URL scheme no origin can be built on is refused when either process
+// starts, rather than by the first checkout or mail whose link needs one.
+func TestRefusesATenantURLSchemeThatIsNotOne(t *testing.T) {
+	for _, command := range []string{"server", "worker"} {
+		t.Run(command, func(t *testing.T) {
+			code, output := testutil.RunMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+				"PUBLIRA_TENANT_URL_SCHEME": "htps",
+			}, revalidationWithoutPlatformConsole()), command)
+			if code == 0 {
+				t.Fatalf("exit code = 0, want a failure; output:\n%s", output)
+			}
+			if !strings.Contains(output, "PUBLIRA_TENANT_URL_SCHEME") {
+				t.Fatalf("output does not name PUBLIRA_TENANT_URL_SCHEME:\n%s", output)
+			}
+		})
+	}
+}
+
+// The Platform Console's mail links are built on PUBLIRA_PLATFORM_APP_URL, so
+// the worker refuses one no link can be built on before a pool is opened.
+func TestWorkerRefusesAPlatformAppURLThatIsNotOne(t *testing.T) {
+	code, output := testutil.RunMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+		"PUBLIRA_PLATFORM_APP_URL": "platform.example.com",
+	}, revalidationWithoutPlatformConsole()), "worker")
+	if code == 0 {
+		t.Fatalf("exit code = 0, want a failure; output:\n%s", output)
+	}
+	if !strings.Contains(output, "PUBLIRA_PLATFORM_APP_URL") {
+		t.Fatalf("output does not name PUBLIRA_PLATFORM_APP_URL:\n%s", output)
+	}
+}
+
 // The worker starts on the same footing. Object storage is not among what it
 // needs either: the orphan image sweep is the only job that needs a bucket,
 // and it resolves one from the platform's settings when a run starts.
@@ -388,6 +420,11 @@ func TestWorkerStartsWithOnlySecretsAndInfrastructure(t *testing.T) {
 	// One check per pool: with three logins behind one process, a single "db"
 	// could not say which of them stopped answering.
 	assertReadyChecks(t, worker+"/readyz", "db.outbox", "db.ticker", "db.content_stats")
+
+	// An install without a Platform Console leaves PUBLIRA_PLATFORM_APP_URL
+	// unset and still starts, but one that runs the console and forgot it
+	// would mail operators links to a development address, so it is said.
+	p.WaitOutput(t, regexp.MustCompile(`level=WARN msg="Platform Console mail links to the local development address".*PUBLIRA_PLATFORM_APP_URL is not set`))
 }
 
 // Two replicas that split the queues between them, one hosting the Outbox

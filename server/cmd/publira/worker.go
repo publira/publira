@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -35,6 +36,7 @@ import (
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
 	"github.com/publira/publira/server/internal/tenanterasure"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/tickerjobs"
 	"github.com/publira/publira/server/internal/webpushsettings"
@@ -183,7 +185,25 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 	}
 
 	var webhookAllowedAddresses, smtpAllowedAddresses []netip.Prefix
+	var platformAppURL *url.URL
 	if queues.outbox {
+		// The Outbox drain builds the links in the mail it sends, so a value no
+		// link can be built on is refused here rather than by every mail event
+		// that retries on it.
+		if err := tenantorigin.CheckEnv(); err != nil {
+			return half{}, failed("failed to load config", err)
+		}
+		var set bool
+		platformAppURL, set, err = outbox.PlatformAppURLFromEnv()
+		if err != nil {
+			return half{}, failed("failed to load config", err)
+		}
+		if !set {
+			logger.Warn("Platform Console mail links to the local development address",
+				"reason", outbox.PlatformAppURLEnv+" is not set",
+				"platform_app_url", platformAppURL.String(),
+			)
+		}
 		webhookAllowedAddresses, err = publicaddr.ParseAllowed(os.Getenv("PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES"))
 		if err != nil {
 			return half{}, failed("PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES is invalid", err)
@@ -355,6 +375,8 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		Encryptor: encryptor,
 		Mailer:    mailer,
 		Renderer:  resolveEmailRenderer(logger),
+
+		PlatformAppURL: platformAppURL,
 	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},

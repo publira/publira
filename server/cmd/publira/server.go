@@ -38,6 +38,7 @@ import (
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
+	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 const (
@@ -162,6 +163,12 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 	// Refused here rather than where Redis is dialled, which falls back to
 	// in-process state and would leave the misconfiguration running.
 	if _, err := redisurl.FromEnv(); err != nil {
+		return serverConfig{}, failed("failed to load config", err)
+	}
+	// A payment's return URL and a passkey's relying party are built on the
+	// tenant's origin, so a scheme no origin can be built on is refused here
+	// rather than by the first checkout or sign-in that needs one.
+	if err := tenantorigin.CheckEnv(); err != nil {
 		return serverConfig{}, failed("failed to load config", err)
 	}
 	var cfg serverConfig

@@ -398,7 +398,8 @@ Building requires libvips. For the details, see [cmd/publira/README.md](cmd/publ
 - `PUBLIRA_PLATFORM_APP_URL`
   - The base URL of the Platform Console that the worker builds the password reset and email change confirmation links from
   - Example: `https://platform.example.com`
-  - When unset, `http://platform.localhost:3080` is used for local development
+  - Read once when the worker starts, where the `outbox` queue is hosted. A value that is not an absolute `http` or `https` URL stops it at startup
+  - When unset, `http://platform.localhost:3080` is used for local development, and the worker logs a warning at startup saying so
 
 ## Internal URLs for Next.js revalidation
 
