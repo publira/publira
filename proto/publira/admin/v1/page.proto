@@ -76,14 +76,45 @@ message CreateVersionResponse {
   publira.types.v1.PageVersion version = 1;
 }
 
+// Cursor pagination over the translation's versions, newest (the highest
+// version_number) first. Field shape and token rules: proto/README.md.
+//
+// A request that sets neither limit nor token answers every version on one
+// page, which is what the console of the release before asks for. Set limit to
+// page.
 message ListVersionsRequest {
   publira.types.v1.TenantContext tenant = 1;
   string page_id = 2;
   string locale = 3;
+  // Max versions in one page. < 0 or > 100 falls back to 20.
+  int32 limit = 4;
+  // Opaque token from a previous response. Empty for the first page. A token
+  // answered for another translation is invalid_argument.
+  string token = 5;
+  // Leaves content_markdown empty on every version answered, so the history
+  // can be listed without every body in it; GetVersion reads one version's
+  // body.
+  bool omit_content_markdown = 6;
 }
 
 message ListVersionsResponse {
   repeated publira.types.v1.PageVersion versions = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
+}
+
+// A version that is not one of the translation's is not_found.
+message GetVersionRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string page_id = 2;
+  string version_id = 3;
+  string locale = 4;
+}
+
+message GetVersionResponse {
+  publira.types.v1.PageVersion version = 1;
 }
 
 message PublishVersionRequest {
@@ -200,6 +231,8 @@ service AdminPagesService {
   rpc CreateVersion(CreateVersionRequest) returns (CreateVersionResponse) {}
   // Minimum role: tenant_auditor.
   rpc ListVersions(ListVersionsRequest) returns (ListVersionsResponse) {}
+  // Minimum role: tenant_auditor.
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse) {}
   // Minimum role: tenant_editor.
   rpc PublishVersion(PublishVersionRequest) returns (PublishVersionResponse) {}
   // Clears the page's published version. The versions themselves are kept, so

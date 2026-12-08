@@ -20,13 +20,54 @@ VALUES (
 RETURNING *;
 
 -- name: ListTenantApiKeys :many
--- Every key of the tenant's, revoked ones included, newest first. A tenant
--- keeps few, so the list is not paged.
+-- Every key of the tenant's, revoked ones included, newest first: the answer
+-- to a ListApiKeys request that asks for no page.
 SELECT *
 FROM tenant_api_keys
 WHERE tenant_id = sqlc.arg('tenant_id')
 ORDER BY created_at DESC,
     id DESC;
+
+-- name: ListTenantApiKeysDesc :many
+-- A page of the tenant's keys, revoked ones included, newest first, for the
+-- next page.
+SELECT *
+FROM tenant_api_keys
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (created_at, id) <= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (created_at, id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+    )
+ORDER BY created_at DESC,
+    id DESC
+LIMIT sqlc.arg('limit');
+
+-- name: ListTenantApiKeysAsc :many
+-- The same list scanned oldest first, for the previous page.
+SELECT *
+FROM tenant_api_keys
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (created_at, id) >= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (created_at, id) > (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+        )
+    )
+ORDER BY created_at ASC,
+    id ASC
+LIMIT sqlc.arg('limit');
 
 -- name: GetTenantApiKeyByPrefix :one
 -- The key a request's bearer token names, revoked or not, so a revoked key is

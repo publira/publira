@@ -7,6 +7,7 @@ package dbmodels
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -140,10 +141,149 @@ ORDER BY created_at DESC,
     id DESC
 `
 
-// Every key of the tenant's, revoked ones included, newest first. A tenant
-// keeps few, so the list is not paged.
+// Every key of the tenant's, revoked ones included, newest first: the answer
+// to a ListApiKeys request that asks for no page.
 func (q *Queries) ListTenantApiKeys(ctx context.Context, tenantID uuid.UUID) ([]TenantApiKey, error) {
 	rows, err := q.db.QueryContext(ctx, ListTenantApiKeys, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TenantApiKey
+	for rows.Next() {
+		var i TenantApiKey
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Name,
+			&i.Prefix,
+			&i.KeyHash,
+			pq.Array(&i.Scopes),
+			&i.CreatedByUserID,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListTenantApiKeysAsc = `-- name: ListTenantApiKeysAsc :many
+SELECT id, tenant_id, name, prefix, key_hash, scopes, created_by_user_id, created_at, last_used_at, revoked_at
+FROM tenant_api_keys
+WHERE tenant_id = $1
+    AND (
+        $2::uuid IS NULL
+        OR (
+            $3::boolean
+            AND (created_at, id) >= ($4::timestamptz, $2::uuid)
+        )
+        OR (
+            NOT $3::boolean
+            AND (created_at, id) > ($4::timestamptz, $2::uuid)
+        )
+    )
+ORDER BY created_at ASC,
+    id ASC
+LIMIT $5
+`
+
+type ListTenantApiKeysAscParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
+	Limit           int32         `json:"limit"`
+}
+
+// The same list scanned oldest first, for the previous page.
+func (q *Queries) ListTenantApiKeysAsc(ctx context.Context, arg ListTenantApiKeysAscParams) ([]TenantApiKey, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantApiKeysAsc,
+		arg.TenantID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TenantApiKey
+	for rows.Next() {
+		var i TenantApiKey
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Name,
+			&i.Prefix,
+			&i.KeyHash,
+			pq.Array(&i.Scopes),
+			&i.CreatedByUserID,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListTenantApiKeysDesc = `-- name: ListTenantApiKeysDesc :many
+SELECT id, tenant_id, name, prefix, key_hash, scopes, created_by_user_id, created_at, last_used_at, revoked_at
+FROM tenant_api_keys
+WHERE tenant_id = $1
+    AND (
+        $2::uuid IS NULL
+        OR (
+            $3::boolean
+            AND (created_at, id) <= ($4::timestamptz, $2::uuid)
+        )
+        OR (
+            NOT $3::boolean
+            AND (created_at, id) < ($4::timestamptz, $2::uuid)
+        )
+    )
+ORDER BY created_at DESC,
+    id DESC
+LIMIT $5
+`
+
+type ListTenantApiKeysDescParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
+	Limit           int32         `json:"limit"`
+}
+
+// A page of the tenant's keys, revoked ones included, newest first, for the
+// next page.
+func (q *Queries) ListTenantApiKeysDesc(ctx context.Context, arg ListTenantApiKeysDescParams) ([]TenantApiKey, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantApiKeysDesc,
+		arg.TenantID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}

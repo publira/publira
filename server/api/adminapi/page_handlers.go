@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 
@@ -585,6 +586,54 @@ func (s *adminServer) CreateVersion(
 	}, nil
 }
 
+// pageVersionListKey binds a version list token to the translation it was
+// answered for: version numbers count per translation, so a boundary from one
+// would cut another's list at a meaningless place.
+func pageVersionListKey(translationID uuid.UUID) pagination.ListKey {
+	return pagination.NewListKey("version_number_desc").Value("translation", translationID.String())
+}
+
+func (s *adminServer) pageVersionPage(
+	ctx context.Context,
+	translationID uuid.UUID,
+	keys pagination.CountUUIDKeys,
+	direction pagination.Direction,
+	omitContent bool,
+	limit int32,
+) ([]dbmodels.PageVersion, error) {
+	queries := s.queriesFor(ctx)
+	cursorID := uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid}
+	cursorVersion := sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid}
+	if direction == pagination.Backward {
+		rows, err := queries.ListPageVersionsByTranslationIDAsc(ctx, dbmodels.ListPageVersionsByTranslationIDAscParams{
+			OmitContentMarkdown: omitContent,
+			TranslationID:       translationID,
+			CursorID:            cursorID,
+			CursorInclusive:     keys.Inclusive,
+			CursorVersionNumber: cursorVersion,
+			Limit:               limit,
+		})
+		versions := make([]dbmodels.PageVersion, 0, len(rows))
+		for _, row := range rows {
+			versions = append(versions, dbmodels.PageVersion(row))
+		}
+		return versions, err
+	}
+	rows, err := queries.ListPageVersionsByTranslationIDDesc(ctx, dbmodels.ListPageVersionsByTranslationIDDescParams{
+		OmitContentMarkdown: omitContent,
+		TranslationID:       translationID,
+		CursorID:            cursorID,
+		CursorInclusive:     keys.Inclusive,
+		CursorVersionNumber: cursorVersion,
+		Limit:               limit,
+	})
+	versions := make([]dbmodels.PageVersion, 0, len(rows))
+	for _, row := range rows {
+		versions = append(versions, dbmodels.PageVersion(row))
+	}
+	return versions, err
+}
+
 func (s *adminServer) ListVersions(
 	ctx context.Context,
 	req *publiraadminv1.ListVersionsRequest,
@@ -604,17 +653,108 @@ func (s *adminServer) ListVersions(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queriesFor(ctx).ListPageVersionsByTranslationID(ctx, page.PageTranslation.ID)
+	translationID := page.PageTranslation.ID
+
+	// The console of the release before asks for neither field and reads every
+	// version, body included, from one answer.
+	if req.Limit == 0 && strings.TrimSpace(req.Token) == "" {
+		rows, err := s.queriesFor(ctx).ListPageVersionsByTranslationID(ctx, translationID)
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to list page versions", err, "tenant_id", tenant.ID.String())
+		}
+		versions := make([]*publirattypesv1.PageVersion, 0, len(rows))
+		for _, v := range rows {
+			if req.OmitContentMarkdown {
+				v.ContentMarkdown = ""
+			}
+			versions = append(versions, pageVersionFromModel(v))
+		}
+		return &publiraadminv1.ListVersionsResponse{Versions: versions}, nil
+	}
+
+	listKey := pageVersionListKey(translationID)
+	limit := pagination.NormalizeLimit(req.Limit, defaultPageListLimit, maxPageListLimit)
+	cursor, err := pagination.Decode(req.Token)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+	}
+	var keys pagination.CountUUIDKeys
+	if !cursor.IsZero() {
+		keys, err = listKey.DecodeCountUUID(cursor)
+		if err != nil {
+			return nil, rpcerrors.NewPageTokenError(err)
+		}
+		if keys.Count < 1 || keys.Count > math.MaxInt32 {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+		}
+	}
+
+	// One row past the page: its presence is what says another page exists.
+	rows, err := s.pageVersionPage(ctx, translationID, keys, cursor.Direction, req.OmitContentMarkdown, limit+1)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list page versions", err, "tenant_id", tenant.ID.String())
 	}
+	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
+
 	versions := make([]*publirattypesv1.PageVersion, 0, len(rows))
 	for _, v := range rows {
 		versions = append(versions, pageVersionFromModel(v))
 	}
-	return &publiraadminv1.ListVersionsResponse{
-		Versions: versions,
-	}, nil
+	res := &publiraadminv1.ListVersionsResponse{Versions: versions}
+	switch {
+	case len(rows) > 0:
+		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
+		if hasPrevious {
+			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, int64(rows[0].VersionNumber), rows[0].ID)
+		}
+		if hasNext {
+			last := rows[len(rows)-1]
+			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, int64(last.VersionNumber), last.ID)
+		}
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
+	case cursor.Direction == pagination.Forward && !keys.Inclusive:
+		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
+	case cursor.Direction == pagination.Backward && !keys.Inclusive:
+		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
+	}
+	return res, nil
+}
+
+func (s *adminServer) GetVersion(
+	ctx context.Context,
+	req *publiraadminv1.GetVersionRequest,
+) (*publiraadminv1.GetVersionResponse, error) {
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.requireTenantAuditor(ctx); err != nil {
+		return nil, err
+	}
+	pageID, err := parsePageID(req.PageId)
+	if err != nil {
+		return nil, err
+	}
+	versionID, err := parseVersionID(req.VersionId)
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.pageTranslation(ctx, tenant, pageID, req.Locale, "get version")
+	if err != nil {
+		return nil, err
+	}
+	version, err := s.queriesFor(ctx).GetPageVersionByIDForTranslation(ctx, dbmodels.GetPageVersionByIDForTranslationParams{
+		ID:            versionID,
+		TranslationID: page.PageTranslation.ID,
+	})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, connect.NewError(connect.CodeNotFound, "page version not found")
+		}
+		return nil, s.internalDBError(ctx, "failed to get page version", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "version_id", versionID.String())
+	}
+	return &publiraadminv1.GetVersionResponse{Version: pageVersionFromModel(version)}, nil
 }
 
 func (s *adminServer) PublishVersion(

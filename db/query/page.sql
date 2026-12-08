@@ -152,6 +152,50 @@ SELECT * FROM page_versions
 WHERE translation_id = sqlc.arg('translation_id')
 ORDER BY version_number DESC;
 
+-- name: ListPageVersionsByTranslationIDDesc :many
+-- A page of the translation's versions, newest first, for the next page. The
+-- columns are page_versions' own in its order, so a row converts to a
+-- PageVersion; omit_content_markdown leaves the body unread.
+SELECT id, page_id, version_number,
+	CASE WHEN sqlc.arg('omit_content_markdown')::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
+	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
+FROM page_versions
+WHERE translation_id = sqlc.arg('translation_id')
+	AND (
+		sqlc.narg('cursor_id')::uuid IS NULL
+		OR (
+			sqlc.arg('cursor_inclusive')::boolean
+			AND (version_number, id) <= (sqlc.narg('cursor_version_number')::int, sqlc.narg('cursor_id')::uuid)
+		)
+		OR (
+			NOT sqlc.arg('cursor_inclusive')::boolean
+			AND (version_number, id) < (sqlc.narg('cursor_version_number')::int, sqlc.narg('cursor_id')::uuid)
+		)
+	)
+ORDER BY version_number DESC, id DESC
+LIMIT sqlc.arg('limit');
+
+-- name: ListPageVersionsByTranslationIDAsc :many
+-- The same list scanned oldest first, for the previous page.
+SELECT id, page_id, version_number,
+	CASE WHEN sqlc.arg('omit_content_markdown')::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
+	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
+FROM page_versions
+WHERE translation_id = sqlc.arg('translation_id')
+	AND (
+		sqlc.narg('cursor_id')::uuid IS NULL
+		OR (
+			sqlc.arg('cursor_inclusive')::boolean
+			AND (version_number, id) >= (sqlc.narg('cursor_version_number')::int, sqlc.narg('cursor_id')::uuid)
+		)
+		OR (
+			NOT sqlc.arg('cursor_inclusive')::boolean
+			AND (version_number, id) > (sqlc.narg('cursor_version_number')::int, sqlc.narg('cursor_id')::uuid)
+		)
+	)
+ORDER BY version_number ASC, id ASC
+LIMIT sqlc.arg('limit');
+
 -- name: PublishPageVersion :one
 -- require_agreement asks every reader to agree to the page again from this
 -- publication on; without it the version keeps whatever request an earlier

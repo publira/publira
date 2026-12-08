@@ -2970,6 +2970,12 @@ type Querier interface {
 	// least one translation.
 	ListPageTranslationsForTenant(ctx context.Context, arg ListPageTranslationsForTenantParams) ([]PageTranslation, error)
 	ListPageVersionsByTranslationID(ctx context.Context, translationID uuid.UUID) ([]PageVersion, error)
+	// The same list scanned oldest first, for the previous page.
+	ListPageVersionsByTranslationIDAsc(ctx context.Context, arg ListPageVersionsByTranslationIDAscParams) ([]ListPageVersionsByTranslationIDAscRow, error)
+	// A page of the translation's versions, newest first, for the next page. The
+	// columns are page_versions' own in its order, so a row converts to a
+	// PageVersion; omit_content_markdown leaves the body unread.
+	ListPageVersionsByTranslationIDDesc(ctx context.Context, arg ListPageVersionsByTranslationIDDescParams) ([]ListPageVersionsByTranslationIDDescRow, error)
 	// Admin ListPages is (created_at, id) ASC. Forward uses the ASC query;
 	// backward uses DESC so the index can be scanned in reverse. The handler
 	// flips DESC rows back into display order.
@@ -3700,9 +3706,14 @@ type Querier interface {
 	// The handler flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListTenantAdminInvitationsDesc(ctx context.Context, arg ListTenantAdminInvitationsDescParams) ([]TenantAdminInvitation, error)
-	// Every key of the tenant's, revoked ones included, newest first. A tenant
-	// keeps few, so the list is not paged.
+	// Every key of the tenant's, revoked ones included, newest first: the answer
+	// to a ListApiKeys request that asks for no page.
 	ListTenantApiKeys(ctx context.Context, tenantID uuid.UUID) ([]TenantApiKey, error)
+	// The same list scanned oldest first, for the previous page.
+	ListTenantApiKeysAsc(ctx context.Context, arg ListTenantApiKeysAscParams) ([]TenantApiKey, error)
+	// A page of the tenant's keys, revoked ones included, newest first, for the
+	// next page.
+	ListTenantApiKeysDesc(ctx context.Context, arg ListTenantApiKeysDescParams) ([]TenantApiKey, error)
 	// Every mark the tenant holds an image for, with the account that accepted its
 	// owner's terms, for the console. A mark whose image is gone shows nothing on
 	// the storefront and is left out here too, so the console offers the upload

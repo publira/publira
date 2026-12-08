@@ -41,6 +41,9 @@ const (
 	// AdminPagesServiceListVersionsProcedure is the procedure name of the AdminPagesService's
 	// ListVersions RPC.
 	AdminPagesServiceListVersionsProcedure = "/publira.admin.v1.AdminPagesService/ListVersions"
+	// AdminPagesServiceGetVersionProcedure is the procedure name of the AdminPagesService's GetVersion
+	// RPC.
+	AdminPagesServiceGetVersionProcedure = "/publira.admin.v1.AdminPagesService/GetVersion"
 	// AdminPagesServicePublishVersionProcedure is the procedure name of the AdminPagesService's
 	// PublishVersion RPC.
 	AdminPagesServicePublishVersionProcedure = "/publira.admin.v1.AdminPagesService/PublishVersion"
@@ -105,6 +108,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_page_proto.Services().ByName("AdminPagesService").Methods().ByName("ListVersions"),
 			Procedure:  AdminPagesServiceListVersionsProcedure,
+		}
+	})
+	adminPagesServiceGetVersionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_page_proto.Services().ByName("AdminPagesService").Methods().ByName("GetVersion"),
+			Procedure:  AdminPagesServiceGetVersionProcedure,
 		}
 	})
 	adminPagesServicePublishVersionSpec = sync.OnceValue(func() connect.Spec {
@@ -172,6 +182,8 @@ type AdminPagesServiceClient interface {
 	CreateVersion(context.Context, *v1.CreateVersionRequest) (*v1.CreateVersionResponse, error)
 	// Minimum role: tenant_auditor.
 	ListVersions(context.Context, *v1.ListVersionsRequest) (*v1.ListVersionsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetVersion(context.Context, *v1.GetVersionRequest) (*v1.GetVersionResponse, error)
 	// Minimum role: tenant_editor.
 	PublishVersion(context.Context, *v1.PublishVersionRequest) (*v1.PublishVersionResponse, error)
 	// Clears the page's published version. The versions themselves are kept, so
@@ -214,6 +226,8 @@ type AdminPagesServiceHandler interface {
 	CreateVersion(context.Context, *v1.CreateVersionRequest) (*v1.CreateVersionResponse, error)
 	// Minimum role: tenant_auditor.
 	ListVersions(context.Context, *v1.ListVersionsRequest) (*v1.ListVersionsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetVersion(context.Context, *v1.GetVersionRequest) (*v1.GetVersionResponse, error)
 	// Minimum role: tenant_editor.
 	PublishVersion(context.Context, *v1.PublishVersionRequest) (*v1.PublishVersionResponse, error)
 	// Clears the page's published version. The versions themselves are kept, so
@@ -247,6 +261,7 @@ func RegisterAdminPagesServiceHandler(server *connect.Server, svc AdminPagesServ
 		connect.Method{Spec: adminPagesServiceGetPageSpec(), Handler: adapter.getPage},
 		connect.Method{Spec: adminPagesServiceCreateVersionSpec(), Handler: adapter.createVersion},
 		connect.Method{Spec: adminPagesServiceListVersionsSpec(), Handler: adapter.listVersions},
+		connect.Method{Spec: adminPagesServiceGetVersionSpec(), Handler: adapter.getVersion},
 		connect.Method{Spec: adminPagesServicePublishVersionSpec(), Handler: adapter.publishVersion},
 		connect.Method{Spec: adminPagesServiceUnpublishPageSpec(), Handler: adapter.unpublishPage},
 		connect.Method{Spec: adminPagesServiceRollbackToVersionSpec(), Handler: adapter.rollbackToVersion},
@@ -282,6 +297,10 @@ func (UnimplementedAdminPagesServiceHandler) CreateVersion(context.Context, *v1.
 
 func (UnimplementedAdminPagesServiceHandler) ListVersions(context.Context, *v1.ListVersionsRequest) (*v1.ListVersionsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminPagesService.ListVersions is not implemented")
+}
+
+func (UnimplementedAdminPagesServiceHandler) GetVersion(context.Context, *v1.GetVersionRequest) (*v1.GetVersionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminPagesService.GetVersion is not implemented")
 }
 
 func (UnimplementedAdminPagesServiceHandler) PublishVersion(context.Context, *v1.PublishVersionRequest) (*v1.PublishVersionResponse, error) {
@@ -359,6 +378,14 @@ func (c *adminPagesServiceClient) CreateVersion(ctx context.Context, req *v1.Cre
 func (c *adminPagesServiceClient) ListVersions(ctx context.Context, req *v1.ListVersionsRequest) (*v1.ListVersionsResponse, error) {
 	var res v1.ListVersionsResponse
 	if err := c.client.CallUnary(ctx, adminPagesServiceListVersionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminPagesServiceClient) GetVersion(ctx context.Context, req *v1.GetVersionRequest) (*v1.GetVersionResponse, error) {
+	var res v1.GetVersionResponse
+	if err := c.client.CallUnary(ctx, adminPagesServiceGetVersionSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -488,6 +515,18 @@ func (h adminPagesServiceHandler) listVersions(ctx context.Context, _ connect.Sp
 		return err
 	}
 	res, err := h.svc.ListVersions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminPagesServiceHandler) getVersion(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetVersionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetVersion(ctx, &req)
 	if err != nil {
 		return err
 	}
