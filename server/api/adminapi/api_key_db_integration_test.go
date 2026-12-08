@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -11,6 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -136,13 +138,20 @@ func TestDBAnAPIKeyReadsWhatItsScopesAdmit(t *testing.T) {
 
 // A key is charged per request against the platform policy, and refused with
 // resource_exhausted past it.
+//
+// The limiter reads a stopped clock: its windows are aligned to the epoch, so
+// on the wall clock a minute that turns between the second request and the
+// third starts the allowance afresh and lets the third one through.
 func TestDBAnAPIKeyPastItsAllowanceIsRefused(t *testing.T) {
 	t.Parallel()
 
 	policy := platformpolicy.Defaults()
 	policy.APIKeyRequest = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
+	instant := time.Date(2026, 12, 8, 12, 0, 30, 0, time.UTC)
+	clock := func() time.Time { return instant }
 	env := newAdminDBEnvWith(t, &testStorageProvider{}, openMailGuard(), nil, nil, func(server *adminServer) {
 		server.policy = platformpolicy.Fixed(policy)
+		server.apiKeyLimiter = ratelimit.NewWithClock(ratelimit.NewMemoryStoreWithClock(clock), clock)
 	})
 	admin := env.seedTenantWithAdmin(t, "KEYTENANT03", "keys-c.example.com", "Key Tenant", "KEYADMIN03", "admin@keys-c.example.com")
 	key := createAPIKey(t, env, admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_READ)
@@ -156,8 +165,12 @@ func TestDBAnAPIKeyPastItsAllowanceIsRefused(t *testing.T) {
 			t.Fatalf("request %d within the allowance: %v", i+1, err)
 		}
 	}
-	if code := connect.CodeOf(call()); code != connect.CodeResourceExhausted {
-		t.Fatalf("request past the allowance = %v, want %v", code, connect.CodeResourceExhausted)
+	err := call()
+	if err == nil {
+		t.Fatalf("request past the allowance succeeded, want %v", connect.CodeResourceExhausted)
+	}
+	if code := connect.CodeOf(err); code != connect.CodeResourceExhausted {
+		t.Fatalf("request past the allowance = %v, want %v", err, connect.CodeResourceExhausted)
 	}
 }
 
