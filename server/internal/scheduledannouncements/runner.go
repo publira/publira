@@ -7,6 +7,13 @@
 // readers. The runner hands each due announcement to the outbox and delivers
 // nothing itself. Setting delivered_at is what makes an announcement stop being
 // due, so a worker that was down over the time delivers it on its next pass.
+//
+// A suspended tenant's announcements are delivered on time all the same, as
+// the rest of its schedule is carried out: the fan-out files them in the
+// readers' inboxes, where they are once the tenant is resumed, and only the
+// push and the mail it queues are dropped, as every message to a suspended
+// tenant is. [outbox.Registry.Register] says why the fan-out is not one of
+// them.
 package scheduledannouncements
 
 import (

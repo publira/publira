@@ -155,9 +155,19 @@ func DefaultRegistry() *Registry {
 // managing the tenant, and for a request a form recorded, which opens an
 // account or issues a token before it queues its mail as an event of its own.
 // Dropping such a request would lose a sign-up the API had already accepted;
-// running it leaves only the mail it queues to be dropped. A handler that
-// writes to the tenant's readers or staff is registered with
-// [Registry.RegisterMessage] instead.
+// running it leaves only the mail it queues to be dropped.
+//
+// So is the fan-out that files a published episode or a delivered
+// announcement in its readers' inboxes. The tenant's schedule goes on while it
+// is suspended, so its episodes are published and its announcements delivered
+// on time all the same, and the inbox is where a reader finds them once the
+// tenant is resumed; dropping the fan-out would leave them published or
+// delivered with nobody told, and nothing tells anybody later. The fan-out
+// queues the push and the mail as events of their own, and those are what a
+// suspended tenant drops.
+//
+// Any other handler that writes to the tenant's readers or staff is registered
+// with [Registry.RegisterMessage] instead.
 func (r *Registry) Register(eventType string, handler Handler) {
 	r.register(eventType, handler, false)
 }
@@ -167,7 +177,9 @@ func (r *Registry) Register(eventType string, handler Handler) {
 // event done without running it while its tenant is suspended: everything it
 // links to is refused until the tenant is resumed, and holding it until then
 // would deliver news that is no longer new and links whose tokens have
-// expired.
+// expired. The inbox rows of a published episode or a delivered announcement
+// are not such a message, though the push and the mail that mirror them are:
+// [Registry.Register] says why.
 func (r *Registry) RegisterMessage(eventType string, handler Handler) {
 	r.register(eventType, handler, true)
 }
