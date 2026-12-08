@@ -555,8 +555,8 @@ func TestOutboxEventsExplainUsesPendingIndex(t *testing.T) {
 // It explains the generated statement rather than a copy of its filter, so the
 // test follows any change to the query.
 func TestRecoverStaleProcessingOutboxEventsUsesProcessingIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
