@@ -278,6 +278,44 @@ func TestWorkerRecoversStaleProcessing(t *testing.T) {
 	}
 }
 
+// The reclaim runs on an interval of its own rather than on every drain: the
+// drains keep claiming due rows while a stale one waits for the next reclaim.
+func TestWorkerDoesNotReclaimOnEveryDrain(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
+	queries := dbmodels.New(pg.DB)
+	stale := insertTestEvent(t, ctx, queries, tenant.ID, "test:stale-waits", outbox.TestPayload{})
+	if _, err := pg.DB.ExecContext(ctx, `
+		UPDATE outbox_events
+		SET status = 'processing', updated_at = NOW() - interval '1 minute'
+		WHERE id = $1
+	`, stale.ID); err != nil {
+		t.Fatalf("stick processing: %v", err)
+	}
+
+	startTestWorker(t, pg.DB, outbox.Config{
+		StaleProcessing: 50 * time.Millisecond,
+		ReclaimInterval: time.Hour,
+	})
+	// The drain that claimed this row would have reclaimed the stale one
+	// first, had the reclaim still run in every drain.
+	due := insertTestEvent(t, ctx, queries, tenant.ID, "test:due", outbox.TestPayload{})
+	waitStatus(t, ctx, queries, due.ID, outbox.StatusDone)
+
+	got, err := queries.GetOutboxEvent(ctx, stale.ID)
+	if err != nil {
+		t.Fatalf("GetOutboxEvent: %v", err)
+	}
+	if got.Status != outbox.StatusProcessing || got.Attempts != 0 {
+		t.Fatalf("stale row = %s after %d attempts, want processing and uncharged until the reclaim's own interval", got.Status, got.Attempts)
+	}
+}
+
 // River cancels a handler's context once the job timeout passes. The worker
 // still records the attempt as failed, with a context of its own, so a handler
 // that always outlasts the timeout spends its budget and dies instead of
@@ -590,6 +628,9 @@ func insertTestEvent(
 func startTestWorker(t *testing.T, db *sql.DB, cfg outbox.Config) *outbox.Worker {
 	t.Helper()
 	cfg.DrainInterval = 50 * time.Millisecond
+	if cfg.ReclaimInterval == 0 {
+		cfg.ReclaimInterval = 50 * time.Millisecond
+	}
 	cfg.FetchCooldown = 10 * time.Millisecond
 	cfg.FetchPollInterval = 20 * time.Millisecond
 	if cfg.RetryDelay == nil {

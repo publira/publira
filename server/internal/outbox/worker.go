@@ -34,9 +34,15 @@ const (
 	StatusDead       = "dead"
 
 	kindDrain   = "outbox.drain"
+	kindReclaim = "outbox.reclaim"
 	kindProcess = "outbox.process"
 
-	defaultDrainInterval   = 2 * time.Second
+	defaultDrainInterval = 2 * time.Second
+	// defaultReclaimInterval is well under defaultStaleProcessing, so a row
+	// goes back to the queue soon after its grace period ends. No row turns
+	// stale sooner than the grace period, so running the reclaim on every
+	// drain bought nothing but one more statement per drain.
+	defaultReclaimInterval = time.Minute
 	defaultClaimLimit      = int32(100)
 	defaultMaxWorkers      = 8
 	defaultStaleProcessing = 15 * time.Minute
@@ -55,10 +61,10 @@ const (
 	// it. River's default is an hour, and every job here is unique over the
 	// running state, so a drain left running would hold every later drain back
 	// for that long. The rescuer still waits out a kind's own Timeout before it
-	// touches a job, so one value fits every queue: the drain and the process
-	// jobs are retried after this, which outlasts their 30-second timeout and
-	// the outcome write after it, and the ticker and maintenance jobs once their
-	// own timeout has passed.
+	// touches a job, so one value fits every queue: the drain, the reclaim, and
+	// the process jobs are retried after this, which outlasts their 30-second
+	// timeout and the outcome write after it, and the ticker and maintenance
+	// jobs once their own timeout has passed.
 	rescueStuckJobsAfter = time.Minute
 
 	// stopCancelGrace is the part of Stop's deadline kept back for the jobs
@@ -89,7 +95,8 @@ func tracer() trace.Tracer {
 }
 
 // Config tunes the resident worker. Zero values become the defaults of
-// 2s drain, [DefaultMaxAttempts] attempts, and 15m stale reclaim.
+// 2s drain, [DefaultMaxAttempts] attempts, and a 15m stale reclaim run every
+// minute.
 type Config struct {
 	Logger *slog.Logger
 	// Handlers maps event_type to work. Nil becomes [DefaultRegistry].
@@ -106,6 +113,10 @@ type Config struct {
 	// than this. Zero uses the 15m default. A negative duration disables
 	// reclaim.
 	StaleProcessing time.Duration
+	// ReclaimInterval is how often the leader enqueues an outbox.reclaim job,
+	// which re-queues the rows StaleProcessing describes. Zero uses the 1m
+	// default.
+	ReclaimInterval time.Duration
 	// MaxWorkers is River's default-queue concurrency.
 	MaxWorkers int
 	// RetryDelay waits after a failed attempt. Nil uses [RetryDelay].
@@ -181,6 +192,9 @@ func (c Config) withDefaults() Config {
 	case c.StaleProcessing == 0:
 		c.StaleProcessing = defaultStaleProcessing
 	}
+	if c.ReclaimInterval <= 0 {
+		c.ReclaimInterval = defaultReclaimInterval
+	}
 	if c.MaxWorkers <= 0 {
 		c.MaxWorkers = defaultMaxWorkers
 	}
@@ -248,6 +262,9 @@ func Start(ctx context.Context, db *sql.DB, cfg Config) (*Worker, error) {
 	if err := river.AddWorkerSafely(workers, &drainWorker{worker: w}); err != nil {
 		return nil, fmt.Errorf("outbox: register drain worker: %w", err)
 	}
+	if err := river.AddWorkerSafely(workers, &reclaimWorker{worker: w}); err != nil {
+		return nil, fmt.Errorf("outbox: register reclaim worker: %w", err)
+	}
 	if err := river.AddWorkerSafely(workers, &processWorker{worker: w}); err != nil {
 		return nil, fmt.Errorf("outbox: register process worker: %w", err)
 	}
@@ -260,6 +277,17 @@ func Start(ctx context.Context, db *sql.DB, cfg Config) (*Worker, error) {
 			},
 			&river.PeriodicJobOpts{RunOnStart: true},
 		),
+	}
+	if cfg.StaleProcessing > 0 {
+		// Not on start: a row is stale only after StaleProcessing, so the
+		// first reclaim loses nothing by waiting one interval.
+		periodicJobs = append(periodicJobs, river.NewPeriodicJob(
+			river.PeriodicInterval(cfg.ReclaimInterval),
+			func() (river.JobArgs, *river.InsertOpts) {
+				return ReclaimArgs{}, nil
+			},
+			nil,
+		))
 	}
 	queues := map[string]river.QueueConfig{
 		river.QueueDefault: {MaxWorkers: cfg.MaxWorkers},
@@ -303,6 +331,8 @@ func Start(ctx context.Context, db *sql.DB, cfg Config) (*Worker, error) {
 		"drain_interval", cfg.DrainInterval,
 		"claim_limit", cfg.ClaimLimit,
 		"max_attempts", cfg.MaxAttempts,
+		"stale_processing", cfg.StaleProcessing,
+		"reclaim_interval", cfg.ReclaimInterval,
 		"max_workers", cfg.MaxWorkers,
 		"queues", slices.Sorted(maps.Keys(queues)),
 	)
@@ -413,6 +443,30 @@ func (d *drainWorker) Work(ctx context.Context, _ *river.Job[DrainArgs]) error {
 	return d.worker.drain(ctx)
 }
 
+// ReclaimArgs is the periodic job that re-queues the rows a worker left in
+// processing past StaleProcessing.
+type ReclaimArgs struct{}
+
+func (ReclaimArgs) Kind() string { return kindReclaim }
+
+func (ReclaimArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{
+		MaxAttempts: 3,
+		UniqueOpts:  uniqueInFlight(),
+	}
+}
+
+type reclaimWorker struct {
+	river.WorkerDefaults[ReclaimArgs]
+	worker *Worker
+}
+
+func (r *reclaimWorker) Timeout(*river.Job[ReclaimArgs]) time.Duration { return defaultJobTimeout }
+
+func (r *reclaimWorker) Work(ctx context.Context, _ *river.Job[ReclaimArgs]) error {
+	return r.worker.reclaim(ctx)
+}
+
 // ProcessArgs is one claimed outbox row.
 type ProcessArgs struct {
 	EventID uuid.UUID `json:"event_id" river:"unique"`
@@ -471,16 +525,6 @@ func (w *Worker) drain(ctx context.Context) error {
 
 	qtx := w.queries.WithTx(tx)
 
-	var reclaimed []dbmodels.OutboxEvent
-	if w.cfg.StaleProcessing > 0 {
-		reclaimed, err = w.recoverStale(ctx, qtx)
-		if err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, "recover")
-			return err
-		}
-	}
-
 	events, err := qtx.ClaimPendingOutboxEvents(ctx, w.cfg.ClaimLimit)
 	if err != nil {
 		span.RecordError(err)
@@ -493,7 +537,6 @@ func (w *Worker) drain(ctx context.Context) error {
 			span.SetStatus(codes.Error, "commit")
 			return err
 		}
-		w.reportReclaimed(ctx, reclaimed)
 		return nil
 	}
 
@@ -528,7 +571,6 @@ func (w *Worker) drain(ctx context.Context) error {
 		return err
 	}
 
-	w.reportReclaimed(ctx, reclaimed)
 	for _, event := range enqueued {
 		w.metrics.recordClaimed(ctx, event.EventType)
 		attrs := []any{
@@ -546,33 +588,44 @@ func (w *Worker) drain(ctx context.Context) error {
 	return nil
 }
 
-// recoverStale re-queues the rows a worker left in processing, charging each
-// the attempt nothing recorded: a worker that dies on every attempt records no
+// reclaim re-queues the rows a worker left in processing, charging each the
+// attempt nothing recorded: a worker that dies on every attempt records no
 // failure, and without the charge its event would be re-queued for ever and
 // never reach dead. The reclaim that exhausts an event's retry budget marks it
-// dead, and for an auth-mail event strips the token, which bounds the
-// plaintext window at the budget times StaleProcessing.
-func (w *Worker) recoverStale(ctx context.Context, qtx *dbmodels.Queries) ([]dbmodels.OutboxEvent, error) {
-	staleBefore := time.Now().UTC().Add(-w.cfg.StaleProcessing)
+// dead, and for an auth-mail event strips the token, which bounds the plaintext
+// window at the budget times the sum of StaleProcessing and ReclaimInterval.
+//
+// It is one statement, committed on its own, so the rows it reports are rows
+// it did move.
+func (w *Worker) reclaim(ctx context.Context) error {
+	if w.cfg.StaleProcessing <= 0 {
+		return nil
+	}
+	ctx, span := tracer().Start(ctx, "outbox.reclaim")
+	defer span.End()
+
 	budgets, err := json.Marshal(w.cfg.Handlers.attemptBudgets())
 	if err != nil {
-		return nil, fmt.Errorf("outbox: encode retry budgets: %w", err)
+		err = fmt.Errorf("outbox: encode retry budgets: %w", err)
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "budgets")
+		return err
 	}
-	return qtx.RecoverStaleProcessingOutboxEvents(ctx, dbmodels.RecoverStaleProcessingOutboxEventsParams{
+	reclaimed, err := w.queries.RecoverStaleProcessingOutboxEvents(ctx, dbmodels.RecoverStaleProcessingOutboxEventsParams{
 		Budgets:     budgets,
 		MaxAttempts: int32(w.cfg.MaxAttempts),
 		LastError: sql.NullString{
 			String: fmt.Sprintf("reclaimed from processing after a stall of at least %s", w.cfg.StaleProcessing),
 			Valid:  true,
 		},
-		StaleBefore: staleBefore,
+		StaleBefore: time.Now().UTC().Add(-w.cfg.StaleProcessing),
 	})
-}
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "recover")
+		return err
+	}
 
-// reportReclaimed logs the rows the reclaim charged and counts the ones it
-// killed. It runs after the drain transaction commits, so a rolled-back drain
-// does not report deaths that never happened.
-func (w *Worker) reportReclaimed(ctx context.Context, reclaimed []dbmodels.OutboxEvent) {
 	for _, event := range reclaimed {
 		attrs := []any{
 			"event_id", event.ID,
@@ -587,6 +640,8 @@ func (w *Worker) reportReclaimed(ctx context.Context, reclaimed []dbmodels.Outbo
 		w.metrics.recordDead(ctx, event.EventType)
 		w.cfg.Logger.ErrorContext(ctx, "outbox event dead; stale reclaim exhausted the retry budget", attrs...)
 	}
+	span.SetAttributes(attribute.Int("outbox.reclaimed", len(reclaimed)))
+	return nil
 }
 
 func (w *Worker) process(ctx context.Context, eventID uuid.UUID) error {

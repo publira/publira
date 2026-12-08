@@ -550,6 +550,55 @@ func TestOutboxEventsExplainUsesPendingIndex(t *testing.T) {
 	}
 }
 
+// The stale reclaim runs on a schedule whatever the table holds, and done and
+// dead rows are never deleted, so it has to read the processing rows alone.
+// It explains the generated statement rather than a copy of its filter, so the
+// test follows any change to the query.
+func TestRecoverStaleProcessingOutboxEventsUsesProcessingIndex(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tx, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
+		t.Fatalf("disable seqscan: %v", err)
+	}
+
+	rows, err := tx.QueryContext(ctx, "EXPLAIN "+dbmodels.RecoverStaleProcessingOutboxEvents,
+		json.RawMessage(`{}`),
+		int32(16),
+		sql.NullString{String: "reclaimed", Valid: true},
+		time.Now().UTC().Add(-15*time.Minute),
+	)
+	if err != nil {
+		t.Fatalf("explain: %v", err)
+	}
+	var plan strings.Builder
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatalf("scan explain: %v", err)
+		}
+		plan.WriteString(line)
+		plan.WriteByte('\n')
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("explain rows: %v", err)
+	}
+	if err := rows.Close(); err != nil {
+		t.Fatalf("close explain: %v", err)
+	}
+	if !strings.Contains(plan.String(), "idx_outbox_events_processing_updated_at") {
+		t.Fatalf("plan did not use idx_outbox_events_processing_updated_at:\n%s", plan.String())
+	}
+}
+
 func TestOutboxEventsRLSHidesOtherTenantAndPlatformRows(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
