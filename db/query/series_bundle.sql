@@ -179,7 +179,9 @@ LIMIT 1;
 -- is a purchase of its own, and a redelivery of the same checkout is no row.
 -- The bundle is the permanent copy of each of its episodes. An episode whose
 -- copy had a reading period closes when series_bundle_episodes says it does,
--- so the purchase has no expiry of its own.
+-- so the purchase has no expiry of its own. list_price is the bundle's price
+-- when a code entered on the provider's checkout page took a discount off it,
+-- which is what its royalties are paid on, and NULL otherwise.
 INSERT INTO purchases (
         id,
         tenant_id,
@@ -192,7 +194,8 @@ INSERT INTO purchases (
         is_test,
         currency,
         kind,
-        provider_promotion_code_id
+        provider_promotion_code_id,
+        list_price
     )
 VALUES (
         sqlc.arg('id')::uuid,
@@ -206,6 +209,7 @@ VALUES (
         sqlc.arg('is_test')::boolean,
         sqlc.arg('currency')::text,
         'purchase',
-        sqlc.narg('provider_promotion_code_id')::text
+        sqlc.narg('provider_promotion_code_id')::text,
+        sqlc.narg('list_price')::integer
     ) ON CONFLICT (provider, provider_checkout_id) DO NOTHING
 RETURNING *;
