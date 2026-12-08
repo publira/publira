@@ -2,6 +2,7 @@ package dbtest
 
 import (
 	"context"
+	"net/mail"
 	"strings"
 	"testing"
 	"time"
@@ -14,10 +15,11 @@ import (
 )
 
 // The migration versions this file steps between: the last one before
-// addresses were lowercased, and the one that lowercased them.
+// addresses that differ only by case were taken apart, and the one that took
+// them apart.
 const (
-	beforeLowercaseEmailAddressesVersion = 20261208045437
-	lowercaseEmailAddressesVersion       = 20261208104408
+	beforeEmailLetterCaseCollisionsVersion = 20261208065723
+	emailLetterCaseCollisionsVersion       = 20261208104408
 )
 
 // The server stores emailaddress.Normalize, and the migration and the lookups
@@ -129,13 +131,13 @@ func TestGetUserByEmailForTenantUsesTheIndex(t *testing.T) {
 // tenant, or two operators, hold one address in two cases, the one whose owner
 // proved it keeps it, the oldest when that settles nothing, and the rest move
 // to a tagged sub-address of the same inbox, so none of them is left sharing it.
-func TestLowercaseEmailAddressesMigration(t *testing.T) {
+func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migration under test, so the rows seeded below are rows it
 	// finds rather than rows written through it.
-	pg.MigrateTo(t, beforeLowercaseEmailAddressesVersion)
+	pg.MigrateTo(t, beforeEmailLetterCaseCollisionsVersion)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -166,6 +168,13 @@ func TestLowercaseEmailAddressesMigration(t *testing.T) {
 	unproven := insertUser(tenantA.ID, "UnprovenAb1", "John@Example.com", false, start)
 	keeper := insertUser(tenantA.ID, "KeeperAb2", "JOHN@example.com", true, start.Add(time.Hour))
 	later := insertUser(tenantA.ID, "LaterAb3", "john@example.com", true, start.Add(2*time.Hour))
+	// Already holds, in another case, the address the later account's public
+	// ID would make, so that account takes the next one.
+	tagHolder := insertUser(tenantA.ID, "TagHolderAb8", "John+LaterAb3@example.com", true, start)
+	// Long enough that the tag only fits once the local part is shortened.
+	longLocal := strings.Repeat("a", 240)
+	longFirst := insertUser(tenantA.ID, "LongOneAb9", longLocal+"@example.com", true, start)
+	longSecond := insertUser(tenantA.ID, "LongTwoAb10", strings.ToUpper(longLocal)+"@example.com", true, start.Add(time.Hour))
 	alone := insertUser(tenantA.ID, "AloneAb4", "Jane@Example.com", true, start)
 	// The same address at another tenant is another account, not a collision.
 	elsewhere := insertUser(tenantB.ID, "ElsewhereAb5", "John@Example.com", false, start)
@@ -181,8 +190,10 @@ func TestLowercaseEmailAddressesMigration(t *testing.T) {
 	}
 	firstOperator := insertOperator("OpFirstAb6", "Ops@Example.com", start)
 	secondOperator := insertOperator("OpSecondAb7", "ops@example.com", start.Add(time.Hour))
+	quotedFirst := insertOperator("OpQuoteAb11", `"Ops Team"@Example.com`, start)
+	quotedSecond := insertOperator("OpQuoteAb12", `"ops team"@example.com`, start.Add(time.Hour))
 
-	pg.MigrateTo(t, lowercaseEmailAddressesVersion)
+	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
 
 	for _, tc := range []struct {
 		name  string
@@ -190,13 +201,18 @@ func TestLowercaseEmailAddressesMigration(t *testing.T) {
 		row   seeded
 		want  string
 	}{
-		{name: "the oldest proven account keeps the address", table: "users", row: keeper, want: "john@example.com"},
+		{name: "the oldest proven account keeps the address as stored", table: "users", row: keeper, want: "JOHN@example.com"},
 		{name: "an older unproven account moves to a tag", table: "users", row: unproven, want: "john+unprovenab1@example.com"},
-		{name: "a later proven account moves to a tag", table: "users", row: later, want: "john+laterab3@example.com"},
-		{name: "an address no other account holds is lowercased", table: "users", row: alone, want: "jane@example.com"},
-		{name: "another tenant's account is lowercased", table: "users", row: elsewhere, want: "john@example.com"},
-		{name: "the oldest operator keeps the address", table: "platform_users", row: firstOperator, want: "ops@example.com"},
+		{name: "a tag another account holds in any case takes a counter", table: "users", row: later, want: "john+laterab3-1@example.com"},
+		{name: "the account holding that tag keeps it as stored", table: "users", row: tagHolder, want: "John+LaterAb3@example.com"},
+		{name: "an address no other account holds keeps its case", table: "users", row: alone, want: "Jane@Example.com"},
+		{name: "another tenant's account keeps its case", table: "users", row: elsewhere, want: "John@Example.com"},
+		{name: "a long local part keeps its own address", table: "users", row: longFirst, want: longLocal + "@example.com"},
+		{name: "a long local part is shortened to fit the tag", table: "users", row: longSecond, want: strings.Repeat("a", 255-len("@example.com")-len("+longtwoab10")) + "+longtwoab10@example.com"},
+		{name: "the oldest operator keeps the address as stored", table: "platform_users", row: firstOperator, want: "Ops@Example.com"},
 		{name: "a later operator moves to a tag", table: "platform_users", row: secondOperator, want: "ops+opsecondab7@example.com"},
+		{name: "the oldest quoted operator keeps the address as stored", table: "platform_users", row: quotedFirst, want: `"Ops Team"@Example.com`},
+		{name: "a quoted local part takes the tag inside its quotes", table: "platform_users", row: quotedSecond, want: `"ops team+opquoteab12"@example.com`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var got string
@@ -206,6 +222,10 @@ func TestLowercaseEmailAddressesMigration(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("%s email = %q, want %q", tc.row.publicID, got, tc.want)
 			}
+			// The mail sender parses the address the same way before sending.
+			if _, err := mail.ParseAddress(got); err != nil {
+				t.Fatalf("%s email %q is not an address mail can be sent to: %v", tc.row.publicID, got, err)
+			}
 		})
 	}
 
@@ -214,11 +234,14 @@ func TestLowercaseEmailAddressesMigration(t *testing.T) {
 		SELECT count(*) FROM (
 			SELECT 1 FROM users WHERE tenant_id IS NOT NULL
 			GROUP BY tenant_id, lower(email COLLATE pg_c_utf8) HAVING count(*) > 1
+			UNION ALL
+			SELECT 1 FROM platform_users
+			GROUP BY lower(email COLLATE pg_c_utf8) HAVING count(*) > 1
 		) shared
 	`).Scan(&collisions); err != nil {
 		t.Fatalf("count shared addresses: %v", err)
 	}
 	if collisions != 0 {
-		t.Fatalf("addresses two accounts of one tenant still share = %d, want 0", collisions)
+		t.Fatalf("addresses two accounts of one tenant, or two operators, still share = %d, want 0", collisions)
 	}
 }

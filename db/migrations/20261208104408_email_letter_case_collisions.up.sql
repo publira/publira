@@ -1,0 +1,112 @@
+-- The server now matches an address in any letter case, so two accounts of one
+-- tenant, or two platform operators, whose addresses differ only by case
+-- cannot both keep the address: it names one account however it is typed. The
+-- account whose owner proved the address keeps it, the oldest one when that
+-- settles nothing, and every other one is moved to a sub-address of the same
+-- inbox tagged with its own public ID, as in john+4fz9kq2mtw7b@example.com,
+-- which signs in to that account and which mail still reaches at a provider
+-- that delivers tags. The case mapping is the builtin pg_c_utf8 collation's,
+-- which is the one Go's strings.ToLower applies.
+--
+-- A public ID does not reserve the address made from it, so a replacement
+-- that another account already holds, in any case, takes a counter after the
+-- tag (john+4fz9kq2mtw7b-1@example.com). A quoted local part takes the tag
+-- inside its quotes, where the result is still an address mail can be sent
+-- to. The local part is shortened when the tag would take the address past
+-- the 255 characters the column holds.
+--
+-- Every other row keeps the case it was stored in. The release before matches
+-- an address only as stored, and its processes keep serving until an upgrade
+-- replaces them, so lowercasing those rows here would lock their owners out of
+-- every process of that release.
+--
+-- Rows with no tenant are left out, as they are out of
+-- idx_users_tenant_id_email.
+
+DO $$
+DECLARE
+    moved record;
+    lowered text;
+    address_domain text;
+    address_local text;
+    quoted boolean;
+    tag text;
+    room integer;
+    candidate text;
+    attempt integer;
+BEGIN
+    FOR moved IN
+        SELECT 'users' AS kind, id, tenant_id, public_id, email
+        FROM (
+            SELECT
+                id,
+                tenant_id,
+                public_id,
+                email,
+                row_number() OVER (
+                    PARTITION BY tenant_id, lower(email COLLATE pg_c_utf8)
+                    ORDER BY email_verified_at IS NULL, created_at, id
+                ) AS rank
+            FROM users
+            WHERE tenant_id IS NOT NULL
+        ) ranked
+        WHERE rank > 1
+        UNION ALL
+        SELECT 'platform_users' AS kind, id, NULL::uuid AS tenant_id, public_id, email
+        FROM (
+            SELECT
+                id,
+                public_id,
+                email,
+                row_number() OVER (
+                    PARTITION BY lower(email COLLATE pg_c_utf8)
+                    ORDER BY created_at, id
+                ) AS rank
+            FROM platform_users
+        ) ranked
+        WHERE rank > 1
+    LOOP
+        lowered := lower(moved.email COLLATE pg_c_utf8);
+        address_domain := coalesce(substring(lowered FROM '@[^@]*$'), '');
+        address_local := left(lowered, length(lowered) - length(address_domain));
+        quoted := length(address_local) >= 2 AND address_local LIKE '"%"';
+        IF quoted THEN
+            address_local := substr(address_local, 2, length(address_local) - 2);
+        END IF;
+
+        attempt := 0;
+        LOOP
+            tag := '+' || lower(moved.public_id COLLATE pg_c_utf8)
+                || CASE WHEN attempt > 0 THEN '-' || attempt ELSE '' END;
+            room := greatest(0, 255 - length(address_domain) - length(tag) - CASE WHEN quoted THEN 2 ELSE 0 END);
+            candidate := CASE
+                WHEN quoted THEN '"' || left(address_local, room) || tag || '"'
+                ELSE left(address_local, room) || tag
+            END || address_domain;
+
+            IF moved.kind = 'users' THEN
+                EXIT WHEN NOT EXISTS (
+                    SELECT 1
+                    FROM users
+                    WHERE tenant_id = moved.tenant_id
+                        AND canonical_email(email) = canonical_email(candidate)
+                        AND lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
+                );
+            ELSE
+                EXIT WHEN NOT EXISTS (
+                    SELECT 1
+                    FROM platform_users
+                    WHERE lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
+                );
+            END IF;
+            attempt := attempt + 1;
+        END LOOP;
+
+        IF moved.kind = 'users' THEN
+            UPDATE users SET email = candidate WHERE id = moved.id;
+        ELSE
+            UPDATE platform_users SET email = candidate WHERE id = moved.id;
+        END IF;
+    END LOOP;
+END
+$$;
