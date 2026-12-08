@@ -163,7 +163,8 @@ type UpdateRoleParams struct {
 	UserPublicID string
 	Role         string
 	// KeepAnAdmin refuses the change with [ErrLastAdmin] when it would demote
-	// the tenant's last active tenant_admin.
+	// the tenant's last active tenant_admin. The tenant's administrator lock is
+	// taken either way, so a change without it still waits for one with it.
 	KeepAnAdmin bool
 }
 
@@ -183,7 +184,7 @@ func UpdateRole(ctx context.Context, tx *sql.Tx, p UpdateRoleParams) (Member, er
 		return Member{}, err
 	}
 	role, _ := NormalizeRole(p.Role)
-	member, err := findMember(ctx, tx, p.TenantID, p.UserID, p.UserPublicID, p.KeepAnAdmin)
+	member, err := findMember(ctx, tx, p.TenantID, p.UserID, p.UserPublicID)
 	if err != nil {
 		return Member{}, err
 	}
@@ -208,7 +209,8 @@ type RemoveParams struct {
 	UserID       uuid.UUID
 	UserPublicID string
 	// KeepAnAdmin refuses the removal with [ErrLastAdmin] when it would remove
-	// the tenant's last active tenant_admin.
+	// the tenant's last active tenant_admin. The tenant's administrator lock is
+	// taken either way, so a removal without it still waits for one with it.
 	KeepAnAdmin bool
 }
 
@@ -219,7 +221,7 @@ func (p RemoveParams) Validate() error {
 
 // Remove deletes the member's roles inside tx.
 func Remove(ctx context.Context, tx *sql.Tx, p RemoveParams) (Member, error) {
-	member, err := findMember(ctx, tx, p.TenantID, p.UserID, p.UserPublicID, p.KeepAnAdmin)
+	member, err := findMember(ctx, tx, p.TenantID, p.UserID, p.UserPublicID)
 	if err != nil {
 		return Member{}, err
 	}
@@ -235,17 +237,16 @@ func Remove(ctx context.Context, tx *sql.Tx, p RemoveParams) (Member, error) {
 	return member, nil
 }
 
-// findMember resolves the user and the role they hold now. With lock, it first
-// takes the tenant's administrator lock, so two administrators demoting each
-// other at once cannot both see the other one left.
-func findMember(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UUID, rawPublicID string, lock bool) (Member, error) {
+// findMember takes the tenant's administrator lock and then resolves the user
+// and the role they hold now, so two administrators demoting each other at once
+// cannot both see the other one left, and a last-admin check cannot count an
+// administrator a change without that check is taking away.
+func findMember(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UUID, rawPublicID string) (Member, error) {
 	if err := validateUser(userID, rawPublicID); err != nil {
 		return Member{}, err
 	}
-	if lock {
-		if err := lockAdmins(ctx, tx, tenantID); err != nil {
-			return Member{}, err
-		}
+	if err := lockAdmins(ctx, tx, tenantID); err != nil {
+		return Member{}, err
 	}
 
 	q := dbmodels.New(tx)
@@ -414,7 +415,9 @@ func userByRef(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.U
 // Add gives the user p names the role inside tx. A user who already holds a
 // console role is refused with [ErrAlreadyMember]: changing it is
 // [UpdateRole]'s. An account [grantable] does not accept is refused with
-// [ErrAccountSuspended] or [ErrAccountUnconfirmed].
+// [ErrAccountSuspended] or [ErrAccountUnconfirmed]. The roles are read under
+// the tenant's administrator lock, so two adds of one user at once cannot both
+// find none and leave the user holding two roles.
 func Add(ctx context.Context, tx *sql.Tx, p AddParams) (Member, error) {
 	publicID, email, role, err := p.normalize()
 	if err != nil {
@@ -707,8 +710,9 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User
 	return user, nil
 }
 
-// FindByEmail reads the user of the tenant rawEmail names, with the console
-// role it holds or "" when it holds none, reporting whether there is one.
+// FindByEmail reads the user of the tenant rawEmail names, with the highest
+// console role it holds or "" when it holds none, reporting whether there is
+// one.
 func FindByEmail(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, rawEmail string) (Member, bool, error) {
 	email, err := normalizeEmail(rawEmail)
 	if err != nil {
@@ -728,11 +732,7 @@ func FindByEmail(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, ra
 	if err != nil {
 		return Member{}, false, fmt.Errorf("list tenant user roles: %w", err)
 	}
-	member := Member{UserID: user.ID, PublicID: user.PublicID, Name: user.Name, Email: user.Email, Status: user.Status, CreatedAt: user.CreatedAt}
-	if len(roles) > 0 {
-		member.Role = roles[0]
-	}
-	return member, true, nil
+	return Member{UserID: user.ID, PublicID: user.PublicID, Name: user.Name, Email: user.Email, Role: auth.ResolveTenantRole(roles), Status: user.Status, CreatedAt: user.CreatedAt}, true, nil
 }
 
 // FirstAdmin reads the tenant's oldest member holding the admin role,
