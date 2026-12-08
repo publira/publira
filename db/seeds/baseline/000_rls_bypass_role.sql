@@ -159,8 +159,17 @@ BEGIN
 END
 $$;
 GRANT USAGE ON SCHEMA public TO publira_platform, publira_content_stats, publira_outbox, publira_ticker, publira_admin, publira_public;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO publira_platform, publira_content_stats, publira_outbox, publira_admin;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
+
+-- The storefront reads the whole schema but writes only the tables named for it
+-- further down, so a table the tenant console or the platform console keeps
+-- (staff roles, API keys, webhooks, payment and mail credentials, settings) is
+-- not one a storefront connection can write, and neither is a table a later
+-- migration adds. Earlier releases handed this role every table, so the
+-- revoke takes that back from a database they set up.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO publira_public;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM publira_public;
 
 -- A table a later migration creates reaches no app role until this directory
 -- runs again, which every upgrade does right after `db migrate`, and the grants
@@ -187,8 +196,9 @@ $$;
 -- for one relation.
 --
 -- The derived tables are read by the API roles but never written by them, or a
--- storefront connection could set the numbers its own tenant's readers see:
--- their policies are tenant isolation, which does not stop that. The rating
+-- console connection could set the numbers its own tenant's readers see: their
+-- policies are tenant isolation, which does not stop that. The storefront's
+-- role is granted no write on any of them in the first place. The rating
 -- tallies are moved only by the SECURITY DEFINER triggers on episode_ratings,
 -- the series follower tally and its changes only by the one on series_follows,
 -- and the creator follower tally only by the one on creator_follows;
@@ -239,7 +249,7 @@ BEGIN
         'item_recommend_features',
         'user_recommend_features'
     ) THEN
-        EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON %s FROM publira_admin, publira_public', relation);
+        EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON %s FROM publira_admin', relation);
     END IF;
 END
 $$;
@@ -387,18 +397,14 @@ GRANT SELECT (singleton, from_address) ON platform_smtp_config TO publira_admin;
 
 -- The storefront resolves each tenant's stricter community limits alongside
 -- the platform policy. RLS confines the tenant-console role to its own row.
-REVOKE INSERT, UPDATE, DELETE ON tenant_community_limit_overrides FROM publira_public;
 REVOKE DELETE ON tenant_community_limit_overrides FROM publira_admin;
-GRANT SELECT ON tenant_community_limit_overrides TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_community_limit_overrides TO publira_admin;
 
 -- What a tenant refuses at reader sign-up is the tenant console's to set. The
 -- storefront reads it on every sign-up and email change and must not be able
 -- to switch it off or empty the list: RLS confines it to its own tenant, which
 -- is exactly the tenant whose rule it would be lifting.
-REVOKE INSERT, UPDATE, DELETE ON tenant_email_rejection_settings, tenant_email_rejection_entries FROM publira_public;
 REVOKE DELETE ON tenant_email_rejection_settings FROM publira_admin;
-GRANT SELECT ON tenant_email_rejection_settings, tenant_email_rejection_entries TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_email_rejection_settings TO publira_admin;
 GRANT SELECT, INSERT, DELETE ON tenant_email_rejection_entries TO publira_admin;
 
@@ -406,33 +412,25 @@ GRANT SELECT, INSERT, DELETE ON tenant_email_rejection_entries TO publira_admin;
 -- The storefront renders it into every page and must not be able to point it
 -- somewhere else: RLS confines it to its own tenant, which is exactly the
 -- tenant whose readers the tag would be sent to.
-REVOKE INSERT, UPDATE, DELETE ON tenant_analytics_settings FROM publira_public;
 REVOKE DELETE ON tenant_analytics_settings FROM publira_admin;
-GRANT SELECT ON tenant_analytics_settings TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_analytics_settings TO publira_admin;
 
 -- The crawlers and paths a tenant's robots.txt excludes are the tenant
 -- console's to set. The storefront reads them to write the file and must not
 -- be able to lift an exclusion its own tenant made.
-REVOKE INSERT, UPDATE, DELETE ON tenant_crawler_settings FROM publira_public;
 REVOKE DELETE ON tenant_crawler_settings FROM publira_admin;
-GRANT SELECT ON tenant_crawler_settings TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_crawler_settings TO publira_admin;
 
 -- The search engine verification codes a tenant's storefront writes into every
 -- page are the tenant console's to set. A code the storefront could write would
 -- prove ownership of the tenant's site to whoever the code belongs to.
-REVOKE INSERT, UPDATE, DELETE ON tenant_site_verification FROM publira_public;
 REVOKE DELETE ON tenant_site_verification FROM publira_admin;
-GRANT SELECT ON tenant_site_verification TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_site_verification TO publira_admin;
 
 -- Whether a tenant accepts new readers is the tenant console's to set. The
 -- storefront reads it to render its sign-up form and to refuse a sign-up while
 -- it is closed, and must not be able to reopen sign-up its own tenant closed.
-REVOKE INSERT, UPDATE, DELETE ON tenant_sign_up_settings FROM publira_public;
 REVOKE DELETE ON tenant_sign_up_settings FROM publira_admin;
-GRANT SELECT ON tenant_sign_up_settings TO publira_public;
 GRANT SELECT, INSERT, UPDATE ON tenant_sign_up_settings TO publira_admin;
 
 -- A tenant is created, suspended, renamed, given its domains, marked for
@@ -440,13 +438,8 @@ GRANT SELECT, INSERT, UPDATE ON tenant_sign_up_settings TO publira_admin;
 -- role, and deleting its row deletes everything the tenant holds. The
 -- storefront and the tenant console only read it, except for the tenant
 -- console's time zone and languages, so those are the columns it is granted.
--- The storefront locks its tenant's row, and a lock needs UPDATE on a column
--- of the table: it is granted id, which the tenants_own_row policy pins to
--- the tenant the connection is set to, so the grant takes the lock and can
--- write nothing.
-REVOKE INSERT, UPDATE, DELETE ON tenants FROM publira_admin, publira_public;
+REVOKE INSERT, UPDATE, DELETE ON tenants FROM publira_admin;
 GRANT UPDATE (timezone, default_locale, supported_locales) ON tenants TO publira_admin;
-GRANT UPDATE (id) ON tenants TO publira_public;
 
 -- The tenant console tells staff when a withdrawn comment is deleted, and the
 -- purge batches delete by the same period, so both resolve a tenant's retention
@@ -555,6 +548,107 @@ GRANT INSERT, DELETE ON platform_user_password_reset_tokens TO publira_outbox;
 -- applies it with rivermigrate at startup, so that role needs to create tables,
 -- types, indexes, and functions in the schema. No other app role does.
 GRANT CREATE ON SCHEMA public TO publira_outbox;
+
+-- What the storefront writes, named table by table. RLS confines a storefront
+-- connection to its own tenant, and that is no protection for the tenant's own
+-- settings, staff, keys, and credentials: they are that tenant's rows. So a
+-- table reaches this role for writing only from this list, which
+-- TestPublicRoleWritesOnlyTheTablesNamedForIt holds to what is granted, and a
+-- write the storefront starts making without it fails in that write's
+-- integration test rather than handing the role a table nobody looked at.
+--
+-- A reader's own account: signing up, in, and out, the second factors and
+-- passkeys, the address and password changes, the devices push reaches, the
+-- preferences and consents, the icon, and the export of their data.
+GRANT INSERT, UPDATE, DELETE ON
+    users,
+    user_email_change_tokens,
+    user_mfa_lockouts,
+    user_mfa_recovery_codes,
+    user_mfa_totp,
+    user_push_devices,
+    user_webauthn_credentials
+TO publira_public;
+GRANT INSERT, UPDATE ON user_notification_settings, user_viewer_preferences TO publira_public;
+GRANT INSERT, DELETE ON user_identities, user_webauthn_ceremonies, sign_in_nonces TO publira_public;
+GRANT UPDATE ON user_email_verification_tokens, user_password_reset_tokens TO publira_public;
+GRANT INSERT ON
+    user_mfa_used_challenges,
+    user_signed_out_sessions,
+    user_page_consents,
+    user_images,
+    user_image_variants,
+    user_data_exports
+TO publira_public;
+
+-- What a reader does in the catalog: follows, ratings, reading positions and
+-- reads, what they have read in their inbox, comments and the reports on them,
+-- messages to the publisher, the wait-free tickets they claim, and the events
+-- the statistics are built from.
+GRANT INSERT, DELETE ON series_follows, episode_follows, creator_follows TO publira_public;
+GRANT INSERT, UPDATE ON
+    episode_ratings,
+    episode_reading_positions,
+    episode_reads,
+    announcement_reads,
+    notification_reads,
+    episode_comments,
+    wait_free_ticket_states
+TO publira_public;
+GRANT INSERT ON
+    episode_comment_reports,
+    contact_messages,
+    contact_message_entries,
+    access_tickets,
+    content_events
+TO publira_public;
+-- A reader's reply by mail puts the message back among the waiting ones, which
+-- is all the storefront writes of a message once it is filed.
+GRANT UPDATE (handled_at, handled_by) ON contact_messages TO publira_public;
+
+-- What a purchase or a subscription records, from the checkout to the payment
+-- provider's and the app stores' notices of its refunds and disputes, and the
+-- coins a reader buys and spends.
+GRANT INSERT, UPDATE ON
+    purchases,
+    payment_checkouts,
+    expired_checkouts,
+    expired_coin_pack_checkouts,
+    expired_volume_checkouts,
+    subscription_checkouts,
+    subscriptions,
+    subscription_payments,
+    store_purchase_intents,
+    store_subscription_intents,
+    series_bundles,
+    coin_grants
+TO publira_public;
+GRANT INSERT, UPDATE, DELETE ON unapplied_refunds, unapplied_disputes, unapplied_store_refunds TO publira_public;
+GRANT INSERT ON
+    series_bundle_episodes,
+    volume_purchase_episodes,
+    promotion_code_redemptions,
+    coin_transactions,
+    coin_spend_allocations,
+    coin_pack_purchases
+TO publira_public;
+-- A coin pack's first sale fixes its terms, and the storefront records when
+-- that was and writes nothing else of the pack the tenant console set up.
+GRANT UPDATE (first_sold_at) ON tenant_coin_packs TO publira_public;
+
+-- What those writes owe: the outbox events that carry them to the worker and
+-- the cache, the deliveries to the tenant's webhooks, and the audit entry of a
+-- comment hidden by its readers' reports.
+GRANT INSERT, UPDATE ON outbox_events TO publira_public;
+GRANT INSERT ON webhook_deliveries, audit_logs TO publira_public;
+
+-- Rows the storefront locks without writing them: its tenant, which a reader's
+-- icon change holds, and the tenant's coin settings, which a spend holds
+-- against a save. A lock needs UPDATE on a column of the table, so each grant
+-- names the column the table's tenant isolation policy pins to the tenant the
+-- connection is set to: it takes the lock and can write nothing.
+GRANT UPDATE (id) ON tenants TO publira_public;
+GRANT UPDATE (tenant_id) ON tenant_coin_config TO publira_public;
 
 -- publira_ticker is deliberately absent from every grant above. The blanket
 -- ALL TABLES grants hand a role whatever the schema holds each time this
