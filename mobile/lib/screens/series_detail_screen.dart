@@ -783,8 +783,14 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   ///
   /// The access the API answered decides where there is one. Without it — a
   /// build with no purchases, or an answer that failed — only a free episode is
-  /// offered, since a paid one would most likely be refused.
+  /// offered, since a paid one would most likely be refused. A guest is offered
+  /// nothing on a series behind an age rating, whose episodes the device keeps
+  /// only for a signed-in reader.
   bool _canSave(EpisodeItem episode) {
+    if (_readerId.isEmpty &&
+        isRestrictedAgeRating(widget.detail.series.ageRating)) {
+      return false;
+    }
     return switch (_access[episode.id]) {
       EpisodeAccess.free || EpisodeAccess.entitled => true,
       null => episode.price <= 0,

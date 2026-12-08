@@ -309,7 +309,11 @@ class PubliraApp extends StatefulWidget {
       coins: HttpCoinRepository(client: client, tenants: tenants),
       waitFree: waitFree,
       offline: library,
-      downloader: EpisodeDownloader(catalog: catalog, library: library),
+      downloader: EpisodeDownloader(
+        catalog: catalog,
+        library: library,
+        readerId: () => auth.session?.userPublicId ?? '',
+      ),
       progress: catalog.outbox,
       push: PushController(
         messaging: messaging,

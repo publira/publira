@@ -6,6 +6,7 @@ import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/models/episode_detail.dart';
+import 'package:publira/offline/offline_catalog_repository.dart';
 import 'package:publira/offline/offline_library.dart';
 
 /// Why an episode could not be saved for offline reading.
@@ -46,11 +47,16 @@ class EpisodeDownloader extends ChangeNotifier {
   EpisodeDownloader({
     required this._catalog,
     required this._library,
+    required this._readerId,
     this._openImages,
   });
 
   final CatalogRepository _catalog;
   final OfflineLibrary _library;
+
+  /// The reader a save is for, which is the one the catalog files the body
+  /// under.
+  final ReaderIdReader _readerId;
 
   /// Opens the client one save fetches its pages with, which a test replaces
   /// to answer the requests itself. The client has to keep what it fetches in
@@ -107,6 +113,9 @@ class EpisodeDownloader extends ChangeNotifier {
     _progress[key] = 0;
     notifyListeners();
     final images = _openImages?.call() ?? EpisodeImageClient(pages: _library);
+    // Read in the same turn as the catalog reads it, so the body is looked for
+    // under the reader it was filed for.
+    final reader = _readerId();
     try {
       final EpisodeDetail? detail;
       try {
@@ -129,6 +138,11 @@ class EpisodeDownloader extends ChangeNotifier {
           message: 'access: ${detail?.access}',
         );
       }
+      // The catalog decides what the device keeps, and it files no body it
+      // could not hold against this reader, such as one a guest read of a
+      // series behind an age rating. Fetching the pages of such a body would
+      // only leave them unclaimed.
+      await _ensureKept(seriesPublicId, episodePublicId, reader);
       final pages = detail.images;
       for (var index = 0; index < pages.length; index++) {
         final url = pages[index].url;
@@ -140,19 +154,31 @@ class EpisodeDownloader extends ChangeNotifier {
         _progress[key] = (index + 1) / pages.length;
         notifyListeners();
       }
-      // The catalog decides what the device keeps, and a body it would not
-      // file under this reader is not one to report as saved.
-      if (await _library.readEpisode(seriesPublicId, episodePublicId) == null) {
-        throw const EpisodeDownloadFailure(
-          EpisodeDownloadFailureKind.notReadable,
-          message: 'the library did not keep the episode',
-        );
-      }
+      // The body may have gone while the pages arrived, and one the device no
+      // longer holds for this reader is not one to report as saved.
+      await _ensureKept(seriesPublicId, episodePublicId, reader);
     } finally {
       images.close();
       _progress.remove(key);
       unawaited(_running.remove(key));
       notifyListeners();
+    }
+  }
+
+  /// Throws [EpisodeDownloadFailure] unless the device holds the episode's
+  /// body for [reader] to open.
+  Future<void> _ensureKept(
+    String seriesPublicId,
+    String episodePublicId,
+    String reader,
+  ) async {
+    final saved = await _library.readEpisode(seriesPublicId, episodePublicId);
+    if (saved == null ||
+        !isReadableOffline(saved, readerId: reader, now: DateTime.now())) {
+      throw const EpisodeDownloadFailure(
+        EpisodeDownloadFailureKind.notReadable,
+        message: 'the library did not keep the episode for this reader',
+      );
     }
   }
 

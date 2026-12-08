@@ -20,6 +20,7 @@ import 'package:publira/offline/file_offline_library.dart';
 import 'package:publira/offline/offline_catalog_repository.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/router.dart';
+import 'package:publira/settings/age_rating_confirmation.dart';
 import 'package:publira/tenant/tenant_brand.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -297,13 +298,15 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     required String initialLocation,
+    bool signedIn = true,
+    AgeRatingConfirmationController? ageRatingConfirmation,
   }) async {
     tester.view.physicalSize = const Size(1000, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     router = createAppRouter(initialLocation: initialLocation);
     final AuthController auth = fakeAuthController(
-      session: fakeSession,
+      session: signedIn ? fakeSession : null,
       imageRequestHeaders: fixtureImageHeaders,
     );
     final catalog = OfflineCatalogRepository(
@@ -318,9 +321,11 @@ void main() {
         catalog: catalog,
         auth: auth,
         offline: library,
+        ageRatingConfirmation: ageRatingConfirmation,
         downloader: downloader = EpisodeDownloader(
           catalog: catalog,
           library: library,
+          readerId: () => auth.session?.userPublicId ?? '',
           openImages: () => EpisodeImageClient(
             pages: library,
             httpClient: MockClient((request) async {
@@ -910,5 +915,90 @@ void main() {
 
     expect(imageRequests, isEmpty);
     expect(find.byKey(const ValueKey('episode-saved-offline')), findsNothing);
+  });
+
+  group('a free episode of a series behind an age rating', () {
+    final rated = fixtureDetail(fixtureRatedSeries);
+    final freeEpisode = rated.episodes.first;
+
+    Future<void> openRated(
+      WidgetTester tester, {
+      required bool signedIn,
+    }) async {
+      origin = FakeCatalogRepository(
+        series: [fixtureRatedSeries],
+        details: {fixtureRatedSeries.id: rated},
+      );
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.seriesDetailPath(fixtureRatedSeries.id),
+        signedIn: signedIn,
+        ageRatingConfirmation: AgeRatingConfirmationController(
+          store: MemoryAgeRatingConfirmationStore(
+            confirmed: const AgeRatingConfirmation(named: SeriesAgeRating.r18),
+          ),
+        ),
+      );
+      await pumpUntilFound(
+        tester,
+        find.text(freeEpisode.title, skipOffstage: false),
+      );
+    }
+
+    testWidgets('is offered for saving to a signed-in reader', (tester) async {
+      await openRated(tester, signedIn: true);
+
+      await pumpUntilFound(
+        tester,
+        find.byKey(ValueKey('episode-save-offline-${freeEpisode.id}')),
+      );
+    });
+
+    testWidgets('is not offered for saving to a guest', (tester) async {
+      await openRated(tester, signedIn: false);
+
+      expect(
+        find.byKey(ValueKey('episode-save-offline-${freeEpisode.id}')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('saved by a guest fetches no page and reports it unsaved', (
+      tester,
+    ) async {
+      origin.episodes = fixtureEpisodes(ageRating: SeriesAgeRating.r15);
+      // A body another reader saved stays on the device, and is not this
+      // guest's to report as saved.
+      await seed(
+        tester,
+        fixtureEpisodes(ageRating: SeriesAgeRating.r15)[episodeKey(
+          _series.id,
+          _freeEpisode.id,
+        )]!,
+        ownerId: 'SomeoneElse01',
+        pages: 0,
+      );
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.seriesDetailPath(_series.id),
+        signedIn: false,
+      );
+
+      final failure = await tester.runAsync(() async {
+        try {
+          await downloader.save(_series.id, _freeEpisode.id, locale: 'en');
+        } on EpisodeDownloadFailure catch (failure) {
+          return failure;
+        }
+        return null;
+      });
+
+      expect(failure?.kind, EpisodeDownloadFailureKind.notReadable);
+      expect(imageRequests, isEmpty);
+      final saved = await tester.runAsync(
+        () => library.readEpisode(_series.id, _freeEpisode.id),
+      );
+      expect(saved?.ownerId, 'SomeoneElse01');
+    });
   });
 }
