@@ -4964,12 +4964,15 @@ type Querier interface {
 	RecordWebhookDeliveryAttempt(ctx context.Context, arg RecordWebhookDeliveryAttemptParams) error
 	// Re-queue rows left in processing by a worker that stopped mid-attempt
 	// without recording how it ended: one that crashed or was killed, or
-	// could not write the outcome. updated_at is the claim time; callers
-	// pass now minus the stale-processing grace period. Nothing recorded a
-	// failure, so the reclaim counts as one: an event whose worker dies on
-	// every attempt would otherwise be re-queued forever, never reach dead,
-	// and, for an auth-mail event, never reach the terminal update that
-	// drops the secret.
+	// could not write the outcome. ids are the rows the worker found
+	// stalled: claimed before stale_before, now minus the stale-processing
+	// grace period, with no process job River has yet to start or started
+	// since then. The status and claim time are checked again here, so a
+	// row that moved on after the worker looked is left alone. Nothing
+	// recorded a failure, so the reclaim counts as one: an event whose
+	// worker dies on every attempt would otherwise be re-queued forever,
+	// never reach dead, and, for an auth-mail event, never reach the
+	// terminal update that drops the secret.
 	//
 	// budgets is a JSON object mapping each event type with a retry budget
 	// of its own to that budget; every other type has max_attempts. The

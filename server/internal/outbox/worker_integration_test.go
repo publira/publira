@@ -278,6 +278,89 @@ func TestWorkerRecoversStaleProcessing(t *testing.T) {
 	}
 }
 
+// The drain claims rows whatever River's queue already holds, so behind a
+// backlog that takes longer than StaleProcessing to work through, a row waits
+// in processing for its job and the job starts long after the claim. That row
+// has not stalled: the reclaim leaves it to its job, so every event is handled
+// once, in its turn, and none is charged an attempt for waiting.
+func TestWorkerDoesNotReclaimRowsWaitingBehindABacklog(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
+	queries := dbmodels.New(pg.DB)
+
+	// Four workers take forty events of 300ms each three seconds to work
+	// through, three times the grace period, while no handler outlasts it.
+	const (
+		backlog         = 40
+		handlerTime     = 300 * time.Millisecond
+		maxWorkers      = 4
+		staleProcessing = time.Second
+	)
+	events := make([]dbmodels.OutboxEvent, 0, backlog)
+	for i := range backlog {
+		events = append(events, insertUnknownTypeEvent(t, ctx, queries, tenant.ID, fmt.Sprintf("test:backlog-%02d", i)))
+	}
+
+	var mu sync.Mutex
+	calls := map[uuid.UUID]int{}
+	handlers := outbox.NewRegistry()
+	handlers.Register(unknownEventType, func(ctx context.Context, event dbmodels.OutboxEvent) error {
+		mu.Lock()
+		calls[event.ID]++
+		mu.Unlock()
+		select {
+		case <-time.After(handlerTime):
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	})
+	startTestWorker(t, pg.DB, outbox.Config{
+		Handlers:        handlers,
+		MaxWorkers:      maxWorkers,
+		StaleProcessing: staleProcessing,
+	})
+
+	var lastDone time.Time
+	for _, event := range events {
+		got := waitStatus(t, ctx, queries, event.ID, outbox.StatusDone)
+		if got.Attempts != 0 || got.LastError.Valid {
+			t.Errorf("event %s done after %d attempts (last_error %q), want none charged", event.IdempotencyKey, got.Attempts, got.LastError.String)
+		}
+		if got.UpdatedAt.After(lastDone) {
+			lastDone = got.UpdatedAt
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for _, event := range events {
+		if n := calls[event.ID]; n != 1 {
+			t.Errorf("event %s handled %d times, want once", event.IdempotencyKey, n)
+		}
+	}
+
+	// A reclaim did run while the backlog was being worked through, with rows
+	// claimed longer ago than the grace period still in processing; otherwise
+	// the test would pass with any reclaim at all. It waits in River's queue
+	// behind the process jobs enqueued before it, so it runs beside the last
+	// of them.
+	var reclaims int
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT count(*) FROM river_job
+		WHERE kind = 'outbox.reclaim' AND attempted_at < $1
+	`, lastDone).Scan(&reclaims); err != nil {
+		t.Fatalf("count reclaims: %v", err)
+	}
+	if reclaims == 0 {
+		t.Fatal("no reclaim ran before the backlog was worked through")
+	}
+}
+
 // The reclaim runs on an interval of its own rather than on every drain: the
 // drains keep claiming due rows while a stale one waits for the next reclaim.
 func TestWorkerDoesNotReclaimOnEveryDrain(t *testing.T) {
