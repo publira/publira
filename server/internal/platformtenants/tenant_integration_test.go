@@ -441,6 +441,51 @@ func TestSuspendAndResumeFileTheirEntries(t *testing.T) {
 	}
 }
 
+func TestSuspendAndResumeRecordTheStorefrontDrop(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
+	want := slices.Sorted(slices.Values(hostCacheTags(seeded.ID)))
+
+	for i, step := range []struct {
+		name   string
+		change func(context.Context, *sql.Tx, *slog.Logger, auditlog.PlatformActor, uuid.UUID) (dbmodels.Tenant, error)
+	}{
+		{name: "suspend", change: Suspend},
+		{name: "resume", change: Resume},
+	} {
+		if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
+			_, err := step.change(context.Background(), tx, nil, auditlog.SystemPlatformActor, seeded.ID)
+			return err
+		}); err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		drops := storefrontDrops(t, pg, seeded.ID)
+		if len(drops) != i+1 {
+			t.Fatalf("%s: %d drops recorded, want one", step.name, len(drops)-i)
+		}
+		if got := slices.Sorted(slices.Values(drops[i])); !slices.Equal(got, want) {
+			t.Fatalf("%s: tags = %v, want %v", step.name, got, want)
+		}
+	}
+
+	// The drop is recorded in the status change's transaction, so a rollback
+	// takes it with the change.
+	tx, err := pg.OpenPlatformDB(t).BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("BeginTx: %v", err)
+	}
+	if _, err := Suspend(context.Background(), tx, nil, auditlog.SystemPlatformActor, seeded.ID); err != nil {
+		t.Fatalf("Suspend: %v", err)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatalf("Rollback: %v", err)
+	}
+	if drops := storefrontDrops(t, pg, seeded.ID); len(drops) != 2 {
+		t.Fatalf("after a rollback: %d drops, want 2", len(drops))
+	}
+}
+
 func TestInvitationChangesFileTheirEntries(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

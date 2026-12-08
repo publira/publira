@@ -86,8 +86,9 @@ func hostsMoved(before, after dbmodels.Tenant) bool {
 // carries the tenant's own images and the domain every link that leaves the
 // site is written against, and moving its tag is also what makes the
 // storefront look up again a host it holds for the tenant, so the previous
-// domain stops answering. Every read that carries a single series' tag carries
-// the list or the detail tag as well.
+// domain stops answering and a suspension or a resumption is seen on the next
+// request. Every read that carries a single series' tag carries the list or
+// the detail tag as well.
 func hostCacheTags(tenantID uuid.UUID) []string {
 	id := tenantID.String()
 	return []string{

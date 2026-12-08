@@ -18,6 +18,7 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outbox"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/publicid"
@@ -421,6 +422,9 @@ func TestSuspendTenantSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateTenantStatus)).
 		WithArgs(id, "suspended").
 		WillReturnRows(sqlmock.NewRows(integrationTenantColumns()).AddRow(id, "ACTIVE01", "active.example.com", "Active Tenant", now, "suspended", nil, "UTC", "ja", testSupportedLocalesRow, nil, nil))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertOutboxEvent)).
+		WithArgs(sqlmock.AnyArg(), id, outbox.EventTypeNextCacheRevalidation, sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WillReturnRows(newOutboxEventRow(outbox.EventTypeNextCacheRevalidation))
 	expectIntegrationAuditLogInsert(mock)
 	mock.ExpectCommit()
 
@@ -472,6 +476,9 @@ func TestResumeTenantSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateTenantStatus)).
 		WithArgs(id, "active").
 		WillReturnRows(sqlmock.NewRows(integrationTenantColumns()).AddRow(id, "SUSP001", "suspended.example.com", "Suspended Tenant", now, "active", nil, "UTC", "ja", testSupportedLocalesRow, nil, nil))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertOutboxEvent)).
+		WithArgs(sqlmock.AnyArg(), id, outbox.EventTypeNextCacheRevalidation, sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WillReturnRows(newOutboxEventRow(outbox.EventTypeNextCacheRevalidation))
 	expectIntegrationAuditLogInsert(mock)
 	mock.ExpectCommit()
 

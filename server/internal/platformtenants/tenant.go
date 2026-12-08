@@ -223,12 +223,17 @@ func Update(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 }
 
 // Suspend stops serving the tenant inside tx and files the entry under actor.
+// Like a change to the tenant's hosts in [Update], it records the drop of the
+// storefront entries built from them, so the storefront looks the host up
+// again and answers it as suspended instead of serving what it holds.
 func Suspend(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, id uuid.UUID) (dbmodels.Tenant, error) {
 	return setStatus(ctx, tx, logger, actor, id, tenantstatus.Suspended, "tenant_suspended")
 }
 
 // Resume serves a suspended tenant again inside tx and files the entry under
-// actor. A tenant marked for deletion is refused with [ErrDeleting].
+// actor, recording the same drop as [Suspend] so the storefront stops
+// answering the host as suspended. A tenant marked for deletion is refused
+// with [ErrDeleting].
 func Resume(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, id uuid.UUID) (dbmodels.Tenant, error) {
 	if id == uuid.Nil {
 		return dbmodels.Tenant{}, &fielderr.Invalid{Field: FieldTenantID, Err: ErrTenantIDRequired}
@@ -302,6 +307,9 @@ func setStatus(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor audit
 	q := dbmodels.New(tx)
 	tenant, err := found(q.UpdateTenantStatus(ctx, dbmodels.UpdateTenantStatusParams{ID: id, Status: status}))
 	if err != nil {
+		return dbmodels.Tenant{}, err
+	}
+	if err := revalidate.RecordDeferred(ctx, q, tenant.ID, hostCacheTags(tenant.ID), time.Now()); err != nil {
 		return dbmodels.Tenant{}, err
 	}
 	if err := writeTenantEntry(ctx, q, logger, actor, action, tenant); err != nil {
