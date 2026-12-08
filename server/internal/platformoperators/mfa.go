@@ -13,6 +13,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/fielderr"
 )
 
@@ -47,13 +48,12 @@ func (p ResetMFAParams) Validate() error {
 	return err
 }
 
-// normalize answers the public ID and the address trimmed. The address keeps
-// its case: initial setup and an email change store it as it was typed, and
-// Login looks it up exactly, so the address an operator signs in with is the
-// one that names them here.
+// normalize answers the public ID trimmed and the address in the form it is
+// stored in, which the lookup matches in any case as Login does, so the address
+// an operator signs in with is the one that names them here.
 func (p ResetMFAParams) normalize() (publicID, email string, err error) {
 	publicID = strings.TrimSpace(p.UserPublicID)
-	email = strings.TrimSpace(p.Email)
+	email = emailaddress.Normalize(p.Email)
 	switch {
 	case publicID == "" && email == "":
 		return "", "", ErrUserOrEmailRequired

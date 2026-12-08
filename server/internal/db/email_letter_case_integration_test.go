@@ -1,0 +1,224 @@
+package dbtest
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
+	"github.com/publira/publira/server/internal/testutil"
+)
+
+// The migration versions this file steps between: the last one before
+// addresses were lowercased, and the one that lowercased them.
+const (
+	beforeLowercaseEmailAddressesVersion = 20261208045437
+	lowercaseEmailAddressesVersion       = 20261208104408
+)
+
+// The server stores emailaddress.Normalize, and the migration and the lookups
+// lowercase with lower(... COLLATE pg_c_utf8), so the two must agree on every
+// address either one sees, or a lookup would miss a row the migration wrote.
+func TestNormalizeMatchesTheDatabaseLowercase(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	for _, address := range []string{
+		"john@example.com",
+		"John+News@Example.COM",
+		"ÉMILE@MÜNCHEN.de",
+		"ΣΟΦΙΑ@example.gr",
+		"İSTANBUL@example.com.tr",
+		"ǅ@example.com",
+		`"A@B"@Example.com`,
+		"",
+	} {
+		var got string
+		if err := pg.DB.QueryRowContext(ctx, `SELECT lower($1::text COLLATE pg_c_utf8)`, address).Scan(&got); err != nil {
+			t.Fatalf("lower(%q): %v", address, err)
+		}
+		if want := emailaddress.Normalize(address); got != want {
+			t.Errorf("lower(%q) = %q, emailaddress.Normalize = %q", address, got, want)
+		}
+	}
+}
+
+// The lookup every sign-in and every reset makes finds the account in any
+// letter case, prefers the address exactly as given when two accounts hold it
+// in two cases, and never answers another tenant's account.
+func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenantA := mustInsertTenant(t, ctx, pg.DB, "TLCA", "letter-case-a.example.com", "admin-letter-case-a.example.com", "Tenant A")
+	tenantB := mustInsertTenant(t, ctx, pg.DB, "TLCB", "letter-case-b.example.com", "admin-letter-case-b.example.com", "Tenant B")
+	asTyped := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCA", "John@Example.com", "John")
+	lowered := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCB", "john@example.com", "John Again")
+	tagged := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCC", "john+news@example.com", "John News")
+	other := mustInsertUser(t, ctx, pg.DB, tenantB, "ULCD", "jane@example.com", "Jane")
+
+	q := dbmodels.New(pg.DB)
+	for _, tc := range []struct {
+		name   string
+		tenant uuid.UUID
+		email  string
+		want   uuid.UUID
+	}{
+		{name: "the address as stored", tenant: tenantA, email: "John@Example.com", want: asTyped},
+		{name: "the lowercased address", tenant: tenantA, email: "john@example.com", want: lowered},
+		{name: "another case answers the oldest", tenant: tenantA, email: "JOHN@EXAMPLE.COM", want: asTyped},
+		{name: "a tag is another account", tenant: tenantA, email: "John+News@Example.com", want: tagged},
+		{name: "the other tenant's account", tenant: tenantB, email: "Jane@Example.com", want: other},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			user, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
+				TenantID: uuid.NullUUID{UUID: tc.tenant, Valid: true},
+				Email:    tc.email,
+			})
+			if err != nil {
+				t.Fatalf("GetUserByEmailForTenant: %v", err)
+			}
+			if user.ID != tc.want {
+				t.Fatalf("answered %s (%s), want %s", user.ID, user.Email, tc.want)
+			}
+		})
+	}
+
+	if _, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
+		TenantID: uuid.NullUUID{UUID: tenantB, Valid: true},
+		Email:    "john@example.com",
+	}); err == nil {
+		t.Fatal("answered an account of another tenant")
+	}
+}
+
+// Every sign-in asks for the address, so the lookup has to stay on an index
+// rather than scan the tenant's accounts.
+func TestGetUserByEmailForTenantUsesTheIndex(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	conn, err := pg.DB.Conn(ctx)
+	if err != nil {
+		t.Fatalf("conn: %v", err)
+	}
+	defer conn.Close() //nolint:errcheck
+	if _, err := conn.ExecContext(ctx, `SET enable_seqscan = off`); err != nil {
+		t.Fatalf("disable sequential scans: %v", err)
+	}
+	plan := explain(ctx, t, conn, dbmodels.GetUserByEmailForTenant, uuid.New(), "john@example.com")
+	if !strings.Contains(plan, "idx_users_tenant_id_canonical_email") {
+		t.Fatalf("the lookup does not use idx_users_tenant_id_canonical_email:\n%s", plan)
+	}
+}
+
+// The migration lowercases every stored address. Where two accounts of one
+// tenant, or two operators, hold one address in two cases, the one whose owner
+// proved it keeps it, the oldest when that settles nothing, and the rest move
+// to a tagged sub-address of the same inbox, so none of them is left sharing it.
+func TestLowercaseEmailAddressesMigration(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	// Behind the migration under test, so the rows seeded below are rows it
+	// finds rather than rows written through it.
+	pg.MigrateTo(t, beforeLowercaseEmailAddressesVersion)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	db := pg.DB
+
+	tenantA := pg.SeedTenantOnOlderSchema(t, "TENANTLCA", "lc-a.example.com", "Tenant A")
+	tenantB := pg.SeedTenantOnOlderSchema(t, "TENANTLCB", "lc-b.example.com", "Tenant B")
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	type seeded struct {
+		id       uuid.UUID
+		publicID string
+	}
+	insertUser := func(tenantID uuid.UUID, publicID, email string, verified bool, createdAt time.Time) seeded {
+		t.Helper()
+		id := uuid.Must(uuid.NewV7())
+		var verifiedAt any
+		if verified {
+			verifiedAt = createdAt
+		}
+		mustExec(t, ctx, db, `
+			INSERT INTO users (id, tenant_id, public_id, email, password_hash, name, created_at, email_verified_at)
+			VALUES ($1, $2, $3, $4, 'x', 'Reader', $5, $6)
+		`, id, tenantID, publicID, email, createdAt, verifiedAt)
+		return seeded{id: id, publicID: publicID}
+	}
+	// The oldest of the three never confirmed the address, so the oldest of
+	// the two that did keeps it.
+	unproven := insertUser(tenantA.ID, "UnprovenAb1", "John@Example.com", false, start)
+	keeper := insertUser(tenantA.ID, "KeeperAb2", "JOHN@example.com", true, start.Add(time.Hour))
+	later := insertUser(tenantA.ID, "LaterAb3", "john@example.com", true, start.Add(2*time.Hour))
+	alone := insertUser(tenantA.ID, "AloneAb4", "Jane@Example.com", true, start)
+	// The same address at another tenant is another account, not a collision.
+	elsewhere := insertUser(tenantB.ID, "ElsewhereAb5", "John@Example.com", false, start)
+
+	insertOperator := func(publicID, email string, createdAt time.Time) seeded {
+		t.Helper()
+		id := uuid.Must(uuid.NewV7())
+		mustExec(t, ctx, db, `
+			INSERT INTO platform_users (id, public_id, email, password_hash, name, created_at)
+			VALUES ($1, $2, $3, 'x', 'Operator', $4)
+		`, id, publicID, email, createdAt)
+		return seeded{id: id, publicID: publicID}
+	}
+	firstOperator := insertOperator("OpFirstAb6", "Ops@Example.com", start)
+	secondOperator := insertOperator("OpSecondAb7", "ops@example.com", start.Add(time.Hour))
+
+	pg.MigrateTo(t, lowercaseEmailAddressesVersion)
+
+	for _, tc := range []struct {
+		name  string
+		table string
+		row   seeded
+		want  string
+	}{
+		{name: "the oldest proven account keeps the address", table: "users", row: keeper, want: "john@example.com"},
+		{name: "an older unproven account moves to a tag", table: "users", row: unproven, want: "john+unprovenab1@example.com"},
+		{name: "a later proven account moves to a tag", table: "users", row: later, want: "john+laterab3@example.com"},
+		{name: "an address no other account holds is lowercased", table: "users", row: alone, want: "jane@example.com"},
+		{name: "another tenant's account is lowercased", table: "users", row: elsewhere, want: "john@example.com"},
+		{name: "the oldest operator keeps the address", table: "platform_users", row: firstOperator, want: "ops@example.com"},
+		{name: "a later operator moves to a tag", table: "platform_users", row: secondOperator, want: "ops+opsecondab7@example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got string
+			if err := db.QueryRowContext(ctx, `SELECT email FROM `+tc.table+` WHERE id = $1`, tc.row.id).Scan(&got); err != nil {
+				t.Fatalf("read %s: %v", tc.row.publicID, err)
+			}
+			if got != tc.want {
+				t.Fatalf("%s email = %q, want %q", tc.row.publicID, got, tc.want)
+			}
+		})
+	}
+
+	var collisions int
+	if err := db.QueryRowContext(ctx, `
+		SELECT count(*) FROM (
+			SELECT 1 FROM users WHERE tenant_id IS NOT NULL
+			GROUP BY tenant_id, lower(email COLLATE pg_c_utf8) HAVING count(*) > 1
+		) shared
+	`).Scan(&collisions); err != nil {
+		t.Fatalf("count shared addresses: %v", err)
+	}
+	if collisions != 0 {
+		t.Fatalf("addresses two accounts of one tenant still share = %d, want 0", collisions)
+	}
+}

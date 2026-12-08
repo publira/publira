@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publicid"
@@ -442,7 +443,7 @@ func (s *apiServer) createAccountForIdentity(
 			ID:        userID,
 			TenantID:  uuid.NullUUID{UUID: tenant.ID, Valid: true},
 			PublicID:  publicID,
-			Email:     claims.Email,
+			Email:     emailaddress.Normalize(claims.Email),
 			Name:      name,
 			BirthDate: birthDate,
 		})

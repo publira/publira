@@ -238,7 +238,8 @@ func TestReaderSignupRequestForAnAddressAnotherRequestJustTookSendsTheNotice(t *
 
 // A tagged variant of an account's address reaches the same inbox, so a
 // sign-up with one opens nothing and is answered the way a sign-up with the
-// account's own address is: by a notice, sent to the address typed.
+// account's own address is: by a notice, sent to the address typed, in the
+// form every address is stored in.
 func TestReaderSignupRequestForATaggedVariantOfARegisteredAddressSendsTheNotice(t *testing.T) {
 	env := newReaderRequestEnv(t)
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
@@ -253,7 +254,7 @@ func TestReaderSignupRequestForATaggedVariantOfARegisteredAddressSendsTheNotice(
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_signup_attempt_notice_email'
 			AND payload ->> 'user_id' = $1
-			AND payload ->> 'email' = 'John+2@Reader-Request.example.com'
+			AND payload ->> 'email' = 'john+2@reader-request.example.com'
 	`, member.ID.String()); notices != 1 {
 		t.Fatalf("queued notices to the typed address = %d, want 1", notices)
 	}

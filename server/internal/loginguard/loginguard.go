@@ -49,6 +49,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
@@ -337,13 +338,13 @@ func generationName(name string) string {
 // sign in the same account, and two allowances for it would be two budgets to
 // rotate between.
 //
-// The address reaches the key lowercased, trimmed and as a digest, so the
-// counters hold nobody's address and no spelling of one address gets an
-// allowance of its own. Unlike the mail guard, the sub-address tag is kept: an
-// address with a tag is a different account here, not another way to reach the
-// same inbox.
+// The address reaches the key in the form accounts are stored in, and as a
+// digest, so the counters hold nobody's address and no spelling of one address
+// gets an allowance of its own. Unlike the mail guard, the sub-address tag is
+// kept: an address with a tag is a different account here, not another way to
+// reach the same inbox.
 func addressName(scope, address string) string {
-	digest := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(address))))
+	digest := sha256.Sum256([]byte(emailaddress.Normalize(address)))
 	return scope + ":" + hex.EncodeToString(digest[:])
 }
 

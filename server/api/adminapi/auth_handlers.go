@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -156,15 +157,16 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", "", "", "tenant_not_found")
 		return nil, err
 	}
+	email := emailaddress.Normalize(req.Email)
 	// Charged before the address is looked up, so the refusal is the same
 	// whether or not it holds an account and costs no bcrypt. The storefront
 	// charges the same allowance for the same account.
-	attempt, err := s.login.Begin(ctx, tenant.ID.String(), req.Email, req.DeviceToken)
+	attempt, err := s.login.Begin(ctx, tenant.ID.String(), email, req.DeviceToken)
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, "", "rate_limited")
 		return nil, err
 	}
-	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: req.Email})
+	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: email})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, "", "invalid_credentials")
@@ -288,7 +290,7 @@ func (s *adminServer) RequestPasswordReset(
 		return nil, err
 	}
 
-	email := strings.TrimSpace(req.Email)
+	email := emailaddress.Normalize(req.Email)
 	if email == "" {
 		auth.AuditEvent(ctx, "admin_password_reset_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
@@ -655,7 +657,7 @@ func (s *adminServer) RequestEmailChange(
 		return nil, err
 	}
 
-	newEmail := strings.TrimSpace(req.NewEmail)
+	newEmail := emailaddress.Normalize(req.NewEmail)
 	currentEmail := strings.TrimSpace(req.CurrentEmail)
 	currentPassword := req.CurrentPassword
 	if currentEmail == "" || newEmail == "" || strings.TrimSpace(currentPassword) == "" {
@@ -897,9 +899,11 @@ func (s *adminServer) ConfirmEmailChange(
 		}, nil
 	}
 
+	// Normalized again: a request the release before recorded kept the new
+	// address as typed.
 	if _, err := txq.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{
 		ID:    user.ID,
-		Email: changeToken.NewEmail,
+		Email: emailaddress.Normalize(changeToken.NewEmail),
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_already_exists")

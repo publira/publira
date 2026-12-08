@@ -1,17 +1,36 @@
-// Package emailaddress decides when two email addresses reach one inbox.
+// Package emailaddress decides the form an email address is stored in, and
+// when two addresses reach one inbox.
 package emailaddress
 
 import "strings"
+
+// Normalize answers the form in which an address is stored and looked up:
+// without the space around it, and lowercased whole, local part included.
+// John@Example.com and john@example.com are one account's address, whichever
+// way it was typed when the account was made and whichever way it is typed to
+// sign in.
+//
+// RFC 5321 lets a mail server tell the case of a local part apart, but no
+// provider readers use does, and an address that signs in only when typed in
+// its original case is one a reader cannot get back into. Unlike [Canonical],
+// the sub-address tag is kept: john+news@example.com is an address an account
+// can be opened with, and it is that account's address alone.
+//
+// It does not validate: a caller that takes an address from a form parses it
+// first and normalizes what it keeps.
+func Normalize(address string) string {
+	return strings.ToLower(strings.TrimSpace(address))
+}
 
 // Canonical answers the form in which two addresses that reach one inbox
 // compare equal: address lowercased, with the sub-address tag, the + and
 // whatever follows it in the local part, dropped. john+news@Example.com and
 // john@example.com are both john@example.com.
 //
-// The form decides comparisons and nothing else: the address a reader types is
-// still the one stored and mailed. Provider-specific rules, such as Gmail
-// ignoring dots, are not applied; the tag is the one convention shared across
-// providers.
+// The form decides comparisons and nothing else: the address stored and mailed
+// keeps its tag, in the form [Normalize] answers. Provider-specific rules, such
+// as Gmail ignoring dots, are not applied; the tag is the one convention shared
+// across providers.
 //
 // The local part is everything before the last @, since a quoted local part
 // may hold an @ of its own and mail.ParseAddress accepts one. A string with no

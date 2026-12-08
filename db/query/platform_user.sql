@@ -5,9 +5,13 @@ WHERE id = $1
 RETURNING *;
 
 -- name: GetPlatformUserByEmail :one
+-- The operator who holds the address, in whatever letter case either side
+-- spells it, for the reason GetUserByEmailForTenant matches that way. The
+-- table holds a handful of rows, so the lowered comparison needs no index.
 SELECT *
 FROM platform_users
-WHERE email = $1
+WHERE lower(email COLLATE pg_c_utf8) = lower(sqlc.arg('email')::text COLLATE pg_c_utf8)
+ORDER BY email = sqlc.arg('email')::text DESC, created_at ASC, id ASC
 LIMIT 1;
 
 -- name: GetPlatformUserByID :one

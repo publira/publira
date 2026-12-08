@@ -509,7 +509,9 @@ const GetUserByEmailForTenant = `-- name: GetUserByEmailForTenant :one
 SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
 WHERE tenant_id = $1
-    AND email = $2
+    AND canonical_email(email) = canonical_email($2::text)
+    AND lower(email COLLATE pg_c_utf8) = lower($2::text COLLATE pg_c_utf8)
+ORDER BY email = $2::text DESC, created_at ASC, id ASC
 LIMIT 1
 `
 
@@ -518,6 +520,16 @@ type GetUserByEmailForTenantParams struct {
 	Email    string        `json:"email"`
 }
 
+// The account of the tenant that holds the address, in whatever letter case
+// either side spells it. Addresses are written lowercased, but the release
+// before stored some as typed, and its processes keep serving while an
+// upgrade replaces them, so an address may still reach the table in another
+// case. Should two accounts hold one address in two cases, the one
+// holding it exactly as given answers first, and the oldest after it.
+//
+// The canonical_email predicate is implied by the lower one; it is what lets
+// idx_users_tenant_id_canonical_email find the rows. lower uses the builtin
+// pg_c_utf8 collation for the reason canonical_email does.
 func (q *Queries) GetUserByEmailForTenant(ctx context.Context, arg GetUserByEmailForTenantParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, GetUserByEmailForTenant, arg.TenantID, arg.Email)
 	var i User

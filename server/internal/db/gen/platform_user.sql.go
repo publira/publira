@@ -229,10 +229,14 @@ func (q *Queries) GetPlatformOperatorByPublicID(ctx context.Context, publicID st
 const GetPlatformUserByEmail = `-- name: GetPlatformUserByEmail :one
 SELECT id, public_id, email, password_hash, name, status, created_at, credentials_version
 FROM platform_users
-WHERE email = $1
+WHERE lower(email COLLATE pg_c_utf8) = lower($1::text COLLATE pg_c_utf8)
+ORDER BY email = $1::text DESC, created_at ASC, id ASC
 LIMIT 1
 `
 
+// The operator who holds the address, in whatever letter case either side
+// spells it, for the reason GetUserByEmailForTenant matches that way. The
+// table holds a handful of rows, so the lowered comparison needs no index.
 func (q *Queries) GetPlatformUserByEmail(ctx context.Context, email string) (PlatformUser, error) {
 	row := q.db.QueryRowContext(ctx, GetPlatformUserByEmail, email)
 	var i PlatformUser

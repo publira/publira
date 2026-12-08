@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -293,7 +294,7 @@ func (s *platformServer) CreateOperator(
 	if name == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
 	}
-	email := strings.TrimSpace(strings.ToLower(req.Email))
+	email := emailaddress.Normalize(req.Email)
 	if email == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
 	}
