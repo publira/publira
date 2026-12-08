@@ -190,8 +190,9 @@ func TestRoyaltyStatementCloseStartsWhereTheClosedMonthEnded(t *testing.T) {
 // month that is not, and succeeds, leaving it to the next pass. August is
 // written here as closed and starting a minute ago, so July ended then.
 func TestRoyaltyStatementCloseLeavesAMonthJustEndedToTheNextPass(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	tenant := seedRoyaltyTenant(t, pg, "ROYALTYJUST1")

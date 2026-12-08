@@ -391,8 +391,9 @@ func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
 // just before the end may still be committing. August is written here as
 // closed and starting some time ago by that clock, so that July ends then.
 func TestDBMonthIsOverAFewMinutesAfterItEndsOnTheDatabaseClock(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	cases := []struct {
@@ -438,8 +439,9 @@ func TestDBMonthIsOverAFewMinutesAfterItEndsOnTheDatabaseClock(t *testing.T) {
 // credit, and no close after that counts it again: a refund of it is taken
 // back from the line that counted it.
 func TestDBSaleRecordedAfterItsMonthWasClosedIsCountedByTheNextClose(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	f := seedRoyaltyTenant(t, pg, "ROYALLATE1", "UTC")
 	creator := pg.SeedCreator(t, f.id, testutil.CreatorSeed{PublicID: "ROYALLATE1CR", Name: "Author"})
