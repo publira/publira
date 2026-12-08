@@ -84,9 +84,8 @@ describe("getSeriesFreeAfterSettings", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       `series-free-after-TENANT001-${SERIES_ID}`
     );
-    // Saved through the Admin API without this app, a rule reaches the form
-    // once the entry is a minute old.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    // Only this app's Action saves the rule, and it drops the tag above.
+    expect(mockCacheLife).not.toHaveBeenCalled();
     expect(result).toEqual({
       ok: true,
       settings: {

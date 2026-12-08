@@ -6,7 +6,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
@@ -92,11 +92,6 @@ const getSeriesWaitFreeSettingsForTenant = async (
   locale: Locale
 ): Promise<SeriesWaitFreeSettingsResult> => {
   "use cache";
-  // The rule can be saved through the Admin API without this app, and publira
-  // server revalidates only the storefront's tags when it is, so the entry is
-  // refetched once it is a minute old rather than kept for the default quarter
-  // of an hour.
-  cacheLife("minutes");
   cacheTag(seriesWaitFreeSettingsCacheTag(input.tenantId, input.seriesId));
 
   const t = await getMessagesFor(locale);

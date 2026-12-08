@@ -116,9 +116,10 @@ describe("listEpisodeFreeWindows", () => {
     );
     expect(mockCacheTag).toHaveBeenCalledWith("episode-free-windows-TENANT001");
     expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
-    // Written through the Admin API without this app, a window reaches the
-    // list once the entry is a minute old.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    // The free-after worker's windows and an API key's episode title reach the
+    // list through the tag publira server drops for both.
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
+    expect(mockCacheLife).not.toHaveBeenCalled();
     expect(result).toEqual({
       freeWindows: [
         {

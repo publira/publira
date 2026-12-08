@@ -144,9 +144,10 @@ describe("listEpisodeCampaignPrices", () => {
       "episode-campaign-prices-TENANT001"
     );
     expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
-    // Written through the Admin API without this app, a campaign reaches the
-    // list once the entry is a minute old.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    // An API key's episode title reaches the list through the tag publira
+    // server drops for it.
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
+    expect(mockCacheLife).not.toHaveBeenCalled();
     expect(result).toEqual({
       campaignPrices: [
         {

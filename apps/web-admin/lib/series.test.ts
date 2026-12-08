@@ -191,13 +191,15 @@ describe("listSeries", () => {
     });
   });
 
-  it("files the page under the tenant series list tag", async () => {
+  it("files the page under the tenant series list tag and the one publira server drops", async () => {
     mockListSeries.mockResolvedValue({ series: [] });
 
     const { listSeries, seriesListCacheTag } = await import("./series");
     await listSeries({});
 
     expect(mockCacheTag).toHaveBeenCalledWith(seriesListCacheTag("TENANT001"));
+    // An API key's series write reaches the list through this one.
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
   });
 });
 
@@ -313,13 +315,14 @@ describe("listAllSeries", () => {
     });
   });
 
-  it("files the picker options under the tenant series list tag", async () => {
+  it("files the picker options under the tenant series list tag and the one publira server drops", async () => {
     mockListSeries.mockResolvedValue({ nextToken: "", series: [] });
 
     const { listAllSeries, seriesListCacheTag } = await import("./series");
     await listAllSeries();
 
     expect(mockCacheTag).toHaveBeenCalledWith(seriesListCacheTag("TENANT001"));
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
   });
 });
 
@@ -1106,7 +1109,7 @@ describe("getSeries", () => {
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
-  it("reads the series with the service credential under its tag and the list's", async () => {
+  it("reads the series with the service credential under its tag, the list's, and the one publira server drops", async () => {
     mockGetSeries.mockRejectedValue(
       new ConnectError("series not found", Code.NotFound)
     );
@@ -1124,6 +1127,11 @@ describe("getSeries", () => {
       seriesCacheTag("TENANT001", "SERIES001")
     );
     expect(mockCacheTag).toHaveBeenCalledWith(seriesListCacheTag("TENANT001"));
+    // The form saves genres, tags, and credits whole, so it has to open on
+    // what an API key saved last rather than on the entry from before.
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:series:SERIES001"
+    );
   });
 
   it("reports a failure other than a missing series as a message", async () => {
