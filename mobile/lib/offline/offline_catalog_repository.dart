@@ -653,11 +653,18 @@ class OfflineCatalogRepository implements CatalogRepository {
     String locale,
     bool Function() claimWrite,
   ) async {
-    // An entitled body is kept only when there is a reader to hold it against:
-    // a grant the device cannot name again is a grant it could never re-check.
+    // A body is kept for [reader] alone when the API may have answered it for
+    // them alone: an entitled one, and a free one of a series behind an age
+    // rating, which a tenant can have the API open only to a reader whose age
+    // it checked. Such a body
+    // is kept only when there is a reader to hold it against: an answer the
+    // device cannot name the reader of is one it could never re-check.
+    final owned =
+        detail.access == EpisodeAccess.entitled ||
+        isRestrictedAgeRating(detail.ageRating);
     final keep = switch (detail.access) {
-      EpisodeAccess.free => true,
-      EpisodeAccess.entitled => reader.isNotEmpty,
+      EpisodeAccess.free ||
+      EpisodeAccess.entitled => !owned || reader.isNotEmpty,
       EpisodeAccess.ageRestricted ||
       EpisodeAccess.locked ||
       EpisodeAccess.unknown => false,
@@ -686,7 +693,7 @@ class OfflineCatalogRepository implements CatalogRepository {
     await library.writeEpisode(
       SavedEpisode(
         detail: _forStorage(detail),
-        ownerId: detail.access == EpisodeAccess.entitled ? reader : '',
+        ownerId: owned ? reader : '',
         checkedAt: _clock(),
         expiresAt: grant?.end,
       ),

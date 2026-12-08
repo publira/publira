@@ -3,11 +3,14 @@ import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/tenant/tenant_brand.dart';
 
-/// How long an episode that needed an entitlement stays readable without the
-/// API confirming the reader still holds it.
+/// How long an episode the API opened for one reader stays readable without
+/// the API confirming the reader still may.
 ///
 /// The device cannot see a purchase lapse or a ticket expire, so a body saved
 /// under one would otherwise read forever as long as the reader stays offline.
+/// A free episode of a series behind an age rating keeps the same window,
+/// since a tenant can have the API open it only to a reader whose age it
+/// checked.
 const offlineGracePeriod = Duration(days: 7);
 
 /// How many bytes of saved pages one device keeps, 512 MB, before the least
@@ -33,10 +36,14 @@ class SavedEpisode {
   /// are read off disk rather than fetched.
   final EpisodeDetail detail;
 
-  /// Public id of the reader this body was saved for, empty for a free one.
+  /// Public id of the reader this body was saved for, empty for a free one
+  /// that anyone may read.
   ///
   /// A paid body is readable by whoever the API granted it to, so it stays
   /// closed to a signed-out device and to a second reader on the same phone.
+  /// So is a free body of a series behind an age rating: a tenant can have the
+  /// API open it only to a reader whose age it checked, and the next one to
+  /// hold the phone may not be that reader.
   final String ownerId;
 
   /// When the API last confirmed this reader may read this body.
@@ -230,9 +237,10 @@ String savedEpisodeKey(String seriesPublicId, String episodePublicId) =>
 /// API being reachable.
 ///
 /// A free body has no owner and no window: it stays until the byte limit
-/// reaches it. A body that needed an entitlement is closed to anyone but the
-/// reader it was granted to, and closes to them too once
-/// [offlineGracePeriod] has passed since the API last confirmed the grant.
+/// reaches it. A body saved for a reader — one that needed an entitlement, or
+/// a free one of a series behind an age rating — is closed to anyone but that
+/// reader, and closes to them too once [offlineGracePeriod] has passed since
+/// the API last confirmed it.
 /// Either closes at [SavedEpisode.expiresAt] when the grant named an end.
 ///
 /// The window is measured against the device's own clock, which the reader

@@ -523,12 +523,15 @@ SavedEpisode? _savedEpisodeFromJson(Object? decoded) {
     return null;
   }
   final access = _accessFromName(_string(decoded['access']));
+  final ageRating = _ageRatingFromJson(decoded['ageRating']);
   final ownerId = _string(decoded['ownerId']);
-  // An empty owner is what marks a free body, and a free body opens on a
-  // signed-out device. A record that needed a grant but names nobody is
-  // therefore not a record to read leniently: dropping it costs one refetch,
-  // reading it hands a paid body to whoever is holding the phone.
-  if (access != EpisodeAccess.free && ownerId.isEmpty) {
+  // An empty owner is what marks a body anyone may read, and such a body opens
+  // on a signed-out device. A record that needed a grant, or one of a series
+  // behind an age rating, that names nobody is therefore not a record to read
+  // leniently: dropping it costs one refetch, reading it hands the body to
+  // whoever is holding the phone.
+  if ((access != EpisodeAccess.free || isRestrictedAgeRating(ageRating)) &&
+      ownerId.isEmpty) {
     return null;
   }
   final rawImages = decoded['images'];
@@ -560,7 +563,7 @@ SavedEpisode? _savedEpisodeFromJson(Object? decoded) {
       ],
       previousEpisode: _neighborFromJson(decoded['previousEpisode']),
       nextEpisode: _neighborFromJson(decoded['nextEpisode']),
-      ageRating: _ageRatingFromJson(decoded['ageRating']),
+      ageRating: ageRating,
       creators: [
         for (final item in rawCreators is List ? rawCreators : const [])
           ?_creatorFromJson(item),

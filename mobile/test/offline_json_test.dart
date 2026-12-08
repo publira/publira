@@ -40,12 +40,14 @@ List<Map<String, Object?>> _series() => [
 Map<String, Object?> _episode({
   required String access,
   String? ownerId = 'SeedMMBRAAA1',
+  String? ageRating,
 }) => {
   'ownerId': ?ownerId,
   'checkedAt': '2026-09-01T00:00:00.000Z',
   'seriesId': 'SeedSERSAAA1',
   'seriesTitle': 'Seed Series 001',
   'access': access,
+  'ageRating': ?ageRating,
   'episode': const {
     'id': 'SeedEPSDAAA1',
     'title': 'Seed Episode 001-01',
@@ -92,6 +94,36 @@ void main() {
 
     expect(decoded!.episodes.values.single.detail.access, EpisodeAccess.free);
   });
+
+  test('a free record of a series open to all ages needs no reader', () {
+    final decoded = OfflineIndex.fromJson(
+      _index(_episode(access: 'free', ownerId: '', ageRating: 'all')),
+    );
+
+    expect(decoded!.episodes.values.single.ownerId, isEmpty);
+  });
+
+  // A rating this build does not know is read back as `unknown`, which closes
+  // the body like any other restricted rating.
+  for (final ageRating in ['r15', 'r18', 'unknown', 'r21']) {
+    test('a free $ageRating record naming no reader is dropped', () {
+      final decoded = OfflineIndex.fromJson(
+        _index(_episode(access: 'free', ownerId: '', ageRating: ageRating)),
+      );
+
+      expect(decoded!.episodes, isEmpty);
+    });
+
+    test('a free $ageRating record keeps the reader it was saved for', () {
+      final decoded = OfflineIndex.fromJson(
+        _index(_episode(access: 'free', ageRating: ageRating)),
+      );
+
+      final saved = decoded!.episodes.values.single;
+      expect(saved.ownerId, 'SeedMMBRAAA1');
+      expect(isRestrictedAgeRating(saved.detail.ageRating), isTrue);
+    });
+  }
 
   test('why an entitled record opens survives the round trip', () {
     final written = OfflineIndex(
