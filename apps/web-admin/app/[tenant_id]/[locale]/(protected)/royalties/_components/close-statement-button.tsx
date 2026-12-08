@@ -15,6 +15,11 @@ interface CloseStatementButtonProps {
    * `ConfirmDialog.Description`, stating the total payout the close fixes.
    */
   children: ReactNode;
+  /**
+   * The payout the description states, which the close is refused under when
+   * the month no longer adds up to it.
+   */
+  payout: bigint;
   period: string;
   tenantId: string;
 }
@@ -27,6 +32,7 @@ interface CloseStatementButtonProps {
  */
 export const CloseStatementButton = ({
   children,
+  payout,
   period,
   tenantId,
 }: CloseStatementButtonProps) => {
@@ -40,6 +46,7 @@ export const CloseStatementButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="period" type="hidden" value={period} />
+      <input name="payout" type="hidden" value={String(payout)} />
       <ActionForm.Fieldset>
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger render={<Button type="button" />}>

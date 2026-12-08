@@ -96,7 +96,11 @@ const CloseStatus = ({
               <Message message="admin.royalties.open.ready" />
             </Suspense>
           </p>
-          <CloseStatementButton period={period} tenantId={tenantId}>
+          <CloseStatementButton
+            payout={totals.payout}
+            period={period}
+            tenantId={tenantId}
+          >
             <ConfirmDialog.Title>
               <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
                 <Message

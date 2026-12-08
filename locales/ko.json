@@ -5150,6 +5150,7 @@
       "close_failed": "월을 마감하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "already_closed": "이 달은 이미 마감되었습니다.",
       "not_over": "이 달은 아직 끝나지 않아 마감할 수 없습니다.",
+      "payout_changed": "확인 창을 표시한 뒤 금액이 바뀌어 월을 마감하지 않았습니다. 현재 금액을 확인한 뒤 다시 마감해 주세요.",
       "statements_link": "마감한 명세서",
       "open_month_link": "마감 전 월",
       "close_settings_link": "마감 설정",

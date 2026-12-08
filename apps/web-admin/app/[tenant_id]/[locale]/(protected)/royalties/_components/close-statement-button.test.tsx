@@ -49,7 +49,11 @@ vi.mock("#components/message", () => ({
 const renderButton = async () => {
   await act(() => {
     render(
-      <CloseStatementButton period="2026-08" tenantId="TENANT001">
+      <CloseStatementButton
+        payout={2500n}
+        period="2026-08"
+        tenantId="TENANT001"
+      >
         <ConfirmDialog.Title>Close August 2026?</ConfirmDialog.Title>
         <ConfirmDialog.Description>
           The payout to authors, ¥2,500 in total, will be fixed in a statement.
@@ -98,7 +102,7 @@ describe("CloseStatementButton", () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it("posts the month once it is confirmed", async () => {
+  it("posts the month and the payout it confirmed", async () => {
     close.mockResolvedValue(null);
 
     await renderButton();
@@ -110,6 +114,7 @@ describe("CloseStatementButton", () => {
     });
     const [[, formData]] = close.mock.calls;
     expect(formData.get("period")).toBe("2026-08");
+    expect(formData.get("payout")).toBe("2500");
     expect(formData.get("tenant_id")).toBe("TENANT001");
   });
 

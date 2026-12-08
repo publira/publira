@@ -97,6 +97,62 @@ test.describe("royalties", () => {
     ).toHaveCount(0);
   });
 
+  test("leaves a month open when its payout moved after the confirmation was shown", async ({
+    page,
+  }) => {
+    await signIn(page, openMonthPath(ROYALTIES_SALES.period));
+
+    await page.getByRole("button", { name: "Close month" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(
+      dialog.getByText(`${ROYALTIES_SALES.totalPayout} in total`, {
+        exact: false,
+      })
+    ).toBeVisible();
+
+    // One of the month's sales is refunded while the dialog is open, which
+    // takes the authors' 50% of it off the payout the dialog states.
+    runSql(`
+      UPDATE purchases
+      SET refunded_at = '2026-01-25T00:00:00Z',
+          refunded_amount = 500,
+          revoked_at = '2026-01-25T00:00:00Z',
+          revocation_reason = 'refund'
+      WHERE id = '018f0f80-0008-7000-8000-000000000001'
+    `);
+    await dialog.getByRole("button", { name: "Close month" }).click();
+
+    await expect(
+      page.getByText(
+        "The figures changed after the confirmation was shown, so the month was not closed.",
+        { exact: false }
+      )
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/royalties");
+    await expect(
+      page
+        .getByRole("definition")
+        .filter({ hasText: ROYALTIES_SALES.payoutAfterRefund })
+    ).toBeVisible();
+
+    // The page now confirms the payout as it is, and closes the month at it.
+    await page.getByRole("button", { name: "Close month" }).click();
+    await expect(
+      dialog.getByText(`${ROYALTIES_SALES.payoutAfterRefund} in total`, {
+        exact: false,
+      })
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Close month" }).click();
+    await page.waitForURL(
+      (url) =>
+        url.pathname === `/royalties/statements/${ROYALTIES_SALES.period}`
+    );
+    await expect(page.getByText("The month was closed.")).toBeVisible();
+
+    // The next test closes the month as the scenario wrote it.
+    applyScenarioSql(ROYALTIES_SCENARIO);
+  });
+
   test("closes a month into a statement that holds the lines it previewed", async ({
     page,
   }) => {

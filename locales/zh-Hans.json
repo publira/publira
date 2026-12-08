@@ -5150,6 +5150,7 @@
       "close_failed": "无法结算该月。请稍后再试。",
       "already_closed": "该月已经结算。",
       "not_over": "该月尚未结束，无法结算。",
+      "payout_changed": "显示确认后金额发生了变化，因此未结算该月。请查看当前金额后再次结算。",
       "statements_link": "已结算明细",
       "open_month_link": "未结算月份",
       "close_settings_link": "结算设置",

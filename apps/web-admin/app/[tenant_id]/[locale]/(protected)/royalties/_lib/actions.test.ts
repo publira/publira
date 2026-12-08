@@ -1,0 +1,207 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  mockAssertSameOrigin,
+  mockClose,
+  mockPreview,
+  mockRedirect,
+  mockRedirectToLoginIfSessionRejected,
+  mockRefresh,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockClose: vi.fn(),
+  mockPreview: vi.fn(),
+  mockRedirect: vi.fn(),
+  mockRedirectToLoginIfSessionRejected: vi.fn(),
+  mockRefresh: vi.fn(),
+}));
+
+vi.mock("#lib/action-messages", () => ({
+  getActionLocale: () => Promise.resolve("en"),
+}));
+
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/auth-session", () => ({
+  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
+  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+}));
+
+vi.mock("#lib/royalties", () => ({
+  closeRoyaltyStatement: mockClose,
+  previewRoyaltyStatement: mockPreview,
+}));
+
+vi.mock("next/cache", () => ({ refresh: mockRefresh }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+
+const formData = (fields: Record<string, string>): FormData => {
+  const data = new FormData();
+  data.set("tenant_id", "TENANT001");
+  data.set("period", "2026-08");
+
+  for (const [name, value] of Object.entries(fields)) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+/** A preview of August 2026 that pays `payout` to the authors. */
+const previewPaying = (payout: bigint) => ({
+  creatorSubtotals: [],
+  currency: "JPY",
+  endsAt: "2026-08-31T15:00:00Z",
+  lines: [],
+  ok: true,
+  period: "2026-08",
+  startsAt: "2026-07-31T15:00:00Z",
+  timeZone: "Asia/Tokyo",
+  totals: {
+    adjustment: 0n,
+    gross: payout * 2n,
+    refunded: 0n,
+    tax: null,
+    withholding: null,
+    payout,
+  },
+  withholdingRateBps: null,
+});
+
+// Evaluating the Actions' module graph for the first time takes far longer than
+// any test's own work, so it is paid here rather than inside one test's timeout.
+beforeAll(async () => {
+  await import("./actions");
+});
+
+describe("closeRoyaltyStatementAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("closes the month when its payout is still the one confirmed", async () => {
+    mockPreview.mockResolvedValueOnce(previewPaying(2500n));
+    mockClose.mockResolvedValueOnce({ ok: true, statement: {} });
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    await closeRoyaltyStatementAction(null, formData({ payout: "2500" }));
+
+    expect(mockPreview).toHaveBeenCalledWith("TENANT001", "en", "2026-08");
+    expect(mockClose).toHaveBeenCalledWith(
+      { period: "2026-08", tenantId: "TENANT001" },
+      "en"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/royalties/statements/2026-08?closed=1"
+    );
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("leaves the month open and shows it again when its payout moved", async () => {
+    mockPreview.mockResolvedValueOnce(previewPaying(2200n));
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(
+      null,
+      formData({ payout: "2500" })
+    );
+
+    expect(result).toEqual({
+      message:
+        "The figures changed after the confirmation was shown, so the month was not closed. Check the figures as they are now and close it again.",
+      ok: false,
+    });
+    expect(mockClose).not.toHaveBeenCalled();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("compares a payout beyond the range a number holds exactly", async () => {
+    mockPreview.mockResolvedValueOnce(previewPaying(9_007_199_254_740_993n));
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(
+      null,
+      formData({ payout: "9007199254740992" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that does not state the confirmed payout", async () => {
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(null, formData({}));
+
+    expect(result).toEqual({
+      message: "Could not close the month. Please try again later.",
+      ok: false,
+    });
+    expect(mockPreview).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it("does not close a month it could not read again", async () => {
+    mockPreview.mockResolvedValueOnce({
+      message: "Could not load royalties. Please try again later.",
+      notOpen: false,
+      ok: false,
+      requiresSignIn: false,
+    });
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(
+      null,
+      formData({ payout: "2500" })
+    );
+
+    expect(result).toEqual({
+      message: "Could not load royalties. Please try again later.",
+      ok: false,
+    });
+    expect(mockClose).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("shows the page again when the month was closed meanwhile", async () => {
+    mockPreview.mockResolvedValueOnce({
+      message: "This month cannot be previewed.",
+      notOpen: true,
+      ok: false,
+      requiresSignIn: false,
+    });
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(
+      null,
+      formData({ payout: "2500" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockClose).not.toHaveBeenCalled();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the API's refusal of the close through", async () => {
+    mockPreview.mockResolvedValueOnce(previewPaying(2500n));
+    mockClose.mockResolvedValueOnce({
+      message: "This month is already closed.",
+      ok: false,
+    });
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    const result = await closeRoyaltyStatementAction(
+      null,
+      formData({ payout: "2500" })
+    );
+
+    expect(result).toEqual({
+      message: "This month is already closed.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

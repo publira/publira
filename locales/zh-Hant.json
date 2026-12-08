@@ -5150,6 +5150,7 @@
       "close_failed": "無法結算該月。請稍後再試。",
       "already_closed": "該月已經結算。",
       "not_over": "該月尚未結束，無法結算。",
+      "payout_changed": "顯示確認後金額有所變動，因此未結算該月。請檢視目前金額後再次結算。",
       "statements_link": "已結算明細",
       "open_month_link": "未結算月份",
       "close_settings_link": "結算設定",
