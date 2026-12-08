@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import {
   ROYALTIES_ADMIN,
   ROYALTIES_SALES,
@@ -265,26 +265,6 @@ test.describe("royalties", () => {
   test("switches to automatic closing from the settings and leaves earlier months manual", async ({
     page,
   }) => {
-    // The scenario's tenant keeps the default zone, UTC, so its months are
-    // counted in UTC here too.
-    const today = Temporal.Now.plainDateISO("UTC");
-    const currentPeriod = today.toPlainYearMonth().toString();
-
-    const previousPeriod = today
-      .toPlainYearMonth()
-      .subtract({ months: 1 })
-      .toString();
-
-    const closeDate = today
-      .with({ day: 1 })
-      .add({ months: 1 })
-      .with({ day: 5 })
-      .toLocaleString("en-US", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-
     await signIn(page, "/royalties");
     await page.getByRole("link", { name: "Closing settings" }).click();
     await expect(page).toHaveURL(/\/royalties\/settings$/u);
@@ -316,15 +296,36 @@ test.describe("royalties", () => {
       page.getByRole("combobox", { name: /Close day/u })
     ).toContainText("Day 5");
 
+    // The month the switch was saved in closes automatically and the one
+    // before it stays manual, whichever month it is by now. The scenario's
+    // tenant keeps the default zone, UTC, so its months are counted in UTC.
+    const savedIn = Temporal.PlainYearMonth.from(
+      querySql(`
+        SELECT to_char(c.automatic_since AT TIME ZONE 'UTC', 'YYYY-MM')
+        FROM tenant_royalty_config c
+        JOIN tenants t ON t.id = c.tenant_id
+        WHERE t.public_id = ${quoteSqlLiteral(ROYALTIES_TENANT.publicId)};
+      `)
+    );
+
+    const closeDate = savedIn
+      .add({ months: 1 })
+      .toPlainDate({ day: 5 })
+      .toLocaleString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+
     await page.goto(
-      `${WEB_ADMIN_ROYALTIES_BASE_URL}${openMonthPath(currentPeriod)}`
+      `${WEB_ADMIN_ROYALTIES_BASE_URL}${openMonthPath(savedIn.toString())}`
     );
     await expect(
       page.getByText(`This month closes automatically on ${closeDate}.`)
     ).toBeVisible();
 
     await page.goto(
-      `${WEB_ADMIN_ROYALTIES_BASE_URL}${openMonthPath(previousPeriod)}`
+      `${WEB_ADMIN_ROYALTIES_BASE_URL}${openMonthPath(savedIn.subtract({ months: 1 }).toString())}`
     );
     await expect(
       page.getByText("This month is over and ready to close.")

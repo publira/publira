@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { SEED_TENANT_TIME_ZONE } from "../src/scenarios/auth";
 import { storefrontPath } from "../src/urls";
 
@@ -88,15 +89,16 @@ const TWICE_WEEKLY_SERIES = {
 const SUNDAY_SERIES_PUBLIC_ID = "SeedSERSAA98";
 
 /**
- * The short weekday name the weekday module opens on: the day it is in the
- * tenant's own time zone, which is what the module follows rather than the
- * reader's clock or the server's.
+ * How long after the tenant's midnight the weekday module may still open on
+ * the day before: the module's cached entry is dropped by the
+ * `roll-tenant-day` batch, which runs once a minute, and the storefront reads
+ * it again on the next request after that.
  */
-const tenantWeekdayName = (): string =>
-  new Intl.DateTimeFormat("en", {
-    timeZone: SEED_TENANT_TIME_ZONE,
-    weekday: "short",
-  }).format(Temporal.Now.instant().epochMilliseconds);
+const TENANT_DAY_ROLL_DELAY = Temporal.Duration.from({ minutes: 5 });
+
+/** The short weekday name `day` has, as the weekday module's tabs write it. */
+const weekdayName = (day: Temporal.PlainDate): string =>
+  day.toLocaleString("en", { weekday: "short" });
 
 /**
  * The covers of a series list. `:not([href*="/episodes/"])`: the route the
@@ -247,12 +249,29 @@ test.describe("web-storefront catalog filters", () => {
   test("the home page opens the weekday module on the tenant's own day", async ({
     page,
   }) => {
-    await page.goto(storefrontPath("/"));
-
     const schedule = page.getByRole("region", { name: "Browse by weekday" });
+
+    // The day it is in the tenant's own time zone, which is what the module
+    // follows rather than the reader's clock or the server's. That day is the
+    // one it was when the page was drawn, or, just past the tenant's midnight,
+    // the one before until the module's entry is rolled over, so the tab is
+    // checked against every day those moments span.
+    const { finished, started } = await bracketByClock(async () => {
+      await page.goto(storefrontPath("/"));
+      await expect(schedule.getByRole("tab", { selected: true })).toBeVisible();
+    });
+
+    const days = calendarDaysBetween(
+      SEED_TENANT_TIME_ZONE,
+      started.subtract(TENANT_DAY_ROLL_DELAY),
+      finished
+    );
+
     await expect(
-      schedule.getByRole("tab", { name: tenantWeekdayName() })
-    ).toHaveAttribute("aria-selected", "true");
+      schedule.getByRole("tab", { selected: true })
+    ).toHaveAccessibleName(
+      new RegExp(`^(?:${days.map(weekdayName).join("|")})$`, "u")
+    );
 
     // A day is a tab rather than a link, so what it switches is the shelf
     // under it: Sunday holds the series the seed deals that day and not the

@@ -10,6 +10,7 @@ import {
   signInAsAdmin,
   signInAsSeedAdmin,
 } from "../src/admin";
+import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql, deleteLabelsByPublicIds } from "../src/db";
 import { SEED_ADMIN, uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
@@ -169,14 +170,12 @@ const expectReadThroughRow = async (
 };
 
 /**
- * The period the report names: the window's days in the tenant's own time
- * zone, worded the way the summary card formats a plain date in English. The
- * card names that zone too.
+ * The period the report names on `today`: the window's days in the tenant's
+ * own time zone, worded the way the summary card formats a plain date in
+ * English. The card names that zone too.
  */
-const expectedPeriodText = (timeZone: string): string => {
-  const end = Temporal.Now.plainDateISO(timeZone).subtract({
-    days: 1,
-  });
+const periodText = (timeZone: string, today: Temporal.PlainDate): string => {
+  const end = today.subtract({ days: 1 });
 
   const start = end.subtract({ days: READ_THROUGH_WINDOW_DAYS - 1 });
 
@@ -189,6 +188,33 @@ const expectedPeriodText = (timeZone: string): string => {
     formatter.format(date.toZonedDateTime("UTC").epochMilliseconds);
 
   return `${format(start)} - ${format(end)}, counted in calendar days in the tenant's time zone (${timeZone}).`;
+};
+
+/**
+ * Open the read-through report as `signIn` does and check the period it names.
+ * The server words that period from its own today when it renders the page,
+ * so any day the render could have fallen on is accepted.
+ */
+const expectReportPeriod = async (
+  page: Page,
+  timeZone: string,
+  signIn: () => Promise<void>
+): Promise<void> => {
+  const { finished, started } = await bracketByClock(async () => {
+    await signIn();
+    await expect(
+      page.getByText(/counted in calendar days in the tenant's time zone/u)
+    ).toBeVisible();
+  });
+
+  const [first, ...rest] = calendarDaysBetween(timeZone, started, finished);
+  let named = page.getByText(periodText(timeZone, first));
+
+  for (const day of rest) {
+    named = named.or(page.getByText(periodText(timeZone, day)));
+  }
+
+  await expect(named).toBeVisible();
 };
 
 /**
@@ -554,17 +580,31 @@ test.describe("admin reporting screens", () => {
   test("Download CSV is offered only for a period one file can cover", async ({
     page,
   }) => {
-    await signInAsSeedAdmin(page, "/audit-logs");
-
     const downloadLink = page.getByRole("link", {
       exact: true,
       name: "Download CSV",
     });
 
     // The unfiltered list: the 366 days ending today in the tenant's zone.
-    const today = Temporal.Now.plainDateISO(SEED_TENANT_TIME_ZONE);
-    await expect(downloadLink).toHaveAttribute(
-      "href",
+    // Today is the server's when it rendered the page, so the end is read off
+    // the link and checked against the days the render could have fallen on.
+    const {
+      finished,
+      started,
+      value: href,
+    } = await bracketByClock(async () => {
+      await signInAsSeedAdmin(page, "/audit-logs");
+      await expect(downloadLink).toHaveAttribute("href", /[?&]to=/u);
+
+      return (await downloadLink.getAttribute("href")) ?? "";
+    });
+
+    const to = new URL(href, WEB_ADMIN_BASE_URL).searchParams.get("to") ?? "";
+    expect(
+      calendarDaysBetween(SEED_TENANT_TIME_ZONE, started, finished).map(String)
+    ).toContain(to);
+    const today = Temporal.PlainDate.from(to);
+    expect(href).toBe(
       `/api/v1/audit-logs/csv?${new URLSearchParams({
         from: today.subtract({ days: 365 }).toString(),
         to: today.toString(),
@@ -588,17 +628,15 @@ test.describe("admin reporting screens", () => {
   test("the read-through report shows the figures for its period", async ({
     page,
   }) => {
-    await signInAsSeedAdmin(page, "/analytics/episodes");
-    await expect(
-      page.getByRole("heading", { name: "Read-through" }).first()
-    ).toBeVisible();
-
     // The period is the tenant's 28 days ending yesterday. What lies outside it —
     // a row dated tomorrow, a row dated 40 days back, both with figures that
     // would swamp these — is not in the totals, and neither is the Boundary
     // Tenant's episode.
+    await expectReportPeriod(page, SEED_TENANT_TIME_ZONE, () =>
+      signInAsSeedAdmin(page, "/analytics/episodes")
+    );
     await expect(
-      page.getByText(expectedPeriodText(SEED_TENANT_TIME_ZONE))
+      page.getByRole("heading", { name: "Read-through" }).first()
     ).toBeVisible();
     await expect(summaryValue(page, "Completions")).toHaveText(
       String(REPORTING_READ_THROUGH.totalCompleteCount)
@@ -638,15 +676,14 @@ test.describe("admin reporting screens", () => {
     // The Boundary Tenant is on Asia/Tokyo, so for nine hours of every UTC day
     // its yesterday is the server's today. Its window is its own 28 days, and
     // its one episode's row, dated two of its days back, falls inside them.
-    await signInAsAdmin(
-      page,
-      BOUNDARY_ADMIN,
-      "/analytics/episodes",
-      WEB_ADMIN_OTHER_TENANT_BASE_URL
+    await expectReportPeriod(page, OTHER_TENANT.timeZone, () =>
+      signInAsAdmin(
+        page,
+        BOUNDARY_ADMIN,
+        "/analytics/episodes",
+        WEB_ADMIN_OTHER_TENANT_BASE_URL
+      )
     );
-    await expect(
-      page.getByText(expectedPeriodText(OTHER_TENANT.timeZone))
-    ).toBeVisible();
     await expect(summaryValue(page, "Completions")).toHaveText(
       String(REPORTING_READ_THROUGH.boundaryCompleteCount)
     );

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { seriesFormFields, signInAsAdmin } from "../src/admin";
-import { applyScenarioSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { takePaymentsThroughPayjpFirst } from "../src/payment-providers";
 import {
@@ -197,13 +197,25 @@ const applyCode = async (page: Page, typed: string) => {
 };
 
 /**
- * The current month's sales on the royalties screen, which every credited sale
- * adds its basis to. The screen opens on the oldest month still open, so the
- * month a sale made now falls in, in the tenant's UTC, is named.
+ * The month the reader `publicId` last bought in, in the tenant's UTC: the
+ * month the royalties screen counts that sale in.
  */
-const openMonthSales = async (admin: Page): Promise<number> => {
-  const period = Temporal.Now.plainDateISO("UTC").toPlainYearMonth().toString();
+const lastPurchasePeriod = (publicId: string): string =>
+  querySql(`
+    SELECT to_char(p.purchased_at AT TIME ZONE 'UTC', 'YYYY-MM')
+    FROM purchases p
+    JOIN users u ON u.id = p.user_id
+    WHERE u.public_id = ${quoteSqlLiteral(publicId)}
+    ORDER BY p.purchased_at DESC
+    LIMIT 1;
+  `);
 
+/**
+ * A month's sales on the royalties screen, which every credited sale adds its
+ * basis to. The screen opens on the oldest month still open, so the month is
+ * named.
+ */
+const monthSales = async (admin: Page, period: string): Promise<number> => {
   await admin.goto(`${WEB_ADMIN_RENTALS_BASE_URL}/royalties?period=${period}`);
 
   const sales = admin
@@ -605,7 +617,13 @@ test.describe("web-storefront checkout", () => {
           "/royalties",
           WEB_ADMIN_RENTALS_BASE_URL
         );
-        const salesBefore = await openMonthSales(admin);
+
+        // The month it is now in the tenant's zone, UTC.
+        const periodBefore = Temporal.Now.plainDateISO("UTC")
+          .toPlainYearMonth()
+          .toString();
+
+        const salesBefore = await monthSales(admin, periodBefore);
 
         await signInAsMember(
           page,
@@ -655,9 +673,20 @@ test.describe("web-storefront checkout", () => {
         ).toBeVisible();
 
         // The Author is paid on the 300 yen the episode sells for, not the
-        // 150 the reader paid.
+        // 150 the reader paid. The sale counts in the month it was made in,
+        // which is a month that had sold nothing yet when the run crossed into
+        // it after `salesBefore` was read.
+        const salePeriod = lastPurchasePeriod(
+          EPISODE_RENTALS_READERS.codeBuyer.publicId
+        );
+
+        const salesBeforeInSalePeriod =
+          salePeriod === periodBefore ? salesBefore : 0;
+
         await expect(async () => {
-          expect(await openMonthSales(admin)).toBe(salesBefore + 300);
+          expect(await monthSales(admin, salePeriod)).toBe(
+            salesBeforeInSalePeriod + 300
+          );
         }).toPass({ timeout: 30_000 });
         await expect(
           admin.getByRole("rowheader", { name: EPISODE_RENTALS_CREATOR.name })
