@@ -175,8 +175,8 @@ func TestAddGivesOneRoleWhenTwoAddsOfOneUserRace(t *testing.T) {
 // as everything that checks what the member may do resolves it, not under
 // whichever role sorts first.
 func TestFindByEmailReportsTheHighestRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	const email = "staff@tenant-a.example.com"
