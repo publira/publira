@@ -462,7 +462,9 @@ type Querier interface {
 	// is a purchase of its own, and a redelivery of the same checkout is no row.
 	// The bundle is the permanent copy of each of its episodes. An episode whose
 	// copy had a reading period closes when series_bundle_episodes says it does,
-	// so the purchase has no expiry of its own.
+	// so the purchase has no expiry of its own. list_price is the bundle's price
+	// when a code entered on the provider's checkout page took a discount off it,
+	// which is what its royalties are paid on, and NULL otherwise.
 	CreatePurchaseFromProviderSeriesBundleCheckout(ctx context.Context, arg CreatePurchaseFromProviderSeriesBundleCheckoutParams) (Purchase, error)
 	// Records the purchase of a volume a completed checkout paid for, by the rules
 	// CreatePurchaseFromProviderCheckout records an episode's: every paid checkout

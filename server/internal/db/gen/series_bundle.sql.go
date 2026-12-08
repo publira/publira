@@ -26,7 +26,8 @@ INSERT INTO purchases (
         is_test,
         currency,
         kind,
-        provider_promotion_code_id
+        provider_promotion_code_id,
+        list_price
     )
 VALUES (
         $1::uuid,
@@ -40,7 +41,8 @@ VALUES (
         $9::boolean,
         $10::text,
         'purchase',
-        $11::text
+        $11::text,
+        $12::integer
     ) ON CONFLICT (provider, provider_checkout_id) DO NOTHING
 RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id
 `
@@ -57,6 +59,7 @@ type CreatePurchaseFromProviderSeriesBundleCheckoutParams struct {
 	IsTest                  bool           `json:"is_test"`
 	Currency                string         `json:"currency"`
 	ProviderPromotionCodeID sql.NullString `json:"provider_promotion_code_id"`
+	ListPrice               sql.NullInt32  `json:"list_price"`
 }
 
 // Records the purchase of a bundle a completed checkout paid for, by the rules
@@ -64,7 +67,9 @@ type CreatePurchaseFromProviderSeriesBundleCheckoutParams struct {
 // is a purchase of its own, and a redelivery of the same checkout is no row.
 // The bundle is the permanent copy of each of its episodes. An episode whose
 // copy had a reading period closes when series_bundle_episodes says it does,
-// so the purchase has no expiry of its own.
+// so the purchase has no expiry of its own. list_price is the bundle's price
+// when a code entered on the provider's checkout page took a discount off it,
+// which is what its royalties are paid on, and NULL otherwise.
 func (q *Queries) CreatePurchaseFromProviderSeriesBundleCheckout(ctx context.Context, arg CreatePurchaseFromProviderSeriesBundleCheckoutParams) (Purchase, error) {
 	row := q.db.QueryRowContext(ctx, CreatePurchaseFromProviderSeriesBundleCheckout,
 		arg.ID,
@@ -78,6 +83,7 @@ func (q *Queries) CreatePurchaseFromProviderSeriesBundleCheckout(ctx context.Con
 		arg.IsTest,
 		arg.Currency,
 		arg.ProviderPromotionCodeID,
+		arg.ListPrice,
 	)
 	var i Purchase
 	err := row.Scan(

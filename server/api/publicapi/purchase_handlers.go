@@ -1610,6 +1610,7 @@ func (s *apiServer) createPurchase(
 			IsTest:                  event.Test,
 			Currency:                purchase.Currency,
 			ProviderPromotionCodeID: promotionCodeID,
+			ListPrice:               listPrice,
 		})
 	case purchase.VolumeID != uuid.Nil:
 		created, err = queries.CreatePurchaseFromProviderVolumeCheckout(ctx, dbmodels.CreatePurchaseFromProviderVolumeCheckoutParams{

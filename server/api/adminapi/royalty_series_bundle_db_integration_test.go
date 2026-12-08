@@ -48,11 +48,16 @@ func (e *adminDBEnv) seedSeriesBundleRoyaltyFixture(t *testing.T, prefix string)
 // a checkout and its payment notification do: the bundle with each episode's
 // part of its price when the checkout starts, then the purchase of what the
 // reader paid for it.
+//
+// A sale with a list price is one a code entered on the payment provider's
+// checkout page discounted. Such a code is taken only on a checkout without a
+// discount of its own, so its bundle is written as one the series sold with no
+// bundle discount: each episode at its own price, 800 in all.
 func (e *adminDBEnv) seedSeriesBundleSale(t *testing.T, f seriesBundleRoyaltyFixture, sale royaltySale) uuid.UUID {
 	t.Helper()
 
 	ctx := context.Background()
-	bundleID, err := dbmodels.New(e.PG.DB).CreateSeriesBundle(ctx, dbmodels.CreateSeriesBundleParams{
+	bundle := dbmodels.CreateSeriesBundleParams{
 		ID:                 uuid.Must(uuid.NewV7()),
 		TenantID:           f.admin.Tenant.ID,
 		SeriesID:           f.series.ID,
@@ -64,15 +69,21 @@ func (e *adminDBEnv) seedSeriesBundleSale(t *testing.T, f seriesBundleRoyaltyFix
 		Prices:             []int32{375, 225},
 		ReadingPeriodHours: []int32{0, 0},
 		EpisodeIds:         []uuid.UUID{f.episode.ID, f.second.ID},
-	})
+	}
+	if sale.listPrice.Valid {
+		bundle.DiscountPercent = sql.NullInt32{}
+		bundle.Price = 800
+		bundle.Prices = bundle.ListPrices
+	}
+	bundleID, err := dbmodels.New(e.PG.DB).CreateSeriesBundle(ctx, bundle)
 	if err != nil {
 		t.Fatalf("record the bundle of series %s: %v", f.series.ID, err)
 	}
 	id := uuid.Must(uuid.NewV7())
 	if _, err := e.PG.DB.ExecContext(ctx, `
-		INSERT INTO purchases (id, tenant_id, user_id, series_bundle_id, price_at_purchase, purchased_at, refunded_amount, currency)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, id, f.admin.Tenant.ID, f.reader.ID, bundleID, sale.price, sale.purchasedAt, sale.refundedAmount, e.PG.TenantCurrency(t, f.admin.Tenant.ID)); err != nil {
+		INSERT INTO purchases (id, tenant_id, user_id, series_bundle_id, price_at_purchase, purchased_at, refunded_amount, currency, list_price)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, id, f.admin.Tenant.ID, f.reader.ID, bundleID, sale.price, sale.purchasedAt, sale.refundedAmount, e.PG.TenantCurrency(t, f.admin.Tenant.ID), sale.listPrice); err != nil {
 		t.Fatalf("insert sale of series bundle %s: %v", bundleID, err)
 	}
 	return id
@@ -111,9 +122,10 @@ func TestDBAdminSeriesBundleSalePaysTheCreditsOfEachEpisodeTheirPart(t *testing.
 	assertRoyaltyLines(t, "January", env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-01"}).Lines, want)
 }
 
-// A promotion code that makes the reader pay less than the bundle's price
-// takes the same proportion off each episode's part, and the parts still add
-// up to what was paid.
+// A sale of a bundle recorded below the bundle's price with no list price,
+// as the release before list prices were recorded for bundles recorded one a
+// provider's promotion code discounted, takes the same proportion off each
+// episode's part, and the parts still add up to what was paid.
 func TestDBAdminSeriesBundleSaleBelowItsPriceSpreadsThePaymentOverTheParts(t *testing.T) {
 	t.Parallel()
 
@@ -128,6 +140,51 @@ func TestDBAdminSeriesBundleSaleBelowItsPriceSpreadsThePaymentOverTheParts(t *te
 		{bundleArtistCredit, adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 300, shareBps: 5000, payout: 150}}},
 		{bundleAuthorCredit, adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 181, shareBps: 2000, payout: 36}}},
 	})
+}
+
+// The rest of a series bought with a code entered on the payment provider's
+// checkout page is credited at the bundle's price, as an episode or a volume
+// bought with one is: each episode at its own part of it, however little the
+// reader paid. A refund after the close takes back the share of each part the
+// reader was refunded of what they paid, so that together the statements pay
+// nothing for a sale refunded in full.
+func TestDBAdminSeriesBundleSaleWithAProviderCodeIsPaidOnTheBundlesPrice(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedSeriesBundleRoyaltyFixture(t, "RBK")
+
+	sale := env.seedSeriesBundleSale(t, f, royaltySale{
+		price:       560,
+		listPrice:   sql.NullInt32{Int32: 800, Valid: true},
+		purchasedAt: inRoyaltyZone(2026, time.January, 10, 12, 0, 0),
+	})
+
+	want := []expectedRoyaltyLine{
+		{bundleArtistCredit, adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 500, shareBps: 5000, payout: 250}}},
+		{bundleAuthorCredit, adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 300, shareBps: 2000, payout: 60}}},
+	}
+	preview := env.previewRoyalties(t, f.admin, "2026-01")
+	assertRoyaltyLines(t, "January's preview", preview.Lines, want)
+	assertRoyaltyTotals(t, "January's preview", preview.Totals, 800, 0, 0, 310)
+	january := env.closeRoyalties(t, f.admin, "2026-01")
+	assertRoyaltyTotals(t, "January", january.Totals, 800, 0, 0, 310)
+	assertRoyaltyLines(t, "January", env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-01"}).Lines, want)
+
+	env.refundSale(t, sale, 280)
+	february := env.closeRoyalties(t, f.admin, "2026-02")
+	assertRoyaltyTotals(t, "February", february.Totals, 0, 0, -400, -155)
+	assertRoyaltyLines(t, "February", env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-02"}).Lines, []expectedRoyaltyLine{
+		{bundleArtistCredit, adjustedLineFigures{"2026-01", royaltyLineFigures{saleCount: 0, gross: 0, refunded: 250, shareBps: 5000, payout: -125}}},
+		{bundleAuthorCredit, adjustedLineFigures{"2026-01", royaltyLineFigures{saleCount: 0, gross: 0, refunded: 150, shareBps: 2000, payout: -30}}},
+	})
+
+	env.refundSale(t, sale, 560)
+	march := env.closeRoyalties(t, f.admin, "2026-03")
+	assertRoyaltyTotals(t, "March", march.Totals, 0, 0, -400, -155)
+	if paid := january.Totals.Payout + february.Totals.Payout + march.Totals.Payout; paid != 0 {
+		t.Fatalf("the sale pays %d over three statements, want 0", paid)
+	}
 }
 
 // A refund of part of the rest of a series recorded before its month closes

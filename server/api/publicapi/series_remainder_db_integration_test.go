@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
@@ -134,6 +135,14 @@ func (env seriesRemainderEnv) startRemainderCheckout(ctx context.Context, series
 // several line items with a coupon on it.
 func (env seriesRemainderEnv) pay(t *testing.T, ctx context.Context, checkoutID string) {
 	t.Helper()
+	env.payWithProviderCode(t, ctx, checkoutID, "", env.checkout.input.Purchase.Price)
+}
+
+// payWithProviderCode completes the checkout last started as Stripe reports
+// it once the reader entered promotionCode on its page, which left total to
+// pay. An empty promotionCode is a session no code was entered on.
+func (env seriesRemainderEnv) payWithProviderCode(t *testing.T, ctx context.Context, checkoutID, promotionCode string, total int32) {
+	t.Helper()
 	started := env.checkout.input
 	lineItems := make([]map[string]any, 0, len(started.LineItems))
 	subtotal := int32(0)
@@ -147,21 +156,108 @@ func (env seriesRemainderEnv) pay(t *testing.T, ctx context.Context, checkoutID 
 		})
 		subtotal += line.Price
 	}
-	payload, signature := stripetest.SignedEvent(t, testCheckoutWebhookSecret, "checkout.session.completed", map[string]any{
+	session := map[string]any{
 		"id":              checkoutID,
 		"object":          "checkout.session",
 		"amount_subtotal": subtotal,
-		"amount_total":    started.Purchase.Price,
-		"total_details":   map[string]any{"amount_discount": subtotal - started.Purchase.Price},
+		"amount_total":    total,
+		"total_details":   map[string]any{"amount_discount": subtotal - total},
 		"line_items":      map[string]any{"object": "list", "data": lineItems},
 		"currency":        strings.ToLower(started.Purchase.Currency),
 		"payment_status":  "paid",
 		"livemode":        true,
 		"payment_intent":  "pi_" + checkoutID,
 		"metadata":        stripetest.PurchaseMetadata(started.Purchase),
-	})
+	}
+	if promotionCode != "" {
+		session["discounts"] = []map[string]any{{"coupon": "co_" + promotionCode, "promotion_code": promotionCode}}
+	}
+	payload, signature := stripetest.SignedEvent(t, testCheckoutWebhookSecret, "checkout.session.completed", session)
 	if _, err := env.purchases.ProcessPaymentWebhook(ctx, stripeWebhookRequest(env.tenant.ID.String(), payload, signature)); err != nil {
 		t.Fatalf("ProcessPaymentWebhook(%s): %v", checkoutID, err)
+	}
+}
+
+// A series sold without a bundle discount lets the reader enter a promotion
+// code on Stripe's checkout page, as an episode's checkout does, and the code
+// is borne by the tenant as it is there: the purchase records the bundle's
+// price as its list price, and each episode's royalty part is its share of
+// that price while its paid part is its share of what the reader paid.
+func TestDBAProviderCodeOnTheRestOfASeriesKeepsTheRoyaltyOnTheBundlesPrice(t *testing.T) {
+	t.Parallel()
+
+	env := newSeriesRemainderEnv(t, "REMAINPRO", "remainder-provider-code.example.com")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	if _, err := env.pg.DB.ExecContext(ctx, `
+		UPDATE series_listings
+		SET bundle_discount_percent = NULL
+		WHERE series_id = $1
+	`, env.series.ID); err != nil {
+		t.Fatalf("take the series' bundle discount away: %v", err)
+	}
+	if err := env.startRemainderCheckout(ctx, env.series.ID); err != nil {
+		t.Fatalf("StartSeriesRemainderCheckout: %v", err)
+	}
+	started := env.checkout.input
+	if started.Purchase.Price != 500 || started.Discount != nil || started.DisallowProviderCodes {
+		t.Fatalf("checkout = price %d, discount %+v, provider codes disallowed %t; want 500 open to a provider's code", started.Purchase.Price, started.Discount, started.DisallowProviderCodes)
+	}
+
+	env.payWithProviderCode(t, ctx, "cs_remainder_code", "promo_bundle", 350)
+
+	var (
+		purchaseID    uuid.UUID
+		price         int32
+		listPrice     sql.NullInt32
+		promotionCode sql.NullString
+	)
+	if err := env.pg.DB.QueryRowContext(ctx, `
+		SELECT id, price_at_purchase, list_price, provider_promotion_code_id
+		FROM purchases
+		WHERE tenant_id = $1
+			AND provider_checkout_id = 'cs_remainder_code'
+	`, env.tenant.ID).Scan(&purchaseID, &price, &listPrice, &promotionCode); err != nil {
+		t.Fatalf("read the purchase: %v", err)
+	}
+	if price != 350 || listPrice != (sql.NullInt32{Int32: 500, Valid: true}) || promotionCode.String != "promo_bundle" {
+		t.Fatalf("purchase = %d paid, list price %v, code %v; want 350 paid of 500 with promo_bundle", price, listPrice, promotionCode)
+	}
+
+	rows, err := env.pg.DB.QueryContext(ctx, `
+		SELECT episode_id, price, royalty_price
+		FROM purchase_episode_parts
+		WHERE tenant_id = $1
+			AND purchase_id = $2
+		ORDER BY royalty_price DESC
+	`, env.tenant.ID, purchaseID)
+	if err != nil {
+		t.Fatalf("read the purchase's episode parts: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	type part struct {
+		episodeID    uuid.UUID
+		price        int32
+		royaltyPrice int32
+	}
+	var parts []part
+	for rows.Next() {
+		var p part
+		if err := rows.Scan(&p.episodeID, &p.price, &p.royaltyPrice); err != nil {
+			t.Fatalf("scan an episode part: %v", err)
+		}
+		parts = append(parts, p)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the purchase's episode parts: %v", err)
+	}
+	want := []part{
+		{episodeID: env.second.ID, price: 210, royaltyPrice: 300},
+		{episodeID: env.lent.ID, price: 140, royaltyPrice: 200},
+	}
+	if fmt.Sprint(parts) != fmt.Sprint(want) {
+		t.Fatalf("episode parts = %+v, want %+v", parts, want)
 	}
 }
 
