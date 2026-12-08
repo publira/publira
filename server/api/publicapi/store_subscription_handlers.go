@@ -61,7 +61,7 @@ func (s *apiServer) StartStoreSubscription(
 	if !productID.Valid {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the plan is not sold in this store")
 	}
-	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID); err != nil {
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID, nil); err != nil {
 		return nil, err
 	}
 

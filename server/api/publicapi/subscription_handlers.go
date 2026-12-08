@@ -174,7 +174,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 		return nil, s.internalDBError(ctx, "failed to get the subscription plan", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", planID.String())
 	}
 
-	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID); err != nil {
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID, nil); err != nil {
 		return nil, err
 	}
 
@@ -286,10 +286,20 @@ func readerHoldsSubscriptionError() error {
 // any more, or the account asked holds no such subscription — stays as
 // recorded, and the caller decides on it as it stands. Any other failure is
 // answered.
-func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, readerID uuid.UUID) error {
+//
+// Each read is a request on the tenant's credentials, so a caller that has not
+// already spent the reader's subscription allowance names charge, which is
+// spent only when there is something to read again: an ordinary visit to the
+// reader's page costs nothing.
+func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, readerID uuid.UUID, charge func() error) error {
 	rows, err := s.queriesFor(ctx).ListLapsedBilledSubscriptionsForUser(ctx, dbmodels.ListLapsedBilledSubscriptionsForUserParams{TenantID: tenantID, UserID: readerID})
 	if err != nil {
 		return s.internalDBError(ctx, "failed to list the reader's lapsed subscriptions", err, "tenant_id", tenantID.String())
+	}
+	if len(rows) > 0 && charge != nil {
+		if err := charge(); err != nil {
+			return err
+		}
 	}
 	for _, row := range rows {
 		err := s.refreshLapsedSubscription(ctx, tenantID, row)
@@ -428,9 +438,11 @@ func (s *apiServer) GetMySubscription(
 	if err != nil {
 		return nil, err
 	}
-	// A subscription that cannot be read again is answered as recorded rather
-	// than leaving the reader's page without one.
-	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID); err != nil {
+	// A subscription that cannot be read again, or not past the reader's
+	// allowance, is answered as recorded rather than leaving the reader's page
+	// without one.
+	charge := func() error { return s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID) }
+	if err := s.refreshLapsedSubscriptions(ctx, tenant.ID, user.ID, charge); err != nil {
 		if ctx.Err() != nil {
 			return nil, err
 		}
