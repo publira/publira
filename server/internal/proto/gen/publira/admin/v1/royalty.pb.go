@@ -79,9 +79,10 @@ const (
 	// The episode's sales.
 	RoyaltyLineSource_ROYALTY_LINE_SOURCE_SALE RoyaltyLineSource = 1
 	// The parts of subscription payments shared to the episode. A payment is
-	// counted in the month its period ends in, and shared evenly among the
-	// episodes of its plan its subscriber first finished in that period; one
-	// whose subscriber finished none is shared to no one.
+	// counted in the month its period ends in, or in the month it was recorded
+	// in when that is later, and shared evenly among the episodes of its plan
+	// its subscriber first finished in that period; one whose subscriber
+	// finished none is shared to no one.
 	RoyaltyLineSource_ROYALTY_LINE_SOURCE_SUBSCRIPTION RoyaltyLineSource = 2
 	// The tips readers gave the episode's Authors, split by the credits'
 	// shares as its sales are.

@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -197,7 +197,7 @@ A pack of coins refunded in full or disputed refunds, on each purchase its spent
 
 ### Subscription payments
 
-A payment Stripe takes for one of the tenant's [subscription plans](./5-subscription-plans.md) is shared among the Authors of what its subscriber read, in the month the period it paid for ends in. The payment is divided evenly among the episodes of its plan that the subscriber finished during that period, and each episode's part is paid to the episode's Authors at their shares, as a sale of the episode is. The parts are rounded down so that they add up to the payment exactly, and an episode the rounding leaves nothing to takes no part.
+A payment Stripe takes for one of the tenant's [subscription plans](./5-subscription-plans.md) is shared among the Authors of what its subscriber read, in the month the period it paid for ends in. A payment recorded after its period ended, one the subscriber paid late or that Stripe reported late, is shared in the month it was recorded in instead. The payment is divided evenly among the episodes of its plan that the subscriber finished during that period, and each episode's part is paid to the episode's Authors at their shares, as a sale of the episode is. The parts are rounded down so that they add up to the payment exactly, and an episode the rounding leaves nothing to takes no part.
 
 - An episode counts once per subscriber, in the period they first finish it. An episode read again in a later period takes no part of that period's payment.
 - A payment whose subscriber finished no episode of the plan in its period is shared with no one: it is not on the statement, and all of it is the publisher's. So is a payment whose subscriber has since deleted their account.
@@ -222,6 +222,12 @@ A refund of a subscription payment after the close is taken off in the same way,
 Each part of a refund is taken off once. A purchase refunded in part after one close and in full after the next is taken off in two adjustments, the second for what the first did not cover, and the statements together pay nothing for it.
 
 An adjustment is carried only into a month later than the one it adjusts. A month closed out of order, before an earlier one, carries none of that earlier month's refunds; the next month closed after both carries them. When a month's adjustments outweigh its own sales, its **Payout to authors** is negative, and so is an Author's subtotal when their adjustments outweigh their lines of sales.
+
+### A sale recorded after the close
+
+A sale can reach Publira after the month it was made in was closed: a purchase that was still being completed as the month ended, or a subscription payment that falls in a month already closed. The closed statement cannot change, so the next month closed after it counts the sale as one of its own, on the same lines as its own sales of the episode and at the shares as they stand at that close. A subscription payment counted this way is shared among the episodes its subscriber finished in its period, as they stand at that close.
+
+Such a sale is counted once. No statement after the one that counted it counts it again, and a refund of it afterwards is taken off as an adjustment of the line that counted it. As with refunds, only a later month counts it: a month closed out of order, before the month of the sale, leaves it to the next month closed after both.
 
 ### Tax and withholding
 
@@ -267,7 +273,7 @@ Closing a month fixes it as it stands at that moment, and nothing that happens a
 
 - **The credits and shares.** The statement takes each share as it stands when the month is closed, not as it stood when the episode sold. Change a share before the close and the whole month is paid at the new share; change it after, and only the open months are.
 - **The refunds you expect.** A refund recorded after the close is taken off the next statement rather than the closed month, as [A refund after the close](#a-refund-after-the-close) describes, so the Author is paid for the sale first and the payout comes back out of a later month. Wait for a refund you know is coming to have it counted in its own month.
-- **That the month is over.** A sale made late on its last day counts in the tenant's time zone, which may not be yours.
+- **That the month is over.** A sale made late on its last day counts in the tenant's time zone, which may not be yours. A month can be closed five minutes after it ends, so that a purchase still being completed as it ends is counted in it.
 
 Close the months in order. The console offers the month after the newest statement for this reason, and a month passed over has to be picked with **Month** to be closed later.
 

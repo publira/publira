@@ -1184,6 +1184,22 @@ type ReaderIconPresetVariant struct {
 	CreatedAt          time.Time `json:"created_at"`
 }
 
+type RoyaltyLatePurchase struct {
+	TenantID    uuid.UUID `json:"tenant_id"`
+	PurchaseID  uuid.UUID `json:"purchase_id"`
+	Currency    string    `json:"currency"`
+	PurchasedAt time.Time `json:"purchased_at"`
+	Period      time.Time `json:"period"`
+}
+
+type RoyaltyLateSubscriptionPayment struct {
+	TenantID              uuid.UUID   `json:"tenant_id"`
+	SubscriptionPaymentID uuid.UUID   `json:"subscription_payment_id"`
+	Currency              string      `json:"currency"`
+	CountedAt             interface{} `json:"counted_at"`
+	Period                time.Time   `json:"period"`
+}
+
 type RoyaltyStatement struct {
 	ID                 uuid.UUID     `json:"id"`
 	TenantID           uuid.UUID     `json:"tenant_id"`

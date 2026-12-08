@@ -5,6 +5,10 @@
 -- month's own midnight in the given zone, the tenant's current one. A closed
 -- month's bounds never move, so a tenant that changes its zone between two
 -- closes leaves no hour in neither month and none in both.
+--
+-- database_now is the instant the transaction started on the database's
+-- clock, the one every purchase is dated by, which is what a close decides
+-- whether the month is over on.
 SELECT
     COALESCE(
         (
@@ -23,7 +27,22 @@ SELECT
                 AND rs.period = (sqlc.arg('period')::date + interval '1 month')::date
         ),
         (sqlc.arg('period')::date + interval '1 month')::timestamp AT TIME ZONE sqlc.arg('time_zone')::text
-    )::timestamptz AS ends_at;
+    )::timestamptz AS ends_at,
+    now()::timestamptz AS database_now;
+
+-- name: ListRoyaltyLatePurchasesForPeriod :many
+-- The sales of closed months earlier than the one asked for that no statement
+-- has counted, recorded after their month was closed, which a close of the
+-- month counts as its own sales. Only a later month counts them, as only a
+-- later month carries a closed month's refunds.
+SELECT
+    l.purchase_id,
+    l.purchased_at
+FROM royalty_late_purchases l
+WHERE l.tenant_id = sqlc.arg('tenant_id')
+    AND l.currency = sqlc.arg('currency')::text
+    AND l.period < sqlc.arg('period')::date
+ORDER BY l.purchased_at, l.purchase_id;
 
 -- name: ListRoyaltyLinesForPeriod :many
 -- Computes the lines of one tenant month: every credit on an episode sold in
@@ -42,8 +61,13 @@ SELECT
 -- alone is not pushed into the branches of the view's union, and each branch
 -- would read the purchases of every month the tenant ever sold in.
 --
--- The month runs between the bounds GetRoyaltyMonthBounds answers for it. A
--- fully refunded sale is not a sale, and neither is one whose dispute was
+-- The month runs between the bounds GetRoyaltyMonthBounds answers for it, and
+-- counts besides the sales of earlier months recorded after those were
+-- closed, late_purchase_ids, as ListRoyaltyLatePurchasesForPeriod answers
+-- them. parts_from is the earlier of starts_at and the earliest instant any
+-- of them was sold at, from which the parts are read.
+--
+-- A fully refunded sale is not a sale, and neither is one whose dispute was
 -- lost, whose money the reader's bank returned; a partial refund stays a sale
 -- and is carried as refunded_amount. A test purchase, from a store's sandbox or a
 -- payment provider's test mode, paid the tenant nothing and is not a sale
@@ -87,7 +111,7 @@ SELECT
 FROM purchases p
 JOIN purchase_episode_parts pp ON pp.tenant_id = p.tenant_id
     AND pp.purchase_id = p.id
-    AND pp.purchased_at >= sqlc.arg('starts_at')::timestamptz
+    AND pp.purchased_at >= sqlc.arg('parts_from')::timestamptz
     AND pp.purchased_at < sqlc.arg('ends_at')::timestamptz
 CROSS JOIN LATERAL (
     SELECT episode_part_of_purchase_amount(
@@ -108,8 +132,13 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
     AND p.dispute_lost_at IS NULL
     AND NOT p.is_test
     AND p.currency = sqlc.arg('currency')::text
-    AND p.purchased_at >= sqlc.arg('starts_at')::timestamptz
-    AND p.purchased_at < sqlc.arg('ends_at')::timestamptz
+    AND (
+        (
+            p.purchased_at >= sqlc.arg('starts_at')::timestamptz
+            AND p.purchased_at < sqlc.arg('ends_at')::timestamptz
+        )
+        OR p.id = ANY(sqlc.arg('late_purchase_ids')::uuid[])
+    )
 GROUP BY
     1,
     s.id, s.public_id, str.title,
@@ -122,10 +151,10 @@ ORDER BY 1, str.title, s.id, e.order_index, e.id, ec.display_order, ec.creator_i
 
 -- name: GetRoyaltySalesTotalsForPeriod :one
 -- Totals the month's sales once each, however many episodes and creators a
--- sale is credited to. The month, the refund rule, the currency, and the
--- royalty basis are those of ListRoyaltyLinesForPeriod. A purchase of a pack of coins is left
--- out: its money is the price of the purchases its coins paid for, which
--- are counted here.
+-- sale is credited to. The month, the late sales, the refund rule, the
+-- currency, and the royalty basis are those of ListRoyaltyLinesForPeriod. A
+-- purchase of a pack of coins is left out: its money is the price of the
+-- purchases its coins paid for, which are counted here.
 SELECT
     COALESCE(sum(purchase_royalty_basis(p.list_price, p.price_at_purchase)), 0)::bigint AS total_gross,
     COALESCE(sum(purchase_royalty_refunded_amount(COALESCE(p.refunded_amount, 0), p.list_price, p.price_at_purchase)), 0)::bigint AS total_refunded
@@ -136,8 +165,13 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
     AND NOT p.is_test
     AND p.coin_pack_id IS NULL
     AND p.currency = sqlc.arg('currency')::text
-    AND p.purchased_at >= sqlc.arg('starts_at')::timestamptz
-    AND p.purchased_at < sqlc.arg('ends_at')::timestamptz;
+    AND (
+        (
+            p.purchased_at >= sqlc.arg('starts_at')::timestamptz
+            AND p.purchased_at < sqlc.arg('ends_at')::timestamptz
+        )
+        OR p.id = ANY(sqlc.arg('late_purchase_ids')::uuid[])
+    );
 
 -- name: ListRoyaltyAdjustmentLinesForPeriod :many
 -- Computes the adjustment lines of one tenant month: for each line of a
@@ -481,8 +515,9 @@ ORDER BY st."position" ASC;
 
 -- name: InsertRoyaltyStatementPurchases :exec
 -- Writes down what a statement counted of each purchase: every sale of its
--- own month, by the rules of ListRoyaltyLinesForPeriod, and the change it
--- carries of each sale ListRoyaltyAdjustmentLinesForPeriod adjusts. Both
+-- own month and every late sale it counts, by the rules of
+-- ListRoyaltyLinesForPeriod, and the change it carries of each sale
+-- ListRoyaltyAdjustmentLinesForPeriod adjusts. Both
 -- halves read the purchases as they stood before this statement, which is the
 -- snapshot the lines were computed in. A purchase of a pack of coins is no
 -- sale, and nothing of it is written down.
@@ -508,8 +543,13 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
     AND NOT p.is_test
     AND p.coin_pack_id IS NULL
     AND p.currency = sqlc.arg('currency')::text
-    AND p.purchased_at >= sqlc.arg('starts_at')::timestamptz
-    AND p.purchased_at < sqlc.arg('ends_at')::timestamptz
+    AND (
+        (
+            p.purchased_at >= sqlc.arg('starts_at')::timestamptz
+            AND p.purchased_at < sqlc.arg('ends_at')::timestamptz
+        )
+        OR p.id = ANY(sqlc.arg('late_purchase_ids')::uuid[])
+    )
 UNION ALL
 SELECT
     u.tenant_id,

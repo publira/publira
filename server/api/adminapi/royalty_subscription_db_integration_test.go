@@ -15,7 +15,7 @@ import (
 )
 
 // subscriptionPaymentSeed is one paid invoice of a subscription, as the
-// webhook records it.
+// webhook records it: when it was paid, which is when it is recorded too.
 type subscriptionPaymentSeed struct {
 	amount      int32
 	periodStart time.Time
@@ -38,8 +38,8 @@ func (e *adminDBEnv) seedSubscriptionPayment(t *testing.T, tenantID, subscriptio
 	}
 	id := uuid.Must(uuid.NewV7())
 	if _, err := e.PG.DB.ExecContext(context.Background(), `
-		INSERT INTO subscription_payments (id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, currency, period_start, period_end, paid_at, is_test)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		INSERT INTO subscription_payments (id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, currency, period_start, period_end, paid_at, is_test, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $11)
 	`, id, tenantID, subscriptionID, planID, "in_"+id.String(), "pi_"+id.String(), seed.amount, currency,
 		seed.periodStart, seed.periodEnd, paidAt, seed.test); err != nil {
 		t.Fatalf("insert subscription payment: %v", err)
@@ -220,6 +220,64 @@ func TestDBAdminRoyaltyStatementSharesASubscriptionPaymentAmongTheEpisodesFinish
 	if lines := env.previewRoyalties(t, f.admin, "2026-10").Lines; len(lines) != 0 {
 		t.Fatalf("October's preview = %+v, want nothing left to carry", lines)
 	}
+}
+
+// A sale and a subscription payment recorded after the month they fall in was
+// closed are counted by the next close, with its own month's: a payment falls
+// at the later of the end of its period and when it was recorded, so one paid
+// after its period ended falls in the month it was recorded in, and one
+// recorded in a month already closed falls in the next. A payment a close
+// shared with no one stays so, though an episode finished in its period
+// reaches the database afterwards.
+func TestDBAdminRoyaltyStatementCountsWhatWasRecordedAfterItsMonthWasClosed(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedRoyaltyFixture(t, "RLT")
+	tenantID := f.admin.Tenant.ID
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "RLTAUTHOR001", Name: "First Author"})
+	env.creditEpisode(t, tenantID, f.episode.ID, author.ID, "Original Author", "episode", 10000)
+	plan := env.PG.SeedSubscriptionPlan(t, tenantID, testutil.SubscriptionPlanSeed{Scope: "all"})
+	subscription := env.PG.SeedSubscription(t, tenantID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
+	idle := env.PG.SeedEndUser(t, tenantID, "RLTREADER02", "idle@rlt.example.com", "Idle Reader")
+	idleSubscription := env.PG.SeedSubscription(t, tenantID, idle.ID, plan.ID, testutil.SubscriptionSeed{})
+
+	periodStart := inRoyaltyZone(2026, time.June, 15, 12, 0, 0)
+	periodEnd := inRoyaltyZone(2026, time.July, 15, 12, 0, 0)
+	env.finishEpisode(t, tenantID, f.reader.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.June, 20, 12, 0, 0))
+	env.seedSubscriptionPayment(t, tenantID, idleSubscription, plan.ID, subscriptionPaymentSeed{amount: 980, periodStart: periodStart, periodEnd: periodEnd})
+	if statement := env.closeRoyalties(t, f.admin, "2026-07"); statement.Totals.Gross != 0 {
+		t.Fatalf("July gross = %d, want nothing shared", statement.Totals.Gross)
+	}
+
+	// Recorded after July's close, both inside July.
+	env.seedSale(t, f, f.episode.ID, royaltySale{price: 500, purchasedAt: inRoyaltyZone(2026, time.July, 31, 23, 59, 0)})
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{
+		amount: 1000, periodStart: periodStart, periodEnd: periodEnd, paidAt: inRoyaltyZone(2026, time.July, 31, 23, 59, 0),
+	})
+	// Paid in August for a period that ended in July.
+	env.seedSubscriptionPayment(t, tenantID, subscription, plan.ID, subscriptionPaymentSeed{
+		amount: 1000, periodStart: periodStart, periodEnd: periodEnd, paidAt: inRoyaltyZone(2026, time.August, 10, 12, 0, 0),
+	})
+	// The idle subscriber's read reaches the database after the close.
+	env.finishEpisode(t, tenantID, idle.ID, f.episode, f.series.ID, inRoyaltyZone(2026, time.June, 20, 12, 0, 0))
+
+	augustLines := []expectedRoyaltyLine{
+		{credit: [3]string{"First Author", "Original Author", "Episode 1"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 1, gross: 500, shareBps: 10000, payout: 500}}},
+		{credit: [3]string{"First Author", "Original Author", "Episode 1"}, figures: adjustedLineFigures{"", royaltyLineFigures{saleCount: 2, gross: 2000, shareBps: 10000, payout: 2000}}},
+	}
+	preview := env.previewRoyalties(t, f.admin, "2026-08")
+	assertRoyaltyLines(t, "August's preview", preview.Lines, augustLines)
+	assertSources(t, "August's preview", preview.Lines, sourceSale, sourceSubscription)
+	assertRoyaltyTotals(t, "August's preview", preview.Totals, 2500, 0, 0, 2500)
+
+	statement := env.closeRoyalties(t, f.admin, "2026-08")
+	assertRoyaltyTotals(t, "August", statement.Totals, 2500, 0, 0, 2500)
+	august := env.getRoyalties(t, f.admin, &publiraadminv1.GetRoyaltyStatementRequest{Period: "2026-08"})
+	assertRoyaltyLines(t, "August", august.Lines, augustLines)
+
+	statement = env.closeRoyalties(t, f.admin, "2026-09")
+	assertRoyaltyTotals(t, "September", statement.Totals, 0, 0, 0, 0)
 }
 
 // A payment the statement shares is divided so that its parts add up to it,

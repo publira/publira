@@ -105,9 +105,8 @@ func TestRoyaltyStatementCloseCatchesUpMissedMonths(t *testing.T) {
 
 	// July was closed by hand before its close day.
 	admin := pg.SeedTenantAdmin(t, tenant, "ROYALTYMAD01", "admin@royaltymiss1.example.com", "Admin")
-	manualClose := time.Date(2026, time.August, 1, 10, 0, 0, 0, royaltySeoul)
 	july := royalties.Month{TenantID: tenant, Period: time.Date(2026, time.July, 1, 0, 0, 0, 0, time.UTC), TimeZone: royaltySeoul.String()}
-	if _, err := royalties.CloseStatement(ctx, pg.DB, july, uuid.NullUUID{UUID: admin.ID, Valid: true}, manualClose, nil); err != nil {
+	if _, err := royalties.CloseStatement(ctx, pg.DB, july, uuid.NullUUID{UUID: admin.ID, Valid: true}, nil); err != nil {
 		t.Fatalf("close July by hand: %v", err)
 	}
 
@@ -184,6 +183,31 @@ func TestRoyaltyStatementCloseStartsWhereTheClosedMonthEnded(t *testing.T) {
 			t.Fatalf("%s gross = %d, want %d", want.period, gross, want.gross)
 		}
 	}
+}
+
+// A close day that comes moments after the month ended on the database's
+// clock is not yet the month's: the pass closes what is over, stops at the
+// month that is not, and succeeds, leaving it to the next pass. August is
+// written here as closed and starting a minute ago, so July ended then.
+func TestRoyaltyStatementCloseLeavesAMonthJustEndedToTheNextPass(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	ctx := context.Background()
+
+	tenant := seedRoyaltyTenant(t, pg, "ROYALTYJUST1")
+	setAutomaticClose(t, pg.DB, tenant, 5, time.Date(2026, time.June, 15, 9, 0, 0, 0, royaltySeoul))
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO royalty_statements (id, tenant_id, period, time_zone, starts_at, ends_at, currency, total_gross, total_refunded, total_adjustment, total_payout)
+		VALUES ($1, $2, '2026-08-01', $3, now() - interval '1 minute', now(), $4, 0, 0, 0, 0)
+	`, uuid.Must(uuid.NewV7()), tenant, royaltySeoul.String(), pg.TenantCurrency(t, tenant)); err != nil {
+		t.Fatalf("write August as closed: %v", err)
+	}
+
+	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
+	if err := (RoyaltyStatementClose{}).run(ctx, deps, time.Date(2026, time.September, 5, 12, 0, 0, 0, royaltySeoul)); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	assertClosedPeriods(t, pg.DB, tenant, "2026-06", "2026-08")
 }
 
 // Row-level security would hide every tenant's config from a role that does not

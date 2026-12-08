@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -342,11 +343,14 @@ func TestDBAdminRoyaltyLinesReadOnlyTheMonthsPurchases(t *testing.T) {
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	// ListRoyaltyLinesForPeriod binds the month first.
+	// ListRoyaltyLinesForPeriod binds where the parts are read from and the
+	// month's end first, and the month's start and its late sales last; there
+	// are none of those.
+	january := inRoyaltyZone(2026, time.January, 1, 0, 0, 0)
 	var plan []byte
 	if err := tx.QueryRowContext(ctx, "EXPLAIN (ANALYZE, FORMAT JSON) "+dbmodels.ListRoyaltyLinesForPeriod,
-		inRoyaltyZone(2026, time.January, 1, 0, 0, 0), inRoyaltyZone(2026, time.February, 1, 0, 0, 0),
-		f.admin.Tenant.ID, env.PG.TenantCurrency(t, f.admin.Tenant.ID)).Scan(&plan); err != nil {
+		january, inRoyaltyZone(2026, time.February, 1, 0, 0, 0),
+		f.admin.Tenant.ID, env.PG.TenantCurrency(t, f.admin.Tenant.ID), january, pq.Array([]uuid.UUID{})).Scan(&plan); err != nil {
 		t.Fatalf("explain ListRoyaltyLinesForPeriod: %v", err)
 	}
 	var explained []struct {
