@@ -2,8 +2,8 @@
 title: 轮换密钥
 description: 替换安装实例的密钥加密密钥、数据库角色的密码以及签名密钥和令牌，同时不丢失它们所保护的内容。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 这些步骤用于替换[每个密钥可以放在哪里](./index.md#每个密钥可以放在哪里)中列出的每个密钥。请在需要之前就读一遍——每个步骤在平静的日子里执行都比在事故中执行容易。
@@ -31,7 +31,7 @@ PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=k1
 
 两次重启是有意分开的。尚未拥有`k2`的进程无法解密其他进程已经用它加密的值，因此当`publira server`或`publira worker`运行多个实例，或者逐个重启时，如果在同一步中切换主密钥，就会出现一段邮件发送失败或登录被拒绝的时间窗口。
 
-在[Docker Compose](../../2-deployments/3-docker-compose.md)安装实例上，每一步都是编辑`.env`中的这两个变量，然后运行`docker compose up -d`，它会重启`server`以及随之运行的worker进程，其余部分继续运行。
+在[Docker Compose](../../2-deployments/3-docker-compose.md)安装实例上，每一步都是编辑`.env`中的这两个变量，然后运行`docker compose up -d --force-recreate server`，它会重启`server`以及随之运行的worker进程，其余部分继续运行。`server`从Compose创建容器时写入的文件中读取密钥，因此只运行`docker compose up -d`会让它继续使用旧密钥运行。
 
 ### 3. 重新加密已保存的值
 
@@ -103,10 +103,10 @@ docker compose run --rm publiractl db reseal
 
 ```bash
 docker compose run --rm publiractl db roles --admin-password-file /run/secrets/admin-db-password
-docker compose up -d
+docker compose up -d --force-recreate server
 ```
 
-`docker compose up -d`只会重启连接URL发生变化的进程。
+`server`是唯一以角色连接的常驻进程，它从Compose创建容器时写入的文件中读取连接URL，因此只运行`docker compose up -d`会让它继续使用旧密码运行。
 
 ### 管理登录名的密码
 
@@ -126,7 +126,7 @@ docker compose up -d
 | Web服务令牌 | `publira server`和`web-admin` | 不会让任何人退出登录 |
 | 平台服务令牌 | `publira server`和`web-platform` | 不会让任何人退出登录 |
 
-在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。更改其中一个后，`docker compose up -d`会恰好重启读取它的那些进程。
+在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。更改其中一个后，运行`docker compose up -d`，它会重启读取该变量的Web应用；如果`server`也读取它，再运行`docker compose up -d --force-recreate server`。除Web应用的会话密钥外，`server`从Compose创建容器时写入的文件中读取所有这些值，因此只运行第一条命令会让它继续使用旧值运行。
 
 ### 访问令牌签名密钥
 

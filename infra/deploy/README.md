@@ -77,6 +77,8 @@ The [`infra/docker/publiractl`](../docker/publiractl/Dockerfile) image carries `
 
 What the minimal install sets on each process. Every variable not listed here is optional, and the README of the process that reads it says what it tunes: [`publira server` and `publira worker`](../../server/cmd/publira/README.md), [`publiractl`](../../server/cmd/publiractl/README.md), [`web-storefront`](../../apps/web-storefront/README.md), and [`web-admin`](../../apps/web-admin/README.md).
 
+`publira server`, `publira worker`, and `publiractl` read each variable below that carries a secret from a file wherever the same name with `_FILE` added is set, and that is how to give them one: [Secrets given as files](../../server/cmd/publira/README.md#secrets-given-as-files) lists those variables.
+
 ### Shared values
 
 Each row is one value, set under the name each process reads it by.
@@ -158,14 +160,14 @@ On every later release, run `db migrate` and then `db roles` with that release's
 
 ## Running it with Docker Compose
 
-[`compose.yaml`](compose.yaml) runs an install on one host from the images: PostgreSQL, Valkey, RustFS as the object store, Caddy as the reverse proxy, the web apps, `publira server --with-worker` as the `server` service, and `publiractl` as a service that is only ever run by hand. Each process gets the variables in [Environment variables](#environment-variables), under the names given there, and `server` those of both `publira server` and `publira worker`.
+[`compose.yaml`](compose.yaml) runs an install on one host from the images: PostgreSQL, Valkey, RustFS as the object store, Caddy as the reverse proxy, the web apps, `publira server --with-worker` as the `server` service, and `publiractl` as a service that is only ever run by hand. Each process gets the variables in [Environment variables](#environment-variables), under the names given there, and `server` those of both `publira server` and `publira worker`. `server` and `publiractl` are given every secret among them as a file in `/run/secrets/`, named by the variable's `_FILE` form, so their environment, which `docker inspect` shows, holds none; the web apps take theirs as variables.
 
 The services share two networks. `edge` holds the proxy and what it forwards to: `server` and the web apps. `default` holds every service but the proxy. The proxy therefore reaches neither the database nor Valkey.
 
 | File | What it holds |
 | --- | --- |
 | [`compose.yaml`](compose.yaml) | The services, and the values each process is given |
-| [`.env.example`](.env.example) | Every variable `compose.yaml` reads. [`publiractl env generate`](../../server/cmd/publiractl/README.md#env) copies it to `.env` beside it with every secret generated; a required value left empty stops `docker compose` before anything starts |
+| [`.env.example`](.env.example) | Every variable `compose.yaml` reads. [`publiractl env generate`](../../server/cmd/publiractl/README.md#env) copies it to `.env` beside it with every secret generated; a required value left empty stops `docker compose` before anything starts. Each connection URL is built there from its role's password, since a Compose secret is a variable's value as it stands |
 | [`Caddyfile`](Caddyfile) | A relative link to the [Caddy sample](../proxy/caddy/Caddyfile), which the proxy runs as it stands. `compose.yaml` gives it the backend addresses, naming the Compose services |
 
 Every release attaches these files and this README to its GitHub Release as `publira-deploy-<version>.tar.gz`, under one directory, `publira-deploy-<version>/`, so an install runs without a checkout. [`scripts/package-deploy.sh`](../../scripts/package-deploy.sh) writes it: the `Caddyfile` as a regular file, and `.env.example` with `PUBLIRA_IMAGE_TAG` set to the version.

@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runPurgeContentEvents(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -20,7 +19,7 @@ func runPurgeContentEvents(ctx context.Context, logger *slog.Logger, cfg *config
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentEventsDBURL())
+	db, err := openDBURL(resolveContentEventsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,7 +29,7 @@ func runPurgeContentEvents(ctx context.Context, logger *slog.Logger, cfg *config
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveContentEventsDBURL() string {
+func resolveContentEventsDBURL() (string, error) {
 	return resolveJobDBURL(
 		"PUBLIRA_CONTENT_EVENTS_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",

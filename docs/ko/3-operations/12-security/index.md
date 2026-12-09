@@ -2,8 +2,8 @@
 title: 설치 환경 보호
 description: 설치 환경이 테넌트와 자격 증명을 서로 분리하는 방법, 각 시크릿을 둘 수 있는 곳, 취약점을 신고하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 설치 환경에는 모든 테넌트의 결제 제공자와 메일 서버 자격 증명, 모든 독자의 개인정보, 그리고 이를 봉인하는 키가 있습니다. 이 페이지는 이를 안전하게 지키는 운영자를 위한 것으로, 설치 환경이 이를 서로 분리하기 위해 무엇에 의존하는지, 그리고 각 시크릿을 어디에 둘 수 있는지 설명합니다. 각 시크릿을 교체하는 방법, 2단계 인증과 감사 로그가 제공하는 것, 설치 환경 앞의 웹 애플리케이션 방화벽과 요청 제한이 해야 할 일은 [이 섹션의 내용](#이-섹션의-내용)에 있는 페이지에서 다룹니다.
@@ -39,11 +39,17 @@ source_updated: 2026-12-08
 
 웹 앱들이 세션 키 하나를 함께 쓸 수도 있지만, Compose 파일처럼 각각 따로 주세요. 그러면 하나를 교체해도 그 앱의 사용자만 로그아웃됩니다.
 
-### publiractl에 시크릿 넘기기
+`publira server`, `publira worker`, `publiractl`에는 시크릿을 환경 변수가 아니라 [다음 절](#파일로-시크릿-넘기기)에서 설명하는 대로 파일로 넘기세요.
 
-`publiractl`은 시크릿을 인수로 받지 않습니다. Kubernetes와 Docker가 `/run/secrets/` 아래에 하듯이 플랫폼이 시크릿을 파일로 마운트할 수 있는 곳에서는, 시크릿의 `--<name>-file` 플래그로 파일을 넘기세요. 파일은 `publiractl`을 실행하는 사용자 한 명만 읽을 수 있게 하고 tmpfs에 둘 수 있습니다. 환경 변수의 값은 그 값을 가진 프로세스에서 시작한 모든 프로세스가 물려받으며, `/proc/<pid>/environ`, `docker inspect`나 오케스트레이터의 태스크 설명, 환경을 기록하는 크래시 리포트나 디버그 덤프에서 읽을 수 있습니다.
+### 파일로 시크릿 넘기기
 
-시크릿의 `--<name>-env` 플래그는 [Amazon ECS](../../2-deployments/6-ecs-fargate/index.md)처럼 시크릿을 환경 변수로만 설정할 수 있는 플랫폼에서만 사용하세요.
+Kubernetes와 Docker가 `/run/secrets/` 아래에 하듯이 플랫폼이 시크릿을 파일로 마운트할 수 있는 곳에서는, `publira server`, `publira worker`, `publiractl`에 각 시크릿을 파일로 넘기세요. 파일은 프로세스를 실행하는 사용자 한 명만 읽을 수 있게 하고 tmpfs에 둘 수 있습니다. 환경 변수의 값은 그 값을 가진 프로세스에서 시작한 모든 프로세스가 물려받으며, `/proc/<pid>/environ`, `docker inspect`나 오케스트레이터의 태스크 설명, 환경을 기록하는 크래시 리포트나 디버그 덤프에서 읽을 수 있습니다.
+
+`publira server`와 `publira worker`는 시크릿의 변수 이름 끝에 `_FILE`을 붙인 변수가 가리키는 파일에서 시크릿을 읽습니다. 예를 들어 `PUBLIRA_AUTH_JWT_SECRET` 대신 `PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`을 설정합니다. 시크릿 암호화 키, 액세스 토큰 서명 키, 캐시 재검증 토큰, 두 서비스 토큰, 역할의 비밀번호가 들어 있는 모든 데이터베이스 연결 URL, `PUBLIRA_REDIS_URL`이 그 대상입니다. 한 시크릿에 파일과 변수를 모두 주거나 읽을 수 없는 파일을 주면 프로세스는 시작하지 않으며, 시크릿을 출력하지 않고 변수 이름을 알려 줍니다. Compose 파일은 이 방법으로 `server`에 시크릿을 넘깁니다.
+
+`publiractl`도 데이터베이스 연결 URL, 암호화 키, `PUBLIRA_REDIS_URL`을 같은 방법으로 읽습니다. `publiractl`은 시크릿을 인수로 받지 않으며, 역할의 비밀번호처럼 `publiractl`이 저장하는 시크릿은 그 시크릿의 `--<name>-file` 플래그로 넘깁니다.
+
+변수 자체나 시크릿의 `--<name>-env` 플래그는 [Amazon ECS](../../2-deployments/6-ecs-fargate/index.md)처럼 시크릿을 환경 변수로만 설정할 수 있는 플랫폼에서만 사용하세요.
 
 ### 설치 환경마다 시크릿 한 벌
 

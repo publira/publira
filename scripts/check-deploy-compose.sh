@@ -33,8 +33,14 @@ trap 'rm -rf "${work}"' EXIT
 # COMPOSE_PROFILES is read by Compose itself rather than interpolated.
 grep -E '^[A-Z_][A-Z0-9_]*=' "${env_example}" | cut -d= -f1 | grep -vx COMPOSE_PROFILES | sort > "${work}/listed"
 
-docker compose -f "${compose_file}" --env-file /dev/null config --variables |
-  awk 'NR > 1 { print $1 }' | sort > "${work}/referenced"
+# A secret names the variable it is read from rather than interpolating it, so
+# `config --variables` leaves those out.
+{
+  docker compose -f "${compose_file}" --env-file /dev/null config --variables |
+    awk 'NR > 1 { print $1 }'
+  docker compose -f "${compose_file}" --env-file /dev/null config --no-interpolate --format json |
+    jq -r '.secrets // {} | .[] | .environment // empty'
+} | sort -u > "${work}/referenced"
 
 failed=0
 if missing="$(comm -13 "${work}/listed" "${work}/referenced")" && [ -n "${missing}" ]; then

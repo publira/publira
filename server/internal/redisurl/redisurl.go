@@ -11,22 +11,27 @@ package redisurl
 import (
 	"fmt"
 	"net/url"
-	"os"
 	"strings"
+
+	"github.com/publira/publira/server/internal/secretenv"
 )
 
-// Env names the variable every process reads.
+// Env names the variable every process reads, and Env+"_FILE" the file that
+// can hold the URL instead, since a URL with a password in it is a secret.
 const Env = "PUBLIRA_REDIS_URL"
 
 // FromEnv returns the configured URL, or an empty string when this deployment
 // has no Redis for the caller to use. A URL [Check] refuses is an error rather
-// than a URL, so no caller can connect with it.
+// than a URL, so no caller can connect with it, and so is a file that cannot
+// be read or one given beside the variable.
 func FromEnv() (string, error) {
-	raw := os.Getenv(Env)
+	raw, err := secretenv.Lookup(Env)
+	if err != nil {
+		return "", err
+	}
 	if !Enabled(raw) {
 		return "", nil
 	}
-	raw = strings.TrimSpace(raw)
 	if err := Check(raw); err != nil {
 		return "", err
 	}

@@ -11,7 +11,6 @@ import (
 	"github.com/publira/publira/server/internal/platformstorage"
 	"github.com/publira/publira/server/internal/redisurl"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 	"github.com/publira/publira/server/internal/tenanterasure"
 )
 
@@ -45,7 +44,7 @@ func runEraseTenants(ctx context.Context, logger *slog.Logger, cfg *config.Confi
 		deps.TenantCache = cache
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err

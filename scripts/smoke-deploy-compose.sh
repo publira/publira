@@ -198,6 +198,26 @@ if [ "${event_status}" != "done" ]; then
 fi
 echo "[deploy-smoke] ok: server answers the readiness of both processes and drains the Outbox"
 
+# `server` is handed every secret it reads as a file, so its environment, which
+# `docker inspect` shows anyone who reaches the Docker daemon, holds none of
+# their values, a password inside a connection URL included.
+server_env="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(compose ps -q server)")"
+for name in PUBLIRA_AUTH_JWT_SECRET PUBLIRA_SECRET_ENCRYPTION_KEYS PUBLIRA_WEB_SERVICE_TOKEN \
+  PUBLIRA_PLATFORM_SERVICE_TOKEN PUBLIRA_REVALIDATE_TOKEN PUBLIRA_PUBLIC_DB_PASSWORD \
+  PUBLIRA_ADMIN_DB_PASSWORD PUBLIRA_PLATFORM_DB_PASSWORD PUBLIRA_OUTBOX_DB_PASSWORD \
+  PUBLIRA_TICKER_DB_PASSWORD PUBLIRA_CONTENT_STATS_DB_PASSWORD; do
+  value="$(sed -n "s|^${name}=||p" "${install_dir}/.env")"
+  if [ -z "${value}" ]; then
+    echo "[deploy-smoke] ERROR: the generated .env leaves ${name} empty" >&2
+    exit 1
+  fi
+  if grep -qF -- "${value}" <<< "${server_env}"; then
+    echo "[deploy-smoke] ERROR: server's environment carries the value of ${name}" >&2
+    exit 1
+  fi
+done
+echo "[deploy-smoke] ok: server's environment carries none of its secrets"
+
 # The proxy reaches `server` and every web app, and is on the `edge` network
 # alone, which holds neither the database nor Valkey.
 from_proxy() { compose exec -T proxy wget -q -O /dev/null -T 5 "$1" 2> /dev/null; }

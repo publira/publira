@@ -2,7 +2,7 @@
 title: Securing an install
 description: How an install keeps tenants and credentials apart, where each secret may go, and how to report a vulnerability.
 published: 2026-10-07
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 An install holds the credentials of every tenant's payment provider and mail server, the personal data of every reader, and the keys that seal them. This page is for the operator who keeps them safe: what the install relies on to keep them apart, and where each secret may go. How to replace each secret, what two-step verification and the audit logs give you, and what a web application firewall and rate limits in front of the install should do, are on the pages under [In this section](#in-this-section).
@@ -38,11 +38,17 @@ Give each secret only to the processes that read it. A process that does not nee
 
 The web apps may share one session key, but give each its own, as the Compose file does: then replacing one signs out only that app's users.
 
-### Handing a secret to publiractl
+Hand `publira server`, `publira worker`, and `publiractl` their secrets as files, as [the next section](#handing-a-secret-over-as-a-file) describes, rather than as environment variables.
 
-`publiractl` never takes a secret as an argument. Give it one as a file, with the secret's `--<name>-file` flag, wherever the platform can mount secrets as files, as Kubernetes and Docker do under `/run/secrets/`. A file can be made readable by the one user `publiractl` runs as, and kept on a tmpfs. A value in an environment variable is inherited by every process started from the one that holds it, and can be read from `/proc/<pid>/environ`, from `docker inspect` or the orchestrator's description of the task, and from a crash report or debug dump that records the environment.
+### Handing a secret over as a file
 
-Use the secret's `--<name>-env` flag only on a platform that sets secrets as environment variables alone, such as [Amazon ECS](../../2-deployments/6-ecs-fargate/index.md).
+Give `publira server`, `publira worker`, and `publiractl` each secret as a file wherever the platform can mount secrets as files, as Kubernetes and Docker do under `/run/secrets/`. A file can be made readable by the one user the process runs as, and kept on a tmpfs. A value in an environment variable is inherited by every process started from the one that holds it, and can be read from `/proc/<pid>/environ`, from `docker inspect` or the orchestrator's description of the task, and from a crash report or debug dump that records the environment.
+
+`publira server` and `publira worker` read a secret from the file that its variable's name with `_FILE` added names: set `PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret` instead of `PUBLIRA_AUTH_JWT_SECRET`. This holds for the secret encryption keys, the access token signing key, the cache revalidation token, the two service tokens, every database connection URL, which carries its role's password, and `PUBLIRA_REDIS_URL`. A process given both the file and the variable of one secret, or a file it cannot read, does not start, and names the variable without printing the secret. The Compose file hands `server` its secrets this way.
+
+`publiractl` reads the database connection URLs, the encryption keys, and `PUBLIRA_REDIS_URL` the same way. It never takes a secret as an argument: a secret it stores, such as a role's password, comes from that secret's `--<name>-file` flag.
+
+Set the variable itself, or use a secret's `--<name>-env` flag, only on a platform that sets secrets as environment variables alone, such as [Amazon ECS](../../2-deployments/6-ecs-fargate/index.md).
 
 ### One set of secrets per install
 

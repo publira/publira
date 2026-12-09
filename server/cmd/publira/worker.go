@@ -444,7 +444,11 @@ func openWorkerPools(queues workerQueues, open func(url string) (*sql.DB, error)
 		if !login.needed {
 			continue
 		}
-		db, err := open(dbURLFromEnv(login.env, login.fallback))
+		url, err := dbURLFromEnv(login.env, login.fallback)
+		if err != nil {
+			return workerPools{}, errors.Join(failed(login.failure, err), pools.close())
+		}
+		db, err := open(url)
 		if err != nil {
 			return workerPools{}, errors.Join(failed(login.failure, err), pools.close())
 		}

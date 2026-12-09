@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runAggregateContentStats(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -16,7 +15,7 @@ func runAggregateContentStats(ctx context.Context, logger *slog.Logger, cfg *con
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -36,6 +35,6 @@ func runAggregateContentStats(ctx context.Context, logger *slog.Logger, cfg *con
 	return job.Run(ctx, maintenance.Deps{DB: db, Replica: replica, Logger: logger})
 }
 
-func resolveContentStatsDBURL() string {
+func resolveContentStatsDBURL() (string, error) {
 	return resolveJobDBURL("PUBLIRA_CONTENT_STATS_DB_URL")
 }

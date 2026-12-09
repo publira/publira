@@ -2,8 +2,8 @@
 title: 保護安裝實例
 description: 安裝實例如何讓租戶與認證資訊彼此隔離、每個密鑰可以放在哪裡，以及如何回報安全漏洞。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 安裝實例保存著每個租戶的付款服務商和郵件伺服器的認證資訊、每位讀者的個人資料，以及用來密封它們的金鑰。本頁寫給負責保護這些資料的營運人員：安裝實例依靠什麼讓它們彼此隔離，以及每個密鑰可以放在哪裡。如何替換每個密鑰、兩步驟驗證和稽核記錄能為您提供什麼，以及安裝實例前方的Web應用程式防火牆和速率限制應該做什麼，都在[本節內容](#本節內容)下的頁面中。
@@ -39,11 +39,17 @@ source_updated: 2026-12-08
 
 Web應用程式可以共用一個工作階段金鑰，但請如Compose檔案那樣為每個應用程式各自指定：這樣替換其中一個時，只會登出該應用程式的使用者。
 
-### 將密鑰交給publiractl
+請依照[下一節](#以檔案提供密鑰)的說明，以檔案而非環境變數的形式將密鑰提供給`publira server`、`publira worker`和`publiractl`。
 
-`publiractl`絕不以引數接收密鑰。只要平台能將密鑰掛載為檔案（例如Kubernetes和Docker在`/run/secrets/`下所做的），就請以該密鑰的`--<name>-file`旗標，將它作為檔案提供。檔案可以設為只有執行`publiractl`的那一個使用者能讀取，並保存在tmpfs上。環境變數中的值會被持有它的處理程序所啟動的每個處理程序繼承，而且可以從`/proc/<pid>/environ`、從`docker inspect`或協調器對任務的描述，以及從記錄環境的當機報告或除錯傾印中讀取。
+### 以檔案提供密鑰
 
-只有在平台只能以環境變數設定密鑰時，例如[Amazon ECS](../../2-deployments/6-ecs-fargate/index.md)，才使用該密鑰的`--<name>-env`旗標。
+只要平台能將密鑰掛載為檔案（例如Kubernetes和Docker在`/run/secrets/`下所做的），就請以檔案將每個密鑰提供給`publira server`、`publira worker`和`publiractl`。檔案可以設為只有執行該處理程序的那一個使用者能讀取，並保存在tmpfs上。環境變數中的值會被持有它的處理程序所啟動的每個處理程序繼承，而且可以從`/proc/<pid>/environ`、從`docker inspect`或協調器對任務的描述，以及從記錄環境的當機報告或除錯傾印中讀取。
+
+`publira server`和`publira worker`會從「密鑰的變數名稱加上`_FILE`」這個變數所指定的檔案讀取密鑰：例如設定`PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`來取代`PUBLIRA_AUTH_JWT_SECRET`。這適用於密鑰加密金鑰、存取權杖簽署金鑰、快取重新驗證權杖、兩個服務權杖、每個帶有其角色密碼的資料庫連線URL，以及`PUBLIRA_REDIS_URL`。若同一個密鑰同時提供了檔案與變數，或提供了無法讀取的檔案，處理程序就不會啟動，並在不輸出密鑰的情況下指出是哪個變數。Compose檔案正是以這種方式將密鑰提供給`server`。
+
+`publiractl`也以同樣的方式讀取資料庫連線URL、加密金鑰和`PUBLIRA_REDIS_URL`。它絕不以引數接收密鑰：它所儲存的密鑰，例如角色的密碼，來自該密鑰的`--<name>-file`旗標。
+
+只有在平台只能以環境變數設定密鑰時，例如[Amazon ECS](../../2-deployments/6-ecs-fargate/index.md)，才直接設定變數本身，或使用該密鑰的`--<name>-env`旗標。
 
 ### 每個安裝實例一組密鑰
 

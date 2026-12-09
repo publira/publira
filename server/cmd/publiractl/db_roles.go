@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/publira/publira/server/internal/dbroles"
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/sqldb"
 )
 
@@ -35,9 +36,12 @@ func roleSecrets(f *commandFlags, prefix string) map[string]*secret {
 func setupDBRoles(f *commandFlags) func(context.Context, *commandEnv) error {
 	secrets := roleSecrets(f, "")
 	return func(ctx context.Context, env *commandEnv) error {
-		dbURL := strings.TrimSpace(os.Getenv("PUBLIRA_DB_URL"))
+		dbURL, err := secretenv.Lookup("PUBLIRA_DB_URL")
+		if err != nil {
+			return err
+		}
 		if dbURL == "" {
-			return errors.New("PUBLIRA_DB_URL is not set; set it to the superuser connection that owns the schema")
+			return errors.New("PUBLIRA_DB_URL is not set; set it, or PUBLIRA_DB_URL_FILE, to the superuser connection that owns the schema")
 		}
 		db, err := sqldb.Open(dbURL)
 		if err != nil {

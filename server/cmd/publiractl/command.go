@@ -14,7 +14,6 @@ import (
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/logging"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 // commandGroup is a group of commands, dispatched by the word that names it. A
@@ -76,17 +75,17 @@ const defaultPlatformDBURL = "postgres://publira_platform:platformpass@db:5432/p
 // publira_platform and its reach across every tenant exist for. Unlike the job
 // group's chains it never passes through PUBLIRA_DB_URL, so a forgotten
 // variable fails to authenticate instead of writing as the database's owner.
-func platformDBURL() string {
+func platformDBURL() (string, error) {
 	return resolveDBURL(defaultPlatformDBURL, "PUBLIRA_PLATFORM_DB_URL")
 }
 
 func (e *commandEnv) openPlatformDB() (*sql.DB, error) {
-	return sqldb.Open(platformDBURL())
+	return openDBURL(platformDBURL())
 }
 
 // errNoEncryptionKeys stops a command that has a secret to store on an install
 // whose servers could not decrypt it.
-var errNoEncryptionKeys = errors.New("PUBLIRA_SECRET_ENCRYPTION_KEYS is not set; a stored secret is encrypted with the keys the servers decrypt it with")
+var errNoEncryptionKeys = errors.New("neither PUBLIRA_SECRET_ENCRYPTION_KEYS nor PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE is set; a stored secret is encrypted with the keys the servers decrypt it with")
 
 // secretManager encrypts a secret for storage with the keys config.New()
 // resolves, which are the ones the servers read. A command calls it before it

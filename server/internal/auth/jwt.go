@@ -4,12 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+
+	"github.com/publira/publira/server/internal/secretenv"
 )
 
 const (
@@ -143,14 +144,18 @@ type TokenManager struct {
 // carry, which RFC 7518 section 3.2 rules out for HS256.
 const MinJWTSecretBytes = 32
 
-// NewTokenManagerFromEnv builds the manager from PUBLIRA_AUTH_JWT_SECRET. Every
+// NewTokenManagerFromEnv builds the manager from the file
+// PUBLIRA_AUTH_JWT_SECRET_FILE names, or from PUBLIRA_AUTH_JWT_SECRET. Every
 // server that verifies or issues access tokens calls this at startup, so a
 // missing or too-short secret stops the process instead of surfacing on the
 // first request.
 func NewTokenManagerFromEnv() (*TokenManager, error) {
-	secret := strings.TrimSpace(os.Getenv("PUBLIRA_AUTH_JWT_SECRET"))
+	secret, err := secretenv.Lookup("PUBLIRA_AUTH_JWT_SECRET")
+	if err != nil {
+		return nil, err
+	}
 	if secret == "" {
-		return nil, errors.New("PUBLIRA_AUTH_JWT_SECRET is required")
+		return nil, errors.New("PUBLIRA_AUTH_JWT_SECRET or PUBLIRA_AUTH_JWT_SECRET_FILE is required")
 	}
 	// len() on a string counts UTF-8 bytes, which is what the HMAC key is.
 	if len(secret) < MinJWTSecretBytes {

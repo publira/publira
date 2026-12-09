@@ -2,8 +2,8 @@
 title: シークレットのローテーション
 description: シークレットの暗号化キー、データベースのロールのパスワード、署名キーとトークンを、それらが守るデータを失わずに入れ替える手順を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 このページでは、[各シークレットの置き場所](./index.md#各シークレットの置き場所)に挙げたシークレットを入れ替える手順を説明します。どの手順も、インシデントの最中より平常時のほうが落ち着いて進められるので、必要になる前に目を通しておいてください。
@@ -31,7 +31,7 @@ PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=k1
 
 再起動を2回に分けるのは、`k2`をまだ持たないプロセスが、ほかのプロセスが`k2`で暗号化した値を復号できないからです。`publira server`や`publira worker`を複数のインスタンスで動かしていたり、1つずつ順に再起動したりする場合に、キーの追加と同時にプライマリーキーを切り替えると、メールの送信に失敗したりログインが拒否されたりする時間ができます。
 
-[Docker Compose](../../2-deployments/3-docker-compose.md)の構成では、どちらの手順も、`.env`の2つの変数を編集して`docker compose up -d`を実行するだけです。再起動するのは`server`とそれに伴うワーカーで、ほかのサービスは動き続けます。
+[Docker Compose](../../2-deployments/3-docker-compose.md)の構成では、どちらの手順も、`.env`の2つの変数を編集して`docker compose up -d --force-recreate server`を実行するだけです。再起動するのは`server`とそれに伴うワーカーで、ほかのサービスは動き続けます。`server`はComposeがコンテナを作成するときに書き出すファイルからキーを読むので、`--force-recreate`を付けずに`docker compose up -d`を実行しても、`server`は古いキーのまま動き続けます。
 
 ### 3. 保存済みの値を暗号化し直す
 
@@ -112,10 +112,10 @@ Docker Composeの構成では、パスワードは`.env`の`PUBLIRA_*_DB_PASSWOR
 
 ```bash
 docker compose run --rm publiractl db roles --admin-password-file /run/secrets/admin-db-password
-docker compose up -d
+docker compose up -d --force-recreate server
 ```
 
-`docker compose up -d`は、接続URLが変わったプロセスだけを再起動します。
+ロールで接続する常駐プロセスは`server`だけです。`server`はComposeがコンテナを作成するときに書き出すファイルから接続URLを読むので、`--force-recreate`を付けずに`docker compose up -d`を実行すると、古いパスワードのまま動き続けます。
 
 ### 管理用ログインのパスワード
 
@@ -135,7 +135,7 @@ Docker Composeの構成では、PostgreSQLが`PUBLIRA_POSTGRES_PASSWORD`を読�
 | Webサービストークン | `publira server`、`web-admin` | 誰もログアウトしません |
 | プラットフォームサービストークン | `publira server`、`web-platform` | 誰もログアウトしません |
 
-Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がこれらの値です。どれか1つを変更して`docker compose up -d`を実行すると、その変数を読むプロセスだけが再起動します。
+Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がこれらの値です。どれか1つを変更したら`docker compose up -d`を実行してください。その変数を読むWebアプリが再起動します。`server`もその変数を読む場合は、続けて`docker compose up -d --force-recreate server`も実行してください。`server`は、Webアプリのセッションキー以外のすべての値を、Composeがコンテナを作成するときに書き出すファイルから読みます。そのため最初のコマンドだけでは、`server`は古い値のまま動き続けます。
 
 ### アクセストークンの署名キー
 

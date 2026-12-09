@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
@@ -9,7 +11,7 @@ import (
 // its connection and the variables that function reads before PUBLIRA_DB_URL.
 var jobDBURLChains = []struct {
 	jobs    []string
-	resolve func() string
+	resolve func() (string, error)
 	chain   []string
 }{
 	{
@@ -103,16 +105,47 @@ func TestEveryDBURLChainResolvesItsOwnVariablesInOrder(t *testing.T) {
 				// Emptying one variable at a time walks the chain, so a link read
 				// out of order fails on the step that skipped it.
 				for _, name := range chain {
-					if got, want := tc.resolve(), name+"-value"; got != want {
+					if got, want := mustResolve(t, tc.resolve), name+"-value"; got != want {
 						t.Fatalf("URL = %q, want %q", got, want)
 					}
 					t.Setenv(name, "")
 				}
-				if got := tc.resolve(); got != defaultContentStatsDBURL {
+				if got := mustResolve(t, tc.resolve); got != defaultContentStatsDBURL {
 					t.Fatalf("URL with the whole chain unset = %q, want %q", got, defaultContentStatsDBURL)
 				}
 			})
 		}
+	}
+}
+
+func mustResolve(t *testing.T, resolve func() (string, error)) string {
+	t.Helper()
+	url, err := resolve()
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	return url
+}
+
+// A link of a chain is taken from its file as readily as from its variable,
+// and a link given both ways stops the chain rather than falling through it to
+// a connection the operator did not name.
+func TestADBURLChainLinkReadsItsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "content-stats-db-url")
+	if err := os.WriteFile(path, []byte("content-stats-url\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PUBLIRA_RECOMMEND_FEATURES_DB_URL", "")
+	t.Setenv("PUBLIRA_CONTENT_STATS_DB_URL", "")
+	t.Setenv("PUBLIRA_CONTENT_STATS_DB_URL_FILE", path)
+	t.Setenv("PUBLIRA_DB_URL", "owner-url")
+	if got := mustResolve(t, resolveRecommendFeaturesDBURL); got != "content-stats-url" {
+		t.Fatalf("URL = %q, want content-stats-url", got)
+	}
+
+	t.Setenv("PUBLIRA_CONTENT_STATS_DB_URL", "content-stats-variable")
+	if url, err := resolveRecommendFeaturesDBURL(); err == nil {
+		t.Fatalf("URL = %q with PUBLIRA_CONTENT_STATS_DB_URL and its file both set, want an error", url)
 	}
 }
 

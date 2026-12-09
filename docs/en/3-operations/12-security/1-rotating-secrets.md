@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -30,7 +30,7 @@ Once every process runs with both keys, change the primary key to `k2` and resta
 
 The two restarts are separate on purpose. A process that does not have `k2` yet cannot open a value another process has already sealed with it, so while `publira server` or `publira worker` runs more than one instance, or restarts one after the other, switching the primary key in the same step leaves a window in which mail fails or a sign-in is refused.
 
-On a [Docker Compose](../../2-deployments/3-docker-compose.md) install, each step is an edit to the two variables in `.env` followed by `docker compose up -d`, which restarts `server`, the worker with it, and leaves the rest running.
+On a [Docker Compose](../../2-deployments/3-docker-compose.md) install, each step is an edit to the two variables in `.env` followed by `docker compose up -d --force-recreate server`, which restarts `server`, the worker with it, and leaves the rest running. `server` reads the keys from a file Compose writes when it creates the container, so a plain `docker compose up -d` leaves it running on the old ones.
 
 ### 3. Seal the stored values again
 
@@ -102,10 +102,10 @@ On a Docker Compose install, the passwords are the `PUBLIRA_*_DB_PASSWORD` varia
 
 ```bash
 docker compose run --rm publiractl db roles --admin-password-file /run/secrets/admin-db-password
-docker compose up -d
+docker compose up -d --force-recreate server
 ```
 
-`docker compose up -d` restarts only the processes whose connection URLs changed.
+`server` is the one long-lived process that connects as a role, and it reads its connection URLs from files Compose writes when it creates the container, so a plain `docker compose up -d` would leave it running with the old password.
 
 ### The administrative login's password
 
@@ -125,7 +125,7 @@ These values are read when a process starts. Rotating one is a matter of giving 
 | The web service token | `publira server` and `web-admin` | Signs nobody out |
 | The platform service token | `publira server` and `web-platform` | Signs nobody out |
 
-On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` in `.env`. Change one, and `docker compose up -d` restarts exactly the processes that read it.
+On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` in `.env`. Change one, then run `docker compose up -d`, which restarts each web app that reads it, and `docker compose up -d --force-recreate server` when `server` reads it too. `server` reads every one of them but the web apps' session keys from a file Compose writes when it creates the container, so the first command leaves it running on the old value.
 
 ### The access token signing key
 

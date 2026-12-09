@@ -11,7 +11,6 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -30,7 +29,7 @@ func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err

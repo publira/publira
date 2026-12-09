@@ -5,11 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
-	"strings"
 	"text/tabwriter"
 
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/secretrehint"
 	"github.com/publira/publira/server/internal/sqldb"
 )
@@ -25,9 +24,12 @@ var dbRehintCommand = command{
 func setupDBRehint(f *commandFlags) func(context.Context, *commandEnv) error {
 	dryRun := f.Bool("dry-run", false, "open every saved credential and report which hints would be written again, without writing anything")
 	return func(ctx context.Context, env *commandEnv) error {
-		dbURL := strings.TrimSpace(os.Getenv("PUBLIRA_DB_URL"))
+		dbURL, err := secretenv.Lookup("PUBLIRA_DB_URL")
+		if err != nil {
+			return err
+		}
 		if dbURL == "" {
-			return errors.New("PUBLIRA_DB_URL is not set; set it to the superuser connection that owns the schema")
+			return errors.New("PUBLIRA_DB_URL is not set; set it, or PUBLIRA_DB_URL_FILE, to the superuser connection that owns the schema")
 		}
 		opener, err := env.secretManager()
 		if err != nil {

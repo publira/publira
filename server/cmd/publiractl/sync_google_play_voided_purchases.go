@@ -9,7 +9,6 @@ import (
 	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -23,7 +22,7 @@ func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, 
 		secrets = manager
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err

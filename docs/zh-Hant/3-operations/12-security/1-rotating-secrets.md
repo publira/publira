@@ -2,8 +2,8 @@
 title: 輪替密鑰
 description: 替換安裝實例的密鑰加密金鑰、資料庫角色的密碼，以及其簽署金鑰和權杖，而不遺失它們所保護的內容。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 這些程序用來替換[每個密鑰可以放在哪裡](./index.md#每個密鑰可以放在哪裡)所列的每個密鑰。請在需要之前先閱讀——每項程序在平靜的日子執行，都比在事故當下執行容易。
@@ -31,7 +31,7 @@ PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=k1
 
 兩次重新啟動是刻意分開的。尚未取得`k2`的處理程序，無法開啟其他處理程序已經以它密封的值，因此當`publira server`或`publira worker`執行多個執行個體，或依序逐一重新啟動時，若在同一個步驟中切換主要金鑰，就會出現郵件失敗或登入被拒的空窗期。
 
-在[Docker Compose](../../2-deployments/3-docker-compose.md)安裝實例上，每個步驟都是編輯`.env`中的這兩個變數，然後執行`docker compose up -d`，它會重新啟動`server`及一同執行的worker，其餘則繼續執行。
+在[Docker Compose](../../2-deployments/3-docker-compose.md)安裝實例上，每個步驟都是編輯`.env`中的這兩個變數，然後執行`docker compose up -d --force-recreate server`，它會重新啟動`server`及一同執行的worker，其餘則繼續執行。`server`從Compose建立容器時寫入的檔案讀取金鑰，因此只執行`docker compose up -d`會讓它繼續以舊金鑰執行。
 
 ### 3. 重新密封已保存的值
 
@@ -103,10 +103,10 @@ docker compose run --rm publiractl db reseal
 
 ```bash
 docker compose run --rm publiractl db roles --admin-password-file /run/secrets/admin-db-password
-docker compose up -d
+docker compose up -d --force-recreate server
 ```
 
-`docker compose up -d`只會重新啟動連線URL有變更的處理程序。
+`server`是唯一以角色連線的長期執行處理程序，它從Compose建立容器時寫入的檔案讀取連線URL，因此只執行`docker compose up -d`會讓它繼續以舊密碼執行。
 
 ### 管理用登入身分的密碼
 
@@ -126,7 +126,7 @@ docker compose up -d
 | Web服務權杖 | `publira server`和`web-admin` | 不會登出任何人 |
 | 平台服務權杖 | `publira server`和`web-platform` | 不會登出任何人 |
 
-在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。變更其中一個後，`docker compose up -d`會正好重新啟動讀取它的處理程序。
+在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。變更其中一個後，執行`docker compose up -d`，它會重新啟動讀取該變數的Web應用程式；若`server`也讀取它，再執行`docker compose up -d --force-recreate server`。除了Web應用程式的工作階段金鑰之外，`server`從Compose建立容器時寫入的檔案讀取所有這些值，因此只執行第一個指令會讓它繼續以舊值執行。
 
 ### 存取權杖簽署金鑰
 

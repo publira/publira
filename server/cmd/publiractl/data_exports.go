@@ -9,7 +9,6 @@ import (
 	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/platformstorage"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runBuildDataExports(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -38,7 +37,7 @@ func runDataExportJob(ctx context.Context, logger *slog.Logger, cfg *config.Conf
 		secrets = manager
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err

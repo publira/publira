@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runPurgeWebhookDeliveries(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -20,7 +19,7 @@ func runPurgeWebhookDeliveries(ctx context.Context, logger *slog.Logger, cfg *co
 		return err
 	}
 
-	db, err := sqldb.Open(resolveContentStatsDBURL())
+	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err

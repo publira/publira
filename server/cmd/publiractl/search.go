@@ -17,7 +17,6 @@ import (
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformtenants"
 	"github.com/publira/publira/server/internal/secretupdate"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 var searchGroup = commandGroup{
@@ -317,7 +316,7 @@ func setupSearchReindex(f *commandFlags) func(context.Context, *commandEnv) erro
 		}
 		// The reindex reads every tenant's catalog and moves the search onto
 		// what it built, which is the maintenance role's reach.
-		db, err := sqldb.Open(resolveDBURL(defaultContentStatsDBURL, "PUBLIRA_CONTENT_STATS_DB_URL"))
+		db, err := openDBURL(resolveDBURL(defaultContentStatsDBURL, "PUBLIRA_CONTENT_STATS_DB_URL"))
 		if err != nil {
 			return err
 		}

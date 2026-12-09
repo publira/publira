@@ -9,6 +9,12 @@ The binary behind both of a deployment's long-lived Go processes. The first argu
 
 `publira server --with-worker` runs both in one process; see [Hosting the worker](#hosting-the-worker---with-worker). `publira server --role` serves some of its API surfaces alone; see [Serving some roles](#serving-some-roles---role). `publira worker --queue` hosts some of its queues alone; see [Hosting some queues](#hosting-some-queues---queue). Without a command, with a command other than these two, or with any further argument — `--role`, `--with-worker`, and `--queue` after `server`, and `--queue` after `worker`, aside — the binary prints its usage to stderr and exits with status 2. With the three Next.js apps, a deployment therefore runs five processes, and both Go ones come from one image ([`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile)). [`publiractl`](../publiractl/README.md), the command an operator runs by hand, stays a binary of its own because it has to work on a deployment that serves nothing.
 
+## Secrets given as files
+
+A variable that carries a secret is read from a file wherever the same name with `_FILE` added is set: `PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret` in place of `PUBLIRA_AUTH_JWT_SECRET`. Those variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_SECRET_ENCRYPTION_KEYS`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`, `PUBLIRA_REVALIDATE_TOKEN`, every `PUBLIRA_*_DB_URL` and `PUBLIRA_*_DB_REPLICA_URL`, and `PUBLIRA_REDIS_URL`, in both commands. The white space around the file's content is dropped, and an empty file reads as an unset variable.
+
+The file is the form to deploy with, and the variable is for a platform that sets secrets only as environment variables: [Handing a secret over as a file](../../../docs/en/3-operations/12-security/index.md#handing-a-secret-over-as-a-file) says why. Setting both forms of one secret, or naming a file the process cannot read, stops the process at startup with a message that names the variable and never quotes the secret. [`internal/secretenv`](../../internal/secretenv/secretenv.go) reads them, and [`publiractl`](../publiractl/README.md) reads its own secret variables the same way.
+
 ## publira server
 
 One process serves all three Connect namespaces — `publira.v1`, `publira.admin.v1`, and `publira.platform.v1` — under `/rpc`, and image delivery under `/images`, on one listener, `PUBLIRA_PUBLIC_API_ADDR` (`:8000` when unset). It also answers `/livez` and `/readyz`, and registers nothing else at the root.
@@ -48,6 +54,8 @@ task server:build
 Manael uses libvips, so building and running require `libvips-dev` (at runtime, `libvips42t64` on Debian 13, which renamed it from `libvips42` in its 64-bit `time_t` transition), and converting to AVIF requires an AVIF encoder plugin for libheif (`libheif-plugin-aomenc` on Debian 13); without one, a JPEG requested with an `Accept` that lists AVIF is answered with the original image. The Dev Container includes both. The production image is [`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile).
 
 ### Main environment variables
+
+Each variable below that carries a secret can be given as a file instead; see [Secrets given as files](#secrets-given-as-files).
 
 - `PUBLIRA_PUBLIC_API_ADDR` (optional, `:8000` when unset. The one listener)
 - `PUBLIRA_PUBLIC_DB_URL` / `PUBLIRA_ADMIN_DB_URL` / `PUBLIRA_PLATFORM_DB_URL` (optional; a development default is used when unset. One per login; the process never falls back from one to another, and image delivery and the search engine's settings use the first two. A process given [`--role`](#serving-some-roles---role) reads only its roles' ones)
@@ -356,6 +364,8 @@ docker run --rm publira/publira:local worker
 ```
 
 ### Main environment variables
+
+Each variable below that carries a secret can be given as a file instead; see [Secrets given as files](#secrets-given-as-files).
 
 The connection uses `publira_outbox`, the login across every tenant the baseline seed creates for this process, in every environment. `PUBLIRA_DB_URL` is not a fallback: it is the superuser connection locally and the migration tooling's connection in production, so an unset variable fails to authenticate rather than quietly granting the worker more privilege.
 

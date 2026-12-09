@@ -14,6 +14,7 @@ import (
 
 	"github.com/publira/publira/server/internal/dbmigrate"
 	"github.com/publira/publira/server/internal/logging"
+	"github.com/publira/publira/server/internal/secretenv"
 )
 
 var dbGroup = commandGroup{
@@ -51,9 +52,13 @@ func migrationSetup(run func(logger *slog.Logger, stdout io.Writer, m *migrate.M
 			// Unlike the job group, this never falls back to the development URL: a
 			// migration aimed at db:5432 because the variable was forgotten is not a
 			// failure anyone should have to discover afterwards.
-			dbURL := strings.TrimSpace(os.Getenv("PUBLIRA_DB_URL"))
+			dbURL, err := secretenv.Lookup("PUBLIRA_DB_URL")
+			if err != nil {
+				logger.Error("failed to read the database URL", "error", err)
+				return errLogged
+			}
 			if dbURL == "" {
-				logger.Error("PUBLIRA_DB_URL is not set; set it to the connection that owns the schema")
+				logger.Error("PUBLIRA_DB_URL is not set; set it, or PUBLIRA_DB_URL_FILE, to the connection that owns the schema")
 				return errLogged
 			}
 			m, err := openMigrations(dbURL)
