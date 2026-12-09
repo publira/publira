@@ -24,6 +24,22 @@ import (
 // notification's (user_id, notification_type, subject_key), not by anything the
 // handlers check for themselves.
 
+// staffAlertWindow is the instant every case below comments and reports at:
+// the middle of an hour, so that however long a case runs, everything it does
+// falls in the one window its counts assume.
+var staffAlertWindow = time.Date(2026, time.June, 15, 12, 30, 0, 0, time.UTC)
+
+// newStaffAlertFixture is newCommentFixture on a server whose clock stands
+// still at staffAlertWindow.
+func newStaffAlertFixture(t *testing.T, prefix string) commentFixture {
+	t.Helper()
+
+	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, _ *sql.DB) {
+		api.now = func() time.Time { return staffAlertWindow }
+	})
+	return seedCommentFixture(t, env, prefix)
+}
+
 // staffAlertCount counts the queued alerts of one kind for a tenant.
 func (e *publicDBEnv) staffAlertCount(t *testing.T, tenant testutil.Tenant, eventType string) int {
 	t.Helper()
@@ -119,7 +135,7 @@ func (e *publicDBEnv) staffNotification(
 func TestDBPendingCommentsRaiseOneStaffAlertPerEpisodeWindow(t *testing.T) {
 	t.Parallel()
 
-	fixture := newCommentFixture(t, "SNQ")
+	fixture := newStaffAlertFixture(t, "SNQ")
 	env, tenant, member, episode := fixture.env, fixture.tenant, fixture.member, fixture.episode
 	second := env.PG.SeedEndUser(t, tenant.ID, "SNQREADER", "snq-reader@example.com", "Second Reader")
 
@@ -157,7 +173,7 @@ func TestDBPendingCommentsRaiseOneStaffAlertPerEpisodeWindow(t *testing.T) {
 func TestDBPendingCommentAlertNotifiesEveryStaffMemberOnce(t *testing.T) {
 	t.Parallel()
 
-	fixture := newCommentFixture(t, "SNN")
+	fixture := newStaffAlertFixture(t, "SNN")
 	env, tenant, member, episode := fixture.env, fixture.tenant, fixture.member, fixture.episode
 	env.PG.SeedTenantAdmin(t, tenant.ID, "SNNSTAFF1", "snn-staff-1@example.com", "First Moderator")
 	env.PG.SeedTenantAdmin(t, tenant.ID, "SNNSTAFF2", "snn-staff-2@example.com", "Second Moderator")
@@ -183,13 +199,10 @@ func TestDBPendingCommentAlertNotifiesEveryStaffMemberOnce(t *testing.T) {
 		t.Fatalf("notifications addressed to the commenting reader = %d, want 0", got)
 	}
 
-	// The episode is what the key has to name here. Recomputing the whole key
-	// would read the clock a second time, and a run that crossed the UTC hour in
-	// between would expect the next window; the window format is the unit test's
-	// assertion, not this one's.
+	// The key names the episode and the window the comment was posted in.
 	subjectKey, payload := env.staffNotification(t, tenant, outbox.NotificationTypeCommentAwaitingApproval)
-	if want := "episode:" + episode.PublicID + ":"; !strings.HasPrefix(subjectKey, want) {
-		t.Fatalf("notification subject_key = %q, want it to start with %q", subjectKey, want)
+	if want := outbox.StaffCommentSubjectKey(episode.PublicID, staffAlertWindow); subjectKey != want {
+		t.Fatalf("notification subject_key = %q, want %q", subjectKey, want)
 	}
 	// The console assembles its copy and its link from the payload, so the
 	// alert has to name the episode and the series it is on.
@@ -206,7 +219,7 @@ func TestDBPendingCommentAlertNotifiesEveryStaffMemberOnce(t *testing.T) {
 func TestDBCommentReportsRaiseOneStaffAlertPerEpisodeWindow(t *testing.T) {
 	t.Parallel()
 
-	fixture := newCommentFixture(t, "SNR")
+	fixture := newStaffAlertFixture(t, "SNR")
 	env, tenant, member, episode := fixture.env, fixture.tenant, fixture.member, fixture.episode
 	env.PG.SeedTenantAdmin(t, tenant.ID, "SNRSTAFF", "snr-staff@example.com", "Moderator")
 	first := env.PG.SeedEndUser(t, tenant.ID, "SNRREADER", "snr-reader@example.com", "Reporting Reader")
@@ -252,7 +265,7 @@ func TestDBCommentReportsRaiseOneStaffAlertPerEpisodeWindow(t *testing.T) {
 func TestDBRepeatedCommentReportRaisesNoStaffAlert(t *testing.T) {
 	t.Parallel()
 
-	fixture := newCommentFixture(t, "SNP")
+	fixture := newStaffAlertFixture(t, "SNP")
 	env, tenant, member, episode := fixture.env, fixture.tenant, fixture.member, fixture.episode
 	reporter := env.PG.SeedEndUser(t, tenant.ID, "SNPREADER", "snp-reader@example.com", "Reporting Reader")
 
