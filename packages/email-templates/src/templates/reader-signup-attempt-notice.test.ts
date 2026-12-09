@@ -140,12 +140,17 @@ describe("ReaderSignupAttemptNoticeEmail", () => {
         return;
       }
 
-      for (const { groups } of result.html.matchAll(
-        /href="(?<link>https?:\/\/[^"]+)"/gu
-      )) {
-        expect(
-          new URL(groups?.link ?? "").searchParams.get("token")
-        ).toBeNull();
+      const links = Array.from(
+        result.html.matchAll(/href="(?<link>https?:\/\/[^"]+)"/gu),
+        ({ groups }) => groups?.link
+      );
+
+      // The button and the fallback link under it. Checking them first keeps
+      // the token check below from passing on a mail with no link to check.
+      expect(links).toEqual([noticeData.action_url, noticeData.action_url]);
+
+      for (const link of links) {
+        expect(new URL(link ?? "").searchParams.get("token")).toBeNull();
       }
     }
   );
