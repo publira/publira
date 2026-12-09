@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storesubscription"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
@@ -715,7 +716,7 @@ func (s *apiServer) lockStoreSubscriptionIntent(ctx context.Context, txq *dbmode
 		return connect.NewError(connect.CodePermissionDenied, "subscription intent belongs to another reader")
 	}
 	if intent.ConsumedAt.Valid {
-		return connect.NewError(connect.CodeFailedPrecondition, "subscription intent has already been used")
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("subscription intent has already been used"), rpcerrors.ReasonStoreSubscriptionIntentConsumed)
 	}
 	if intent.ProductID != subscription.productID {
 		return connect.NewError(connect.CodeInvalidArgument, "the store bills another product than the intent")

@@ -1203,11 +1203,15 @@ class StartStoreSubscriptionResponse extends $pb.GeneratedMessage {
 /// opened, for the product the store bills, in the tenant's own app, and the
 /// product has to be one a plan of the tenant is sold as: anything else is
 /// invalid_argument and creates nothing, and an intent another subscription
-/// has already consumed is failed_precondition.
+/// has already consumed is failed_precondition with the ErrorInfo reason
+/// STORE_SUBSCRIPTION_INTENT_CONSUMED. All of these are refused the same way
+/// every time the transaction is sent.
 ///
 /// The store has charged by the time the app asks, so a subscription is
 /// recorded even for a reader who already holds another one. A store the
-/// server cannot reach is unavailable, and the app confirms again later. Each
+/// server cannot reach is unavailable, and a tenant whose key for the store is
+/// missing or refused by the store is failed_precondition with no reason; the
+/// app confirms either again later. Each
 /// call spends the reader's allowance for store confirmations, the one
 /// PurchaseService.ConfirmStorePurchase spends, and a reader past it is
 /// resource_exhausted before the store is asked.

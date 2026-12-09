@@ -24,6 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -428,6 +429,34 @@ func TestDBConfirmStoreSubscriptionRefusesATransactionThatIsNotTheCallers(t *tes
 	}
 	if got := env.subscriptionRows(t); got != 0 {
 		t.Fatalf("subscriptions recorded = %d, want none", got)
+	}
+}
+
+// A transaction naming an intent another subscription has consumed is refused
+// with a reason of its own, which the app tells apart from a store that is
+// not ready: the one is refused the same way every time, the other only until
+// staff fix the store's key.
+func TestDBConfirmStoreSubscriptionNamesAnIntentAnotherSubscriptionConsumed(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	intent := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	expires := time.Now().Add(30 * 24 * time.Hour)
+	first := env.putAppStoreSubscription("2000000500000007", intent, appstore.SubscriptionStatusActive, expires)
+	if _, err := env.confirmAppStoreSubscription(t, env.token, first); err != nil {
+		t.Fatalf("ConfirmStoreSubscription: %v", err)
+	}
+
+	second := env.putAppStoreSubscription("2000000500000008", intent, appstore.SubscriptionStatusActive, expires)
+	_, err := env.confirmAppStoreSubscription(t, env.token, second)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("confirming a second subscription on the intent error = %v, want failed_precondition", err)
+	}
+	if reason, _ := errorInfoReason(err); reason != rpcerrors.ReasonStoreSubscriptionIntentConsumed {
+		t.Fatalf("reason = %q, want %q", reason, rpcerrors.ReasonStoreSubscriptionIntentConsumed)
+	}
+	if got := env.subscriptionRows(t); got != 1 {
+		t.Fatalf("subscriptions recorded = %d, want the first alone", got)
 	}
 }
 
