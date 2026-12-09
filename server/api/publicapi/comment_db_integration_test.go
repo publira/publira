@@ -304,7 +304,14 @@ func newCommentFixture(t *testing.T, prefix string) commentFixture {
 func newCommentFixtureWithGuards(t *testing.T, prefix string, guards readerGuards) commentFixture {
 	t.Helper()
 
-	env := newPublicDBEnvWithGuards(t, guards)
+	return seedCommentFixture(t, newPublicDBEnvWithGuards(t, guards), prefix)
+}
+
+// seedCommentFixture seeds the tenant, member and episode of a commentFixture
+// on env.
+func seedCommentFixture(t *testing.T, env *publicDBEnv, prefix string) commentFixture {
+	t.Helper()
+
 	tenant := env.seedTenant(t, prefix+"TENANT", prefix+"-comment.example.com", "Comment Tenant")
 	member := env.PG.SeedEndUser(t, tenant.ID, prefix+"MEMBER", prefix+"-member@example.com", "Comment Member")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SERIES", Title: "Commented series", Published: true})

@@ -457,15 +457,17 @@ type staffCommentSubject struct {
 // tenant has, and a reader waiting for their comment to be accepted must not
 // wait on an insert per person. The idempotency key holds the window open, so
 // the second comment of an hour writes nothing here and the staff bell keeps
-// one row per episode instead of one per reader.
+// one row per episode instead of one per reader. now is when the comment or the
+// report was made, and picks the window.
 func enqueueStaffCommentNotification(
 	ctx context.Context,
 	queries *dbmodels.Queries,
 	eventType string,
 	tenantID uuid.UUID,
 	subject staffCommentSubject,
+	now time.Time,
 ) error {
-	subjectKey := outbox.StaffCommentSubjectKey(subject.episodePublicID, time.Now())
+	subjectKey := outbox.StaffCommentSubjectKey(subject.episodePublicID, now)
 	payload, err := json.Marshal(outbox.StaffCommentNotificationPayload{
 		TenantID:     tenantID.String(),
 		SubjectKey:   subjectKey,
@@ -512,7 +514,7 @@ func (s *apiServer) storeComment(
 	}
 	if params.Status == commentStatusPending {
 		if err := enqueueStaffCommentNotification(
-			ctx, txq, outbox.EventTypeCommentAwaitingApprovalNotification, params.TenantID, subject,
+			ctx, txq, outbox.EventTypeCommentAwaitingApprovalNotification, params.TenantID, subject, s.now(),
 		); err != nil {
 			return dbmodels.EpisodeComment{}, err
 		}
@@ -911,7 +913,7 @@ func (s *apiServer) ReportEpisodeComment(
 		episodeTitle:    comment.EpisodeTitle,
 		seriesPublicID:  comment.SeriesPublicID,
 		seriesTitle:     comment.SeriesTitle,
-	}); err != nil {
+	}, s.now()); err != nil {
 		return nil, s.internalDBError(ctx, "failed to enqueue comment report notification", err, "tenant_id", tenant.ID.String(), "comment_id", comment.ID.String())
 	}
 

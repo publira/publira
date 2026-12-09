@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -88,6 +89,10 @@ type apiServer struct {
 	// objects reads the readers' archives back out of the same bucket. A nil
 	// one refuses every download as an object store not yet configured.
 	objects storage.Opener
+	// now is the clock that dates the window a staff comment alert falls in,
+	// time.Now outside the tests that pin it to keep a run from straddling two
+	// windows.
+	now func() time.Time
 }
 
 type webPushPublicKeySource interface {
@@ -296,6 +301,7 @@ func newAPIServer(
 		search:           search,
 		idTokens:         signin.NewVerifier(signin.VerifierConfig{}),
 		disposable:       disposabledomains.New(guards.policy, nil, logger),
+		now:              time.Now,
 	}
 }
 
