@@ -90,8 +90,11 @@ type apiServer struct {
 	// one refuses every download as an object store not yet configured.
 	objects storage.Opener
 	// now is the clock that dates the window a staff comment alert falls in,
-	// time.Now outside the tests that pin it to keep a run from straddling two
-	// windows.
+	// the tenant's calendar day the age rule counts a reader's age on, and the
+	// instant a free body's media token is issued at. It is time.Now outside
+	// the tests that pin it: to keep a run from straddling two alert windows,
+	// and to put a case on 29 February or a minute either side of the tenant's
+	// midnight, which the wall clock reaches only on its own schedule.
 	now func() time.Time
 }
 

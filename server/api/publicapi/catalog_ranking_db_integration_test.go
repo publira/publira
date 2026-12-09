@@ -732,7 +732,7 @@ func TestDBListRankedSeriesAppliesTheTenantAgeRule(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			env := newPublicDBEnv(t)
+			env := newPublicDBEnvAt(t, ageGateNow)
 			tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 			setTenantAgeVerification(t, env, tenant.ID, tt.rule)
 
@@ -757,7 +757,7 @@ func TestDBListRankedSeriesAppliesTheTenantAgeRule(t *testing.T) {
 			if tt.signedIn {
 				reader := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
 				if tt.hasBirthDate {
-					setBirthDate(t, env, reader.ID, birthDateForAge(t, tenant, tt.age, false))
+					setBirthDate(t, env, reader.ID, birthDateForAge(t, tenant, ageGateNow, tt.age, false))
 				}
 				ctx = testutil.WithBearer(ctx, tokenFor(t, tenant, reader))
 			}
