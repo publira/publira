@@ -45,9 +45,10 @@ export const outboxCheckpoint = (
  *
  * A handler commits what it queues before the worker marks its own event done,
  * so everything an event queued was created between that event's `created_at`
- * and the `updated_at` it was finished at. In a tenant other suites share, that
- * span also holds their events: those count only while they are due, so one
- * waiting out a retry backoff does not hold this wait for minutes.
+ * and the `updated_at` it was finished at, and is waited for in every state
+ * short of done or dead: a mail waiting out a retry backoff can still be sent.
+ * In a tenant other suites share, that span holds their events too, which is
+ * why it is only as long as the worker took to handle the recorded event.
  */
 const unfinishedEvents = (checkpoint: OutboxCheckpoint): number => {
   const typeFilter =
@@ -62,24 +63,20 @@ const unfinishedEvents = (checkpoint: OutboxCheckpoint): number => {
         WHERE public_id = ${quoteSqlLiteral(checkpoint.tenantPublicId)}
       ),
       recorded AS (
-        SELECT e.id, e.status, e.created_at, e.updated_at
+        SELECT e.created_at, e.updated_at
         FROM outbox_events e
         WHERE e.tenant_id = (SELECT id FROM tenant)
           AND e.created_at >= ${quoteSqlLiteral(checkpoint.since)}::timestamptz
           ${typeFilter}
       )
-      SELECT
-        (SELECT COUNT(*) FROM recorded
-          WHERE status IN ('pending', 'processing'))
-        + (SELECT COUNT(*) FROM outbox_events e
-          WHERE e.tenant_id = (SELECT id FROM tenant)
-            AND e.status IN ('pending', 'processing')
-            AND e.available_at <= now()
-            AND e.id NOT IN (SELECT id FROM recorded)
-            AND EXISTS (
-              SELECT 1 FROM recorded r
-              WHERE e.created_at BETWEEN r.created_at AND r.updated_at
-            ));
+      SELECT COUNT(*)
+      FROM outbox_events e
+      WHERE e.tenant_id = (SELECT id FROM tenant)
+        AND e.status IN ('pending', 'processing')
+        AND EXISTS (
+          SELECT 1 FROM recorded r
+          WHERE e.created_at BETWEEN r.created_at AND r.updated_at
+        );
     `)
   );
 };
