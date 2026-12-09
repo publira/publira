@@ -268,6 +268,32 @@ void main() {
       expect(platform.finished.single.purchaseID, '3000000000000001');
     });
 
+    test('sends a subscription refused while the tenant\'s store is not ready '
+        'again once its wait is over', () async {
+      const transaction = 'jws-3000000000000001';
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.notSold,
+      );
+      await expectLater(
+        subscriber.subscribe(planId),
+        throwsA(
+          isA<PurchaseFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            PurchaseFailureKind.notSold,
+          ),
+        ),
+      );
+
+      // Staff fix the store's key.
+      purchases.subscriptionConfirmFailure = null;
+      now = now.add(const Duration(minutes: 1));
+      await subscriber.reconcile();
+
+      expect(purchases.subscriptionConfirmAttempts, [transaction, transaction]);
+      expect(purchases.subscriptionsConfirmed, [transaction]);
+    });
+
     test('sends a subscription the server refused for good again for a '
         'reader restoring', () async {
       const transaction = 'jws-3000000000000001';

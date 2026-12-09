@@ -701,17 +701,27 @@ class HttpPurchaseRepository implements PurchaseRepository {
     } on ConnectException catch (error) {
       // Here the subscription is another reader's, rather than a plan that
       // is not published, and an intent another subscription has consumed is
-      // refused for good, as a transaction the server will never record is,
-      // rather than a plan the tenant is not selling.
+      // refused for good, as a transaction the server will never record is.
+      // Any other failed_precondition is a store the tenant has not made
+      // ready, which staff can fix, so it stays a plan the tenant is not
+      // selling right now and is confirmed again later.
       throw switch (error.code) {
         'permission_denied' => PurchaseFailure(
           PurchaseFailureKind.otherAccount,
           message: error.message,
         ),
-        'invalid_argument' || 'failed_precondition' => PurchaseFailure(
+        'invalid_argument' => PurchaseFailure(
           PurchaseFailureKind.transactionRefused,
           message: error.message,
         ),
+        'failed_precondition'
+            when error.reasons.contains(
+              storeSubscriptionIntentConsumedReason,
+            ) =>
+          PurchaseFailure(
+            PurchaseFailureKind.transactionRefused,
+            message: error.message,
+          ),
         _ => _toConfirmationFailure(error),
       };
     }

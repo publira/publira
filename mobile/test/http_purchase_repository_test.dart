@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:publira/api/error_details.dart';
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
@@ -430,13 +431,23 @@ void main() {
     );
   });
 
-  for (final code in ['invalid_argument', 'failed_precondition']) {
-    test('a subscription transaction refused with $code is refused for '
-        'good', () async {
+  for (final (code, reason, kind) in [
+    ('invalid_argument', null, PurchaseFailureKind.transactionRefused),
+    (
+      'failed_precondition',
+      storeSubscriptionIntentConsumedReason,
+      PurchaseFailureKind.transactionRefused,
+    ),
+    // A store the tenant has not made ready, which staff can fix.
+    ('failed_precondition', null, PurchaseFailureKind.notSold),
+  ]) {
+    test('a subscription transaction refused with $code '
+        '${reason ?? 'and no reason'} is $kind', () async {
       accessToken = ConnectFixtureServer.memberAccessToken;
       server
         ..storeConfirmStatus = HttpStatus.badRequest
-        ..storeConfirmErrorCode = code;
+        ..storeConfirmErrorCode = code
+        ..storeConfirmErrorReason = reason;
 
       await expectLater(
         repository().confirmStoreSubscription(
@@ -444,7 +455,7 @@ void main() {
           transaction: 'signed-transaction',
           productId: '',
         ),
-        failsWith(PurchaseFailureKind.transactionRefused),
+        failsWith(kind),
       );
     });
   }
