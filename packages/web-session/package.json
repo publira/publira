@@ -22,6 +22,7 @@
     "test": "vitest --run"
   },
   "dependencies": {
+    "@publira/secret-env": "workspace:*",
     "jose": "catalog:"
   },
   "devDependencies": {

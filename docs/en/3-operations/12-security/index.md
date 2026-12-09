@@ -38,13 +38,15 @@ Give each secret only to the processes that read it. A process that does not nee
 
 The web apps may share one session key, but give each its own, as the Compose file does: then replacing one signs out only that app's users.
 
-Hand `publira server`, `publira worker`, and `publiractl` their secrets as files, as [the next section](#handing-a-secret-over-as-a-file) describes, rather than as environment variables.
+Hand `publira server`, `publira worker`, `publiractl`, and the web apps their secrets as files, as [the next section](#handing-a-secret-over-as-a-file) describes, rather than as environment variables.
 
 ### Handing a secret over as a file
 
-Give `publira server`, `publira worker`, and `publiractl` each secret as a file wherever the platform can mount secrets as files, as Kubernetes and Docker do under `/run/secrets/`. A file can be made readable by the one user the process runs as, and kept on a tmpfs. A value in an environment variable is inherited by every process started from the one that holds it, and can be read from `/proc/<pid>/environ`, from `docker inspect` or the orchestrator's description of the task, and from a crash report or debug dump that records the environment.
+Give `publira server`, `publira worker`, `publiractl`, and the web apps each secret as a file wherever the platform can mount secrets as files, as Kubernetes and Docker do under `/run/secrets/`. A file can be made readable by the one user the process runs as, and kept on a tmpfs. A value in an environment variable is inherited by every process started from the one that holds it, and can be read from `/proc/<pid>/environ`, from `docker inspect` or the orchestrator's description of the task, and from a crash report or debug dump that records the environment.
 
 `publira server` and `publira worker` read a secret from the file that its variable's name with `_FILE` added names: set `PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret` instead of `PUBLIRA_AUTH_JWT_SECRET`. This holds for the secret encryption keys, the access token signing key, the cache revalidation token, the two service tokens, every database connection URL, which carries its role's password, and `PUBLIRA_REDIS_URL`. A process given both the file and the variable of one secret, or a file it cannot read, does not start, and names the variable without printing the secret. The Compose file hands `server` its secrets this way.
+
+`web-storefront`, `web-admin`, and `web-platform` read their own secrets the same way: their session key, `PUBLIRA_AUTH_SECRET`, the cache revalidation token, the service token of `web-admin` or of `web-platform`, and the `PUBLIRA_REDIS_URL` of `web-storefront`. A web app given both forms of one secret, or a file it cannot read, logs the variable's name without the secret and answers every request, its health checks included, with `500`. The Compose file hands every web app its secrets this way.
 
 `publiractl` reads the database connection URLs, the encryption keys, and `PUBLIRA_REDIS_URL` the same way. It never takes a secret as an argument: a secret it stores, such as a role's password, comes from that secret's `--<name>-file` flag.
 

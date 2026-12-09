@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import { readSecretEnv } from "@publira/secret-env";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
@@ -8,8 +9,6 @@ export const REVALIDATE_TOKEN_ENV = "PUBLIRA_REVALIDATE_TOKEN";
 const revalidateRequestSchema = z.strictObject({
   tags: z.array(z.string().trim().min(1).max(256)).min(1),
 });
-
-const readEnv = (name: string): string => process.env[name]?.trim() ?? "";
 
 /**
  * Compares the digests rather than the tokens, so neither the time taken nor
@@ -24,7 +23,8 @@ const tokensMatch = (expected: string, given: string): boolean =>
 /**
  * The `POST /api/v1/revalidate` Route Handler the Go servers send the cache
  * tags a write left stale to. It accepts a `{ "tags": [...] }` body from a
- * caller whose `X-Revalidate-Token` header is `PUBLIRA_REVALIDATE_TOKEN`, and
+ * caller whose `X-Revalidate-Token` header is `PUBLIRA_REVALIDATE_TOKEN`, or
+ * the content of the file `PUBLIRA_REVALIDATE_TOKEN_FILE` names, and
  * marks each tag stale with `revalidateTag(tag, "max")`. Without the token it
  * answers every request with 500, which the servers retry, rather than
  * accepting any caller.
@@ -32,7 +32,7 @@ const tokensMatch = (expected: string, given: string): boolean =>
 export const handleRevalidateRequest = async (
   request: Request
 ): Promise<Response> => {
-  const token = readEnv(REVALIDATE_TOKEN_ENV);
+  const token = readSecretEnv(REVALIDATE_TOKEN_ENV);
 
   if (!token) {
     return Response.json(

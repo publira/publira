@@ -125,7 +125,7 @@ These values are read when a process starts. Rotating one is a matter of giving 
 | The web service token | `publira server` and `web-admin` | Signs nobody out |
 | The platform service token | `publira server` and `web-platform` | Signs nobody out |
 
-On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` in `.env`. Change one, then run `docker compose up -d`, which restarts each web app that reads it, and `docker compose up -d --force-recreate server` when `server` reads it too. `server` reads every one of them but the web apps' session keys from a file Compose writes when it creates the container, so the first command leaves it running on the old value.
+On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` in `.env`. Change one, then recreate every service the table above names for it, such as `docker compose up -d --force-recreate server web-storefront web-admin web-platform` for the cache revalidation token, leaving out `web-platform` when it does not run. Every one of them reads these values from files Compose writes when it creates the container, so a plain `docker compose up -d` leaves them running on the old value.
 
 ### The access token signing key
 

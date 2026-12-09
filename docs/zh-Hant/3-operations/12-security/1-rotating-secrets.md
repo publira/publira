@@ -126,7 +126,7 @@ docker compose up -d --force-recreate server
 | Web服務權杖 | `publira server`和`web-admin` | 不會登出任何人 |
 | 平台服務權杖 | `publira server`和`web-platform` | 不會登出任何人 |
 
-在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。變更其中一個後，執行`docker compose up -d`，它會重新啟動讀取該變數的Web應用程式；若`server`也讀取它，再執行`docker compose up -d --force-recreate server`。除了Web應用程式的工作階段金鑰之外，`server`從Compose建立容器時寫入的檔案讀取所有這些值，因此只執行第一個指令會讓它繼續以舊值執行。
+在Docker Compose安裝實例上，這些變數是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。變更其中一個後，重新建立上表「變更位置」一欄為它列出的每個服務，例如對於快取重新驗證權杖，執行`docker compose up -d --force-recreate server web-storefront web-admin web-platform`；若沒有執行`web-platform`，就將其省略。這些服務都從Compose建立容器時寫入的檔案讀取這些值，因此只執行`docker compose up -d`會讓它們繼續以舊值執行。
 
 ### 存取權杖簽署金鑰
 

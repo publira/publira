@@ -39,13 +39,15 @@ source_updated: 2026-12-09
 
 웹 앱들이 세션 키 하나를 함께 쓸 수도 있지만, Compose 파일처럼 각각 따로 주세요. 그러면 하나를 교체해도 그 앱의 사용자만 로그아웃됩니다.
 
-`publira server`, `publira worker`, `publiractl`에는 시크릿을 환경 변수가 아니라 [다음 절](#파일로-시크릿-넘기기)에서 설명하는 대로 파일로 넘기세요.
+`publira server`, `publira worker`, `publiractl`, 웹 앱에는 시크릿을 환경 변수가 아니라 [다음 절](#파일로-시크릿-넘기기)에서 설명하는 대로 파일로 넘기세요.
 
 ### 파일로 시크릿 넘기기
 
-Kubernetes와 Docker가 `/run/secrets/` 아래에 하듯이 플랫폼이 시크릿을 파일로 마운트할 수 있는 곳에서는, `publira server`, `publira worker`, `publiractl`에 각 시크릿을 파일로 넘기세요. 파일은 프로세스를 실행하는 사용자 한 명만 읽을 수 있게 하고 tmpfs에 둘 수 있습니다. 환경 변수의 값은 그 값을 가진 프로세스에서 시작한 모든 프로세스가 물려받으며, `/proc/<pid>/environ`, `docker inspect`나 오케스트레이터의 태스크 설명, 환경을 기록하는 크래시 리포트나 디버그 덤프에서 읽을 수 있습니다.
+Kubernetes와 Docker가 `/run/secrets/` 아래에 하듯이 플랫폼이 시크릿을 파일로 마운트할 수 있는 곳에서는, `publira server`, `publira worker`, `publiractl`, 웹 앱에 각 시크릿을 파일로 넘기세요. 파일은 프로세스를 실행하는 사용자 한 명만 읽을 수 있게 하고 tmpfs에 둘 수 있습니다. 환경 변수의 값은 그 값을 가진 프로세스에서 시작한 모든 프로세스가 물려받으며, `/proc/<pid>/environ`, `docker inspect`나 오케스트레이터의 태스크 설명, 환경을 기록하는 크래시 리포트나 디버그 덤프에서 읽을 수 있습니다.
 
 `publira server`와 `publira worker`는 시크릿의 변수 이름 끝에 `_FILE`을 붙인 변수가 가리키는 파일에서 시크릿을 읽습니다. 예를 들어 `PUBLIRA_AUTH_JWT_SECRET` 대신 `PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`을 설정합니다. 시크릿 암호화 키, 액세스 토큰 서명 키, 캐시 재검증 토큰, 두 서비스 토큰, 역할의 비밀번호가 들어 있는 모든 데이터베이스 연결 URL, `PUBLIRA_REDIS_URL`이 그 대상입니다. 한 시크릿에 파일과 변수를 모두 주거나 읽을 수 없는 파일을 주면 프로세스는 시작하지 않으며, 시크릿을 출력하지 않고 변수 이름을 알려 줍니다. Compose 파일은 이 방법으로 `server`에 시크릿을 넘깁니다.
+
+`web-storefront`, `web-admin`, `web-platform`도 자신의 시크릿을 같은 방법으로 읽습니다. 세션 키인 `PUBLIRA_AUTH_SECRET`, 캐시 재검증 토큰, `web-admin`이나 `web-platform`의 서비스 토큰, `web-storefront`의 `PUBLIRA_REDIS_URL`이 그 대상입니다. 한 시크릿을 두 형태로 모두 주거나 읽을 수 없는 파일을 주면, 웹 앱은 시크릿을 출력하지 않고 변수 이름을 로그에 남기며 헬스 체크를 포함한 모든 요청에 `500`으로 응답합니다. Compose 파일은 이 방법으로 모든 웹 앱에 시크릿을 넘깁니다.
 
 `publiractl`도 데이터베이스 연결 URL, 암호화 키, `PUBLIRA_REDIS_URL`을 같은 방법으로 읽습니다. `publiractl`은 시크릿을 인수로 받지 않으며, 역할의 비밀번호처럼 `publiractl`이 저장하는 시크릿은 그 시크릿의 `--<name>-file` 플래그로 넘깁니다.
 

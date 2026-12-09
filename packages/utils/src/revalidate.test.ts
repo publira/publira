@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handleRevalidateRequest, REVALIDATE_TOKEN_ENV } from "./revalidate";
@@ -64,6 +68,33 @@ describe("handleRevalidateRequest", () => {
 
     expect(response.status).toBe(500);
     expect(mockRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("checks the token in the file PUBLIRA_REVALIDATE_TOKEN_FILE names", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "revalidate-"));
+    const file = path.join(directory, "revalidate-token");
+
+    writeFileSync(file, "token-from-the-file\n", { mode: 0o600 });
+    vi.stubEnv(REVALIDATE_TOKEN_ENV, "");
+    vi.stubEnv(`${REVALIDATE_TOKEN_ENV}_FILE`, file);
+
+    try {
+      const accepted = await handleRevalidateRequest(
+        revalidateRequest(
+          JSON.stringify({ tags: ["a"] }),
+          "token-from-the-file"
+        )
+      );
+
+      const refused = await handleRevalidateRequest(
+        revalidateRequest(JSON.stringify({ tags: ["a"] }))
+      );
+
+      expect(accepted.status).toBe(200);
+      expect(refused.status).toBe(401);
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
   });
 
   it.each([

@@ -40,6 +40,10 @@ An individual operator switches locale from the Display language switcher in the
 pnpm dev --filter @publira/web-admin
 ```
 
+### Secrets given as files
+
+`PUBLIRA_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, and `PUBLIRA_WEB_SERVICE_TOKEN` are each read from a file wherever the same name with `_FILE` added is set: `PUBLIRA_AUTH_SECRET_FILE=/run/secrets/auth-secret` in place of `PUBLIRA_AUTH_SECRET`. That is the form to deploy with, by the rules [`@publira/secret-env`](../../packages/secret-env/README.md) states, and both forms of one secret, or a file the app cannot read, fail its startup: it logs the variable's name and answers every request, `/livez` included, with `500`.
+
 ### Internal cache revalidation
 
 `POST /api/v1/revalidate` is the revalidation entry point reserved for the Go server. It checks `PUBLIRA_REVALIDATE_TOKEN`, the same value as the server's, against the `X-Revalidate-Token` header and calls `revalidateTag(tag, "max")` on the tags it receives (`@publira/utils/revalidate`), without restricting them by tenant ID. This path bypasses the Host-based tenant resolution in `proxy.ts` and the session authentication. The destination is `PUBLIRA_WEB_ADMIN_INTERNAL_URL` on the private network.

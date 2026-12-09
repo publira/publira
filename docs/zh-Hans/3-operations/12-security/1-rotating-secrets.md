@@ -126,7 +126,7 @@ docker compose up -d --force-recreate server
 | Web服务令牌 | `publira server`和`web-admin` | 不会让任何人退出登录 |
 | 平台服务令牌 | `publira server`和`web-platform` | 不会让任何人退出登录 |
 
-在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。更改其中一个后，运行`docker compose up -d`，它会重启读取该变量的Web应用；如果`server`也读取它，再运行`docker compose up -d --force-recreate server`。除Web应用的会话密钥外，`server`从Compose创建容器时写入的文件中读取所有这些值，因此只运行第一条命令会让它继续使用旧值运行。
+在Docker Compose安装实例上，这些变量是`.env`中的`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`和`PUBLIRA_PLATFORM_SERVICE_TOKEN`。更改其中一个后，重新创建上表“更改位置”一栏为它列出的每个服务，例如对于缓存重新验证令牌，运行`docker compose up -d --force-recreate server web-storefront web-admin web-platform`；如果没有运行`web-platform`，就将其省略。这些服务都从Compose创建容器时写入的文件中读取这些值，因此只运行`docker compose up -d`会让它们继续使用旧值运行。
 
 ### 访问令牌签名密钥
 

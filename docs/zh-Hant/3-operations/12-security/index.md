@@ -39,13 +39,15 @@ source_updated: 2026-12-09
 
 Web應用程式可以共用一個工作階段金鑰，但請如Compose檔案那樣為每個應用程式各自指定：這樣替換其中一個時，只會登出該應用程式的使用者。
 
-請依照[下一節](#以檔案提供密鑰)的說明，以檔案而非環境變數的形式將密鑰提供給`publira server`、`publira worker`和`publiractl`。
+請依照[下一節](#以檔案提供密鑰)的說明，以檔案而非環境變數的形式將密鑰提供給`publira server`、`publira worker`、`publiractl`和Web應用程式。
 
 ### 以檔案提供密鑰
 
-只要平台能將密鑰掛載為檔案（例如Kubernetes和Docker在`/run/secrets/`下所做的），就請以檔案將每個密鑰提供給`publira server`、`publira worker`和`publiractl`。檔案可以設為只有執行該處理程序的那一個使用者能讀取，並保存在tmpfs上。環境變數中的值會被持有它的處理程序所啟動的每個處理程序繼承，而且可以從`/proc/<pid>/environ`、從`docker inspect`或協調器對任務的描述，以及從記錄環境的當機報告或除錯傾印中讀取。
+只要平台能將密鑰掛載為檔案（例如Kubernetes和Docker在`/run/secrets/`下所做的），就請以檔案將每個密鑰提供給`publira server`、`publira worker`、`publiractl`和Web應用程式。檔案可以設為只有執行該處理程序的那一個使用者能讀取，並保存在tmpfs上。環境變數中的值會被持有它的處理程序所啟動的每個處理程序繼承，而且可以從`/proc/<pid>/environ`、從`docker inspect`或協調器對任務的描述，以及從記錄環境的當機報告或除錯傾印中讀取。
 
 `publira server`和`publira worker`會從「密鑰的變數名稱加上`_FILE`」這個變數所指定的檔案讀取密鑰：例如設定`PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`來取代`PUBLIRA_AUTH_JWT_SECRET`。這適用於密鑰加密金鑰、存取權杖簽署金鑰、快取重新驗證權杖、兩個服務權杖、每個帶有其角色密碼的資料庫連線URL，以及`PUBLIRA_REDIS_URL`。若同一個密鑰同時提供了檔案與變數，或提供了無法讀取的檔案，處理程序就不會啟動，並在不輸出密鑰的情況下指出是哪個變數。Compose檔案正是以這種方式將密鑰提供給`server`。
+
+`web-storefront`、`web-admin`和`web-platform`也以同樣的方式讀取各自的密鑰：工作階段金鑰`PUBLIRA_AUTH_SECRET`、快取重新驗證權杖、`web-admin`或`web-platform`的服務權杖，以及`web-storefront`的`PUBLIRA_REDIS_URL`。若同一個密鑰同時提供了兩種形式，或提供了無法讀取的檔案，Web應用程式會在不輸出密鑰的情況下於日誌中指出是哪個變數，並對包括健康檢查在內的每個請求回應`500`。Compose檔案正是以這種方式將密鑰提供給每個Web應用程式。
 
 `publiractl`也以同樣的方式讀取資料庫連線URL、加密金鑰和`PUBLIRA_REDIS_URL`。它絕不以引數接收密鑰：它所儲存的密鑰，例如角色的密碼，來自該密鑰的`--<name>-file`旗標。
 
