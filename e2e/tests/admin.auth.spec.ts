@@ -12,6 +12,12 @@ import {
   SEED_TENANT_ID,
 } from "../src/scenarios/auth";
 import {
+  BOUNDARY_ADMIN,
+  MULTI_TENANT_SCENARIO,
+  OTHER_TENANT,
+  SEED_TENANT,
+} from "../src/scenarios/multi-tenant";
+import {
   ADMIN_SESSION_COOKIE_NAME,
   bumpUserCredentialsVersion,
   expectLoginPage,
@@ -21,17 +27,27 @@ import {
   LOGIN_FAILED_MESSAGE,
   plantExpiredAccessTokenCookie,
   plantExpiredSessionCookie,
+  plantSessionCookie,
   sessionCookieValue,
 } from "../src/session";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
+import {
+  WEB_ADMIN_BASE_URL,
+  WEB_ADMIN_OTHER_TENANT_BASE_URL,
+} from "../src/urls";
 
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+const adminUrl = (
+  pathname: string,
+  baseUrl: string = WEB_ADMIN_BASE_URL
+): string => `${baseUrl}${pathname}`;
 
+/** The session cookie of the seed tenant's console, whatever other hosts hold. */
 const currentSession = async (
   page: Parameters<typeof signInAsSeedAdmin>[0]
 ): Promise<string | undefined> =>
-  sessionCookieValue(await page.context().cookies(), ADMIN_SESSION_COOKIE_NAME);
+  sessionCookieValue(
+    await page.context().cookies(WEB_ADMIN_BASE_URL),
+    ADMIN_SESSION_COOKIE_NAME
+  );
 
 /**
  * Login / logout / session rejection for web-admin.
@@ -210,6 +226,84 @@ test.describe("web-admin auth", () => {
     await expect(
       page.getByRole("heading", { exact: true, name: "Payment methods" })
     ).toHaveCount(0);
+  });
+});
+
+/**
+ * The Boundary Tenant's admin carried to the seed tenant's console. Each case
+ * first shows the credential opening the console it belongs to, so the
+ * refusal that follows is the tenant boundary's rather than a broken account's.
+ */
+test.describe("web-admin auth across tenants", () => {
+  test.beforeAll(() => {
+    applyScenarioSql(MULTI_TENANT_SCENARIO);
+  });
+
+  test("another tenant's admin is refused like a wrong password", async ({
+    page,
+  }) => {
+    await signInAsAdmin(
+      page,
+      BOUNDARY_ADMIN,
+      "/series",
+      WEB_ADMIN_OTHER_TENANT_BASE_URL
+    );
+    await expect(page).toHaveURL(/\/series\/?$/u);
+    await page.context().clearCookies();
+
+    await page.goto(adminUrl("/login?next=%2Fseries"));
+    await fillLoginForm(page, BOUNDARY_ADMIN);
+
+    await expectLoginPage(page);
+    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    expect(await currentSession(page)).toBeUndefined();
+  });
+
+  test("another tenant's session sends a protected page to sign-in and shows none of this tenant's data", async ({
+    page,
+  }) => {
+    const claims = {
+      audience: "admin",
+      role: "tenant_admin",
+      subject: BOUNDARY_ADMIN.publicId,
+      tenantId: OTHER_TENANT.id,
+    } as const;
+
+    await plantSessionCookie(
+      page,
+      ADMIN_SESSION_COOKIE_NAME,
+      WEB_ADMIN_OTHER_TENANT_BASE_URL,
+      claims
+    );
+
+    const own = await page.request.get(
+      adminUrl(
+        `/series/${OTHER_TENANT.publishedSeries.publicId}`,
+        WEB_ADMIN_OTHER_TENANT_BASE_URL
+      )
+    );
+
+    expect(await own.text()).toContain(OTHER_TENANT.publishedSeries.title);
+
+    await plantSessionCookie(
+      page,
+      ADMIN_SESSION_COOKIE_NAME,
+      WEB_ADMIN_BASE_URL,
+      claims
+    );
+    const seedSeriesPath = `/series/${SEED_TENANT.series.publicId}`;
+
+    // The document the console answers, redirects unfollowed, so a title
+    // streamed before a client-side redirect would still be caught.
+    const answer = await page.request.get(adminUrl(seedSeriesPath), {
+      maxRedirects: 0,
+    });
+
+    expect(await answer.text()).not.toContain(SEED_TENANT.series.title);
+
+    await page.goto(adminUrl(seedSeriesPath));
+    await expectLoginPage(page);
+    await expect(page.getByText(SEED_TENANT.series.title)).toHaveCount(0);
   });
 });
 

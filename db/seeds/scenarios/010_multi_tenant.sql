@@ -4,11 +4,12 @@
 -- (`localhost`). Everything is named `Boundary …` so E2E assertions can use
 -- exact matches and never collide with the dev seed's `Seed …` records.
 --
--- The catalog is intentionally small and deterministic:
+-- What it adds is intentionally small and deterministic:
 --   - 1 published series with 2 published episodes (visible)
 --   - 1 scheduled episode on that series (must stay hidden)
 --   - 1 unpublished series (must stay hidden, detail must 404-equivalent)
 --   - 1 page (the seed tenant's console must not be able to open it)
+--   - 1 tenant admin and 1 reader (the seed tenant's hosts must refuse them)
 --
 -- public_id is a fixed Base58 value in the same scheme as the dev seed (`Bndr`
 -- instead of `Seed` for this scenario), so the values are stable and can be
@@ -18,6 +19,8 @@
 --   creator  BndrAUTHAAA1
 --   series   BndrSERSAAA1 (published) / BndrSERSAAA2 (unpublished)
 --   episodes BndrEPSDAAA1 / BndrEPSDAAA2 (published), BndrEPSDAAA3 (scheduled)
+--   admin    BndrADMNAAA1, boundary-admin@example.com / adminpass
+--   reader   BndrMMBRAAA1, boundary-reader@example.com / memberpass
 --
 -- A page has no public_id; it is addressed by its uuid, which is fixed here
 -- as 018f0f05-0001-7000-8000-000000000001 for the same reason.
@@ -345,3 +348,81 @@ WHERE t.public_id = 'BndrTNNTAAA1'
 ON CONFLICT (page_id, locale) DO UPDATE
 SET title = EXCLUDED.title,
     updated_at = NOW();
+
+-- The tenant's two accounts, so a spec can carry this tenant's identity to the
+-- seed tenant's hosts. Their addresses exist in no other tenant, which makes a
+-- refusal there the tenant boundary rather than a wrong password. The password
+-- hashes are the development seed's `adminpass` and `memberpass`.
+WITH admin_user_seed AS (
+    SELECT '018f0f51-0001-7000-8000-000000000001'::uuid AS id
+)
+INSERT INTO users (
+    id,
+    tenant_id,
+    public_id,
+    email,
+    password_hash,
+    name,
+    status,
+    email_verified_at
+)
+SELECT
+    aus.id,
+    t.id,
+    'BndrADMNAAA1',
+    'boundary-admin@example.com',
+    '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
+    'Boundary Admin',
+    'active',
+    NOW()
+FROM admin_user_seed aus
+JOIN tenants t ON t.public_id = 'BndrTNNTAAA1'
+ON CONFLICT (public_id) DO UPDATE
+SET tenant_id = EXCLUDED.tenant_id,
+    email = EXCLUDED.email,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    status = EXCLUDED.status,
+    email_verified_at = EXCLUDED.email_verified_at;
+
+INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
+SELECT
+    '018f0f52-0001-7000-8000-000000000001'::uuid,
+    u.id,
+    'tenant_admin',
+    u.tenant_id
+FROM users u
+WHERE u.public_id = 'BndrADMNAAA1'
+ON CONFLICT (user_id, role) DO NOTHING;
+
+WITH reader_user_seed AS (
+    SELECT '018f0f08-0001-7000-8000-000000000001'::uuid AS id
+)
+INSERT INTO users (
+    id,
+    tenant_id,
+    public_id,
+    email,
+    password_hash,
+    name,
+    status,
+    email_verified_at
+)
+SELECT
+    rus.id,
+    t.id,
+    'BndrMMBRAAA1',
+    'boundary-reader@example.com',
+    '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
+    'Boundary Reader',
+    'active',
+    NOW()
+FROM reader_user_seed rus
+JOIN tenants t ON t.public_id = 'BndrTNNTAAA1'
+ON CONFLICT (public_id) DO UPDATE
+SET tenant_id = EXCLUDED.tenant_id,
+    email = EXCLUDED.email,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    status = EXCLUDED.status,
+    email_verified_at = EXCLUDED.email_verified_at;

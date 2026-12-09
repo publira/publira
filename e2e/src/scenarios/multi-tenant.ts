@@ -10,6 +10,8 @@ export const MULTI_TENANT_SCENARIO = "010_multi_tenant";
 export const OTHER_TENANT = {
   creatorId: "BndrAUTHAAA1",
   creatorName: "Boundary Author 001",
+  /** Primary key: the `tid` claim of a token issued for this tenant. */
+  id: "018f0f00-0001-7000-8000-000000000001",
   labelId: "BndrLABLAAA1",
   labelName: "Boundary Label 01",
   name: "Boundary Tenant",
@@ -44,6 +46,22 @@ export const OTHER_TENANT = {
     publicId: "BndrSERSAAA2",
     title: "Boundary Draft Series 900",
   },
+} as const;
+
+/** Tenant admin of the Boundary Tenant. Password hash is the same as `adminpass`. */
+export const BOUNDARY_ADMIN = {
+  email: "boundary-admin@example.com",
+  name: "Boundary Admin",
+  password: "adminpass",
+  publicId: "BndrADMNAAA1",
+} as const;
+
+/** Reader of the Boundary Tenant. Password hash is the same as `memberpass`. */
+export const BOUNDARY_READER = {
+  email: "boundary-reader@example.com",
+  name: "Boundary Reader",
+  password: "memberpass",
+  publicId: "BndrMMBRAAA1",
 } as const;
 
 /** Dev seed tenant, served on Host `localhost` (db/seeds/dev/*.sql). */

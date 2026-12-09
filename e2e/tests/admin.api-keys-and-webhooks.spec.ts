@@ -11,6 +11,8 @@ import {
   nudgeScheduledEpisodeReady,
   waitUntilEpisodePublishedInDb,
 } from "../src/publish";
+import { SEED_TENANT_ID } from "../src/scenarios/auth";
+import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   WEBHOOKS_ADMIN,
   WEBHOOKS_EDITOR,
@@ -29,14 +31,14 @@ import {
 /**
  * A tenant administrator handing the tenant's own systems an API key and a
  * webhook endpoint: the key and the signing secret are shown once and only
- * their start afterwards, a revoked key is refused, a key that writes the
- * catalog is named in the audit log by its own name, an `http` URL is refused
- * on the form, a test event that is given up can be resent, one sent to a
- * receiver arrives signed, an episode the key publishes, at once or once its
- * time passes, is announced to a receiver that subscribed to it, and so is an
- * episode the key takes off the site, by itself or by hiding its series, a
- * reader's comment once it appears, at once or once it is approved, and a
- * message a reader sends through the contact form.
+ * their start afterwards, a revoked key and one naming another tenant are
+ * refused, a key that writes the catalog is named in the audit log by its own
+ * name, an `http` URL is refused on the form, a test event that is given up
+ * can be resent, one sent to a receiver arrives signed, an episode the key
+ * publishes, at once or once its time passes, is announced to a receiver that
+ * subscribed to it, and so is an episode the key takes off the site, by itself
+ * or by hiding its series, a reader's comment once it appears, at once or once
+ * it is approved, and a message a reader sends through the contact form.
  *
  * The worker the stack runs dials a public address and the receiver's alone,
  * `127.0.0.1`, so {@link ENDPOINT_URL} is on another loopback address: the
@@ -102,10 +104,11 @@ const textOf = async (locator: Locator): Promise<string> =>
 const callAdminApi = (
   key: string,
   procedure: string,
-  body: Readonly<Record<string, string>> = {}
+  body: Readonly<Record<string, string>> = {},
+  tenantId = TENANT_UUID
 ): Promise<Response> =>
   fetch(`${PUBLIC_API_BASE_URL}/publira.admin.v1.${procedure}`, {
-    body: JSON.stringify({ ...body, tenant: { tenantId: TENANT_UUID } }),
+    body: JSON.stringify({ ...body, tenant: { tenantId } }),
     headers: {
       Authorization: `Bearer ${key}`,
       "content-type": "application/json",
@@ -242,6 +245,36 @@ test.describe("API keys and webhooks", () => {
       expect(await listLabelsWith(key)).toBe(401);
 
       await expectAuditEntry(page, "API key revoked");
+    });
+
+    test("refuses a key that names another tenant", async ({ page }) => {
+      await openPage(page);
+      const keys = section(page, "API keys");
+
+      await fillField(keys.getByLabel("Name"), "Partner system");
+      await keys
+        .getByRole("checkbox", { exact: true, name: "Catalog" })
+        .check();
+      await keys.getByRole("button", { name: "Create API key" }).click();
+      await expect(keys.getByText("Your new API key")).toBeVisible();
+
+      const key = await textOf(keys.getByText(KEY_PATTERN));
+
+      // The key opens its own tenant, and the same request naming the seed
+      // tenant is answered as if the key did not exist.
+      expect(await listLabelsWith(key)).toBe(200);
+
+      const response = await callAdminApi(
+        key,
+        "AdminLabelService/ListLabels",
+        {},
+        SEED_TENANT_ID
+      );
+
+      const answer = await response.text();
+
+      expect(response.status, answer).toBe(401);
+      expect(answer).not.toContain(SEED_TENANT.labelName);
     });
 
     test("creates a key that writes the catalog, which the audit log names", async ({

@@ -18,9 +18,9 @@
 --            creator_updated, series_updated (n % 5 = 1, 2, 3, 4, 0), so
 --            `label_updated` selects nine rows
 --
--- Audit log, Boundary Tenant (`other.localhost`, 010_multi_tenant.sql): a
--- tenant admin, boundary-admin@example.com / adminpass (public_id
--- BndrADMNAAA1), and three entries it made on 2026-01-10 (`rpt-boundary-NNN`).
+-- Audit log, Boundary Tenant (`other.localhost`, 010_multi_tenant.sql): three
+-- entries its tenant admin, boundary-admin@example.com (public_id
+-- BndrADMNAAA1, seeded by that file), made on 2026-01-10 (`rpt-boundary-NNN`).
 -- The development seed tenant's console must never list them.
 --
 -- Read-through, development seed tenant: content_daily_stats rows for the
@@ -125,50 +125,6 @@ SET tenant_id = EXCLUDED.tenant_id,
     outcome = EXCLUDED.outcome,
     client_ip = EXCLUDED.client_ip,
     created_at = EXCLUDED.created_at;
-
--- Boundary Tenant admin. The password hash is the development seed's
--- `adminpass`.
-WITH admin_user_seed AS (
-    SELECT '018f0f51-0001-7000-8000-000000000001'::uuid AS id
-)
-INSERT INTO users (
-    id,
-    tenant_id,
-    public_id,
-    email,
-    password_hash,
-    name,
-    status,
-    email_verified_at
-)
-SELECT
-    aus.id,
-    t.id,
-    'BndrADMNAAA1',
-    'boundary-admin@example.com',
-    '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
-    'Boundary Admin',
-    'active',
-    NOW()
-FROM admin_user_seed aus
-JOIN tenants t ON t.public_id = 'BndrTNNTAAA1'
-ON CONFLICT (public_id) DO UPDATE
-SET tenant_id = EXCLUDED.tenant_id,
-    email = EXCLUDED.email,
-    password_hash = EXCLUDED.password_hash,
-    name = EXCLUDED.name,
-    status = EXCLUDED.status,
-    email_verified_at = EXCLUDED.email_verified_at;
-
-INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
-SELECT
-    '018f0f52-0001-7000-8000-000000000001'::uuid,
-    u.id,
-    'tenant_admin',
-    u.tenant_id
-FROM users u
-WHERE u.public_id = 'BndrADMNAAA1'
-ON CONFLICT (user_id, role) DO NOTHING;
 
 -- Audit log: Boundary Tenant.
 WITH audit_seed AS (
