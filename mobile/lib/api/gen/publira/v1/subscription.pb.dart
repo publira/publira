@@ -354,8 +354,8 @@ class Subscription extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearStatus() => $_clearField(3);
 
-  /// RFC 3339; the end of the period paid for, or of the grace period a store
-  /// gives a past due subscription. Empty when Stripe reported none.
+  /// RFC 3339; the end of the period paid for, or of the grace period a past
+  /// due subscription is given to pay. Empty when Stripe reported none.
   @$pb.TagNumber(4)
   $core.String get currentPeriodEnd => $_getSZ(3);
   @$pb.TagNumber(4)

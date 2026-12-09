@@ -167,6 +167,9 @@ type Subscription struct {
 	Status            string
 	CurrentPeriodEnd  int64
 	CancelAtPeriodEnd bool
+	// OpenInvoices are when each of its invoices still open was created, in
+	// seconds since the epoch.
+	OpenInvoices []int64
 	// EndedAt is when a canceled subscription stopped, and zero for one that
 	// has not, which Stripe answers as null.
 	EndedAt  int64
@@ -257,6 +260,7 @@ func NewAPI(t testing.TB) *API {
 	mux.HandleFunc("DELETE /v1/subscriptions/{id}", api.cancelSubscription)
 	mux.HandleFunc("POST /v1/billing_portal/sessions", api.createBillingPortalSession)
 	mux.HandleFunc("GET /v1/invoice_payments", api.listInvoicePayments)
+	mux.HandleFunc("GET /v1/invoices", api.listInvoices)
 	api.server = httptest.NewServer(mux)
 	t.Cleanup(api.server.Close)
 	return api
@@ -876,6 +880,40 @@ func (a *API) listInvoicePayments(w http.ResponseWriter, r *http.Request) {
 		"data":     data,
 		"has_more": false,
 		"url":      "/v1/invoice_payments",
+	})
+}
+
+// listInvoices answers the open invoices of the subscription a request names,
+// latest first as Stripe lists them. The fake holds no other invoice.
+func (a *API) listInvoices(w http.ResponseWriter, r *http.Request) {
+	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if a.refuseRevoked(w, secretKey) {
+		return
+	}
+	subscriptionID := r.URL.Query().Get("subscription")
+	a.mu.Lock()
+	subscription := a.subscriptions[secretKey][subscriptionID]
+	a.mu.Unlock()
+	data := []any{}
+	if r.URL.Query().Get("status") == "open" {
+		created := slices.Clone(subscription.OpenInvoices)
+		slices.Sort(created)
+		slices.Reverse(created)
+		for i, at := range created {
+			data = append(data, map[string]any{
+				"id":      fmt.Sprintf("in_%s_%d", subscriptionID, i),
+				"object":  "invoice",
+				"created": at,
+				"status":  "open",
+			})
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"object":   "list",
+		"data":     data,
+		"has_more": false,
+		"url":      "/v1/invoices",
 	})
 }
 

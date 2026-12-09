@@ -214,8 +214,8 @@ type Subscription struct {
 	// tenant unpublishes its plan.
 	Plan   *SubscriptionPlan     `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	Status v1.SubscriptionStatus `protobuf:"varint,3,opt,name=status,proto3,enum=publira.types.v1.SubscriptionStatus" json:"status,omitempty"`
-	// RFC 3339; the end of the period paid for, or of the grace period a store
-	// gives a past due subscription. Empty when Stripe reported none.
+	// RFC 3339; the end of the period paid for, or of the grace period a past
+	// due subscription is given to pay. Empty when Stripe reported none.
 	CurrentPeriodEnd string `protobuf:"bytes,4,opt,name=current_period_end,json=currentPeriodEnd,proto3" json:"current_period_end,omitempty"`
 	// Whether the reader has canceled it, which ends it at current_period_end
 	// rather than renewing it.

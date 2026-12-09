@@ -166,8 +166,8 @@ export type Subscription = Message<"publira.v1.Subscription"> & {
   status: SubscriptionStatus;
 
   /**
-   * RFC 3339; the end of the period paid for, or of the grace period a store
-   * gives a past due subscription. Empty when Stripe reported none.
+   * RFC 3339; the end of the period paid for, or of the grace period a past
+   * due subscription is given to pay. Empty when Stripe reported none.
    *
    * @generated from field: string current_period_end = 4;
    */

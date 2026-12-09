@@ -216,8 +216,9 @@ type Subscription struct {
 	// the reader changed it on the provider's billing page.
 	PriceID string
 	Status  SubscriptionStatus
-	// CurrentPeriodEnd is the end of the period paid for, and zero when the
-	// provider reports none.
+	// CurrentPeriodEnd is where the subscription stops opening its plan's
+	// episodes: the end of the period paid for, or for a past-due one the end
+	// of the grace it is given to pay, and zero when the provider reports none.
 	CurrentPeriodEnd  time.Time
 	CancelAtPeriodEnd bool
 	// EndedAt is when the provider ended a subscription: the moment it was

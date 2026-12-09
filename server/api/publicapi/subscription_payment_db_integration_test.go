@@ -825,3 +825,119 @@ func TestDBProcessPaymentWebhookOwesTheReaderOneMailForEachFailedAttempt(t *test
 		t.Fatalf("failed payment mails after the reader is gone = %d, want none for them", got)
 	}
 }
+
+// A renewal Stripe fails to collect moves the subscription's period on all the
+// same, so the period Stripe reports for a past-due subscription is one the
+// reader has not paid for. The plan stays open for stripe.PastDueGrace from
+// when Stripe created the oldest invoice still open and closes then, however
+// many renewals Stripe raises while the subscription stays past due, and the
+// mail of each failed attempt names that day. A renewal paid late and followed
+// by another that fails dates the grace from the later one, even when the
+// notification of the payment never arrived, and a payment that leaves
+// nothing open gives the subscription the period Stripe reports again.
+func TestDBProcessPaymentWebhookBoundsHowLongAPastDueSubscriptionOpens(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionFixture(t)
+	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
+	series := f.pg.SeedSeries(t, f.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESGRACE1", Title: "Grace", Published: true})
+	episode := f.pg.SeedEpisode(t, f.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEGRACE", Title: "Grace", Status: testutil.EpisodeStatusPublished, Price: 500})
+	opens := func(t *testing.T) bool {
+		t.Helper()
+		return f.countRows(t, "SELECT count(*) FROM episode_grants WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3 AND kind = 'subscription'",
+			f.tenant.ID, f.reader.ID, episode.ID) > 0
+	}
+	recordedEnd := func(t *testing.T, subscriptionID string) time.Time {
+		t.Helper()
+		var end time.Time
+		if err := f.pg.DB.QueryRowContext(context.Background(),
+			"SELECT current_period_end FROM subscriptions WHERE tenant_id = $1 AND stripe_subscription_id = $2", f.tenant.ID, subscriptionID,
+		).Scan(&end); err != nil {
+			t.Fatalf("read the period end of %s: %v", subscriptionID, err)
+		}
+		return end
+	}
+	fail := func(t *testing.T, subscription stripetest.Subscription, eventID string) {
+		t.Helper()
+		payload, headers := f.stripe.InvoicePaymentFailed(t, f.credentials, subscription, stripetest.FailedInvoice{
+			EventID: eventID, InvoiceID: "in_" + eventID, Amount: 980, Currency: "JPY", NextAttempt: time.Now().Add(24 * time.Hour),
+		})
+		if err := f.deliver(t, payload, headers); err != nil {
+			t.Fatalf("deliver %s: %v", eventID, err)
+		}
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	days := func(n int) time.Time { return now.Add(time.Duration(n) * 24 * time.Hour) }
+	pastDue := func(id string, periodEnd time.Time, open ...time.Time) stripetest.Subscription {
+		subscription := stripetest.Subscription{
+			ID:               id,
+			CustomerID:       "cus_grace",
+			PriceID:          "price_monthly",
+			Status:           "past_due",
+			CurrentPeriodEnd: periodEnd.Unix(),
+			Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
+		}
+		for _, at := range open {
+			subscription.OpenInvoices = append(subscription.OpenInvoices, at.Unix())
+		}
+		return subscription
+	}
+
+	// The renewal was billed 15 days ago, so the grace ended a day ago, though
+	// Stripe's period still has 15 days to run.
+	fail(t, pastDue("sub_grace_over", days(15), days(-15)), "evt_grace_over")
+	if got, want := recordedEnd(t, "sub_grace_over"), days(-15).Add(stripe.PastDueGrace); !got.Equal(want) {
+		t.Fatalf("period end of a subscription past its grace = %s, want %s", got, want)
+	}
+	if opens(t) {
+		t.Fatal("a subscription past its grace opens the plan")
+	}
+	if got := len(f.subscriptionPaymentFailedMails(t)); got != 0 {
+		t.Fatalf("failed payment mails for a subscription past its grace = %d, want none", got)
+	}
+
+	// The renewal was billed ten days ago, so four days of grace are left.
+	graceEnd := days(-10).Add(stripe.PastDueGrace)
+	fail(t, pastDue("sub_grace", days(20), days(-10)), "evt_grace_first")
+	if got := recordedEnd(t, "sub_grace"); !got.Equal(graceEnd) {
+		t.Fatalf("period end of a past-due subscription = %s, want the end of its grace %s", got, graceEnd)
+	}
+	if !opens(t) {
+		t.Fatal("a past-due subscription in its grace does not open the plan")
+	}
+
+	// Stripe raises the next renewal while the subscription stays past due,
+	// which moves its period on and leaves both invoices open.
+	fail(t, pastDue("sub_grace", days(50), days(20), days(-10)), "evt_grace_renewed")
+	if got := recordedEnd(t, "sub_grace"); !got.Equal(graceEnd) {
+		t.Fatalf("period end after a renewal raised while past due = %s, want the grace still ending %s", got, graceEnd)
+	}
+	mails := f.subscriptionPaymentFailedMails(t)
+	if len(mails) != 2 {
+		t.Fatalf("failed payment mails = %d, want one for each attempt in the grace", len(mails))
+	}
+	for i, mail := range mails {
+		if !mail.PeriodEnd.Equal(graceEnd) {
+			t.Errorf("mail %d says the plan is open until %s, want the end of the grace %s", i, mail.PeriodEnd, graceEnd)
+		}
+	}
+
+	// The reader paid both, and the renewal after them failed today, with no
+	// notification of the payments in between: the grace runs from today.
+	fail(t, pastDue("sub_grace", days(30), now), "evt_grace_again")
+	if got, want := recordedEnd(t, "sub_grace"), now.Add(stripe.PastDueGrace); !got.Equal(want) {
+		t.Fatalf("period end of a renewal failing after the others were paid = %s, want %s", got, want)
+	}
+
+	// The reader pays that one too, and the subscription runs to the end of the
+	// period Stripe reports.
+	subscription := pastDue("sub_grace", days(30))
+	subscription.Status = "active"
+	payload, headers := f.stripe.SubscriptionUpdated(t, f.credentials, subscription)
+	if err := f.deliver(t, payload, headers); err != nil {
+		t.Fatalf("deliver the payment: %v", err)
+	}
+	if got := recordedEnd(t, "sub_grace"); !got.Equal(days(30)) {
+		t.Fatalf("period end once paid = %s, want Stripe's %s", got, days(30))
+	}
+}

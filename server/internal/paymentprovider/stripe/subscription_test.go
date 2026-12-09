@@ -294,6 +294,55 @@ func TestRetrieveSubscriptionAnswersTheSubscriptionAsStripeHoldsItNow(t *testing
 	}
 }
 
+// Stripe moves a subscription's period on when it raises a renewal invoice,
+// paid or not, so a past-due subscription is read as ending PastDueGrace after
+// the oldest of its open invoices was created, however long Stripe's period
+// runs and wherever in it that invoice fell. One with no invoice open, and any
+// other subscription, ends where Stripe says its period does.
+func TestRetrieveSubscriptionEndsAPastDueSubscriptionWithItsGrace(t *testing.T) {
+	fixture := stripetest.NewFixture(t)
+	provider := stripe.New(stripe.WithAPIURL(fixture.API.URL()))
+	credentials := fixture.Credentials()
+	periodEnd := time.Date(2027, 6, 1, 0, 0, 0, 0, time.UTC)
+	renewal := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name   string
+		status string
+		open   []time.Time
+		want   time.Time
+	}{
+		{"past due on one renewal", "past_due", []time.Time{renewal}, renewal.Add(stripe.PastDueGrace)},
+		{"past due on renewals raised since", "past_due", []time.Time{renewal.AddDate(0, 2, 0), renewal, renewal.AddDate(0, 1, 0)}, renewal.Add(stripe.PastDueGrace)},
+		{"past due on a proration in the middle of the period", "past_due", []time.Time{renewal.AddDate(0, 0, 10)}, renewal.AddDate(0, 0, 10).Add(stripe.PastDueGrace)},
+		{"past due with nothing open", "past_due", nil, periodEnd},
+		{"active", "active", nil, periodEnd},
+		{"unpaid", "unpaid", []time.Time{renewal}, periodEnd},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var open []int64
+			for _, at := range tc.open {
+				open = append(open, at.Unix())
+			}
+			fixture.API.SetSubscription(credentials[stripe.FieldSecretKey], stripetest.Subscription{
+				ID:               "sub_grace",
+				CustomerID:       "cus_grace",
+				PriceID:          "price_monthly",
+				Status:           tc.status,
+				CurrentPeriodEnd: periodEnd.Unix(),
+				OpenInvoices:     open,
+				Metadata:         stripetest.SubscriptionMetadata(uuid.New(), uuid.New(), uuid.New(), "price_monthly"),
+			})
+			got, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_grace")
+			if err != nil {
+				t.Fatalf("RetrieveSubscription: %v", err)
+			}
+			if !got.CurrentPeriodEnd.Equal(tc.want) {
+				t.Fatalf("current period end = %s, want %s", got.CurrentPeriodEnd, tc.want)
+			}
+		})
+	}
+}
+
 // A subscription Stripe does not hold, or one in a state this server does not
 // know, is refused rather than recorded as something it was not read as.
 // CancelSubscription ends the subscription at once, rather than at the end of

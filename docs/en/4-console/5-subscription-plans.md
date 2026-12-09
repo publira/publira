@@ -83,9 +83,20 @@ Unchecking **Publish** takes the plan off the site: it is no longer listed, and 
 A subscription opens the episodes its plan covers, on the site and in the tenant's app, for as long as Stripe reports it in good standing and its current period has not ended:
 
 - **Active**, or in a trial, while its period runs. A subscription set to cancel at the end of its period stays open until then.
-- **Past due**, while Stripe retries a renewal it failed to collect. This is the grace a reader gets to fix their card, and how long it lasts is the retry schedule in the tenant's Stripe billing settings, which also decides what the subscription becomes once Stripe gives up: canceled or unpaid.
+- **Past due**, while Stripe retries a payment it failed to collect, for 14 days at most from when Stripe billed the oldest invoice the reader has not paid. This is the grace a reader gets to fix their card. Stripe moves a subscription on to its next period when it bills the renewal, paid or not, so the 14 days are counted from that invoice rather than from the period, and a renewal Stripe bills while the subscription is still past due does not start them again. Once the reader has paid every invoice they owe, the plan opens until the end of the period Stripe reports.
 
 A subscription that is canceled, unpaid, paused, or whose first payment never went through opens nothing.
+
+### When Stripe gives up on a renewal
+
+How long Stripe retries a renewal, and what the subscription becomes once the last retry fails, are set under the failed payments of the subscription settings in the tenant's Stripe Dashboard. Each choice for the end of the retries does this to the reader:
+
+- **Cancel the subscription**: the subscription ends, the plan closes to the reader, and they are mailed that it has ended. The plan page lets them subscribe again.
+- **Mark the subscription as unpaid**: the plan closes to the reader, and **My Page** shows it on hold. Stripe keeps the subscription, and goes on creating an invoice every period as a draft without trying to collect it.
+- **Leave the subscription past due**: Stripe goes on billing every period and retrying each invoice, and the subscription stays past due. The plan closes to the reader when the 14 days of grace end, and stays closed until a payment goes through.
+- **Pause the subscription**: the plan closes to the reader, and **My Page** shows it on hold.
+
+Choose **Cancel the subscription**, with retries that end within 2 weeks, as Stripe's default schedule of up to 8 retries in 2 weeks does. Under any of the other three, a reader whose plan has closed still holds the subscription, so the site refuses them a new one until it ends: the reader can cancel it in the customer portal, and the tenant in the Stripe Dashboard. Retries that run longer than the grace go on trying to charge a reader who can no longer read.
 
 An episode a subscriber also bought is still listed as their purchase, and stays theirs for its reading period after the subscription ends. Readers can hold one subscription at a time.
 
@@ -105,7 +116,7 @@ The site's plan page, `https://<tenant-domain>/plans`, lists the published plans
 
 Once the first payment is confirmed, the site also mails the reader in the tenant's name, as it does the receipt of a purchase, whatever the reader's notification settings say. The mail names the plan, the price paid, and the period that payment covers, says the plan's episodes are open until that period ends and the plan renews then unless the reader cancels it, and links to **My Page**. Each later payment Stripe collects, which renews the plan for a new period, is mailed about the same way: the mail names the plan, the price paid, and the new period, and says the plan's episodes are now open until that period ends. A subscription started or renewed in Stripe's test mode says no money was charged.
 
-When Stripe fails to collect a renewal, the site mails the reader after each failed attempt, the same way and whatever their notification settings say: the mail names the plan and the amount due, says when Stripe tries again, where the notification names that time, says the plan's episodes stay open until the current period ends at the latest, as [What a plan opens](#what-a-plan-opens) describes, and asks the reader to update their payment method under **Manage billing** on **My Page**, which it links to. No mail is sent for an attempt after which the subscription opens nothing any more, such as the last attempt when the retry schedule then cancels the subscription. An attempt in Stripe's test mode says no money is owed.
+When Stripe fails to collect a renewal, the site mails the reader after each failed attempt, the same way and whatever their notification settings say: the mail names the plan and the amount due, says when Stripe tries again, where the notification names that time, says the plan's episodes stay open until the grace ends at the latest, as [What a plan opens](#what-a-plan-opens) describes, and asks the reader to update their payment method under **Manage billing** on **My Page**, which it links to. No mail is sent for an attempt after which the subscription opens nothing any more, such as an attempt after the grace has ended, or the last attempt when the retry schedule then cancels the subscription. An attempt in Stripe's test mode says no money is owed.
 
 When the subscription ends, the site mails the reader once more, the same way and whatever their notification settings say, whoever ended it: the reader in the customer portal, the retry schedule when Stripe gives up on a renewal, or the tenant in the Stripe Dashboard. The mail names the plan and the day Stripe ended the subscription, from which the plan's episodes are closed to the reader: the day it was canceled for one canceled at once, or the end of the period for one set to cancel then. It links to the plan page, where the reader can subscribe again. A subscription whose first payment never went through ends with no mail.
 
