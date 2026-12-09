@@ -24,6 +24,7 @@ import {
   episodeRentalsSeriesPath,
 } from "../src/scenarios/episode-rentals";
 import { episodePageLabel } from "../src/scenarios/viewer-pages";
+import { apiServerLogLines } from "../src/server-log";
 import { signInAsMember } from "../src/storefront";
 import { registerStripeWebhook } from "../src/stripe";
 import {
@@ -56,12 +57,38 @@ import {
  *
  * Then the admin adds PAY.JP beside Stripe, and one more reader chooses
  * Stripe at an episode's gate and is sent to its checkout page.
+ *
+ * Every purchase so far is notified through an endpoint on an API version
+ * other than the one the server's client sends, as Stripe renders an event in
+ * the version of the endpoint it delivers it to. Last, the tenant's endpoint
+ * is replaced by one of a version the install does not read, and a reader
+ * who pays through it is refused and opens nothing.
  */
 
 /**
+ * The API version the tenant's Stripe endpoint is created on: one of an
+ * earlier release train than the one stripe-go pins, which the install still
+ * reads, as an account opened before the SDK moved sends.
+ */
+const READ_API_VERSION = "2025-03-31.basil";
+
+/**
+ * A Stripe API version from before Stripe named release trains, which the
+ * install reads none of.
+ */
+const UNREAD_API_VERSION = "2024-06-20";
+
+/** The Stripe account the tenant takes payments through. */
+interface StripeAccount {
+  secretKey: string;
+  webhookURL: string;
+}
+
+/**
  * Takes the tenant's payments through Stripe, which is what lets the gate
- * sell. The webhook URL the console shows is registered with the stand-in
- * under the secret key entered, as an operator registers it in Stripe's
+ * sell, and answers the account it takes them through. The webhook URL the
+ * console shows is registered with the stand-in under the secret key entered,
+ * on {@link READ_API_VERSION}, as an operator registers it in Stripe's
  * dashboard, and the signing secret that answers is stored beside the key.
  *
  * The key is a new one each run, an account of its own: the stand-in answers
@@ -71,7 +98,9 @@ import {
  * live-mode key, so the purchases are sales the royalties count rather than
  * test purchases.
  */
-const takePaymentsThroughStripe = async (page: Page) => {
+const takePaymentsThroughStripe = async (
+  page: Page
+): Promise<StripeAccount> => {
   await signInAsAdmin(
     page,
     EPISODE_RENTALS_ADMIN,
@@ -87,14 +116,22 @@ const takePaymentsThroughStripe = async (page: Page) => {
   const secretKey = page.getByLabel(/^Secret key/u);
   await fillField(secretKey, `sk_live_${randomUUID().replaceAll("-", "")}`);
 
+  const account = {
+    secretKey: await secretKey.inputValue(),
+    webhookURL: await page.getByLabel("Webhook URL").inputValue(),
+  };
+
   const webhookSecret = await registerStripeWebhook(
-    await secretKey.inputValue(),
-    await page.getByLabel("Webhook URL").inputValue()
+    account.secretKey,
+    account.webhookURL,
+    { apiVersion: READ_API_VERSION }
   );
 
   await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
+
+  return account;
 };
 
 /**
@@ -231,12 +268,26 @@ const monthSales = async (admin: Page, period: string): Promise<number> => {
   return Number((text ?? "").replaceAll(/\D/gu, ""));
 };
 
+/** How many purchases the reader `publicId` holds. */
+const purchaseCount = (publicId: string): number =>
+  Number(
+    querySql(`
+      SELECT count(*)
+      FROM purchases p
+      JOIN users u ON u.id = p.user_id
+      WHERE u.public_id = ${quoteSqlLiteral(publicId)};
+    `)
+  );
+
 /** Apart for each run, since the receiver keeps what it was sent. */
 const RECEIVER_NAME = randomUUID();
 
 test.describe.configure({ mode: "serial" });
 
 test.describe("web-storefront checkout", () => {
+  /** What `beforeAll` took the tenant's payments through. */
+  let stripeAccount: StripeAccount | undefined;
+
   test.beforeAll(async ({ browser }) => {
     applyScenarioSql(EPISODE_RENTALS_SCENARIO);
 
@@ -251,7 +302,7 @@ test.describe("web-storefront checkout", () => {
     const page = await browser.newPage();
 
     try {
-      await takePaymentsThroughStripe(page);
+      stripeAccount = await takePaymentsThroughStripe(page);
       await subscribeWebhookReceiver(
         page,
         WEB_ADMIN_RENTALS_BASE_URL,
@@ -809,6 +860,101 @@ test.describe("web-storefront checkout", () => {
         `${WEB_STOREFRONT_RENTALS_BASE_URL}${episodeRentalsSeriesPath}/episodes/${next.publicId}`
       );
       await expect(page.getByRole("radio", { name: "Stripe" })).toBeChecked();
+    });
+  });
+
+  test.describe("through a Stripe endpoint of an API version the install does not read", () => {
+    /**
+     * Replaces the tenant's endpoint, as an operator who adds one of another
+     * version in Stripe's dashboard does: the same URL, under a signing secret
+     * of its own, which the console is given in place of the old one.
+     */
+    test.beforeAll(async ({ browser }) => {
+      if (!stripeAccount) {
+        throw new Error("the tenant takes no payments through Stripe yet");
+      }
+
+      const admin = await browser.newPage();
+
+      try {
+        const webhookSecret = await registerStripeWebhook(
+          stripeAccount.secretKey,
+          stripeAccount.webhookURL,
+          { apiVersion: UNREAD_API_VERSION }
+        );
+
+        await signInAsAdmin(
+          admin,
+          EPISODE_RENTALS_ADMIN,
+          "/integrations/payment",
+          WEB_ADMIN_RENTALS_BASE_URL
+        );
+
+        const card = admin.getByRole("region", { exact: true, name: "Stripe" });
+        const signingSecret = card.getByLabel(/^Webhook signing secret/u);
+
+        const change = card
+          .locator("div")
+          .filter({ has: admin.getByLabel(/^Webhook signing secret/u) })
+          .last()
+          .getByRole("button", { exact: true, name: "Change" });
+
+        // A stored secret is masked until Change beside it opens it, which a
+        // click before the form hydrates does not.
+        await expect(async () => {
+          if (await change.isVisible()) {
+            await change.click();
+          }
+
+          await expect(signingSecret).toBeEditable({ timeout: 2000 });
+        }).toPass({ timeout: 30_000 });
+        await fillField(signingSecret, webhookSecret);
+        await card.getByRole("button", { exact: true, name: "Save" }).click();
+        await expect(
+          admin.getByText("The Stripe settings were saved.")
+        ).toBeVisible();
+      } finally {
+        await admin.close();
+      }
+    });
+
+    test("a reader's payment is refused for its version, not its signature, and opens nothing", async ({
+      page,
+    }) => {
+      const [, episode] = EPISODE_RENTALS_LATER_EPISODES;
+      const reader = EPISODE_RENTALS_READERS.refusedBuyer;
+      const path = `${episodeRentalsSeriesPath}/episodes/${episode.publicId}`;
+
+      await signInAsMember(page, reader, path, WEB_STOREFRONT_RENTALS_BASE_URL);
+      await page.getByRole("radio", { name: "Stripe" }).click();
+      await page.getByRole("button", { name: "Buy this episode" }).click();
+      await payOnCheckoutPage(page, episode.title, "¥200");
+
+      // The stand-in stops on what the storefront answered the event with.
+      await expect(
+        page.getByRole("heading", { name: "Webhook refused" })
+      ).toBeVisible();
+      await expect(page.getByText(/ answered 400\.$/u)).toBeVisible();
+
+      // The server names the event's version as the reason, which is what
+      // tells this refusal from one of a signature that does not verify.
+      await expect
+        .poll(async () => {
+          const lines = await apiServerLogLines();
+
+          return lines.some(
+            (line) =>
+              line.includes("malformed payment webhook") &&
+              line.includes(UNREAD_API_VERSION)
+          );
+        })
+        .toBe(true);
+
+      expect(purchaseCount(reader.publicId)).toBe(0);
+      await page.goto(`${WEB_STOREFRONT_RENTALS_BASE_URL}${path}`);
+      await expect(
+        page.getByText("You cannot read this episode")
+      ).toBeVisible();
     });
   });
 });

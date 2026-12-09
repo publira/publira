@@ -50,6 +50,29 @@ const entryDigest = (
   return undefined;
 };
 
+/** What the process `name` has logged so far in this run, under `e2e/.run/logs/`. */
+const readRunLog = async (name: string): Promise<string> => {
+  const runDir = process.env.PUBLIRA_E2E_RUN_DIR;
+
+  if (!runDir) {
+    throw new Error(
+      "PUBLIRA_E2E_RUN_DIR is unset: run the suite through `task e2e:test`, which sources e2e/scripts/lib.sh"
+    );
+  }
+
+  return await readFile(path.join(runDir, "logs", `${name}.log`), "utf-8");
+};
+
+/**
+ * The lines publira server has logged so far in this run, which is where it
+ * says why it refused a request that every caller is answered alike for.
+ */
+export const apiServerLogLines = async (): Promise<string[]> => {
+  const log = await readRunLog("server");
+
+  return log.split("\n");
+};
+
 /**
  * The lines of a Next.js app's log under `e2e/.run/logs/` that are neither
  * ordinary Next.js output nor one of `expectedErrors`, the errors a passing
@@ -66,15 +89,7 @@ export const unexpectedServerLogLines = async (
   app: "web-admin" | "web-storefront" | "web-platform",
   expectedErrors: readonly RegExp[]
 ): Promise<string[]> => {
-  const runDir = process.env.PUBLIRA_E2E_RUN_DIR;
-
-  if (!runDir) {
-    throw new Error(
-      "PUBLIRA_E2E_RUN_DIR is unset: run the suite through `task e2e:test`, which sources e2e/scripts/lib.sh"
-    );
-  }
-
-  const log = await readFile(path.join(runDir, "logs", `${app}.log`), "utf-8");
+  const log = await readRunLog(app);
   const allowed = [...ALLOWED_OUTPUT, ...expectedErrors];
   const lines = log.split("\n");
 
