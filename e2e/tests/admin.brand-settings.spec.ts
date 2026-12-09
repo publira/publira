@@ -3,8 +3,9 @@ import { readFile } from "node:fs/promises";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, signInAsSeedAdmin } from "../src/admin";
+import { signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { MULTI_TENANT_SCENARIO } from "../src/scenarios/multi-tenant";
 import { SEED_DARK_THEME } from "../src/scenarios/seed-dark-theme";

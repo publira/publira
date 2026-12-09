@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { createSeriesViaUi, signInAsSeedAdmin } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   uniqueSuffix,
@@ -79,9 +80,9 @@ test.describe("admin wait-for-free settings", () => {
     await expect(async () => {
       await fields.enabled.check({ timeout: 1000 });
     }).toPass();
-    await fields.rechargeHours.fill("12");
-    await fields.accessHours.fill("48");
-    await fields.excludedLatestCount.fill("2");
+    await fillField(fields.rechargeHours, "12");
+    await fillField(fields.accessHours, "48");
+    await fillField(fields.excludedLatestCount, "2");
     await waitFreeSection(page)
       .getByRole("button", { name: "Save free-if-you-wait settings" })
       .click();

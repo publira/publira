@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, openAdminUserMenu, signInAsAdmin } from "../src/admin";
+import { openAdminUserMenu, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
 import {
   ADMIN_OPERATOR_SETTINGS_ADMIN,

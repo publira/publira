@@ -6,6 +6,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { applyScenarioSql, deleteCreatorsByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { SEED_CATALOG, uniqueSuffix } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
@@ -49,9 +50,12 @@ test.describe("admin author deletion", () => {
     const confirm = dialog.getByRole("button", { name: "Delete author" });
 
     await expect(confirm).toBeDisabled();
-    await dialog
-      .getByRole("textbox", { name: /Enter the author's name to confirm/u })
-      .fill(name);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the author's name to confirm/u,
+      }),
+      name
+    );
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/creators");
@@ -75,9 +79,12 @@ test.describe("admin author deletion", () => {
     const name = SEED_CATALOG.creatorName;
     const dialog = page.getByRole("dialog", { name: `Delete “${name}”?` });
 
-    await dialog
-      .getByRole("textbox", { name: /Enter the author's name to confirm/u })
-      .fill(name);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the author's name to confirm/u,
+      }),
+      name
+    );
     await dialog.getByRole("button", { name: "Delete author" }).click();
 
     await expect(

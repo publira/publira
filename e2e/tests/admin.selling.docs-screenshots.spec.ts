@@ -16,6 +16,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import {
   ANALYTICS_ADMIN,
   ANALYTICS_TENANT,
@@ -306,11 +307,11 @@ for (const locale of DOCS_LOCALES) {
         await tips
           .getByRole("switch", { name: t("admin.settings.tips.enabled") })
           .click();
-        await amounts.nth(0).fill("100");
+        await fillField(amounts.nth(0), "100");
         await add.click();
-        await amounts.nth(1).fill("300");
+        await fillField(amounts.nth(1), "300");
         await add.click();
-        await amounts.nth(2).fill("1000");
+        await fillField(amounts.nth(2), "1000");
 
         await expectDocsScreenshot(page, {
           locale,
@@ -762,12 +763,14 @@ test.describe("web-admin payment providers documentation screenshots", () => {
 
       // One after the other: a fill moves the focus the other one types into.
       const [secretKey, webhookSecret] = provider.fields;
-      await form
-        .getByLabel(docsLabelPattern(locale, secretKey[0]))
-        .fill(secretKey[1]);
-      await form
-        .getByLabel(docsLabelPattern(locale, webhookSecret[0]))
-        .fill(webhookSecret[1]);
+      await fillField(
+        form.getByLabel(docsLabelPattern(locale, secretKey[0])),
+        secretKey[1]
+      );
+      await fillField(
+        form.getByLabel(docsLabelPattern(locale, webhookSecret[0])),
+        webhookSecret[1]
+      );
 
       await form
         .getByRole("button", {

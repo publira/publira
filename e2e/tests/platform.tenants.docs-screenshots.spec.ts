@@ -13,6 +13,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import {
   DOCS_PLATFORM_READER,
   DOCS_PLATFORM_SUSPENDED_READER,
@@ -138,14 +139,15 @@ for (const locale of DOCS_LOCALES) {
           .click();
 
         const dialog = page.getByRole("dialog");
-        await dialog
-          .getByRole("textbox", {
+        await fillField(
+          dialog.getByRole("textbox", {
             name: docsLabelPattern(
               locale,
               "platform.tenants.delete_name_label"
             ),
-          })
-          .fill(DOCS_PLATFORM_SUSPENDED_TENANT.name);
+          }),
+          DOCS_PLATFORM_SUSPENDED_TENANT.name
+        );
         await expect(
           dialog.getByRole("button", {
             exact: true,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { seriesFormFields, signInAsSeedAdmin } from "../src/admin";
+import { fillField } from "../src/forms";
 import { expectNoticeClearOf, goOfflineAndBack } from "../src/offline";
 
 test.describe("web-admin connectivity notice", () => {
@@ -17,7 +18,7 @@ test.describe("web-admin connectivity notice", () => {
   test("leaves an operator mid-form where they were", async ({ page }) => {
     await signInAsSeedAdmin(page, "/series/new");
     const { title } = seriesFormFields(page);
-    await title.fill("Offline draft");
+    await fillField(title, "Offline draft");
     await title.focus();
     const submit = page.getByRole("button", { name: "Create series" });
 

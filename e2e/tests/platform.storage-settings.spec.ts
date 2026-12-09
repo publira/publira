@@ -7,6 +7,7 @@ import {
   runSql,
   snapshotPlatformSettingsRow,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { STACK_STORAGE, signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import {
   platformStorageSettingsTag,
@@ -123,9 +124,12 @@ test.describe("web-platform storage settings", () => {
     await openUnconfiguredStorageSettings(page);
     await expect(page.getByText(UNCONFIGURED_MESSAGE)).toBeVisible();
 
-    await page.getByRole("textbox", { name: /^Bucket/u }).fill(BUCKET);
-    await page.getByRole("textbox", { name: /^Region/u }).fill(REGION);
-    await page.getByRole("textbox", { name: /^Endpoint/u }).fill(ENDPOINT);
+    await fillField(page.getByRole("textbox", { name: /^Bucket/u }), BUCKET);
+    await fillField(page.getByRole("textbox", { name: /^Region/u }), REGION);
+    await fillField(
+      page.getByRole("textbox", { name: /^Endpoint/u }),
+      ENDPOINT
+    );
     await page
       .getByRole("checkbox", { name: "Use path-style addressing" })
       .check();
@@ -170,10 +174,14 @@ test.describe("web-platform storage settings", () => {
   }) => {
     await openStorageSettings(page);
     await page.getByRole("radio", { name: /^Use an access key/u }).check();
-    await page
-      .getByRole("textbox", { name: /^Access key ID/u })
-      .fill(ACCESS_KEY_ID);
-    await page.getByLabel(/^Secret access key/u).fill(WRONG_SECRET_ACCESS_KEY);
+    await fillField(
+      page.getByRole("textbox", { name: /^Access key ID/u }),
+      ACCESS_KEY_ID
+    );
+    await fillField(
+      page.getByLabel(/^Secret access key/u),
+      WRONG_SECRET_ACCESS_KEY
+    );
     await testConnection(page);
 
     await expect(page.getByText(TEST_FAILED_MESSAGE)).toBeVisible();
@@ -193,10 +201,11 @@ test.describe("web-platform storage settings", () => {
   }) => {
     await openStorageSettings(page);
     await page.getByRole("radio", { name: /^Use an access key/u }).check();
-    await page
-      .getByRole("textbox", { name: /^Access key ID/u })
-      .fill(ACCESS_KEY_ID);
-    await page.getByLabel(/^Secret access key/u).fill(SECRET_ACCESS_KEY);
+    await fillField(
+      page.getByRole("textbox", { name: /^Access key ID/u }),
+      ACCESS_KEY_ID
+    );
+    await fillField(page.getByLabel(/^Secret access key/u), SECRET_ACCESS_KEY);
     await save(page);
 
     const ciphertext = storedSecretCiphertext();
@@ -220,9 +229,10 @@ test.describe("web-platform storage settings", () => {
     const publicBaseUrl = `${ENDPOINT}/${BUCKET}`;
 
     await openStorageSettings(page);
-    await page
-      .getByRole("textbox", { name: /^Public base URL/u })
-      .fill(publicBaseUrl);
+    await fillField(
+      page.getByRole("textbox", { name: /^Public base URL/u }),
+      publicBaseUrl
+    );
     await save(page);
 
     expect(storedSecretCiphertext()).toBe(ciphertext);

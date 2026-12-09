@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { signInAsAdmin } from "./admin";
+import { fillField } from "./forms";
 import { formMessage, signInAsPlatformOperator } from "./platform";
 import { revalidatePlatformTags } from "./revalidate";
 import { PLATFORM_TENANT_COINS_OPERATOR } from "./scenarios/platform-tenant-coins";
@@ -64,14 +65,14 @@ export const takePaymentsThroughStripe = async (
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
   const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-  await page.getByLabel(/^Secret key/u).fill(secretKey);
+  await fillField(page.getByLabel(/^Secret key/u), secretKey);
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
     await page.getByLabel("Webhook URL").inputValue()
   );
 
-  await page.getByLabel(/^Webhook signing secret/u).fill(webhookSecret);
+  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
 };

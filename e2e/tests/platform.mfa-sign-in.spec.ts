@@ -2,6 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -92,7 +93,7 @@ test.describe("platform operator MFA sign-in", () => {
     const secretText = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
     secret = secretText?.trim() ?? "";
     expect(secret).not.toBe("");
-    await page.getByLabel("Verification code").fill(totpCode(secret));
+    await fillField(page.getByLabel("Verification code"), totpCode(secret));
     await page
       .getByRole("button", { name: "Turn on two-step verification" })
       .click();
@@ -120,7 +121,7 @@ test.describe("platform operator MFA sign-in", () => {
     await signInToMfa(page);
 
     // A wrong code keeps the operator on the screen to try again.
-    await page.getByLabel("Verification code").fill("000000");
+    await fillField(page.getByLabel("Verification code"), "000000");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(
       page.getByText(
@@ -131,7 +132,7 @@ test.describe("platform operator MFA sign-in", () => {
 
     // The enrollment spent the current step, and a step is accepted once, so
     // this sign-in presents the next one.
-    await page.getByLabel("Verification code").fill(totpCode(secret, 1));
+    await fillField(page.getByLabel("Verification code"), totpCode(secret, 1));
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(page).toHaveURL(new RegExp(`${NEXT_PATH}/?$`, "u"));
@@ -143,7 +144,7 @@ test.describe("platform operator MFA sign-in", () => {
   }) => {
     await signInToMfa(page);
 
-    await page.getByLabel("Verification code").fill(recoveryCode);
+    await fillField(page.getByLabel("Verification code"), recoveryCode);
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(
@@ -161,7 +162,7 @@ test.describe("platform operator MFA sign-in", () => {
     // A spent recovery code does not sign in a second time.
     await page.context().clearCookies();
     await signInToMfa(page);
-    await page.getByLabel("Verification code").fill(recoveryCode);
+    await fillField(page.getByLabel("Verification code"), recoveryCode);
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(
       page.getByText(

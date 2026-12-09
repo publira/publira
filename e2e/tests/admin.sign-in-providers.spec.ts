@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { brandMarkForm, uploadPlaceholderMark } from "../src/brand-marks";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   SIGN_IN_PROVIDERS_ADMIN,
   SIGN_IN_PROVIDERS_SCENARIO,
@@ -190,16 +191,16 @@ test.describe("sign-in providers", () => {
     );
 
     await toggle(page, "Apple").click();
-    await page.getByLabel("Services ID").fill(SERVICES_ID);
-    await page.getByLabel("Team ID").fill("abcde12345");
-    await page.getByLabel("Key ID").fill("2x9r4hxf34");
+    await fillField(page.getByLabel("Services ID"), SERVICES_ID);
+    await fillField(page.getByLabel("Team ID"), "abcde12345");
+    await fillField(page.getByLabel("Key ID"), "2x9r4hxf34");
     await page.locator('input[name="apple_private_key_file"]').setInputFiles({
       buffer: Buffer.from(APPLE_KEY),
       mimeType: "application/octet-stream",
       name: "AuthKey_2X9R4HXF34.p8",
     });
     await toggle(page, "Google").click();
-    await page.getByLabel("Web client ID").fill(WEB_CLIENT_ID);
+    await fillField(page.getByLabel("Web client ID"), WEB_CLIENT_ID);
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -255,7 +256,7 @@ test.describe("sign-in providers", () => {
     await openSignInSettings(page);
     const before = storedGoogle();
 
-    await page.getByLabel("iOS client ID").fill("ios.example.com");
+    await fillField(page.getByLabel("iOS client ID"), "ios.example.com");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(

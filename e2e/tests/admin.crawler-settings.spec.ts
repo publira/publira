@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   CRAWLER_SETTINGS_ADMIN,
   CRAWLER_SETTINGS_EDITOR,
@@ -86,7 +87,7 @@ test.describe("web-admin crawler exclusions", () => {
     await expect.poll(() => pathValues(page)).toEqual([""]);
 
     await crawlerBox(page, "GPTBot").click();
-    await pathField(page, 1).fill("  /drafts/  ");
+    await fillField(pathField(page, 1), "  /drafts/  ");
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -114,7 +115,7 @@ test.describe("web-admin crawler exclusions", () => {
 
     await page.getByRole("button", { name: "Add a path" }).click();
     await expect(pathField(page, 2)).toBeFocused();
-    await pathField(page, 2).fill("/sitemap.xml");
+    await fillField(pathField(page, 2), "/sitemap.xml");
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(

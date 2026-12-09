@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectComboboxOption, signInAsSeedAdmin } from "../src/admin";
 import { runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 
 const SEED_TICKET = {
@@ -35,7 +36,7 @@ const issueTicketForMember = async (
   // it is filled with a query rather than the option's full label.
   const readerCombobox = page.getByRole("combobox", { name: /Reader/u });
   await readerCombobox.click();
-  await readerCombobox.fill(SEED_TICKET.memberEmail);
+  await fillField(readerCombobox, SEED_TICKET.memberEmail);
   await page.getByRole("option", { name: SEED_TICKET.memberLabel }).click();
   await selectComboboxOption(
     page,
@@ -47,7 +48,7 @@ const issueTicketForMember = async (
     page.getByRole("combobox", { name: /Episode/u }),
     `${episode.episodeTitle} (${episode.episodePublicId})`
   );
-  await page.getByRole("textbox", { name: /Note/u }).fill(note);
+  await fillField(page.getByRole("textbox", { name: /Note/u }), note);
   await page.getByRole("button", { name: "Issue the ticket" }).click();
 };
 

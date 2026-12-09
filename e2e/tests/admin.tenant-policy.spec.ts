@@ -1,8 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, signInAsAdmin } from "../src/admin";
+import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   TENANT_POLICY_ADMIN,
   TENANT_POLICY_SCENARIO,

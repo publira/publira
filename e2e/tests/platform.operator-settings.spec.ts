@@ -2,6 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   openPlatformUserMenu,
@@ -134,9 +135,9 @@ const requestEmailChange = async (
 ): Promise<void> => {
   await signIn(page, "/account");
 
-  await page.getByLabel("Current email address").fill(currentEmail);
-  await page.getByLabel("New email address").fill(newEmail);
-  await page.getByLabel("Current password").fill(currentPassword);
+  await fillField(page.getByLabel("Current email address"), currentEmail);
+  await fillField(page.getByLabel("New email address"), newEmail);
+  await fillField(page.getByLabel("Current password"), currentPassword);
   await page.getByRole("button", { name: "Send confirmation email" }).click();
 };
 
@@ -367,7 +368,7 @@ test.describe("web-platform operator settings", () => {
 
     const replyTo = page.getByLabel("Reply-to address (optional)");
     await expect(replyTo).toHaveValue(PLATFORM_SMTP_SEED_REPLY_TO);
-    await replyTo.fill(PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
+    await fillField(replyTo, PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page.getByRole("status")).toContainText(SMTP_SAVED_MESSAGE);
@@ -401,7 +402,7 @@ test.describe("web-platform operator settings", () => {
       SET revision = revision + 1, updated_at = NOW();
     `);
 
-    await replyTo.fill(CONFLICTING_REPLY_TO);
+    await fillField(replyTo, CONFLICTING_REPLY_TO);
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page.getByRole("status")).toContainText(

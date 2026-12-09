@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   SIGN_UP_SETTINGS_ADMIN,
   SIGN_UP_SETTINGS_EDITOR,
@@ -87,7 +88,7 @@ test.describe("web-admin reader sign-up", () => {
     await expect(page.getByText(CLOSED_NOTICE)).toBeHidden();
 
     await openSwitch(page).click();
-    await messageField(page).fill(`  ${MESSAGE}  `);
+    await fillField(messageField(page), `  ${MESSAGE}  `);
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(page.getByText(SAVED_CLOSED)).toBeVisible();
@@ -119,7 +120,7 @@ test.describe("web-admin reader sign-up", () => {
     await openSettings(page);
 
     const tooLong = "a".repeat(1001);
-    await messageField(page).fill(tooLong);
+    await fillField(messageField(page), tooLong);
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(

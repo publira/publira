@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { reorderWithKeyboard, signInAsAdmin } from "../src/admin";
 import { setTenantCoinsAllowed, takePaymentsThroughStripe } from "../src/coins";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   ADMIN_COIN_SETTINGS_ADMIN,
   ADMIN_COIN_SETTINGS_AUDITOR,
@@ -113,40 +114,32 @@ test.describe("web-admin coin settings", () => {
     await saveSettings(page).click();
     await expect(page.getByText("Enter the name in English.")).toBeVisible();
 
-    await page.getByRole("textbox", { name: "English" }).fill(COIN_NAME);
-    await page.getByRole("textbox", { name: "日本語" }).fill("スター");
-    await page.getByLabel("Value of one coin").fill("10");
-    await page.getByLabel("Days until expiry").fill("90");
-    await page.getByLabel("Issuer name").fill("Lantern Press Ltd.");
-    await page.getByLabel("Terms URL").fill("https://example.com/stars-terms");
-    await page.getByLabel("Contact").fill("stars@example.com");
-    await page
-      .getByLabel("Notice")
-      .fill("Unused Stars are refunded only where the law requires it.");
+    await fillField(page.getByRole("textbox", { name: "English" }), COIN_NAME);
+    await fillField(page.getByRole("textbox", { name: "日本語" }), "スター");
+    await fillField(page.getByLabel("Value of one coin"), "10");
+    await fillField(page.getByLabel("Days until expiry"), "90");
+    await fillField(page.getByLabel("Issuer name"), "Lantern Press Ltd.");
+    await fillField(
+      page.getByLabel("Terms URL"),
+      "https://example.com/stars-terms"
+    );
+    await fillField(page.getByLabel("Contact"), "stars@example.com");
+    await fillField(
+      page.getByLabel("Notice"),
+      "Unused Stars are refunded only where the law requires it."
+    );
     await saveSettings(page).click();
     await expect(page.getByText("The coin settings were saved.")).toBeVisible();
 
     // The saved name is what the pack fields now speak of.
     const addPack = page.getByRole("button", { name: "Add pack" });
-    await page
-      .getByLabel(/^Stars per pack/u)
-      .last()
-      .fill("100");
-    await page.getByLabel("Bonus Stars").last().fill("10");
-    await page
-      .getByLabel(/^Price \(JPY\)/u)
-      .last()
-      .fill("1000");
+    await fillField(page.getByLabel(/^Stars per pack/u).last(), "100");
+    await fillField(page.getByLabel("Bonus Stars").last(), "10");
+    await fillField(page.getByLabel(/^Price \(JPY\)/u).last(), "1000");
     await addPack.click();
     await expect(page.getByText("The pack was added.")).toBeVisible();
-    await page
-      .getByLabel(/^Stars per pack/u)
-      .last()
-      .fill("50");
-    await page
-      .getByLabel(/^Price \(JPY\)/u)
-      .last()
-      .fill("500");
+    await fillField(page.getByLabel(/^Stars per pack/u).last(), "50");
+    await fillField(page.getByLabel(/^Price \(JPY\)/u).last(), "500");
     await addPack.click();
     await expect(page.getByText("50 Stars", { exact: true })).toBeVisible();
 

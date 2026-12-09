@@ -1,8 +1,9 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, signInAsAnnouncementBannerAdmin } from "../src/admin";
+import { signInAsAnnouncementBannerAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { ANNOUNCEMENT_BANNER_SCENARIO } from "../src/scenarios/announcement-banner";
 import {
   storefrontPath,

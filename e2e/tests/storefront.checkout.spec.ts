@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { seriesFormFields, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { fillField } from "../src/forms";
 import { takePaymentsThroughPayjpFirst } from "../src/payment-providers";
 import {
   EPISODE_RENTALS_ADMIN,
@@ -84,14 +85,14 @@ const takePaymentsThroughStripe = async (page: Page) => {
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
   const secretKey = page.getByLabel(/^Secret key/u);
-  await secretKey.fill(`sk_live_${randomUUID().replaceAll("-", "")}`);
+  await fillField(secretKey, `sk_live_${randomUUID().replaceAll("-", "")}`);
 
   const webhookSecret = await registerStripeWebhook(
     await secretKey.inputValue(),
     await page.getByLabel("Webhook URL").inputValue()
   );
 
-  await page.getByLabel(/^Webhook signing secret/u).fill(webhookSecret);
+  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
 };
@@ -529,7 +530,7 @@ test.describe("web-storefront checkout", () => {
       );
       const { bundleDiscountPercent } = seriesFormFields(admin);
       await expect(bundleDiscountPercent).toHaveValue("10");
-      await bundleDiscountPercent.fill("25");
+      await fillField(bundleDiscountPercent, "25");
       await admin.getByRole("button", { name: "Update series" }).click();
       await expect(admin.getByText("Series updated.")).toBeVisible({
         timeout: 30_000,
@@ -590,8 +591,11 @@ test.describe("web-storefront checkout", () => {
           "/promotion-codes/new",
           WEB_ADMIN_RENTALS_BASE_URL
         );
-        await admin.getByRole("textbox", { name: /^Code/u }).fill(code);
-        await admin.getByRole("spinbutton", { name: /Percentage/u }).fill("50");
+        await fillField(admin.getByRole("textbox", { name: /^Code/u }), code);
+        await fillField(
+          admin.getByRole("spinbutton", { name: /Percentage/u }),
+          "50"
+        );
         await admin
           .getByRole("radio", { exact: true, name: "Whole catalog" })
           .click();

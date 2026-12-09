@@ -8,6 +8,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   uniqueSuffix,
@@ -45,8 +46,8 @@ const addBookstoreLink = async (
   const before = await section.getByRole("listitem").count();
   await section.getByRole("button", { name: "Add a link" }).click();
   const row = section.getByRole("listitem").nth(before);
-  await row.getByRole("textbox", { name: "Label" }).fill(link.label);
-  await row.getByRole("textbox", { name: "URL" }).fill(link.url);
+  await fillField(row.getByRole("textbox", { name: "Label" }), link.label);
+  await fillField(row.getByRole("textbox", { name: "URL" }), link.url);
 };
 
 /**
@@ -102,8 +103,8 @@ test.describe("admin volumes", () => {
     ).toBeVisible();
 
     const volumeTitle = `Volume 1 ${suffix}`;
-    await page.getByRole("textbox", { name: "Title" }).fill(volumeTitle);
-    await page.getByRole("spinbutton", { name: "Price" }).fill("500");
+    await fillField(page.getByRole("textbox", { name: "Title" }), volumeTitle);
+    await fillField(page.getByRole("spinbutton", { name: "Price" }), "500");
     await page.getByRole("button", { name: "Create volume" }).click();
 
     await page.waitForURL(/\/series\/[^/]+\/volumes\/[^/?]+/u);
@@ -120,7 +121,7 @@ test.describe("admin volumes", () => {
     await page.getByRole("button", { name: "Save episodes" }).click();
     await expect(page.getByText("Episodes saved.")).toBeVisible();
 
-    await page.getByRole("spinbutton", { name: "Price" }).fill("550");
+    await fillField(page.getByRole("spinbutton", { name: "Price" }), "550");
     await page.getByRole("button", { name: "Update volume" }).click();
     await expect(page.getByText("Volume updated.")).toBeVisible();
 
@@ -174,8 +175,8 @@ test.describe("admin volumes", () => {
 
     await page.goto(adminUrl(`/series/${seriesId}/volumes`));
     const volumeTitle = `Volume 1 ${suffix}`;
-    await page.getByRole("textbox", { name: "Title" }).fill(volumeTitle);
-    await page.getByRole("spinbutton", { name: "Price" }).fill("500");
+    await fillField(page.getByRole("textbox", { name: "Title" }), volumeTitle);
+    await fillField(page.getByRole("spinbutton", { name: "Price" }), "500");
     await page.getByRole("button", { name: "Create volume" }).click();
     await page.waitForURL(/\/series\/[^/]+\/volumes\/[^/?]+/u);
     const volumePath = new URL(page.url()).pathname;
@@ -201,11 +202,10 @@ test.describe("admin volumes", () => {
         )
     ).toBeVisible();
 
-    await links
-      .getByRole("listitem")
-      .nth(0)
-      .getByRole("textbox", { name: "URL" })
-      .fill("https://books.example.com/volume-1");
+    await fillField(
+      links.getByRole("listitem").nth(0).getByRole("textbox", { name: "URL" }),
+      "https://books.example.com/volume-1"
+    );
     // So is a label past 50 characters, naming the row it is on.
     await addBookstoreLink(links, {
       label: "B".repeat(51),
@@ -219,11 +219,13 @@ test.describe("admin volumes", () => {
         .getByText("Enter a label of 1 to 50 characters for link 2.")
     ).toBeVisible();
 
-    await links
-      .getByRole("listitem")
-      .nth(1)
-      .getByRole("textbox", { name: "Label" })
-      .fill("Bookstore B");
+    await fillField(
+      links
+        .getByRole("listitem")
+        .nth(1)
+        .getByRole("textbox", { name: "Label" }),
+      "Bookstore B"
+    );
     await links.getByRole("button", { name: "Save bookstore links" }).click();
     await expect(page.getByText("Bookstore links saved.")).toBeVisible();
 

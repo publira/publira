@@ -12,6 +12,7 @@ import {
   weekdayCheckbox,
 } from "../src/admin";
 import { applyScenarioSql, deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   nudgeScheduledEpisodeReady,
   waitUntilEpisodePublishedInDb,
@@ -85,8 +86,8 @@ test.describe("admin publish flow", () => {
 
     const editedTitle = `${title} (edited)`;
     const editedSynopsis = `${synopsis} (edited)`;
-    await fields.title.fill(editedTitle);
-    await fields.synopsis.fill(editedSynopsis);
+    await fillField(fields.title, editedTitle);
+    await fillField(fields.synopsis, editedSynopsis);
     await page.getByRole("button", { name: "Update series" }).click();
     // The toast is what says the Action finished. The field values cannot say
     // it — `fill` already put them there, so asserting on them passes while the
@@ -422,8 +423,8 @@ test.describe("admin publish flow", () => {
   test("a missing required field shows an error", async ({ page }) => {
     await page.goto(adminUrl("/series/new"));
     const fields = seriesFormFields(page);
-    await fields.title.fill(`E2E Invalid ${uniqueSuffix()}`);
-    await fields.synopsis.fill("Synopsis only, nothing else filled in");
+    await fillField(fields.title, `E2E Invalid ${uniqueSuffix()}`);
+    await fillField(fields.synopsis, "Synopsis only, nothing else filled in");
     // Intentionally skip label selection.
     await page.getByRole("button", { name: "Create series" }).click();
 

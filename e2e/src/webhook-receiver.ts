@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { fillField } from "./forms";
 import {
   WEBHOOK_RECEIVER_BASE_URL,
   WEBHOOK_RECEIVER_HTTPS_BASE_URL,
@@ -103,7 +104,7 @@ export const subscribeWebhookReceiver = async (
     }),
   });
 
-  await form.getByLabel("URL").fill(webhookReceiverEndpoint(name));
+  await fillField(form.getByLabel("URL"), webhookReceiverEndpoint(name));
   await form.getByRole("checkbox", { name: event }).check();
   await form.getByRole("button", { name: "Add the endpoint" }).click();
   await expect(form.getByText("The endpoint was added.")).toBeVisible();

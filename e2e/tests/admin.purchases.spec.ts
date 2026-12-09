@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   PURCHASES,
   PURCHASES_ADMIN,
@@ -70,14 +71,14 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
   await expect(provider).toContainText("Stripe");
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  await page.getByLabel(/^Secret key/u).fill(secretKey);
+  await fillField(page.getByLabel(/^Secret key/u), secretKey);
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
     await page.getByLabel("Webhook URL").inputValue()
   );
 
-  await page.getByLabel(/^Webhook signing secret/u).fill(webhookSecret);
+  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
 
@@ -127,9 +128,10 @@ test.describe("Purchases", () => {
     await expect(rows(page).nth(2)).toContainText("Google Play");
     await expect(rows(page).nth(3)).toContainText("Refunded");
 
-    await page
-      .getByLabel("Reader's email address")
-      .fill(PURCHASES_READERS.two.email);
+    await fillField(
+      page.getByLabel("Reader's email address"),
+      PURCHASES_READERS.two.email
+    );
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(page).toHaveURL(/email=purchase-buyer-two%40example\.com/u);
     await expect(rows(page)).toHaveCount(3);
@@ -137,9 +139,10 @@ test.describe("Purchases", () => {
       PURCHASES_READERS.one.name
     );
 
-    await page
-      .getByLabel("Episode public_id")
-      .fill(PURCHASES_EPISODES.second.publicId);
+    await fillField(
+      page.getByLabel("Episode public_id"),
+      PURCHASES_EPISODES.second.publicId
+    );
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(rows(page)).toHaveCount(2);
     await expect(rows(page).nth(1)).toContainText(
@@ -151,15 +154,18 @@ test.describe("Purchases", () => {
     await expect(page).toHaveURL(/\/purchases$/u);
     await expect(rows(page)).toHaveCount(4);
 
-    await page.getByLabel("Series public_id").fill(PURCHASES_SERIES.publicId);
-    await page.getByLabel("From").fill(PURCHASES.googlePlay.purchasedOn);
-    await page.getByLabel("To").fill(PURCHASES.stripe.purchasedOn);
+    await fillField(
+      page.getByLabel("Series public_id"),
+      PURCHASES_SERIES.publicId
+    );
+    await fillField(page.getByLabel("From"), PURCHASES.googlePlay.purchasedOn);
+    await fillField(page.getByLabel("To"), PURCHASES.stripe.purchasedOn);
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(rows(page)).toHaveCount(3);
     await expect(page.getByRole("table")).not.toContainText("Refunded");
 
-    await page.getByLabel("From").fill(PURCHASES.stripe.purchasedOn);
-    await page.getByLabel("To").fill(PURCHASES.googlePlay.purchasedOn);
+    await fillField(page.getByLabel("From"), PURCHASES.stripe.purchasedOn);
+    await fillField(page.getByLabel("To"), PURCHASES.googlePlay.purchasedOn);
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(
       page.getByText(
@@ -332,12 +338,12 @@ test.describe("Purchases", () => {
     );
     await expect(confirm).toBeDisabled();
 
-    await reason.fill("   ");
+    await fillField(reason, "   ");
     await expect(confirm).toBeDisabled();
-    await reason.fill("Half of the pages would not load.");
+    await fillField(reason, "Half of the pages would not load.");
     await expect(confirm).toBeEnabled();
 
-    await amount.fill("501");
+    await fillField(amount, "501");
     await expect(confirm).toBeDisabled();
     await expect(confirmation).toContainText(
       "Enter an amount above zero and no more than what is left to refund."
@@ -351,11 +357,11 @@ test.describe("Purchases", () => {
     await drawer(page)
       .getByRole("button", { exact: true, name: "Refund" })
       .click();
-    await amount.fill("200");
+    await fillField(amount, "200");
     await expect(confirmation).toContainText(
       "What the reader bought stays open to them."
     );
-    await reason.fill("Half of the pages would not load.");
+    await fillField(reason, "Half of the pages would not load.");
     await confirm.click();
 
     // Stripe accepted the refund in part, which leaves the episode open to
@@ -400,7 +406,7 @@ test.describe("Purchases", () => {
     await expect(confirmation).toContainText(
       "Refunding all of it closes what the reader bought to them at once."
     );
-    await reason.fill("The reader asked for the rest back.");
+    await fillField(reason, "The reader asked for the rest back.");
     await confirm.click();
 
     await expect(
@@ -454,8 +460,8 @@ test.describe("Reconciliation", () => {
     ).toBeVisible();
 
     const { day } = PURCHASES_RECONCILIATION;
-    await page.getByLabel("From").fill(day);
-    await page.getByLabel("To").fill(day);
+    await fillField(page.getByLabel("From"), day);
+    await fillField(page.getByLabel("To"), day);
     await page.getByRole("button", { exact: true, name: "Reconcile" }).click();
     await expect(
       page.getByText(

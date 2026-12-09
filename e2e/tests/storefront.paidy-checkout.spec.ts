@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { fillField } from "../src/forms";
 import { routePaidyCheckout } from "../src/paidy";
 import {
   PAIDY_CHECKOUT_ADMIN,
@@ -50,8 +51,8 @@ const takePaymentsThroughPaidy = async (page: Page) => {
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
   const account = `live_${randomUUID().replaceAll("-", "")}`;
-  await page.getByLabel(/^Public key/u).fill(`pk_${account}`);
-  await page.getByLabel(/^Secret key/u).fill(`sk_${account}`);
+  await fillField(page.getByLabel(/^Public key/u), `pk_${account}`);
+  await fillField(page.getByLabel(/^Secret key/u), `sk_${account}`);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Paidy was added.")).toBeVisible();
 };

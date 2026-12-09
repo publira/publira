@@ -15,6 +15,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import {
   ADMIN_MFA_SETTINGS_ADMIN,
   ADMIN_MFA_SETTINGS_SCENARIO,
@@ -439,7 +440,7 @@ for (const locale of DOCS_LOCALES) {
 
         const dialog = page.getByRole("dialog");
 
-        await dialog.getByRole("textbox").fill(DRAFT_PAGE.slug);
+        await fillField(dialog.getByRole("textbox"), DRAFT_PAGE.slug);
         await expect(
           dialog.getByRole("button", {
             name: t("admin.pages.delete.confirm_action"),
@@ -686,9 +687,12 @@ for (const locale of DOCS_LOCALES) {
         await page.removeLocatorHandler(reauthenticationDialog(page));
 
         const keys = docsSection(page, t("admin.settings.api_keys.title"));
-        await keys
-          .getByLabel(docsLabelPattern(locale, "admin.settings.api_keys.name"))
-          .fill("Data warehouse");
+        await fillField(
+          keys.getByLabel(
+            docsLabelPattern(locale, "admin.settings.api_keys.name")
+          ),
+          "Data warehouse"
+        );
         await keys
           .getByRole("checkbox", {
             exact: true,
@@ -775,9 +779,10 @@ test.describe("web-admin two-step verification documentation screenshots", () =>
         subject: "two-step-setup",
       });
 
-      await page
-        .getByLabel(t("admin.auth.mfa.code_label"))
-        .fill(totpCode(secret));
+      await fillField(
+        page.getByLabel(t("admin.auth.mfa.code_label")),
+        totpCode(secret)
+      );
       await page
         .getByRole("button", {
           name: t("admin.auth.mfa.enroll_confirm_submit"),

@@ -4,6 +4,7 @@ import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { SignJWT } from "jose";
 
 import { runSql } from "./db";
+import { fillField } from "./forms";
 
 export const HOST_SESSION_COOKIE_NAME = "publira_web_storefront_auth";
 export const ADMIN_SESSION_COOKIE_NAME = "publira_web_admin_auth";
@@ -48,8 +49,8 @@ export const fillLoginForm = async (
   page: Page,
   credentials: { email: string; password: string }
 ): Promise<void> => {
-  await page.getByLabel(/Email address/u).fill(credentials.email);
-  await page.getByLabel(/Password/u).fill(credentials.password);
+  await fillField(page.getByLabel(/Email address/u), credentials.email);
+  await fillField(page.getByLabel(/Password/u), credentials.password);
   await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 };
 

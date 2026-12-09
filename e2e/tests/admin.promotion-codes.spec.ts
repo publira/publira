@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectComboboxOption, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   PROMOTION_CODES,
   PROMOTION_CODES_ADMIN,
@@ -85,15 +86,18 @@ test.describe("Promotion codes", () => {
     ).toBeVisible();
 
     // Typed in lower case, which the console stores and shows in capitals.
-    await page.getByRole("textbox", { name: /^Code/u }).fill("summer20");
-    await page.getByRole("spinbutton", { name: /Percentage/u }).fill("20");
+    await fillField(page.getByRole("textbox", { name: /^Code/u }), "summer20");
+    await fillField(
+      page.getByRole("spinbutton", { name: /Percentage/u }),
+      "20"
+    );
     await page.getByRole("radio", { exact: true, name: "Series" }).click();
     await selectComboboxOption(
       page,
       page.getByRole("combobox", { name: /Series/u }),
       PROMOTION_CODES_SERIES.title
     );
-    await page.getByRole("spinbutton", { name: /Per reader/u }).fill("1");
+    await fillField(page.getByRole("spinbutton", { name: /Per reader/u }), "1");
     await page
       .getByRole("button", { exact: true, name: "Create promotion code" })
       .click();
@@ -111,9 +115,10 @@ test.describe("Promotion codes", () => {
 
     await detail.getByRole("link", { exact: true, name: "Edit" }).click();
     const edit = drawer(page, "Edit promotion code");
-    await edit
-      .getByRole("spinbutton", { name: /Total redemptions/u })
-      .fill("50");
+    await fillField(
+      edit.getByRole("spinbutton", { name: /Total redemptions/u }),
+      "50"
+    );
     await edit.getByRole("button", { exact: true, name: "Save" }).click();
     await expect(detail).toContainText("0 of 50");
 
@@ -187,10 +192,11 @@ test.describe("Promotion codes", () => {
   }) => {
     await signIn(page, `${PROMOTION_CODES_PATH}/new`);
 
-    await page
-      .getByRole("textbox", { name: /^Code/u })
-      .fill(PROMOTION_CODES.welcome.code.toLowerCase());
-    await page.getByRole("spinbutton", { name: /Percentage/u }).fill("5");
+    await fillField(
+      page.getByRole("textbox", { name: /^Code/u }),
+      PROMOTION_CODES.welcome.code.toLowerCase()
+    );
+    await fillField(page.getByRole("spinbutton", { name: /Percentage/u }), "5");
     await page
       .getByRole("button", { exact: true, name: "Create promotion code" })
       .click();

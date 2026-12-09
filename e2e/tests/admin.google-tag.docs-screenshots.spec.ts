@@ -11,6 +11,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import { DOCS_GOOGLE_TAG_ADMIN } from "../src/scenarios/docs-google-tag";
 import { WEB_ADMIN_DOCS_GOOGLE_TAG_BASE_URL } from "../src/urls";
 
@@ -76,7 +77,7 @@ for (const locale of DOCS_LOCALES) {
         ),
       });
 
-      await url.fill("https://sgtm.example.com");
+      await fillField(url, "https://sgtm.example.com");
 
       await expectDocsScreenshot(page, {
         locale,

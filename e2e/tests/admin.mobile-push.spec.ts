@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   MOBILE_PUSH_ADMIN,
   MOBILE_PUSH_SCENARIO,
@@ -76,7 +77,7 @@ const uploadKey = async (
   projectId: string,
   keyJson: string
 ): Promise<void> => {
-  await page.getByLabel("Firebase project ID").fill(projectId);
+  await fillField(page.getByLabel("Firebase project ID"), projectId);
   await page.getByLabel("Service account key file").setInputFiles({
     buffer: Buffer.from(keyJson),
     mimeType: "application/json",

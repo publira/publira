@@ -6,6 +6,7 @@ import {
   runSql,
   snapshotPlatformSettingsRow,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { STACK_STORAGE, signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import {
   platformStorageSettingsTag,
@@ -109,15 +110,18 @@ test.describe("web-platform setup status", () => {
 
     await storage.getByRole("link", { name: "Set up" }).click();
     await expect(page).toHaveURL(/\/services\/storage$/u);
-    await page
-      .getByRole("textbox", { name: /^Bucket/u })
-      .fill(STACK_STORAGE.bucket);
-    await page
-      .getByRole("textbox", { name: /^Region/u })
-      .fill(STACK_STORAGE.region);
-    await page
-      .getByRole("textbox", { name: /^Endpoint/u })
-      .fill(STACK_STORAGE.endpoint);
+    await fillField(
+      page.getByRole("textbox", { name: /^Bucket/u }),
+      STACK_STORAGE.bucket
+    );
+    await fillField(
+      page.getByRole("textbox", { name: /^Region/u }),
+      STACK_STORAGE.region
+    );
+    await fillField(
+      page.getByRole("textbox", { name: /^Endpoint/u }),
+      STACK_STORAGE.endpoint
+    );
     await page
       .getByRole("checkbox", { name: "Use path-style addressing" })
       .check();

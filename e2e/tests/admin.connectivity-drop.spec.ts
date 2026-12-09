@@ -7,6 +7,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { attachFiles } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
@@ -48,21 +49,11 @@ test.describe("web-admin connectivity drop", () => {
     });
 
     await page.goto(adminUrl(`/series/${seriesId}/episodes/${episodeId}`));
-    // Files set before the form hydrates are lost to it, and setting the same
-    // ones again leaves the input's value where React last saw it, so no change
-    // is reported. Emptying the input first is what makes each retry a change;
-    // the names the form lists under it are what says it now holds them.
-    const pagesInput = page.locator('input[name="pages"]');
-    await expect(async () => {
-      await pagesInput.setInputFiles([]);
-      await pagesInput.setInputFiles([
-        EYE_CATCH_ASPECT_FIXTURES.portrait,
-        EYE_CATCH_ASPECT_FIXTURES.landscape,
-      ]);
-      await expect(page.getByText("portrait-1200x1600.jpg")).toBeVisible({
-        timeout: 1000,
-      });
-    }).toPass({ timeout: 15_000 });
+    await attachFiles(
+      page.locator('input[name="pages"]'),
+      [EYE_CATCH_ASPECT_FIXTURES.portrait, EYE_CATCH_ASPECT_FIXTURES.landscape],
+      page.getByText("portrait-1200x1600.jpg")
+    );
 
     // Adding pages is not idempotent, so the upload is held before it is sent
     // rather than sent and repeated: nothing may leave while offline.

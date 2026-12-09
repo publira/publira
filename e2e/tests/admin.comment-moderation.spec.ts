@@ -10,6 +10,7 @@ import {
 } from "../src/comments";
 import { applyScenarioSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { fillField } from "../src/forms";
 import {
   episodeCommentsTag,
   revalidateStorefrontTags,
@@ -83,9 +84,10 @@ const reportComment = async (page: Page, body: string): Promise<void> => {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("radio", { name: "Spam or advertising" }).click();
-  await dialog
-    .getByRole("textbox", { name: "Anything to add" })
-    .fill("Links to a shop.");
+  await fillField(
+    dialog.getByRole("textbox", { name: "Anything to add" }),
+    "Links to a shop."
+  );
   await dialog.getByRole("button", { name: "Send report" }).click();
 
   await expect(
@@ -376,9 +378,10 @@ test.describe("web-admin comment moderation", () => {
         purgeDialog.getByText(/this cannot be undone/u)
       ).toBeVisible();
 
-      await purgeDialog
-        .getByRole("textbox", { name: "Reason" })
-        .fill("Personal information in the text.");
+      await fillField(
+        purgeDialog.getByRole("textbox", { name: "Reason" }),
+        "Personal information in the text."
+      );
       await purgeDialog
         .getByRole("button", { exact: true, name: "Purge" })
         .click();

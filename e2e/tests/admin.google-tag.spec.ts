@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   GOOGLE_TAG_ADMIN,
   GOOGLE_TAG_SCENARIO,
@@ -117,8 +118,8 @@ test.describe("Google tag settings", () => {
     await expect(choice(page, "Google")).toBeChecked();
     await expect(serverContainerUrl(page)).toHaveCount(0);
 
-    await measurementId(page).fill(" g-abc123def4 ");
-    await containerId(page).fill("gtm-xyz7890");
+    await fillField(measurementId(page), " g-abc123def4 ");
+    await fillField(containerId(page), "gtm-xyz7890");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -138,7 +139,7 @@ test.describe("Google tag settings", () => {
     await openGoogleTagSettings(page);
     const before = storedSettings();
 
-    await measurementId(page).fill("UA-1234-1");
+    await fillField(measurementId(page), "UA-1234-1");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(
@@ -164,7 +165,7 @@ test.describe("Google tag settings", () => {
     ).toBeVisible();
     expect(storedSettings().split("|")[2]).toBe("google");
 
-    await serverContainerUrl(page).fill(SERVER_CONTAINER_URL);
+    await fillField(serverContainerUrl(page), SERVER_CONTAINER_URL);
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -188,7 +189,7 @@ test.describe("Google tag settings", () => {
     ).toBeVisible();
     // Fronting the server container is optional, and the URL carries over.
     await expect(serverContainerUrl(page)).toHaveValue(SERVER_CONTAINER_URL);
-    await serverContainerUrl(page).fill("");
+    await fillField(serverContainerUrl(page), "");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -248,7 +249,7 @@ test.describe("Google tag settings", () => {
     await openGoogleTagSettings(page);
     await expect(choice(page, consentTool)).toBeEnabled();
 
-    await containerId(page).fill("");
+    await fillField(containerId(page), "");
     await expect(choice(page, consentTool)).toBeDisabled();
     await expect(
       page.getByText(
@@ -258,9 +259,9 @@ test.describe("Google tag settings", () => {
 
     // A consent tool already chosen stays chosen while the ID is cleared, and
     // the save is refused next to the ID.
-    await containerId(page).fill(CONTAINER_ID);
+    await fillField(containerId(page), CONTAINER_ID);
     await choice(page, consentTool).click();
-    await containerId(page).fill("");
+    await fillField(containerId(page), "");
     await expect(choice(page, consentTool)).toBeChecked();
     await page.getByRole("button", { name: SUBMIT }).click();
 

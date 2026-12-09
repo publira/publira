@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { deleteTenantsByPublicIds, quoteSqlLiteral, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   createTenantViaUi,
   signInAsSeedPlatformSuperAdmin,
@@ -66,9 +67,10 @@ test.describe("platform tenant members", () => {
     seedTenantUser(tenantPublicId, uniqueSuffix(), email);
 
     await page.goto(platformUrl(`/tenants/${tenantPublicId}/members`));
-    await page
-      .getByRole("textbox", { name: /^Email address to add/u })
-      .fill(email);
+    await fillField(
+      page.getByRole("textbox", { name: /^Email address to add/u }),
+      email
+    );
     await page.getByRole("combobox", { name: /^Role/u }).click();
     await page.getByRole("option", { name: "Editor" }).click();
     await page.getByRole("button", { exact: true, name: "Add member" }).click();
@@ -111,9 +113,10 @@ test.describe("platform tenant members", () => {
     const email = `invitee-${uniqueSuffix()}@example.com`;
 
     await page.goto(platformUrl(`/tenants/${tenantPublicId}/members`));
-    await page
-      .getByRole("textbox", { name: /^Email address to invite/u })
-      .fill(email);
+    await fillField(
+      page.getByRole("textbox", { name: /^Email address to invite/u }),
+      email
+    );
     await page
       .getByRole("button", { exact: true, name: "Invite admin" })
       .click();

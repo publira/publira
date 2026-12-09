@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   ADMIN_MFA_SETTINGS_ADMIN,
   ADMIN_MFA_SETTINGS_SCENARIO,
@@ -46,9 +47,10 @@ test.describe("admin MFA account settings", () => {
 
     await page.getByRole("button", { exact: true, name: "Set up" }).click();
     const secret = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
-    await page
-      .getByLabel("Verification code")
-      .fill(totpCode(secret?.trim() ?? ""));
+    await fillField(
+      page.getByLabel("Verification code"),
+      totpCode(secret?.trim() ?? "")
+    );
     await page
       .getByRole("button", { name: "Turn on two-step verification" })
       .click();
@@ -103,7 +105,10 @@ test.describe("admin passkey account settings", () => {
       page.getByText("Two-step verification is on with a passkey.")
     ).toBeVisible();
 
-    await page.getByLabel("Name", { exact: true }).fill("E2E authenticator");
+    await fillField(
+      page.getByLabel("Name", { exact: true }),
+      "E2E authenticator"
+    );
     await page.getByRole("button", { exact: true, name: "Save" }).click();
 
     const passkey = page
@@ -201,7 +206,7 @@ test.describe("admin passkey account settings", () => {
     await page
       .getByRole("button", { name: "Enter a recovery code instead" })
       .click();
-    await page.getByLabel("Recovery code").fill(secondBatch[0] ?? "");
+    await fillField(page.getByLabel("Recovery code"), secondBatch[0] ?? "");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(
       page.getByRole("heading", { name: "Signed in with a recovery code" })

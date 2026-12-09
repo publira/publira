@@ -12,6 +12,7 @@ import {
 } from "../src/admin";
 import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql, deleteLabelsByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { SEED_ADMIN, uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ADMIN_REPORTING_SCENARIO,
@@ -290,8 +291,8 @@ test.describe("admin reporting screens", () => {
     const form = auditFilterForm(page);
 
     // A calendar day inside the seeded range, through the form.
-    await form.from.fill(REPORTING_AUDIT.singleDay);
-    await form.to.fill(REPORTING_AUDIT.singleDay);
+    await fillField(form.from, REPORTING_AUDIT.singleDay);
+    await fillField(form.to, REPORTING_AUDIT.singleDay);
     await form.apply.click();
     await page.waitForURL(/[?&]from=2026-01-10/u);
 

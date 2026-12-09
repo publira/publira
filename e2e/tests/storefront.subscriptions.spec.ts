@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { fillField } from "../src/forms";
 import {
   STOREFRONT_SUBSCRIPTIONS_ADMIN,
   STOREFRONT_SUBSCRIPTIONS_EPISODE,
@@ -64,14 +65,14 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
   const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-  await page.getByLabel(/^Secret key/u).fill(secretKey);
+  await fillField(page.getByLabel(/^Secret key/u), secretKey);
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
     await page.getByLabel("Webhook URL").inputValue()
   );
 
-  await page.getByLabel(/^Webhook signing secret/u).fill(webhookSecret);
+  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
 

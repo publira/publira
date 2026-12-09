@@ -9,7 +9,6 @@ import {
   createLabelViaUi,
   createSeriesViaUi,
   creatorFormFields,
-  fillField,
   formMessage,
   genreCreateField,
   genreNameField,
@@ -28,6 +27,7 @@ import {
   deleteLabelsByPublicIds,
   deleteSeriesByPublicIds,
 } from "../src/db";
+import { attachFiles, fillField } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   SEED_CATALOG,
@@ -123,19 +123,11 @@ const uploadIcon = async (
   framing: IconFraming
 ): Promise<string> => {
   await page.goto(adminUrl(`/creators/${creatorPublicId}`));
-  // Choosing a file is answered by React, so the pick is repeated until the
-  // dialog it opens is on screen: a file set before the form has hydrated
-  // reaches the input and nothing else, the same race the locale switcher
-  // retries past. The input is emptied first, so every attempt is a change
-  // rather than the same file set over itself.
-  const iconInput = page.locator('input[name="icon_image"]');
-  await expect(async () => {
-    await iconInput.setInputFiles([]);
-    await iconInput.setInputFiles(EYE_CATCH_SOURCE_FIXTURE);
-    await expect(
-      page.getByRole("heading", { name: "Frame the author icon" })
-    ).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
+  await attachFiles(
+    page.locator('input[name="icon_image"]'),
+    EYE_CATCH_SOURCE_FIXTURE,
+    page.getByRole("heading", { name: "Frame the author icon" })
+  );
 
   if (framing === "off-centre") {
     await page
@@ -266,7 +258,7 @@ test.describe("admin catalog masters", () => {
     await page.getByRole("button", { exact: true, name: "Add author" }).click();
     const { creatorCombobox } = creditRowFields(page, 1);
     await creatorCombobox.click();
-    await creatorCombobox.fill(name);
+    await fillField(creatorCombobox, name);
     await expect(page.getByRole("option", { name })).toBeVisible();
   });
 

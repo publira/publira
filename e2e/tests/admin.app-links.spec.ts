@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   APP_LINKS_ADMIN,
   APP_LINKS_SCENARIO,
@@ -126,13 +127,14 @@ test.describe("app links", () => {
     await expect(toggle(page, "iOS")).not.toBeChecked();
 
     await toggle(page, "Android").click();
-    await page.getByLabel("Application ID").fill("com.example.reader");
-    await page
-      .getByLabel("SHA-256 signing certificate fingerprints")
-      .fill(`${FINGERPRINT_A.toLowerCase()}\n\n${FINGERPRINT_B}\n`);
+    await fillField(page.getByLabel("Application ID"), "com.example.reader");
+    await fillField(
+      page.getByLabel("SHA-256 signing certificate fingerprints"),
+      `${FINGERPRINT_A.toLowerCase()}\n\n${FINGERPRINT_B}\n`
+    );
     await toggle(page, "iOS").click();
-    await page.getByLabel("Apple Team ID").fill("abcde12345");
-    await page.getByLabel("Bundle identifier").fill("com.example.reader");
+    await fillField(page.getByLabel("Apple Team ID"), "abcde12345");
+    await fillField(page.getByLabel("Bundle identifier"), "com.example.reader");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -207,8 +209,8 @@ test.describe("app links", () => {
     await openAppLinks(page);
     const before = storedAssociation();
 
-    await page.getByLabel("Apple Team ID").fill("ABCDE");
-    await page.getByLabel("Bundle identifier").fill("com.example.other");
+    await fillField(page.getByLabel("Apple Team ID"), "ABCDE");
+    await fillField(page.getByLabel("Bundle identifier"), "com.example.other");
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(

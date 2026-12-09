@@ -1,8 +1,9 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, signInAsAdmin } from "../src/admin";
+import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   CONTACT_WORKFLOW_ADMIN,
   CONTACT_WORKFLOW_COLLEAGUE,
