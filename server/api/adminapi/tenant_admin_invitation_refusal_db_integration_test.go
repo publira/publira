@@ -1,0 +1,206 @@
+package adminapi
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"connectrpc.com/connect/v2"
+
+	"github.com/publira/publira/server/internal/outbox"
+	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/testutil"
+)
+
+// inviteThroughConsole invites email the way the tenant's administrator does
+// and answers the invitation's ID and the token its email carries.
+func (e *adminDBEnv) inviteThroughConsole(t *testing.T, tenant adminDBTenant, email string) (invitationID, token string) {
+	t.Helper()
+
+	created, err := e.tenantMemberClient().CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Email: email,
+	})
+	if err != nil {
+		t.Fatalf("CreateTenantAdminInvitation %s: %v", email, err)
+	}
+	for _, event := range e.pendingOutboxEvents(t, outbox.EventTypeTenantAdminInvitationEmail) {
+		var payload outbox.TenantAdminInvitationPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			t.Fatalf("decode invitation payload: %v", err)
+		}
+		if payload.InvitationID == created.Invitation.GetId() {
+			return payload.InvitationID, payload.Token
+		}
+	}
+	t.Fatalf("no invitation email for %s", created.Invitation.GetId())
+	return "", ""
+}
+
+// acceptInvitation answers the invitation with the name and password the
+// invitee typed, in the context of tenant.
+func (e *adminDBEnv) acceptInvitation(tenant adminDBTenant, token, name, password string) (*publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationResponse, error) {
+	return e.authClient().AcceptTenantAdminInvitation(context.Background(), &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Token: token, Name: name, Password: password,
+	})
+}
+
+// consoleRoleRows counts the console roles of every tenant, so a refusal can
+// show it granted none anywhere.
+func (e *adminDBEnv) consoleRoleRows(t *testing.T) int {
+	t.Helper()
+	return e.countRows(t, `SELECT count(*) FROM tenant_user_roles`)
+}
+
+// requireAcceptanceLeftNothing fails when a refused acceptance left an account
+// for the invited address in any tenant, or a console role row beyond the
+// rolesBefore there were.
+func (e *adminDBEnv) requireAcceptanceLeftNothing(t *testing.T, email string, rolesBefore int) {
+	t.Helper()
+
+	if n := e.countRows(t, `SELECT count(*) FROM users WHERE lower(email) = lower($1)`, email); n != 0 {
+		t.Errorf("accounts for %s after a refused acceptance = %d, want none", email, n)
+	}
+	if n := e.consoleRoleRows(t); n != rolesBefore {
+		t.Errorf("tenant_user_roles rows after a refused acceptance = %d, want the %d there were before", n, rolesBefore)
+	}
+}
+
+// An invitation an administrator canceled no longer admits anyone, and says so
+// with a reason the console can name.
+func TestDBAcceptingACanceledInvitationIsRefused(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	ctx := context.Background()
+
+	const email = "invitee@tenant-a.example.com"
+	invitationID, token := env.inviteThroughConsole(t, tenant, email)
+	if _, err := env.tenantMemberClient().CancelTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CancelTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), InvitationId: invitationID,
+	}); err != nil {
+		t.Fatalf("CancelTenantAdminInvitation: %v", err)
+	}
+	rolesBefore := env.consoleRoleRows(t)
+
+	_, err := env.acceptInvitation(tenant, token, "Invitee", testutil.SeededPassword)
+	if code := connect.CodeOf(err); code != connect.CodeFailedPrecondition {
+		t.Fatalf("AcceptTenantAdminInvitation: code = %v, want failed_precondition (err = %v)", code, err)
+	}
+	if reason := errorInfoReason(t, err); reason != rpcerrors.ReasonInvitationCanceled {
+		t.Fatalf("AcceptTenantAdminInvitation: reason = %q, want %q", reason, rpcerrors.ReasonInvitationCanceled)
+	}
+	env.requireAcceptanceLeftNothing(t, email, rolesBefore)
+	if state := env.invitationStatus(t, tenant, token); state.Status != "canceled" {
+		t.Fatalf("invitation status = %q, want canceled", state.Status)
+	}
+}
+
+// An invitation past its expiry no longer admits anyone. The refusal is not
+// the canceled one, which would tell the invitee an administrator withdrew it.
+func TestDBAcceptingAnExpiredInvitationIsRefused(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	ctx := context.Background()
+
+	const email = "invitee@tenant-a.example.com"
+	invitationID, token := env.inviteThroughConsole(t, tenant, email)
+	if _, err := env.PG.DB.ExecContext(ctx, `
+		UPDATE tenant_admin_invitations SET expires_at = NOW() - INTERVAL '1 second' WHERE id = $1
+	`, invitationID); err != nil {
+		t.Fatalf("move expires_at into the past: %v", err)
+	}
+	rolesBefore := env.consoleRoleRows(t)
+
+	_, err := env.acceptInvitation(tenant, token, "Invitee", testutil.SeededPassword)
+	if code := connect.CodeOf(err); code != connect.CodeFailedPrecondition {
+		t.Fatalf("AcceptTenantAdminInvitation: code = %v, want failed_precondition (err = %v)", code, err)
+	}
+	if reason := errorInfoReason(t, err); reason == rpcerrors.ReasonInvitationCanceled {
+		t.Fatalf("AcceptTenantAdminInvitation: reason = %q for an invitation nobody canceled", reason)
+	}
+	env.requireAcceptanceLeftNothing(t, email, rolesBefore)
+	if state := env.invitationStatus(t, tenant, token); state.Status != "expired" {
+		t.Fatalf("invitation status = %q, want expired", state.Status)
+	}
+}
+
+// A token is looked up only among the invitations of the tenant the request is
+// for, so one tenant's invitation cannot make anyone a member of another, and
+// is not told apart from a token that was never issued.
+func TestDBAcceptingAnotherTenantsInvitationIsRefused(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	first, second := seedTwoTenants(t, env)
+
+	const email = "invitee@tenant-b.example.com"
+	_, token := env.inviteThroughConsole(t, second, email)
+	rolesBefore := env.consoleRoleRows(t)
+
+	_, err := env.acceptInvitation(first, token, "Invitee", testutil.SeededPassword)
+	if code := connect.CodeOf(err); code != connect.CodeNotFound {
+		t.Fatalf("AcceptTenantAdminInvitation in tenant A with tenant B's token: code = %v, want not_found (err = %v)", code, err)
+	}
+	env.requireAcceptanceLeftNothing(t, email, rolesBefore)
+	if state := env.invitationStatus(t, second, token); state.Status != "pending" {
+		t.Fatalf("tenant B's invitation status = %q, want pending", state.Status)
+	}
+
+	// The token itself was good: tenant B still admits the invitee with it.
+	accepted, err := env.acceptInvitation(second, token, "Invitee", testutil.SeededPassword)
+	if err != nil {
+		t.Fatalf("AcceptTenantAdminInvitation in tenant B: %v", err)
+	}
+	if !accepted.Accepted || !accepted.AccountCreated {
+		t.Fatalf("accept response in tenant B = %+v, want an accepted invitation with a new account", accepted)
+	}
+}
+
+// An address that has no account yet gets one from the acceptance, and that
+// takes both a name and a password. Blank counts as missing for the name and
+// the password alike.
+func TestDBAcceptingAnInvitationForANewAccountRequiresANameAndAPassword(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+
+	const email = "invitee@tenant-a.example.com"
+	_, token := env.inviteThroughConsole(t, tenant, email)
+	rolesBefore := env.consoleRoleRows(t)
+
+	for _, tc := range []struct {
+		name        string
+		inviteeName string
+		password    string
+	}{
+		{name: "no name", inviteeName: "", password: testutil.SeededPassword},
+		{name: "a blank name", inviteeName: "   ", password: testutil.SeededPassword},
+		{name: "no password", inviteeName: "Invitee", password: ""},
+		{name: "a blank password", inviteeName: "Invitee", password: "   "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := env.acceptInvitation(tenant, token, tc.inviteeName, tc.password)
+			if code := connect.CodeOf(err); code != connect.CodeInvalidArgument {
+				t.Fatalf("AcceptTenantAdminInvitation: code = %v, want invalid_argument (err = %v)", code, err)
+			}
+			env.requireAcceptanceLeftNothing(t, email, rolesBefore)
+			if state := env.invitationStatus(t, tenant, token); state.Status != "pending" {
+				t.Fatalf("invitation status = %q, want pending", state.Status)
+			}
+		})
+	}
+
+	// With both, the same invitation admits the invitee.
+	accepted, err := env.acceptInvitation(tenant, token, "Invitee", testutil.SeededPassword)
+	if err != nil {
+		t.Fatalf("AcceptTenantAdminInvitation with a name and a password: %v", err)
+	}
+	if !accepted.Accepted || !accepted.AccountCreated {
+		t.Fatalf("accept response = %+v, want an accepted invitation with a new account", accepted)
+	}
+}
