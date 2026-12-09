@@ -535,4 +535,123 @@ void main() {
     expect(controller.isSignedIn, isFalse);
     expect(controller.accessToken, isEmpty);
   });
+
+  group('session end handlers', () {
+    /// Records what each handler run was told, and whether the session was
+    /// still in hand when it started.
+    ({
+      List<(String, bool)> calls,
+      List<bool> heldWhileRunning,
+      SessionEndHandler handler,
+    })
+    recorder(AuthController controller, {Completer<void>? gate}) {
+      final calls = <(String, bool)>[];
+      final held = <bool>[];
+      Future<void> handler(
+        AuthSession session, {
+        required bool accountDeleted,
+      }) async {
+        calls.add((session.accessToken, accountDeleted));
+        held.add(controller.accessToken == session.accessToken);
+        await gate?.future;
+      }
+
+      controller.addSessionEndHandler(handler);
+      return (calls: calls, heldWhileRunning: held, handler: handler);
+    }
+
+    test(
+      'a sign-out starts them with the session before dropping it',
+      () async {
+        final controller = controllerFor(stored: fakeSession);
+        await controller.restore();
+        final end = recorder(controller);
+
+        await controller.signOut();
+
+        expect(end.calls, [(fakeSession.accessToken, false)]);
+        expect(end.heldWhileRunning, [isTrue]);
+        expect(controller.isSignedIn, isFalse);
+        expect(store.session, isNull);
+      },
+    );
+
+    test('a refused token starts them once with the session being dropped, '
+        'without waiting for them', () async {
+      final controller = controllerFor(stored: fakeSession);
+      await controller.restore();
+      final gate = Completer<void>();
+      final end = recorder(controller, gate: gate);
+      addTearDown(gate.complete);
+
+      controller.reportRefusedToken(fakeSession.accessToken);
+      // The other requests out with the same token are refused as well, and
+      // end nothing more.
+      controller.reportRefusedToken(fakeSession.accessToken);
+
+      expect(end.calls, [(fakeSession.accessToken, false)]);
+      expect(end.heldWhileRunning, [isTrue]);
+      expect(controller.isSignedIn, isFalse);
+      expect(controller.acknowledgeExpiry(), isTrue);
+    });
+
+    test(
+      'a password reset that drops the session starts them with it',
+      () async {
+        repository.resetTokens = {'reset-token'};
+        final controller = controllerFor(stored: fakeSession);
+        await controller.restore();
+        final end = recorder(controller);
+
+        await controller.confirmPasswordReset(
+          token: 'reset-token',
+          newPassword: 'new-password',
+        );
+
+        expect(end.calls, [(fakeSession.accessToken, false)]);
+        expect(end.heldWhileRunning, [isTrue]);
+        expect(controller.isSignedIn, isFalse);
+      },
+    );
+
+    test(
+      'a deleted account starts them after the deletion, saying so',
+      () async {
+        final controller = controllerFor(stored: fakeSession);
+        await controller.restore();
+        final end = recorder(controller);
+
+        await controller.deleteAccount(password: 'current-password');
+
+        expect(repository.deleted, isTrue);
+        expect(end.calls, [(fakeSession.accessToken, true)]);
+        expect(controller.isSignedIn, isFalse);
+      },
+    );
+
+    test('a handler that throws does not keep the session', () async {
+      final controller = controllerFor(stored: fakeSession);
+      await controller.restore();
+      controller.addSessionEndHandler(
+        (session, {required accountDeleted}) async =>
+            throw Exception('unavailable'),
+      );
+
+      await controller.signOut();
+
+      expect(controller.isSignedIn, isFalse);
+      expect(store.session, isNull);
+    });
+
+    test('a removed handler is not run', () async {
+      final controller = controllerFor(stored: fakeSession);
+      await controller.restore();
+      final end = recorder(controller);
+      controller.removeSessionEndHandler(end.handler);
+
+      await controller.signOut();
+
+      expect(end.calls, isEmpty);
+    });
+  });
 }

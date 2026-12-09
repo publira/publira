@@ -18,6 +18,17 @@ import 'package:publira/auth/session_store.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
 import 'package:publira/auth/two_step_verification.dart';
 
+/// Told that [session] is about to be dropped, while it is still the one in
+/// hand, so whatever was registered against it can be taken back with it.
+///
+/// [accountDeleted] is true when the API has just deleted the account the
+/// session was held for, which took everything registered against it along.
+///
+/// Nothing waits for the future it returns: a call it makes carries
+/// [session]'s token itself rather than the one the app holds by then.
+typedef SessionEndHandler =
+    Future<void> Function(AuthSession session, {required bool accountDeleted});
+
 /// Holds the signed-in reader for the whole app and keeps [SessionStore] in
 /// step with it.
 ///
@@ -73,7 +84,23 @@ class AuthController extends ChangeNotifier {
   var _reader = 0;
   var _expired = false;
 
+  final _sessionEndHandlers = <SessionEndHandler>[];
+
   AuthSession? get session => _session;
+
+  /// Has [handler] start before every session this controller holds is
+  /// dropped, whichever way it ends: the reader's own sign-out, a token the
+  /// API refused, an expiry, a password reset, or the account's deletion.
+  ///
+  /// This is the one place every one of them passes through, so a handler
+  /// cannot miss the ones the app ends by itself.
+  void addSessionEndHandler(SessionEndHandler handler) {
+    _sessionEndHandlers.add(handler);
+  }
+
+  void removeSessionEndHandler(SessionEndHandler handler) {
+    _sessionEndHandlers.remove(handler);
+  }
 
   bool get isSignedIn => _session != null;
 
@@ -859,6 +886,7 @@ class AuthController extends ChangeNotifier {
     if (_reader != reader) {
       return;
     }
+    _endSession(session, accountDeleted: true);
     _setSession(null);
     _expired = false;
     notifyListeners();
@@ -946,10 +974,37 @@ class AuthController extends ChangeNotifier {
   Future<void> _expire() => _drop(expired: true);
 
   Future<void> _drop({required bool expired}) async {
+    final session = _session;
+    if (session != null) {
+      _endSession(session, accountDeleted: false);
+    }
     _setSession(null);
     _expired = expired;
     notifyListeners();
     await _save(null);
+  }
+
+  /// Starts every session end handler on [session], which is still in hand.
+  ///
+  /// The session is dropped without waiting for them: the screens go by the
+  /// moment it ends, and a refusal of the token is answered as one at once.
+  void _endSession(AuthSession session, {required bool accountDeleted}) {
+    for (final handler in List.of(_sessionEndHandlers)) {
+      unawaited(_runSessionEndHandler(handler, session, accountDeleted));
+    }
+  }
+
+  Future<void> _runSessionEndHandler(
+    SessionEndHandler handler,
+    AuthSession session,
+    bool accountDeleted,
+  ) async {
+    try {
+      await handler(session, accountDeleted: accountDeleted);
+    } on Object {
+      // What the handler could not take back is its own to settle; the
+      // session has ended regardless.
+    }
   }
 
   /// Brings [SessionStore] in line with [session], the one just put in hand,

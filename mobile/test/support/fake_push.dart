@@ -76,10 +76,26 @@ class FakePushMessaging implements PushMessaging {
     return message;
   }
 
+  /// Thrown by [deleteToken], standing in for a device offline at that moment
+  /// or a platform that refuses.
+  Object? deleteTokenError;
+
+  /// Holds every [deleteToken] call until a test completes it.
+  Completer<void>? deleteTokenGate;
+
+  /// What [currentToken] becomes once [deleteToken] has gone through, which
+  /// is the ID the next registration is given.
+  String? tokenAfterDelete;
+
   @override
   Future<void> deleteToken() async {
+    await deleteTokenGate?.future;
+    final error = deleteTokenError;
+    if (error != null) {
+      throw error;
+    }
     deletedTokens++;
-    currentToken = null;
+    currentToken = tokenAfterDelete;
   }
 }
 
@@ -87,6 +103,10 @@ class FakePushMessaging implements PushMessaging {
 class FakePushRepository implements PushRepository {
   final registered = <PushToken>[];
   final unregistered = <String>[];
+
+  /// The session each [unregister] call named, `null` for one made with the
+  /// session the app holds, in the order of [unregistered].
+  final unregisteredWith = <String?>[];
   PushPlatform? lastPlatform;
 
   /// Thrown by every call of either method until a test clears it, which is
@@ -112,22 +132,37 @@ class FakePushRepository implements PushRepository {
     registered.add(token);
   }
 
+  /// Thrown by [unregister] alone, so a test can act out an API that takes
+  /// the registration and refuses to take it back.
+  Object? unregisterFailure;
+
+  /// Holds every [unregister] call until a test completes it.
+  Completer<void>? unregisterGate;
+
   @override
-  Future<void> unregister(String token) async {
-    final error = failure;
+  Future<void> unregister(String token, {String? accessToken}) async {
+    await unregisterGate?.future;
+    final error = failure ?? unregisterFailure;
     if (error != null) {
       throw error;
     }
     unregistered.add(token);
+    unregisteredWith.add(accessToken);
   }
 }
 
 /// A [PushDeviceStore] that keeps the token and its type in memory, so a test
 /// does not reach the platform keychain.
 class InMemoryPushDeviceStore implements PushDeviceStore {
-  InMemoryPushDeviceStore({this.token, this.readError, this.writeError});
+  InMemoryPushDeviceStore({
+    this.token,
+    this.stranded = const [],
+    this.readError,
+    this.writeError,
+  });
 
   PushToken? token;
+  List<PushToken> stranded;
 
   /// Thrown by [read] and [write], standing in for a credential store the
   /// platform refuses.
@@ -155,5 +190,13 @@ class InMemoryPushDeviceStore implements PushDeviceStore {
   @override
   Future<void> clear() async {
     token = null;
+  }
+
+  @override
+  Future<List<PushToken>> readStranded() async => stranded;
+
+  @override
+  Future<void> writeStranded(List<PushToken> tokens) async {
+    stranded = tokens;
   }
 }
