@@ -150,22 +150,45 @@ describe("loginPlatform", () => {
     }
   );
 
-  // A kind this build has no screen for is a sign-in it cannot finish, and
-  // the password was right, so the credentials are not what to blame.
-  it("reports a challenge it cannot finish as a processing failure", async () => {
-    mockLogin.mockResolvedValueOnce({
-      mfaChallenge: {
+  // A challenge this build has no screen for, no token to answer with, or no
+  // readable deadline is a sign-in it cannot finish, and the password was
+  // right, so the credentials are not what to blame.
+  it.each([
+    [
+      "a kind it has no screen for",
+      {
         expiresAt: "2026-03-22T00:05:00Z",
         kind: MfaChallengeKind.UNSPECIFIED,
         token: "challenge-token",
       },
-    });
+    ],
+    [
+      "a token that is only whitespace",
+      {
+        expiresAt: "2026-03-22T00:05:00Z",
+        kind: MfaChallengeKind.VERIFY,
+        token: "   ",
+      },
+    ],
+    [
+      "an expiry it cannot read",
+      {
+        expiresAt: "not a timestamp",
+        kind: MfaChallengeKind.VERIFY,
+        token: "challenge-token",
+      },
+    ],
+  ])(
+    "reports a challenge with %s as a processing failure",
+    async (_case, mfaChallenge) => {
+      mockLogin.mockResolvedValueOnce({ mfaChallenge });
 
-    await expect(loginPlatform("a@b.com", "secret", "")).resolves.toEqual({
-      ok: false,
-      refusal: "processing",
-    });
-  });
+      await expect(loginPlatform("a@b.com", "secret", "")).resolves.toEqual({
+        ok: false,
+        refusal: "processing",
+      });
+    }
+  );
 
   it("refuses the credentials when the API returns no session", async () => {
     mockLogin.mockResolvedValueOnce({ user: {} });
