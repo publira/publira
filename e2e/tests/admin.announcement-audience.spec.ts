@@ -1,8 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillField, signInAsAdmin } from "../src/admin";
+import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   toSeedTenantDateTimeLocal,
   uniqueSuffix,
@@ -251,7 +252,7 @@ test.describe("admin announcement audience and schedule", () => {
     await expect(banner).toBeDisabled();
 
     const series = conditionRow(page, "Follows series").getByRole("combobox");
-    await series.fill("Audience");
+    await fillField(series, "Audience");
     await page
       .getByRole("option", { name: ANNOUNCEMENT_AUDIENCE_SERIES.title })
       .click();

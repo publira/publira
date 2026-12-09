@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -114,9 +115,9 @@ test.describe("deleting a tenant", () => {
 
     // The name has to be typed exactly before the control opens.
     await expect(confirm).toBeDisabled();
-    await nameField.fill(DELETION_TENANT.name.toLowerCase());
+    await fillField(nameField, DELETION_TENANT.name.toLowerCase());
     await expect(confirm).toBeDisabled();
-    await nameField.fill(DELETION_TENANT.name);
+    await fillField(nameField, DELETION_TENANT.name);
     await expect(confirm).toBeEnabled();
     await confirm.click();
 

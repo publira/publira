@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectComboboxOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   READER_RECORDS_BUYER,
   READER_RECORDS_EMPTY,
@@ -167,9 +168,10 @@ test.describe("web-admin reader purchases and tickets", () => {
       dialog.getByRole("combobox", { name: /Episode/u }),
       ISSUED_EPISODE.label
     );
-    await dialog
-      .getByRole("textbox", { name: /Note/u })
-      .fill(ISSUED_EPISODE.note);
+    await fillField(
+      dialog.getByRole("textbox", { name: /Note/u }),
+      ISSUED_EPISODE.note
+    );
     await dialog.getByRole("button", { name: "Issue the ticket" }).click();
 
     await expect(page.getByText("The ticket was issued.")).toBeVisible();

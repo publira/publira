@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   TAX_SETTINGS_ADMIN,
   TAX_SETTINGS_EDITOR,
@@ -91,9 +92,9 @@ test.describe("tax and invoices", () => {
     );
     await expect(field(page, "Withholding rate (%)")).toHaveValue("");
 
-    await field(page, "Withholding rate (%)").fill("10.21");
-    await field(page, "Legal name").fill(` ${LEGAL_NAME} `);
-    await field(page, "Registration number").fill(REGISTRATION_NUMBER);
+    await fillField(field(page, "Withholding rate (%)"), "10.21");
+    await fillField(field(page, "Legal name"), ` ${LEGAL_NAME} `);
+    await fillField(field(page, "Registration number"), REGISTRATION_NUMBER);
     await card(page).getByRole("button", { name: SAVE }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -129,7 +130,7 @@ test.describe("tax and invoices", () => {
   }) => {
     await signIn(page, "/settings");
 
-    await field(page, "Registration number").fill("T123 456");
+    await fillField(field(page, "Registration number"), "T123 456");
     await card(page).getByRole("button", { name: SAVE }).click();
 
     await expect(

@@ -11,6 +11,7 @@ import {
   deleteLabelsByPublicIds,
   deleteSeriesByPublicIds,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { SEED_CATALOG, uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   TENANT_ROLES_EDITOR,
@@ -57,9 +58,12 @@ test.describe("admin label deletion", () => {
     const confirm = dialog.getByRole("button", { name: "Delete label" });
 
     await expect(confirm).toBeDisabled();
-    await dialog
-      .getByRole("textbox", { name: /Enter the label's name to confirm/u })
-      .fill(name);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the label's name to confirm/u,
+      }),
+      name
+    );
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/labels");
@@ -99,9 +103,12 @@ test.describe("admin label deletion", () => {
 
     const dialog = page.getByRole("dialog", { name: `Delete “${name}”?` });
 
-    await dialog
-      .getByRole("textbox", { name: /Enter the label's name to confirm/u })
-      .fill(name);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the label's name to confirm/u,
+      }),
+      name
+    );
     await dialog.getByRole("button", { name: "Delete label" }).click();
 
     await expect(

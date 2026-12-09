@@ -12,6 +12,7 @@ import {
   quoteSqlLiteral,
   runSql,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   uniqueSuffix,
@@ -115,8 +116,8 @@ test.describe("admin free-after-publication settings", () => {
     await expect(async () => {
       await fields.enabled.check({ timeout: 1000 });
     }).toPass();
-    await fields.daysAfterPublication.fill("30");
-    await fields.excludedLatestCount.fill("2");
+    await fillField(fields.daysAfterPublication, "30");
+    await fillField(fields.excludedLatestCount, "2");
     await sectionNamed(page, "Free after publication")
       .getByRole("button", { name: "Save free-after settings" })
       .click();
@@ -173,8 +174,8 @@ test.describe("admin free-after-publication settings", () => {
     await expect(async () => {
       await fields.enabled.check({ timeout: 1000 });
     }).toPass();
-    await fields.daysAfterPublication.fill("1");
-    await fields.excludedLatestCount.fill("0");
+    await fillField(fields.daysAfterPublication, "1");
+    await fillField(fields.excludedLatestCount, "0");
     await sectionNamed(page, "Free after publication")
       .getByRole("button", { name: "Save free-after settings" })
       .click();

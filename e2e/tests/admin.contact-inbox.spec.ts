@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { clearMessagesTo, waitForMessageTo } from "../src/mail";
 import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
@@ -219,7 +220,7 @@ test.describe("web-admin contact inbox", () => {
     ).toBeVisible();
 
     const field = page.getByRole("textbox", { name: "Answer" });
-    await field.fill(answer);
+    await fillField(field, answer);
     await page
       .getByRole("button", { exact: true, name: "Send answer" })
       .click();

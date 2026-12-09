@@ -6,6 +6,7 @@ import {
   deleteTenantsByPublicIds,
   querySql,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   confirmDangerAction,
   createTenantViaUi,
@@ -186,7 +187,7 @@ test.describe("platform tenant operations", () => {
     );
 
     const editedName = `${name} (edited)`;
-    await tenantNameInput(page).fill(editedName);
+    await fillField(tenantNameInput(page), editedName);
     await tenantNameForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText("Saved.");
     // Re-fetch so the server-rendered heading and input defaults match the save.
@@ -198,8 +199,8 @@ test.describe("platform tenant operations", () => {
 
     const newDomain = `e2e-edit2-${suffix}.localhost`;
     const newAdminDomain = `admin.e2e-edit2-${suffix}.localhost`;
-    await tenantDomainInput(page).fill(newDomain);
-    await tenantAdminDomainInput(page).fill(newAdminDomain);
+    await fillField(tenantDomainInput(page), newDomain);
+    await fillField(tenantAdminDomainInput(page), newAdminDomain);
     await tenantDomainForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText("Saved.");
 
@@ -235,7 +236,7 @@ test.describe("platform tenant operations", () => {
       page.getByText(`Storefront images will be served on ${imageDomain}.`)
     ).toBeVisible();
 
-    await tenantImageDomainInput(page).fill(otherDomain);
+    await fillField(tenantImageDomainInput(page), otherDomain);
     await tenantDomainForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText(
       "This image host is already in use."
@@ -244,7 +245,7 @@ test.describe("platform tenant operations", () => {
     await page.goto(platformUrl(`/tenants/${tenantId}`));
     await expect(tenantImageDomainInput(page)).toHaveValue(imageDomain);
 
-    await tenantImageDomainInput(page).fill("");
+    await fillField(tenantImageDomainInput(page), "");
     await tenantDomainForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText("Saved.");
 
@@ -319,8 +320,8 @@ test.describe("platform tenant operations", () => {
     const movedAdminHostname = `admin.${movedHostname}`;
     const movedDomain = `${movedHostname}:${storefrontPort}`;
     const movedAdminDomain = `${movedAdminHostname}:${adminPort}`;
-    await tenantDomainInput(page).fill(movedDomain);
-    await tenantAdminDomainInput(page).fill(movedAdminDomain);
+    await fillField(tenantDomainInput(page), movedDomain);
+    await fillField(tenantAdminDomainInput(page), movedAdminDomain);
     await tenantDomainForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText("Saved.");
 
@@ -390,7 +391,7 @@ test.describe("platform tenant operations", () => {
       await createTenantViaUi(page, { domain, name })
     );
 
-    await tenantNameInput(page).fill(`${name} (audited)`);
+    await fillField(tenantNameInput(page), `${name} (audited)`);
     await tenantNameForm(page).getByRole("button", { name: "Save" }).click();
     await expect(formMessage(page)).toContainText("Saved.");
 
@@ -506,12 +507,14 @@ test.describe("platform tenant operations", () => {
     ).toBeVisible();
 
     const suffix = uniqueSuffix();
-    await page
-      .getByRole("textbox", { name: /^Name/u })
-      .fill(`Denied Operator ${suffix}`);
-    await page
-      .getByRole("textbox", { name: /^Email address/u })
-      .fill(`denied-${suffix}@example.com`);
+    await fillField(
+      page.getByRole("textbox", { name: /^Name/u }),
+      `Denied Operator ${suffix}`
+    );
+    await fillField(
+      page.getByRole("textbox", { name: /^Email address/u }),
+      `denied-${suffix}@example.com`
+    );
     // Base UI Select trigger is the only combobox on this form.
     await page.getByRole("combobox").click();
     await page.getByRole("option", { name: "Operator" }).click();
@@ -568,13 +571,14 @@ test.describe("platform tenant operations", () => {
 
   test("a missing required field shows an error", async ({ page }) => {
     await page.goto(platformUrl("/tenants/new"));
-    await page
-      .getByRole("textbox", { name: /^Tenant name/u })
-      .fill(`E2E Invalid ${uniqueSuffix()}`);
+    await fillField(
+      page.getByRole("textbox", { name: /^Tenant name/u }),
+      `E2E Invalid ${uniqueSuffix()}`
+    );
     // Leave domain empty — HTML required may block submit; clear via fill and
     // also try submit. If native validation blocks, the test still documents
     // the server-side path when domain is whitespace-only after bypass.
-    await tenantDomainInput(page).fill("   ");
+    await fillField(tenantDomainInput(page), "   ");
     await page.getByRole("button", { name: "Create" }).click();
 
     // Either browser constraint validation keeps us on the form, or the server

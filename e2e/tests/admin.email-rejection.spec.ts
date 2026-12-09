@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   EMAIL_REJECTION_ADMIN,
   EMAIL_REJECTION_EDITOR,
@@ -76,14 +77,16 @@ const pasteInto = (page: Page, position: number, text: string) =>
 
 const signUp = async (page: Page, email: string): Promise<void> => {
   await page.goto(signupUrl);
-  await page.getByLabel("Name").fill(EMAIL_REJECTION_READER.name);
-  await page.getByLabel("Email address").fill(email);
-  await page
-    .getByLabel("Password", { exact: true })
-    .fill(EMAIL_REJECTION_READER.password);
-  await page
-    .getByLabel("Confirm password")
-    .fill(EMAIL_REJECTION_READER.password);
+  await fillField(page.getByLabel("Name"), EMAIL_REJECTION_READER.name);
+  await fillField(page.getByLabel("Email address"), email);
+  await fillField(
+    page.getByLabel("Password", { exact: true }),
+    EMAIL_REJECTION_READER.password
+  );
+  await fillField(
+    page.getByLabel("Confirm password"),
+    EMAIL_REJECTION_READER.password
+  );
   await page.getByRole("button", { name: "Sign up" }).click();
 };
 
@@ -152,12 +155,12 @@ test.describe("web-admin email rejection", () => {
     ).toBeHidden();
 
     await listSwitch(page).click();
-    await entryField(page, 1).fill("  Refused.Example  ");
+    await fillField(entryField(page, 1), "  Refused.Example  ");
     await page
       .getByRole("button", { name: "Add an address or domain" })
       .click();
     await expect(entryField(page, 2)).toBeFocused();
-    await entryField(page, 2).fill("someone@example.com");
+    await fillField(entryField(page, 2), "someone@example.com");
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
@@ -209,7 +212,7 @@ test.describe("web-admin email rejection", () => {
     await page
       .getByRole("button", { name: "Add an address or domain" })
       .click();
-    await entryField(page, 3).fill("not a domain");
+    await fillField(entryField(page, 3), "not a domain");
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(

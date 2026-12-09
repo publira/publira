@@ -9,6 +9,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import { SIGN_IN_PROVIDERS_ADMIN } from "../src/scenarios/sign-in-providers";
 import { WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL } from "../src/urls";
 
@@ -67,21 +68,24 @@ for (const locale of DOCS_LOCALES) {
           name: t("admin.settings.sign_in.apple.enabled"),
         })
         .check();
-      await apple
-        .getByRole("textbox", {
+      await fillField(
+        apple.getByRole("textbox", {
           name: t("admin.settings.sign_in.apple.services_id"),
-        })
-        .fill("com.example.comics.web");
-      await apple
-        .getByRole("textbox", {
+        }),
+        "com.example.comics.web"
+      );
+      await fillField(
+        apple.getByRole("textbox", {
           name: t("admin.settings.sign_in.apple.team_id"),
-        })
-        .fill("ABCDE12345");
-      await apple
-        .getByRole("textbox", {
+        }),
+        "ABCDE12345"
+      );
+      await fillField(
+        apple.getByRole("textbox", {
           name: t("admin.settings.sign_in.apple.key_id"),
-        })
-        .fill("2X9R4HXF34");
+        }),
+        "2X9R4HXF34"
+      );
 
       // The run in the locale before this one saved a key, which the form
       // keeps until it is asked to take another.
@@ -106,11 +110,12 @@ for (const locale of DOCS_LOCALES) {
           name: t("admin.settings.sign_in.google.enabled"),
         })
         .check();
-      await google
-        .getByRole("textbox", {
+      await fillField(
+        google.getByRole("textbox", {
           name: t("admin.settings.sign_in.google.web_client_id"),
-        })
-        .fill("123456789012-abc123.apps.googleusercontent.com");
+        }),
+        "123456789012-abc123.apps.googleusercontent.com"
+      );
       await page
         .getByRole("button", { name: t("admin.settings.sign_in.submit") })
         .click();

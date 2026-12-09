@@ -16,6 +16,7 @@ import {
   deleteLabelsByPublicIds,
   deleteSeriesByPublicIds,
 } from "../src/db";
+import { attachFiles } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   uniqueSuffix,
@@ -131,7 +132,11 @@ const uploadAspectImage = async (
   framing: CropFraming = "centred"
 ): Promise<void> => {
   const slot = aspectSlot(page, aspect);
-  await slot.locator('input[name="aspect_image"]').setInputFiles(fixture);
+  await attachFiles(
+    slot.locator('input[name="aspect_image"]'),
+    fixture,
+    page.getByRole("button", { name: "Move the crop frame" })
+  );
 
   if (framing === "off-centre") {
     await page

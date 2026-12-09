@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { signInAsPlatformOperator } from "../src/platform";
 import {
   PLATFORM_MFA_SCENARIO,
@@ -43,7 +44,7 @@ test.describe("platform operator MFA account settings", () => {
     await page.getByRole("button", { exact: true, name: "Set up" }).click();
     const secretText = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
     const secret = secretText?.trim() ?? "";
-    await page.getByLabel("Verification code").fill(totpCode(secret));
+    await fillField(page.getByLabel("Verification code"), totpCode(secret));
     await page
       .getByRole("button", { name: "Turn on two-step verification" })
       .click();
@@ -69,11 +70,13 @@ test.describe("platform operator MFA account settings", () => {
     await expect(page.getByText(issued)).toHaveCount(0);
 
     // A new batch replaces every code, so the first one issued is gone.
-    await page
-      .locator("form")
-      .filter({ hasText: "Regenerate recovery codes" })
-      .getByLabel("Verification code")
-      .fill(totpCode(secret, 1));
+    await fillField(
+      page
+        .locator("form")
+        .filter({ hasText: "Regenerate recovery codes" })
+        .getByLabel("Verification code"),
+      totpCode(secret, 1)
+    );
     await page.getByRole("button", { exact: true, name: "Regenerate" }).click();
     await expect(
       page.getByText("New recovery codes have been issued.")
@@ -84,11 +87,13 @@ test.describe("platform operator MFA account settings", () => {
 
     // A recovery code may take the factor off, for an operator whose
     // authenticator is gone.
-    await page
-      .locator("form")
-      .filter({ hasText: "Turn off two-step verification" })
-      .getByLabel("Verification code")
-      .fill(renewed);
+    await fillField(
+      page
+        .locator("form")
+        .filter({ hasText: "Turn off two-step verification" })
+        .getByLabel("Verification code"),
+      renewed
+    );
     await page.getByRole("button", { exact: true, name: "Turn off" }).click();
     await expect(
       page.getByText("Two-step verification has been turned off.")

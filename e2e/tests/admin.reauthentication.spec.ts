@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { fillField } from "../src/forms";
 import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { fillLoginForm } from "../src/session";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
@@ -35,7 +36,7 @@ const keysSection = (page: Page) =>
 
 const submitKey = async (page: Page, name: string): Promise<void> => {
   const keys = keysSection(page);
-  await keys.getByLabel("Name").fill(name);
+  await fillField(keys.getByLabel("Name"), name);
   await keys.getByRole("checkbox", { exact: true, name: "Catalog" }).check();
   await keys.getByRole("button", { name: "Create API key" }).click();
 };
@@ -64,13 +65,13 @@ test("asks the operator to confirm it's them before an API key is issued, and no
   ).toBeVisible();
 
   const password = dialog.locator('input[name="password"]');
-  await password.fill("not-the-password");
+  await fillField(password, "not-the-password");
   await dialog.getByRole("button", { name: "Continue" }).click();
   await expect(
     dialog.getByText("The password is not correct.").first()
   ).toBeVisible();
 
-  await password.fill(SEED_ADMIN.password);
+  await fillField(password, SEED_ADMIN.password);
   await dialog.getByRole("button", { name: "Continue" }).click();
 
   // The refused form goes out again as it was filled in.

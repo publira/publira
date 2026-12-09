@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   PAYMENT_SETTINGS_ADMIN,
   PAYMENT_SETTINGS_SCENARIO,
@@ -149,12 +150,14 @@ test.describe("payment providers", () => {
     await addForm(page)
       .getByRole("checkbox", { name: "Enable payments" })
       .click();
-    await addForm(page)
-      .getByLabel(/^Secret key/u)
-      .fill("sk_test_placeholder");
-    await addForm(page)
-      .getByLabel(/^Webhook signing secret/u)
-      .fill("whsec_placeholder");
+    await fillField(
+      addForm(page).getByLabel(/^Secret key/u),
+      "sk_test_placeholder"
+    );
+    await fillField(
+      addForm(page).getByLabel(/^Webhook signing secret/u),
+      "whsec_placeholder"
+    );
     await addForm(page)
       .getByRole("button", { exact: true, name: "Add provider" })
       .click();
@@ -179,12 +182,11 @@ test.describe("payment providers", () => {
     await addForm(page)
       .getByRole("checkbox", { name: "Enable payments" })
       .click();
-    await addForm(page)
-      .getByLabel(/^Secret key/u)
-      .fill("sk_test_payjp");
-    await addForm(page)
-      .getByLabel(/^Webhook token/u)
-      .fill("whook_example");
+    await fillField(addForm(page).getByLabel(/^Secret key/u), "sk_test_payjp");
+    await fillField(
+      addForm(page).getByLabel(/^Webhook token/u),
+      "whook_example"
+    );
     await addForm(page)
       .getByRole("button", { exact: true, name: "Add provider" })
       .click();
@@ -267,7 +269,7 @@ test.describe("tips", () => {
       .click();
     await pasteTipAmounts(page, ["1000", "100"]);
     await tipsCard(page).getByRole("button", { name: "Add an amount" }).click();
-    await tipAmount(page, 3).fill("300");
+    await fillField(tipAmount(page, 3), "300");
     await tipsCard(page).getByRole("button", { name: TIP_SAVE }).click();
 
     await expect(page.getByText(TIP_SAVED)).toBeVisible();

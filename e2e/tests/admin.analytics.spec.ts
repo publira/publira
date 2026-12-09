@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectOption, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   ADMIN_ANALYTICS_SCENARIO,
   ANALYTICS_ADMIN,
@@ -182,8 +183,14 @@ test.describe("admin analytics", () => {
   }) => {
     await signIn(page, `/analytics/revenue${weekQuery()}`);
 
-    await page.getByLabel("From", { exact: true }).fill(ANALYTICS_WEEK.to);
-    await page.getByLabel("To", { exact: true }).fill(ANALYTICS_WEEK.from);
+    await fillField(
+      page.getByLabel("From", { exact: true }),
+      ANALYTICS_WEEK.to
+    );
+    await fillField(
+      page.getByLabel("To", { exact: true }),
+      ANALYTICS_WEEK.from
+    );
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
 
     await expect(page).toHaveURL(/[?&]from=2025-03-09/u);
@@ -326,8 +333,11 @@ test.describe("admin analytics", () => {
       )
     ).toBeVisible();
 
-    await page.getByLabel("From", { exact: true }).fill(ANALYTICS_WEEK.from);
-    await page.getByLabel("To", { exact: true }).fill(ANALYTICS_WEEK.to);
+    await fillField(
+      page.getByLabel("From", { exact: true }),
+      ANALYTICS_WEEK.from
+    );
+    await fillField(page.getByLabel("To", { exact: true }), ANALYTICS_WEEK.to);
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(page).toHaveURL(/[?&]to=2025-03-09/u);
 

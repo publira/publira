@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, emptyPlatformOperators, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import { expectDocumentLocale } from "../src/locale";
 import {
   PLATFORM_SETUP_SCENARIO,
@@ -109,16 +110,19 @@ test.describe("web-platform initial setup", () => {
 
     await expect(currencyInput).toHaveValue("");
 
-    await page
-      .getByRole("textbox", { name: /^Full name/u })
-      .fill(SETUP_OPERATOR.name);
-    await page
-      .getByRole("textbox", { name: /^Email address/u })
-      .fill(SETUP_OPERATOR.email);
-    await passwordInput(page).fill(SETUP_OPERATOR.password);
-    await page
-      .getByLabel(/^Password \(confirm\)/u)
-      .fill(SETUP_OPERATOR.password);
+    await fillField(
+      page.getByRole("textbox", { name: /^Full name/u }),
+      SETUP_OPERATOR.name
+    );
+    await fillField(
+      page.getByRole("textbox", { name: /^Email address/u }),
+      SETUP_OPERATOR.email
+    );
+    await fillField(passwordInput(page), SETUP_OPERATOR.password);
+    await fillField(
+      page.getByLabel(/^Password \(confirm\)/u),
+      SETUP_OPERATOR.password
+    );
 
     await localeSelect.click();
     await page
@@ -126,7 +130,7 @@ test.describe("web-platform initial setup", () => {
       .click();
 
     const chooseCurrency = async (label: string): Promise<void> => {
-      await currencyInput.fill(label);
+      await fillField(currencyInput, label);
       await page.getByRole("option", { exact: true, name: label }).click();
       await expect(currencyInput).toHaveValue(label);
     };

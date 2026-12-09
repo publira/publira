@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 
 import {
   createPageViaUi,
-  fillField,
   pageFormFields,
   signInAsSeedAdmin,
   writePageBody,
 } from "../src/admin";
 import { applyScenarioSql, deletePagesByIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   MULTI_TENANT_SCENARIO,

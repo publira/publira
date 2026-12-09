@@ -6,6 +6,7 @@ import {
   deletePlatformOperatorsByEmails,
   querySql,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   confirmDangerAction,
@@ -269,8 +270,11 @@ test.describe("platform operator management", () => {
     await page.goto(
       platformUrl(`/confirm-password?token=${encodeURIComponent(token)}`)
     );
-    await page.getByLabel(/^New password\s*\*?$/u).fill(password);
-    await page.getByLabel(/^New password \(confirm\)\s*\*?$/u).fill(password);
+    await fillField(page.getByLabel(/^New password\s*\*?$/u), password);
+    await fillField(
+      page.getByLabel(/^New password \(confirm\)\s*\*?$/u),
+      password
+    );
     await page.getByRole("button", { name: "Set new password" }).click();
     await page.waitForURL((url) => url.pathname.endsWith("/login"));
 
@@ -464,9 +468,10 @@ test.describe("platform operator management", () => {
 
     // Narrowing to one tenant is what proves the two rows come from different
     // ones, rather than from a list whose tenant column is decoration.
-    await page
-      .getByRole("searchbox", { name: "Search tenants" })
-      .fill(NOTIFICATION_INBOX_TENANT.name);
+    await fillField(
+      page.getByRole("searchbox", { name: "Search tenants" }),
+      NOTIFICATION_INBOX_TENANT.name
+    );
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(listRow(page, NOTIFICATION_INBOX_MEMBER.name)).toBeVisible();
     await expect(listRow(page, SEED_MEMBER.name)).toHaveCount(0);
@@ -511,9 +516,10 @@ test.describe("platform operator management", () => {
     await page.goto(platformUrl("/users"));
     // A capital and a +tag the account was not signed up with: the server
     // compares addresses in their canonical form, so neither hides it.
-    await page
-      .getByRole("textbox", { exact: true, name: "Email address" })
-      .fill("Notify-Member+books@Example.com");
+    await fillField(
+      page.getByRole("textbox", { exact: true, name: "Email address" }),
+      "Notify-Member+books@Example.com"
+    );
     await page.getByRole("button", { name: "Filter" }).click();
 
     await expect(page).toHaveURL(

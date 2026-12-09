@@ -9,6 +9,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 
 /** The language tabs of the screen in front of the user. */
@@ -71,8 +72,8 @@ test.describe("a series and its episodes in more than one language", () => {
     await expect(fields.title).toHaveValue("");
     await expect(fields.synopsis).toHaveValue("");
 
-    await fields.title.fill(japaneseTitle);
-    await fields.synopsis.fill(japaneseSynopsis);
+    await fillField(fields.title, japaneseTitle);
+    await fillField(fields.synopsis, japaneseSynopsis);
     await page.getByRole("button", { name: "Update series" }).click();
     await expect(page.getByText("Series updated.")).toBeVisible({
       timeout: 30_000,
@@ -118,7 +119,7 @@ test.describe("a series and its episodes in more than one language", () => {
     await page.waitForURL((url) => url.searchParams.get("locale") === "ja");
     const fields = episodeFormFields(page);
     await expect(fields.title).toHaveValue("");
-    await fields.title.fill(japaneseTitle);
+    await fillField(fields.title, japaneseTitle);
     await page.getByRole("button", { name: "Add translation" }).click();
     await expect(page.getByText("Title updated.")).toBeVisible({
       timeout: 30_000,

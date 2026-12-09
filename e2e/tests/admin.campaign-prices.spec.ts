@@ -8,6 +8,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   toSeedTenantDateTimeLocal,
@@ -47,9 +48,10 @@ const fillDateTime = async (field: Locator, instant: Temporal.Instant) => {
 /** Fills the price and period fields of the form or dialog `scope` holds. */
 const fillCampaign = async (scope: Locator, price: number) => {
   const period = scheduledPeriod();
-  await scope
-    .getByRole("spinbutton", { name: /Campaign price/u })
-    .fill(String(price));
+  await fillField(
+    scope.getByRole("spinbutton", { name: /Campaign price/u }),
+    String(price)
+  );
   await fillDateTime(
     scope.getByLabel("Starts", { exact: true }),
     period.startsAt

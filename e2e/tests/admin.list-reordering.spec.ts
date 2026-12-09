@@ -4,11 +4,11 @@ import { expect, test } from "@playwright/test";
 import {
   createEpisodeViaUi,
   createSeriesViaUi,
-  fillField,
   reorderWithKeyboard,
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteCreatorRolesByNames, deleteSeriesByPublicIds } from "../src/db";
+import { attachFiles, fillField } from "../src/forms";
 import { switchConsoleLocale } from "../src/locale";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
@@ -199,12 +199,11 @@ test.describe("admin list reordering", () => {
     // Two pages of different shapes, so the size in each caption says which
     // image a row is holding once the positions have moved.
     await page.goto(adminUrl(`/series/${seriesId}/episodes/${episodeId}`));
-    await page
-      .locator('input[name="pages"]')
-      .setInputFiles([
-        EYE_CATCH_ASPECT_FIXTURES.portrait,
-        EYE_CATCH_ASPECT_FIXTURES.landscape,
-      ]);
+    await attachFiles(
+      page.locator('input[name="pages"]'),
+      [EYE_CATCH_ASPECT_FIXTURES.portrait, EYE_CATCH_ASPECT_FIXTURES.landscape],
+      page.getByText("portrait-1200x1600.jpg")
+    );
     await page.getByRole("button", { name: "Add page images" }).click();
     await expect(page.getByText("Page images added.")).toBeVisible({
       timeout: 60_000,

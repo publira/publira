@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { uniqueCommentBody } from "../src/comments";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   nudgeScheduledEpisodeReady,
   waitUntilEpisodePublishedInDb,
@@ -203,7 +204,7 @@ test.describe("API keys and webhooks", () => {
       // A request made with the key names the tenant by the ID shown here.
       await expect(keys.getByText(TENANT_UUID, { exact: true })).toBeVisible();
 
-      await keys.getByLabel("Name").fill("Warehouse");
+      await fillField(keys.getByLabel("Name"), "Warehouse");
       await keys
         .getByRole("checkbox", { exact: true, name: "Catalog" })
         .check();
@@ -249,7 +250,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const keys = section(page, "API keys");
 
-      await keys.getByLabel("Name").fill("Editorial system");
+      await fillField(keys.getByLabel("Name"), "Editorial system");
       await keys
         .getByRole("checkbox", { exact: true, name: "Catalog changes" })
         .check();
@@ -284,7 +285,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const keys = section(page, "API keys");
 
-      await keys.getByLabel("Name").fill("No scope");
+      await fillField(keys.getByLabel("Name"), "No scope");
       await keys.getByRole("button", { name: "Create API key" }).click();
 
       await expect(keys.getByText("Choose at least one scope.")).toBeVisible();
@@ -295,7 +296,10 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill("http://hooks.example.com/publira");
+      await fillField(
+        form.getByLabel("URL"),
+        "http://hooks.example.com/publira"
+      );
       await form.getByRole("checkbox", { name: "Purchase completed" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
 
@@ -315,7 +319,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(ENDPOINT_URL);
+      await fillField(form.getByLabel("URL"), ENDPOINT_URL);
       await form.getByRole("checkbox", { name: "Purchase completed" }).check();
       await form.getByRole("checkbox", { name: "Reader signed up" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
@@ -437,7 +441,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(RECEIVER_URL);
+      await fillField(form.getByLabel("URL"), RECEIVER_URL);
       await form.getByRole("checkbox", { name: "Purchase completed" }).check();
       await form.getByRole("checkbox", { name: "Reader signed up" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
@@ -489,7 +493,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const keys = section(page, "API keys");
 
-      await keys.getByLabel("Name").fill("Publishing system");
+      await fillField(keys.getByLabel("Name"), "Publishing system");
       await keys
         .getByRole("checkbox", { exact: true, name: "Catalog changes" })
         .check();
@@ -499,7 +503,7 @@ test.describe("API keys and webhooks", () => {
       const key = await textOf(keys.getByText(KEY_PATTERN));
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(receiverUrl);
+      await fillField(form.getByLabel("URL"), receiverUrl);
       await form.getByRole("checkbox", { name: "Episode published" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
       await expect(form.getByText("The endpoint was added.")).toBeVisible();
@@ -603,7 +607,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const keys = section(page, "API keys");
 
-      await keys.getByLabel("Name").fill("Withdrawing system");
+      await fillField(keys.getByLabel("Name"), "Withdrawing system");
       await keys
         .getByRole("checkbox", { exact: true, name: "Catalog changes" })
         .check();
@@ -613,7 +617,7 @@ test.describe("API keys and webhooks", () => {
       const key = await textOf(keys.getByText(KEY_PATTERN));
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(receiverUrl);
+      await fillField(form.getByLabel("URL"), receiverUrl);
       await form.getByRole("checkbox", { name: "Episode unpublished" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
       await expect(form.getByText("The endpoint was added.")).toBeVisible();
@@ -714,7 +718,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const keys = section(page, "API keys");
 
-      await keys.getByLabel("Name").fill("Commenting system");
+      await fillField(keys.getByLabel("Name"), "Commenting system");
       await keys
         .getByRole("checkbox", { exact: true, name: "Catalog changes" })
         .check();
@@ -724,7 +728,7 @@ test.describe("API keys and webhooks", () => {
       const key = await textOf(keys.getByText(KEY_PATTERN));
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(receiverUrl);
+      await fillField(form.getByLabel("URL"), receiverUrl);
       await form.getByRole("checkbox", { name: "Comment posted" }).check();
       await form.getByRole("button", { name: "Add the endpoint" }).click();
       await expect(form.getByText("The endpoint was added.")).toBeVisible();
@@ -875,7 +879,7 @@ test.describe("API keys and webhooks", () => {
       await openPage(page);
       const form = addEndpointForm(page);
 
-      await form.getByLabel("URL").fill(receiverUrl);
+      await fillField(form.getByLabel("URL"), receiverUrl);
       await form
         .getByRole("checkbox", { name: "Contact message received" })
         .check();

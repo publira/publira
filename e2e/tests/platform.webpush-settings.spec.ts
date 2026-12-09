@@ -7,6 +7,7 @@ import {
   runSql,
   snapshotPlatformSettingsRow,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 
 const WEBPUSH_PATH = "/services/webpush";
@@ -73,7 +74,7 @@ test.describe("web-platform Web Push settings", () => {
     await expect(page.getByText(UNCONFIGURED_MESSAGE)).toBeVisible();
     await expect(subjectField(page)).toHaveValue("");
 
-    await subjectField(page).fill(INVALID_SUBJECT);
+    await fillField(subjectField(page), INVALID_SUBJECT);
     await save(page);
 
     await expect(page.getByText(INVALID_SUBJECT_MESSAGE)).toBeVisible();
@@ -84,7 +85,7 @@ test.describe("web-platform Web Push settings", () => {
     page,
   }) => {
     await openWebPushSettings(page);
-    await subjectField(page).fill(SUBJECT);
+    await fillField(subjectField(page), SUBJECT);
     await save(page);
 
     await expect(page.getByText(SAVED_MESSAGE)).toBeVisible();

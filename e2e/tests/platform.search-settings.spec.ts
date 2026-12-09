@@ -6,6 +6,7 @@ import {
   runSql,
   snapshotPlatformSettingsRow,
 } from "../src/db";
+import { fillField } from "../src/forms";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import {
   platformSearchSettingsTag,
@@ -256,7 +257,10 @@ test.describe("web-platform search settings", () => {
       // Back onto OpenSearch: the index is rebuilt from the database first,
       // and PostgreSQL answers until it is ready.
       await chooseEngine(page, "OpenSearch");
-      await page.getByRole("textbox", { name: /^URL/u }).fill(OPENSEARCH_URL);
+      await fillField(
+        page.getByRole("textbox", { name: /^URL/u }),
+        OPENSEARCH_URL
+      );
       await save(page, SAVED_BUILDING_MESSAGE);
       await expect(
         page.getByText(/The OpenSearch index is being built/u)
@@ -291,7 +295,7 @@ test.describe("web-platform search settings", () => {
 
       // A definition the engine refuses is not saved, and stays in the editor
       // with the engine's reason beside it.
-      await editor.fill(UNKNOWN_TOKENIZER_DEFINITION);
+      await fillField(editor, UNKNOWN_TOKENIZER_DEFINITION);
       await page.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         page.getByText("The definition wasn't saved. Fix it and save again.")
@@ -306,7 +310,7 @@ test.describe("web-platform search settings", () => {
 
       // A definition on analysis-nori is built into a new index while the
       // current one keeps answering, and the alias moves onto it.
-      await editor.fill(NORI_DEFINITION);
+      await fillField(editor, NORI_DEFINITION);
       await page.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         page.getByText(
@@ -389,7 +393,7 @@ test.describe("web-platform search settings", () => {
 
       // A definition the engine refuses is not saved, and is reported in the
       // tab of the language it was given for, naming that language.
-      await editor.fill(UNKNOWN_TOKENIZER_DEFINITION);
+      await fillField(editor, UNKNOWN_TOKENIZER_DEFINITION);
       await english.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         english.getByText("The definition wasn't saved. Fix it and save again.")
@@ -402,7 +406,7 @@ test.describe("web-platform search settings", () => {
       await expect(editor).toHaveValue(UNKNOWN_TOKENIZER_DEFINITION);
 
       // English's own definition rebuilds English's index alone.
-      await editor.fill(NORI_DEFINITION);
+      await fillField(editor, NORI_DEFINITION);
       await english.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         english.getByText(/^Text analysis saved\. A new index is being built/u)
@@ -478,7 +482,10 @@ test.describe("web-platform search settings", () => {
   }) => {
     await openSearchSettings(page);
     await chooseEngine(page, "OpenSearch");
-    await page.getByRole("textbox", { name: /^URL/u }).fill(UNREACHABLE_URL);
+    await fillField(
+      page.getByRole("textbox", { name: /^URL/u }),
+      UNREACHABLE_URL
+    );
 
     await page.getByRole("button", { name: "Test connection" }).click();
 
@@ -492,7 +499,10 @@ test.describe("web-platform search settings", () => {
 
     await openSearchSettings(page);
     await chooseEngine(page, "OpenSearch");
-    await page.getByRole("textbox", { name: /^URL/u }).fill(UNREACHABLE_URL);
+    await fillField(
+      page.getByRole("textbox", { name: /^URL/u }),
+      UNREACHABLE_URL
+    );
     await save(page, SAVED_BUILDING_MESSAGE);
     await expect(
       page.getByText(/The OpenSearch index is being built/u)

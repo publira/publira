@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import { formMessage, signInAsPlatformOperator } from "../src/platform";
 import {
   PLATFORM_TENANT_COINS_AUDITOR,
@@ -269,7 +270,7 @@ test.describe("anonymous read limits on Security", () => {
     );
     await expect(publicApiReadsField(page)).toHaveValue(storedPublicApiReads());
 
-    await publicApiReadsField(page).fill("700");
+    await fillField(publicApiReadsField(page), "700");
     await saveSecurityPolicy(page);
     await expect(formMessage(page)).toContainText("Security policy saved.");
 
@@ -290,7 +291,7 @@ test.describe("anonymous read limits on Security", () => {
     );
     const stored = storedPublicApiReads();
 
-    await publicApiReadsField(page).fill("319");
+    await fillField(publicApiReadsField(page), "319");
     await saveSecurityPolicy(page);
 
     expect(
@@ -327,9 +328,9 @@ test.describe("reader and API key limits on Security", () => {
 
     for (const { label, shorter, window } of SAVED_LIMITS) {
       // oxlint-disable-next-line no-await-in-loop -- filling takes the focus, so two at once type into each other
-      await limitField(page, label, window).fill(String(shorter));
+      await fillField(limitField(page, label, window), String(shorter));
       // oxlint-disable-next-line no-await-in-loop -- as above
-      await limitField(page, label, "day").fill(String(shorter * 100));
+      await fillField(limitField(page, label, "day"), String(shorter * 100));
     }
 
     await saveSecurityPolicy(page);

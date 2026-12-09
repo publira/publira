@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+import { fillField } from "./forms";
 import type { LocaleLabel } from "./locale";
 import {
   SCENARIO_PLATFORM_OPERATOR,
@@ -77,29 +78,38 @@ export const submitTenantForm = async (
     page.getByRole("heading", { name: /Create tenant/u }).first()
   ).toBeVisible();
 
-  await page.getByRole("textbox", { name: /^Tenant name/u }).fill(input.name);
-  await page.getByRole("textbox", { name: /^Domain/u }).fill(input.domain);
+  await fillField(
+    page.getByRole("textbox", { name: /^Tenant name/u }),
+    input.name
+  );
+  await fillField(
+    page.getByRole("textbox", { name: /^Domain/u }),
+    input.domain
+  );
   await page.getByRole("combobox", { name: /^Default language/u }).click();
   await page
     .getByRole("option", { name: input.defaultLocaleLabel ?? "English" })
     .click();
 
   if (input.adminDomain !== undefined) {
-    await page
-      .getByRole("textbox", { name: /^Admin domain/u })
-      .fill(input.adminDomain);
+    await fillField(
+      page.getByRole("textbox", { name: /^Admin domain/u }),
+      input.adminDomain
+    );
   }
 
   if (input.imageDomain !== undefined) {
-    await page
-      .getByRole("textbox", { name: /^Image host/u })
-      .fill(input.imageDomain);
+    await fillField(
+      page.getByRole("textbox", { name: /^Image host/u }),
+      input.imageDomain
+    );
   }
 
   if (input.initialAdminEmails !== undefined) {
-    await page
-      .getByRole("textbox", { name: /^Initial admin emails/u })
-      .fill(input.initialAdminEmails);
+    await fillField(
+      page.getByRole("textbox", { name: /^Initial admin emails/u }),
+      input.initialAdminEmails
+    );
   }
 
   await page.getByRole("button", { name: "Create" }).click();
@@ -155,10 +165,11 @@ export const submitOperatorForm = async (
   page: Page,
   input: CreateOperatorInput
 ): Promise<void> => {
-  await page.getByRole("textbox", { name: /^Name/u }).fill(input.name);
-  await page
-    .getByRole("textbox", { name: /^Email address/u })
-    .fill(input.email);
+  await fillField(page.getByRole("textbox", { name: /^Name/u }), input.name);
+  await fillField(
+    page.getByRole("textbox", { name: /^Email address/u }),
+    input.email
+  );
   // Base UI Select trigger is the only combobox on this form.
   await page.getByRole("combobox").click();
   await page

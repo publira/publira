@@ -1,12 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import {
-  fillField,
-  formMessage,
-  signInAsAnnouncementDeliveryAdmin,
-} from "../src/admin";
+import { formMessage, signInAsAnnouncementDeliveryAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ANNOUNCEMENT_DELIVERY_ADMIN,

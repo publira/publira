@@ -7,6 +7,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { applyScenarioSql, deletePagesByIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   TENANT_ROLES_EDITOR,
@@ -25,9 +26,12 @@ const openDeleteDialog = async (page: Page, title: string, slug: string) => {
   const confirm = dialog.getByRole("button", { name: "Delete page" });
 
   await expect(confirm).toBeDisabled();
-  await dialog
-    .getByRole("textbox", { name: /Enter the page's slug, .+, to confirm/u })
-    .fill(slug);
+  await fillField(
+    dialog.getByRole("textbox", {
+      name: /Enter the page's slug, .+, to confirm/u,
+    }),
+    slug
+  );
 
   return { confirm, dialog };
 };

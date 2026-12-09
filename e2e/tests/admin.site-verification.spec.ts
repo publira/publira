@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql } from "../src/db";
+import { fillField } from "../src/forms";
 import { revalidateStorefrontTags } from "../src/revalidate";
 import {
   SITE_VERIFICATION_ADMIN,
@@ -167,7 +168,8 @@ test.describe("search engine verification codes", () => {
     await expect(googleField(page)).toHaveValue("");
     await expect(bingField(page)).toHaveValue("");
 
-    await googleField(page).fill(
+    await fillField(
+      googleField(page),
       `<meta name="google-site-verification" content="${GOOGLE_CODE}" />`
     );
     await page.getByRole("button", { name: SAVE }).click();
@@ -189,7 +191,7 @@ test.describe("search engine verification codes", () => {
   }) => {
     await openSettings(page);
 
-    await bingField(page).fill("not a code");
+    await fillField(bingField(page), "not a code");
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(
@@ -222,8 +224,8 @@ test.describe("search engine verification codes", () => {
   }) => {
     await openSettings(page);
 
-    await googleField(page).fill("");
-    await bingField(page).fill(` ${BING_CODE} `);
+    await fillField(googleField(page), "");
+    await fillField(bingField(page), ` ${BING_CODE} `);
     await page.getByRole("button", { name: SAVE }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();

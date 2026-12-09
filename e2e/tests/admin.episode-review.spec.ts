@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { fillPublishAt, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   EPISODE_REVIEW_ADMIN,
   EPISODE_REVIEW_AUDITOR,
@@ -147,7 +148,10 @@ test.describe("episode review in the console", () => {
       admin.getByText("Write what to fix before returning the episode.").first()
     ).toBeVisible();
 
-    await admin.getByRole("textbox", { name: "Comment" }).fill(RETURN_COMMENT);
+    await fillField(
+      admin.getByRole("textbox", { name: "Comment" }),
+      RETURN_COMMENT
+    );
     await admin.getByRole("button", { exact: true, name: "Return" }).click();
     await expect(admin.getByText("Episode returned.")).toBeVisible();
     await expect(

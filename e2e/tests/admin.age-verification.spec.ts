@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { fillField } from "../src/forms";
 import {
   revalidateStorefrontTags,
   tenantSeriesDetailTag,
@@ -262,7 +263,7 @@ test.describe("web-admin age verification", () => {
       await expect(dialog).toContainText(
         "Their access to age-rated works follows the new date from their next read."
       );
-      await dialog.getByLabel("Birth date").fill("1990-04-02");
+      await fillField(dialog.getByLabel("Birth date"), "1990-04-02");
       await dialog.getByRole("button", { exact: true, name: "Save" }).click();
 
       await expect(
@@ -278,7 +279,7 @@ test.describe("web-admin age verification", () => {
       // Clearing leaves the reader with no date, which the gate answers by
       // asking them for one.
       await page.getByRole("button", { exact: true, name: "Change" }).click();
-      await dialog.getByLabel("Birth date").fill("");
+      await fillField(dialog.getByLabel("Birth date"), "");
       await dialog.getByRole("button", { exact: true, name: "Save" }).click();
       await expect(account.getByText("Not recorded")).toBeVisible();
 

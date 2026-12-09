@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
   READER_MODERATION_DELETE,
@@ -57,9 +58,10 @@ test.describe("web-admin readers", () => {
       page.getByRole("heading", { level: 1, name: "Readers" })
     ).toBeVisible();
 
-    await page
-      .getByRole("searchbox", { name: "Name or email" })
-      .fill(SEED_READER.email);
+    await fillField(
+      page.getByRole("searchbox", { name: "Name or email" }),
+      SEED_READER.email
+    );
     await page.getByRole("button", { name: "Apply" }).click();
 
     await expect(page).toHaveURL(/[?&]q=member%40example\.com/u);
@@ -146,9 +148,10 @@ test.describe("web-admin readers", () => {
       adminRow.getByText("Tenant admin", { exact: true })
     ).toBeVisible();
 
-    await page
-      .getByRole("searchbox", { name: "Name or email" })
-      .fill(SEED_READER.email);
+    await fillField(
+      page.getByRole("searchbox", { name: "Name or email" }),
+      SEED_READER.email
+    );
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page).toHaveURL(/[?&]q=member%40example\.com/u);
 
@@ -348,9 +351,10 @@ test.describe("web-admin readers", () => {
         page.getByText("The reader has been deleted.")
       ).toBeVisible();
 
-      await page
-        .getByRole("searchbox", { name: "Name or email" })
-        .fill(READER_MODERATION_DELETE.email);
+      await fillField(
+        page.getByRole("searchbox", { name: "Name or email" }),
+        READER_MODERATION_DELETE.email
+      );
       await page.getByRole("button", { name: "Apply" }).click();
       await expect(page).toHaveURL(/[?&]q=/u);
       await expect(

@@ -14,6 +14,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import { SEED_ADMIN, SEED_CATALOG } from "../src/scenarios/admin-publish";
 import {
   COMMENT_MODERATION_ADMIN,
@@ -445,7 +446,7 @@ for (const locale of DOCS_LOCALES) {
         );
 
         expect(title).not.toBe("");
-        await dialog.getByRole("textbox").fill(title);
+        await fillField(dialog.getByRole("textbox"), title);
         await expect(
           dialog.getByRole("button", {
             name: t("admin.series.delete.confirm_action"),
@@ -760,7 +761,7 @@ for (const locale of DOCS_LOCALES) {
         );
 
         expect(title).not.toBe("");
-        await dialog.getByRole("textbox").fill(title);
+        await fillField(dialog.getByRole("textbox"), title);
         await expect(
           dialog.getByRole("button", {
             name: t("admin.series.episodes.delete.confirm_action"),
@@ -928,7 +929,7 @@ for (const locale of DOCS_LOCALES) {
         );
 
         expect(name).not.toBe("");
-        await dialog.getByRole("textbox").fill(name);
+        await fillField(dialog.getByRole("textbox"), name);
         await expect(
           dialog.getByRole("button", {
             name: t("admin.labels.delete.confirm_action"),
@@ -1037,7 +1038,7 @@ for (const locale of DOCS_LOCALES) {
 
         const dialog = page.getByRole("dialog");
 
-        await dialog.getByRole("textbox").fill(SEED_CATALOG.creatorName);
+        await fillField(dialog.getByRole("textbox"), SEED_CATALOG.creatorName);
         await expect(
           dialog.getByRole("button", {
             name: t("admin.creators.delete.confirm_action"),

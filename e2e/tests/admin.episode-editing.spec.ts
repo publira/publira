@@ -7,6 +7,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { attachFiles, fillField } from "../src/forms";
 import { noisePng } from "../src/page-archive";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
@@ -55,12 +56,14 @@ test.describe("admin episode editing", () => {
     const editPath = `${WEB_ADMIN_BASE_URL}/series/${seriesId}/episodes/${episodeId}`;
 
     await page.goto(editPath);
-    await page.locator('input[name="pages"]').setInputFiles(
+    await attachFiles(
+      page.locator('input[name="pages"]'),
       [1, 2, 3].map((number) => ({
         buffer: noisePng(240, 320),
         mimeType: "image/png",
         name: `page-${number}.png`,
-      }))
+      })),
+      page.getByText("page-3.png")
     );
     await page.getByRole("button", { name: "Add page images" }).click();
     await expect(page.getByText("Page images added.")).toBeVisible({
@@ -89,7 +92,7 @@ test.describe("admin episode editing", () => {
 
     // The title.
     const renamed = `E2E Episode Editing Renamed ${suffix}`;
-    await page.getByRole("textbox", { name: "Title" }).fill(renamed);
+    await fillField(page.getByRole("textbox", { name: "Title" }), renamed);
     await page.getByRole("button", { name: "Update title" }).click();
     await expect(page.getByText("Title updated.")).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(
@@ -172,10 +175,10 @@ test.describe("admin episode editing", () => {
 
     // A rental that costs as much as the permanent copy is refused on the
     // form, and nothing is saved.
-    await fields.price.fill("120");
-    await fields.readingPeriodHours.fill("0");
-    await fields.rentalPrice.fill("120");
-    await fields.rentalPeriodHours.fill("48");
+    await fillField(fields.price, "120");
+    await fillField(fields.readingPeriodHours, "0");
+    await fillField(fields.rentalPrice, "120");
+    await fillField(fields.rentalPeriodHours, "48");
     await save.click();
     await expect(
       page.getByText(
@@ -183,7 +186,7 @@ test.describe("admin episode editing", () => {
       )
     ).toBeVisible();
 
-    await fields.rentalPrice.fill("80");
+    await fillField(fields.rentalPrice, "80");
     await save.click();
     await expect(
       page.getByText("Price and reading period updated.")
@@ -234,14 +237,14 @@ test.describe("admin episode editing", () => {
     await expect(fields.previewPageCount).toHaveValue("0");
 
     // A negative count is refused on the field before anything is sent.
-    await fields.previewPageCount.fill("-1");
+    await fillField(fields.previewPageCount, "-1");
     await expect(fields.previewPageCount).toHaveJSProperty(
       "validationMessage",
       "Preview pages must be a whole number, 0 or more."
     );
 
     // The episode has no pages yet, which the count is allowed to run ahead of.
-    await fields.previewPageCount.fill("3");
+    await fillField(fields.previewPageCount, "3");
     await expect(
       page.getByText(
         "The episode has no pages yet. Pages open as they are added, up to this number."
@@ -266,7 +269,7 @@ test.describe("admin episode editing", () => {
     await page.goto(
       `${WEB_ADMIN_BASE_URL}/series/${seriesId}/episodes/${episodeId}`
     );
-    await fields.price.fill("0");
+    await fillField(fields.price, "0");
     await expect(fields.previewPageCount).toBeHidden();
     await expect(
       page.getByText(
@@ -280,7 +283,7 @@ test.describe("admin episode editing", () => {
 
     // The form starts again from what was stored, so pricing the episode once
     // more offers the field at the count the free save left: none.
-    await fields.price.fill("100");
+    await fillField(fields.price, "100");
     await expect(fields.previewPageCount).toHaveValue("0");
   });
 });

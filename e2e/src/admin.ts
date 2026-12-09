@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+import { fillField, fillInstantInput } from "./forms";
 import {
   SEED_ADMIN,
   SEED_CATALOG,
@@ -46,7 +47,7 @@ export const answerReauthentication = async (
   password: string
 ): Promise<void> => {
   await page.addLocatorHandler(reauthenticationDialog(page), async (dialog) => {
-    await dialog.locator('input[name="password"]').fill(password);
+    await fillField(dialog.locator('input[name="password"]'), password);
     // The dialog's own submit, after Cancel and the passkey's.
     await dialog.locator('button[type="submit"]').last().click();
   });
@@ -350,11 +351,14 @@ export const createSeriesViaUi = async (
   ).toBeVisible();
 
   const fields = seriesFormFields(page);
-  await fields.title.fill(input.title);
-  await fields.synopsis.fill(input.synopsis);
+  await fillField(fields.title, input.title);
+  await fillField(fields.synopsis, input.synopsis);
 
   if (input.readingPeriodHours !== undefined) {
-    await fields.readingPeriodHours.fill(String(input.readingPeriodHours));
+    await fillField(
+      fields.readingPeriodHours,
+      String(input.readingPeriodHours)
+    );
   }
 
   await selectComboboxOption(
@@ -374,12 +378,15 @@ export const createSeriesViaUi = async (
   }
 
   if (input.tagName) {
-    await fields.tagInput.fill(input.tagName);
+    await fillField(fields.tagInput, input.tagName);
     await page.getByRole("button", { exact: true, name: "Add" }).click();
   }
 
   if (input.publishedAt) {
-    await fields.publishedAt.fill(toSeedTenantDateTimeLocal(input.publishedAt));
+    await fillInstantInput(
+      fields.publishedAt,
+      toSeedTenantDateTimeLocal(input.publishedAt)
+    );
   }
 
   await page.getByRole("button", { name: "Create series" }).click();
@@ -444,29 +451,15 @@ export const episodeFormFields = (page: Page): EpisodeFormFields => ({
 /**
  * Type `instant` into the episode's publication time, once the form can post
  * it.
- *
- * The form posts the instant in a hidden `publish_at` field React writes from
- * the wall clock. A wall clock typed before the form hydrates is put back by
- * hydration and never reaches that field, so the save that follows reports
- * success and posts no time. The fill is repeated until the hidden field has
- * moved off the value the page opened with.
  */
 export const fillPublishAt = async (
   page: Page,
   instant: Temporal.Instant
 ): Promise<void> => {
-  const field = episodeFormFields(page).publishAt;
-
-  const posted = field.locator(
-    "xpath=preceding-sibling::input[@name='publish_at'][1]"
+  await fillInstantInput(
+    episodeFormFields(page).publishAt,
+    toSeedTenantDateTimeLocal(instant)
   );
-
-  const opened = await posted.inputValue();
-
-  await expect(async () => {
-    await field.fill(toSeedTenantDateTimeLocal(instant));
-    await expect(posted).not.toHaveValue(opened, { timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
 };
 
 /**
@@ -483,12 +476,15 @@ export const createEpisodeViaUi = async (
   ).toBeVisible();
 
   const fields = episodeFormFields(page);
-  await fields.title.fill(input.title);
-  await fields.price.fill(String(input.price ?? 0));
-  await fields.readingPeriodHours.fill(String(input.readingPeriodHours ?? 0));
+  await fillField(fields.title, input.title);
+  await fillField(fields.price, String(input.price ?? 0));
+  await fillField(
+    fields.readingPeriodHours,
+    String(input.readingPeriodHours ?? 0)
+  );
 
   if (input.publishAt) {
-    await fields.publishAt.fill(toSeedTenantDateTimeLocal(input.publishAt));
+    await fillPublishAt(page, input.publishAt);
   }
 
   await page.getByRole("button", { name: "Create episode" }).click();
@@ -538,7 +534,7 @@ export const createLabelViaUi = async (
     page.getByRole("heading", { name: "Create label" })
   ).toBeVisible();
 
-  await labelFormFields(page).name.fill(name);
+  await fillField(labelFormFields(page).name, name);
   await page.getByRole("button", { name: "Create label" }).click();
   // Must not match the create path `/labels/new` — that already looks like a
   // label detail URL to a naive `/labels/[^/]+` pattern.
@@ -557,26 +553,6 @@ export const createLabelViaUi = async (
   }
 
   return publicId;
-};
-
-/**
- * Fill a text field and confirm the value that arrived is the whole value.
- *
- * The console's fields are controlled React inputs. `fill` selects what is
- * there and replaces it, and a re-render landing between those two steps —
- * hydration finishing on a loaded runner, say — collapses the selection, so
- * the new text is inserted in front of the old one instead of replacing it.
- * The result is a form that submits both, which fails much later and reads
- * like a product defect. Asserting the value here turns that into a retry.
- */
-export const fillField = async (
-  field: Locator,
-  value: string
-): Promise<void> => {
-  await expect(async () => {
-    await field.fill(value);
-    await expect(field).toHaveValue(value, { timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
 };
 
 export interface CreatorFormFields {

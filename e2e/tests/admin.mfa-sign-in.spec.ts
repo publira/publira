@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import {
   ADMIN_MFA_ADMIN,
@@ -101,9 +102,10 @@ test.describe("admin MFA sign-in", () => {
       .getByRole("button", { name: "Set up an authenticator app" })
       .click();
     const secret = await page.getByText(/^[A-Z2-7]{16,}$/u).textContent();
-    await page
-      .getByLabel("Verification code")
-      .fill(totpCode(secret?.trim() ?? ""));
+    await fillField(
+      page.getByLabel("Verification code"),
+      totpCode(secret?.trim() ?? "")
+    );
     await page
       .getByRole("button", { name: "Turn on two-step verification" })
       .click();
@@ -130,7 +132,7 @@ test.describe("admin MFA sign-in", () => {
   }) => {
     await signInToMfa(page);
 
-    await page.getByLabel("Verification code").fill(recoveryCode);
+    await fillField(page.getByLabel("Verification code"), recoveryCode);
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(

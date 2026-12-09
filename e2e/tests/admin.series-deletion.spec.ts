@@ -7,6 +7,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { applyScenarioSql, deleteSeriesByPublicIds } from "../src/db";
+import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   TENANT_ROLES_EDITOR,
@@ -53,9 +54,12 @@ test.describe("admin series deletion", () => {
     const confirm = dialog.getByRole("button", { name: "Delete series" });
 
     await expect(confirm).toBeDisabled();
-    await dialog
-      .getByRole("textbox", { name: /Enter the series' title to confirm/u })
-      .fill(title);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the series' title to confirm/u,
+      }),
+      title
+    );
     await confirm.click();
 
     await page.waitForURL((url) => url.pathname === "/series");
@@ -93,9 +97,12 @@ test.describe("admin series deletion", () => {
 
     const dialog = page.getByRole("dialog", { name: `Delete “${title}”?` });
 
-    await dialog
-      .getByRole("textbox", { name: /Enter the series' title to confirm/u })
-      .fill(title);
+    await fillField(
+      dialog.getByRole("textbox", {
+        name: /Enter the series' title to confirm/u,
+      }),
+      title
+    );
     await dialog.getByRole("button", { name: "Delete series" }).click();
 
     await expect(

@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -203,8 +204,8 @@ test.describe("web-platform audit log download", () => {
     );
     await expect(auditRows(page)).toHaveCount(week.actions.length + 2);
 
-    await page.getByLabel("From", { exact: true }).fill(week.from);
-    await page.getByLabel("To", { exact: true }).fill(week.to);
+    await fillField(page.getByLabel("From", { exact: true }), week.from);
+    await fillField(page.getByLabel("To", { exact: true }), week.to);
     await page.getByRole("button", { exact: true, name: "Filter" }).click();
     await page.waitForURL(
       (url) =>

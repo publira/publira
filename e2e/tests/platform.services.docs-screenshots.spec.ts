@@ -20,6 +20,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
 import {
   platformEmailSettingsTag,
   platformSearchSettingsTag,
@@ -124,11 +125,12 @@ test.describe("web-platform object storage documentation screenshots", () => {
       }) => {
         await openScreen(page, consoleSessions, locale, "/services/storage");
 
-        await page
-          .getByRole("textbox", {
+        await fillField(
+          page.getByRole("textbox", {
             name: docsLabelPattern(locale, "platform.storage.form.bucket"),
-          })
-          .fill("publira-missing");
+          }),
+          "publira-missing"
+        );
         await page
           .getByRole("button", { name: t("platform.storage.test.submit") })
           .click();
@@ -167,22 +169,24 @@ test.describe("web-platform object storage documentation screenshots", () => {
               name: t("platform.storage.credentials.access_key"),
             })
             .check();
-          await page
-            .getByRole("textbox", {
+          await fillField(
+            page.getByRole("textbox", {
               name: docsLabelPattern(
                 locale,
                 "platform.storage.credentials.access_key_id"
               ),
-            })
-            .fill(ACCESS_KEY_ID);
-          await page
-            .getByLabel(
+            }),
+            ACCESS_KEY_ID
+          );
+          await fillField(
+            page.getByLabel(
               docsLabelPattern(
                 locale,
                 "platform.storage.credentials.secret_access_key"
               )
-            )
-            .fill(SECRET_ACCESS_KEY);
+            ),
+            SECRET_ACCESS_KEY
+          );
           await page
             .getByRole("button", { name: t("platform.storage.save") })
             .click();
@@ -261,12 +265,16 @@ test.describe("web-platform email documentation screenshots", () => {
 
         try {
           await openScreen(page, consoleSessions, locale, "/services/email");
-          await page
-            .getByRole("textbox", { name: t("platform.settings.username") })
-            .fill("mailer");
-          await page
-            .getByLabel(t("platform.settings.password"), { exact: true })
-            .fill("docs-screenshots-password");
+          await fillField(
+            page.getByRole("textbox", {
+              name: t("platform.settings.username"),
+            }),
+            "mailer"
+          );
+          await fillField(
+            page.getByLabel(t("platform.settings.password"), { exact: true }),
+            "docs-screenshots-password"
+          );
           // The stack's Mailpit is saved without encryption, which a
           // username is refused beside.
           await page

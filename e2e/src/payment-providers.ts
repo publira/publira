@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { signInAsAdmin } from "./admin";
 import { runSql } from "./db";
+import { fillField } from "./forms";
 import { revalidateStorefrontTags, tenantSiteTag } from "./revalidate";
 
 /**
@@ -42,8 +43,8 @@ export const takePaymentsThroughPayjpFirst = async (
 
   await form.getByRole("checkbox", { name: "Enable payments" }).click();
   const suffix = randomUUID().replaceAll("-", "");
-  await form.getByLabel(/^Secret key/u).fill(`sk_test_${suffix}`);
-  await form.getByLabel(/^Webhook token/u).fill(`whook_${suffix}`);
+  await fillField(form.getByLabel(/^Secret key/u), `sk_test_${suffix}`);
+  await fillField(form.getByLabel(/^Webhook token/u), `whook_${suffix}`);
   await form.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("PAY.JP was added.")).toBeVisible();
 

@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { fillField } from "../src/forms";
 import {
   SUBSCRIPTION_PLANS_ADMIN,
   SUBSCRIPTION_PLANS_LABEL,
@@ -56,8 +57,11 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
   await expect(provider).toContainText("Stripe");
 
   await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  await page.getByLabel(/^Secret key/u).fill(secretKey);
-  await page.getByLabel(/^Webhook signing secret/u).fill("whsec_placeholder");
+  await fillField(page.getByLabel(/^Secret key/u), secretKey);
+  await fillField(
+    page.getByLabel(/^Webhook signing secret/u),
+    "whsec_placeholder"
+  );
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Stripe was added.")).toBeVisible();
 
@@ -74,21 +78,24 @@ const fillLabelPlan = async (
     priceId: string;
   }
 ) => {
-  await page.getByLabel(/^Name/u).fill(plan.name);
-  await page
-    .getByLabel("Description")
-    .fill("Every episode of the label, every month.");
-  await page.getByLabel(/^Stripe Price ID/u).fill(plan.priceId);
-  await page
-    .getByLabel("App Store product ID")
-    .fill(plan.appStoreProductId ?? "");
-  await page
-    .getByLabel("Google Play product ID")
-    .fill(plan.googlePlayProductId ?? "");
+  await fillField(page.getByLabel(/^Name/u), plan.name);
+  await fillField(
+    page.getByLabel("Description"),
+    "Every episode of the label, every month."
+  );
+  await fillField(page.getByLabel(/^Stripe Price ID/u), plan.priceId);
+  await fillField(
+    page.getByLabel("App Store product ID"),
+    plan.appStoreProductId ?? ""
+  );
+  await fillField(
+    page.getByLabel("Google Play product ID"),
+    plan.googlePlayProductId ?? ""
+  );
   await page.getByRole("radio", { name: "Labels" }).click();
   const labels = page.getByPlaceholder("Search labels");
   await labels.click();
-  await labels.fill(SUBSCRIPTION_PLANS_LABEL.name);
+  await fillField(labels, SUBSCRIPTION_PLANS_LABEL.name);
   await page
     .getByRole("option", { name: SUBSCRIPTION_PLANS_LABEL.name })
     .click();
