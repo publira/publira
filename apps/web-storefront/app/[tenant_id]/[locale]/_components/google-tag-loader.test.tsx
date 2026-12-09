@@ -37,6 +37,7 @@ const COOKIE = "publira_web_storefront_analytics_consent";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   // oxlint-disable-next-line unicorn/no-document-cookie -- the test plays the browser the banner writes to
   document.cookie = `${COOKIE}=; Max-Age=0; Path=/`;
   delete window.dataLayer;
@@ -144,6 +145,21 @@ describe("GoogleTagLoader", () => {
     );
 
     expect(loaded(container)).toContain("publira-gtag");
+  });
+
+  it("loads only the defaults for a browser with Global Privacy Control, whatever is stored", () => {
+    mockUsePathname.mockReturnValue("/");
+    answerAnalyticsConsent(COOKIE, "granted");
+    vi.stubGlobal("navigator", { ...navigator, globalPrivacyControl: true });
+
+    const { container } = render(
+      <GoogleTagLoader
+        {...scripts}
+        consent={{ cookieName: COOKIE, mode: "opt_in" }}
+      />
+    );
+
+    expect(loaded(container)).toEqual(["publira-gtag-consent"]);
   });
 
   it("starts nothing, not even the defaults, on a page that loads no tag", () => {

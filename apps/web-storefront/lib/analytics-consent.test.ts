@@ -105,6 +105,15 @@ describe("answerAnalyticsConsent", () => {
     expect(commands().at(-1)).toEqual(["consent", "update", signals("denied")]);
   });
 
+  it("sends no grant to Google from a browser with Global Privacy Control", () => {
+    vi.stubGlobal("navigator", { ...navigator, globalPrivacyControl: true });
+    runDefaults();
+
+    answerAnalyticsConsent(COOKIE, "granted");
+
+    expect(commands()).toEqual([["consent", "default", signals("denied")]]);
+  });
+
   it("leaves a page whose defaults have not run to read the cookie itself", () => {
     answerAnalyticsConsent(COOKIE, "granted");
 
