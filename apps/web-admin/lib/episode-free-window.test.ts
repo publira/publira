@@ -155,6 +155,18 @@ describe("listEpisodeFreeWindows", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("confirms the operator of the screen's tenant before reading anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { listEpisodeFreeWindows } = await import("./episode-free-window");
+
+    await expect(
+      listEpisodeFreeWindows({ episodeId: "EPISODE-ID" })
+    ).rejects.toBe(redirect);
+    expect(mockListEpisodeFreeWindows).not.toHaveBeenCalled();
+  });
 });
 
 describe("createEpisodeFreeWindow", () => {

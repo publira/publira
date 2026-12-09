@@ -121,6 +121,18 @@ describe("getSeriesFreeAfterSettings", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("confirms the operator of the screen's tenant before reading anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getSeriesFreeAfterSettings } = await import("./series-free-after");
+
+    await expect(
+      getSeriesFreeAfterSettings({ seriesId: SERIES_ID })
+    ).rejects.toBe(redirect);
+    expect(mockGetSeriesFreeAfterSettings).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateSeriesFreeAfterSettings", () => {
