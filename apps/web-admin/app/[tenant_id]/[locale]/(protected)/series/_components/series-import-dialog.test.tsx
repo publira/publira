@@ -20,9 +20,16 @@ import type { SeriesImportResponse } from "#lib/series-import-manifest";
 
 import { SeriesImportDialog } from "./series-import-dialog";
 
-const { mockPush, mockRefresh } = vi.hoisted(() => ({
-  mockPush: vi.fn(),
-  mockRefresh: vi.fn(),
+const { mockPush, mockRefresh, mockRefreshAfterSeriesImport } = vi.hoisted(
+  () => ({
+    mockPush: vi.fn(),
+    mockRefresh: vi.fn(),
+    mockRefreshAfterSeriesImport: vi.fn(),
+  })
+);
+
+vi.mock("../_lib/series-import-actions", () => ({
+  refreshAfterSeriesImportAction: mockRefreshAfterSeriesImport,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +37,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockFetch = vi.fn<typeof fetch>();
+
+const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 
 /** A manifest as a test writes it. */
 interface Manifest {
@@ -58,7 +67,11 @@ const validManifest = {
 const openAndPick = async (file: File, seriesPublicId?: string) => {
   render(
     <AdminLocaleTestProvider locale="en">
-      <SeriesImportDialog currency="JPY" seriesPublicId={seriesPublicId} />
+      <SeriesImportDialog
+        currency="JPY"
+        seriesPublicId={seriesPublicId}
+        tenantId={TENANT_ID}
+      />
     </AdminLocaleTestProvider>
   );
   fireEvent.click(screen.getByRole("button", { name: "Import from a ZIP" }));
@@ -182,7 +195,26 @@ describe("SeriesImportDialog", () => {
 
     expect(mockFetch.mock.calls[0]?.[0]).toBe(SERIES_IMPORT_PATH);
     expect(postedForm().get("series_public_id")).toBeNull();
-    expect(mockRefresh).toHaveBeenCalledOnce();
+    expect(mockRefreshAfterSeriesImport).toHaveBeenCalledWith({
+      seriesPublicId: "SERIES001",
+      tenantId: TENANT_ID,
+    });
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the screen itself when the action that would have cannot be reached", async () => {
+    mockRefreshAfterSeriesImport.mockRejectedValueOnce(
+      new TypeError("Failed to fetch")
+    );
+    answer({ message: "Imported", ok: true, rows: [], seriesPublicId: "S1" });
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    await waitFor(() => {
+      expect(mockRefresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("names the series it may add to when it sits on an episode list", async () => {
@@ -227,6 +259,52 @@ describe("SeriesImportDialog", () => {
     expect(
       await screen.findByText(/connection was lost during the import/u)
     ).toBeDefined();
+  });
+
+  it("says the same of an answer cut off before its rows", async () => {
+    mockFetch.mockResolvedValue(
+      new Response("\n\n\n", {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      })
+    );
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    expect(
+      await screen.findByText(/connection was lost during the import/u)
+    ).toBeDefined();
+  });
+
+  it("reads the rows after the newlines that kept the connection open", async () => {
+    mockFetch.mockResolvedValue(
+      new Response(
+        `\n\n\n${JSON.stringify({
+          message: "Imported 1 episode.",
+          ok: true,
+          rows: [
+            {
+              episodePublicId: "EP001",
+              pageCount: 1,
+              position: 1,
+              status: "imported",
+              title: "Episode 1",
+            },
+          ],
+          seriesPublicId: "SERIES001",
+        } satisfies SeriesImportResponse)}`,
+        { headers: { "Content-Type": "application/json" }, status: 200 }
+      )
+    );
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    expect(await screen.findByText("Imported 1 episode.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Episode 1" })).toBeDefined();
   });
 
   it("reads a body a proxy refused as too large", async () => {

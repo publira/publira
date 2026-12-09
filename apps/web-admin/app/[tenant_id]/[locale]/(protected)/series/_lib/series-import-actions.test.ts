@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockAssertSameOrigin, mockUpdateTag, mockVerifyAdminSession } =
+  vi.hoisted(() => ({
+    mockAssertSameOrigin: vi.fn(),
+    mockUpdateTag: vi.fn(),
+    mockVerifyAdminSession: vi.fn(),
+  }));
+
+vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/auth-session", () => ({
+  verifyAdminSession: mockVerifyAdminSession,
+}));
+
+vi.mock("#lib/series-import", () => ({
+  seriesImportCacheTags: (tenantId: string, publicId: string) => [
+    `series-list-${tenantId}`,
+    `series-${tenantId}-${publicId}`,
+  ],
+}));
+
+const { refreshAfterSeriesImportAction } =
+  await import("./series-import-actions");
+
+const TENANT_ID = "11111111-1111-4111-8111-111111111111";
+
+describe("refreshAfterSeriesImportAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("expires every tag the import may have made stale, for a signed-in operator", async () => {
+    await refreshAfterSeriesImportAction({
+      seriesPublicId: "SERIES001",
+      tenantId: TENANT_ID,
+    });
+
+    expect(mockAssertSameOrigin).toHaveBeenCalledOnce();
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [`series-list-${TENANT_ID}`],
+      [`series-${TENANT_ID}-SERIES001`],
+    ]);
+  });
+
+  it("expires nothing for a series it cannot name", async () => {
+    await refreshAfterSeriesImportAction({
+      seriesPublicId: " ",
+      tenantId: TENANT_ID,
+    });
+
+    expect(mockVerifyAdminSession).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("expires nothing once the session has been turned away", async () => {
+    mockVerifyAdminSession.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      refreshAfterSeriesImportAction({
+        seriesPublicId: "SERIES001",
+        tenantId: TENANT_ID,
+      })
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

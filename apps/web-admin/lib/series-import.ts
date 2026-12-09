@@ -1,8 +1,10 @@
 import type { Locale } from "@publira/i18n";
 
 import { isUnauthenticatedError } from "./admin-auth-shared";
+import { tenantDashboardCacheTag } from "./dashboard";
 import {
   createEpisode,
+  episodesCacheTag,
   updateEpisodePublishSchedule,
   uploadEpisodePages,
 } from "./episode";
@@ -10,7 +12,12 @@ import { EPISODE_PAGES_UPLOAD_MAX_BYTES } from "./episode-pages-upload";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { DEFAULT_SPREAD_START_INDEX } from "./reading-layout";
-import { createSeries, getSeriesForTenant } from "./series";
+import {
+  createSeries,
+  getSeriesForTenant,
+  seriesCacheTag,
+  seriesListCacheTag,
+} from "./series";
 import {
   DEFAULT_SERIES_AGE_RATING,
   DEFAULT_SERIES_STATUS,
@@ -26,6 +33,17 @@ import type {
   SeriesImportRow,
 } from "./series-import-manifest";
 import { DEFAULT_SURFACE_AVAILABILITY } from "./surface-availability";
+
+/** Every cache tag an import into `seriesPublicId` may have made stale. */
+export const seriesImportCacheTags = (
+  tenantId: string,
+  seriesPublicId: string
+) => [
+  seriesListCacheTag(tenantId),
+  seriesCacheTag(tenantId, seriesPublicId),
+  episodesCacheTag(tenantId),
+  tenantDashboardCacheTag(tenantId),
+];
 
 /**
  * The pages in order, cut into runs one upload can carry. An episode over that
@@ -210,19 +228,53 @@ const importEpisode = async (
   return { ...row, status: "imported" };
 };
 
+/** Each episode of a checked plan in manifest order, on a series that exists. */
+const importEpisodes = async (
+  episodes: readonly SeriesImportEpisode[],
+  series: { id: string; readingPeriodHours: number },
+  context: SeriesImportContext
+) => {
+  const rows: SeriesImportRow[] = [];
+  let stopped = false;
+
+  for (const [index, episode] of episodes.entries()) {
+    const position = index + 1;
+
+    if (stopped) {
+      rows.push({
+        position,
+        pageCount: episode.pages.length,
+        status: "not_started",
+        title: episode.title,
+      });
+      continue;
+    }
+
+    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- episodes are created in manifest order, and a failure stops the rest
+    const row = await importEpisode(episode, position, series, context);
+
+    rows.push(row);
+    stopped = row.status === "failed";
+  }
+
+  return rows;
+};
+
 /**
- * Runs a checked import: the series once, then each episode in manifest order.
+ * Starts a checked import: settles once the series is in hand, with the
+ * episodes, created in manifest order, still under way in `rows`.
  *
  * It is not atomic. Episodes are created in turn and the first failure stops
  * the rest, so the rows say how far it got; what was created stays, and a
  * rerun of the manifest without the finished episodes carries on from there.
- * A failure after the first episode is therefore a row rather than a throw,
- * since the rows are the only account of what now exists.
+ * A failure after the first episode is therefore a row rather than a
+ * rejection, since the rows are the only account of what now exists.
  *
  * A failure on the series itself leaves nothing behind and is answered as
- * `{ ok: false }`. An expired session there throws, as it does to any caller.
+ * `{ ok: false }` before any episode is started. An expired session there
+ * throws, as it does to any caller.
  */
-export const runSeriesImport = async (
+export const startSeriesImport = async (
   plan: SeriesImportPlan,
   input: {
     currency: string;
@@ -245,32 +297,10 @@ export const runSeriesImport = async (
   }
 
   const { series } = resolved;
-  const rows: SeriesImportRow[] = [];
-  let stopped = false;
-
-  for (const [index, episode] of plan.episodes.entries()) {
-    const position = index + 1;
-
-    if (stopped) {
-      rows.push({
-        position,
-        pageCount: episode.pages.length,
-        status: "not_started",
-        title: episode.title,
-      });
-      continue;
-    }
-
-    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- episodes are created in manifest order, and a failure stops the rest
-    const row = await importEpisode(episode, position, series, context);
-
-    rows.push(row);
-    stopped = row.status === "failed";
-  }
 
   return {
-    rows,
     ok: true as const,
+    rows: importEpisodes(plan.episodes, series, context),
     seriesPublicId: series.publicId,
   };
 };

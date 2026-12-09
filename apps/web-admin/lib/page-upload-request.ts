@@ -67,6 +67,11 @@ export const signInAgain = async (
 /** A page upload the route may go on to act on, with what it is answered in. */
 export interface PageUploadForm {
   formData: FormData;
+  /**
+   * Keeps the length counted until `work` settles, for a route that answers
+   * before it has finished with what it read.
+   */
+  holdUntil: (work: Promise<unknown>) => void;
   locale: Locale;
   t: AdminMessageAccessor;
   tenantId: string;
@@ -82,7 +87,8 @@ export interface PageUploadForm {
  * with the response to send instead.
  *
  * The length stays counted until `handle` has answered, since the form and
- * what the route builds from it are held until then.
+ * what the route builds from it are held until then, and past that for the
+ * work it hands to `holdUntil`.
  */
 export const handlePageUpload = async (
   request: NextRequest,
@@ -171,6 +177,8 @@ export const handlePageUpload = async (
     );
   }
 
+  const held: Promise<unknown>[] = [];
+
   try {
     let formData: FormData;
 
@@ -180,8 +188,20 @@ export const handlePageUpload = async (
       return refuse(t("admin.series.episodes.upload_failed"), 400);
     }
 
-    return await handle({ formData, locale, t, tenantId });
+    return await handle({
+      holdUntil: (work) => {
+        held.push(work);
+      },
+      formData,
+      locale,
+      t,
+      tenantId,
+    });
   } finally {
-    release();
+    if (held.length === 0) {
+      release();
+    } else {
+      void Promise.allSettled(held).then(release);
+    }
   }
 };

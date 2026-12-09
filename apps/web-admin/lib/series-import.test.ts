@@ -33,7 +33,7 @@ vi.mock("./messages", () => ({
   getMessagesFor: () => Promise.resolve((key: string) => key),
 }));
 
-const { batchSeriesImportPages, runSeriesImport } =
+const { batchSeriesImportPages, startSeriesImport } =
   await import("./series-import");
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
@@ -73,15 +73,19 @@ const newSeriesPlan: SeriesImportPlan = {
   },
 };
 
-const run = (plan: SeriesImportPlan) =>
-  runSeriesImport(plan, {
+/** Starts an import and waits for its episodes, as the route's answer does. */
+const run = async (plan: SeriesImportPlan) => {
+  const started = await startSeriesImport(plan, {
     currency: "JPY",
     locale: "en",
     tenantId: TENANT_ID,
     zip,
   });
 
-describe("runSeriesImport", () => {
+  return started.ok ? { ...started, rows: await started.rows } : started;
+};
+
+describe("startSeriesImport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCreateSeries.mockResolvedValue({
@@ -229,6 +233,33 @@ describe("runSeriesImport", () => {
       translationLocale: undefined,
     });
     expect(result).toMatchObject({ ok: true, seriesPublicId: "SERIES002" });
+  });
+
+  it("settles once the series is in hand, with its episodes still under way", async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+
+    mockCreateEpisode.mockReturnValueOnce(promise);
+
+    const started = await startSeriesImport(newSeriesPlan, {
+      currency: "JPY",
+      locale: "en",
+      tenantId: TENANT_ID,
+      zip,
+    });
+
+    expect(started).toMatchObject({ ok: true, seriesPublicId: "SERIES001" });
+    expect(mockCreateEpisode).toHaveBeenCalledOnce();
+    expect(mockUploadEpisodePages).not.toHaveBeenCalled();
+
+    resolve({
+      episode: { id: "id-Episode 1", publicId: "public-Episode 1" },
+      ok: true,
+    });
+
+    expect(started.ok && (await started.rows)).toMatchObject([
+      { status: "imported" },
+      { status: "imported" },
+    ]);
   });
 
   it("creates nothing when the series cannot be had", async () => {
