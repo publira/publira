@@ -100,4 +100,17 @@ describe("createOperatorAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("refuses a cross-origin submission before creating the operator", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { createOperatorAction } = await import("./actions");
+
+    await expect(
+      createOperatorAction(null, operatorFormData())
+    ).rejects.toThrow("forbidden");
+    expect(mockCreatePlatformOperator).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

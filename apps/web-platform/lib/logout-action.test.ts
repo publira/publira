@@ -70,4 +70,18 @@ describe("logoutAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
+
+  it("refuses a cross-origin submission before revoking or clearing anything", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { logoutAction } = await import("./logout-action");
+
+    await expect(logoutAction()).rejects.toThrow("forbidden");
+
+    expect(mockResolveAccessToken).not.toHaveBeenCalled();
+    expect(mockLogoutPlatform).not.toHaveBeenCalled();
+    expect(mockDeleteCookie).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

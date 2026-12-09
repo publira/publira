@@ -288,3 +288,42 @@ describe("enrollment Actions", () => {
     expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
   });
 });
+
+describe("the same-origin check", () => {
+  it.each([
+    {
+      action: "verifyMfaAction",
+      kind: "verify",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.verifyMfaAction(null, codeForm("123456")),
+    },
+    {
+      action: "startMfaEnrollmentAction",
+      kind: "enroll",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.startMfaEnrollmentAction(null, new FormData()),
+    },
+    {
+      action: "confirmMfaEnrollmentAction",
+      kind: "enroll",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.confirmMfaEnrollmentAction(null, codeForm("123456")),
+    },
+  ] as const)(
+    "stops $action before it spends the challenge or writes a cookie",
+    async ({ kind, run }) => {
+      mockReadMfaChallenge.mockResolvedValue(challenge(kind));
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockVerifyPlatformMfa).not.toHaveBeenCalled();
+      expect(mockStartPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
+      expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+      expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+});

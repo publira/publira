@@ -256,3 +256,25 @@ describe("createTenantAction cache tags", () => {
     ]);
   });
 });
+
+describe("createTenantAction's same-origin check", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockResolveAccessToken.mockResolvedValue("session-token");
+    mockGetPlatformLocale.mockResolvedValue("en");
+  });
+
+  it("refuses a cross-origin submission before creating the tenant", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { createTenantAction } = await import("./actions");
+
+    await expect(createTenantAction(null, tenantFormData())).rejects.toThrow(
+      "forbidden"
+    );
+    expect(mockCreatePlatformTenant).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

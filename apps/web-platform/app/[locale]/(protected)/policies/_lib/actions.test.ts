@@ -5,12 +5,21 @@ import type * as LocaleModule from "#lib/locale";
 import { platformPolicyCacheTag } from "#lib/platform-policy";
 import type * as PlatformPolicyModule from "#lib/platform-policy";
 
+import {
+  communityLimitsFormFields,
+  retentionDefaultsFormFields,
+} from "./form-schemas";
+
 const {
   mockAssertSameOrigin,
+  mockUpdatePlatformCommunityLimits,
+  mockUpdatePlatformRetentionDefaults,
   mockUpdatePlatformSecurityPolicy,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockUpdatePlatformCommunityLimits: vi.fn(),
+  mockUpdatePlatformRetentionDefaults: vi.fn(),
   mockUpdatePlatformSecurityPolicy: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
@@ -34,6 +43,8 @@ vi.mock("#lib/platform-policy", async (importOriginal) => {
 
   return {
     ...actual,
+    updatePlatformCommunityLimits: mockUpdatePlatformCommunityLimits,
+    updatePlatformRetentionDefaults: mockUpdatePlatformRetentionDefaults,
     updatePlatformSecurityPolicy: mockUpdatePlatformSecurityPolicy,
   };
 });
@@ -197,4 +208,65 @@ describe("updatePlatformSecurityPolicyAction", () => {
     ).resolves.toEqual({ message: "conflict", ok: false });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+});
+
+/**
+ * A form that sets every field the Action reads to one value every limit and
+ * retention period accepts, so that what stops the Action is the check under
+ * test rather than validation.
+ */
+const filledForm = (
+  fields: Record<string, "value" | { name: string }>
+): FormData => {
+  const data = new FormData();
+
+  for (const [key, field] of Object.entries(fields)) {
+    data.set(field === "value" ? key : field.name, "60");
+  }
+
+  data.set("revision", "3");
+
+  return data;
+};
+
+describe("the same-origin check", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([
+    {
+      action: "updatePlatformSecurityPolicyAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformSecurityPolicyAction(null, securityForm()),
+    },
+    {
+      action: "updatePlatformCommunityLimitsAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformCommunityLimitsAction(
+          null,
+          filledForm(communityLimitsFormFields)
+        ),
+    },
+    {
+      action: "updatePlatformRetentionDefaultsAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformRetentionDefaultsAction(
+          null,
+          filledForm(retentionDefaultsFormFields)
+        ),
+    },
+  ])(
+    "$action refuses a cross-origin submission before saving the policy",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockUpdatePlatformSecurityPolicy).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformCommunityLimits).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformRetentionDefaults).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -195,4 +195,19 @@ describe("loginAction", () => {
     });
     expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
   });
+
+  it("refuses a cross-origin submission before signing in or writing a cookie", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { loginAction } = await import("./actions");
+
+    await expect(loginAction(null, loginFormData())).rejects.toThrow(
+      "forbidden"
+    );
+    expect(mockLoginPlatform).not.toHaveBeenCalled();
+    expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
+    expect(mockWriteMfaChallenge).not.toHaveBeenCalled();
+    expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

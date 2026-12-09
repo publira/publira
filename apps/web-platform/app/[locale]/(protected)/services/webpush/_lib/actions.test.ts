@@ -122,4 +122,19 @@ describe("updatePlatformWebPushSubjectAction", () => {
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("refuses a cross-origin submission before saving the subject", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { updatePlatformWebPushSubjectAction } = await import("./actions");
+
+    await expect(
+      updatePlatformWebPushSubjectAction(
+        null,
+        subjectFormData("mailto:push@example.com")
+      )
+    ).rejects.toThrow("forbidden");
+    expect(mockUpdatePlatformWebPushSubject).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });

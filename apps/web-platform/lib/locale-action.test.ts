@@ -81,4 +81,16 @@ describe("setPlatformLocaleAction", () => {
 
     expect(mockSet).not.toHaveBeenCalled();
   });
+
+  it("refuses a cross-origin submission before writing the cookie", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { setPlatformLocaleAction } = await importAction();
+
+    await expect(
+      setPlatformLocaleAction(formData({ locale: "en" }))
+    ).rejects.toThrow("forbidden");
+
+    expect(mockSet).not.toHaveBeenCalled();
+  });
 });

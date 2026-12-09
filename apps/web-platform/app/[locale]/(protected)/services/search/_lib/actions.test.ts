@@ -486,3 +486,37 @@ describe("testPlatformSearchConnectionAction", () => {
     }
   );
 });
+
+describe("the same-origin check", () => {
+  it.each([
+    {
+      action: "updatePlatformSearchSettingsAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformSearchSettingsAction(null, openSearchForm),
+    },
+    {
+      action: "updatePlatformSearchAnalysisAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformSearchAnalysisAction(
+          null,
+          searchFormData({ analysis: NORI_DEFINITION, intent: "replace" })
+        ),
+    },
+    {
+      action: "testPlatformSearchConnectionAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.testPlatformSearchConnectionAction(null, openSearchForm),
+    },
+  ])(
+    "$action refuses a cross-origin submission before calling the API",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockGetPlatformSearchSettings).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformSearchSettings).not.toHaveBeenCalled();
+      expect(mockTestPlatformSearchConnection).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});
