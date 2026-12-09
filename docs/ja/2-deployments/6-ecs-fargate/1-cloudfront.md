@@ -2,13 +2,13 @@
 title: CloudFrontを使った公開
 description: Amazon ECS (Fargate) で動かすPubliraの内部向けApplication Load Balancerの前にCloudFrontを置き、VPCの外から動作を確かめます。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 このページは[Amazon ECS (Fargate)](./index.md) の手順8です。それまでの手順と同じシェルで実行し、そこで定義した`VPC`、`VPC_CIDR`、`ALB`などの変数や、`allow`などの関数を使います。
 
-読者が接続する先はCloudFrontです。CloudFrontは`us-east-1`の証明書ですべてのテナントのホストのTLSを終端し、HTTPのリクエストをHTTPSにリダイレクトします。さらに、呼び出し元に値を決めさせてはいけないヘッダーを取り除き、残りはすべてロードバランサーに転送します。これが[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)の求めることです。
+読者が接続する先はCloudFrontです。CloudFrontは`us-east-1`の証明書ですべてのテナントのホストのTLSを終端し、HTTPのリクエストをHTTPSにリダイレクトします。さらに、呼び出し元に値を決めさせてはいけないヘッダーを取り除き、残りはすべてロードバランサーに転送します。これが[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)の求めることです。また、同じディストリビューションに付けたAWS WAFが、[WAFとレート制限](../4-edge/index.md#wafとレート制限)の求めるとおり、1人の読者が送れるリクエストの数を制限します。
 
 ## VPCオリジン
 
@@ -98,6 +98,66 @@ aws cloudfront create-cache-policy --cache-policy-config '{
 
 `MinTTL`を`0`にするのは、`private`や`no-store`を含め、CloudFrontがすべての応答の`Cache-Control`に従うようにするためです。`DefaultTTL`を`0`にするのは、`Cache-Control`のない応答を保存しないためです。
 
+## レート制限
+
+[WAFとレート制限](../4-edge/index.md#wafとレート制限)で説明しているとおり、テナントのドメインへの公開API、検索、画像のリクエストは、`publira server`の手前で読者ごとに制限する必要があります。サーバー自身の制限はこれよりゆるく、何も制限しないリバースプロキシに備えたものです。CloudFrontでは、この制限をAWS WAFでかけます。ディストリビューションにウェブACLを付け、[マネージドのWAFやCDNで制限する](../../3-operations/12-security/5-rate-limits.md#マネージドのwafやcdnで制限する)の表の行ごとにレートベースのルールを作ります。AWS WAFは、CloudFrontに接続してきたアドレス、つまり読者自身のアドレスごとに数え、上限を超えたリクエストをCloudFrontが応答する前に拒否します。
+
+次の`rate-limits.jq`は、渡したホストを対象に4つのルールを書き出します。
+
+```jq
+def host: {ByteMatchStatement: {SearchString: ., FieldToMatch: {SingleHeader: {Name: "host"}},
+  TextTransformations: [{Priority: 0, Type: "LOWERCASE"}], PositionalConstraint: "EXACTLY"}};
+def prefix: {ByteMatchStatement: {SearchString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}], PositionalConstraint: "STARTS_WITH"}};
+def regex: {RegexMatchStatement: {RegexString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}]}};
+def all: if length > 1 then {AndStatement: {Statements: .}} else .[0] end;
+($ARGS.positional | map(host) | if length > 1 then [{OrStatement: {Statements: .}}] else . end) as $hosts
+| [
+    {name: "public-api", limit: 1320, match: [
+      ("/rpc/publira.v1." | prefix),
+      {NotStatement: {Statement: ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)}}]},
+    {name: "search-rpc", limit: 140, match: [
+      ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)]},
+    {name: "search-page", limit: 140, match: [
+      ("^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$" | regex)]},
+    {name: "images", limit: 4200, match: [("/images" | prefix)]}
+  ]
+| to_entries
+| map({
+    Name: .value.name,
+    Priority: .key,
+    Statement: {RateBasedStatement: {
+      Limit: .value.limit,
+      EvaluationWindowSec: 60,
+      AggregateKeyType: "IP",
+      ScopeDownStatement: ($hosts + .value.match | all)}},
+    Action: {Block: {CustomResponse: {ResponseCode: 429}}},
+    VisibilityConfig: {SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: .value.name}
+  })
+```
+
+各ルールは、AWS WAFで最も短い60秒の時間枠で読者のリクエストを数え、表の1分あたりの件数を上限にします。スコープダウンステートメントによって、Webhookやヘルスチェックを含め、ほかのリクエストは数えません。公開APIのルールは公開APIの検索を除いて数えます。検索には専用のルールがあるからです。
+
+ホストを小文字の名前で渡すと、ルールはそのホストへのリクエストだけを数えます。そのため、[レート制限](../../3-operations/12-security/5-rate-limits.md)で説明しているとおり、テナントの管理画面のホストは`publira server`自身の制限に任されます。ホストを渡さなければ、ウェブACLを付けたディストリビューションのすべてのホストへのリクエストを数えます。
+
+上限を超えたリクエストには`429`が返ります。これはルールのカスタムレスポンスで設定しているもので、設定しなければAWS WAFは`403`を返します。
+
+`rate_limits`関数は、これらのルールを持つウェブACLを`us-east-1`に作り、そのARNを表示します。CloudFrontのディストリビューションに付けるウェブACLは、`us-east-1`に置く必要があります。どのルールにも拒否されなかったリクエストは、すべて許可されます。テナントのドメイン用に1つ作ります。
+
+```bash
+rate_limits() {
+  aws wafv2 create-web-acl --region us-east-1 --scope CLOUDFRONT --name "$1" \
+    --default-action Allow={} \
+    --visibility-config "SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=$1" \
+    --rules "$(jq -n -f rate-limits.jq --args "${@:2}")" \
+    --cli-binary-format raw-in-base64-out --query Summary.ARN --output text
+}
+rate_limits publira-comics-example-com comics.example.com
+```
+
+`--cli-binary-format`を指定すると、AWS CLIは各`SearchString`をbase64として読まずに、書いたとおりに送ります。ウェブACLはテナントのドメインを指定しているので、[テナントの追加](./2-operating.md#テナントの追加)で説明しているとおり、テナントのディストリビューションごとに専用のウェブACLを作ります。AWSは、検査したリクエストの分とは別に、ウェブACLとルールごとに月額の料金を請求します。[WAF](../../3-operations/12-security/4-waf.md)のマネージドルールも、そのページに挙げた例外と一緒に同じウェブACLに追加できます。
+
 ## ディストリビューション
 
 1つのディストリビューションが受け持つテナントは1つです。そのテナントのドメインと管理画面のホストを受け持ち、両方の名前を含む証明書を使います。ディストリビューションに設定できる証明書は1つで、証明書はテナントごとに別なので、次のテナントには別のディストリビューションを作ります。手順は[テナントの追加](./2-operating.md#テナントの追加)で説明しています。次の内容で`distribution.json`を作ります。
@@ -118,6 +178,7 @@ aws cloudfront create-cache-policy --cache-policy-config '{
     "SSLSupportMethod": "sni-only",
     "MinimumProtocolVersion": "TLSv1.2_2021"
   },
+  "WebACLId": "<the web ACL ARN>",
   "Origins": {
     "Quantity": 1,
     "Items": [
@@ -189,6 +250,8 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 ```
 
 設定にある`4135ea2d-…`は`Managed-CachingDisabled`、`33f36d7e-…`は`Managed-AllViewerAndCloudFrontHeaders-2022-06`、`216adef6-…`は`Managed-AllViewer`のIDです。ロードバランサーのDNS名は`aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'`で表示できます。
+
+`WebACLId`には、[レート制限](#レート制限)で`rate_limits`が作ったウェブACLをARNで指定します。
 
 ページはフォームを送信し、APIは`POST`で呼び出すので、既定のビヘイビアではすべてのメソッドを許可します。`/images`が応答するのは読み取りだけです。
 

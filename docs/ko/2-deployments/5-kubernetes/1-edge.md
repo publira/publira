@@ -2,13 +2,13 @@
 title: Kubernetes의 엣지
 description: Kubernetes 클러스터의 설치 환경 앞에 cert-manager가 인증서를 발급하는 Gateway 또는 Ingress를 두고, 클러스터 밖에서 확인합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 이 페이지는 [Kubernetes](./index.md)의 6단계입니다. [설치 환경 설정](./index.md#5-설치-환경-설정)을 실행한 뒤, [프로세스 시작](./index.md#4-프로세스-시작)에서 만든 Service 앞에 엣지를 둡니다.
 
-엣지는 [엣지가 해야 하는 일](../4-edge/index.md#엣지가-해야-하는-일)이 요구하는 대로 각 호스트와 경로를 알맞은 Service로 라우팅하고, TLS를 종단하며, 호출자가 정해서는 안 되는 헤더를 제거합니다. 클러스터에서 엣지는 Gateway API를 구현하는 컨트롤러 위의 Gateway와 HTTPRoute이거나, Ingress입니다. 아래에서 두 가지를 모두, 같은 라우팅으로 설명합니다.
+엣지는 [엣지가 해야 하는 일](../4-edge/index.md#엣지가-해야-하는-일)이 요구하는 대로 각 호스트와 경로를 알맞은 Service로 라우팅하고, TLS를 종단하며, 호출자가 정해서는 안 되는 헤더를 제거하며, [WAF와 요청 제한](../4-edge/index.md#waf와-요청-제한)이 요구하는 대로 독자 한 명이 보낼 수 있는 요청 수를 제한합니다. 클러스터에서 엣지는 Gateway API를 구현하는 컨트롤러 위의 Gateway와 HTTPRoute이거나, Ingress입니다. 아래에서 두 가지를 모두, 같은 라우팅으로 설명합니다.
 
 | 호스트 | 경로 | Service |
 | --- | --- | --- |
@@ -366,6 +366,173 @@ Publira는 [클라이언트 주소](../4-edge/index.md#클라이언트-주소)�
 - Traefik은 엔트리 포인트가 홉을 신뢰하지 않으면 이 헤더를 바꿉니다. 위의 Helm 값에서 `ports.websecure.forwardedHeaders.trustedIPs` 아래에 홉의 주소를 추가하세요. 그러면 Traefik은 웹 앱이 테넌트를 찾는 데 쓰는 홉의 `X-Forwarded-Host`도 유지하므로, 홉이 이 헤더도 설정해야 합니다.
 
 그런 다음 같은 주소를 Pod 범위와 함께 `PUBLIRA_TRUSTED_PROXIES`에 추가해, [신뢰하는 프록시를 설정해야 하는 경우](../4-edge/index.md#신뢰하는-프록시를-설정해야-하는-경우)에서 설명하듯 `publira server`가 홉의 주소를 건너뛰고 홉이 지정한 주소를 사용하게 하세요. 컨트롤러 쪽 설정이 없으면 `PUBLIRA_TRUSTED_PROXIES`를 어떻게 설정하든 모든 독자가 홉의 주소로 기록됩니다. 신뢰하는 것은 홉 자신의 주소만으로 하세요. 독자에게도 닿는 범위를 신뢰하면 어떤 독자든 원하는 주소를 지정할 수 있게 됩니다.
+
+## 요청 제한
+
+테넌트 도메인의 공개 API, 검색, 이미지는 [WAF와 요청 제한](../4-edge/index.md#waf와-요청-제한)이 요구하는 대로 `publira server` 앞에서 독자별로 제한해야 합니다. 서버 자체의 제한은 그보다 느슨하며, 아무것도 제한하지 않는 엣지를 위해 있는 것입니다. Gateway API에도 Ingress API에도 요청 제한을 지정하는 필드가 없으므로, 제한은 클러스터 앞의 WAF나, 아래에 나오는 컨트롤러 자체의 리소스에 둡니다.
+
+컨트롤러 앞의 클라우드 로드 밸런서나 CDN에는 보통 웹 애플리케이션 방화벽이 딸려 있습니다. 그렇다면 [관리형 WAF나 CDN에서](../../3-operations/12-security/5-rate-limits.md#관리형-waf나-cdn에서)의 설명대로 제한을 그곳에 작성하고, 컨트롤러에는 자체 제한을 두지 마세요. 그렇지 않으면 아래와 같이 컨트롤러에 작성합니다. 어느 쪽이든 [요청 제한](../../3-operations/12-security/5-rate-limits.md)에서 설명하듯 콘솔 호스트는 `publira server`가 유지하는 제한에 맡기며, 웹훅과 헬스 체크는 절대 제한하지 않습니다.
+
+컨트롤러는 자신이 보는 주소로 각 독자를 세며, [클라이언트 주소](#클라이언트-주소)를 갖춘 뒤에는 그 주소가 독자 자신의 주소입니다. 컨트롤러의 복제본은 각자 따로 세므로, 복제본이 여럿일 때 연결이 그중 둘 이상에 도달하는 독자는 도달한 복제본 수를 곱한 횟수까지 허용됩니다.
+
+### Envoy Gateway에서
+
+`web-storefront` HTTPRoute에 연결한 `BackendTrafficPolicy`는 테넌트 도메인의 경로를 제한하고, 콘솔 호스트의 라우트는 그대로 둡니다. 각 규칙은 자신의 경로를 [관리형 WAF나 CDN에서](../../3-operations/12-security/5-rate-limits.md#관리형-waf나-cdn에서)의 표에 있는 1분의 횟수로 주소별로 셉니다. Envoy Gateway는 관리형 WAF의 구간처럼 1분에 한 번 규칙의 횟수 전체를 다시 채우며, 그 밖의 버스트는 없습니다. 로컬 제한이 각 주소를 따로 세는 것은 Envoy Gateway 1.4 이상입니다.
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: rate-limits
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: web-storefront
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - path: &public-api
+                type: RegularExpression
+                value: '/rpc/publira\.v1\..*'
+              sourceCIDR: &ipv4
+                type: Distinct
+                value: 0.0.0.0/0
+          limit: &public-api-limit
+            requests: 1320
+            unit: Minute
+        - clientSelectors:
+            - path: &search-rpc
+                type: RegularExpression
+                value: '/rpc/publira\.v1\.CatalogService/SearchPublished.*'
+              sourceCIDR: *ipv4
+          limit: &search-limit
+            requests: 140
+            unit: Minute
+        - clientSelectors:
+            - path: &search-page
+                type: RegularExpression
+                value: '(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?(\?.*)?'
+              sourceCIDR: *ipv4
+          limit: *search-limit
+        - clientSelectors:
+            - path: &images
+                type: PathPrefix
+                value: /images
+              sourceCIDR: *ipv4
+          limit: &images-limit
+            requests: 4200
+            unit: Minute
+        - clientSelectors:
+            - path: *public-api
+              sourceCIDR: &ipv6
+                type: Distinct
+                value: "::/0"
+          limit: *public-api-limit
+        - clientSelectors:
+            - path: *search-rpc
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *search-page
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *images
+              sourceCIDR: *ipv6
+          limit: *images-limit
+```
+
+- **경로.** 규칙은 정규 표현식을 경로와 쿼리 문자열 전체에 대해 일치시키므로, 각 표현식은 끝에 쿼리 문자열이 와도 되게 쓰여 있습니다. `PathPrefix`는 라우트에서처럼 세그먼트 단위로 일치시키므로, 세그먼트 안에서 끝나는 공개 API의 접두사는 여기서도 정규 표현식으로 씁니다.
+- **검색.** 검색 프로시저 호출은 공개 API의 규칙과도 일치하며, Envoy Gateway는 두 제한 중 더 엄격한 쪽을 적용합니다.
+- **IPv4와 IPv6.** `sourceCIDR` 하나는 주소 체계 하나만 다루므로, 각 제한을 주소 체계마다 한 번씩 작성합니다. IPv6 연결을 받지 않는 Gateway에는 처음 네 규칙만 있으면 됩니다.
+- **응답.** Envoy는 제한을 넘은 요청에 직접 `429`로 응답하며, 그 요청은 어떤 백엔드에도 도달하지 않습니다.
+
+[클라이언트 주소](#클라이언트-주소)에서 설명한 것처럼 Gateway 앞에서 HTTP를 종단하는 홉 뒤에서는, 홉이 지정한 주소를 읽도록 설정하기 전까지 Envoy가 모든 독자를 홉의 주소로 셉니다. Gateway에 연결한 `ClientTrafficPolicy`에 홉의 주소를 지정하세요.
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: client-address
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: publira
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - <the hop's addresses>
+```
+
+### Traefik에서
+
+Traefik의 `rateLimit` Middleware는 그것을 연결한 라우트의 요청을 제한합니다. Ingress에 연결한 Middleware는 그 Ingress의 모든 경로에 적용되므로, 제한할 경로에는 Traefik 고유의 리소스인 `IngressRoute`로 별도의 라우트를 두고, `priority`로 같은 경로에 대한 [Ingress 사용](#ingress-사용)의 Ingress보다 앞서게 합니다. Middleware에는 [샘플 구성](../4-edge/1-sample-configurations.md)의 버스트와 속도를 그대로 씁니다.
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-public-api
+spec:
+  rateLimit: { average: 20, burst: 120 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-search
+spec:
+  rateLimit: { average: 2, burst: 20 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-images
+spec:
+  rateLimit: { average: 60, burst: 600 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rate-limits
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+      priority: 1001
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-public-api }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathRegexp(`^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: web-storefront, port: 3000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/images`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-images }]
+      services: [{ name: publira-server, port: 8000 }]
+```
+
+- **라우트.** 각 라우트는 자신의 경로를 Ingress가 보내는 곳으로 보내며, `websecure` 엔트리 포인트의 `strip-request-headers` Middleware도 Ingress에서처럼 이 라우트에 적용됩니다. `tls: {}`는 각 호스트를 cert-manager가 그 호스트의 Ingress에 발급한 인증서로 제공하며, Traefik은 호스트 이름으로 그 인증서를 고릅니다. 나중에 추가하는 테넌트는 ``(Host(`comics.example.com`) || Host(`manga.example.com`)) && …``처럼 모든 `match`에 자신의 도메인을 넣습니다.
+- **횟수.** Traefik은 라우트마다 따로 세므로, 검색 페이지와 검색 프로시저는 Middleware를 공유하더라도 따로 제한되고, 한 라우트의 호스트들은 그 라우트의 횟수를 공유합니다. 허용치는 독자가 버스트만큼을 한꺼번에 보낼 수 있게 하고 속도에 따라 다시 채워지며, Traefik은 이를 넘은 요청에 직접 `429`로 응답합니다.
+
+[클라이언트 주소](#클라이언트-주소)에서 설명한 것처럼 Traefik 앞에서 HTTP를 종단하는 홉 뒤에서는, 홉이 지정한 주소를 읽도록 설정하기 전까지 Traefik이 모든 독자를 홉의 주소로 셉니다. 세 Middleware 각각에 홉의 주소, 즉 `trustedIPs`에 지정한 주소를 추가하세요.
+
+```yaml
+rateLimit:
+  average: 20
+  burst: 120
+  sourceCriterion:
+    ipStrategy:
+      excludedIPs:
+        - <the hop's addresses>
+```
 
 ## 엣지 확인
 

@@ -2,12 +2,12 @@
 title: CloudFront in front of ECS
 description: Put CloudFront in front of the internal Application Load Balancer of an install on Amazon ECS on Fargate, and check it from outside the VPC.
 published: 2026-10-21
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 This page is step 8 of [Amazon ECS on Fargate](./index.md), and runs in the same shell as the steps before it: its commands use the variables and the functions those steps defined, such as `VPC`, `VPC_CIDR`, `ALB`, and `allow`.
 
-CloudFront is the edge readers connect to: it terminates TLS for every tenant's hosts with the certificate in `us-east-1`, redirects plain HTTP to HTTPS, removes the headers a caller must not choose, and forwards everything else to the load balancer, as [What the edge has to do](../4-edge/index.md#what-the-edge-has-to-do) requires.
+CloudFront is the edge readers connect to: it terminates TLS for every tenant's hosts with the certificate in `us-east-1`, redirects plain HTTP to HTTPS, removes the headers a caller must not choose, and forwards everything else to the load balancer, as [What the edge has to do](../4-edge/index.md#what-the-edge-has-to-do) requires. AWS WAF on the same distribution limits how many requests one reader may send, as [A WAF and rate limits](../4-edge/index.md#a-waf-and-rate-limits) requires.
 
 ## The VPC origin
 
@@ -97,6 +97,64 @@ aws cloudfront create-cache-policy --cache-policy-config '{
 
 `MinTTL` is `0` so CloudFront follows the `Cache-Control` of every answer, `private` and `no-store` included, and `DefaultTTL` is `0` so an answer without one is not stored.
 
+## The rate limits
+
+The public API, the search, and the images of a tenant's domain have to be limited per reader in front of `publira server`, as [A WAF and rate limits](../4-edge/index.md#a-waf-and-rate-limits) requires: the server's own limits are looser, and are there for an edge that limits nothing. On CloudFront that is AWS WAF: a web ACL on the distribution with a rate-based rule for each row of the table in [In a managed WAF or CDN](../../3-operations/12-security/5-rate-limits.md#in-a-managed-waf-or-cdn). AWS WAF counts each reader by the address that connected to CloudFront, which is the reader's own, and refuses a request past the limit before CloudFront answers it.
+
+`rate-limits.jq` writes the four rules, for the hosts it is given:
+
+```jq
+def host: {ByteMatchStatement: {SearchString: ., FieldToMatch: {SingleHeader: {Name: "host"}},
+  TextTransformations: [{Priority: 0, Type: "LOWERCASE"}], PositionalConstraint: "EXACTLY"}};
+def prefix: {ByteMatchStatement: {SearchString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}], PositionalConstraint: "STARTS_WITH"}};
+def regex: {RegexMatchStatement: {RegexString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}]}};
+def all: if length > 1 then {AndStatement: {Statements: .}} else .[0] end;
+($ARGS.positional | map(host) | if length > 1 then [{OrStatement: {Statements: .}}] else . end) as $hosts
+| [
+    {name: "public-api", limit: 1320, match: [
+      ("/rpc/publira.v1." | prefix),
+      {NotStatement: {Statement: ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)}}]},
+    {name: "search-rpc", limit: 140, match: [
+      ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)]},
+    {name: "search-page", limit: 140, match: [
+      ("^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$" | regex)]},
+    {name: "images", limit: 4200, match: [("/images" | prefix)]}
+  ]
+| to_entries
+| map({
+    Name: .value.name,
+    Priority: .key,
+    Statement: {RateBasedStatement: {
+      Limit: .value.limit,
+      EvaluationWindowSec: 60,
+      AggregateKeyType: "IP",
+      ScopeDownStatement: ($hosts + .value.match | all)}},
+    Action: {Block: {CustomResponse: {ResponseCode: 429}}},
+    VisibilityConfig: {SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: .value.name}
+  })
+```
+
+- **The counts.** Each rule counts a reader's requests over 60 seconds, AWS WAF's shortest window, with the minute's count of the table, and its scope-down statement keeps every other request out of the count, the webhooks and the health checks included. The public API's rule leaves out the search procedures, which have a rule of their own.
+- **The hosts.** With a host given, as a lowercase name, a rule counts that host's requests alone, so a tenant's console host is left to the limits `publira server` keeps, as [Rate limits](../../3-operations/12-security/5-rate-limits.md) explains. With none, it counts every host of the distribution the web ACL is on.
+- **The answer.** A request past a limit is answered `429`, which the rule's custom response sets; AWS WAF answers `403` otherwise.
+
+The `rate_limits` function creates a web ACL with those rules in `us-east-1`, where a CloudFront distribution's web ACL has to be, and prints its ARN. Every request no rule refuses is allowed. Create one for the tenant's domain:
+
+```bash
+rate_limits() {
+  aws wafv2 create-web-acl --region us-east-1 --scope CLOUDFRONT --name "$1" \
+    --default-action Allow={} \
+    --visibility-config "SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=$1" \
+    --rules "$(jq -n -f rate-limits.jq --args "${@:2}")" \
+    --cli-binary-format raw-in-base64-out --query Summary.ARN --output text
+}
+rate_limits publira-comics-example-com comics.example.com
+```
+
+`--cli-binary-format` has the AWS CLI send each `SearchString` as it is written, rather than read it as base64. The web ACL names the tenant's domain, so each tenant's distribution gets one of its own, as [Adding a tenant](./2-operating.md#adding-a-tenant) describes. AWS bills each web ACL and each rule by the month, besides the requests they inspect. The managed rules of [A web application firewall](../../3-operations/12-security/4-waf.md), with the exceptions it lists, can be added to the same web ACL.
+
 ## The distribution
 
 One distribution serves one tenant: its domain and its console host, with the certificate that names both. A distribution holds one certificate, and a tenant's certificate is its own, so the next tenant gets a distribution of its own, as [Adding a tenant](./2-operating.md#adding-a-tenant) describes. `distribution.json`:
@@ -117,6 +175,7 @@ One distribution serves one tenant: its domain and its console host, with the ce
     "SSLSupportMethod": "sni-only",
     "MinimumProtocolVersion": "TLSv1.2_2021"
   },
+  "WebACLId": "<the web ACL ARN>",
   "Origins": {
     "Quantity": 1,
     "Items": [
@@ -188,6 +247,7 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 ```
 
 - **The IDs.** `4135ea2d-…` is `Managed-CachingDisabled`, `33f36d7e-…` is `Managed-AllViewerAndCloudFrontHeaders-2022-06`, and `216adef6-…` is `Managed-AllViewer`. `aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'` prints the load balancer's DNS name.
+- **The web ACL** is the one `rate_limits` created in [The rate limits](#the-rate-limits), named in `WebACLId` by its ARN.
 - **The methods.** The default behaviour admits every method, since the pages post forms and the API is called with `POST`; `/images` answers reads alone.
 - **The upload timeout.** CloudFront sets no limit on a body that matters here, so the uploads and webhooks pass it as they are. `OriginReadTimeout` is how long CloudFront waits for the load balancer to answer, 30 seconds unless set; 120 is the most it takes without raising the quota, and leaves the console time to store a whole episode's pages once they have arrived.
 - **The import from a ZIP.** CloudFront closes a connection on which the origin has sent nothing for `OriginReadTimeout`, and one that has sat silent for 10 minutes whatever it is set to, a limit AWS does not raise. The import from a ZIP takes longer than either when a series is long, and keeps its connection busy all the same: `web-admin` sends a newline every 15 seconds until its result, as [Uploads in the tenant console](../4-edge/index.md#uploads-in-the-tenant-console) describes, so CloudFront waits for it however long it takes, with no setting of its own.

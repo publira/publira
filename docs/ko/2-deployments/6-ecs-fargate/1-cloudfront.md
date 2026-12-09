@@ -2,13 +2,13 @@
 title: ECS 앞의 CloudFront
 description: AWS Fargate의 Amazon ECS에 있는 설치 환경의 내부 Application Load Balancer 앞에 CloudFront를 두고, VPC 밖에서 확인합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 이 페이지는 [AWS Fargate의 Amazon ECS](./index.md)의 8단계이며, 앞 단계와 같은 셸에서 실행합니다. 명령은 `VPC`, `VPC_CIDR`, `ALB`, `allow`처럼 앞 단계에서 정의한 변수와 함수를 사용합니다.
 
-CloudFront는 독자가 연결하는 엣지입니다. [엣지가 해야 하는 일](../4-edge/index.md#엣지가-해야-하는-일)이 요구하는 대로, `us-east-1`의 인증서로 모든 테넌트 호스트의 TLS를 종단하고, 일반 HTTP를 HTTPS로 리디렉션하고, 호출자가 정해서는 안 되는 헤더를 제거하며, 그 밖의 모든 것을 로드 밸런서로 전달합니다.
+CloudFront는 독자가 연결하는 엣지입니다. [엣지가 해야 하는 일](../4-edge/index.md#엣지가-해야-하는-일)이 요구하는 대로, `us-east-1`의 인증서로 모든 테넌트 호스트의 TLS를 종단하고, 일반 HTTP를 HTTPS로 리디렉션하고, 호출자가 정해서는 안 되는 헤더를 제거하며, 그 밖의 모든 것을 로드 밸런서로 전달합니다. 같은 배포의 AWS WAF는 [WAF와 요청 제한](../4-edge/index.md#waf와-요청-제한)이 요구하는 대로 독자 한 명이 보낼 수 있는 요청 수를 제한합니다.
 
 ## VPC 오리진
 
@@ -98,6 +98,64 @@ aws cloudfront create-cache-policy --cache-policy-config '{
 
 `MinTTL`이 `0`이므로 CloudFront는 `private`과 `no-store`를 포함해 모든 응답의 `Cache-Control`을 따르며, `DefaultTTL`이 `0`이므로 `Cache-Control`이 없는 응답은 저장하지 않습니다.
 
+## 요청 제한
+
+테넌트 도메인의 공개 API, 검색, 이미지는 [WAF와 요청 제한](../4-edge/index.md#waf와-요청-제한)이 요구하는 대로 `publira server` 앞에서 독자별로 제한해야 합니다. 서버 자체의 제한은 그보다 느슨하며, 아무것도 제한하지 않는 엣지를 위해 있는 것입니다. CloudFront에서는 AWS WAF가 이를 맡습니다. 배포에 웹 ACL을 두고, [관리형 WAF나 CDN에서](../../3-operations/12-security/5-rate-limits.md#관리형-waf나-cdn에서)의 표의 행마다 속도 기반 규칙을 하나씩 둡니다. AWS WAF는 CloudFront에 연결한 주소, 즉 독자 자신의 주소로 각 독자를 세며, 제한을 넘은 요청은 CloudFront가 응답하기 전에 거부합니다.
+
+`rate-limits.jq`는 주어진 호스트에 대한 네 규칙을 작성합니다.
+
+```jq
+def host: {ByteMatchStatement: {SearchString: ., FieldToMatch: {SingleHeader: {Name: "host"}},
+  TextTransformations: [{Priority: 0, Type: "LOWERCASE"}], PositionalConstraint: "EXACTLY"}};
+def prefix: {ByteMatchStatement: {SearchString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}], PositionalConstraint: "STARTS_WITH"}};
+def regex: {RegexMatchStatement: {RegexString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}]}};
+def all: if length > 1 then {AndStatement: {Statements: .}} else .[0] end;
+($ARGS.positional | map(host) | if length > 1 then [{OrStatement: {Statements: .}}] else . end) as $hosts
+| [
+    {name: "public-api", limit: 1320, match: [
+      ("/rpc/publira.v1." | prefix),
+      {NotStatement: {Statement: ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)}}]},
+    {name: "search-rpc", limit: 140, match: [
+      ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)]},
+    {name: "search-page", limit: 140, match: [
+      ("^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$" | regex)]},
+    {name: "images", limit: 4200, match: [("/images" | prefix)]}
+  ]
+| to_entries
+| map({
+    Name: .value.name,
+    Priority: .key,
+    Statement: {RateBasedStatement: {
+      Limit: .value.limit,
+      EvaluationWindowSec: 60,
+      AggregateKeyType: "IP",
+      ScopeDownStatement: ($hosts + .value.match | all)}},
+    Action: {Block: {CustomResponse: {ResponseCode: 429}}},
+    VisibilityConfig: {SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: .value.name}
+  })
+```
+
+- **횟수.** 각 규칙은 AWS WAF의 가장 짧은 구간인 60초 동안의 독자 요청을 표의 1분 횟수로 세며, 범위 축소 문이 웹훅과 헬스 체크를 포함한 그 밖의 모든 요청을 횟수에서 뺍니다. 공개 API의 규칙은 자체 규칙이 있는 검색 프로시저를 제외합니다.
+- **호스트.** 소문자 이름으로 호스트를 주면 규칙은 그 호스트의 요청만 세므로, [요청 제한](../../3-operations/12-security/5-rate-limits.md)에서 설명하듯 테넌트의 콘솔 호스트는 `publira server`가 유지하는 제한에 맡겨집니다. 호스트를 주지 않으면 웹 ACL이 연결된 배포의 모든 호스트를 셉니다.
+- **응답.** 제한을 넘은 요청에는 규칙의 사용자 지정 응답이 설정한 `429`로 응답합니다. 이 설정이 없으면 AWS WAF는 `403`으로 응답합니다.
+
+`rate_limits` 함수는 CloudFront 배포의 웹 ACL이 있어야 하는 `us-east-1`에 이 규칙들로 웹 ACL을 만들고, 그 ARN을 출력합니다. 어떤 규칙도 거부하지 않은 요청은 모두 허용됩니다. 테넌트의 도메인용으로 하나 만드세요.
+
+```bash
+rate_limits() {
+  aws wafv2 create-web-acl --region us-east-1 --scope CLOUDFRONT --name "$1" \
+    --default-action Allow={} \
+    --visibility-config "SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=$1" \
+    --rules "$(jq -n -f rate-limits.jq --args "${@:2}")" \
+    --cli-binary-format raw-in-base64-out --query Summary.ARN --output text
+}
+rate_limits publira-comics-example-com comics.example.com
+```
+
+`--cli-binary-format`은 AWS CLI가 각 `SearchString`을 base64로 읽지 않고 쓴 그대로 보내게 합니다. 웹 ACL은 테넌트의 도메인을 지정하므로, [테넌트 추가](./2-operating.md#테넌트-추가)에서 설명하듯 테넌트마다 배포에 전용 웹 ACL을 둡니다. AWS는 검사하는 요청과는 별도로 웹 ACL과 규칙마다 월 단위로 요금을 청구합니다. [웹 애플리케이션 방화벽](../../3-operations/12-security/4-waf.md)의 관리형 규칙은 그곳에 나열된 예외와 함께 같은 웹 ACL에 추가할 수 있습니다.
+
 ## 배포
 
 배포 하나는 테넌트 하나, 즉 그 테넌트의 도메인과 콘솔 호스트를 둘 다 지정한 인증서와 함께 제공합니다. 배포 하나에는 인증서를 하나만 둘 수 있고 테넌트의 인증서는 그 테넌트 전용이므로, [테넌트 추가](./2-operating.md#테넌트-추가)에서 설명하듯 다음 테넌트에는 별도의 배포를 둡니다. `distribution.json`:
@@ -118,6 +176,7 @@ aws cloudfront create-cache-policy --cache-policy-config '{
     "SSLSupportMethod": "sni-only",
     "MinimumProtocolVersion": "TLSv1.2_2021"
   },
+  "WebACLId": "<the web ACL ARN>",
   "Origins": {
     "Quantity": 1,
     "Items": [
@@ -189,6 +248,7 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 ```
 
 - **ID.** `4135ea2d-…`는 `Managed-CachingDisabled`, `33f36d7e-…`는 `Managed-AllViewerAndCloudFrontHeaders-2022-06`, `216adef6-…`는 `Managed-AllViewer`입니다. 로드 밸런서의 DNS 이름은 `aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'`로 출력할 수 있습니다.
+- **웹 ACL**은 [요청 제한](#요청-제한)에서 `rate_limits`가 만든 것으로, `WebACLId`에 그 ARN으로 지정합니다.
 - **메서드.** 페이지는 폼을 POST하고 API는 `POST`로 호출되므로, 기본 동작은 모든 메서드를 허용합니다. `/images`는 읽기에만 응답합니다.
 - **업로드 타임아웃.** CloudFront는 여기서 문제가 될 만한 본문 크기 제한을 두지 않으므로, 업로드와 웹훅은 그대로 통과합니다. `OriginReadTimeout`은 CloudFront가 로드 밸런서의 응답을 기다리는 시간으로, 설정하지 않으면 30초입니다. 120은 할당량을 늘리지 않고 설정할 수 있는 최댓값이며, 에피소드 한 편의 페이지가 모두 도착한 뒤 콘솔이 이를 저장할 시간을 남겨 줍니다.
 - **ZIP에서 가져오기.** CloudFront는 오리진이 `OriginReadTimeout` 동안 아무것도 보내지 않은 연결을 닫고, 그 설정과 상관없이 10분 동안 아무것도 보내지 않은 연결도 닫으며, AWS는 이 10분 제한을 늘려 주지 않습니다. 시리즈가 길면 ZIP에서 가져오기는 둘 다보다 오래 걸리지만, 그래도 연결은 계속 쓰입니다. [테넌트 콘솔에서의 업로드](../4-edge/index.md#테넌트-콘솔에서의-업로드)에서 설명하듯 `web-admin`이 결과를 보낼 때까지 15초마다 줄바꿈을 보내므로, CloudFront는 따로 설정하지 않아도 가져오기가 얼마나 오래 걸리든 기다립니다.

@@ -2,11 +2,11 @@
 title: ECS에서의 운영
 description: AWS Fargate의 Amazon ECS에서 실행되는 설치 환경에 테넌트를 추가하고, 콘솔의 자격 증명을 테넌트의 도메인에서 떼어 두고, 이미지와 공개 API를 분리해 제공하고, 업그레이드합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
-[AWS Fargate의 Amazon ECS](./index.md)와 [ECS 앞의 CloudFront](./1-cloudfront.md)로 서비스를 시작한 설치 환경에 이후 가하는 변경입니다. 명령은 그 페이지들에서 정의한 셸 변수와 함수를 사용합니다. 설치 환경을 구축한 셸이 아닌 다른 셸에서는 명령이 사용하는 것을 다시 정의하세요. [시작하기 전에](./index.md#시작하기-전에)의 변수, [마이그레이션 적용과 데이터베이스 역할 만들기](./index.md#4-마이그레이션-적용과-데이터베이스-역할-만들기)의 `run_publiractl` 함수, [네트워크 경로 열기](./index.md#3-네트워크-경로-열기)의 `SERVER_SG`, `NAMESPACE`, `registry` 함수, [로드 밸런서 만들기](./index.md#5-로드-밸런서-만들기)의 `target_group` 함수, [서비스 시작](./index.md#6-서비스-시작)의 `service` 함수, 그리고 `aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`가 출력하는 `LISTENER`입니다.
+[AWS Fargate의 Amazon ECS](./index.md)와 [ECS 앞의 CloudFront](./1-cloudfront.md)로 서비스를 시작한 설치 환경에 이후 가하는 변경입니다. 명령은 그 페이지들에서 정의한 셸 변수와 함수를 사용합니다. 설치 환경을 구축한 셸이 아닌 다른 셸에서는 명령이 사용하는 것을 다시 정의하세요. [시작하기 전에](./index.md#시작하기-전에)의 변수, [마이그레이션 적용과 데이터베이스 역할 만들기](./index.md#4-마이그레이션-적용과-데이터베이스-역할-만들기)의 `run_publiractl` 함수, [네트워크 경로 열기](./index.md#3-네트워크-경로-열기)의 `SERVER_SG`, `NAMESPACE`, `registry` 함수, [로드 밸런서 만들기](./index.md#5-로드-밸런서-만들기)의 `target_group` 함수, [서비스 시작](./index.md#6-서비스-시작)의 `service` 함수, [요청 제한](./1-cloudfront.md#요청-제한)의 `rate_limits` 함수와 그 `rate-limits.jq`, 그리고 `aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`가 출력하는 `LISTENER`입니다.
 
 ## 테넌트 추가
 
@@ -14,7 +14,7 @@ source_updated: 2026-12-08
 
 1. **인증서.** [로드 밸런서 만들기](./index.md#5-로드-밸런서-만들기)에서처럼, 로드 밸런서의 리전과 `us-east-1`에서 그 테넌트의 도메인과 콘솔 호스트를 지정한 인증서를 요청하고, 둘 다 검증합니다.
 2. **로드 밸런서.** `aws elbv2 add-listener-certificates --listener-arn "$LISTENER" --certificates CertificateArn=<its ARN>`으로 첫 번째 인증서를 리스너에 추가하고, 규칙 두 개를 추가합니다. 그곳의 표처럼 도메인과 콘솔 호스트를 각각 `2000` 대역에 둡니다. 할당량을 늘리지 않는 한 로드 밸런서는 리스너의 기본 인증서 외에 인증서 25개와 규칙 100개를 받습니다. 규칙의 호스트 조건은 이름을 최대 세 개까지 받으므로, 규칙 하나를 최대 세 테넌트가 공유할 수 있습니다.
-3. **CloudFront.** [배포](./1-cloudfront.md#배포)의 `distribution.json`으로 전용 배포를 만들고, `Aliases`에 두 이름을, `ViewerCertificate`에 `us-east-1` 인증서를 넣고, 고유한 `CallerReference`를 지정합니다. VPC 오리진, 함수, 캐시 정책은 첫 번째 배포가 사용하는 것을 그대로 씁니다.
+3. **CloudFront.** [배포](./1-cloudfront.md#배포)의 `distribution.json`으로 전용 배포를 만들고, `Aliases`에 두 이름을, `ViewerCertificate`에 `us-east-1` 인증서를 넣고, 고유한 `CallerReference`를 지정하며, `WebACLId`에는 전용 웹 ACL을 넣습니다. 이 웹 ACL은 [요청 제한](./1-cloudfront.md#요청-제한)에서처럼 `rate_limits`가 그 테넌트의 도메인용으로 만들며, 예를 들면 `rate_limits publira-manga-example-com manga.example.com`입니다. VPC 오리진, 함수, 캐시 정책은 첫 번째 배포가 사용하는 것을 그대로 씁니다.
 4. **DNS.** 두 이름이 새 배포의 도메인 이름을 가리키게 합니다.
 
 그 밖에는 아무것도 바뀌지 않습니다. 서비스, 파라미터, 보안 그룹은 모든 테넌트에 똑같이 쓰입니다.
@@ -146,9 +146,9 @@ aws elbv2 create-rule --listener-arn "$IMAGES_LISTENER" --priority 1000 \
 service publira-images "$SERVER_SG" 8000 "$IMAGES_TG"
 ```
 
-[ECS 앞의 CloudFront](./1-cloudfront.md)에서 첫 번째 로드 밸런서 앞에 CloudFront를 둔 것과 같은 방법으로 이 로드 밸런서 앞에도 CloudFront를 둡니다. [VPC 오리진](./1-cloudfront.md#vpc-오리진)에서처럼 `$IMAGES_ALB`의 VPC 오리진을 만들고, [배포](./1-cloudfront.md#배포)의 `distribution.json`으로 배포를 만듭니다. `Aliases`에는 이미지 호스트를, `ViewerCertificate`에는 그 `us-east-1` 인증서를, `Origins`에는 새 로드 밸런서의 DNS 이름과 새 VPC 오리진의 ID를 넣고, 고유한 `CallerReference`를 지정합니다. 함수와 `publira-images` 캐시 정책은 첫 번째 배포가 사용하는 것을 그대로 쓰며, `/images*` 동작은 첫 번째 배포에서처럼 이미지를 캐시합니다. `publira-images.json`에는 [클라이언트 주소](./1-cloudfront.md#클라이언트-주소)의 `PUBLIRA_TRUSTED_PROXIES`가 들어 있으며, 이 값은 이 배포와 이 로드 밸런서도 포함합니다.
+[ECS 앞의 CloudFront](./1-cloudfront.md)에서 첫 번째 로드 밸런서 앞에 CloudFront를 둔 것과 같은 방법으로 이 로드 밸런서 앞에도 CloudFront를 둡니다. [VPC 오리진](./1-cloudfront.md#vpc-오리진)에서처럼 `$IMAGES_ALB`의 VPC 오리진을 만들고, [배포](./1-cloudfront.md#배포)의 `distribution.json`으로 배포를 만듭니다. `Aliases`에는 이미지 호스트를, `ViewerCertificate`에는 그 `us-east-1` 인증서를, `Origins`에는 새 로드 밸런서의 DNS 이름과 새 VPC 오리진의 ID를 넣고, 고유한 `CallerReference`를 지정하며, `WebACLId`에는 `rate_limits publira-images`가 만드는 웹 ACL을 넣습니다. 호스트를 주지 않았으므로, [요청 제한](./1-cloudfront.md#요청-제한)에서 설명하듯 그 규칙은 배포의 모든 호스트를 세며, 그 호스트는 모두 이미지 호스트입니다. 함수와 `publira-images` 캐시 정책은 첫 번째 배포가 사용하는 것을 그대로 쓰며, `/images*` 동작은 첫 번째 배포에서처럼 이미지를 캐시합니다. `publira-images.json`에는 [클라이언트 주소](./1-cloudfront.md#클라이언트-주소)의 `PUBLIRA_TRUSTED_PROXIES`가 들어 있으며, 이 값은 이 배포와 이 로드 밸런서도 포함합니다.
 
-배포가 완료되면 각 이미지 호스트가 그 도메인 이름을 가리키게 하고, [이미지 호스트](../../3-operations/2-tenants.md#이미지-호스트)에서 설명하듯 플랫폼 콘솔의 **이미지 호스트** 또는 `publiractl tenant update --image-domain`으로 이미지 호스트를 테넌트에 지정합니다. 나중에 추가하는 테넌트는 `aws elbv2 add-listener-certificates`로 새 리스너에 추가하는 인증서와, 새 배포 또는 전용 배포의 `Aliases`에 이미지 호스트를 넣어야 합니다.
+배포가 완료되면 각 이미지 호스트가 그 도메인 이름을 가리키게 하고, [이미지 호스트](../../3-operations/2-tenants.md#이미지-호스트)에서 설명하듯 플랫폼 콘솔의 **이미지 호스트** 또는 `publiractl tenant update --image-domain`으로 이미지 호스트를 테넌트에 지정합니다. 나중에 추가하는 테넌트는 `aws elbv2 add-listener-certificates`로 새 리스너에 추가하는 인증서와, 새 배포 또는 같은 웹 ACL을 쓰는 전용 배포의 `Aliases`에 이미지 호스트를 넣어야 합니다.
 
 ### 공개 API
 
@@ -160,7 +160,7 @@ aws elbv2 add-listener-certificates --listener-arn "$LISTENER" \
 rule 950 "[$(host_is api.example.com),$(path_is '["/rpc/publira.v1.*"]')]" "$STOREFRONT_SERVER_TG"
 ```
 
-우선순위는 대역에서 아직 어떤 규칙도 쓰지 않은 것을 고르세요. 이 호스트의 그 밖의 모든 경로는 리스너의 `404`를 받습니다. 예외는 `/images`로, `1000`의 규칙이 모든 호스트에서 이를 `publira-server`로 보내지만, 이 호스트는 어떤 테넌트에도 속하지 않으므로 그곳에서도 `404`로 응답합니다. 그런 다음 `distribution.json`으로 이 호스트의 배포를 만들고, `Aliases`에 `api.example.com`을, `ViewerCertificate`에 그 `us-east-1` 인증서를 넣고, 고유한 `CallerReference`를 지정한 뒤, `api.example.com`이 배포의 도메인 이름을 가리키게 합니다.
+우선순위는 대역에서 아직 어떤 규칙도 쓰지 않은 것을 고르세요. 이 호스트의 그 밖의 모든 경로는 리스너의 `404`를 받습니다. 예외는 `/images`로, `1000`의 규칙이 모든 호스트에서 이를 `publira-server`로 보내지만, 이 호스트는 어떤 테넌트에도 속하지 않으므로 그곳에서도 `404`로 응답합니다. 그런 다음 `distribution.json`으로 이 호스트의 배포를 만들고, `Aliases`에 `api.example.com`을, `ViewerCertificate`에 그 `us-east-1` 인증서를 넣고, 고유한 `CallerReference`를 지정하며, `WebACLId`에는 `rate_limits publira-api`가 만드는 웹 ACL을 넣습니다. 이 웹 ACL은 배포의 모든 호스트에서 공개 API와 검색을 제한합니다. 그런 다음 `api.example.com`이 배포의 도메인 이름을 가리키게 합니다.
 
 웹 앱은 이미 두 로드 밸런서를 모두 거치지 않고 VPC를 통해 `publira-storefront`를 호출합니다. `web-storefront`는 `PUBLIRA_GRPC_URL`로, `web-admin`은 [콘솔 서버에서 공개 API 빼기](#콘솔-서버에서-공개-api-빼기)를 마친 뒤 `PUBLIRA_PUBLIC_GRPC_URL`로 호출합니다. VPC 밖에서 실행되는 웹 앱은 대신 `https://api.example.com/rpc`를 지정합니다. 테넌트에 이미지 호스트가 생기면, [앱이 연결할 주소](../../5-mobile-app/2-building.md#앱이-연결할-주소)에서 설명하듯 테넌트의 모바일 앱을 `PUBLIRA_BASE_URL=https://api.example.com`으로 빌드하세요. 테넌트의 도메인은 규칙을 그대로 유지하므로, 테넌트의 도메인으로 빌드한 앱도 계속 동작합니다.
 

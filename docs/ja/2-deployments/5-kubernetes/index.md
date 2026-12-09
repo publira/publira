@@ -2,8 +2,8 @@
 title: Kubernetes
 description: KubernetesクラスターでPubliraを動かす手順を、SecretとDeploymentの作成から、その前に置くGatewayかIngress、テナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-11-09
-source_updated: 2026-11-09
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 このページでは、Kubernetesクラスターの空のnamespaceから始めて、テナント管理画面に初めてログインするところまでPubliraを構築します。手順は[インストール](../2-installing.md)と同じで、各手順が必要な理由や、各シークレットが守るもの、各データベースロールがアクセスできる範囲はそちらで説明しています。リバースプロキシは、[リバースプロキシの設定](../4-edge/index.md#リバースプロキシで必要な設定)の要件どおりに前に置きます。このページで扱うのはクラスターに固有の部分、つまりPubliraの各部分をどのリソースで動かし、2つのページの要件をそのリソースでどう満たすかです。
@@ -37,7 +37,7 @@ source_updated: 2026-11-09
 
 ノードは、イメージを公開している2つのプラットフォーム、`linux/amd64`か`linux/arm64`にします。`kubectl`はクラスターにログインしておきます。
 
-手順の中では、`publira` namespaceでSecret、Deployment、Service、Job、Podを作成、変更、削除し、Podのログを読み、Podにアタッチし、リバースプロキシのリソースを管理します。リバースプロキシのリソースとは、GatewayとHTTPRouteとEnvoy GatewayのHTTPRouteFilter、またはIngressと2つのTraefikのMiddlewareのことです。namespaceと、どのnamespaceにも属さない`ClusterIssuer`の作成、cert-managerとリバースプロキシのコントローラーのインストールには、クラスター管理者の権限が必要です。それ以外の操作は、namespaceにバインドした組み込みの`admin`ロールで行えます。ただし、カスタムリソースを操作できるのは、そのリソースのインストール時に`admin`ロールへ権限が追加される場合だけです。Envoy Gatewayのインストールは、GatewayとHTTPRouteと独自のHTTPRouteFilterの権限を追加しません。
+手順の中では、`publira` namespaceでSecret、Deployment、Service、Job、Podを作成、変更、削除し、Podのログを読み、Podにアタッチし、リバースプロキシのリソースを管理します。リバースプロキシのリソースとは、Gatewayを使う場合はGateway、HTTPRoute、Envoy GatewayのHTTPRouteFilter、Envoy GatewayのBackendTrafficPolicyで、Ingressを使う場合はIngress、TraefikのIngressRoute、5つのTraefikのMiddlewareです。namespaceと、どのnamespaceにも属さない`ClusterIssuer`の作成、cert-managerとリバースプロキシのコントローラーのインストールには、クラスター管理者の権限が必要です。それ以外の操作は、namespaceにバインドした組み込みの`admin`ロールで行えます。ただし、カスタムリソースを操作できるのは、そのリソースのインストール時に`admin`ロールへ権限が追加される場合だけです。Envoy Gatewayのインストールは、Gateway、HTTPRoute、Envoy Gateway独自のHTTPRouteFilter、BackendTrafficPolicyの権限を追加しません。
 
 ### リバースプロキシとcert-manager
 

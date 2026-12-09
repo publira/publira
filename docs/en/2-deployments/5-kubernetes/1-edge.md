@@ -2,12 +2,12 @@
 title: The edge on Kubernetes
 description: Put a Gateway or an Ingress in front of an install on a Kubernetes cluster, with cert-manager issuing its certificates, and check it from outside the cluster.
 published: 2026-10-21
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 This page is step 6 of [Kubernetes](./index.md): it puts the edge in front of the Services that [Start the processes](./index.md#4-start-the-processes) created, once [Set the install up](./index.md#5-set-the-install-up) has run.
 
-The edge routes each host and path to the right Service, terminates TLS, and removes the headers a caller must not choose, as [What the edge has to do](../4-edge/index.md#what-the-edge-has-to-do) requires. On a cluster it is either a Gateway with HTTPRoutes, on a controller that implements the Gateway API, or an Ingress. Both are below, with the same routing:
+The edge routes each host and path to the right Service, terminates TLS, and removes the headers a caller must not choose, as [What the edge has to do](../4-edge/index.md#what-the-edge-has-to-do) requires, and limits how many requests one reader may send, as [A WAF and rate limits](../4-edge/index.md#a-waf-and-rate-limits) requires. On a cluster it is either a Gateway with HTTPRoutes, on a controller that implements the Gateway API, or an Ingress. Both are below, with the same routing:
 
 | Host | Path | Service |
 | --- | --- | --- |
@@ -365,6 +365,173 @@ Publira records the address of the reader behind every request, and reads it fro
 - Traefik replaces it unless the entry point trusts the hop. Add the hop's addresses to the Helm values above, under `ports.websecure.forwardedHeaders.trustedIPs`. Traefik then keeps the hop's `X-Forwarded-Host` as well, which the web apps find the tenant from, so the hop sets that header too.
 
 Then add the same addresses to `PUBLIRA_TRUSTED_PROXIES`, beside the Pod range, so `publira server` steps over the hop's address to the one it named, as [When to set the trusted proxies](../4-edge/index.md#when-to-set-the-trusted-proxies) describes. Without the controller's setting, every reader is recorded with the hop's address however `PUBLIRA_TRUSTED_PROXIES` is set. Trust the hop's own addresses only: a trusted range that also reaches readers lets any of them name an address of their choosing.
+
+## Rate limits
+
+The public API, the search, and the images of a tenant's domain have to be limited per reader in front of `publira server`, as [A WAF and rate limits](../4-edge/index.md#a-waf-and-rate-limits) requires: the server's own limits are looser, and are there for an edge that limits nothing. Neither the Gateway API nor the Ingress API has a field for a rate limit, so the limits go in a WAF in front of the cluster, or in the controller's own resources below.
+
+A cloud load balancer or a CDN in front of the controller usually comes with a web application firewall. When yours does, write the limits there, as [In a managed WAF or CDN](../../3-operations/12-security/5-rate-limits.md#in-a-managed-waf-or-cdn) describes, and leave the controller without limits of its own. Otherwise write them in the controller as below. Either way the console hosts are left to the limits `publira server` keeps, and the webhooks and the health checks are never limited, as [Rate limits](../../3-operations/12-security/5-rate-limits.md) explains.
+
+The controller counts each reader by the address it sees, which is the reader's own once [The client address](#the-client-address) is in place. Each replica of the controller counts on its own, so with several replicas, a reader whose connections reach more than one of them is allowed up to that many times the count.
+
+### On Envoy Gateway
+
+A `BackendTrafficPolicy` attached to the `web-storefront` HTTPRoute limits the paths of the tenants' domains and leaves the console hosts' route alone. Each rule counts its paths per address with the minute's count of the table in [In a managed WAF or CDN](../../3-operations/12-security/5-rate-limits.md#in-a-managed-waf-or-cdn): Envoy Gateway refills a rule's whole count once a minute, as a managed WAF's window does, and has no burst apart from it. A local limit counts each address on its own in Envoy Gateway 1.4 and later:
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: rate-limits
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: web-storefront
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - path: &public-api
+                type: RegularExpression
+                value: '/rpc/publira\.v1\..*'
+              sourceCIDR: &ipv4
+                type: Distinct
+                value: 0.0.0.0/0
+          limit: &public-api-limit
+            requests: 1320
+            unit: Minute
+        - clientSelectors:
+            - path: &search-rpc
+                type: RegularExpression
+                value: '/rpc/publira\.v1\.CatalogService/SearchPublished.*'
+              sourceCIDR: *ipv4
+          limit: &search-limit
+            requests: 140
+            unit: Minute
+        - clientSelectors:
+            - path: &search-page
+                type: RegularExpression
+                value: '(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?(\?.*)?'
+              sourceCIDR: *ipv4
+          limit: *search-limit
+        - clientSelectors:
+            - path: &images
+                type: PathPrefix
+                value: /images
+              sourceCIDR: *ipv4
+          limit: &images-limit
+            requests: 4200
+            unit: Minute
+        - clientSelectors:
+            - path: *public-api
+              sourceCIDR: &ipv6
+                type: Distinct
+                value: "::/0"
+          limit: *public-api-limit
+        - clientSelectors:
+            - path: *search-rpc
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *search-page
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *images
+              sourceCIDR: *ipv6
+          limit: *images-limit
+```
+
+- **The paths.** A rule matches a regular expression against the whole of the path and its query string, which is why each expression allows a query string at its end. A `PathPrefix` matches whole segments, as in a route, so the public API's prefix, which ends inside a segment, is a regular expression here as well.
+- **The search.** A call to the search procedures matches the public API's rule too, and Envoy Gateway applies the stricter of the two limits to it.
+- **IPv4 and IPv6.** A `sourceCIDR` covers one address family, so each limit is written once for each. A Gateway that accepts no IPv6 connections needs the first four rules alone.
+- **The answer.** Envoy answers a request past its limit with `429` itself, and no backend sees it.
+
+Behind a hop that terminates HTTP in front of the Gateway, as [The client address](#the-client-address) describes, Envoy counts every reader as the hop's address until it is told to read the address the hop named. Name the hop's addresses in a `ClientTrafficPolicy` attached to the Gateway:
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: client-address
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: publira
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - <the hop's addresses>
+```
+
+### On Traefik
+
+Traefik's `rateLimit` Middleware limits the requests of the routes it is attached to. A Middleware attached to an Ingress applies to every path of that Ingress, so the paths to limit get routes of their own, in an `IngressRoute`, Traefik's own resource, whose `priority` puts them ahead of the Ingresses of [With an Ingress](#with-an-ingress) on the same paths. The Middlewares carry the bursts and the rates of the [sample configurations](../4-edge/1-sample-configurations.md):
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-public-api
+spec:
+  rateLimit: { average: 20, burst: 120 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-search
+spec:
+  rateLimit: { average: 2, burst: 20 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-images
+spec:
+  rateLimit: { average: 60, burst: 600 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rate-limits
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+      priority: 1001
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-public-api }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathRegexp(`^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: web-storefront, port: 3000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/images`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-images }]
+      services: [{ name: publira-server, port: 8000 }]
+```
+
+- **The routes.** Each route sends its paths where the Ingresses send them, and the `strip-request-headers` Middleware of the `websecure` entry point applies to them as it does to the Ingresses. `tls: {}` serves each host with the certificate cert-manager issued for its Ingress, which Traefik picks by the host name. A tenant added later gets its domain in every `match`, as ``(Host(`comics.example.com`) || Host(`manga.example.com`)) && …``.
+- **The counts.** Traefik counts each route apart, so the search page and the search procedures are limited apart though they share a Middleware, and the hosts of one route share its count. An allowance lets a reader send its burst at once and refills at its rate, and Traefik answers a request past it with `429` itself.
+
+Behind a hop that terminates HTTP in front of Traefik, as [The client address](#the-client-address) describes, Traefik counts every reader as the hop's address until it is told to read the address the hop named. Add the hop's addresses, the ones `trustedIPs` names, to each of the three Middlewares:
+
+```yaml
+rateLimit:
+  average: 20
+  burst: 120
+  sourceCriterion:
+    ipStrategy:
+      excludedIPs:
+        - <the hop's addresses>
+```
 
 ## Check the edge
 

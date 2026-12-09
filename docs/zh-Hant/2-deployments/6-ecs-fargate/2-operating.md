@@ -2,11 +2,11 @@
 title: 在ECS上營運
 description: 在AWS Fargate上之Amazon ECS執行的安裝實例中新增租戶、讓主控台的認證資訊遠離租戶的網域、分開提供圖片與公開API，以及升級。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
-本頁說明[在AWS Fargate上執行Amazon ECS](./index.md)與[ECS前方的CloudFront](./1-cloudfront.md)讓安裝實例開始提供服務之後，對它所做的變更。其指令會使用那兩頁所定義的shell變數與函式。若不是在建置安裝實例時所用的shell中執行，請重新定義指令中用到的變數與函式：[開始之前](./index.md#開始之前)的變數、[套用遷移並建立資料庫角色](./index.md#4-套用遷移並建立資料庫角色)的`run_publiractl`函式、[開通網路路徑](./index.md#3-開通網路路徑)的`SERVER_SG`、`NAMESPACE`與`registry`函式、[建立負載平衡器](./index.md#5-建立負載平衡器)的`target_group`函式、[啟動服務](./index.md#6-啟動服務)的`service`函式，以及可由`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`印出的`LISTENER`。
+本頁說明[在AWS Fargate上執行Amazon ECS](./index.md)與[ECS前方的CloudFront](./1-cloudfront.md)讓安裝實例開始提供服務之後，對它所做的變更。其指令會使用那兩頁所定義的shell變數與函式。若不是在建置安裝實例時所用的shell中執行，請重新定義指令中用到的變數與函式：[開始之前](./index.md#開始之前)的變數、[套用遷移並建立資料庫角色](./index.md#4-套用遷移並建立資料庫角色)的`run_publiractl`函式、[開通網路路徑](./index.md#3-開通網路路徑)的`SERVER_SG`、`NAMESPACE`與`registry`函式、[建立負載平衡器](./index.md#5-建立負載平衡器)的`target_group`函式、[啟動服務](./index.md#6-啟動服務)的`service`函式、[速率限制](./1-cloudfront.md#速率限制)的`rate_limits`函式及其`rate-limits.jq`，以及可由`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`印出的`LISTENER`。
 
 ## 新增租戶
 
@@ -14,7 +14,7 @@ source_updated: 2026-12-08
 
 1. **憑證**。依[建立負載平衡器](./index.md#5-建立負載平衡器)的做法，在負載平衡器所在的區域與`us-east-1`中，各申請一張涵蓋其網域與主控台主機的憑證，並完成兩者的驗證。
 2. **負載平衡器**。以`aws elbv2 add-listener-certificates --listener-arn "$LISTENER" --certificates CertificateArn=<its ARN>`把第一張憑證加入listener，並加入兩條規則：依該處的表格，把其網域與主控台主機各自放在`2000`區段。除非您提高配額，否則負載平衡器在listener的預設憑證之外最多可容納25張憑證與100條規則；規則的主機條件最多可指定三個名稱，因此每條規則最多可由三個租戶共用。
-3. **CloudFront**。以[分佈](./1-cloudfront.md#分佈)的`distribution.json`建立它專屬的分佈，在`Aliases`中填入其兩個名稱，在`ViewerCertificate`中填入其`us-east-1`憑證，並使用專屬的`CallerReference`。VPC來源、函式與快取政策則與第一個分佈所用的相同。
+3. **CloudFront**。以[分佈](./1-cloudfront.md#分佈)的`distribution.json`建立它專屬的分佈，在`Aliases`中填入其兩個名稱，在`ViewerCertificate`中填入其`us-east-1`憑證，使用專屬的`CallerReference`，並在`WebACLId`中填入它專屬的Web ACL；該Web ACL依[速率限制](./1-cloudfront.md#速率限制)的做法，以`rate_limits`為其網域建立，例如`rate_limits publira-manga-example-com manga.example.com`。VPC來源、函式與快取政策則與第一個分佈所用的相同。
 4. **DNS**。把兩個名稱指向新分佈的網域名稱。
 
 其他都不需要變更：服務、參數與安全群組對每個租戶都一視同仁。
@@ -146,9 +146,9 @@ aws elbv2 create-rule --listener-arn "$IMAGES_LISTENER" --priority 1000 \
 service publira-images "$SERVER_SG" 8000 "$IMAGES_TG"
 ```
 
-以[ECS前方的CloudFront](./1-cloudfront.md)在第一個負載平衡器前方設置CloudFront的方式，在它前方設置CloudFront：依[VPC來源](./1-cloudfront.md#vpc來源)為`$IMAGES_ALB`建立VPC來源，並以[分佈](./1-cloudfront.md#分佈)的`distribution.json`建立分佈，在`Aliases`中填入圖片主機，在`ViewerCertificate`中填入其`us-east-1`憑證，在`Origins`中填入新負載平衡器的DNS名稱與新VPC來源的ID，並使用專屬的`CallerReference`。函式與`publira-images`快取政策與第一個分佈所用的相同，其`/images*`行為也會像在那裡一樣快取圖片。`publira-images.json`帶有[用戶端位址](./1-cloudfront.md#用戶端位址)中的`PUBLIRA_TRUSTED_PROXIES`，它同樣涵蓋這個分佈與這個負載平衡器。
+以[ECS前方的CloudFront](./1-cloudfront.md)在第一個負載平衡器前方設置CloudFront的方式，在它前方設置CloudFront：依[VPC來源](./1-cloudfront.md#vpc來源)為`$IMAGES_ALB`建立VPC來源，並以[分佈](./1-cloudfront.md#分佈)的`distribution.json`建立分佈，在`Aliases`中填入圖片主機，在`ViewerCertificate`中填入其`us-east-1`憑證，在`Origins`中填入新負載平衡器的DNS名稱與新VPC來源的ID，使用專屬的`CallerReference`，並在`WebACLId`中填入`rate_limits publira-images`所建立的Web ACL。由於未指定任何主機，其規則會計算該分佈的每個主機，而這些全都是圖片主機，如[速率限制](./1-cloudfront.md#速率限制)所述。函式與`publira-images`快取政策與第一個分佈所用的相同，其`/images*`行為也會像在那裡一樣快取圖片。`publira-images.json`帶有[用戶端位址](./1-cloudfront.md#用戶端位址)中的`PUBLIRA_TRUSTED_PROXIES`，它同樣涵蓋這個分佈與這個負載平衡器。
 
-分佈部署完成後，把每個圖片主機指向其網域名稱，然後在平台主控台的**圖片主機**中，或以`publiractl tenant update --image-domain`，將圖片主機指定給租戶，如[圖片主機](../../3-operations/2-tenants.md#圖片主機)所述。之後新增的租戶，其圖片主機必須包含在新listener上的某張憑證中（以`aws elbv2 add-listener-certificates`加入），並加入新分佈或其專屬分佈的`Aliases`。
+分佈部署完成後，把每個圖片主機指向其網域名稱，然後在平台主控台的**圖片主機**中，或以`publiractl tenant update --image-domain`，將圖片主機指定給租戶，如[圖片主機](../../3-operations/2-tenants.md#圖片主機)所述。之後新增的租戶，其圖片主機必須包含在新listener上的某張憑證中（以`aws elbv2 add-listener-certificates`加入），並加入新分佈的`Aliases`，或加入使用同一個Web ACL之專屬分佈的`Aliases`。
 
 ### 公開API
 
@@ -160,7 +160,7 @@ aws elbv2 add-listener-certificates --listener-arn "$LISTENER" \
 rule 950 "[$(host_is api.example.com),$(path_is '["/rpc/publira.v1.*"]')]" "$STOREFRONT_SERVER_TG"
 ```
 
-請在該區段中選用尚未被任何規則使用的優先順序。該主機上的其他所有路徑都會得到listener的`404`，只有`/images`例外：`1000`的規則會在每個主機上把它送往`publira-server`，而由於該主機不屬於任何租戶，那裡同樣會回應`404`。接著以`distribution.json`為它建立分佈，在`Aliases`中填入`api.example.com`，在`ViewerCertificate`中填入其`us-east-1`憑證，並使用專屬的`CallerReference`，然後把`api.example.com`指向該分佈的網域名稱。
+請在該區段中選用尚未被任何規則使用的優先順序。該主機上的其他所有路徑都會得到listener的`404`，只有`/images`例外：`1000`的規則會在每個主機上把它送往`publira-server`，而由於該主機不屬於任何租戶，那裡同樣會回應`404`。接著以`distribution.json`為它建立分佈，在`Aliases`中填入`api.example.com`，在`ViewerCertificate`中填入其`us-east-1`憑證，使用專屬的`CallerReference`，並在`WebACLId`中填入`rate_limits publira-api`所建立的Web ACL（它會在該分佈的每個主機上限制公開API與搜尋），然後把`api.example.com`指向該分佈的網域名稱。
 
 Web應用程式已經透過VPC呼叫`publira-storefront`，不經過任何一個負載平衡器：`web-storefront`透過`PUBLIRA_GRPC_URL`，`web-admin`則在完成[讓主控台的伺服器不提供公開API](#讓主控台的伺服器不提供公開api)後透過`PUBLIRA_PUBLIC_GRPC_URL`。在VPC外部執行的Web應用程式則改為指定`https://api.example.com/rpc`。租戶有了圖片主機之後，請以`PUBLIRA_BASE_URL=https://api.example.com`建置租戶的行動應用程式，如[應用程式連線的位址](../../5-mobile-app/2-building.md#應用程式連線的位址)所述。租戶的網域維持原有的規則，因此以租戶網域建置的應用程式仍可繼續運作。
 
