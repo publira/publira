@@ -353,9 +353,7 @@ abstract class StoreTransactions<O extends Object> {
       _holdBack(transaction, reader, failure);
       return onRefused(purchase, transaction, failure);
     }
-    unconfirmed.remove(transaction);
-    _refused.remove(transaction);
-    _retries.remove(transaction);
+    forget(transaction);
     if (!_recorded.isClosed) {
       _recorded.add(purchase.productID);
     }
@@ -398,6 +396,17 @@ abstract class StoreTransactions<O extends Object> {
       notBefore: notBefore,
       failure: failure,
     );
+  }
+
+  /// Drops [transaction] as one the server has yet to record, along with
+  /// whatever held it back, for one that is finished with the store rather
+  /// than sent again: a transaction the store reports again is then sent
+  /// again, and finished when the server answers it the same way.
+  @protected
+  void forget(String transaction) {
+    unconfirmed.remove(transaction);
+    _refused.remove(transaction);
+    _retries.remove(transaction);
   }
 
   /// Whether the server refused [transaction] for good for the reader signed

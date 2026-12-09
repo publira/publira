@@ -322,6 +322,30 @@ void main() {
       expect(purchases.subscriptionsConfirmed, [transaction]);
     });
 
+    test('finishes a subscription held for another account once the store '
+        'reports it again after it could not be finished', () async {
+      const transaction = 'jws-3000000000000004';
+      final purchase = FakeInAppPurchasePlatform.subscriptionTransaction(
+        id: '3000000000000004',
+        productId: productId,
+        intentId: 'another-readers-intent',
+      );
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.otherAccount,
+      );
+      platform
+        ..failingCompletions = 1
+        ..report([purchase]);
+      await subscriber.reconcile();
+      expect(platform.finished, isEmpty);
+
+      platform.report([purchase]);
+      await subscriber.reconcile();
+
+      expect(purchases.subscriptionConfirmAttempts, [transaction, transaction]);
+      expect(platform.finished.single.purchaseID, '3000000000000004');
+    });
+
     test('confirms a renewal the store reports on its own', () async {
       platform.report([
         FakeInAppPurchasePlatform.subscriptionTransaction(

@@ -486,7 +486,7 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
     switch (failure.kind) {
       case PurchaseFailureKind.otherAccount:
         // The server has it, for its own account, and keeps it there.
-        unconfirmed.remove(transaction);
+        forget(transaction);
         _restore?.otherAccount = true;
         await finishQuietly(purchase);
         throw failure;

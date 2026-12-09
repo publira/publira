@@ -62,6 +62,10 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
   /// Every transaction the app finished, in order.
   final finished = <PurchaseDetails>[];
 
+  /// How many of the next attempts to finish a transaction fail, leaving it
+  /// unfinished with the store.
+  var failingCompletions = 0;
+
   /// The reader paid without being asked anything else.
   static List<PurchaseDetails> paysAtOnce(PurchaseParam param) => [
     storeTransaction(
@@ -272,6 +276,10 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
+    if (failingCompletions > 0) {
+      failingCompletions--;
+      throw StateError('the store could not finish the transaction');
+    }
     finished.add(purchase);
   }
 
