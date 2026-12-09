@@ -891,16 +891,24 @@ test.describe("web-storefront checkout", () => {
         );
 
         const card = admin.getByRole("region", { exact: true, name: "Stripe" });
-        const signingSecret = admin.getByLabel(/^Webhook signing secret/u);
+        const signingSecret = card.getByLabel(/^Webhook signing secret/u);
 
-        // A stored secret is masked until Change beside it opens it.
-        await card
+        const change = card
           .locator("div")
-          .filter({ has: signingSecret })
+          .filter({ has: admin.getByLabel(/^Webhook signing secret/u) })
           .last()
-          .getByRole("button", { exact: true, name: "Change" })
-          .click();
-        await card.getByLabel(/^Webhook signing secret/u).fill(webhookSecret);
+          .getByRole("button", { exact: true, name: "Change" });
+
+        // A stored secret is masked until Change beside it opens it, which a
+        // click before the form hydrates does not.
+        await expect(async () => {
+          if (await change.isVisible()) {
+            await change.click();
+          }
+
+          await expect(signingSecret).toBeEditable({ timeout: 2000 });
+        }).toPass({ timeout: 30_000 });
+        await fillField(signingSecret, webhookSecret);
         await card.getByRole("button", { exact: true, name: "Save" }).click();
         await expect(
           admin.getByText("The Stripe settings were saved.")
