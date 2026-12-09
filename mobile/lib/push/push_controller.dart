@@ -325,8 +325,11 @@ class PushController extends ChangeNotifier {
   }
 
   Future<void> _enable(PushMessaging messaging, PushPlatform platform) async {
-    // A registration being taken back may be the one this install is still
-    // addressed by, and its unregister must not land after this register.
+    // A session end still stopping the token, or a registration being taken
+    // back, may concern the value this install is addressed by, and neither
+    // may land after this register: the switch would be on over a device
+    // that no longer delivers.
+    await _ending;
     await _settling;
     if (await messaging.requestAuthorization() == PushAuthorization.denied) {
       _failure = PushFailure.denied;

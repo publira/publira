@@ -80,14 +80,22 @@ class FakePushMessaging implements PushMessaging {
   /// or a platform that refuses.
   Object? deleteTokenError;
 
+  /// Holds every [deleteToken] call until a test completes it.
+  Completer<void>? deleteTokenGate;
+
+  /// What [currentToken] becomes once [deleteToken] has gone through, which
+  /// is the ID the next registration is given.
+  String? tokenAfterDelete;
+
   @override
   Future<void> deleteToken() async {
+    await deleteTokenGate?.future;
     final error = deleteTokenError;
     if (error != null) {
       throw error;
     }
     deletedTokens++;
-    currentToken = null;
+    currentToken = tokenAfterDelete;
   }
 }
 

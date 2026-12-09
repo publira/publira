@@ -246,6 +246,32 @@ void main() {
     expect(controller.enabled, isFalse);
   });
 
+  test('turning notifications on while the session end is still stopping '
+      'the token waits for it', () async {
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    messaging.tokenAfterDelete = 'next-token';
+    final gate = messaging.deleteTokenGate = Completer<void>();
+
+    final ending = controller.handleSessionEnd(
+      _endingSession,
+      accountDeleted: false,
+    );
+    await pumpEventQueue();
+    expect(controller.enabled, isFalse);
+    final enabling = controller.setEnabled(true);
+    await pumpEventQueue();
+    gate.complete();
+    await Future.wait([ending, enabling]);
+
+    // The token the session end stopped is not the one registered.
+    expect(repository.registered, [
+      const PushToken.installationId('next-token'),
+    ]);
+    expect(controller.enabled, isTrue);
+    expect(store.token, const PushToken.installationId('next-token'));
+  });
+
   test('a registration left behind is taken back after a relaunch', () async {
     final controller = controllerFor(stranded: [_registrationToken]);
     await controller.start();
