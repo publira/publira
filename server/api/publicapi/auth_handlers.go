@@ -210,15 +210,20 @@ func (s *apiServer) Login(
 		auth.AuditEvent(ctx, "login", "failure", "", "", "tenant_not_found")
 		return nil, err
 	}
+	// Looked up as typed rather than normalized: the lookup matches any letter
+	// case, and should two accounts hold the address in two cases, as the
+	// release before can still leave them, it prefers the one spelled exactly
+	// as given. The guard normalizes the address for its own key.
+	email := strings.TrimSpace(req.Email)
 	// Charged before the address is looked up, so the refusal is the same
 	// whether or not it holds an account and costs no bcrypt. The tenant
 	// console charges the same allowance for the same account.
-	attempt, err := s.login.Begin(ctx, tenant.ID.String(), req.Email, req.DeviceToken)
+	attempt, err := s.login.Begin(ctx, tenant.ID.String(), email, req.DeviceToken)
 	if err != nil {
 		auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, "", "rate_limited")
 		return nil, err
 	}
-	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: req.Email})
+	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: email})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, "", "invalid_credentials")

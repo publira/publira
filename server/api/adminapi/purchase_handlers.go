@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -274,7 +275,7 @@ func (s *adminServer) ListPurchases(
 	seriesPublicID := strings.TrimSpace(req.SeriesPublicId)
 	episodePublicID := strings.TrimSpace(req.EpisodePublicId)
 	// The address is matched regardless of case, so the token names it in one.
-	readerEmail := strings.ToLower(strings.TrimSpace(req.ReaderEmail))
+	readerEmail := emailaddress.Normalize(req.ReaderEmail)
 	listKey := pagination.NewListKey("purchased_at_desc").
 		Value("series_public_id", seriesPublicID).
 		Value("episode_public_id", episodePublicID).

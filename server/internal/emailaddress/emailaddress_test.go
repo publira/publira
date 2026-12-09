@@ -28,3 +28,24 @@ func TestCanonical(t *testing.T) {
 		})
 	}
 }
+
+func TestNormalize(t *testing.T) {
+	cases := []struct {
+		name    string
+		address string
+		want    string
+	}{
+		{name: "already normalized", address: "john@example.com", want: "john@example.com"},
+		{name: "case folded, local part included", address: "John.Doe@Example.COM", want: "john.doe@example.com"},
+		{name: "space around trimmed", address: "  john@example.com\t", want: "john@example.com"},
+		{name: "tag kept", address: "John+News@Example.com", want: "john+news@example.com"},
+		{name: "non-ASCII case folded", address: "ÉMILE@MÜNCHEN.de", want: "émile@münchen.de"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Normalize(tc.address); got != tc.want {
+				t.Errorf("Normalize(%q) = %q, want %q", tc.address, got, tc.want)
+			}
+		})
+	}
+}

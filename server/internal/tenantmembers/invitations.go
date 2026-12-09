@@ -16,6 +16,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 )
@@ -64,9 +65,11 @@ func InvitationStatus(invitation dbmodels.TenantAdminInvitation, now time.Time) 
 	}
 }
 
-// NormalizeEmail answers the address an invitation is keyed on.
+// NormalizeEmail answers the address an invitation is keyed on, and the one a
+// member's account is created with or looked up by: raw in the form
+// [emailaddress.Normalize] answers, refused when it is not an address.
 func NormalizeEmail(raw string) (string, error) {
-	email := strings.TrimSpace(strings.ToLower(raw))
+	email := emailaddress.Normalize(raw)
 	if email == "" {
 		return "", ErrEmailRequired
 	}

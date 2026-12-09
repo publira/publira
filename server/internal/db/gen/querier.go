@@ -1371,6 +1371,9 @@ type Querier interface {
 	// Returns no rows when the platform has never saved an object store, which is
 	// the "not configured" state the console shows.
 	GetPlatformStorageConfig(ctx context.Context) (PlatformStorageConfig, error)
+	// The operator who holds the address, in whatever letter case either side
+	// spells it, for the reason GetUserByEmailForTenant matches that way. The
+	// table holds a handful of rows, so the lowered comparison needs no index.
 	GetPlatformUserByEmail(ctx context.Context, email string) (PlatformUser, error)
 	GetPlatformUserByID(ctx context.Context, id uuid.UUID) (PlatformUser, error)
 	GetPlatformUserByIDForUpdate(ctx context.Context, id uuid.UUID) (PlatformUser, error)
@@ -1799,6 +1802,17 @@ type Querier interface {
 	// such accounts; the one holding the address exactly as given answers first,
 	// and the oldest among the rest after it.
 	GetUserByCanonicalEmailForTenant(ctx context.Context, arg GetUserByCanonicalEmailForTenantParams) (User, error)
+	// The account of the tenant that holds the address, in whatever letter case
+	// either side spells it: a reader's sign-up and an email change store the
+	// address as typed, while an invitation lowercases it. The release before
+	// matched it exactly, and its processes keep serving while an upgrade
+	// replaces them, so two accounts may still come to hold one address in two
+	// cases; the one holding it exactly as given answers first, and the oldest
+	// after it.
+	//
+	// The canonical_email predicate is implied by the lower one; it is what lets
+	// idx_users_tenant_id_canonical_email find the rows. lower uses the builtin
+	// pg_c_utf8 collation for the reason canonical_email does.
 	GetUserByEmailForTenant(ctx context.Context, arg GetUserByEmailForTenantParams) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTenantParams) (GetUserByIDForTenantRow, error)

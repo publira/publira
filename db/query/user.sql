@@ -5,10 +5,23 @@ WHERE id = $1
 RETURNING *;
 
 -- name: GetUserByEmailForTenant :one
+-- The account of the tenant that holds the address, in whatever letter case
+-- either side spells it: a reader's sign-up and an email change store the
+-- address as typed, while an invitation lowercases it. The release before
+-- matched it exactly, and its processes keep serving while an upgrade
+-- replaces them, so two accounts may still come to hold one address in two
+-- cases; the one holding it exactly as given answers first, and the oldest
+-- after it.
+--
+-- The canonical_email predicate is implied by the lower one; it is what lets
+-- idx_users_tenant_id_canonical_email find the rows. lower uses the builtin
+-- pg_c_utf8 collation for the reason canonical_email does.
 SELECT *
 FROM users
-WHERE tenant_id = $1
-    AND email = $2
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND canonical_email(email) = canonical_email(sqlc.arg('email')::text)
+    AND lower(email COLLATE pg_c_utf8) = lower(sqlc.arg('email')::text COLLATE pg_c_utf8)
+ORDER BY email = sqlc.arg('email')::text DESC, created_at ASC, id ASC
 LIMIT 1;
 
 -- name: GetUserByCanonicalEmailForTenant :one

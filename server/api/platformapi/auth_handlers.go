@@ -202,6 +202,10 @@ func (s *platformServer) Login(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceLoginRequest,
 ) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
+	// Looked up as typed rather than normalized: the lookup matches any letter
+	// case, and should two accounts hold the address in two cases, as the
+	// release before can still leave them, it prefers the one spelled exactly
+	// as given. The guard normalizes the address for its own key.
 	email := strings.TrimSpace(req.Email)
 	password := req.Password
 	if email == "" || strings.TrimSpace(password) == "" {

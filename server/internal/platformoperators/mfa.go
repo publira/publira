@@ -48,9 +48,10 @@ func (p ResetMFAParams) Validate() error {
 }
 
 // normalize answers the public ID and the address trimmed. The address keeps
-// its case: initial setup and an email change store it as it was typed, and
-// Login looks it up exactly, so the address an operator signs in with is the
-// one that names them here.
+// the case it was typed in: the lookup matches any case as Login does, so the
+// address an operator signs in with is the one that names them here, and
+// should two operators hold it in two cases, the one spelled exactly as given
+// is the one whose factor is removed.
 func (p ResetMFAParams) normalize() (publicID, email string, err error) {
 	publicID = strings.TrimSpace(p.UserPublicID)
 	email = strings.TrimSpace(p.Email)
