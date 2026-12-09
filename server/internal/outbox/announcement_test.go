@@ -41,9 +41,7 @@ func TestAnnouncementNotificationWritesOneRowPerTenantUserInTheirLocale(t *testi
 	if len(queries.created) != 2 {
 		t.Fatalf("notifications written = %d, want 2", len(queries.created))
 	}
-	if queries.listedTenant.UUID != tenantID || !queries.listedTenant.Valid {
-		t.Fatalf("recipients looked up for %v, want %s", queries.listedTenant, tenantID)
-	}
+	assertListedFor(t, "the recipient query", queries.listedTenants, tenantID)
 	if queries.listedAnnouncement != announcementID {
 		t.Fatalf("recipients looked up for announcement %s, want %s", queries.listedAnnouncement, announcementID)
 	}
@@ -198,9 +196,10 @@ func TestAnnouncementNotificationWalksEveryRecipientPage(t *testing.T) {
 		users[i] = dbmodels.ListAnnouncementRecipientsRow{UserID: uuid.New(), Title: "Scheduled maintenance"}
 	}
 	queries := &stubAnnouncementQuerier{users: users}
+	tenantID := uuid.New()
 
 	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
-	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
+	if err := handler(context.Background(), announcementEvent(t, tenantID, uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 
@@ -210,6 +209,7 @@ func TestAnnouncementNotificationWalksEveryRecipientPage(t *testing.T) {
 	if queries.listCalls != 2 || queries.inserts != 2 {
 		t.Fatalf("recipient queries, inserts = %d, %d, want one of each per page (2)", queries.listCalls, queries.inserts)
 	}
+	assertListedFor(t, "the recipient query", queries.listedTenants, tenantID)
 }
 
 // A job with no room for another page records the last reader it filed and
@@ -368,10 +368,12 @@ type stubAnnouncementQuerier struct {
 	audience json.RawMessage
 	// written is what AnnouncementHasNotifications answers: whether an earlier
 	// attempt already wrote a row for the announcement.
-	written            bool
-	deliveryErr        error
-	users              []dbmodels.ListAnnouncementRecipientsRow
-	listedTenant       uuid.NullUUID
+	written     bool
+	deliveryErr error
+	users       []dbmodels.ListAnnouncementRecipientsRow
+	// listedTenants is the tenant every recipient query named, in call order,
+	// and uuid.Nil for one that named none.
+	listedTenants      []uuid.UUID
 	listedAnnouncement uuid.UUID
 	listCalls          int
 	listErr            error
@@ -418,7 +420,11 @@ func (s *stubAnnouncementQuerier) ListAnnouncementRecipients(
 		return nil, s.listErr
 	}
 	s.listCalls++
-	s.listedTenant = arg.TenantID
+	listed := uuid.Nil
+	if arg.TenantID.Valid {
+		listed = arg.TenantID.UUID
+	}
+	s.listedTenants = append(s.listedTenants, listed)
 	s.listedAnnouncement = arg.AnnouncementID
 
 	start := 0

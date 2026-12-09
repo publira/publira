@@ -9,6 +9,22 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
+// assertListedFor fails unless a recipient query was called and every call
+// named tenantID. A stub answers its rows whatever tenant it is asked for, so
+// this is what tells a handler that would list another tenant's readers from
+// one that lists the event's own.
+func assertListedFor(t *testing.T, query string, listed []uuid.UUID, tenantID uuid.UUID) {
+	t.Helper()
+	if len(listed) == 0 {
+		t.Fatalf("%s was never called", query)
+	}
+	for i, got := range listed {
+		if got != tenantID {
+			t.Fatalf("%s call %d named tenant %s, want the event's %s", query, i+1, got, tenantID)
+		}
+	}
+}
+
 func TestHandleTestEvent(t *testing.T) {
 	t.Parallel()
 

@@ -64,7 +64,9 @@ func (m *recordingMailer) recipients() []string {
 }
 
 // contactMessageEnv is a tenant with SMTP configured and one stored message, in
-// the shape the staff mail handler reads them back.
+// the shape the staff mail handler reads them back. Beside it stands another
+// tenant with an active tenant admin, whom every test's list of recipients
+// leaves out: the tenant is the one thing that keeps their inbox apart.
 type contactMessageEnv struct {
 	pg        *testutil.PostgresEnv
 	queries   *dbmodels.Queries
@@ -79,6 +81,8 @@ func newContactMessageEnv(t *testing.T, ctx context.Context, tenantPublicID, dom
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 	tenant := pg.SeedTenant(t, tenantPublicID, domain, "Aoto Press")
+	other := pg.SeedTenant(t, tenantPublicID+"X", "other-"+domain, "Other Press")
+	pg.SeedTenantAdmin(t, other.ID, "OUTBOXOTH01", "admin@other-press.example.com", "Other Admin")
 	queries := dbmodels.New(pg.DB)
 
 	encryptor, err := secretcrypto.NewManager(map[string][]byte{"test": make([]byte, 32)}, "test")
