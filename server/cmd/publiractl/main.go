@@ -27,6 +27,7 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
 	"io"
 	"os"
@@ -34,6 +35,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/publira/publira/server/internal/secretenv"
+	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func main() {
@@ -53,17 +57,29 @@ func usageError(w io.Writer, reason, usage string) int {
 	return 2
 }
 
-// resolveDBURL returns the first non-empty environment variable in names, so a
+// resolveDBURL returns the URL of the first variable in names that is set,
+// from the file its _FILE variable names or from the variable itself, so a
 // command can be pointed at the role it needs without disturbing the other
 // processes, and falls back to the development URL it is given when none is
 // set.
-func resolveDBURL(fallback string, names ...string) string {
+func resolveDBURL(fallback string, names ...string) (string, error) {
 	for _, name := range names {
-		if url := strings.TrimSpace(os.Getenv(name)); url != "" {
-			return url
+		url, err := secretenv.Lookup(name)
+		if err != nil || url != "" {
+			return url, err
 		}
 	}
-	return fallback
+	return fallback, nil
+}
+
+// openDBURL opens the URL a resolveDBURL chain returns, so the chain's error
+// stops a command before it connects: sqldb.Open(resolveX()) becomes
+// openDBURL(resolveX()).
+func openDBURL(url string, err error) (*sql.DB, error) {
+	if err != nil {
+		return nil, err
+	}
+	return sqldb.Open(url)
 }
 
 // defaultContentStatsDBURL is publira_content_stats in the development
@@ -81,7 +97,7 @@ const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatsp
 // publira_outbox, a role that owns River's schema and that the daily jobs
 // must not be able to alter. PUBLIRA_DB_URL stays in the chain because it is
 // where a job ran before the dedicated stats role existed.
-func resolveJobDBURL(names ...string) string {
+func resolveJobDBURL(names ...string) (string, error) {
 	return resolveDBURL(defaultContentStatsDBURL, slices.Concat(names, []string{"PUBLIRA_DB_URL"})...)
 }
 

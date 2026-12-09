@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runProjectEpisodeReads(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -16,7 +15,7 @@ func runProjectEpisodeReads(ctx context.Context, logger *slog.Logger, cfg *confi
 		return err
 	}
 
-	db, err := sqldb.Open(resolveEpisodeReadProjectionDBURL())
+	db, err := openDBURL(resolveEpisodeReadProjectionDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -26,7 +25,7 @@ func runProjectEpisodeReads(ctx context.Context, logger *slog.Logger, cfg *confi
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveEpisodeReadProjectionDBURL() string {
+func resolveEpisodeReadProjectionDBURL() (string, error) {
 	return resolveJobDBURL(
 		"PUBLIRA_EPISODE_READ_PROJECTION_DB_URL",
 		"PUBLIRA_CONTENT_EVENTS_DB_URL",

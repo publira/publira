@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,6 +30,7 @@ import (
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/secretupdate"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -232,7 +232,10 @@ func (r *setupRun) run(ctx context.Context) error {
 // the variable an install runs both as jobs of its own, and setup starts on the
 // migrated database it always has.
 func (r *setupRun) databaseSteps(ctx context.Context) error {
-	dbURL := strings.TrimSpace(os.Getenv("PUBLIRA_DB_URL"))
+	dbURL, err := secretenv.Lookup("PUBLIRA_DB_URL")
+	if err != nil {
+		return err
+	}
 	if dbURL == "" {
 		for _, role := range dbroles.LoginRoles {
 			if s := r.flags.dbPasswords[role]; s.given() {

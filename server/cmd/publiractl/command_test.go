@@ -271,11 +271,11 @@ func TestPlatformDBURLResolvesThePlatformRoleAlone(t *testing.T) {
 	}
 
 	t.Setenv("PUBLIRA_PLATFORM_DB_URL", "  platform-url  ")
-	if got := platformDBURL(); got != "platform-url" {
+	if got := mustResolve(t, platformDBURL); got != "platform-url" {
 		t.Fatalf("URL = %q, want platform-url", got)
 	}
 	t.Setenv("PUBLIRA_PLATFORM_DB_URL", "")
-	if got := platformDBURL(); got != defaultPlatformDBURL {
+	if got := mustResolve(t, platformDBURL); got != defaultPlatformDBURL {
 		t.Fatalf("URL without PUBLIRA_PLATFORM_DB_URL = %q, want %q", got, defaultPlatformDBURL)
 	}
 }

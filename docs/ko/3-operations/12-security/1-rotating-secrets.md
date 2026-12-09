@@ -2,8 +2,8 @@
 title: 시크릿 교체
 description: 설치 환경의 시크릿 암호화 키, 데이터베이스 역할의 비밀번호, 서명 키와 토큰을, 그것이 보호하는 것을 잃지 않고 교체합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 이 절차들은 [각 시크릿을 둘 수 있는 곳](./index.md#각-시크릿을-둘-수-있는-곳)에 나오는 각 시크릿을 교체합니다. 필요해지기 전에 읽어 두세요. 어느 절차든 사고 중보다 조용한 날에 실행하기가 더 쉽습니다.
@@ -31,7 +31,7 @@ PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=k1
 
 두 번의 재시작을 나누는 데는 이유가 있습니다. 아직 `k2`가 없는 프로세스는 다른 프로세스가 이미 `k2`로 봉인한 값을 열 수 없습니다. 따라서 `publira server`나 `publira worker`가 인스턴스를 둘 이상 실행하거나 차례로 재시작하는 동안 같은 단계에서 기본 키를 바꾸면, 메일이 실패하거나 로그인이 거부되는 시간이 생깁니다.
 
-[Docker Compose](../../2-deployments/3-docker-compose.md) 설치 환경에서는 각 단계가 `.env`의 두 변수를 편집한 다음 `docker compose up -d`를 실행하는 것입니다. 그러면 `server`와 함께 워커가 재시작되고, 나머지는 계속 실행됩니다.
+[Docker Compose](../../2-deployments/3-docker-compose.md) 설치 환경에서는 각 단계가 `.env`의 두 변수를 편집한 다음 `docker compose up -d --force-recreate server`를 실행하는 것입니다. 그러면 `server`와 함께 워커가 재시작되고, 나머지는 계속 실행됩니다. `server`는 Compose가 컨테이너를 만들 때 쓰는 파일에서 키를 읽으므로, 그냥 `docker compose up -d`를 실행하면 이전 키로 계속 실행됩니다.
 
 ### 3. 저장된 값 다시 봉인
 
@@ -103,10 +103,10 @@ Docker Compose 설치 환경에서는 비밀번호가 `.env`의 `PUBLIRA_*_DB_PA
 
 ```bash
 docker compose run --rm publiractl db roles --admin-password-file /run/secrets/admin-db-password
-docker compose up -d
+docker compose up -d --force-recreate server
 ```
 
-`docker compose up -d`는 연결 URL이 바뀐 프로세스만 재시작합니다.
+역할로 연결하는 상시 실행 프로세스는 `server`뿐이며, `server`는 Compose가 컨테이너를 만들 때 쓰는 파일에서 연결 URL을 읽습니다. 따라서 그냥 `docker compose up -d`를 실행하면 이전 비밀번호로 계속 실행됩니다.
 
 ### 관리용 로그인의 비밀번호
 
@@ -126,7 +126,7 @@ Docker Compose 설치 환경에서는 PostgreSQL이 볼륨을 만들 때만 `PUB
 | 웹 서비스 토큰 | `publira server`, `web-admin` | 아무도 로그아웃시키지 않습니다 |
 | 플랫폼 서비스 토큰 | `publira server`, `web-platform` | 아무도 로그아웃시키지 않습니다 |
 
-Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾸면 `docker compose up -d`가 그 변수를 읽는 프로세스만 정확히 재시작합니다.
+Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾼 다음 `docker compose up -d`를 실행하면 그 변수를 읽는 웹 앱이 재시작되고, `server`도 그 변수를 읽는다면 `docker compose up -d --force-recreate server`도 실행하세요. `server`는 웹 앱의 세션 키를 뺀 모든 값을 Compose가 컨테이너를 만들 때 쓰는 파일에서 읽으므로, 첫 번째 명령만으로는 이전 값으로 계속 실행됩니다.
 
 ### 액세스 토큰 서명 키
 

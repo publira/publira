@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runAggregateRankings(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -20,7 +19,7 @@ func runAggregateRankings(ctx context.Context, logger *slog.Logger, cfg *config.
 		return err
 	}
 
-	db, err := sqldb.Open(resolveRankingDBURL())
+	db, err := openDBURL(resolveRankingDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -30,7 +29,7 @@ func runAggregateRankings(ctx context.Context, logger *slog.Logger, cfg *config.
 	return job.Run(ctx, maintenance.Deps{DB: db, Logger: logger})
 }
 
-func resolveRankingDBURL() string {
+func resolveRankingDBURL() (string, error) {
 	return resolveJobDBURL(
 		"PUBLIRA_CONTENT_RANKING_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",

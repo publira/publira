@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/publira/publira/server/internal/secretenv"
 )
 
 type Config struct {
@@ -24,8 +26,15 @@ func New() (*Config, error) {
 	return &Config{Encryption: encryptionCfg}, nil
 }
 
+// parseEncryption reads the keys from the file
+// PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE names, or from
+// PUBLIRA_SECRET_ENCRYPTION_KEYS. The primary key's ID is no secret, so it is
+// read from its variable alone.
 func parseEncryption() (Encryption, error) {
-	rawKeys := strings.TrimSpace(os.Getenv("PUBLIRA_SECRET_ENCRYPTION_KEYS"))
+	rawKeys, err := secretenv.Lookup("PUBLIRA_SECRET_ENCRYPTION_KEYS")
+	if err != nil {
+		return Encryption{}, err
+	}
 	primaryKeyID := strings.TrimSpace(os.Getenv("PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID"))
 
 	if rawKeys == "" && primaryKeyID == "" {

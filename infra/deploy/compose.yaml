@@ -14,11 +14,30 @@
 # The proxy is alone on the `edge` network with what it forwards to, and every
 # other service is on `default`, so the proxy reaches neither the database nor
 # Valkey.
+#
+# `server` and `publiractl` are handed every secret they read as a file under
+# /run/secrets/, named by the variable's `_FILE` form, rather than as a value in
+# their environment, where `docker inspect` and /proc/<pid>/environ would show
+# it. The web apps read theirs from their environment.
 
 name: publira-deploy
 
+# The secrets `secrets:` below hands over and nothing else in this file reads.
+# A secret takes its variable as it is, empty included, so they are named here
+# as well, where `:?` stops every command while one is empty, as it does for
+# every other required value. Nothing reads this list.
+x-required-secrets:
+  - ${PUBLIRA_AUTH_JWT_SECRET:?}
+  - ${PUBLIRA_SECRET_ENCRYPTION_KEYS:?}
+  - ${PUBLIRA_PUBLIC_DB_PASSWORD:?}
+  - ${PUBLIRA_ADMIN_DB_PASSWORD:?}
+  - ${PUBLIRA_PLATFORM_DB_PASSWORD:?}
+  - ${PUBLIRA_OUTBOX_DB_PASSWORD:?}
+  - ${PUBLIRA_TICKER_DB_PASSWORD:?}
+  - ${PUBLIRA_CONTENT_STATS_DB_PASSWORD:?}
+
 x-secret-encryption: &secret-encryption
-  PUBLIRA_SECRET_ENCRYPTION_KEYS: ${PUBLIRA_SECRET_ENCRYPTION_KEYS:?}
+  PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE: /run/secrets/secret-encryption-keys
   PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID: ${PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID:?}
 
 x-tenant-url: &tenant-url
@@ -170,22 +189,23 @@ services:
     restart: unless-stopped
     environment:
       <<: [*secret-encryption, *tenant-url, *logging, *tracing]
-      PUBLIRA_AUTH_JWT_SECRET: ${PUBLIRA_AUTH_JWT_SECRET:?}
-      PUBLIRA_WEB_SERVICE_TOKEN: ${PUBLIRA_WEB_SERVICE_TOKEN:?}
-      PUBLIRA_PLATFORM_SERVICE_TOKEN: ${PUBLIRA_PLATFORM_SERVICE_TOKEN:-}
-      PUBLIRA_PUBLIC_DB_URL: postgres://publira_public:${PUBLIRA_PUBLIC_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_ADMIN_DB_URL: postgres://publira_admin:${PUBLIRA_ADMIN_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_PLATFORM_DB_URL: postgres://publira_platform:${PUBLIRA_PLATFORM_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_WORKER_DB_URL: postgres://publira_outbox:${PUBLIRA_OUTBOX_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_TICKER_DB_URL: postgres://publira_ticker:${PUBLIRA_TICKER_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_CONTENT_STATS_DB_URL: postgres://publira_content_stats:${PUBLIRA_CONTENT_STATS_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
+      PUBLIRA_AUTH_JWT_SECRET_FILE: /run/secrets/auth-jwt-secret
+      PUBLIRA_WEB_SERVICE_TOKEN_FILE: /run/secrets/web-service-token
+      PUBLIRA_PLATFORM_SERVICE_TOKEN_FILE: /run/secrets/platform-service-token
+      PUBLIRA_PUBLIC_DB_URL_FILE: /run/secrets/public-db-url
+      PUBLIRA_ADMIN_DB_URL_FILE: /run/secrets/admin-db-url
+      PUBLIRA_PLATFORM_DB_URL_FILE: /run/secrets/platform-db-url
+      PUBLIRA_WORKER_DB_URL_FILE: /run/secrets/worker-db-url
+      PUBLIRA_TICKER_DB_URL_FILE: /run/secrets/ticker-db-url
+      PUBLIRA_CONTENT_STATS_DB_URL_FILE: /run/secrets/content-stats-db-url
+      # Valkey asks for no password, so its URL is no secret.
       PUBLIRA_REDIS_URL: redis://valkey:6379
       PUBLIRA_EMAIL_RENDERER_URL: ${PUBLIRA_EMAIL_RENDERER_URL:-}
       PUBLIRA_PLATFORM_APP_URL: ${PUBLIRA_PLATFORM_APP_URL:-}
       # Where cache revalidation is sent. The Platform Console's URL is left
       # empty unless it runs, since a destination that never answers keeps the
       # worker retrying the event.
-      PUBLIRA_REVALIDATE_TOKEN: ${PUBLIRA_REVALIDATE_TOKEN:?}
+      PUBLIRA_REVALIDATE_TOKEN_FILE: /run/secrets/revalidate-token
       PUBLIRA_WEB_STOREFRONT_INTERNAL_URL: http://web-storefront:3000
       PUBLIRA_WEB_ADMIN_INTERNAL_URL: http://web-admin:4000
       PUBLIRA_WEB_PLATFORM_INTERNAL_URL: ${PUBLIRA_WEB_PLATFORM_INTERNAL_URL:-}
@@ -193,6 +213,18 @@ services:
       PUBLIRA_METRICS_ENABLED: ${PUBLIRA_METRICS_ENABLED:-}
       OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-}
       OTEL_EXPORTER_PROMETHEUS_HOST: ${OTEL_EXPORTER_PROMETHEUS_HOST:-}
+    secrets:
+      - secret-encryption-keys
+      - auth-jwt-secret
+      - web-service-token
+      - platform-service-token
+      - revalidate-token
+      - public-db-url
+      - admin-db-url
+      - platform-db-url
+      - worker-db-url
+      - ticker-db-url
+      - content-stats-db-url
     networks: [default, edge]
     # Both listeners at once: the server's on :8000, and that of the worker it
     # hosts on :8003. Each runs its checks one after the other, taking six
@@ -306,10 +338,14 @@ services:
     profiles: [publiractl]
     environment:
       <<: [*secret-encryption, *tenant-url, *logging]
-      PUBLIRA_DB_URL: postgres://postgres:${PUBLIRA_POSTGRES_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_PLATFORM_DB_URL: postgres://publira_platform:${PUBLIRA_PLATFORM_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
-      PUBLIRA_CONTENT_STATS_DB_URL: postgres://publira_content_stats:${PUBLIRA_CONTENT_STATS_DB_PASSWORD:?}@postgres:5432/publira?sslmode=disable
+      PUBLIRA_DB_URL_FILE: /run/secrets/db-url
+      PUBLIRA_PLATFORM_DB_URL_FILE: /run/secrets/platform-db-url
+      PUBLIRA_CONTENT_STATS_DB_URL_FILE: /run/secrets/content-stats-db-url
     secrets:
+      - secret-encryption-keys
+      - db-url
+      - platform-db-url
+      - content-stats-db-url
       - public-db-password
       - admin-db-password
       - platform-db-password
@@ -351,7 +387,35 @@ services:
       rustfs:
         condition: service_healthy
 
+# Each connection URL is assembled in .env from its role's password, since a
+# secret is read from a variable as it is.
 secrets:
+  secret-encryption-keys:
+    environment: PUBLIRA_SECRET_ENCRYPTION_KEYS
+  auth-jwt-secret:
+    environment: PUBLIRA_AUTH_JWT_SECRET
+  web-service-token:
+    environment: PUBLIRA_WEB_SERVICE_TOKEN
+  # Optional, as the Platform Console is: empty, the platform API is left to
+  # operator sessions.
+  platform-service-token:
+    environment: PUBLIRA_PLATFORM_SERVICE_TOKEN
+  revalidate-token:
+    environment: PUBLIRA_REVALIDATE_TOKEN
+  db-url:
+    environment: PUBLIRA_DB_URL
+  public-db-url:
+    environment: PUBLIRA_PUBLIC_DB_URL
+  admin-db-url:
+    environment: PUBLIRA_ADMIN_DB_URL
+  platform-db-url:
+    environment: PUBLIRA_PLATFORM_DB_URL
+  worker-db-url:
+    environment: PUBLIRA_WORKER_DB_URL
+  ticker-db-url:
+    environment: PUBLIRA_TICKER_DB_URL
+  content-stats-db-url:
+    environment: PUBLIRA_CONTENT_STATS_DB_URL
   public-db-password:
     environment: PUBLIRA_PUBLIC_DB_PASSWORD
   admin-db-password:

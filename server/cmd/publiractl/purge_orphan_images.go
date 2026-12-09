@@ -9,7 +9,6 @@ import (
 	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/platformstorage"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -32,7 +31,7 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 		secrets = manager
 	}
 
-	db, err := sqldb.Open(resolveOrphanImagesDBURL())
+	db, err := openDBURL(resolveOrphanImagesDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -52,7 +51,7 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 	})
 }
 
-func resolveOrphanImagesDBURL() string {
+func resolveOrphanImagesDBURL() (string, error) {
 	return resolveJobDBURL(
 		"PUBLIRA_ORPHAN_IMAGES_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",

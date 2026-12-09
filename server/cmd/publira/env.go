@@ -5,20 +5,24 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/publira/publira/server/internal/secretenv"
 )
 
-// dbURLFromEnv reads the connection one role's pool opens with, falling back
-// to that role's development URL. PUBLIRA_DB_URL is deliberately not a link in
+// dbURLFromEnv reads the connection one role's pool opens with, from the file
+// name+"_FILE" names or from name itself, falling back to that role's
+// development URL. PUBLIRA_DB_URL is deliberately not a link in
 // the chain: it is the migration tooling's connection, the superuser locally,
 // so falling back to it would hand a process more privilege than its role
 // wherever the variable is left unset, which is exactly the mistake production
 // must not make. An unset variable lands on the role's development password
 // and fails to authenticate instead.
-func dbURLFromEnv(name, fallback string) string {
-	if url := strings.TrimSpace(os.Getenv(name)); url != "" {
-		return url
+func dbURLFromEnv(name, fallback string) (string, error) {
+	url, err := secretenv.Lookup(name)
+	if err != nil || url != "" {
+		return url, err
 	}
-	return fallback
+	return fallback, nil
 }
 
 func addrFromEnv(name, fallback string) string {

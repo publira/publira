@@ -6,7 +6,6 @@ import (
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/sqldb"
 )
 
 func runBuildRecommendFeatures(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -20,7 +19,7 @@ func runBuildRecommendFeatures(ctx context.Context, logger *slog.Logger, cfg *co
 		return err
 	}
 
-	db, err := sqldb.Open(resolveRecommendFeaturesDBURL())
+	db, err := openDBURL(resolveRecommendFeaturesDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
 		return err
@@ -39,7 +38,7 @@ func runBuildRecommendFeatures(ctx context.Context, logger *slog.Logger, cfg *co
 	return job.Run(ctx, maintenance.Deps{DB: db, Replica: replica, Logger: logger})
 }
 
-func resolveRecommendFeaturesDBURL() string {
+func resolveRecommendFeaturesDBURL() (string, error) {
 	return resolveJobDBURL(
 		"PUBLIRA_RECOMMEND_FEATURES_DB_URL",
 		"PUBLIRA_CONTENT_STATS_DB_URL",

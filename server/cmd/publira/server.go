@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
-	"strings"
 
 	"github.com/publira/publira/server/api/adminapi"
 	"github.com/publira/publira/server/api/platformapi"
@@ -34,6 +33,7 @@ import (
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/readreplica"
 	"github.com/publira/publira/server/internal/redisurl"
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -285,7 +285,10 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 
 	// A console's service token is how it calls its API as itself, so each is
 	// read only where that API is served.
-	serviceTokens := newConsoleServiceTokens(logger, pools.admin != nil, pools.platform != nil)
+	serviceTokens, err := newConsoleServiceTokens(logger, pools.admin != nil, pools.platform != nil)
+	if err != nil {
+		return assembledServer{}, failed("failed to read a console service token", err)
+	}
 	smtpTester := internalsmtp.NewClient()
 	smtpTester.AllowedAddresses = cfg.smtpAllowed
 
@@ -433,7 +436,11 @@ func openServerPools(roles serverRoles) (serverPools, error) {
 		if !login.served {
 			continue
 		}
-		db, err := sqldb.Open(dbURLFromEnv(login.env, login.fallback))
+		url, err := dbURLFromEnv(login.env, login.fallback)
+		if err != nil {
+			return serverPools{}, errors.Join(err, pools.close())
+		}
+		db, err := sqldb.Open(url)
 		if err != nil {
 			return serverPools{}, errors.Join(err, pools.close())
 		}
@@ -454,7 +461,10 @@ func openServerPools(roles serverRoles) (serverPools, error) {
 // has to sign in as primary's login: it is the same role on another server, and
 // a URL naming another login would hand the reads that role's reach.
 func openReplicaPool(primary *sql.DB, env string) (*sql.DB, error) {
-	url := strings.TrimSpace(os.Getenv(env))
+	url, err := secretenv.Lookup(env)
+	if err != nil {
+		return nil, err
+	}
 	if url == "" {
 		return nil, nil
 	}
