@@ -324,10 +324,11 @@ func (m *TokenManager) IssueLoginDeviceToken(subject string, now time.Time) (tok
 }
 
 // VerifyLoginDeviceToken answers the `jti` of token when it is a login device
-// token this deployment signed for subject and has not expired, and an error
-// otherwise.
-func (m *TokenManager) VerifyLoginDeviceToken(token, subject string) (string, error) {
-	claims, err := m.Verify(token, AudienceLoginDevice)
+// token this deployment signed for subject and has not expired at now, and an
+// error otherwise. The expiry is read at now rather than the wall clock so that
+// the token's lifetime is measured on the clock IssueLoginDeviceToken was given.
+func (m *TokenManager) VerifyLoginDeviceToken(token, subject string, now time.Time) (string, error) {
+	claims, err := m.verify(token, AudienceLoginDevice, jwt.WithTimeFunc(func() time.Time { return now }))
 	if err != nil {
 		return "", err
 	}
@@ -494,6 +495,10 @@ func (c *AccessTokenClaims) SessionID() (id uuid.UUID, expiresAt time.Time, ok b
 
 // Verify parses and validates a JWT for the expected audience.
 func (m *TokenManager) Verify(tokenString string, expectedAudience string) (*AccessTokenClaims, error) {
+	return m.verify(tokenString, expectedAudience)
+}
+
+func (m *TokenManager) verify(tokenString string, expectedAudience string, options ...jwt.ParserOption) (*AccessTokenClaims, error) {
 	if m == nil || len(m.secret) == 0 {
 		return nil, errors.New("token manager is not configured")
 	}
@@ -508,7 +513,7 @@ func (m *TokenManager) Verify(tokenString string, expectedAudience string) (*Acc
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
 		return m.secret, nil
-	}, jwt.WithIssuer(JWTIssuer), jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+	}, append([]jwt.ParserOption{jwt.WithIssuer(JWTIssuer), jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()})}, options...)...)
 	if err != nil {
 		return nil, err
 	}
