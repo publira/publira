@@ -37,6 +37,9 @@ const CONSENT_LABEL = "I have read and agree to the following.";
 const CONSENT_CHANGED_MESSAGE =
   "The pages to agree to have been updated. Read them and agree again.";
 
+const CONSENT_REQUIRED_MESSAGE =
+  "Agree to the listed pages to create an account.";
+
 const SIGNUP_SENT_MESSAGE =
   "We sent an email to the address you entered. Open it to continue.";
 
@@ -149,6 +152,26 @@ test.describe("web-storefront sign-up consent", () => {
       .toBe(false);
     await page.getByRole("button", { name: "Sign up" }).click();
 
+    await expect(page.getByText(SIGNUP_SENT_MESSAGE)).toBeHidden();
+    await expect(page).toHaveURL(signupUrl);
+    expect(accountCount()).toBe("0");
+  });
+
+  test("a sign-up that omits the consent field is refused by the server", async ({
+    page,
+  }) => {
+    await page.goto(signupUrl);
+    await fillSignupForm(page);
+
+    // With the browser's check switched off, the unticked box is left out of
+    // the submission, and only the server stands between it and an account.
+    const form = page.locator("form").filter({ has: consentCheckbox(page) });
+    await form.evaluate((node: HTMLFormElement) => {
+      node.noValidate = true;
+    });
+    await page.getByRole("button", { name: "Sign up" }).click();
+
+    await expect(page.getByText(CONSENT_REQUIRED_MESSAGE)).toBeVisible();
     await expect(page.getByText(SIGNUP_SENT_MESSAGE)).toBeHidden();
     await expect(page).toHaveURL(signupUrl);
     expect(accountCount()).toBe("0");

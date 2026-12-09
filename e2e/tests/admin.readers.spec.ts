@@ -12,7 +12,13 @@ import {
   READER_MODERATION_SCENARIO,
   READER_MODERATION_SUSPEND,
 } from "../src/scenarios/reader-moderation";
-import { fillLoginForm } from "../src/session";
+import {
+  expectLoginPage,
+  expectSessionRevokedFlash,
+  fillLoginForm,
+  HOST_LOGIN_FAILED_MESSAGE,
+} from "../src/session";
+import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
 
 const SEED_READER = {
@@ -24,16 +30,28 @@ const SEED_READER = {
 /** The seed tenant administrator every test here signs in as. */
 const SEED_ADMIN_PUBLIC_ID = "SeedADMNAAA1";
 
+const storefrontUrl = (pathname: string): string =>
+  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+
 /**
- * Sign the two-step reader in to the site with their password, from a page
- * with no session of its own.
+ * Sign a reader in to the site with their password, from a page with no
+ * session of its own.
  */
-const signInToSiteWithPassword = async (page: Page): Promise<void> => {
+const signInToSiteWithPassword = async (
+  page: Page,
+  reader: { email: string; password: string }
+): Promise<void> => {
   await page.context().clearCookies();
-  await page.goto(
-    `${WEB_STOREFRONT_BASE_URL}${storefrontPath("/login?returnTo=%2Fmy%2Flibrary")}`
+  await page.goto(storefrontUrl("/login?returnTo=%2Fmy%2Flibrary"));
+  await fillLoginForm(page, reader);
+};
+
+/** The site refused the password sign-in just submitted. */
+const expectSignInRefused = async (page: Page): Promise<void> => {
+  await expectLoginPage(page);
+  await expect(page.getByRole("status")).toContainText(
+    HOST_LOGIN_FAILED_MESSAGE
   );
-  await fillLoginForm(page, READER_MODERATION_MFA);
 };
 
 const OWN_ACCOUNT_REASON =
@@ -208,38 +226,67 @@ test.describe("web-admin readers", () => {
       applyScenarioSql(READER_MODERATION_SCENARIO);
     });
 
-    test("staff suspend a reader and lift the suspension from the detail page", async ({
+    test("staff suspend a reader, which ends their session and refuses their sign-in until the suspension is lifted", async ({
+      browser,
       page,
     }) => {
-      await signInAsSeedAdmin(
-        page,
-        `/readers/${READER_MODERATION_SUSPEND.publicId}`
-      );
-      const account = page.getByRole("definition");
-      await expect(account.getByText("Active")).toBeVisible();
+      // The reader's own browser, holding a session from before the suspension.
+      const readerContext = await browser.newContext();
 
-      await page.getByRole("button", { exact: true, name: "Suspend" }).click();
-      const dialog = page.getByRole("alertdialog");
-      await expect(dialog).toContainText(
-        `Suspend ${READER_MODERATION_SUSPEND.name}?`
-      );
-      await dialog
-        .getByRole("button", { exact: true, name: "Suspend" })
-        .click();
+      try {
+        const readerPage = await readerContext.newPage();
 
-      await expect(account.getByText("Suspended")).toBeVisible();
-      await expect(
-        page.getByRole("button", { exact: true, name: "Suspend" })
-      ).toHaveCount(0);
+        const readingHistory = readerPage.getByRole("heading", {
+          name: "Reading history",
+        });
 
-      await page
-        .getByRole("button", { exact: true, name: "Lift suspension" })
-        .click();
+        await signInAsMember(readerPage, READER_MODERATION_SUSPEND, "/my");
+        await expect(readingHistory).toBeVisible();
 
-      await expect(account.getByText("Active")).toBeVisible();
-      await expect(
-        page.getByRole("button", { exact: true, name: "Suspend" })
-      ).toBeVisible();
+        await signInAsSeedAdmin(
+          page,
+          `/readers/${READER_MODERATION_SUSPEND.publicId}`
+        );
+        const account = page.getByRole("definition");
+        await expect(account.getByText("Active")).toBeVisible();
+
+        await page
+          .getByRole("button", { exact: true, name: "Suspend" })
+          .click();
+        const dialog = page.getByRole("alertdialog");
+        await expect(dialog).toContainText(
+          `Suspend ${READER_MODERATION_SUSPEND.name}?`
+        );
+        await dialog
+          .getByRole("button", { exact: true, name: "Suspend" })
+          .click();
+
+        await expect(account.getByText("Suspended")).toBeVisible();
+        await expect(
+          page.getByRole("button", { exact: true, name: "Suspend" })
+        ).toHaveCount(0);
+
+        // The session the reader already held no longer opens My Page, and
+        // their password does not open a new one.
+        await readerPage.goto(storefrontUrl("/my"));
+        await expectSessionRevokedFlash(readerPage);
+        await fillLoginForm(readerPage, READER_MODERATION_SUSPEND);
+        await expectSignInRefused(readerPage);
+
+        await page
+          .getByRole("button", { exact: true, name: "Lift suspension" })
+          .click();
+
+        await expect(account.getByText("Active")).toBeVisible();
+        await expect(
+          page.getByRole("button", { exact: true, name: "Suspend" })
+        ).toBeVisible();
+
+        await signInAsMember(readerPage, READER_MODERATION_SUSPEND, "/my");
+        await expect(readingHistory).toBeVisible();
+      } finally {
+        await readerContext.close();
+      }
     });
 
     test("staff remove a reader's icon, which leaves the outline on the reader page and in the list", async ({
@@ -298,7 +345,7 @@ test.describe("web-admin readers", () => {
       page,
     }) => {
       // The seeded authenticator holds the sign-in at the code first.
-      await signInToSiteWithPassword(page);
+      await signInToSiteWithPassword(page, READER_MODERATION_MFA);
       await expect(page).toHaveURL(/\/login\/two-step$/u);
 
       await page.context().clearCookies();
@@ -327,13 +374,18 @@ test.describe("web-admin readers", () => {
         status.getByRole("button", { exact: true, name: "Remove" })
       ).toHaveCount(0);
 
-      await signInToSiteWithPassword(page);
+      await signInToSiteWithPassword(page, READER_MODERATION_MFA);
       await expect(page).toHaveURL(/\/my\/library\/?$/u);
     });
 
-    test("staff delete a reader after a confirmation that names them", async ({
+    test("staff delete a reader after a confirmation that names them, after which the reader cannot sign in", async ({
       page,
     }) => {
+      // The password signs the reader in until the account is deleted.
+      await signInToSiteWithPassword(page, READER_MODERATION_DELETE);
+      await expect(page).toHaveURL(/\/my\/library\/?$/u);
+
+      await page.context().clearCookies();
       await signInAsSeedAdmin(
         page,
         `/readers/${READER_MODERATION_DELETE.publicId}`
@@ -360,6 +412,9 @@ test.describe("web-admin readers", () => {
       await expect(
         page.getByText("There are no readers to show.")
       ).toBeVisible();
+
+      await signInToSiteWithPassword(page, READER_MODERATION_DELETE);
+      await expectSignInRefused(page);
     });
   });
 });

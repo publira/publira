@@ -10,17 +10,22 @@
 
 export const READER_MODERATION_SCENARIO = "210_reader_moderation";
 
-/** The reader the suite suspends and then lets back in. */
+/**
+ * The reader the suite suspends and then lets back in. The suite signs them in
+ * to the site around both, to see the suspension keep them out.
+ */
 export const READER_MODERATION_SUSPEND = {
   email: "reader-moderation-suspend@example.com",
   name: "Reader Moderation E2E Suspend",
+  password: "memberpass",
   publicId: "RmodMMBRAAA1",
 } as const;
 
-/** The reader the suite deletes. */
+/** The reader the suite deletes, signing them in before and after it. */
 export const READER_MODERATION_DELETE = {
   email: "reader-moderation-delete@example.com",
   name: "Reader Moderation E2E Delete",
+  password: "memberpass",
   publicId: "RmodMMBRAAA2",
 } as const;
 
