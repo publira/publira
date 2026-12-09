@@ -226,7 +226,7 @@ func TestDBAdminDeleteReaderLeavesWhatDeleteMeLeaves(t *testing.T) {
 func TestDBAdminBirthDateCorrectionDecidesTheNextAgeGatedRead(t *testing.T) {
 	t.Parallel()
 
-	env := newPublicDBEnv(t)
+	env := newPublicDBEnvAt(t, ageGateNow)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	setTenantAgeVerification(t, env, tenant.ID, ageverification.R18)
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
@@ -242,7 +242,7 @@ func TestDBAdminBirthDateCorrectionDecidesTheNextAgeGatedRead(t *testing.T) {
 	})
 	env.PG.SeedEpisodeImage(t, tenant.ID, episode.ID, 1)
 	reader := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
-	setBirthDate(t, env, reader.ID, birthDateForAge(t, tenant, 16, false))
+	setBirthDate(t, env, reader.ID, birthDateForAge(t, tenant, ageGateNow, 16, false))
 	session := tokenFor(t, tenant, reader)
 	console := env.openAdminReaderConsole(t, tenant)
 
@@ -268,7 +268,7 @@ func TestDBAdminBirthDateCorrectionDecidesTheNextAgeGatedRead(t *testing.T) {
 	if got := access(t); got != publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED {
 		t.Fatalf("access on the date the reader gave = %v, want age restricted", got)
 	}
-	setByStaff(t, ageverification.FormatBirthDate(birthDateForAge(t, tenant, 30, false)))
+	setByStaff(t, ageverification.FormatBirthDate(birthDateForAge(t, tenant, ageGateNow, 30, false)))
 	if got := access(t); got != publirav1.EpisodeAccess_EPISODE_ACCESS_FREE {
 		t.Fatalf("access after staff corrected the date = %v, want free", got)
 	}

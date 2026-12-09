@@ -167,7 +167,7 @@ func TestDBGetSeriesEpisodeAccessAgreesWithGetEpisodeDetail(t *testing.T) {
 func TestDBGetSeriesEpisodeAccessAppliesTheTenantAgeRule(t *testing.T) {
 	t.Parallel()
 
-	env := newPublicDBEnv(t)
+	env := newPublicDBEnvAt(t, ageGateNow)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	setTenantAgeVerification(t, env, tenant.ID, ageverification.R18)
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
@@ -183,10 +183,10 @@ func TestDBGetSeriesEpisodeAccessAppliesTheTenantAgeRule(t *testing.T) {
 		Price:    500,
 	})
 	young := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "young@tenant-a.example.com", "Young")
-	setBirthDate(t, env, young.ID, birthDateForAge(t, tenant, 18, true))
+	setBirthDate(t, env, young.ID, birthDateForAge(t, tenant, ageGateNow, 18, true))
 	env.PG.SeedPurchase(t, tenant.ID, young.ID, bought.ID, 500)
 	adult := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0002", "adult@tenant-a.example.com", "Adult")
-	setBirthDate(t, env, adult.ID, birthDateForAge(t, tenant, 18, false))
+	setBirthDate(t, env, adult.ID, birthDateForAge(t, tenant, ageGateNow, 18, false))
 	env.PG.SeedPurchase(t, tenant.ID, adult.ID, bought.ID, 500)
 
 	tests := []struct {

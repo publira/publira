@@ -65,6 +65,16 @@ func newPublicDBEnvWithLoginGuard(t *testing.T, login *loginguard.Guard) *public
 	return newPublicDBEnvWith(t, openReaderGuards(), openMailGuard(), login)
 }
 
+// newPublicDBEnvAt is newPublicDBEnv for the cases that are about a calendar
+// day: the server's clock is held at now.
+func newPublicDBEnvAt(t *testing.T, now time.Time) *publicDBEnv {
+	t.Helper()
+
+	return newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, _ *sql.DB) {
+		api.now = func() time.Time { return now }
+	})
+}
+
 // newPublicDBEnvWith starts the server over guards and mail, and over login
 // when it is not nil. A nil login keeps openLoginGuard.
 func newPublicDBEnvWith(t *testing.T, guards readerGuards, mail *mailguard.Guard, login *loginguard.Guard) *publicDBEnv {

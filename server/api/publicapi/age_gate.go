@@ -101,14 +101,14 @@ func (s *apiServer) freeBodyMediaToken(tenant dbmodels.Tenant, episodeID uuid.UU
 			tenant.ID.String(),
 			episodeID.String(),
 			reader.CredentialsVersion,
-			time.Now(),
+			s.now(),
 		)
 		return token, err
 	}
 	token, _, err := s.tokens.IssueFreeEpisodeMediaToken(
 		tenant.ID.String(),
 		episodeID.String(),
-		time.Now(),
+		s.now(),
 	)
 	return token, err
 }
@@ -122,5 +122,5 @@ func (s *apiServer) tenantToday(ctx context.Context, tenant dbmodels.Tenant) (ti
 	if err != nil {
 		return time.Time{}, fmt.Errorf("load tenant time zone %q: %w", zone, err)
 	}
-	return ageverification.Today(time.Now(), location), nil
+	return ageverification.Today(s.now(), location), nil
 }
