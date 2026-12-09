@@ -30,6 +30,9 @@
 -- before its requests when it starts one. This therefore takes both without
 -- waiting, and tries the same address again shortly when either is held, as
 -- waiting while holding one could deadlock with a process of either release.
+-- An account still held after five seconds is left as it is: what holds it
+-- can be a confirmation waiting for an address this gave another account,
+-- which stays taken until this commits.
 --
 -- Every other row keeps the case it was stored in. The release before matches
 -- an address only as stored, and its processes keep serving until an upgrade
@@ -62,6 +65,7 @@ DECLARE
     candidate text;
     attempt integer;
     busy boolean := false;
+    waits integer;
 BEGIN
     FOR moved IN
         SELECT 'users' AS kind, id, tenant_id, public_id, email
@@ -105,6 +109,7 @@ BEGIN
         tag_id := lower(moved.public_id COLLATE pg_c_utf8);
         room := 255 - length(address_domain) - length(address_local) - CASE WHEN quoted THEN 2 ELSE 0 END;
         attempt := 0;
+        waits := 0;
         LOOP
             IF attempt > 1000 THEN
                 RAISE EXCEPTION 'no free address left for % %', moved.kind, moved.id;
@@ -174,6 +179,8 @@ BEGIN
             END IF;
             IF busy THEN
                 busy := false;
+                waits := waits + 1;
+                EXIT WHEN waits >= 100;
                 PERFORM pg_sleep(0.05);
             ELSE
                 attempt := attempt + 1;

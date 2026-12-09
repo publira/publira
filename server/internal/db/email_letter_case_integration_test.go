@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -493,6 +494,81 @@ func TestEmailLetterCaseCollisionsMigrationLetsAnEmailChangeConfirmationFinish(t
 	}
 	if want := "jane@example.com"; got != want {
 		t.Fatalf("email = %q, want %q", got, want)
+	}
+}
+
+// A confirmation can hold an operator the migration has yet to move while it
+// waits for an address the migration has already given another operator,
+// which stays taken until the migration commits. The migration leaves the held
+// operator as it is rather than waiting for it, so both finish: the migration
+// first, and the confirmation then refused the address.
+func TestEmailLetterCaseCollisionsMigrationLeavesAnOperatorHeldByAConfirmation(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	pg.MigrateTo(t, beforeEmailLetterCaseCollisionsVersion)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	db := pg.DB
+
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	insertOperator := `
+		INSERT INTO platform_users (id, public_id, email, password_hash, name, created_at)
+		VALUES ($1, $2, $3, 'x', 'Operator', $4)
+	`
+	// The migration moves the operators in the order of their addresses, so
+	// the first one is moved before it reaches the held one.
+	movedID, heldID, changeID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	mustExec(t, ctx, db, insertOperator, uuid.Must(uuid.NewV7()), "OpAAKeepAe1", "AA@Example.com", start)
+	mustExec(t, ctx, db, insertOperator, movedID, "OpAAMoveAe2", "aa@example.com", start.Add(time.Hour))
+	mustExec(t, ctx, db, insertOperator, uuid.Must(uuid.NewV7()), "OpZZKeepAe3", "ZZ@Example.com", start)
+	mustExec(t, ctx, db, insertOperator, heldID, "OpZZHeldAe4", "zz@example.com", start.Add(time.Hour))
+	// The held operator asked to change to the address the migration gives
+	// the moved one, and has confirmed the address it changes from.
+	mustExec(t, ctx, db, `
+		INSERT INTO platform_user_email_change_tokens (id, platform_user_id, current_email, new_email, current_email_token_hash, new_email_token_hash, current_email_confirmed_at, expires_at)
+		VALUES ($1, $2, 'zz@example.com', 'aa+opaamoveae2@example.com', 'current-ae', 'new-ae', now(), now() + interval '1 hour')
+	`, changeID, heldID)
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE platform_user_email_change_tokens SET new_email_confirmed_at = now(), completed_at = now() WHERE id = $1`, changeID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("confirm the request: %v", err)
+	}
+	committed := make(chan error, 1)
+	go func() {
+		committed <- commitOnceTheMigrationWaits(ctx, db, tx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE platform_users SET email = 'aa+opaamoveae2@example.com' WHERE id = $1`, heldID)
+			return err
+		})
+	}()
+
+	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
+	var pgErr *pgconn.PgError
+	if err := <-committed; !errors.As(err, &pgErr) || pgErr.Code != "23505" {
+		t.Fatalf("confirmation: err = %v, want a unique violation", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		id   uuid.UUID
+		want string
+	}{
+		{name: "the operator moved first keeps its tag", id: movedID, want: "aa+opaamoveae2@example.com"},
+		{name: "the held operator is left as it is", id: heldID, want: "zz@example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got string
+			if err := db.QueryRowContext(ctx, `SELECT email FROM platform_users WHERE id = $1`, tc.id).Scan(&got); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("email = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
