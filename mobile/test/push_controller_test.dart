@@ -289,16 +289,57 @@ void main() {
     expect(store.stranded, isEmpty);
   });
 
-  test('turning notifications off while the API is out of reach leaves the '
-      'registration for the next sign-in', () async {
+  test('turning notifications off while the API and the device both fail '
+      'leaves the registration for the next sign-in', () async {
     final controller = controllerFor(stored: _deviceToken);
     await controller.start();
     repository.unregisterFailure = Exception('unavailable');
+    messaging.deleteTokenError = Exception('offline');
 
     await controller.setEnabled(false);
 
     expect(controller.enabled, isFalse);
     expect(store.stranded, [_deviceToken]);
+  });
+
+  test('an installation ID the device stopped is not left behind though the '
+      'API did not take it off', () async {
+    // The row dies at its next send, and taking it back would count against
+    // the devices the server holds for whoever signs in next.
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    repository.unregisterFailure = Exception('unauthenticated');
+
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+
+    expect(messaging.deletedTokens, 1);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('a registration token the API did not take off is left behind though '
+      'the device stopped', () async {
+    final controller = controllerFor(stored: _registrationToken);
+    await controller.start();
+    repository.unregisterFailure = Exception('unauthenticated');
+
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+
+    expect(messaging.deletedTokens, 1);
+    expect(store.stranded, [_registrationToken]);
+  });
+
+  test('a session end tells the switch it went off', () async {
+    // The session is dropped without waiting for this, so the account screen
+    // a reader quick to sign in again opens may already be showing the switch.
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+
+    expect(controller.enabled, isFalse);
+    expect(notified, greaterThan(0));
   });
 
   test('signing in registers the device the reader left on', () async {
