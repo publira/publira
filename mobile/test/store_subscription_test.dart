@@ -8,6 +8,7 @@ import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_inte
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
+import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
 import 'package:publira/links/app_link.dart';
@@ -56,6 +57,7 @@ void main() {
   );
 
   late GoRouter router;
+  late AuthController auth;
   late FakeCatalogRepository catalog;
   late FakePurchaseRepository purchases;
   late FakeCheckoutLauncher launcher;
@@ -63,11 +65,19 @@ void main() {
   late StoreSubscriber subscriber;
   late StorePurchaser purchaser;
 
-  /// The clock the subscriber counts the wait the server names by.
+  /// The clock the subscriber spaces out its retries by.
   late DateTime now;
+
+  /// Another reader of the tenant, who signs in on the same device.
+  const anotherReader = AuthSession(
+    accessToken: 'another-access-token',
+    userPublicId: 'SeedMMBRBBB2',
+    userName: 'Another Member',
+  );
 
   setUp(() {
     now = DateTime.utc(2026, 11, 28, 12);
+    auth = fakeAuthController(session: fakeSession);
     catalog = FakeCatalogRepository(
       series: fixtureSeries,
       details: fixtureDetails(),
@@ -95,6 +105,7 @@ void main() {
       store: InAppPurchaseStore.appStore,
       repository: purchases,
       applicationId: () async => 'com.example.reader',
+      readerId: () => auth.session?.userPublicId ?? '',
       now: () => now,
     );
     addTearDown(subscriber.dispose);
@@ -102,7 +113,7 @@ void main() {
       platform: platform,
       store: InAppPurchaseStore.appStore,
       repository: purchases,
-      readerId: () => fakeSession.userPublicId,
+      readerId: () => auth.session?.userPublicId ?? '',
       isSubscription: subscriber.isSubscription,
     );
     addTearDown(purchaser.dispose);
@@ -157,6 +168,7 @@ void main() {
       expect(platform.finished, isEmpty);
 
       purchases.subscriptionConfirmFailure = null;
+      now = now.add(const Duration(minutes: 1));
       final recorded = subscriber.recorded.first;
       await subscriber.reconcile();
 
@@ -217,6 +229,98 @@ void main() {
         expect(platform.finished, isEmpty);
       });
     }
+
+    test('sends a subscription the server refused for good again only for '
+        'another reader', () async {
+      const transaction = 'jws-3000000000000001';
+      auth = fakeAuthController(
+        session: fakeSession,
+        repository: FakeAuthRepository(session: anotherReader),
+      );
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.transactionRefused,
+      );
+
+      await expectLater(
+        subscriber.subscribe(planId),
+        throwsA(
+          isA<PurchaseFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            PurchaseFailureKind.transactionRefused,
+          ),
+        ),
+      );
+      for (var i = 0; i < 2; i++) {
+        now = now.add(const Duration(hours: 1));
+        await subscriber.reconcile();
+      }
+      expect(purchases.subscriptionConfirmAttempts, [transaction]);
+      expect(platform.finished, isEmpty);
+
+      purchases.subscriptionConfirmFailure = null;
+      await auth.signOut();
+      await auth.signIn(email: 'another@example.com', password: 'memberpass');
+      await subscriber.reconcile();
+
+      expect(purchases.subscriptionConfirmAttempts, [transaction, transaction]);
+      expect(purchases.subscriptionsConfirmed, [transaction]);
+      expect(platform.finished.single.purchaseID, '3000000000000001');
+    });
+
+    test('sends a subscription the server refused for good again for a '
+        'reader restoring', () async {
+      const transaction = 'jws-3000000000000001';
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.transactionRefused,
+      );
+      await expectLater(
+        subscriber.subscribe(planId),
+        throwsA(isA<PurchaseFailure>()),
+      );
+
+      await expectLater(
+        subscriber.restore(),
+        throwsA(
+          isA<PurchaseFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            PurchaseFailureKind.transactionRefused,
+          ),
+        ),
+      );
+      expect(purchases.subscriptionConfirmAttempts, [transaction, transaction]);
+    });
+
+    test('spaces out each retry further than the last, and sends one for a '
+        'reader restoring before its wait is over', () async {
+      const transaction = 'jws-3000000000000001';
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      expect(
+        await subscriber.subscribe(planId),
+        StoreSubscriptionOutcome.pending,
+      );
+
+      now = now.add(const Duration(minutes: 1));
+      await subscriber.reconcile();
+      expect(purchases.subscriptionConfirmAttempts, hasLength(2));
+
+      // It failed again, so a minute is no longer enough.
+      now = now.add(const Duration(minutes: 1));
+      await subscriber.reconcile();
+      expect(purchases.subscriptionConfirmAttempts, hasLength(2));
+
+      purchases.subscriptionConfirmFailure = null;
+      expect(await subscriber.restore(), StoreRestoreOutcome.restored);
+      expect(purchases.subscriptionConfirmAttempts, [
+        transaction,
+        transaction,
+        transaction,
+      ]);
+      expect(purchases.subscriptionsConfirmed, [transaction]);
+    });
 
     test('confirms a renewal the store reports on its own', () async {
       platform.report([
@@ -286,6 +390,7 @@ void main() {
           store: InAppPurchaseStore.googlePlay,
           repository: purchases,
           applicationId: () async => 'com.example.reader',
+          readerId: () => fakeSession.userPublicId,
         );
         addTearDown(play.dispose);
         await play.start();
@@ -431,11 +536,12 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     router = createAppRouter(initialLocation: initialLocation ?? viewerPath);
+    auth = fakeAuthController(session: session, repository: authRepository);
     await tester.pumpWidget(
       PubliraApp(
         router: router,
         catalog: catalog,
-        auth: fakeAuthController(session: session, repository: authRepository),
+        auth: auth,
         pages: pages,
         purchases: purchases,
         checkoutLauncher: launcher,
@@ -472,6 +578,12 @@ void main() {
 
   Finder snackBar(String text) =>
       find.descendant(of: find.byType(SnackBar), matching: find.text(text));
+
+  void resume(WidgetTester tester) {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
 
   group('a locked episode on the store route', () {
     testWidgets('lists the plans in the app and opens the episode once the '
@@ -562,6 +674,34 @@ void main() {
       );
 
       expect(sheet, findsNothing);
+    });
+
+    testWidgets('leaves a subscription the server could not take alone on a '
+        'resume straight after, and confirms it on a later one', (
+      tester,
+    ) async {
+      purchases.subscriptionConfirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      await pumpLocked(tester);
+      await openPlans(tester);
+      await tester.tap(subscribe);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-purchase-confirming')),
+      );
+      expect(purchases.subscriptionConfirmAttempts, hasLength(1));
+
+      purchases.subscriptionConfirmFailure = null;
+      resume(tester);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(purchases.subscriptionConfirmAttempts, hasLength(1));
+
+      now = now.add(const Duration(minutes: 1));
+      resume(tester);
+      await pumpUntilFound(tester, pages);
+      expect(purchases.subscriptionConfirmAttempts, hasLength(2));
+      expect(purchases.subscriptionsConfirmed, ['jws-3000000000000001']);
     });
 
     testWidgets('says so when the store sells none of the plans', (

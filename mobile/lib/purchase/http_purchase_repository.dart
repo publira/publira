@@ -700,14 +700,20 @@ class HttpPurchaseRepository implements PurchaseRepository {
       );
     } on ConnectException catch (error) {
       // Here the subscription is another reader's, rather than a plan that
-      // is not published.
-      if (error.code == 'permission_denied') {
-        throw PurchaseFailure(
+      // is not published, and an intent another subscription has consumed is
+      // refused for good, as a transaction the server will never record is,
+      // rather than a plan the tenant is not selling.
+      throw switch (error.code) {
+        'permission_denied' => PurchaseFailure(
           PurchaseFailureKind.otherAccount,
           message: error.message,
-        );
-      }
-      throw _toConfirmationFailure(error);
+        ),
+        'invalid_argument' || 'failed_precondition' => PurchaseFailure(
+          PurchaseFailureKind.transactionRefused,
+          message: error.message,
+        ),
+        _ => _toConfirmationFailure(error),
+      };
     }
   }
 

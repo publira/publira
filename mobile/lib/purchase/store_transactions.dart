@@ -14,23 +14,36 @@ import 'package:publira/purchase/purchase_repository.dart';
 
 /// What [StorePurchaser] and [StoreSubscriber] share: listening to what the
 /// store reports, sending each transaction to the server once at a time and
-/// again until the server has recorded it, and the one order open on the
-/// store's payment sheet, answered with an outcome of type [O].
+/// again until the server has recorded it, spacing out those sends after a
+/// failure and keeping back one the server refused for good, and the one
+/// order open on the store's payment sheet, answered with an outcome of type
+/// [O].
 ///
 /// The two differ in which transactions they take, in the server's
-/// confirmation and what its failures mean, and in how a recorded transaction
-/// is finished with the store, which [takes], [sendToServer], [onRefused],
-/// [isDue], and [finish] answer.
+/// confirmation and what its failures mean, in when a transaction held back
+/// is sent anyway, and in how a recorded transaction is finished with the
+/// store, which [takes], [sendToServer], [onRefused], [isDue], and [finish]
+/// answer.
 abstract class StoreTransactions<O extends Object> {
   StoreTransactions({
     required this.platform,
     required this.store,
+    required this.readerId,
     required this._pending,
     required this._cancelled,
+    this.now = DateTime.now,
   });
 
   final InAppPurchasePlatform platform;
   final InAppPurchaseStore store;
+
+  /// The public ID of the reader who holds the session, empty while nobody
+  /// does: whom a transaction is refused for.
+  final String Function() readerId;
+
+  /// The clock a retry is spaced out by, and the wait the server names is
+  /// counted by, which a test replaces.
+  final DateTime Function() now;
 
   /// The outcome of an order the store took but has not settled, or one the
   /// server could not confirm yet.
@@ -50,6 +63,26 @@ abstract class StoreTransactions<O extends Object> {
   /// transaction the store reports later is still confirmed, as one asked for
   /// on the next resume is, and a screen hears of it through [recorded].
   static const unreportedWait = Duration(seconds: 30);
+
+  /// The wait before a transaction the server could not take is sent again,
+  /// doubled after each failure in a row up to [_longestRetryWait]. A resume,
+  /// a sign-in, an order, and Google Play reporting the transaction again come
+  /// within seconds of one another, and every confirmation spends the
+  /// reader's allowance for them, so a minute lets them send it once between
+  /// them; an hour asks a store or a server that stays down no more than that
+  /// often.
+  static const _firstRetryWait = Duration(minutes: 1);
+  static const _longestRetryWait = Duration(hours: 1);
+
+  /// The reader each transaction the server refused for good was refused
+  /// for, keyed as [unconfirmed] is. The server refuses it the same way
+  /// every time that reader sends it, so it is sent again only once another
+  /// reader is signed in, who may be the one it is for.
+  final _refused = <String, String>{};
+
+  /// When each transaction the server could not take yet may be sent again,
+  /// keyed as [unconfirmed] is.
+  final _retries = <String, StoreRetry>{};
 
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
@@ -310,19 +343,72 @@ abstract class StoreTransactions<O extends Object> {
       return null;
     }
     unconfirmed[transaction] = purchase;
+    // A refusal is for the reader who sent it, who may have signed out by the
+    // time it is answered.
+    final reader = readerId();
     final O outcome;
     try {
       outcome = await sendToServer(purchase, transaction);
     } on PurchaseFailure catch (failure) {
+      _holdBack(transaction, reader, failure);
       return onRefused(purchase, transaction, failure);
     }
     unconfirmed.remove(transaction);
+    _refused.remove(transaction);
+    _retries.remove(transaction);
     if (!_recorded.isClosed) {
       _recorded.add(purchase.productID);
     }
     await finishQuietly(purchase);
     return outcome;
   }
+
+  /// Keeps [transaction] back after the server refused it with [failure]: for
+  /// as long as [reader] is signed in when the refusal is for good, and for a
+  /// wait doubled from the last one otherwise, and for at least the wait the
+  /// server named, where it named one. A session the server no longer takes
+  /// is sent again on sign-in, with no wait left from an earlier failure.
+  void _holdBack(String transaction, String reader, PurchaseFailure failure) {
+    switch (failure.kind) {
+      case PurchaseFailureKind.otherAccount ||
+          PurchaseFailureKind.transactionRefused:
+        _refused[transaction] = reader;
+        _retries.remove(transaction);
+      case PurchaseFailureKind.sessionExpired:
+        _retries.remove(transaction);
+      case _:
+        _spaceOut(transaction, failure);
+    }
+  }
+
+  void _spaceOut(String transaction, PurchaseFailure failure) {
+    final previous = _retries[transaction]?.wait;
+    final wait = previous == null
+        ? _firstRetryWait
+        : previous * 2 < _longestRetryWait
+        ? previous * 2
+        : _longestRetryWait;
+    final sent = now();
+    final retryAfter = failure.retryAfter;
+    final notBefore = retryAfter == null ? null : sent.add(retryAfter);
+    final at = sent.add(wait);
+    _retries[transaction] = (
+      at: notBefore != null && notBefore.isAfter(at) ? notBefore : at,
+      wait: wait,
+      notBefore: notBefore,
+      failure: failure,
+    );
+  }
+
+  /// Whether the server refused [transaction] for good for the reader signed
+  /// in now.
+  @protected
+  bool isRefused(String transaction) => _refused[transaction] == readerId();
+
+  /// What holds [transaction] back after a failure the server may get past,
+  /// or `null` when nothing does.
+  @protected
+  StoreRetry? retryOf(String transaction) => _retries[transaction];
 
   /// Whether [transaction] is to be sent to the server now. [immediately] is
   /// set for a reader who asked to check a pending order again.
@@ -412,6 +498,18 @@ abstract class StoreTransactions<O extends Object> {
     return (token ?? '').toLowerCase();
   }
 }
+
+/// When a transaction the server could not take may be sent again: `at`, once
+/// `wait`, doubled after each failure in a row, is over, and `notBefore`, the
+/// time before which the server asked not to be sent it at all, which even a
+/// reader asking to check again waits for. `failure` is the refusal that set
+/// them.
+typedef StoreRetry = ({
+  DateTime at,
+  Duration wait,
+  DateTime? notBefore,
+  PurchaseFailure failure,
+});
 
 class _OpenOrder<O> {
   _OpenOrder(this.intent);

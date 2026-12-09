@@ -430,6 +430,25 @@ void main() {
     );
   });
 
+  for (final code in ['invalid_argument', 'failed_precondition']) {
+    test('a subscription transaction refused with $code is refused for '
+        'good', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server
+        ..storeConfirmStatus = HttpStatus.badRequest
+        ..storeConfirmErrorCode = code;
+
+      await expectLater(
+        repository().confirmStoreSubscription(
+          store: InAppPurchaseStore.appStore,
+          transaction: 'signed-transaction',
+          productId: '',
+        ),
+        failsWith(PurchaseFailureKind.transactionRefused),
+      );
+    });
+  }
+
   test('a guest is not sent to the API for a store purchase', () async {
     await expectLater(
       repository().startStorePurchase(

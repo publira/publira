@@ -228,6 +228,7 @@ class PubliraApp extends StatefulWidget {
             repository: purchases,
             applicationId: () =>
                 PackageInfo.fromPlatform().then((info) => info.packageName),
+            readerId: () => auth.session?.userPublicId ?? '',
           );
     final waitFree = HttpWaitFreeRepository(client: client, tenants: tenants);
     final catalog = OfflineCatalogRepository(

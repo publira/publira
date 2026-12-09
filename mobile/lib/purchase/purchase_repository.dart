@@ -609,10 +609,12 @@ abstract class PurchaseRepository {
   ///
   /// Throws [PurchaseFailure]; [PurchaseFailureKind.otherAccount] for a
   /// subscription recorded for another account, which stays there,
-  /// [PurchaseFailureKind.network] for a store the server could not reach,
-  /// and [PurchaseFailureKind.rateLimited] and
-  /// [PurchaseFailureKind.serverFault] as [confirmStorePurchase] answers
-  /// them, all of which are confirmed again later.
+  /// [PurchaseFailureKind.transactionRefused] for a transaction the server
+  /// will never record, including one whose intent another subscription has
+  /// consumed, and, for a refusal that is confirmed again later,
+  /// [PurchaseFailureKind.network] for a store the server could not reach and
+  /// [PurchaseFailureKind.rateLimited] and [PurchaseFailureKind.serverFault]
+  /// as [confirmStorePurchase] answers them.
   Future<void> confirmStoreSubscription({
     required InAppPurchaseStore store,
     required String transaction,
