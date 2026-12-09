@@ -105,14 +105,18 @@ Uri storeSubscriptionsUrl(
 /// as pending, and so is one the store has not reported within
 /// [StoreTransactions.unreportedWait] of its sheet closing. It stays with the
 /// store, and is confirmed again on sign-in and on resume, as a purchase is,
-/// never before the wait the server named.
+/// spaced out further after each failure and never before the wait the server
+/// named. One the server refused for good, such as one whose intent another
+/// subscription has consumed, stays with the store too, and is not sent again
+/// while the same reader is signed in unless they ask to restore.
 class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
   StoreSubscriber({
     required super.platform,
     required super.store,
     required this.repository,
     required this.applicationId,
-    this.now = DateTime.now,
+    required super.readerId,
+    super.now,
   }) : super(
          pending: StoreSubscriptionOutcome.pending,
          cancelled: StoreSubscriptionOutcome.cancelled,
@@ -124,19 +128,9 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
   /// is opened for.
   final Future<String> Function() applicationId;
 
-  /// The clock the wait the server names is counted by, which a test
-  /// replaces.
-  final DateTime Function() now;
-
   /// Whether each product the store has answered for is a subscription,
   /// keyed by product ID.
   final _kinds = <String, bool>{};
-
-  /// The time before which the server asked not to be sent each transaction
-  /// again, and the refusal that named it, keyed as [unconfirmed] is. Before
-  /// it the server would only refuse the transaction the same way, so it is
-  /// not sent even for a reader restoring, who is told of that refusal.
-  final _waits = <String, ({DateTime until, PurchaseFailure failure})>{};
 
   /// What each confirmation found while the reader is restoring, and `null`
   /// otherwise.
@@ -430,15 +424,31 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
     return billingPeriod == null ? null : parseBillingPeriod(billingPeriod);
   }
 
-  /// Whether [transaction] may be sent now: not before the time the server
-  /// named, which a reader restoring is told of rather than skipping.
+  /// Whether [transaction] may be sent now: not refused for good for the
+  /// reader signed in, and past its wait.
+  ///
+  /// A reader restoring asks for every subscription the store holds to be
+  /// confirmed, so it is sent for them even when it was refused, and they
+  /// are told what the server answers. It is sent before its wait is over
+  /// too, but never before the time the server named, before which the
+  /// server would only refuse it the same way: the reader is told of that
+  /// refusal instead.
   @override
   bool isDue(String transaction, {required bool immediately}) {
-    if (_waits[transaction] case final wait? when now().isBefore(wait.until)) {
-      _restore?.failure ??= wait.failure;
+    final restore = _restore;
+    if (restore == null && isRefused(transaction)) {
       return false;
     }
-    return true;
+    final retry = retryOf(transaction);
+    if (retry == null) {
+      return true;
+    }
+    final at = immediately || restore != null ? retry.notBefore : retry.at;
+    if (at == null || !now().isBefore(at)) {
+      return true;
+    }
+    restore?.failure ??= retry.failure;
+    return false;
   }
 
   /// A transaction of a subscription the server has yet to record. A
@@ -463,7 +473,6 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
       transaction: transaction,
       productId: purchase.productID,
     );
-    _waits.remove(transaction);
     _restore?.restored = true;
     return StoreSubscriptionOutcome.subscribed;
   }
@@ -474,11 +483,10 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
     String transaction,
     PurchaseFailure failure,
   ) async {
-    _waitFor(transaction, failure);
     switch (failure.kind) {
       case PurchaseFailureKind.otherAccount:
         // The server has it, for its own account, and keeps it there.
-        unconfirmed.remove(transaction);
+        forget(transaction);
         _restore?.otherAccount = true;
         await finishQuietly(purchase);
         throw failure;
@@ -495,17 +503,6 @@ class StoreSubscriber extends StoreTransactions<StoreSubscriptionOutcome> {
         _restore?.failure ??= failure;
         throw failure;
     }
-  }
-
-  /// Holds [transaction] back until the wait [failure] names is over, or not
-  /// at all when it names none.
-  void _waitFor(String transaction, PurchaseFailure failure) {
-    final retryAfter = failure.retryAfter;
-    if (retryAfter == null) {
-      _waits.remove(transaction);
-      return;
-    }
-    _waits[transaction] = (until: now().add(retryAfter), failure: failure);
   }
 
   /// Finishes a transaction the server has recorded: acknowledged on Google

@@ -1182,6 +1182,9 @@ class ConnectFixtureServer {
   /// The `Retry-After` that refusal carries, if any.
   String? storeConfirmRetryAfter;
 
+  /// The ErrorInfo reason that refusal carries, if any.
+  String? storeConfirmErrorReason;
+
   /// The intent `StartStorePurchase` opens and the product it names.
   static const storeIntentId = '018f0e90-1000-7000-8000-000000000001';
   static const storeProductId = 'episode_500';
@@ -2672,6 +2675,10 @@ class ConnectFixtureServer {
           storeConfirmStatus,
           storeConfirmErrorCode,
           'refused',
+          details: [
+            if (storeConfirmErrorReason case final reason?)
+              errorInfoDetail(reason),
+          ],
         );
         return;
       }

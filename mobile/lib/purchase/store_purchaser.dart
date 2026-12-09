@@ -77,9 +77,9 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
     required super.platform,
     required super.store,
     required this.repository,
-    required this.readerId,
+    required super.readerId,
     this.isSubscription = _buysNoSubscription,
-    this.now = DateTime.now,
+    super.now,
   }) : super(
          pending: StorePurchaseOutcome.pending,
          cancelled: StorePurchaseOutcome.cancelled,
@@ -92,37 +92,6 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
   final Future<bool> Function(PurchaseDetails purchase) isSubscription;
 
   static Future<bool> _buysNoSubscription(PurchaseDetails _) async => false;
-
-  /// The public ID of the reader who holds the session, empty while nobody
-  /// does: whom a transaction is refused for.
-  final String Function() readerId;
-
-  /// The clock a retry is spaced out by, which a test replaces.
-  final DateTime Function() now;
-
-  /// The wait before a transaction the server could not take is sent again,
-  /// doubled after each failure in a row up to [_longestRetryWait]. A resume,
-  /// a sign-in, a purchase, and Google Play reporting the transaction again
-  /// come within seconds of one another, and every confirmation spends the
-  /// reader's allowance for them, so a minute lets them send it once between
-  /// them; an hour asks a store or a server that stays down no more than that
-  /// often.
-  static const _firstRetryWait = Duration(minutes: 1);
-  static const _longestRetryWait = Duration(hours: 1);
-
-  /// The reader each transaction the server refused for good was refused
-  /// for, keyed as [unconfirmed] is. The server refuses it the same way
-  /// every time that reader sends it, so it is sent again only once another
-  /// reader is signed in, who may be the one it is for.
-  final _refused = <String, String>{};
-
-  /// When each transaction the server could not take yet may be sent again,
-  /// the wait that set it, and the time before which the server asked not to
-  /// be sent it at all, keyed as [unconfirmed] is. A reader checking again
-  /// skips the wait but not that time, before which the server would only
-  /// refuse it the same way.
-  final _retries =
-      <String, ({DateTime at, Duration wait, DateTime? notBefore})>{};
 
   /// Confirms again every transaction the server has not recorded, and
   /// returns once none is being confirmed any more. A sign-in, a resume, and
@@ -265,10 +234,10 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
   /// unless [immediately] is set.
   @override
   bool isDue(String transaction, {required bool immediately}) {
-    if (_refused[transaction] == readerId()) {
+    if (isRefused(transaction)) {
       return false;
     }
-    final retry = _retries[transaction];
+    final retry = retryOf(transaction);
     if (retry == null) {
       return true;
     }
@@ -292,25 +261,11 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
     PurchaseDetails purchase,
     String transaction,
   ) async {
-    // A refusal is for the reader who sent it, who may have signed out by the
-    // time it is answered.
-    final reader = readerId();
-    try {
-      await repository.confirmStorePurchase(
-        store: store,
-        transaction: transaction,
-        productId: purchase.productID,
-      );
-    } on PurchaseFailure catch (failure) {
-      if (failure.kind
-          case PurchaseFailureKind.otherAccount ||
-              PurchaseFailureKind.transactionRefused) {
-        _refused[transaction] = reader;
-      }
-      rethrow;
-    }
-    _refused.remove(transaction);
-    _retries.remove(transaction);
+    await repository.confirmStorePurchase(
+      store: store,
+      transaction: transaction,
+      productId: purchase.productID,
+    );
     return StorePurchaseOutcome.purchased;
   }
 
@@ -320,47 +275,14 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
     PurchaseDetails purchase,
     String transaction,
     PurchaseFailure failure,
-  ) async {
-    switch (failure.kind) {
-      case PurchaseFailureKind.otherAccount ||
-          PurchaseFailureKind.transactionRefused:
-        _retries.remove(transaction);
-        throw failure;
-      case PurchaseFailureKind.sessionExpired:
-        // Signing in sends it again, with no wait left from an earlier
-        // failure.
-        _retries.remove(transaction);
-        return StorePurchaseOutcome.pending;
-      case PurchaseFailureKind.notSettled ||
-          PurchaseFailureKind.network ||
-          PurchaseFailureKind.rateLimited ||
-          PurchaseFailureKind.serverFault:
-        _spaceOut(transaction, retryAfter: failure.retryAfter);
-        return StorePurchaseOutcome.pending;
-      case _:
-        _spaceOut(transaction, retryAfter: failure.retryAfter);
-        throw failure;
-    }
-  }
-
-  /// Puts off [transaction] by a wait doubled from the last one, and for at
-  /// least [retryAfter], the wait the server named, where it named one.
-  void _spaceOut(String transaction, {Duration? retryAfter}) {
-    final previous = _retries[transaction]?.wait;
-    final wait = previous == null
-        ? _firstRetryWait
-        : previous * 2 < _longestRetryWait
-        ? previous * 2
-        : _longestRetryWait;
-    final sent = now();
-    final notBefore = retryAfter == null ? null : sent.add(retryAfter);
-    final at = sent.add(wait);
-    _retries[transaction] = (
-      at: notBefore != null && notBefore.isAfter(at) ? notBefore : at,
-      wait: wait,
-      notBefore: notBefore,
-    );
-  }
+  ) async => switch (failure.kind) {
+    PurchaseFailureKind.sessionExpired ||
+    PurchaseFailureKind.notSettled ||
+    PurchaseFailureKind.network ||
+    PurchaseFailureKind.rateLimited ||
+    PurchaseFailureKind.serverFault => StorePurchaseOutcome.pending,
+    _ => throw failure,
+  };
 
   /// Finishes a transaction the server has recorded. A Google Play purchase is
   /// consumed rather than acknowledged, so the same price can be bought again

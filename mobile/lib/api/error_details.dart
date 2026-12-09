@@ -97,6 +97,13 @@ const coinPriceChangedReason = 'COIN_PRICE_CHANGED';
 /// balance falls short of the price.
 const coinBalanceInsufficientReason = 'COIN_BALANCE_INSUFFICIENT';
 
+/// The ErrorInfo reason `ConfirmStoreSubscription` refuses with, under
+/// `failed_precondition`, a transaction whose intent another subscription has
+/// already consumed. Without it the same code is a tenant whose key for the
+/// store is missing or refused, which staff can fix.
+const storeSubscriptionIntentConsumedReason =
+    'STORE_SUBSCRIPTION_INTENT_CONSUMED';
+
 /// The ErrorInfo reasons a promotion code is refused with, under
 /// `failed_precondition`. `PreviewPromotionCode` fails a call with the first
 /// four, and a checkout or a store purchase started with a code with any of
