@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import {
   SIGNUP_CONSENT_JA_TERMS_PAGE,
   SIGNUP_CONSENT_PRIVACY_PAGE,
@@ -150,10 +151,14 @@ test.describe("web-storefront sign-up consent", () => {
         form.evaluate((node: HTMLFormElement) => node.checkValidity())
       )
       .toBe(false);
+    const checkpoint = outboxCheckpoint(SIGNUP_CONSENT_TENANT);
     await page.getByRole("button", { name: "Sign up" }).click();
 
     await expect(page.getByText(SIGNUP_SENT_MESSAGE)).toBeHidden();
     await expect(page).toHaveURL(signupUrl);
+    // The worker opens an account after the form has answered, so the count
+    // says nothing until it has finished whatever the submit recorded.
+    await waitForWorker(checkpoint);
     expect(accountCount()).toBe("0");
   });
 
@@ -267,10 +272,12 @@ test.describe("web-storefront sign-up consent", () => {
     await consentCheckbox(page).check();
 
     republishTermsPage();
+    const checkpoint = outboxCheckpoint(SIGNUP_CONSENT_TENANT);
     await page.getByRole("button", { name: "Sign up" }).click();
 
     await expect(page.getByText(CONSENT_CHANGED_MESSAGE)).toBeVisible();
     await expect(consentCheckbox(page)).not.toBeChecked();
+    await waitForWorker(checkpoint);
     expect(accountCount()).toBe("0");
     await expect(page.getByLabel("Name")).toHaveValue(
       SIGNUP_CONSENT_READER.name

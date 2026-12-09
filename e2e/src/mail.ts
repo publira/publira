@@ -112,13 +112,16 @@ export const clearMessagesTo = async (recipient: string): Promise<void> => {
 };
 
 /**
- * How much mail is addressed to `recipient` right now.
+ * How much mail addressed to `recipient` has arrived so far.
  *
- * The server hands a message to the sink before it answers the RPC that sent
- * it, so a spec that has already seen the response can read a count of
- * zero as "nothing was sent" rather than "nothing has arrived yet".
+ * Mail is sent by `publira worker` from the outbox after the RPC that asked for
+ * it has answered, so a zero read right after the response only says nothing
+ * has arrived yet. It means "nothing was sent" once `waitForWorker` from
+ * `./outbox` has returned for a checkpoint taken before the request.
  */
-export const countMessagesTo = async (recipient: string): Promise<number> => {
+export const countArrivedMessagesTo = async (
+  recipient: string
+): Promise<number> => {
   const summaries = await summariesTo(recipient);
 
   return summaries.length;
