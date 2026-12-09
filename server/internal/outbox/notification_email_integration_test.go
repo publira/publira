@@ -53,13 +53,7 @@ func (f notificationEmailFixture) mail(t *testing.T, ctx context.Context, notifi
 // about from the ones it took.
 func (f notificationEmailFixture) mailRefusing(t *testing.T, ctx context.Context, notificationType, subjectKey string, refuse map[string]error) *failingRecipientMailer {
 	t.Helper()
-	var event dbmodels.OutboxEvent
-	if err := f.pg.DB.QueryRowContext(ctx,
-		"SELECT id, tenant_id, event_type, payload FROM outbox_events WHERE idempotency_key = $1",
-		NotificationEmailIdempotencyKey(f.tenant.ID, notificationType, subjectKey),
-	).Scan(&event.ID, &event.TenantID, &event.EventType, &event.Payload); err != nil {
-		t.Fatalf("load the queued mail of %s: %v", subjectKey, err)
-	}
+	event := f.queuedEvent(t, ctx, NotificationEmailIdempotencyKey(f.tenant.ID, notificationType, subjectKey))
 	mailer := &failingRecipientMailer{fail: refuse}
 	handler := NewNotificationEmailHandler(EmailHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer})
 	if err := handler(ctx, event); err != nil {

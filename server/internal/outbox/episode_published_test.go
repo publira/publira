@@ -89,11 +89,12 @@ func TestEpisodePublishedNotificationWritesOneRowPerFollowerAndOnePush(t *testin
 }
 
 func TestEpisodePublishedNotificationWalksEveryFollowerPage(t *testing.T) {
+	tenantID := uuid.New()
 	episodeID := uuid.New()
 	queries := newStubEpisodePublishedQuerier(episodeID, uuid.New(), uuid.New(), uuid.New())
 
 	handler := episodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{}, queries, stubEpisodeHold[episodeFollowerPageQuerier](queries, false), fanOutPaging{pageSize: 2})
-	if err := handler(context.Background(), episodePublishedEvent(t, uuid.New(), episodeID)); err != nil {
+	if err := handler(context.Background(), episodePublishedEvent(t, tenantID, episodeID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 
@@ -103,6 +104,7 @@ func TestEpisodePublishedNotificationWalksEveryFollowerPage(t *testing.T) {
 	if queries.listCalls != 2 || queries.inserts != 2 {
 		t.Fatalf("follower pages read, inserts = %d, %d, want one of each per page (2)", queries.listCalls, queries.inserts)
 	}
+	assertListedFor(t, "the follower query", queries.listedTenants, tenantID)
 }
 
 // A job with no room for another page records how far the walk got and hands
@@ -216,6 +218,7 @@ func TestEpisodePublishedNotificationWritesNothingForAnEpisodeShownNowhere(t *te
 // followed_creators, which is the cell their preferences are asked about, and
 // the push is queued for them as it is for any other follower.
 func TestEpisodePublishedNotificationFilesACreatorFollowerUnderFollowedCreators(t *testing.T) {
+	tenantID := uuid.New()
 	episodeID := uuid.New()
 	seriesFollower := uuid.New()
 	creatorFollower := uuid.New()
@@ -223,9 +226,13 @@ func TestEpisodePublishedNotificationFilesACreatorFollowerUnderFollowedCreators(
 	queries.creatorFollowers = []uuid.UUID{creatorFollower}
 
 	handler := episodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{}, queries, stubEpisodeHold[episodeFollowerPageQuerier](queries, false), defaultFanOutPaging)
-	if err := handler(context.Background(), episodePublishedEvent(t, uuid.New(), episodeID)); err != nil {
+	if err := handler(context.Background(), episodePublishedEvent(t, tenantID, episodeID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
+	if queries.creatorListCalls == 0 {
+		t.Fatal("the creator follower query was never called")
+	}
+	assertListedFor(t, "the follower queries", queries.listedTenants, tenantID)
 
 	want := map[uuid.UUID]string{
 		seriesFollower:  string(NotificationCategoryFollowedEpisodes),
@@ -340,10 +347,12 @@ type stubEpisodePublishedQuerier struct {
 	creatorFollowers []uuid.UUID
 	listCalls        int
 	creatorListCalls int
-	created          []dbmodels.CreateNotificationParams
-	inserts          int
-	progress         sql.NullString
-	outbox           []dbmodels.InsertOutboxEventParams
+	// listedTenants is the tenant every follower query named, in call order.
+	listedTenants []uuid.UUID
+	created       []dbmodels.CreateNotificationParams
+	inserts       int
+	progress      sql.NullString
+	outbox        []dbmodels.InsertOutboxEventParams
 }
 
 func newStubEpisodePublishedQuerier(episodeID uuid.UUID, followers ...uuid.UUID) *stubEpisodePublishedQuerier {
@@ -385,6 +394,7 @@ func (s *stubEpisodePublishedQuerier) ListEpisodeFollowerIDs(
 	arg dbmodels.ListEpisodeFollowerIDsParams,
 ) ([]uuid.UUID, error) {
 	s.listCalls++
+	s.listedTenants = append(s.listedTenants, arg.TenantID)
 	return followerPage(s.followers, arg.AfterUserID, arg.Limit), nil
 }
 
@@ -393,6 +403,7 @@ func (s *stubEpisodePublishedQuerier) ListEpisodeCreatorFollowerIDs(
 	arg dbmodels.ListEpisodeCreatorFollowerIDsParams,
 ) ([]uuid.UUID, error) {
 	s.creatorListCalls++
+	s.listedTenants = append(s.listedTenants, arg.TenantID)
 	return followerPage(s.creatorFollowers, arg.AfterUserID, arg.Limit), nil
 }
 

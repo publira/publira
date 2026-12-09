@@ -43,9 +43,7 @@ func TestMemberPushNotificationSendsOneMessagePerDevice(t *testing.T) {
 	if got := queries.listed.SubjectKey; got != "episode:EPISODE00001" {
 		t.Fatalf("listed subject_key = %q", got)
 	}
-	if queries.listed.TenantID != tenantID {
-		t.Fatalf("listed tenant_id = %s, want %s", queries.listed.TenantID, tenantID)
-	}
+	assertListedFor(t, "the device query", queries.listedTenants, tenantID)
 	for i, sentFor := range sender.tenants {
 		if sentFor != tenantID {
 			t.Fatalf("message %d sent with the credentials of %s, want %s", i, sentFor, tenantID)
@@ -333,9 +331,10 @@ func TestMemberPushNotificationCompletesWhenOnlyARevokedTokenFailed(t *testing.T
 func TestMemberPushNotificationPagesThroughEveryDevice(t *testing.T) {
 	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1", "token-2", "token-3", "token-4", "token-5")}
 	sender := &stubPushSender{}
+	tenantID := uuid.New()
 
 	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
-	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
+	if err := handler(context.Background(), memberPushEvent(t, tenantID, "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 
@@ -345,6 +344,7 @@ func TestMemberPushNotificationPagesThroughEveryDevice(t *testing.T) {
 	if queries.listCalls != 3 {
 		t.Fatalf("pages listed = %d, want 3", queries.listCalls)
 	}
+	assertListedFor(t, "the device query", queries.listedTenants, tenantID)
 	if got, want := queries.progressTokens(t), []string{"token-2", "token-4"}; !slices.Equal(got, want) {
 		t.Fatalf("recorded cursors = %v, want %v", got, want)
 	}
@@ -505,12 +505,14 @@ func memberPushEvent(t *testing.T, tenantID uuid.UUID, notificationType string) 
 }
 
 type stubPushDeviceQuerier struct {
-	mu        sync.Mutex
-	devices   []dbmodels.ListPushDevicesForNotificationRow
-	listed    dbmodels.ListPushDevicesForNotificationParams
-	listCalls int
-	deleted   []string
-	progress  []string
+	mu      sync.Mutex
+	devices []dbmodels.ListPushDevicesForNotificationRow
+	listed  dbmodels.ListPushDevicesForNotificationParams
+	// listedTenants is the tenant every page named, in call order.
+	listedTenants []uuid.UUID
+	listCalls     int
+	deleted       []string
+	progress      []string
 }
 
 // ListPushDevicesForNotification pages the way the statement does: by recipient
@@ -523,6 +525,7 @@ func (s *stubPushDeviceQuerier) ListPushDevicesForNotification(
 	defer s.mu.Unlock()
 	s.listCalls++
 	s.listed = arg
+	s.listedTenants = append(s.listedTenants, arg.TenantID)
 	devices := slices.Clone(s.devices)
 	slices.SortFunc(devices, compareRecipientAndToken)
 	after := dbmodels.ListPushDevicesForNotificationRow{UserID: arg.AfterUserID, Token: arg.AfterToken}

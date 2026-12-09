@@ -3,6 +3,8 @@ package outbox
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,7 +17,8 @@ import (
 // notificationPreferencesFixture is one tenant with a public series, an
 // episode of it, and an episode of a second series that a creator is credited
 // on alone, so a reader can be told about the first through the series and
-// about the second through the creator.
+// about the second through the creator. Beside it stands a reader of another
+// tenant, already filed under both episodes' subject keys.
 type notificationPreferencesFixture struct {
 	pg                *testutil.PostgresEnv
 	tenant            testutil.Tenant
@@ -25,6 +28,20 @@ type notificationPreferencesFixture struct {
 	creatorEpisode    testutil.Episode
 	creatorEpisodeKey string
 	seriesEpisodeKey  string
+	other             otherTenantReader
+}
+
+// otherTenantReader is a reader of another tenant whom every recipient query
+// of the fixture's tenant would reach if it lost its tenant condition: their
+// address is confirmed, every email and push cell is on, a phone and a browser
+// are registered, and a row of theirs is filed under each subject key the
+// fixture's tenant notifies about. A subject key does not name its tenant, so
+// that condition is all that keeps them out. The row is filed directly, since
+// an episode's public id is unique across tenants and no publication of their
+// own could share the key.
+type otherTenantReader struct {
+	tenant testutil.Tenant
+	reader testutil.TenantUser
 }
 
 func newNotificationPreferencesFixture(t *testing.T, prefix string) notificationPreferencesFixture {
@@ -51,7 +68,7 @@ func newNotificationPreferencesFixture(t *testing.T, prefix string) notification
 	pg.SeedEpisodeCreator(t, tenant.ID, seriesEpisode.ID, creator.ID, "")
 	pg.SeedEpisodeCreator(t, tenant.ID, creatorEpisode.ID, creator.ID, "")
 
-	return notificationPreferencesFixture{
+	f := notificationPreferencesFixture{
 		pg:                pg,
 		tenant:            tenant,
 		series:            series,
@@ -60,6 +77,67 @@ func newNotificationPreferencesFixture(t *testing.T, prefix string) notification
 		creatorEpisode:    creatorEpisode,
 		seriesEpisodeKey:  "episode:" + seriesEpisode.PublicID,
 		creatorEpisodeKey: "episode:" + creatorEpisode.PublicID,
+		other:             newOtherTenantReader(t, pg, prefix),
+	}
+	for _, filed := range []struct {
+		key      string
+		category NotificationCategory
+		episode  testutil.Episode
+	}{
+		{key: f.seriesEpisodeKey, category: NotificationCategoryFollowedEpisodes, episode: seriesEpisode},
+		{key: f.creatorEpisodeKey, category: NotificationCategoryFollowedCreators, episode: creatorEpisode},
+	} {
+		f.fileForOtherTenant(t, NotificationTypeEpisodePublished, filed.category, filed.key, EpisodePublishedNotificationBody{
+			EpisodeID:    filed.episode.PublicID,
+			EpisodeTitle: filed.episode.Title,
+			SeriesID:     series.PublicID,
+			SeriesTitle:  "Followed Series",
+		})
+	}
+	return f
+}
+
+func newOtherTenantReader(t *testing.T, pg *testutil.PostgresEnv, prefix string) otherTenantReader {
+	t.Helper()
+	ctx := t.Context()
+	domain := strings.ToLower(prefix) + "-other.example.com"
+	tenant := pg.SeedTenant(t, prefix+"TENANT02", domain, "Other Tenant")
+	reader := pg.SeedEndUser(t, tenant.ID, prefix+"OTHERRD1", "reader@"+domain, "Other Reader")
+	// The email and push cells of a followed episode or author are on until a
+	// reader turns them off; the announcement push cells are off until one
+	// turns them on.
+	if _, err := dbmodels.New(pg.DB).UpsertUserNotificationSettings(ctx, dbmodels.UpsertUserNotificationSettingsParams{
+		TenantID:                       tenant.ID,
+		UserID:                         reader.ID,
+		AnnouncementsWebPushEnabled:    sql.NullBool{Bool: true, Valid: true},
+		AnnouncementsMobilePushEnabled: sql.NullBool{Bool: true, Valid: true},
+	}); err != nil {
+		t.Fatalf("UpsertUserNotificationSettings for the other tenant: %v", err)
+	}
+	registerAnnouncementPushDevice(t, ctx, pg.DB, tenant.ID, reader.ID, "other-tenant-phone", "android")
+	registerAnnouncementPushDevice(t, ctx, pg.DB, tenant.ID, reader.ID, "other-tenant-browser", "web")
+	return otherTenantReader{tenant: tenant, reader: reader}
+}
+
+// fileForOtherTenant files the other tenant's reader a row under subjectKey,
+// as their own tenant would have: unread, not yet mailed, and shown on every
+// surface.
+func (f notificationPreferencesFixture) fileForOtherTenant(t *testing.T, notificationType string, category NotificationCategory, subjectKey string, body any) {
+	t.Helper()
+	payload, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("encode the other tenant's payload: %v", err)
+	}
+	if err := dbmodels.New(f.pg.DB).CreateNotification(t.Context(), dbmodels.CreateNotificationParams{
+		ID:               uuid.Must(uuid.NewV7()),
+		TenantID:         f.other.tenant.ID,
+		UserID:           f.other.reader.ID,
+		NotificationType: notificationType,
+		Category:         string(category),
+		SubjectKey:       subjectKey,
+		Payload:          payload,
+	}); err != nil {
+		t.Fatalf("file %s for the other tenant: %v", subjectKey, err)
 	}
 }
 
@@ -117,6 +195,20 @@ func (f notificationPreferencesFixture) publish(t *testing.T, ctx context.Contex
 	if err := handler(ctx, episodePublishedEvent(t, f.tenant.ID, episodeID)); err != nil {
 		t.Fatalf("handler for %s: %v", episodeID, err)
 	}
+}
+
+// queuedEvent loads the event a handler queued under idempotencyKey, as the
+// worker hands it to the next handler.
+func (f notificationPreferencesFixture) queuedEvent(t *testing.T, ctx context.Context, idempotencyKey string) dbmodels.OutboxEvent {
+	t.Helper()
+	var event dbmodels.OutboxEvent
+	if err := f.pg.DB.QueryRowContext(ctx,
+		"SELECT id, tenant_id, event_type, payload FROM outbox_events WHERE idempotency_key = $1",
+		idempotencyKey,
+	).Scan(&event.ID, &event.TenantID, &event.EventType, &event.Payload); err != nil {
+		t.Fatalf("load the event queued as %s: %v", idempotencyKey, err)
+	}
+	return event
 }
 
 // inbox answers the subject keys a reader's site inbox lists and the unread

@@ -27,6 +27,8 @@ type stubNotificationEmailQuerier struct {
 	emailed    map[uuid.UUID]bool
 	recorded   []sql.NullString
 	listCalls  int
+	// listedTenants is the tenant every page named, in call order.
+	listedTenants []uuid.UUID
 	// undeliverable is the address recorded as refused, by user.
 	undeliverable map[uuid.UUID]string
 }
@@ -36,6 +38,7 @@ func (s *stubNotificationEmailQuerier) ListNotificationEmailRecipients(
 	arg dbmodels.ListNotificationEmailRecipientsParams,
 ) ([]dbmodels.ListNotificationEmailRecipientsRow, error) {
 	s.listCalls++
+	s.listedTenants = append(s.listedTenants, arg.TenantID)
 	var page []dbmodels.ListNotificationEmailRecipientsRow
 	for _, recipient := range s.recipients {
 		if strings.Compare(recipient.UserID.String(), arg.AfterUserID.String()) <= 0 || s.emailed[recipient.NotificationID] {
@@ -162,8 +165,9 @@ func TestNotificationEmailMailsEveryRecipientOnceAcrossPages(t *testing.T) {
 	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test", "c@example.test")}
 	mailer := &failingRecipientMailer{}
 	handler := notificationEmailTestHandler(mailer, queries, notificationEmailPaging{pageSize: 2, sendTimeout: time.Second})
+	tenantID := uuid.New()
 
-	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+	if err := handler(context.Background(), notificationEmailEvent(t, tenantID, NotificationTypeEpisodePublished, nil)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 	if want := []string{"a@example.test", "b@example.test", "c@example.test"}; !slices.Equal(mailer.sent, want) {
@@ -188,12 +192,13 @@ func TestNotificationEmailMailsEveryRecipientOnceAcrossPages(t *testing.T) {
 	// A second run over the same event, which is what a redelivery looks
 	// like, finds every row marked and mails nobody.
 	mailer.sent = nil
-	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+	if err := handler(context.Background(), notificationEmailEvent(t, tenantID, NotificationTypeEpisodePublished, nil)); err != nil {
 		t.Fatalf("second run: %v", err)
 	}
 	if len(mailer.sent) != 0 {
 		t.Fatalf("second run mailed %v, want nobody", mailer.sent)
 	}
+	assertListedFor(t, "the recipient query", queries.listedTenants, tenantID)
 }
 
 // A recipient the relay refuses for now fails the event once the rest are
