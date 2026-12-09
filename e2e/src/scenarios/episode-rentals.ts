@@ -107,6 +107,15 @@ export const EPISODE_RENTALS_READERS = {
     password: "memberpass",
     publicId: "RntlMMBRAABA",
   },
+  /**
+   * Buys episode 3 once the tenant's Stripe endpoint is one of an API version
+   * the install does not read, and is refused.
+   */
+  refusedBuyer: {
+    email: "refused-buyer@example.com",
+    password: "memberpass",
+    publicId: "RntlMMBRAABB",
+  },
   /** Buys every episode in one checkout, at the series' discount. */
   remainderBuyer: {
     email: "remainder-buyer@example.com",

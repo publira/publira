@@ -14,14 +14,27 @@ interface StripePrice {
  * Register `url` with the Stripe stand-in as the webhook endpoint of the
  * account `secretKey` names, for every event, and answer the signing secret
  * the stand-in signs its events to it with, which the tenant stores beside the
- * key as an operator stores the one Stripe's dashboard shows.
+ * key as an operator stores the one Stripe's dashboard shows. It replaces an
+ * endpoint the account registered for the same URL before.
+ *
+ * Every event delivered to it is rendered in `apiVersion`, as an endpoint
+ * created in Stripe's dashboard keeps the version chosen then. Left out, the
+ * endpoint is on the stand-in's default, a version of an earlier release
+ * train than the one stripe-go pins.
  */
 export const registerStripeWebhook = async (
   secretKey: string,
-  url: string
+  url: string,
+  { apiVersion }: { apiVersion?: string } = {}
 ): Promise<string> => {
+  const body = new URLSearchParams({ "enabled_events[]": "*", url });
+
+  if (apiVersion) {
+    body.set("api_version", apiVersion);
+  }
+
   const response = await fetch(`${STRIPE_BASE_URL}/v1/webhook_endpoints`, {
-    body: new URLSearchParams({ "enabled_events[]": "*", url }),
+    body,
     headers: { authorization: `Bearer ${secretKey}` },
     method: "POST",
   });

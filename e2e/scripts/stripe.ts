@@ -14,10 +14,14 @@
  * own where the session allows one, and paying there signs
  * `checkout.session.completed`, delivers it to
  * every endpoint the secret key registered, and sends the reader on to the
- * session's success URL once the storefront has accepted it: an event carries
- * the `Stripe-Version` the session was created with, which is the version the
- * server's client verifies it against. The reader
+ * session's success URL once the storefront has accepted it. The reader
  * therefore returns to an episode the purchase already opens.
+ *
+ * As on Stripe, an event is rendered in the API version of the endpoint it is
+ * delivered to, which the endpoint keeps from its registration, and never in
+ * the `Stripe-Version` of the request that caused it: the version the server's
+ * client sends is not the one its notifications arrive in. An endpoint
+ * registered without `api_version` is on {@link DEFAULT_ENDPOINT_API_VERSION}.
  *
  * A subscription plan the console saves names a recurring Price, which publira
  * server reads with `GET /v1/prices/:id`; a spec makes one first with
@@ -64,7 +68,18 @@ if (!Number.isInteger(port) || port <= 0) {
 
 const origin = `http://127.0.0.1:${port}`;
 
+/**
+ * The API version an endpoint registered without `api_version` renders its
+ * events in. Stripe gives such an endpoint the account's default version, and
+ * an account keeps the default it was opened on until its owner upgrades it,
+ * so the stand-in's is a fixed one from an earlier release train than the one
+ * stripe-go pins: what an account opened before the SDK moved sends.
+ */
+const DEFAULT_ENDPOINT_API_VERSION = "2025-03-31.basil";
+
 interface WebhookEndpoint {
+  /** The API version every event delivered to it is rendered in. */
+  apiVersion: string;
   enabledEvents: string[];
   id: string;
   secret: string;
@@ -86,8 +101,6 @@ interface CheckoutSession {
   amount: number;
   /** The customer the server named; a subscription checkout makes one if not. */
   customer: string;
-  /** The `Stripe-Version` the session was created with, which its events carry. */
-  apiVersion: string;
   cancelURL: string;
   currency: string;
   /** What the coupon applied to the session takes off; 0 without one. */
@@ -111,11 +124,6 @@ interface CheckoutSession {
 /** A payment intent paid in full, and what has been refunded of it since. */
 interface PaymentIntent {
   amount: number;
-  /**
-   * The `Stripe-Version` the last refund of it was asked under, which an event
-   * reporting the refund carries, or `""` before any refund.
-   */
-  apiVersion: string;
   /** Unix seconds; when it was paid, which dates its balance transaction. */
   created: number;
   currency: string;
@@ -317,6 +325,7 @@ const createWebhookEndpoint = async (
   const secretKey = secretKeyOf(request);
 
   const endpoint: WebhookEndpoint = {
+    apiVersion: form.get("api_version") || DEFAULT_ENDPOINT_API_VERSION,
     enabledEvents: listOf(form, "enabled_events"),
     id: randomId("we_test_"),
     secret: randomId("whsec_"),
@@ -331,6 +340,7 @@ const createWebhookEndpoint = async (
     endpoint,
   ]);
   answerJSON(response, 200, {
+    api_version: endpoint.apiVersion,
     enabled_events: endpoint.enabledEvents,
     id: endpoint.id,
     livemode: false,
@@ -506,7 +516,6 @@ const createCheckoutSession = async (
     secretKey,
     allowPromotionCodes: form.get("allow_promotion_codes") === "true",
     amount: subtotal - discount,
-    apiVersion: String(request.headers["stripe-version"] ?? ""),
     cancelURL: form.get("cancel_url") ?? "",
     customer: form.get("customer") ?? "",
     id: randomId("cs_test_"),
@@ -706,7 +715,6 @@ const registerPaymentIntent = async (
   const intent: PaymentIntent = {
     amount,
     id,
-    apiVersion: "",
     created: created
       ? Math.floor(Temporal.Instant.from(created).epochMilliseconds / 1000)
       : nowSeconds(),
@@ -815,7 +823,6 @@ const createRefund = async (
   }
 
   intent.refunded += amount;
-  intent.apiVersion = String(request.headers["stripe-version"] ?? "");
 
   const metadata: Record<string, string> = {};
 
@@ -1041,18 +1048,17 @@ type EventObject =
   | ReturnType<typeof sessionObject>;
 
 /**
- * Sign an event of `type` about `object`, under `apiVersion`, and deliver it to
- * every endpoint the secret key registered for it, answering what each one
- * answered.
+ * Sign an event of `type` about `object` and deliver it to every endpoint the
+ * secret key registered for it, answering what each one answered. It is one
+ * event, under one id, rendered for each endpoint in that endpoint's API
+ * version.
  */
 const deliverEvent = async (
   secretKey: string,
   type: string,
-  apiVersion: string,
   object: EventObject
 ): Promise<{ body: string; status: number; url: string }[]> => {
-  const payload = JSON.stringify({
-    api_version: apiVersion,
+  const event = {
     created: Math.floor(Temporal.Now.instant().epochMilliseconds / 1000),
     data: { object },
     id: randomId("evt_test_"),
@@ -1060,7 +1066,7 @@ const deliverEvent = async (
     object: "event",
     pending_webhooks: 1,
     type,
-  });
+  };
 
   const subscribed = (endpoints.get(secretKey) ?? []).filter(
     ({ enabledEvents }) =>
@@ -1069,7 +1075,10 @@ const deliverEvent = async (
 
   return await Promise.all(
     subscribed.map(async (endpoint) => ({
-      ...(await deliver(endpoint, payload)),
+      ...(await deliver(
+        endpoint,
+        JSON.stringify({ ...event, api_version: endpoint.apiVersion })
+      )),
       url: endpoint.url,
     }))
   );
@@ -1207,7 +1216,6 @@ const reportRefunds = async (
   const deliveries = await deliverEvent(
     secretKey,
     "charge.refunded",
-    intent.apiVersion,
     paymentIntentObject(intent).latest_charge
   );
 
@@ -1336,7 +1344,6 @@ const pay = async (
   const deliveries = await deliverEvent(
     session.secretKey,
     type,
-    session.apiVersion,
     sessionObject(paid)
   );
 
@@ -1363,7 +1370,6 @@ const pay = async (
   if (session.mode === "payment") {
     paymentIntents.set(`${session.secretKey}\n${session.paymentIntent}`, {
       amount: session.amount,
-      apiVersion: session.apiVersion,
       created: nowSeconds(),
       currency: session.currency,
       id: session.paymentIntent,
