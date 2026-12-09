@@ -202,6 +202,11 @@ const (
 	ReasonStorageTestPermission     = "STORAGE_TEST_PERMISSION"
 	ReasonStorageTestTimeout        = "STORAGE_TEST_TIMEOUT"
 	ReasonStorageTestUnknown        = "STORAGE_TEST_UNKNOWN"
+	// ReasonStoreSubscriptionIntentConsumed refuses confirming a store
+	// subscription whose account token names an intent another subscription
+	// has already consumed. Sending it again is refused the same way, which a
+	// store whose key is not ready, refused with the same code, is not.
+	ReasonStoreSubscriptionIntentConsumed = "STORE_SUBSCRIPTION_INTENT_CONSUMED"
 	// ReasonSubscriptionPlanInUse refuses deleting a subscription plan a
 	// subscription names.
 	ReasonSubscriptionPlanInUse = "SUBSCRIPTION_PLAN_IN_USE"
