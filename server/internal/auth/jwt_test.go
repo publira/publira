@@ -571,7 +571,7 @@ func TestLoginDeviceToken(t *testing.T) {
 	if !expiresAt.Equal(now.Add(LoginDeviceTTL)) {
 		t.Fatalf("expiresAt = %v, want %v", expiresAt, now.Add(LoginDeviceTTL))
 	}
-	device, err := m.VerifyLoginDeviceToken(token, subject)
+	device, err := m.VerifyLoginDeviceToken(token, subject, now)
 	if err != nil || device == "" {
 		t.Fatalf("VerifyLoginDeviceToken = (%q, %v), want a device", device, err)
 	}
@@ -579,12 +579,12 @@ func TestLoginDeviceToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("IssueLoginDeviceToken: %v", err)
 	}
-	if second, _ := m.VerifyLoginDeviceToken(other, subject); second == device {
+	if second, _ := m.VerifyLoginDeviceToken(other, subject, now); second == device {
 		t.Fatalf("two sign-ins answered the same device %q, want one each", device)
 	}
 
 	t.Run("another subject", func(t *testing.T) {
-		if _, err := m.VerifyLoginDeviceToken(token, "tenant:other"); err == nil {
+		if _, err := m.VerifyLoginDeviceToken(token, "tenant:other", now); err == nil {
 			t.Fatal("verified for another subject, want it rejected")
 		}
 	})
@@ -593,8 +593,21 @@ func TestLoginDeviceToken(t *testing.T) {
 		if err != nil {
 			t.Fatalf("IssueLoginDeviceToken: %v", err)
 		}
-		if _, err := m.VerifyLoginDeviceToken(old, subject); err == nil {
+		if _, err := m.VerifyLoginDeviceToken(old, subject, now); err == nil {
 			t.Fatal("verified an expired token, want it rejected")
+		}
+	})
+	t.Run("at the clock it is given", func(t *testing.T) {
+		issuedAt := time.Date(2001, 2, 3, 4, 5, 6, 0, time.UTC)
+		token, _, err := m.IssueLoginDeviceToken(subject, issuedAt)
+		if err != nil {
+			t.Fatalf("IssueLoginDeviceToken: %v", err)
+		}
+		if _, err := m.VerifyLoginDeviceToken(token, subject, issuedAt.Add(LoginDeviceTTL-time.Minute)); err != nil {
+			t.Fatalf("verified within its lifetime on the given clock = %v, want a device", err)
+		}
+		if _, err := m.VerifyLoginDeviceToken(token, subject, issuedAt.Add(LoginDeviceTTL+time.Minute)); err == nil {
+			t.Fatal("verified past its lifetime on the given clock, want it rejected")
 		}
 	})
 	t.Run("another audience", func(t *testing.T) {
@@ -602,7 +615,7 @@ func TestLoginDeviceToken(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Issue: %v", err)
 		}
-		if _, err := m.VerifyLoginDeviceToken(session, "USER0000001"); err == nil {
+		if _, err := m.VerifyLoginDeviceToken(session, "USER0000001", now); err == nil {
 			t.Fatal("verified an access token as a device token, want it rejected")
 		}
 		if _, err := m.Verify(token, AudiencePublic); err == nil {

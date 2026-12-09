@@ -206,7 +206,7 @@ func (g *Guard) device(name, token string) string {
 	if g.devices == nil || strings.TrimSpace(token) == "" {
 		return ""
 	}
-	device, err := g.devices.VerifyLoginDeviceToken(token, name)
+	device, err := g.devices.VerifyLoginDeviceToken(token, name, g.now())
 	if err != nil {
 		return ""
 	}
