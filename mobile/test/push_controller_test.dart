@@ -272,6 +272,65 @@ void main() {
     expect(store.token, const PushToken.installationId('next-token'));
   });
 
+  test('a session that ends while turning notifications on is still '
+      'registering takes the registration back with that session', () async {
+    final controller = controllerFor();
+    await controller.start();
+    final gate = repository.registerGate = Completer<void>();
+
+    final enabling = controller.setEnabled(true);
+    await pumpEventQueue();
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+    gate.complete();
+    await enabling;
+
+    expect(repository.registered, [_deviceToken]);
+    expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, ['ending-access-token']);
+    expect(controller.enabled, isFalse);
+    expect(controller.failure, isNull);
+    expect(messaging.deletedTokens, 1);
+    expect(store.token, isNull);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('a session that ends while turning notifications on writes the token '
+      'down leaves nothing to restore at the next launch', () async {
+    final controller = controllerFor();
+    await controller.start();
+    final gate = store.writeGate = Completer<void>();
+
+    final enabling = controller.setEnabled(true);
+    await pumpEventQueue();
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+    gate.complete();
+    await enabling;
+
+    expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, ['ending-access-token']);
+    expect(controller.enabled, isFalse);
+    expect(store.token, isNull);
+  });
+
+  test('an account deleted while turning notifications on is still '
+      'registering asks the API for nothing more', () async {
+    final controller = controllerFor();
+    await controller.start();
+    final gate = repository.registerGate = Completer<void>();
+
+    final enabling = controller.setEnabled(true);
+    await pumpEventQueue();
+    await controller.handleSessionEnd(_endingSession, accountDeleted: true);
+    gate.complete();
+    await enabling;
+
+    expect(repository.unregistered, isEmpty);
+    expect(controller.enabled, isFalse);
+    expect(messaging.deletedTokens, 1);
+    expect(store.token, isNull);
+    expect(store.stranded, isEmpty);
+  });
+
   test('a registration left behind is taken back after a relaunch', () async {
     final controller = controllerFor(stranded: [_registrationToken]);
     await controller.start();

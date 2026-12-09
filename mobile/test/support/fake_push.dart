@@ -169,6 +169,9 @@ class InMemoryPushDeviceStore implements PushDeviceStore {
   Object? readError;
   Object? writeError;
 
+  /// Holds every [write] call until a test completes it.
+  Completer<void>? writeGate;
+
   @override
   Future<PushToken?> read() async {
     final error = readError;
@@ -180,6 +183,7 @@ class InMemoryPushDeviceStore implements PushDeviceStore {
 
   @override
   Future<void> write(PushToken token) async {
+    await writeGate?.future;
     final error = writeError;
     if (error != null) {
       throw error;
