@@ -11,16 +11,22 @@ import { getMessagesFor } from "./messages";
 const {
   mockCacheLife,
   mockCacheTag,
+  mockConfirmMfaEnrollment,
   mockDisableMfa,
   mockGetMfaStatus,
+  mockRegenerateMfaRecoveryCodes,
   mockResolveAccessToken,
+  mockStartMfaEnrollment,
   mockVerifyMfa,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockConfirmMfaEnrollment: vi.fn(),
   mockDisableMfa: vi.fn(),
   mockGetMfaStatus: vi.fn(),
+  mockRegenerateMfaRecoveryCodes: vi.fn(),
   mockResolveAccessToken: vi.fn(),
+  mockStartMfaEnrollment: vi.fn(),
   mockVerifyMfa: vi.fn(),
 }));
 
@@ -32,8 +38,11 @@ vi.mock("next/cache", () => ({
 vi.mock("./api-client", () => ({
   apiClient: {
     auth: {
+      confirmMfaEnrollment: mockConfirmMfaEnrollment,
       disableMfa: mockDisableMfa,
       getMfaStatus: mockGetMfaStatus,
+      regenerateMfaRecoveryCodes: mockRegenerateMfaRecoveryCodes,
+      startMfaEnrollment: mockStartMfaEnrollment,
       verifyMfa: mockVerifyMfa,
     },
   },
@@ -44,6 +53,14 @@ vi.mock("./api-client", () => ({
   }),
   resolveAccessToken: mockResolveAccessToken,
 }));
+
+// What each credential puts on the request, so an assertion on the whole
+// options object fails when the other credential's header comes along too.
+const CLIENT_ADDRESS_HEADERS = {
+  headers: { "X-Forwarded-For": "203.0.113.7" },
+};
+
+const SESSION_HEADERS = { headers: { Authorization: "Bearer session-token" } };
 
 const reasonError = (code: Code, reason: string): ConnectError =>
   new ConnectError("refused", code, undefined, [
@@ -203,9 +220,203 @@ describe("verifyPlatformMfa", () => {
       ok: false,
     });
   });
+
+  // A passing code with nothing to sign in with is no sign-in at all.
+  it("refuses a verification that returns no session", async () => {
+    mockVerifyMfa.mockResolvedValueOnce({
+      recoveryCodeUsed: false,
+      remainingRecoveryCodes: 10,
+    });
+    const t = await getMessagesFor("en");
+
+    const { verifyPlatformMfa } = await import("./platform-mfa");
+
+    await expect(
+      verifyPlatformMfa("challenge-token", "123456", "en")
+    ).resolves.toEqual({
+      challengeExpired: false,
+      message: t("platform.auth.mfa.errors.verify_failed"),
+      ok: false,
+    });
+  });
+});
+
+describe("startPlatformMfaEnrollment", () => {
+  // An operator held at the sign-in screen has no session yet: the challenge
+  // in the body is the whole credential.
+  it("presents only the challenge when there is one", async () => {
+    mockStartMfaEnrollment.mockResolvedValueOnce({
+      otpauthUri: " otpauth://totp/Publira:op?secret=ABC ",
+      secret: " ABC ",
+    });
+
+    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(
+      startPlatformMfaEnrollment("challenge-token", "en")
+    ).resolves.toEqual({
+      ok: true,
+      otpauthUri: "otpauth://totp/Publira:op?secret=ABC",
+      secret: "ABC",
+    });
+    expect(mockStartMfaEnrollment).toHaveBeenCalledWith(
+      { challengeToken: "challenge-token" },
+      CLIENT_ADDRESS_HEADERS
+    );
+    expect(mockResolveAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("presents the session when there is no challenge", async () => {
+    mockStartMfaEnrollment.mockResolvedValueOnce({
+      otpauthUri: "otpauth://totp/Publira:op?secret=ABC",
+      secret: "ABC",
+    });
+
+    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
+      ok: true,
+      otpauthUri: "otpauth://totp/Publira:op?secret=ABC",
+      secret: "ABC",
+    });
+    expect(mockStartMfaEnrollment).toHaveBeenCalledWith(
+      { challengeToken: "" },
+      SESSION_HEADERS
+    );
+  });
+
+  // Neither half alone lets the operator add the account to an authenticator.
+  it.each([
+    [
+      "secret",
+      { otpauthUri: "otpauth://totp/Publira:op?secret=ABC", secret: " " },
+    ],
+    ["otpauth URI", { otpauthUri: "", secret: "ABC" }],
+  ])("refuses an answer with an empty %s", async (_field, response) => {
+    mockStartMfaEnrollment.mockResolvedValueOnce(response);
+    const t = await getMessagesFor("en");
+
+    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
+      challengeExpired: false,
+      message: t("platform.auth.mfa.errors.enroll_failed"),
+      ok: false,
+    });
+  });
+
+  it("says the factor is already set up when the precondition fails", async () => {
+    mockStartMfaEnrollment.mockRejectedValueOnce(
+      new ConnectError("already enrolled", Code.FailedPrecondition)
+    );
+    const t = await getMessagesFor("en");
+
+    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
+      challengeExpired: false,
+      message: t("platform.auth.mfa.errors.already_enabled"),
+      ok: false,
+    });
+  });
+
+  it("reports an expired challenge rather than a rejected session", async () => {
+    mockStartMfaEnrollment.mockRejectedValueOnce(
+      new ConnectError("invalid token", Code.Unauthenticated)
+    );
+    const t = await getMessagesFor("en");
+
+    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(
+      startPlatformMfaEnrollment("challenge-token", "en")
+    ).resolves.toEqual({
+      challengeExpired: true,
+      message: t("platform.auth.mfa.expired"),
+      ok: false,
+    });
+  });
+});
+
+describe("confirmPlatformMfaEnrollment", () => {
+  it("presents only the challenge, and hands back the session that finishes the sign-in", async () => {
+    mockConfirmMfaEnrollment.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2026-10-01T00:00:00Z", token: "tok" },
+      recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
+    });
+
+    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(
+      confirmPlatformMfaEnrollment("challenge-token", "123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
+      session: {
+        accessToken: "tok",
+        expiresAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
+      },
+    });
+    expect(mockConfirmMfaEnrollment).toHaveBeenCalledWith(
+      { challengeToken: "challenge-token", code: "123456" },
+      CLIENT_ADDRESS_HEADERS
+    );
+    expect(mockResolveAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("presents the session when there is no challenge, and hands back no new one", async () => {
+    mockConfirmMfaEnrollment.mockResolvedValueOnce({
+      recoveryCodes: ["aaaa-bbbb"],
+    });
+
+    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(
+      confirmPlatformMfaEnrollment("", "123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodes: ["aaaa-bbbb"],
+      session: null,
+    });
+    expect(mockConfirmMfaEnrollment).toHaveBeenCalledWith(
+      { challengeToken: "", code: "123456" },
+      SESSION_HEADERS
+    );
+  });
+
+  it("keeps a wrong code on the form", async () => {
+    mockConfirmMfaEnrollment.mockRejectedValueOnce(
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode)
+    );
+    const t = await getMessagesFor("en");
+
+    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+
+    await expect(
+      confirmPlatformMfaEnrollment("", "000000", "en")
+    ).resolves.toEqual({
+      challengeExpired: false,
+      message: t("platform.auth.mfa.errors.invalid_code"),
+      ok: false,
+    });
+  });
 });
 
 describe("disablePlatformMfa", () => {
+  it("turns the factor off with the session", async () => {
+    mockDisableMfa.mockResolvedValueOnce({});
+
+    const { disablePlatformMfa } = await import("./platform-mfa");
+
+    await expect(disablePlatformMfa("123456", "en")).resolves.toEqual({
+      ok: true,
+    });
+    expect(mockDisableMfa).toHaveBeenCalledWith(
+      { code: "123456" },
+      SESSION_HEADERS
+    );
+  });
+
   it("keeps a wrong code on the form", async () => {
     mockDisableMfa.mockRejectedValueOnce(
       reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode)
@@ -244,6 +455,64 @@ describe("disablePlatformMfa", () => {
 
     await expect(disablePlatformMfa("123456", "en")).resolves.toEqual({
       message: t("platform.settings.mfa.disable_required"),
+      ok: false,
+    });
+  });
+});
+
+describe("regeneratePlatformMfaRecoveryCodes", () => {
+  it("hands back the new recovery codes", async () => {
+    mockRegenerateMfaRecoveryCodes.mockResolvedValueOnce({
+      recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
+    });
+
+    const { regeneratePlatformMfaRecoveryCodes } =
+      await import("./platform-mfa");
+
+    await expect(
+      regeneratePlatformMfaRecoveryCodes("123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
+    });
+    expect(mockRegenerateMfaRecoveryCodes).toHaveBeenCalledWith(
+      { code: "123456" },
+      SESSION_HEADERS
+    );
+  });
+
+  it("keeps a wrong code on the form", async () => {
+    mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode)
+    );
+    const t = await getMessagesFor("en");
+
+    const { regeneratePlatformMfaRecoveryCodes } =
+      await import("./platform-mfa");
+
+    await expect(
+      regeneratePlatformMfaRecoveryCodes("000000", "en")
+    ).resolves.toEqual({
+      message: t("platform.auth.mfa.errors.invalid_code"),
+      ok: false,
+    });
+  });
+
+  // The same failed precondition that means "already set up" to an enrollment
+  // means "not set up" to anything that needs the factor on.
+  it("says the factor is not set up when the precondition fails", async () => {
+    mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(
+      new ConnectError("not enrolled", Code.FailedPrecondition)
+    );
+    const t = await getMessagesFor("en");
+
+    const { regeneratePlatformMfaRecoveryCodes } =
+      await import("./platform-mfa");
+
+    await expect(
+      regeneratePlatformMfaRecoveryCodes("123456", "en")
+    ).resolves.toEqual({
+      message: t("platform.auth.mfa.errors.not_enabled"),
       ok: false,
     });
   });
