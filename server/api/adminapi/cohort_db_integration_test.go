@@ -179,15 +179,17 @@ func TestDBAdminRetentionCohortsLeaveOutAWeekInProgress(t *testing.T) {
 	env.signUp(t, f.admin.Tenant.ID, "CHUTODAY001", now)
 
 	res := env.getRetentionCohorts(t, f.admin, &publiraadminv1.GetRetentionCohortsRequest{StartDate: today, EndDate: today})
-	// The report tells the week in progress from the database's clock, read
-	// after now. A run that crosses into the next week in between finds the
-	// sign-up week over, and counts it as a first week nobody was active in.
-	wantActive := []int64{}
-	if mondayOf(time.Now()) != mondayOf(now) {
-		wantActive = []int64{0}
+	if len(res.Cohorts) != 1 || res.Cohorts[0].CohortSize != 1 {
+		t.Fatalf("this week's cohorts = %v, want one of 1 reader", res.Cohorts)
 	}
-	if len(res.Cohorts) != 1 || res.Cohorts[0].CohortSize != 1 || !slices.Equal(res.Cohorts[0].ActiveCounts, wantActive) {
-		t.Fatalf("this week's cohorts = %v, want one of 1 reader with active counts %v", res.Cohorts, wantActive)
+	// The report tells the week in progress from the database's clock, at a
+	// moment between now and the answer that the test cannot see. A run that
+	// crosses into the next week in between may find the sign-up week over,
+	// and count it as a first week nobody was active in.
+	active := res.Cohorts[0].ActiveCounts
+	crossed := mondayOf(time.Now()) != mondayOf(now)
+	if len(active) != 0 && (!crossed || !slices.Equal(active, []int64{0})) {
+		t.Fatalf("this week's active counts = %v, want none, or [0] if the week turned during the request (turned: %t)", active, crossed)
 	}
 }
 
