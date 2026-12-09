@@ -69,10 +69,19 @@ class PushController extends ChangeNotifier {
   /// that is about to be stopped.
   Future<void>? _ending;
 
-  /// Advanced whenever this install stops claiming a registration, so an
-  /// adoption still in flight can tell that the reader turned notifications
-  /// off or signed out under it and leave their choice standing.
+  /// Advanced whenever this install stops claiming a registration or a
+  /// session ends, so an adoption or an enable still in flight can tell that
+  /// the reader turned notifications off or signed out under it and leave
+  /// their choice standing.
   var _generation = 0;
+
+  /// Whether [_enable] is between reading [_generation] and settling on a
+  /// registration, which is when a session end has to be remembered for it.
+  var _enabling = false;
+
+  /// The first session that ended while [_enable] was in flight: the one its
+  /// registration was made under, and so the one it is taken back with.
+  ({AuthSession session, bool accountDeleted})? _endedWhileEnabling;
   var _updating = false;
   PushFailure? _failure;
   PushMessage? _foregroundMessage;
@@ -282,11 +291,20 @@ class PushController extends ChangeNotifier {
   }) async {
     await after;
     await _storedTokenRead.future;
+    // Advanced even with nothing on yet: an enable still registering is
+    // under this session, and the registration it lands has to be taken back
+    // rather than claimed for whoever comes next.
+    _generation++;
+    if (_enabling) {
+      _endedWhileEnabling ??= (
+        session: session,
+        accountDeleted: accountDeleted,
+      );
+    }
     final token = _token;
     if (token == null) {
       return;
     }
-    _generation++;
     if (accountDeleted) {
       await _stopToken();
     } else {
@@ -331,6 +349,21 @@ class PushController extends ChangeNotifier {
     // that no longer delivers.
     await _ending;
     await _settling;
+    final generation = _generation;
+    _enabling = true;
+    try {
+      await _register(messaging, platform, generation);
+    } finally {
+      _enabling = false;
+      _endedWhileEnabling = null;
+    }
+  }
+
+  Future<void> _register(
+    PushMessaging messaging,
+    PushPlatform platform,
+    int generation,
+  ) async {
     if (await messaging.requestAuthorization() == PushAuthorization.denied) {
       _failure = PushFailure.denied;
       return;
@@ -349,6 +382,10 @@ class PushController extends ChangeNotifier {
     }
     // Registering moved it to this reader, so nobody else is left holding it.
     await _forgetStranded(token);
+    if (generation != _generation) {
+      await _withdrawEnabled(token, messaging);
+      return;
+    }
     try {
       await _store.write(token);
     } on Object {
@@ -365,7 +402,39 @@ class PushController extends ChangeNotifier {
       _failure = PushFailure.unavailable;
       return;
     }
+    if (generation != _generation) {
+      await _withdrawEnabled(token, messaging);
+      return;
+    }
     _token = token;
+  }
+
+  /// Takes back a registration that landed after the session it was made
+  /// under ended, the way that session's end would have had the switch been
+  /// on: unregistered with the ending session, and the token stopped.
+  ///
+  /// The session end found nothing on and left it alone, so without this the
+  /// server would keep notifying the reader who signed out, and the token
+  /// written down would bring the switch back on at the next launch. Nothing
+  /// is reported: the reader left rather than had the switch fail.
+  Future<void> _withdrawEnabled(
+    PushToken token,
+    PushMessaging messaging,
+  ) async {
+    final ended = _endedWhileEnabling;
+    if (ended != null && ended.accountDeleted) {
+      await _stopToken(messaging: messaging);
+      return;
+    }
+    final unregistered = await _unregister(
+      token,
+      accessToken: ended?.session.accessToken,
+    );
+    await _stopAfterUnregister(
+      token,
+      unregistered: unregistered,
+      messaging: messaging,
+    );
   }
 
   Future<void> _disable(PushMessaging messaging) async {
