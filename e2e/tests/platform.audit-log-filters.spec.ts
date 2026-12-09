@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import type { Download, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql } from "../src/db";
 import {
   signInAsPlatformOperator,
@@ -249,13 +250,29 @@ test.describe("web-platform audit log download", () => {
   test("Download CSV is offered only for a period one file can cover", async ({
     page,
   }) => {
-    await signInAsSeedPlatformSuperAdmin(page, "/audit-logs");
-
     // The unfiltered list: the 366 days ending today in the platform's zone,
-    // which the development seed sets to UTC.
-    const today = Temporal.Now.plainDateISO("UTC");
-    await expect(downloadLink(page)).toHaveAttribute(
-      "href",
+    // which the development seed sets to UTC. Today is the server's when it
+    // rendered the page, so the end is read off the link and checked against
+    // the days the render could have fallen on.
+    const {
+      finished,
+      started,
+      value: href,
+    } = await bracketByClock(async () => {
+      await signInAsSeedPlatformSuperAdmin(page, "/audit-logs");
+      await expect(downloadLink(page)).toHaveAttribute("href", /created_to=/u);
+
+      return (await downloadLink(page).getAttribute("href")) ?? "";
+    });
+
+    const createdTo =
+      new URL(href, WEB_PLATFORM_BASE_URL).searchParams.get("created_to") ?? "";
+
+    expect(calendarDaysBetween("UTC", started, finished).map(String)).toContain(
+      createdTo
+    );
+    const today = Temporal.PlainDate.from(createdTo);
+    expect(href).toBe(
       `/api/v1/audit-logs/csv?${new URLSearchParams({
         created_from: today.subtract({ days: 365 }).toString(),
         created_to: today.toString(),

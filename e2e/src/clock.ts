@@ -61,3 +61,50 @@ export const freezeClock = async (
     });
   }, instant);
 };
+
+/**
+ * What `read` returned, with the instants just before it started and just
+ * after it finished.
+ *
+ * A server dates a page from its own clock at the moment it renders it, which
+ * the test cannot see. Putting the navigation and the read of what the page
+ * drew inside `read` bounds that moment on both sides, so the test can check
+ * the page against every day the bounds span ({@link calendarDaysBetween})
+ * rather than against the one day its own clock reads before or after — a
+ * different day whenever the run crosses a midnight in between.
+ */
+export const bracketByClock = async <T>(
+  read: () => Promise<T>
+): Promise<{
+  finished: Temporal.Instant;
+  started: Temporal.Instant;
+  value: T;
+}> => {
+  const started = Temporal.Now.instant();
+  const value = await read();
+
+  return { finished: Temporal.Now.instant(), started, value };
+};
+
+/**
+ * The days of `timeZone`'s calendar from `start` to `end`, in order: one, or
+ * two when the span crosses that zone's midnight.
+ */
+export const calendarDaysBetween = (
+  timeZone: string,
+  start: Temporal.Instant,
+  end: Temporal.Instant
+): Temporal.PlainDate[] => {
+  const last = end.toZonedDateTimeISO(timeZone).toPlainDate();
+  const days: Temporal.PlainDate[] = [];
+
+  for (
+    let day = start.toZonedDateTimeISO(timeZone).toPlainDate();
+    Temporal.PlainDate.compare(day, last) <= 0;
+    day = day.add({ days: 1 })
+  ) {
+    days.push(day);
+  }
+
+  return days;
+};
