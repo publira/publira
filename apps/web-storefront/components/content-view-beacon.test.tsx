@@ -126,6 +126,20 @@ describe("ContentViewBeacon", () => {
     expect(sendBeacon).not.toHaveBeenCalled();
   });
 
+  it("never reports for a browser with Global Privacy Control, whatever is stored", () => {
+    answerAnalyticsConsent(COOKIE, "granted");
+    vi.stubGlobal("navigator", { ...navigator, globalPrivacyControl: true });
+    render(
+      <ContentViewBeacon
+        consentCookieName={COOKIE}
+        id="5e000000-0000-4000-8000-000000000001"
+        kind="series"
+      />
+    );
+
+    expect(sendBeacon).not.toHaveBeenCalled();
+  });
+
   it("reports at once for a reader who agreed before", () => {
     answerAnalyticsConsent(COOKIE, "granted");
     render(
