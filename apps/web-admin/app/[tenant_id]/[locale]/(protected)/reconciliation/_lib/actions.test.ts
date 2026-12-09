@@ -126,3 +126,26 @@ describe("startPaymentReconciliationAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses startPaymentReconciliationAction before anything is sent", async () => {
+    const { startPaymentReconciliationAction } = await import("./actions");
+
+    await expect(
+      startPaymentReconciliationAction(
+        null,
+        formData({ end_date: "2026-10-31", start_date: "2026-10-01" })
+      )
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

@@ -244,4 +244,48 @@ describe("reader icon settings actions", () => {
       expect(mockDeleteReaderIconPreset).not.toHaveBeenCalled();
     });
   });
+
+  describe("a request from another origin", () => {
+    beforeEach(() => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+    });
+
+    it.each([
+      [
+        "updateReaderIconPolicyAction",
+        async (actions: typeof import("./actions")) =>
+          await actions.updateReaderIconPolicyAction(
+            null,
+            formDataOf({ reader_icon_policy: "preset", tenant_id: "T1" })
+          ),
+      ],
+      [
+        "uploadReaderIconPresetAction",
+        async (actions: typeof import("./actions")) =>
+          await actions.uploadReaderIconPresetAction(
+            null,
+            formDataOf({ icon: imageFile("image/webp", 4), tenant_id: "T1" })
+          ),
+      ],
+      [
+        "deleteReaderIconPresetAction",
+        async (actions: typeof import("./actions")) =>
+          await actions.deleteReaderIconPresetAction(
+            null,
+            formDataOf({ preset_id: PRESET_ID, tenant_id: "T1" })
+          ),
+      ],
+    ])("%s is refused before anything is sent", async (_name, run) => {
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expect(mockUpdateTenantReaderIconPolicy).not.toHaveBeenCalled();
+      expect(mockUploadReaderIconPreset).not.toHaveBeenCalled();
+      expect(mockDeleteReaderIconPreset).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+  });
 });

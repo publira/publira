@@ -2,11 +2,15 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockAssignContactMessage,
+  mockMarkContactMessageHandled,
   mockRedirect,
   mockReplyToContactMessage,
   mockUpdateStaffNote,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockAssignContactMessage: vi.fn(),
+  mockMarkContactMessageHandled: vi.fn(),
   mockRedirect: vi.fn(),
   mockReplyToContactMessage: vi.fn(),
   mockUpdateStaffNote: vi.fn(),
@@ -25,8 +29,8 @@ vi.mock("#lib/auth-session", () => ({
 }));
 
 vi.mock("#lib/contact-message", () => ({
-  assignContactMessage: vi.fn(),
-  markContactMessageHandled: vi.fn(),
+  assignContactMessage: mockAssignContactMessage,
+  markContactMessageHandled: mockMarkContactMessageHandled,
   replyToContactMessage: mockReplyToContactMessage,
   updateContactMessageStaffNote: mockUpdateStaffNote,
 }));
@@ -242,6 +246,73 @@ describe("replyToContactMessageAction", () => {
       message: "Could not send the answer. Please try again later.",
       ok: false,
     });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+const messageFormData = () => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("contact_message_id", contactMessageId);
+  formData.set("public_id", "CONTACT0001");
+
+  return formData;
+};
+
+describe("a request from another origin", () => {
+  it.each([
+    [
+      "markContactMessageHandledAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.markContactMessageHandledAction(null, messageFormData()),
+    ],
+    [
+      "reopenContactMessageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.reopenContactMessageAction(null, messageFormData()),
+    ],
+    [
+      "assignContactMessageAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = messageFormData();
+
+        formData.set(
+          "assignee_user_id",
+          "018f0f80-0004-7000-8000-000000000001"
+        );
+
+        return await actions.assignContactMessageAction(null, formData);
+      },
+    ],
+    [
+      "updateContactMessageStaffNoteAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateContactMessageStaffNoteAction(
+          null,
+          staffNoteFormData("Asked the reader for their device.")
+        ),
+    ],
+    [
+      "replyToContactMessageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.replyToContactMessageAction(
+          null,
+          replyFormData("Thank you for writing.")
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockMarkContactMessageHandled).not.toHaveBeenCalled();
+    expect(mockAssignContactMessage).not.toHaveBeenCalled();
+    expect(mockUpdateStaffNote).not.toHaveBeenCalled();
+    expect(mockReplyToContactMessage).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

@@ -5,12 +5,14 @@ const {
   mockGetAccessToken,
   mockIssueAccessTicket,
   mockRedirect,
+  mockRevokeAccessTicket,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockIssueAccessTicket: vi.fn(),
   mockRedirect: vi.fn(),
+  mockRevokeAccessTicket: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -35,7 +37,7 @@ vi.mock("#lib/session", () => ({
 vi.mock("#lib/access-ticket", () => ({
   accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
   issueAccessTicket: mockIssueAccessTicket,
-  revokeAccessTicket: vi.fn(),
+  revokeAccessTicket: mockRevokeAccessTicket,
 }));
 
 vi.mock("#lib/episode", () => ({
@@ -179,6 +181,124 @@ describe("issueAccessTicketInPlaceAction", () => {
 
     expect(result).toMatchObject({ ok: false });
     expect(result?.message).toContain("TICKET000001");
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+const revokeFormData = (ticketId: string): FormData => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("access_ticket_id", ticketId);
+
+  return formData;
+};
+
+describe("revokeAccessTicketAction", () => {
+  const ticketId = "018f0e6a-5000-7000-8000-000000000003";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("revokes the ticket and refreshes the list", async () => {
+    mockRevokeAccessTicket.mockResolvedValueOnce({ ok: true });
+
+    const { revokeAccessTicketAction } =
+      await import("./access-ticket-actions");
+
+    const result = await revokeAccessTicketAction(
+      null,
+      revokeFormData(ticketId)
+    );
+
+    expect(result).toEqual({ message: "The ticket was revoked.", ok: true });
+    expect(mockRevokeAccessTicket).toHaveBeenCalledWith(
+      "TENANT001",
+      ticketId,
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
+  });
+
+  it("sends no request for a ticket ID that is not one", async () => {
+    const { revokeAccessTicketAction } =
+      await import("./access-ticket-actions");
+
+    const result = await revokeAccessTicketAction(
+      null,
+      revokeFormData("TICKET000001")
+    );
+
+    expect(result).toEqual({
+      message: "The ticket to revoke is not valid.",
+      ok: false,
+    });
+    expect(mockRevokeAccessTicket).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes the API's refusal through and leaves the list alone", async () => {
+    mockRevokeAccessTicket.mockResolvedValueOnce({
+      message: "This ticket has already been revoked.",
+      ok: false,
+    });
+
+    const { revokeAccessTicketAction } =
+      await import("./access-ticket-actions");
+
+    const result = await revokeAccessTicketAction(
+      null,
+      revokeFormData(ticketId)
+    );
+
+    expect(result).toEqual({
+      message: "This ticket has already been revoked.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each([
+    [
+      "issueAccessTicketAction",
+      async (actions: typeof import("./access-ticket-actions")) =>
+        await actions.issueAccessTicketAction(null, issueFormData()),
+    ],
+    [
+      "issueAccessTicketInPlaceAction",
+      async (actions: typeof import("./access-ticket-actions")) =>
+        await actions.issueAccessTicketInPlaceAction(null, issueFormData()),
+    ],
+    [
+      "revokeAccessTicketAction",
+      async (actions: typeof import("./access-ticket-actions")) =>
+        await actions.revokeAccessTicketAction(
+          null,
+          revokeFormData("018f0e6a-5000-7000-8000-000000000003")
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./access-ticket-actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockIssueAccessTicket).not.toHaveBeenCalled();
+    expect(mockRevokeAccessTicket).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

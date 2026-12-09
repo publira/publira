@@ -72,4 +72,21 @@ describe("logoutAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("admin-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
+
+  it("revokes nothing and keeps the cookie for a request from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    const { logoutAction } = await import("./logout-action");
+
+    await expect(logoutAction("TENANT001")).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockLogoutAdmin).not.toHaveBeenCalled();
+    expect(mockDeleteCookie).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

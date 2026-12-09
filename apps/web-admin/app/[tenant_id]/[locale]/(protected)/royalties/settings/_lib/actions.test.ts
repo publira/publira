@@ -136,3 +136,25 @@ describe("updateRoyaltyCloseSettingsAction", () => {
     });
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses updateRoyaltyCloseSettingsAction before anything is sent", async () => {
+    const { updateRoyaltyCloseSettingsAction } = await import("./actions");
+
+    await expect(
+      updateRoyaltyCloseSettingsAction(
+        null,
+        formData({ auto_close_day: "5", close_mode: "automatic" })
+      )
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockUpdatePolicy).not.toHaveBeenCalled();
+  });
+});

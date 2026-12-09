@@ -108,4 +108,18 @@ describe("confirmPasswordAction", () => {
       confirmPasswordAction(null, confirmFormData("correct horse"))
     ).rejects.toThrow("NEXT_REDIRECT:/confirm-password?status=expired");
   });
+
+  it("is refused before anything is sent when the request comes from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmFormData("correct horse"))
+    ).rejects.toThrow("cross-origin request");
+    expect(mockConfirmPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

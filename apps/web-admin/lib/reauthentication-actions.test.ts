@@ -1,0 +1,238 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  mockAssertSameOrigin,
+  mockBeginAdminPasskeyConfirmation,
+  mockReauthenticateAdmin,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockBeginAdminPasskeyConfirmation: vi.fn(),
+  mockReauthenticateAdmin: vi.fn(),
+}));
+
+vi.mock("./action-messages", () => ({
+  getActionLocale: () => Promise.resolve("en"),
+}));
+
+vi.mock("./admin-mfa", () => ({
+  beginAdminPasskeyConfirmation: mockBeginAdminPasskeyConfirmation,
+}));
+
+vi.mock("./auth-session", () => ({
+  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+}));
+
+vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("./reauthentication", () => ({
+  reauthenticateAdmin: mockReauthenticateAdmin,
+}));
+
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
+const proofFormData = (fields: Record<string, string> = {}): FormData => {
+  const formData = new FormData();
+  formData.set("tenant_id", TENANT_ID);
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
+
+  return formData;
+};
+
+// Evaluating the Actions' module graph for the first time takes far longer than
+// any test's own work, so it is paid here rather than inside one test's timeout.
+beforeAll(async () => {
+  await import("./reauthentication-actions");
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("reauthenticateAction", () => {
+  it("proves the operator with the password typed in", async () => {
+    mockReauthenticateAdmin.mockResolvedValueOnce({ ok: true });
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    const result = await reauthenticateAction(
+      null,
+      proofFormData({ password: "correct horse battery staple" })
+    );
+
+    expect(result).toEqual({ message: "", ok: true });
+    expect(mockReauthenticateAdmin).toHaveBeenCalledWith(
+      TENANT_ID,
+      { password: "correct horse battery staple" },
+      "en"
+    );
+  });
+
+  it("sends the code in place of a password, and not the passkey beside it", async () => {
+    mockReauthenticateAdmin.mockResolvedValueOnce({ ok: true });
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    await reauthenticateAction(
+      null,
+      proofFormData({
+        confirmation_code: " 123456 ",
+        confirmation_credential: '{"id":"credential"}',
+      })
+    );
+
+    expect(mockReauthenticateAdmin).toHaveBeenCalledWith(
+      TENANT_ID,
+      { confirmation: { code: "123456", passkeyCredentialJson: "" } },
+      "en"
+    );
+  });
+
+  it("sends the passkey's assertion when no code was typed", async () => {
+    mockReauthenticateAdmin.mockResolvedValueOnce({ ok: true });
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    await reauthenticateAction(
+      null,
+      proofFormData({ confirmation_credential: '{"id":"credential"}' })
+    );
+
+    expect(mockReauthenticateAdmin).toHaveBeenCalledWith(
+      TENANT_ID,
+      {
+        confirmation: {
+          code: "",
+          passkeyCredentialJson: '{"id":"credential"}',
+        },
+      },
+      "en"
+    );
+  });
+
+  it("asks for the password beside the field when no proof was given", async () => {
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    const result = await reauthenticateAction(null, proofFormData());
+
+    expect(result).toEqual({
+      fieldErrors: { password: "Enter your password." },
+      message: "Enter your password.",
+      ok: false,
+    });
+    expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that lost its tenant before anything is sent", async () => {
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    const result = await reauthenticateAction(
+      null,
+      proofFormData({ password: "secret", tenant_id: "" })
+    );
+
+    expect(result).toEqual({ message: "The tenant ID is missing.", ok: false });
+    expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on what the API refused, field errors and all", async () => {
+    mockReauthenticateAdmin.mockResolvedValueOnce({
+      fieldErrors: { password: "The password is incorrect." },
+      message: "The password is incorrect.",
+      ok: false,
+    });
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    const result = await reauthenticateAction(
+      null,
+      proofFormData({ password: "wrong" })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: { password: "The password is incorrect." },
+      message: "The password is incorrect.",
+      ok: false,
+    });
+  });
+});
+
+describe("beginReauthenticationPasskeyAction", () => {
+  it("hands back the options the API began the assertion with", async () => {
+    mockBeginAdminPasskeyConfirmation.mockResolvedValueOnce({
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+
+    const { beginReauthenticationPasskeyAction } =
+      await import("./reauthentication-actions");
+
+    const result = await beginReauthenticationPasskeyAction(proofFormData());
+
+    expect(result).toEqual({
+      message: "",
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+    expect(mockBeginAdminPasskeyConfirmation).toHaveBeenCalledWith(
+      TENANT_ID,
+      "en"
+    );
+  });
+
+  it("refuses a form that lost its tenant before anything is sent", async () => {
+    const { beginReauthenticationPasskeyAction } =
+      await import("./reauthentication-actions");
+
+    const result = await beginReauthenticationPasskeyAction(
+      proofFormData({ tenant_id: "" })
+    );
+
+    expect(result).toEqual({ message: "The tenant ID is missing.", ok: false });
+    expect(mockBeginAdminPasskeyConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("passes on what the API refused", async () => {
+    mockBeginAdminPasskeyConfirmation.mockResolvedValueOnce({
+      message: "This account has no passkey.",
+      ok: false,
+    });
+
+    const { beginReauthenticationPasskeyAction } =
+      await import("./reauthentication-actions");
+
+    const result = await beginReauthenticationPasskeyAction(proofFormData());
+
+    expect(result).toEqual({
+      message: "This account has no passkey.",
+      ok: false,
+    });
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it("reauthenticateAction is refused before anything is sent", async () => {
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    await expect(
+      reauthenticateAction(null, proofFormData({ password: "secret" }))
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("beginReauthenticationPasskeyAction is refused before anything is sent", async () => {
+    const { beginReauthenticationPasskeyAction } =
+      await import("./reauthentication-actions");
+
+    await expect(
+      beginReauthenticationPasskeyAction(proofFormData())
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockBeginAdminPasskeyConfirmation).not.toHaveBeenCalled();
+  });
+});

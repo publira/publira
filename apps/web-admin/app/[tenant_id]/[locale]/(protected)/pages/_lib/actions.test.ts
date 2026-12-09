@@ -1070,3 +1070,94 @@ describe("deletePageAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/pages?deleted=1");
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    [
+      "createPageAction",
+      async (actions: typeof import("./actions")) => {
+        const data = createForm();
+
+        data.set("slug", "/help");
+
+        return await actions.createPageAction(null, data);
+      },
+    ],
+    [
+      "savePageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.savePageAction(
+          null,
+          saveForm({ ...unchanged, title: "Privacy notice" })
+        ),
+    ],
+    [
+      "publishVersionAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.publishVersionAction(null, versionForm()),
+    ],
+    [
+      "unpublishPageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.unpublishPageAction(
+          null,
+          versionForm({ version_id: undefined })
+        ),
+    ],
+    [
+      "rollbackVersionAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.rollbackVersionAction(null, versionForm()),
+    ],
+    [
+      "addPageTranslationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.addPageTranslationAction(
+          null,
+          translationForm({ title: "About us", translation_locale: "en" })
+        ),
+    ],
+    [
+      "deletePageTranslationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePageTranslationAction(
+          null,
+          translationForm({ translation_locale: "en" })
+        ),
+    ],
+    [
+      "deletePageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePageAction(null, deleteForm("/about")),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    for (const write of [
+      mockCreatePage,
+      mockUpdatePage,
+      mockCreatePageVersion,
+      mockPublishPageVersion,
+      mockUnpublishPage,
+      mockRollbackPageVersion,
+      mockCreatePageTranslation,
+      mockDeletePageTranslation,
+      mockDeletePage,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

@@ -2245,3 +2245,88 @@ describe("deleteEpisodeAction", () => {
     );
   });
 });
+
+/** A form carrying every field any of the episode Actions reads. */
+const everyFieldFormData = () =>
+  campaignFormData({
+    campaign_price_id: "018f0e6a-6000-7000-8000-000000000001",
+    decision: "approve",
+    free_window_id: "018f0e6a-5000-7000-8000-000000000001",
+    image_id: "018f0e6a-7000-7000-8000-000000000001",
+    image_ids: JSON.stringify(["018f0e6a-7000-7000-8000-000000000001"]),
+    series_id: "018f0e6a-4000-7000-8000-0000000000aa",
+    title: "Episode title",
+    title_confirmation: "Episode title",
+    translation_locale: "en",
+    variant_type: "square",
+  });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    "updateEpisodeScheduleAction",
+    "submitEpisodeForReviewAction",
+    "decideEpisodeReviewAction",
+    "updateEpisodeTitleAction",
+    "deleteEpisodeTranslationAction",
+    "deleteEpisodeAction",
+    "updateEpisodePricingAction",
+    "updateEpisodeAvailabilityAction",
+    "updateEpisodePurchaseAvailabilityAction",
+    "updateEpisodeLayoutAction",
+    "replaceEpisodeCreditsAction",
+    "updateEpisodeEyeCatchAction",
+    "uploadEpisodeEyeCatchAspectImageAction",
+    "reorderEpisodeImagesAction",
+    "deleteEpisodeImageAction",
+    "createEpisodeFreeWindowAction",
+    "deleteEpisodeFreeWindowAction",
+    "createEpisodeCampaignPriceAction",
+    "deleteEpisodeCampaignPriceAction",
+  ] as const)("%s is refused before anything is sent", async (name) => {
+    const actions = await import("./actions");
+
+    const run =
+      name === "reorderEpisodeImagesAction"
+        ? actions.reorderEpisodeImagesAction(everyFieldFormData())
+        : actions[name](null, everyFieldFormData());
+
+    await expect(run).rejects.toThrow("cross-origin request");
+
+    for (const write of [
+      mockGetEpisode,
+      mockUpdateEpisodePublishSchedule,
+      mockSubmitEpisodeForReview,
+      mockApproveEpisode,
+      mockReturnEpisode,
+      mockUpdateEpisodeTitle,
+      mockDeleteEpisodeTranslation,
+      mockDeleteEpisode,
+      mockUpdateEpisodePricing,
+      mockUpdateEpisodeAvailability,
+      mockUpdateEpisodePurchaseAvailability,
+      mockUpdateEpisodeLayout,
+      mockReplaceEpisodeCredits,
+      mockUploadEpisodeEyeCatchImage,
+      mockDeleteEpisodeEyeCatchImage,
+      mockUploadEpisodeEyeCatchAspectImage,
+      mockReorderEpisodeImages,
+      mockDeleteEpisodeImage,
+      mockCreateEpisodeFreeWindow,
+      mockDeleteEpisodeFreeWindow,
+      mockCreateEpisodeCampaignPrice,
+      mockDeleteEpisodeCampaignPrice,
+      mockUpdateTag,
+      mockRedirect,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+  });
+});

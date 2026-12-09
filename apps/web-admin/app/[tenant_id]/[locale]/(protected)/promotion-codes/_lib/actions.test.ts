@@ -406,3 +406,68 @@ describe("listPromotionCodeTargetOptionsAction", () => {
     });
   });
 });
+
+/** The fields a row's controls post: the code they act on, and the list page. */
+const rowFormData = (fields: Record<string, string> = {}) => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("promotion_code_id", CODE_ID);
+  formData.set("list_token", "");
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
+
+  return formData;
+};
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "createPromotionCodeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createPromotionCodeAction(null, createFormData()),
+    ],
+    [
+      "updatePromotionCodeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updatePromotionCodeAction(
+          null,
+          rowFormData({
+            ends_at: "",
+            max_redemptions: "50",
+            max_redemptions_per_reader: "",
+            starts_at: "",
+          })
+        ),
+    ],
+    [
+      "setPromotionCodePausedAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.setPromotionCodePausedAction(
+          null,
+          rowFormData({ paused: "1" })
+        ),
+    ],
+    [
+      "deletePromotionCodeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePromotionCodeAction(null, rowFormData()),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreatePromotionCode).not.toHaveBeenCalled();
+    expect(mockUpdatePromotionCode).not.toHaveBeenCalled();
+    expect(mockSetPromotionCodePaused).not.toHaveBeenCalled();
+    expect(mockDeletePromotionCode).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

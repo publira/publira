@@ -2,20 +2,24 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockCreateCreator,
   mockDeleteCreator,
   mockGetCreator,
   mockLinkCreatorAccount,
   mockRedirect,
   mockUnlinkCreatorAccount,
+  mockUpdateCreator,
   mockUpdateTag,
   mockVerifyAdminSession,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockCreateCreator: vi.fn(),
   mockDeleteCreator: vi.fn(),
   mockGetCreator: vi.fn(),
   mockLinkCreatorAccount: vi.fn(),
   mockRedirect: vi.fn(),
   mockUnlinkCreatorAccount: vi.fn(),
+  mockUpdateCreator: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
 }));
@@ -36,12 +40,12 @@ vi.mock("#lib/auth-session", () => ({
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/creator", () => ({
-  createCreator: vi.fn(),
+  createCreator: mockCreateCreator,
   deleteCreator: mockDeleteCreator,
   getCreator: mockGetCreator,
   linkCreatorAccount: mockLinkCreatorAccount,
   unlinkCreatorAccount: mockUnlinkCreatorAccount,
-  updateCreator: vi.fn(),
+  updateCreator: mockUpdateCreator,
 }));
 
 const creatorId = "018f0e6a-2000-7000-8000-000000000001";
@@ -267,5 +271,63 @@ describe("deleteCreatorAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("creators-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
+  });
+});
+
+describe("a request from another origin", () => {
+  it.each([
+    [
+      "createCreatorAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createCreatorAction(
+          null,
+          formData({ name: "Mina Sato" })
+        ),
+    ],
+    [
+      "updateCreatorAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateCreatorAction(
+          null,
+          formData({ name: "Mina Sato" })
+        ),
+    ],
+    [
+      "deleteCreatorAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteCreatorAction(null, deleteForm("Mina Sato")),
+    ],
+    [
+      "linkCreatorAccountAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.linkCreatorAccountAction(
+          null,
+          formData({ reader_id: readerId })
+        ),
+    ],
+    [
+      "unlinkCreatorAccountAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.unlinkCreatorAccountAction(
+          null,
+          formData({ reader_id: readerId })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateCreator).not.toHaveBeenCalled();
+    expect(mockUpdateCreator).not.toHaveBeenCalled();
+    expect(mockDeleteCreator).not.toHaveBeenCalled();
+    expect(mockLinkCreatorAccount).not.toHaveBeenCalled();
+    expect(mockUnlinkCreatorAccount).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

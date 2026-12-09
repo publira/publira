@@ -1050,3 +1050,104 @@ describe("updateTenantBrandMarkAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    [
+      "updateTenantThemeSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantThemeSettingsAction(null, themeFormData()),
+    ],
+    [
+      "updateTenantDarkThemeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantDarkThemeAction(
+          null,
+          themeFormData(DARK_COLORS)
+        ),
+    ],
+    [
+      "deleteTenantDarkThemeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteTenantDarkThemeAction(
+          null,
+          textFormData({ tenant_id: "TENANT001" })
+        ),
+    ],
+    [
+      "updateTenantIconAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantIconAction(
+          null,
+          iconFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+        ),
+    ],
+    [
+      "updateTenantLogoAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantLogoAction(
+          null,
+          logoFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+        ),
+    ],
+    [
+      "updateTenantSignInImageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantSignInImageAction(
+          null,
+          signInImageFormData(
+            { intent: "upload", tenant_id: "TENANT001" },
+            pngFile()
+          )
+        ),
+    ],
+    [
+      "updateTenantBrandMarkAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantBrandMarkAction(
+          null,
+          brandMarkFormData(
+            {
+              intent: "upload",
+              kind: "line_share",
+              tenant_id: "TENANT001",
+              terms_accepted: "true",
+              terms_url: BRAND_MARK_TERMS_URL,
+            },
+            pngFile()
+          )
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    for (const write of [
+      mockUpdateTenantThemeSettings,
+      mockUpdateTenantDarkThemeSettings,
+      mockDeleteTenantDarkThemeSettings,
+      mockUploadTenantIcon,
+      mockDeleteTenantIcon,
+      mockUploadTenantLogo,
+      mockDeleteTenantLogo,
+      mockUploadTenantSignInImage,
+      mockDeleteTenantSignInImage,
+      mockUploadTenantBrandMark,
+      mockDeleteTenantBrandMark,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

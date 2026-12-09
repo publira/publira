@@ -9,6 +9,7 @@ const {
   mockAssertSameOrigin,
   mockGetAccessToken,
   mockGetInboundEmailProvider,
+  mockSendTenantSmtpTestEmail,
   mockUpdateTag,
   mockUpdateTenantEmailSettings,
   mockUpdateTenantInboundEmailSettings,
@@ -16,6 +17,7 @@ const {
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetInboundEmailProvider: vi.fn(),
+  mockSendTenantSmtpTestEmail: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockUpdateTenantEmailSettings: vi.fn(),
   mockUpdateTenantInboundEmailSettings: vi.fn(),
@@ -43,7 +45,7 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/email-settings", () => ({
-  sendTenantSmtpTestEmail: vi.fn(),
+  sendTenantSmtpTestEmail: mockSendTenantSmtpTestEmail,
   tenantEmailSettingsCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:email-settings`,
   updateTenantEmailSettings: mockUpdateTenantEmailSettings,
@@ -412,6 +414,50 @@ describe("updateTenantInboundEmailSettingsAction", () => {
       message: "Check the highlighted fields.",
       ok: false,
     });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockGetInboundEmailProvider.mockResolvedValue({
+      ok: true,
+      provider: resend,
+    });
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "updateTenantEmailSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantEmailSettingsAction(null, smtpFormData()),
+    ],
+    [
+      "sendTenantSmtpTestEmailAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.sendTenantSmtpTestEmailAction(null, smtpFormData()),
+    ],
+    [
+      "updateTenantInboundEmailSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantInboundEmailSettingsAction(
+          null,
+          inboundFormData()
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockUpdateTenantEmailSettings).not.toHaveBeenCalled();
+    expect(mockSendTenantSmtpTestEmail).not.toHaveBeenCalled();
+    expect(mockGetInboundEmailProvider).not.toHaveBeenCalled();
+    expect(mockUpdateTenantInboundEmailSettings).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

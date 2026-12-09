@@ -451,3 +451,92 @@ describe("resendWebhookDeliveryAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "createApiKeyAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createApiKeyAction(
+          null,
+          formDataOf({ name: ["CRM"], scopes: ["purchases"] })
+        ),
+    ],
+    [
+      "revokeApiKeyAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.revokeApiKeyAction(
+          null,
+          formDataOf({ api_key_id: [API_KEY_ID] })
+        ),
+    ],
+    [
+      "createWebhookEndpointAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createWebhookEndpointAction(
+          null,
+          endpointFormData("https://hooks.example.com/")
+        ),
+    ],
+    [
+      "updateWebhookEndpointAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = endpointFormData("https://hooks.example.com/");
+
+        formData.set("endpoint_id", ENDPOINT_ID);
+
+        return await actions.updateWebhookEndpointAction(null, formData);
+      },
+    ],
+    [
+      "rotateWebhookSecretAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.rotateWebhookSecretAction(
+          null,
+          formDataOf({ endpoint_id: [ENDPOINT_ID] })
+        ),
+    ],
+    [
+      "deleteWebhookEndpointAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteWebhookEndpointAction(
+          null,
+          formDataOf({ endpoint_id: [ENDPOINT_ID] })
+        ),
+    ],
+    [
+      "sendTestWebhookAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.sendTestWebhookAction(
+          null,
+          formDataOf({ endpoint_id: [ENDPOINT_ID] })
+        ),
+    ],
+    [
+      "resendWebhookDeliveryAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.resendWebhookDeliveryAction(
+          null,
+          formDataOf({ delivery_id: [DELIVERY_ID] })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateApiKey).not.toHaveBeenCalled();
+    expect(mockRevokeApiKey).not.toHaveBeenCalled();
+    expect(mockCreateWebhookEndpoint).not.toHaveBeenCalled();
+    expect(mockUpdateWebhookEndpoint).not.toHaveBeenCalled();
+    expect(mockRotateWebhookSecret).not.toHaveBeenCalled();
+    expect(mockDeleteWebhookEndpoint).not.toHaveBeenCalled();
+    expect(mockSendTestWebhook).not.toHaveBeenCalled();
+    expect(mockResendWebhookDelivery).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

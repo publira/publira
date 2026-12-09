@@ -5,7 +5,9 @@ import type { GenreItem } from "#lib/genre";
 const {
   mockAssertSameOrigin,
   mockCreateGenre,
+  mockDeleteGenre,
   mockGetAccessToken,
+  mockReorderGenres,
   mockSaveGenreNames,
   mockUpdateGenre,
   mockUpdateTag,
@@ -13,7 +15,9 @@ const {
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockCreateGenre: vi.fn(),
+  mockDeleteGenre: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockReorderGenres: vi.fn(),
   mockSaveGenreNames: vi.fn(),
   mockUpdateGenre: vi.fn(),
   mockUpdateTag: vi.fn(),
@@ -36,9 +40,9 @@ vi.mock("#lib/session", () => ({
 
 vi.mock("#lib/genre", () => ({
   createGenre: mockCreateGenre,
-  deleteGenre: vi.fn(),
+  deleteGenre: mockDeleteGenre,
   genresCacheTag: (tenantId: string) => `genres-${tenantId}`,
-  reorderGenres: vi.fn(),
+  reorderGenres: mockReorderGenres,
   saveGenreNames: mockSaveGenreNames,
   updateGenre: mockUpdateGenre,
   uploadGenreEyeCatchAspectImage: mockUploadGenreEyeCatchAspectImage,
@@ -481,6 +485,81 @@ describe("uploadGenreEyeCatchAspectImageAction", () => {
         "Check the image. For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least 1200x1200px, then try again.",
       ok: false,
     });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  const genreId = "018f0e6a-6000-7000-8000-000000000001";
+
+  it.each([
+    [
+      "createGenreAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createGenreAction(null, namesFormData({ en: "Fantasy" })),
+    ],
+    [
+      "renameGenreAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.renameGenreAction(
+          null,
+          namesFormData({ en: "High fantasy" }, { en: "Fantasy" })
+        ),
+    ],
+    [
+      "deleteGenreAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = new FormData();
+
+        formData.set("tenant_id", "TENANT001");
+        formData.set("genre_id", genreId);
+
+        return await actions.deleteGenreAction(null, formData);
+      },
+    ],
+    [
+      "reorderGenresAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = new FormData();
+
+        formData.set("tenant_id", "TENANT001");
+        formData.set("genre_ids", JSON.stringify([genreId]));
+        formData.set("expected_genre_ids", JSON.stringify([genreId]));
+
+        return await actions.reorderGenresAction(formData);
+      },
+    ],
+    [
+      "updateGenreEyeCatchAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateGenreEyeCatchAction(
+          null,
+          eyeCatchFormData({ eye_catch_image: imageFile() })
+        ),
+    ],
+    [
+      "uploadGenreEyeCatchAspectImageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.uploadGenreEyeCatchAspectImageAction(
+          null,
+          aspectFormData({ aspect_image: imageFile() })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateGenre).not.toHaveBeenCalled();
+    expect(mockSaveGenreNames).not.toHaveBeenCalled();
+    expect(mockDeleteGenre).not.toHaveBeenCalled();
+    expect(mockReorderGenres).not.toHaveBeenCalled();
+    expect(mockUpdateGenre).not.toHaveBeenCalled();
+    expect(mockUploadGenreEyeCatchAspectImage).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

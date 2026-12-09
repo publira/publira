@@ -327,3 +327,39 @@ describe("deleteSubscriptionPlanAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    [
+      "createSubscriptionPlanAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createSubscriptionPlanAction(null, createFormData()),
+    ],
+    [
+      "updateSubscriptionPlanAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateSubscriptionPlanAction(null, updateFormData()),
+    ],
+    [
+      "deleteSubscriptionPlanAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteSubscriptionPlanAction(null, deleteFormData()),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateSubscriptionPlan).not.toHaveBeenCalled();
+    expect(mockUpdateSubscriptionPlan).not.toHaveBeenCalled();
+    expect(mockDeleteSubscriptionPlan).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

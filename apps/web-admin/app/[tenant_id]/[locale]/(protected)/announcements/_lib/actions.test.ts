@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  mockAssertSameOrigin,
   mockCountAnnouncementAudience,
   mockCreateAnnouncement,
   mockDeleteAnnouncement,
@@ -9,6 +10,7 @@ const {
   mockUpdateAnnouncement,
   mockUpdateTag,
 } = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
   mockCountAnnouncementAudience: vi.fn(),
   mockCreateAnnouncement: vi.fn(),
   mockDeleteAnnouncement: vi.fn(),
@@ -47,7 +49,7 @@ vi.mock("#lib/auth-session", () => ({
   withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
 }));
 
-vi.mock("#lib/csrf", () => ({ assertSameOrigin: vi.fn() }));
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/tenant-timezone", () => ({
   getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
@@ -637,5 +639,66 @@ describe("countAnnouncementAudienceAction", () => {
       countAnnouncementAudienceAction({ conditions, tenantId: "TENANT001" })
     ).resolves.toEqual({ ok: false });
     expect(mockCountAnnouncementAudience).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "createAnnouncementAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createAnnouncementAction(
+          null,
+          announcementFormData([{ body: "Body", locale: "", title: "Title" }])
+        ),
+    ],
+    [
+      "updateAnnouncementAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = announcementFormData([
+          { body: "Body", locale: "", title: "Title" },
+        ]);
+
+        formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
+
+        return await actions.updateAnnouncementAction(null, formData);
+      },
+    ],
+    [
+      "deleteAnnouncementAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteAnnouncementAction(null, unpinFormData()),
+    ],
+    [
+      "unpinAnnouncementAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.unpinAnnouncementAction(null, unpinFormData()),
+    ],
+    [
+      "countAnnouncementAudienceAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.countAnnouncementAudienceAction({
+          conditions: [{ locale: "en", type: "locale" }],
+          tenantId: "TENANT001",
+        }),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+    expect(mockUpdateAnnouncement).not.toHaveBeenCalled();
+    expect(mockDeleteAnnouncement).not.toHaveBeenCalled();
+    expect(mockUnpinAnnouncement).not.toHaveBeenCalled();
+    expect(mockCountAnnouncementAudience).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

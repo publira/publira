@@ -268,3 +268,25 @@ describe("updateGoogleTagAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses updateGoogleTagAction before anything is sent", async () => {
+    const { updateGoogleTagAction } = await import("./actions");
+
+    await expect(
+      updateGoogleTagAction(
+        null,
+        googleTagFormData({ ga4_measurement_id: "G-ABC123DEF4" })
+      )
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockUpdateTenantAnalyticsSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

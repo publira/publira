@@ -4,21 +4,25 @@ import type * as AuthSessionModule from "#lib/auth-session";
 
 const {
   mockAssertSameOrigin,
+  mockCreateLabel,
   mockDeleteLabel,
   mockGetAccessToken,
   mockGetLabelForTenant,
   mockRedirect,
   mockUpdateLabel,
   mockUpdateTag,
+  mockUploadLabelEyeCatchAspectImage,
   mockVerifyAdminSession,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockCreateLabel: vi.fn(),
   mockDeleteLabel: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetLabelForTenant: vi.fn(),
   mockRedirect: vi.fn(),
   mockUpdateLabel: vi.fn(),
   mockUpdateTag: vi.fn(),
+  mockUploadLabelEyeCatchAspectImage: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
 }));
 
@@ -46,11 +50,11 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/label", () => ({
-  createLabel: vi.fn(),
+  createLabel: mockCreateLabel,
   deleteLabel: mockDeleteLabel,
   getLabelForTenant: mockGetLabelForTenant,
   updateLabel: mockUpdateLabel,
-  uploadLabelEyeCatchAspectImage: vi.fn(),
+  uploadLabelEyeCatchAspectImage: mockUploadLabelEyeCatchAspectImage,
 }));
 
 vi.mock("#lib/promotion-code", () => ({
@@ -281,5 +285,90 @@ describe("deleteLabelAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockGetLabelForTenant.mockResolvedValue({
+      label: {
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Harbor Press",
+        publicId: "LABEL001",
+      },
+      ok: true,
+    });
+  });
+
+  it.each([
+    [
+      "createLabelAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = new FormData();
+
+        formData.set("tenant_id", "TENANT001");
+        formData.set("name", "Harbor Press");
+
+        return await actions.createLabelAction(null, formData);
+      },
+    ],
+    [
+      "updateLabelAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateLabelAction(null, renameFormData()),
+    ],
+    [
+      "updateLabelEyeCatchAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateLabelEyeCatchAction(null, renameFormData()),
+    ],
+    [
+      "deleteLabelAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = renameFormData();
+
+        formData.set("label_public_id", "LABEL001");
+        formData.set("name_confirmation", "Harbor Press");
+
+        return await actions.deleteLabelAction(null, formData);
+      },
+    ],
+    [
+      "uploadLabelEyeCatchAspectImageAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = renameFormData();
+
+        formData.set("variant_type", "square");
+        formData.set(
+          "aspect_image",
+          new File([new Uint8Array([1, 2, 3])], "cover.png", {
+            type: "image/png",
+          })
+        );
+
+        return await actions.uploadLabelEyeCatchAspectImageAction(
+          null,
+          formData
+        );
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateLabel).not.toHaveBeenCalled();
+    expect(mockUpdateLabel).not.toHaveBeenCalled();
+    expect(mockDeleteLabel).not.toHaveBeenCalled();
+    expect(mockUploadLabelEyeCatchAspectImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

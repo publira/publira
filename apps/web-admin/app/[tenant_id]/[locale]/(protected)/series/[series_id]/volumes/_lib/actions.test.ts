@@ -702,3 +702,89 @@ describe("updateVolumeCoverAction", () => {
     });
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "createVolumeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createVolumeAction(null, createForm()),
+    ],
+    [
+      "updateVolumeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateVolumeAction(
+          null,
+          createForm({ volume_id: VOLUME_ID })
+        ),
+    ],
+    [
+      "publishVolumeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.publishVolumeAction(
+          null,
+          formData({ published: "1", volume_id: VOLUME_ID })
+        ),
+    ],
+    [
+      "setVolumeEpisodesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.setVolumeEpisodesAction(
+          null,
+          formData({
+            episode_ids: JSON.stringify([EPISODE_ONE, EPISODE_TWO]),
+            volume_id: VOLUME_ID,
+          })
+        ),
+    ],
+    [
+      "setVolumeBookstoreLinksAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.setVolumeBookstoreLinksAction(
+          null,
+          linksForm([{ label: "Bookstore", url: "https://books.example.com" }])
+        ),
+    ],
+    [
+      "reorderVolumesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.reorderVolumesAction(
+          formData({
+            expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+            volume_ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
+          })
+        ),
+    ],
+    [
+      "updateVolumeCoverAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateVolumeCoverAction(
+          null,
+          formData({
+            clear_eye_catch_image: "0",
+            eye_catch_image: coverFile(),
+            volume_id: VOLUME_ID,
+          })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateVolume).not.toHaveBeenCalled();
+    expect(mockUpdateVolume).not.toHaveBeenCalled();
+    expect(mockPublishVolume).not.toHaveBeenCalled();
+    expect(mockSetVolumeEpisodes).not.toHaveBeenCalled();
+    expect(mockSetVolumeBookstoreLinks).not.toHaveBeenCalled();
+    expect(mockReorderVolumes).not.toHaveBeenCalled();
+    expect(mockUploadVolumeCoverImage).not.toHaveBeenCalled();
+    expect(mockDeleteVolumeCoverImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

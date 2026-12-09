@@ -498,3 +498,84 @@ describe("uploadCampaignBannerAspectImageAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+const rowFormData = () => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("campaign_banner_id", BANNER_ID);
+
+  return formData;
+};
+
+describe("a request from another origin", () => {
+  it.each([
+    [
+      "createCampaignBannerAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createCampaignBannerAction(null, createFormData()),
+    ],
+    [
+      "updateCampaignBannerAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateCampaignBannerAction(null, updateFormData()),
+    ],
+    [
+      "updateCampaignBannerImageAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateCampaignBannerImageAction(
+          null,
+          updateFormData({ eye_catch_image: imageFile() })
+        ),
+    ],
+    [
+      "deleteCampaignBannerAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteCampaignBannerAction(null, rowFormData()),
+    ],
+    [
+      "reorderCampaignBannersAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = new FormData();
+
+        formData.set("tenant_id", "TENANT001");
+        formData.set("campaign_banner_ids", JSON.stringify([BANNER_ID]));
+        formData.set(
+          "expected_campaign_banner_ids",
+          JSON.stringify([BANNER_ID])
+        );
+
+        return await actions.reorderCampaignBannersAction(formData);
+      },
+    ],
+    [
+      "uploadCampaignBannerAspectImageAction",
+      async (actions: typeof import("./actions")) => {
+        const formData = rowFormData();
+
+        formData.set("variant_type", "landscape");
+        formData.set("aspect_image", imageFile());
+
+        return await actions.uploadCampaignBannerAspectImageAction(
+          null,
+          formData
+        );
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
+    expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
+    expect(mockDeleteCampaignBanner).not.toHaveBeenCalled();
+    expect(mockReorderCampaignBanners).not.toHaveBeenCalled();
+    expect(mockUploadCampaignBannerAspectImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

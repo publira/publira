@@ -285,3 +285,50 @@ describe("updateTenantRetentionSettingsAction", () => {
     expect(mockUpdateTenantRetentionSettings).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    [
+      "updateTenantCommunityLimitsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantCommunityLimitsAction(
+          null,
+          textFormData({
+            comment_post_per_day: "40",
+            comment_post_per_minute: "2",
+            revision: "7",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantRetentionSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantRetentionSettingsAction(
+          null,
+          textFormData({
+            revision: "0",
+            tenant_id: "TENANT001",
+            withdrawn_comment_days: "30",
+          })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockUpdateTenantCommunityLimitSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTenantRetentionSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

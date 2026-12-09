@@ -154,3 +154,42 @@ describe("notification actions", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each([
+    [
+      "markNotificationAsReadAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.markNotificationAsReadAction(
+          null,
+          formData({ notification_id: notificationId, tenant_id: "TENANT001" })
+        ),
+    ],
+    [
+      "markAllNotificationsAsReadAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.markAllNotificationsAsReadAction(
+          null,
+          formData({ tenant_id: "TENANT001" })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockMarkNotificationAsRead).not.toHaveBeenCalled();
+    expect(mockMarkAllNotificationsAsRead).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
