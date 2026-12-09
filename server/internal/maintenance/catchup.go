@@ -34,10 +34,15 @@ import (
 // instant the pass began, before which every day it ended may be aggregated. A
 // tenant with no record yet starts its chain on its own yesterday.
 func (s EpisodeReadProjection) CatchUp(ctx context.Context, deps Deps) error {
+	return s.catchUpAt(ctx, deps, time.Now())
+}
+
+// catchUpAt is CatchUp for a pass that began at started, which is how a test
+// places the pass at an hour when a tenant's day differs from UTC's.
+func (s EpisodeReadProjection) catchUpAt(ctx context.Context, deps Deps, started time.Time) error {
 	if deps.DB == nil {
 		return errNoDB
 	}
-	started := time.Now()
 	if err := s.Run(ctx, deps); err != nil {
 		return err
 	}
@@ -81,6 +86,12 @@ func (s EpisodeReadProjection) CatchUp(ctx context.Context, deps Deps) error {
 // or a purge's that ran under a shorter one — has lost its events, so it is
 // logged as missing and passed over rather than rebuilt from what is left.
 func (s ContentStatsAggregation) CatchUp(ctx context.Context, deps Deps) error {
+	return s.catchUpAt(ctx, deps, time.Now())
+}
+
+// catchUpAt is CatchUp at now, the instant the content event cutoffs are taken
+// at, which is how a test places the pass on a given day.
+func (s ContentStatsAggregation) catchUpAt(ctx context.Context, deps Deps, now time.Time) error {
 	if deps.DB == nil {
 		return errNoDB
 	}
@@ -88,7 +99,6 @@ func (s ContentStatsAggregation) CatchUp(ctx context.Context, deps Deps) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now()
 	aggregator := contentstats.NewReplicated(deps.pools())
 	return catchUp(ctx, deps, catchUpLink{
 		name: "content stats",

@@ -31,7 +31,7 @@ func TestCatchUpRebuildsEveryMissedDayInDependencyOrder(t *testing.T) {
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "CATCHUPSER01"})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "CATCHUPEP001"})
 
-	now := time.Now()
+	now := time.Date(2026, time.August, 29, 12, 0, 0, 0, time.UTC)
 	yesterday := utcDate(now).AddDate(0, 0, -1)
 	stoppedOn := yesterday.AddDate(0, 0, -4)
 	seedProgress(t, pg.DB, tenant.ID, now, stoppedOn)
@@ -58,7 +58,7 @@ func TestCatchUpRebuildsEveryMissedDayInDependencyOrder(t *testing.T) {
 		t.Fatalf("rankings_through = %s before the stats moved, want %s", got.RankingsThrough.Format(time.DateOnly), stoppedOn.Format(time.DateOnly))
 	}
 
-	if err := (ContentStatsAggregation{}).CatchUp(ctx, deps); err != nil {
+	if err := (ContentStatsAggregation{}).catchUpAt(ctx, deps, now); err != nil {
 		t.Fatalf("content stats CatchUp: %v", err)
 	}
 	if err := rankings.CatchUp(ctx, deps); err != nil {
@@ -110,7 +110,7 @@ func TestContentStatsCatchUpStopsAtEachTenantsLastProjectedDay(t *testing.T) {
 	seedProgress(t, pg.DB, losAngeles.ID, projectedAt, stoppedOn)
 
 	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
-	if err := (ContentStatsAggregation{}).CatchUp(ctx, deps); err != nil {
+	if err := (ContentStatsAggregation{}).catchUpAt(ctx, deps, projectedAt); err != nil {
 		t.Fatalf("CatchUp: %v", err)
 	}
 
@@ -122,7 +122,9 @@ func TestContentStatsCatchUpStopsAtEachTenantsLastProjectedDay(t *testing.T) {
 }
 
 // A tenant the record has not seen starts on its own yesterday, and a tenant it
-// has seen keeps its progress while the projection instant moves forward.
+// has seen keeps its progress while the projection instant moves forward. A
+// pass at 2026-08-28T20:00Z is already on the 29th in Seoul, so a new Seoul
+// tenant rebuilds the 28th first, where UTC's date would start it on the 27th.
 func TestEpisodeReadProjectionCatchUpRecordsEveryTenant(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -130,32 +132,32 @@ func TestEpisodeReadProjectionCatchUpRecordsEveryTenant(t *testing.T) {
 
 	fresh := pg.SeedTenant(t, "CATCHUPNEW01", "new.catchup.example.com", "New Catch-up Tenant")
 	known := pg.SeedTenant(t, "CATCHUPOLD01", "old.catchup.example.com", "Known Catch-up Tenant")
-	setTenantTimeZone(t, pg.DB, fresh.ID, "UTC")
+	setTenantTimeZone(t, pg.DB, fresh.ID, "Asia/Seoul")
 	setTenantTimeZone(t, pg.DB, known.ID, "UTC")
 	longAgo := time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC)
 	seedProgress(t, pg.DB, known.ID, longAgo.Add(time.Hour), longAgo)
 
-	before := time.Now()
+	passAt := time.Date(2026, time.August, 28, 20, 0, 0, 0, time.UTC)
 	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
-	if err := (EpisodeReadProjection{BatchSize: 100}).CatchUp(ctx, deps); err != nil {
+	if err := (EpisodeReadProjection{BatchSize: 100}).catchUpAt(ctx, deps, passAt); err != nil {
 		t.Fatalf("CatchUp: %v", err)
 	}
 
 	got := readProgress(t, pg.DB, fresh.ID)
-	if want := utcDate(got.EpisodeReadsProjectedAt).AddDate(0, 0, -2); !got.ContentStatsThrough.Equal(want) ||
+	if want := time.Date(2026, time.August, 27, 0, 0, 0, 0, time.UTC); !got.ContentStatsThrough.Equal(want) ||
 		!got.RankingsThrough.Equal(want) || !got.RecommendFeaturesThrough.Equal(want) {
 		t.Fatalf("new tenant progress = %+v, want every link on %s", got, want.Format(time.DateOnly))
 	}
-	if got.EpisodeReadsProjectedAt.Before(before.Add(-time.Second)) {
-		t.Fatalf("new tenant projected at %s, want no earlier than the pass", got.EpisodeReadsProjectedAt)
+	if !got.EpisodeReadsProjectedAt.Equal(passAt) {
+		t.Fatalf("new tenant projected at %s, want the pass's %s", got.EpisodeReadsProjectedAt, passAt)
 	}
 
 	got = readProgress(t, pg.DB, known.ID)
 	if !got.ContentStatsThrough.Equal(longAgo) {
 		t.Fatalf("known tenant content_stats_through = %s, want %s kept", got.ContentStatsThrough.Format(time.DateOnly), longAgo.Format(time.DateOnly))
 	}
-	if got.EpisodeReadsProjectedAt.Before(before.Add(-time.Second)) {
-		t.Fatalf("known tenant projected at %s, want it moved to the pass", got.EpisodeReadsProjectedAt)
+	if !got.EpisodeReadsProjectedAt.Equal(passAt) {
+		t.Fatalf("known tenant projected at %s, want it moved to the pass's %s", got.EpisodeReadsProjectedAt, passAt)
 	}
 }
 
@@ -172,8 +174,9 @@ func TestCatchUpStopsATenantAtTheDayThatFailedAndResumesThere(t *testing.T) {
 	stoppedOn := time.Date(2026, time.August, 25, 0, 0, 0, 0, time.UTC)
 	last := stoppedOn.AddDate(0, 0, 3)
 	broken := stoppedOn.AddDate(0, 0, 2)
-	seedProgress(t, pg.DB, failing.ID, time.Now(), stoppedOn)
-	seedProgress(t, pg.DB, healthy.ID, time.Now(), stoppedOn)
+	projectedAt := last.AddDate(0, 0, 1).Add(12 * time.Hour)
+	seedProgress(t, pg.DB, failing.ID, projectedAt, stoppedOn)
+	seedProgress(t, pg.DB, healthy.ID, projectedAt, stoppedOn)
 
 	errBroken := errors.New("broken day")
 	var (
@@ -314,7 +317,7 @@ func TestContentStatsCatchUpPassesOverDaysPastRetention(t *testing.T) {
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "CATCHUPRSER1"})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "CATCHUPREP01"})
 
-	now := time.Now()
+	now := time.Date(2026, time.August, 29, 12, 0, 0, 0, time.UTC)
 	yesterday := utcDate(now).AddDate(0, 0, -1)
 	stoppedOn := yesterday.AddDate(0, 0, -retention.MinContentEventDays-2)
 	seedProgress(t, pg.DB, tenant.ID, now, stoppedOn)
@@ -327,7 +330,7 @@ func TestContentStatsCatchUpPassesOverDaysPastRetention(t *testing.T) {
 	}
 
 	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
-	if err := (ContentStatsAggregation{}).CatchUp(ctx, deps); err != nil {
+	if err := (ContentStatsAggregation{}).catchUpAt(ctx, deps, now); err != nil {
 		t.Fatalf("CatchUp: %v", err)
 	}
 
