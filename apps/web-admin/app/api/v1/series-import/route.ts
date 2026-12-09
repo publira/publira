@@ -5,8 +5,6 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { isUnauthenticatedError } from "#lib/admin-auth-shared";
-import { tenantDashboardCacheTag } from "#lib/dashboard";
-import { episodesCacheTag } from "#lib/episode";
 import { optionalFileFormSchema } from "#lib/form-schemas";
 import { jsonKeepaliveBody } from "#lib/json-keepalive-body";
 import type { PageUploadForm } from "#lib/page-upload-request";
@@ -17,8 +15,7 @@ import {
   signInAgain,
 } from "#lib/page-upload-request";
 import { getTenantCurrency } from "#lib/public-api";
-import { seriesCacheTag, seriesListCacheTag } from "#lib/series";
-import { startSeriesImport } from "#lib/series-import";
+import { seriesImportCacheTags, startSeriesImport } from "#lib/series-import";
 import {
   checkSeriesImport,
   SERIES_IMPORT_MAX_BYTES,
@@ -107,17 +104,17 @@ const importSeries = async (
   holdUntil(imported);
 
   // Every tag the import may have touched is expired once it has stopped,
-  // however far it got. A tag revalidated after this handler has returned is
-  // carried out only from `after`, which runs once the answer has been sent or
-  // the connection lost, so the tags are expired even when nobody reads the
-  // answer; the screen asks for its refresh only once it has read the end.
+  // however far it got, even when nobody reads the answer to the end. A tag
+  // revalidated after this handler has returned is carried out only from
+  // `after`, which runs once the answer has been sent or the connection lost:
+  // too late for a refresh the screen would ask for on reading the result, so
+  // the dialog expires them again itself (`refreshAfterSeriesImportAction`).
   after(async () => {
     await Promise.allSettled([imported]);
 
-    revalidateTag(seriesListCacheTag(tenantId), { expire: 0 });
-    revalidateTag(seriesCacheTag(tenantId, importedPublicId), { expire: 0 });
-    revalidateTag(episodesCacheTag(tenantId), { expire: 0 });
-    revalidateTag(tenantDashboardCacheTag(tenantId), { expire: 0 });
+    for (const tag of seriesImportCacheTags(tenantId, importedPublicId)) {
+      revalidateTag(tag, { expire: 0 });
+    }
   });
 
   const answer = imported.then((rows): SeriesImportResponse => {

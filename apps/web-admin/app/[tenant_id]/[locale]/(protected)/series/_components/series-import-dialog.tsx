@@ -23,6 +23,7 @@ import type {
 } from "#lib/series-import-manifest";
 import { untilOnline } from "#lib/until-online";
 
+import { refreshAfterSeriesImportAction } from "../_lib/series-import-actions";
 import { SeriesImportResult } from "./series-import-result";
 
 /** Where one import has got to. */
@@ -57,6 +58,7 @@ interface SeriesImportFormProps {
   currency: string;
   onBusyChange: (busy: boolean) => void;
   seriesPublicId?: string;
+  tenantId: string;
 }
 
 /**
@@ -70,6 +72,7 @@ const SeriesImportForm = ({
   currency,
   onBusyChange,
   seriesPublicId,
+  tenantId,
 }: SeriesImportFormProps) => {
   const t = useClientMessages();
   const router = useRouter();
@@ -187,7 +190,24 @@ const SeriesImportForm = ({
 
     onBusyChange(false);
     setStep(next);
-    router.refresh();
+
+    if (next.kind !== "finished") {
+      router.refresh();
+
+      return;
+    }
+
+    // The route expires what the import changed only once its answer has been
+    // sent, which a refresh asked for now could beat; the action expires it
+    // before it answers, and answers with the screen re-rendered.
+    try {
+      await refreshAfterSeriesImportAction({
+        seriesPublicId: next.seriesPublicId,
+        tenantId,
+      });
+    } catch {
+      router.refresh();
+    }
   };
 
   if (step.kind === "finished") {
@@ -303,6 +323,7 @@ interface SeriesImportDialogProps {
   currency: string;
   /** Set on a series' episode list, the only series the import may add to. */
   seriesPublicId?: string;
+  tenantId: string;
 }
 
 /**
@@ -314,6 +335,7 @@ interface SeriesImportDialogProps {
 export const SeriesImportDialog = ({
   currency,
   seriesPublicId,
+  tenantId,
 }: SeriesImportDialogProps) => {
   const t = useClientMessages();
   const [open, setOpen] = useState(false);
@@ -350,6 +372,7 @@ export const SeriesImportDialog = ({
                 currency={currency}
                 onBusyChange={setBusy}
                 seriesPublicId={seriesPublicId}
+                tenantId={tenantId}
               />
             </div>
           </Dialog.Popup>

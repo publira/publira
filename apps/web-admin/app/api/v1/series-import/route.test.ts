@@ -57,21 +57,13 @@ vi.mock("#lib/public-api", () => ({
   getTenantCurrency: mockGetTenantCurrency,
 }));
 
-vi.mock("#lib/dashboard", () => ({
-  tenantDashboardCacheTag: (tenantId: string) => `dashboard-${tenantId}`,
-}));
-
-vi.mock("#lib/episode", () => ({
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
-}));
-
-vi.mock("#lib/series", () => ({
-  seriesCacheTag: (tenantId: string, publicId: string) =>
-    `series-${tenantId}-${publicId}`,
-  seriesListCacheTag: (tenantId: string) => `series-list-${tenantId}`,
-}));
-
 vi.mock("#lib/series-import", () => ({
+  seriesImportCacheTags: (tenantId: string, publicId: string) => [
+    `series-list-${tenantId}`,
+    `series-${tenantId}-${publicId}`,
+    `episodes-${tenantId}`,
+    `dashboard-${tenantId}`,
+  ],
   startSeriesImport: mockStartSeriesImport,
 }));
 

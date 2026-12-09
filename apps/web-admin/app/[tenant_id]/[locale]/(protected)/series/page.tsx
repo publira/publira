@@ -41,9 +41,12 @@ export const generateStaticParams = () =>
  * while that cannot be read.
  */
 const SeriesImportAction = async () => {
-  const currency = await getTenantCurrency(await getTenantId());
+  const tenantId = await getTenantId();
+  const currency = await getTenantCurrency(tenantId);
 
-  return currency ? <SeriesImportDialog currency={currency} /> : null;
+  return currency ? (
+    <SeriesImportDialog currency={currency} tenantId={tenantId} />
+  ) : null;
 };
 
 const SeriesManagerData = async ({

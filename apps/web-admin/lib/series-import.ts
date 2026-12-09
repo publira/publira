@@ -1,8 +1,10 @@
 import type { Locale } from "@publira/i18n";
 
 import { isUnauthenticatedError } from "./admin-auth-shared";
+import { tenantDashboardCacheTag } from "./dashboard";
 import {
   createEpisode,
+  episodesCacheTag,
   updateEpisodePublishSchedule,
   uploadEpisodePages,
 } from "./episode";
@@ -10,7 +12,12 @@ import { EPISODE_PAGES_UPLOAD_MAX_BYTES } from "./episode-pages-upload";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { DEFAULT_SPREAD_START_INDEX } from "./reading-layout";
-import { createSeries, getSeriesForTenant } from "./series";
+import {
+  createSeries,
+  getSeriesForTenant,
+  seriesCacheTag,
+  seriesListCacheTag,
+} from "./series";
 import {
   DEFAULT_SERIES_AGE_RATING,
   DEFAULT_SERIES_STATUS,
@@ -26,6 +33,17 @@ import type {
   SeriesImportRow,
 } from "./series-import-manifest";
 import { DEFAULT_SURFACE_AVAILABILITY } from "./surface-availability";
+
+/** Every cache tag an import into `seriesPublicId` may have made stale. */
+export const seriesImportCacheTags = (
+  tenantId: string,
+  seriesPublicId: string
+) => [
+  seriesListCacheTag(tenantId),
+  seriesCacheTag(tenantId, seriesPublicId),
+  episodesCacheTag(tenantId),
+  tenantDashboardCacheTag(tenantId),
+];
 
 /**
  * The pages in order, cut into runs one upload can carry. An episode over that

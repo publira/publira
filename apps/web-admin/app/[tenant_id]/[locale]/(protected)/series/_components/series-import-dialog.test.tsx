@@ -20,9 +20,16 @@ import type { SeriesImportResponse } from "#lib/series-import-manifest";
 
 import { SeriesImportDialog } from "./series-import-dialog";
 
-const { mockPush, mockRefresh } = vi.hoisted(() => ({
-  mockPush: vi.fn(),
-  mockRefresh: vi.fn(),
+const { mockPush, mockRefresh, mockRefreshAfterSeriesImport } = vi.hoisted(
+  () => ({
+    mockPush: vi.fn(),
+    mockRefresh: vi.fn(),
+    mockRefreshAfterSeriesImport: vi.fn(),
+  })
+);
+
+vi.mock("../_lib/series-import-actions", () => ({
+  refreshAfterSeriesImportAction: mockRefreshAfterSeriesImport,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +37,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockFetch = vi.fn<typeof fetch>();
+
+const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 
 /** A manifest as a test writes it. */
 interface Manifest {
@@ -58,7 +67,11 @@ const validManifest = {
 const openAndPick = async (file: File, seriesPublicId?: string) => {
   render(
     <AdminLocaleTestProvider locale="en">
-      <SeriesImportDialog currency="JPY" seriesPublicId={seriesPublicId} />
+      <SeriesImportDialog
+        currency="JPY"
+        seriesPublicId={seriesPublicId}
+        tenantId={TENANT_ID}
+      />
     </AdminLocaleTestProvider>
   );
   fireEvent.click(screen.getByRole("button", { name: "Import from a ZIP" }));
@@ -182,7 +195,26 @@ describe("SeriesImportDialog", () => {
 
     expect(mockFetch.mock.calls[0]?.[0]).toBe(SERIES_IMPORT_PATH);
     expect(postedForm().get("series_public_id")).toBeNull();
-    expect(mockRefresh).toHaveBeenCalledOnce();
+    expect(mockRefreshAfterSeriesImport).toHaveBeenCalledWith({
+      seriesPublicId: "SERIES001",
+      tenantId: TENANT_ID,
+    });
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the screen itself when the action that would have cannot be reached", async () => {
+    mockRefreshAfterSeriesImport.mockRejectedValueOnce(
+      new TypeError("Failed to fetch")
+    );
+    answer({ message: "Imported", ok: true, rows: [], seriesPublicId: "S1" });
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    await waitFor(() => {
+      expect(mockRefresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("names the series it may add to when it sits on an episode list", async () => {

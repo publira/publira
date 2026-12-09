@@ -143,6 +143,7 @@ const SeriesEpisodeBulkActions = async ({
         <SeriesImportDialog
           currency={currency}
           seriesPublicId={seriesResult.series.publicId}
+          tenantId={tenantId}
         />
       ) : null}
     </>
