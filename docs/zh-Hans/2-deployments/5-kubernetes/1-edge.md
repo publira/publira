@@ -2,13 +2,13 @@
 title: Kubernetes上的边缘
 description: 在Kubernetes集群上的安装实例前方部署Gateway或Ingress，由cert-manager签发其证书，并从集群外部进行检查。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 本页是[Kubernetes](./index.md)的第6步：在[设置安装实例](./index.md#5-设置安装实例)运行完成后，把边缘部署在[启动进程](./index.md#4-启动进程)所创建的Service前方。
 
-边缘把每个主机名和路径路由到正确的Service，终止TLS，并移除调用方不得自行指定的请求头，这是[边缘必须做什么](../4-edge/index.md#边缘必须做什么)所要求的。在集群上，它要么是在实现了Gateway API的控制器上运行的Gateway及其HTTPRoute，要么是Ingress。下面两种都会介绍，路由相同：
+边缘把每个主机名和路径路由到正确的Service，终止TLS，并移除调用方不得自行指定的请求头，这是[边缘必须做什么](../4-edge/index.md#边缘必须做什么)所要求的；它还要限制单个读者可以发送的请求数，这是[WAF与速率限制](../4-edge/index.md#waf与速率限制)所要求的。在集群上，它要么是在实现了Gateway API的控制器上运行的Gateway及其HTTPRoute，要么是Ingress。下面两种都会介绍，路由相同：
 
 | 主机名 | 路径 | Service |
 | --- | --- | --- |
@@ -366,6 +366,173 @@ Publira会记录每个请求背后的读者地址，并从边缘写入的`X-Forw
 - 除非入口点信任该跳，Traefik会替换该请求头。请在上面的Helm values中，把该跳的地址添加到`ports.websecure.forwardedHeaders.trustedIPs`下。这样Traefik也会保留该跳的`X-Forwarded-Host`，而Web应用要靠它找到租户，所以该跳也要设置这个请求头。
 
 然后把相同的地址添加到`PUBLIRA_TRUSTED_PROXIES`中，与Pod范围并列，让`publira server`跳过该跳的地址，取用它所指明的地址，如[何时设置受信任的代理](../4-edge/index.md#何时设置受信任的代理)所述。如果控制器没有相应设置，无论`PUBLIRA_TRUSTED_PROXIES`如何设置，所有读者都会以该跳的地址被记录。只信任该跳自身的地址：如果可信范围也覆盖到读者，任何读者都能指定自己想要的地址。
+
+## 速率限制
+
+租户域名上的公开API、搜索和图片，必须在`publira server`前面按读者进行限制，这是[WAF与速率限制](../4-edge/index.md#waf与速率限制)所要求的：服务器自身的限制更宽松，是为什么都不限制的边缘准备的。Gateway API和Ingress API都没有表示速率限制的字段，所以这些限制要写在集群前方的WAF中，或者写在下面介绍的控制器自身的资源中。
+
+控制器前方的云负载均衡器或CDN通常附带Web应用防火墙。如果您的负载均衡器或CDN附带了，请按照[在托管的WAF或CDN中](../../3-operations/12-security/5-rate-limits.md#在托管的waf或cdn中)的说明把限制写在那里，控制器本身不设限制；否则，按下面的方式把限制写在控制器中。无论哪种方式，控制台主机名都交给`publira server`自身的限制，而Webhook和健康检查永远不限制，原因见[速率限制](../../3-operations/12-security/5-rate-limits.md)。
+
+控制器按它看到的地址统计每位读者；[客户端地址](#客户端地址)中的设置到位后，这就是读者自己的地址。控制器的每个副本各自计数，所以有多个副本时，如果读者的连接到达了其中不止一个副本，它最多可以发送副本数倍于计数的请求。
+
+### 在Envoy Gateway上
+
+挂接到`web-storefront` HTTPRoute的`BackendTrafficPolicy`限制租户域名上的路径，不影响控制台主机名的路由。每条规则按地址统计其路径，计数采用[在托管的WAF或CDN中](../../3-operations/12-security/5-rate-limits.md#在托管的waf或cdn中)表格中一分钟的计数：Envoy Gateway每分钟一次性补满一条规则的全部计数，与托管WAF的时间窗口一样，除此之外没有突发。在Envoy Gateway 1.4及更高版本中，本地限制会分别统计每个地址：
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: rate-limits
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: web-storefront
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - path: &public-api
+                type: RegularExpression
+                value: '/rpc/publira\.v1\..*'
+              sourceCIDR: &ipv4
+                type: Distinct
+                value: 0.0.0.0/0
+          limit: &public-api-limit
+            requests: 1320
+            unit: Minute
+        - clientSelectors:
+            - path: &search-rpc
+                type: RegularExpression
+                value: '/rpc/publira\.v1\.CatalogService/SearchPublished.*'
+              sourceCIDR: *ipv4
+          limit: &search-limit
+            requests: 140
+            unit: Minute
+        - clientSelectors:
+            - path: &search-page
+                type: RegularExpression
+                value: '(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?(\?.*)?'
+              sourceCIDR: *ipv4
+          limit: *search-limit
+        - clientSelectors:
+            - path: &images
+                type: PathPrefix
+                value: /images
+              sourceCIDR: *ipv4
+          limit: &images-limit
+            requests: 4200
+            unit: Minute
+        - clientSelectors:
+            - path: *public-api
+              sourceCIDR: &ipv6
+                type: Distinct
+                value: "::/0"
+          limit: *public-api-limit
+        - clientSelectors:
+            - path: *search-rpc
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *search-page
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *images
+              sourceCIDR: *ipv6
+          limit: *images-limit
+```
+
+- **路径**。规则用正则表达式匹配整个路径及其查询字符串，所以每个表达式都允许末尾带有查询字符串。`PathPrefix`与路由中一样按完整的路径段匹配，所以结束于路径段中间的公开API前缀在这里同样写成正则表达式。
+- **搜索**。对搜索过程的调用也会匹配公开API的规则，Envoy Gateway对它应用两项限制中更严格的那一项。
+- **IPv4和IPv6**。一个`sourceCIDR`只覆盖一个地址族，所以每项限制都要为两个地址族各写一次。不接受IPv6连接的Gateway只需要前四条规则。
+- **应答**。Envoy自己以`429`应答超出限制的请求，任何后端都看不到它。
+
+如果Gateway前方有终止HTTP的一跳（如[客户端地址](#客户端地址)所述），那么在被告知读取该跳所指明的地址之前，Envoy会把每位读者都算作该跳的地址。请在挂接到Gateway的`ClientTrafficPolicy`中指定该跳的地址：
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: client-address
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: publira
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - <the hop's addresses>
+```
+
+### 在Traefik上
+
+Traefik的`rateLimit` Middleware限制它所挂接的路由的请求。挂接到Ingress的Middleware会应用于该Ingress的每个路径，所以要限制的路径需要有自己的路由，写在Traefik自己的资源`IngressRoute`中，并用其`priority`让它们在相同路径上优先于[使用Ingress](#使用ingress)中的Ingress。这些Middleware采用[示例配置](../4-edge/1-sample-configurations.md)的突发量和速率：
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-public-api
+spec:
+  rateLimit: { average: 20, burst: 120 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-search
+spec:
+  rateLimit: { average: 2, burst: 20 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-images
+spec:
+  rateLimit: { average: 60, burst: 600 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rate-limits
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+      priority: 1001
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-public-api }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathRegexp(`^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: web-storefront, port: 3000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/images`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-images }]
+      services: [{ name: publira-server, port: 8000 }]
+```
+
+- **路由**。每条路由把其路径发送到Ingress发送的同一位置，`websecure`入口点的`strip-request-headers` Middleware也会像应用于Ingress一样应用于它们。`tls: {}`让每个主机名使用cert-manager为其Ingress签发的证书，Traefik按主机名选取证书。之后添加的租户，要把其域名加入每个`match`，例如``(Host(`comics.example.com`) || Host(`manga.example.com`)) && …``。
+- **计数**。Traefik分别统计每条路由，所以搜索页面和搜索过程虽然共用一个Middleware，却分开限制；而同一条路由上的各主机名共用该路由的计数。允许量让读者可以一次性发送其突发量，并按其速率补充；Traefik自己以`429`应答超出允许量的请求。
+
+如果Traefik前方有终止HTTP的一跳（如[客户端地址](#客户端地址)所述），那么在被告知读取该跳所指明的地址之前，Traefik会把每位读者都算作该跳的地址。请把该跳的地址（即`trustedIPs`中指定的那些）添加到这三个Middleware的每一个中：
+
+```yaml
+rateLimit:
+  average: 20
+  burst: 120
+  sourceCriterion:
+    ipStrategy:
+      excludedIPs:
+        - <the hop's addresses>
+```
 
 ## 检查边缘
 

@@ -2,8 +2,8 @@
 title: Kubernetesでの運用
 description: Kubernetesクラスターで動かしているPubliraで、テナントを追加する、管理画面の認証情報をテナントのドメインから切り離す、画像と公開APIを別々に提供する、メトリクスを公開する、アップグレードするといった作業の手順を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 [Kubernetes](./index.md)の手順で運用を始めたPubliraに、後から加える変更を説明します。どの変更も、そのページと[Kubernetesでのリバースプロキシの設定](./1-edge.md)で作成したリソースに手を入れます。
@@ -16,11 +16,11 @@ source_updated: 2026-12-08
 
 GatewayにHTTPSリスナーを2つ追加します。テナントのドメイン用と管理画面のホスト用で、それぞれに別のSecret名を指定します。各リスナーの名前は、対応するWebアプリのHTTPRouteの`parentRefs`に加えます。証明書は2つとも、Gatewayのアノテーションに従ってcert-managerが発行します。
 
-1つのGatewayに置けるリスナーは最大64個なので、`http`リスナーのほかに収められるテナントは31までです。32番目以降のテナントは、別のGatewayと、そのGateway用のHTTPRouteに置いてください。
+1つのGatewayに置けるリスナーは最大64個なので、`http`リスナーのほかに収められるテナントは31までです。32番目以降のテナントは、別のGatewayと、そのGateway用のHTTPRouteに置いてください。そのテナントの`web-storefront`のHTTPRouteは、[Envoy Gatewayの場合](./1-edge.md#envoy-gatewayの場合)の`rate-limits`というBackendTrafficPolicyの`targetRefs`にも加えます。
 
 ### Ingressの場合
 
-テナントのドメインを`web-storefront`のIngressの`tls`エントリーとルールに、管理画面のホストを`web-admin`のIngressの`tls`エントリーとルールに追加し、両方を`api-not-found`の`tls`エントリーとルールにも追加します。[Ingressを使う場合](./1-edge.md#ingressを使う場合)で定義したYAMLアンカー (`&storefront-paths`、`&admin-paths`、`&not-found-paths`) を使えば、新しいルールでも`paths: *storefront-paths`のようにパスを使い回せます。`tls`エントリーが変わると、cert-managerが新しいホスト名の証明書を発行します。
+テナントのドメインを`web-storefront`のIngressの`tls`エントリーとルールに、管理画面のホストを`web-admin`のIngressの`tls`エントリーとルールに追加し、両方を`api-not-found`の`tls`エントリーとルールにも追加します。テナントのドメインは、[Traefikの場合](./1-edge.md#traefikの場合)のとおり、`rate-limits`のIngressRouteのすべての`match`にも加えます。[Ingressを使う場合](./1-edge.md#ingressを使う場合)で定義したYAMLアンカー (`&storefront-paths`、`&admin-paths`、`&not-found-paths`) を使えば、新しいルールでも`paths: *storefront-paths`のようにパスを使い回せます。`tls`エントリーが変わると、cert-managerが新しいホスト名の証明書を発行します。
 
 ## テナントのドメインから管理画面の認証情報を切り離す
 
@@ -98,7 +98,7 @@ kubectl create secret generic publira-storefront \
   --from-literal=PUBLIRA_PUBLIC_DB_URL="postgres://publira_public:$PUBLIC_DB_PASSWORD@$DB"
 ```
 
-次に、`web-storefront`のHTTPRouteかIngressで、テナントのドメインへの`/images`と`/rpc`配下の公開APIに限って、バックエンドを`publira-server`から`publira-storefront`に変えます。`web-storefront`も公開APIしか呼び出さないので、接続先を`publira-storefront`にします。`web-storefront`のDeploymentで、`PUBLIRA_GRPC_URL`を`http://publira-storefront:8000/rpc`にしてください。管理画面のホストのルートと`web-admin`と`web-platform`は、[管理画面のサーバーから公開APIを外す](#管理画面のサーバーから公開apiを外す)で公開APIを外すまで、すべてのロールを提供する`publira-server`を呼び出し続けます。
+次に、`web-storefront`のHTTPRouteかIngressで、テナントのドメインへの`/images`と`/rpc`配下の公開APIに限って、バックエンドを`publira-server`から`publira-storefront`に変えます。Ingressを使う場合は、[Traefikの場合](./1-edge.md#traefikの場合)の`rate-limits`のIngressRouteで、これらを`publira-server`に送っている3つのルートも同じように変えます。`web-storefront`も公開APIしか呼び出さないので、接続先を`publira-storefront`にします。`web-storefront`のDeploymentで、`PUBLIRA_GRPC_URL`を`http://publira-storefront:8000/rpc`にしてください。管理画面のホストのルートと`web-admin`と`web-platform`は、[管理画面のサーバーから公開APIを外す](#管理画面のサーバーから公開apiを外す)で公開APIを外すまで、すべてのロールを提供する`publira-server`を呼び出し続けます。
 
 リバースプロキシは分割の前も後も、どのホストでも管理画面のAPIに`404`を返します。そこで、クラスターの中から2つのServiceを直接呼び出して確認します。
 
@@ -265,6 +265,8 @@ parentRefs:
 
 各画像ホストを新しいGatewayのアドレスに向け、証明書が発行されるのを待ってから、プラットフォーム管理画面の**画像ホスト**か`publiractl tenant update --image-domain`でテナントに割り当てます。詳しくは[画像ホスト](../../3-operations/2-tenants.md#画像ホスト)で説明しています。後からテナントを追加したときは、その画像ホストのリスナーを`publira-images`に追加し、リスナーの名前を`images`のHTTPRouteの`parentRefs`に加えます。
 
+[Envoy Gatewayの場合](./1-edge.md#envoy-gatewayの場合)の`rate-limits`のBackendTrafficPolicyの`targetRefs`に`images`を追加し、画像ホストの画像もテナントのドメインの画像と同じように制限します。
+
 ### 公開API
 
 公開APIには`publira`のGatewayで専用のホスト名を用意し、そのホストへの公開APIだけを`publira-storefront`に転送するHTTPRouteを作成します。まず、Gatewayの`listeners`に次のリスナーを追加します。
@@ -308,6 +310,8 @@ spec:
           port: 8000
 ```
 
+[Envoy Gatewayの場合](./1-edge.md#envoy-gatewayの場合)の`rate-limits`のBackendTrafficPolicyの`targetRefs`に`public-api`を追加し、公開APIのホストでもテナントのドメインと同じように公開APIを制限します。
+
 Webアプリは、すでにクラスター内のネットワークを通じてロードバランサーを経由せずに`publira-storefront`を呼び出しています。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面のサーバーから公開APIを外す](#管理画面のサーバーから公開apiを外す)を済ませていれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。クラスターの外で動かすWebアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、そのテナントに画像ホストを割り当ててから、`PUBLIRA_BASE_URL=https://api.example.com`を指定してビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルートは変えないので、テナントのドメインに接続するようビルドしたアプリもそのまま動きます。
 
 ### Ingressを使う場合
@@ -337,6 +341,25 @@ spec:
 ```
 
 公開APIのホストは、既存のコントローラーに同じ形のIngressをもう1つ追加して用意します。ホストは`api.example.com`で、パスは`ImplementationSpecific`の`/rpc/publira.v1.`だけを`publira-storefront`に転送します。
+
+画像ホストと公開APIのホストも、テナントのドメインと同じように制限します。[Traefikの場合](./1-edge.md#traefikの場合)の`rate-limits`のIngressRouteに、これらのIngressと同じパスを同じServiceに送るルートを追加します。
+
+```yaml
+- match: Host(`images.comics.example.com`) && PathPrefix(`/images`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-images }]
+  services: [{ name: publira-images, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+  priority: 1001
+  middlewares: [{ name: rate-limit-search }]
+  services: [{ name: publira-storefront, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-public-api }]
+  services: [{ name: publira-storefront, port: 8000 }]
+```
+
+後からテナントの画像ホストを追加したときは、``(Host(`images.comics.example.com`) || Host(`images.manga.example.com`)) && …``のように、1つ目のルートの`match`に加えます。
 
 ### 分割を確認する
 

@@ -2,13 +2,13 @@
 title: Kubernetesでのリバースプロキシの設定
 description: KubernetesクラスターでPubliraの前にGatewayかIngressを置き、cert-managerに証明書を発行させて、クラスターの外から動作を確認する手順を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 このページは[Kubernetes](./index.md)の手順6で、[プロセスを起動する](./index.md#4-プロセスを起動する)で作成したServiceの前にリバースプロキシを置きます。[Publiraをセットアップする](./index.md#5-publiraをセットアップする)を済ませてから始めてください。
 
-リバースプロキシは、[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)のとおり、ホストとパスに応じてリクエストを適切なServiceに振り分け、TLSを終端し、呼び出し元に決めさせてはならないヘッダーを削除します。クラスターでこの役割を担うのは、Gateway APIを実装したコントローラーで動かすGatewayとHTTPRouteか、Ingressです。以下では両方について、同じ振り分けを設定する方法を説明します。
+リバースプロキシは、[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)のとおり、ホストとパスに応じてリクエストを適切なServiceに振り分け、TLSを終端し、呼び出し元に決めさせてはならないヘッダーを削除します。また、[WAFとレート制限](../4-edge/index.md#wafとレート制限)のとおり、1人の読者が送れるリクエストの数を制限します。クラスターでこの役割を担うのは、Gateway APIを実装したコントローラーで動かすGatewayとHTTPRouteか、Ingressです。以下では両方について、同じ振り分けを設定する方法を説明します。
 
 | ホスト | パス | Service |
 | --- | --- | --- |
@@ -393,6 +393,173 @@ Publiraはリクエストごとに、その送信元の読者のアドレスを�
 - Traefikは、エントリーポイントが前段を信頼していない限り、このヘッダーを置き換えます。上のHelmの値の`ports.websecure.forwardedHeaders.trustedIPs`に、前段のアドレスを追加してください。するとTraefikは前段から届いた`X-Forwarded-Host`も残します。Webアプリはこのヘッダーからテナントを判別するので、前段にはこのヘッダーも設定させます。
 
 続けて、同じアドレスを`PUBLIRA_TRUSTED_PROXIES`にPodの範囲と並べて追加します。[信頼するプロキシを設定する場合](../4-edge/index.md#信頼するプロキシを設定する場合)で説明しているとおり、これで`publira server`は前段のアドレスを読み飛ばし、前段が書き込んだアドレスを採用します。コントローラー側の設定がなければ、`PUBLIRA_TRUSTED_PROXIES`をどう設定しても、すべての読者が前段のアドレスで記録されます。信頼するのは前段自身のアドレスだけにしてください。読者からの接続も届くアドレス範囲を信頼すると、どの読者も好きなアドレスを名乗れてしまいます。
+
+## レート制限
+
+[WAFとレート制限](../4-edge/index.md#wafとレート制限)で説明しているとおり、テナントのドメインへの公開API、検索、画像のリクエストは、`publira server`の手前で読者ごとに制限する必要があります。サーバー自身の制限はこれよりゆるく、何も制限しないリバースプロキシに備えたものです。Gateway APIにもIngress APIにもレート制限を指定するフィールドがないので、制限はクラスターの前に置くWAFか、以下で説明するコントローラー独自のリソースでかけます。
+
+コントローラーの前に置くクラウドのロードバランサーやCDNには、たいていWebアプリケーションファイアウォールが付いています。付いている場合は、[マネージドのWAFやCDNで制限する](../../3-operations/12-security/5-rate-limits.md#マネージドのwafやcdnで制限する)のとおりそこで制限し、コントローラーでは制限しません。付いていなければ、以下のとおりコントローラーで制限します。どちらの場合も、[レート制限](../../3-operations/12-security/5-rate-limits.md)で説明しているとおり、管理画面のホストは`publira server`自身の制限に任せ、Webhookとヘルスチェックは制限しません。
+
+コントローラーは、自分から見えるアドレスごとに読者を数えます。[クライアントのアドレス](#クライアントのアドレス)の設定が済んでいれば、これは読者自身のアドレスです。コントローラーのレプリカはそれぞれ別々に数えるので、レプリカが複数あると、接続が複数のレプリカに分かれて届く読者は、届いたレプリカの数を上限に掛けた件数まで受け付けられます。
+
+### Envoy Gatewayの場合
+
+`web-storefront`のHTTPRouteに付けた`BackendTrafficPolicy`で、テナントのドメインのパスを制限します。管理画面のホストのルートには影響しません。各ルールは対象のパスへのリクエストをアドレスごとに数え、[マネージドのWAFやCDNで制限する](../../3-operations/12-security/5-rate-limits.md#マネージドのwafやcdnで制限する)の表にある1分あたりの件数を上限にします。Envoy Gatewayは、マネージドのWAFの時間枠と同じように、1分に1回ルールの上限の件数をまとめて補充し、それとは別のバーストはありません。ローカルの制限がアドレスごとに別々に数えるのは、Envoy Gateway 1.4以降です。
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: rate-limits
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: web-storefront
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - path: &public-api
+                type: RegularExpression
+                value: '/rpc/publira\.v1\..*'
+              sourceCIDR: &ipv4
+                type: Distinct
+                value: 0.0.0.0/0
+          limit: &public-api-limit
+            requests: 1320
+            unit: Minute
+        - clientSelectors:
+            - path: &search-rpc
+                type: RegularExpression
+                value: '/rpc/publira\.v1\.CatalogService/SearchPublished.*'
+              sourceCIDR: *ipv4
+          limit: &search-limit
+            requests: 140
+            unit: Minute
+        - clientSelectors:
+            - path: &search-page
+                type: RegularExpression
+                value: '(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?(\?.*)?'
+              sourceCIDR: *ipv4
+          limit: *search-limit
+        - clientSelectors:
+            - path: &images
+                type: PathPrefix
+                value: /images
+              sourceCIDR: *ipv4
+          limit: &images-limit
+            requests: 4200
+            unit: Minute
+        - clientSelectors:
+            - path: *public-api
+              sourceCIDR: &ipv6
+                type: Distinct
+                value: "::/0"
+          limit: *public-api-limit
+        - clientSelectors:
+            - path: *search-rpc
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *search-page
+              sourceCIDR: *ipv6
+          limit: *search-limit
+        - clientSelectors:
+            - path: *images
+              sourceCIDR: *ipv6
+          limit: *images-limit
+```
+
+- ルールは、パスとクエリ文字列を合わせた全体と正規表現を照合します。各正規表現が末尾にクエリ文字列を許しているのはそのためです。`PathPrefix`はルートと同じくセグメント単位で照合するので、セグメントの途中で終わる公開APIのプレフィックスは、ここでも正規表現で指定します。
+- 公開APIの検索の呼び出しは、公開APIのルールにも一致します。Envoy Gatewayは、2つの上限のうち厳しい方を適用します。
+- 1つの`sourceCIDR`が対象にできるアドレスファミリーは1つだけなので、各上限はIPv4とIPv6で1回ずつ書きます。IPv6の接続を受け付けないGatewayなら、最初の4つのルールだけで足ります。
+- 上限を超えたリクエストには、Envoyが自分で`429`を返します。リクエストはバックエンドには届きません。
+
+[クライアントのアドレス](#クライアントのアドレス)で説明しているように、Gatewayの前でHTTPを終端する前段がある場合、Envoyは前段が書き込んだアドレスを読むよう設定されるまで、すべての読者を前段のアドレスとして数えます。Gatewayに付けた`ClientTrafficPolicy`で、前段のアドレスを指定してください。
+
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: client-address
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: publira
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - <the hop's addresses>
+```
+
+### Traefikの場合
+
+Traefikの`rateLimit`のMiddlewareは、それを付けたルートへのリクエストを制限します。Ingressに付けたMiddlewareはそのIngressのすべてのパスに適用されるので、制限するパスには、Traefik独自のリソースである`IngressRoute`で専用のルートを用意します。`IngressRoute`の`priority`によって、同じパスでは[Ingressを使う場合](#ingressを使う場合)のIngressよりこれらのルートが優先されます。Middlewareのバーストとレートは、[設定例](../4-edge/1-sample-configurations.md)と同じ値にしています。
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-public-api
+spec:
+  rateLimit: { average: 20, burst: 120 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-search
+spec:
+  rateLimit: { average: 2, burst: 20 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit-images
+spec:
+  rateLimit: { average: 60, burst: 600 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rate-limits
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+      priority: 1001
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-public-api }]
+      services: [{ name: publira-server, port: 8000 }]
+    - match: Host(`comics.example.com`) && PathRegexp(`^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-search }]
+      services: [{ name: web-storefront, port: 3000 }]
+    - match: Host(`comics.example.com`) && PathPrefix(`/images`)
+      priority: 1000
+      middlewares: [{ name: rate-limit-images }]
+      services: [{ name: publira-server, port: 8000 }]
+```
+
+- 各ルートは、Ingressと同じ転送先にパスを送ります。`websecure`エントリーポイントの`strip-request-headers`のMiddlewareも、Ingressと同じようにこれらのルートに適用されます。`tls: {}`は、各ホストのIngressのためにcert-managerが発行した証明書でそのホストを提供します。証明書はTraefikがホスト名で選びます。後から追加したテナントは、``(Host(`comics.example.com`) || Host(`manga.example.com`)) && …``のように、すべての`match`にそのドメインを加えます。
+- Traefikはルートごとに別々に数えます。そのため、検索ページと公開APIの検索は、同じMiddlewareを使っていても別々に制限され、1つのルートに書いた複数のホストはそのルートの数を共有します。読者はバーストの件数まで一度に送ることができ、使った分はレートの速さで補充されます。それを超えたリクエストには、Traefikが自分で`429`を返します。
+
+[クライアントのアドレス](#クライアントのアドレス)で説明しているように、Traefikの前でHTTPを終端する前段がある場合、Traefikは前段が書き込んだアドレスを読むよう設定されるまで、すべての読者を前段のアドレスとして数えます。3つのMiddlewareのそれぞれに、`trustedIPs`に指定した前段のアドレスを追加してください。
+
+```yaml
+rateLimit:
+  average: 20
+  burst: 120
+  sourceCriterion:
+    ipStrategy:
+      excludedIPs:
+        - <the hop's addresses>
+```
 
 ## リバースプロキシの動作を確認する
 

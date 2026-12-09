@@ -2,11 +2,11 @@
 title: 在ECS上运维
 description: 为在Fargate上的Amazon ECS中运行的安装实例添加租户、让控制台的凭据远离租户的域名、分开提供图片和公开API，以及升级。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
-本页介绍[Fargate上的Amazon ECS](./index.md)和[ECS前方的CloudFront](./1-cloudfront.md)让安装实例投入使用之后，对它所做的各项更改。其中的命令会用到那些页面定义的shell变量和函数。如果不在构建安装实例时所用的那个shell中运行，请重新定义命令中用到的变量和函数：[开始之前](./index.md#开始之前)中的变量，[应用迁移并创建数据库角色](./index.md#4-应用迁移并创建数据库角色)中的`run_publiractl`函数，[开通网络路径](./index.md#3-开通网络路径)中的`SERVER_SG`、`NAMESPACE`和`registry`函数，[创建负载均衡器](./index.md#5-创建负载均衡器)中的`target_group`函数，[启动服务](./index.md#6-启动服务)中的`service`函数，以及`LISTENER`（可用`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`打印）。
+本页介绍[Fargate上的Amazon ECS](./index.md)和[ECS前方的CloudFront](./1-cloudfront.md)让安装实例投入使用之后，对它所做的各项更改。其中的命令会用到那些页面定义的shell变量和函数。如果不在构建安装实例时所用的那个shell中运行，请重新定义命令中用到的变量和函数：[开始之前](./index.md#开始之前)中的变量，[应用迁移并创建数据库角色](./index.md#4-应用迁移并创建数据库角色)中的`run_publiractl`函数，[开通网络路径](./index.md#3-开通网络路径)中的`SERVER_SG`、`NAMESPACE`和`registry`函数，[创建负载均衡器](./index.md#5-创建负载均衡器)中的`target_group`函数，[启动服务](./index.md#6-启动服务)中的`service`函数，[速率限制](./1-cloudfront.md#速率限制)中的`rate_limits`函数及其`rate-limits.jq`，以及`LISTENER`（可用`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`打印）。
 
 ## 添加租户
 
@@ -14,7 +14,7 @@ source_updated: 2026-12-08
 
 1. **证书**。按照[创建负载均衡器](./index.md#5-创建负载均衡器)中的做法，在负载均衡器所在区域和`us-east-1`中各申请一个包含其域名和控制台主机名的证书，并对两者进行验证。
 2. **负载均衡器**。用`aws elbv2 add-listener-certificates --listener-arn "$LISTENER" --certificates CertificateArn=<its ARN>`把第一个证书添加到监听器，并添加两条规则：其域名和控制台主机名各一条，都在`2000`段中，如该页的表格所示。除非提高配额，否则一个负载均衡器除监听器的默认证书外最多容纳25个证书，最多100条规则；一条规则的主机名条件最多取三个名称，所以每条规则最多可由三个租户共用。
-3. **CloudFront**。根据[分配](./1-cloudfront.md#分配)中的`distribution.json`为它创建单独的分配，在`Aliases`中填入其两个名称，在`ViewerCertificate`中填入其`us-east-1`证书，并使用单独的`CallerReference`。VPC源站、函数和缓存策略与第一个分配所用的相同。
+3. **CloudFront**。根据[分配](./1-cloudfront.md#分配)中的`distribution.json`为它创建单独的分配，在`Aliases`中填入其两个名称，在`ViewerCertificate`中填入其`us-east-1`证书，使用单独的`CallerReference`，并在`WebACLId`中填入它自己的Web ACL，该Web ACL按照[速率限制](./1-cloudfront.md#速率限制)中的做法由`rate_limits`为其域名创建，例如`rate_limits publira-manga-example-com manga.example.com`。VPC源站、函数和缓存策略与第一个分配所用的相同。
 4. **DNS**。把两个名称都指向新建分配的域名。
 
 其他都不需要更改：服务、参数和安全组对所有租户一视同仁。
@@ -146,9 +146,9 @@ aws elbv2 create-rule --listener-arn "$IMAGES_LISTENER" --priority 1000 \
 service publira-images "$SERVER_SG" 8000 "$IMAGES_TG"
 ```
 
-按照[ECS前方的CloudFront](./1-cloudfront.md)在第一个负载均衡器前方部署CloudFront的方式，在它前方部署CloudFront：按照[VPC源站](./1-cloudfront.md#vpc源站)为`$IMAGES_ALB`创建一个VPC源站，再根据[分配](./1-cloudfront.md#分配)中的`distribution.json`创建一个分配，在`Aliases`中填入图片主机，在`ViewerCertificate`中填入它们的`us-east-1`证书，在`Origins`中填入新负载均衡器的DNS名称和新VPC源站的ID，并使用单独的`CallerReference`。函数和`publira-images`缓存策略与第一个分配所用的相同，其`/images*`行为也像在那里一样缓存图片。`publira-images.json`带有[客户端地址](./1-cloudfront.md#客户端地址)中的`PUBLIRA_TRUSTED_PROXIES`，该值同样覆盖这个分配和这个负载均衡器。
+按照[ECS前方的CloudFront](./1-cloudfront.md)在第一个负载均衡器前方部署CloudFront的方式，在它前方部署CloudFront：按照[VPC源站](./1-cloudfront.md#vpc源站)为`$IMAGES_ALB`创建一个VPC源站，再根据[分配](./1-cloudfront.md#分配)中的`distribution.json`创建一个分配，在`Aliases`中填入图片主机，在`ViewerCertificate`中填入它们的`us-east-1`证书，在`Origins`中填入新负载均衡器的DNS名称和新VPC源站的ID，使用单独的`CallerReference`，并在`WebACLId`中填入`rate_limits publira-images`创建的Web ACL。由于没有给定主机名，它的规则统计该分配的每个主机名，而这些主机名都是图片主机，如[速率限制](./1-cloudfront.md#速率限制)所述。函数和`publira-images`缓存策略与第一个分配所用的相同，其`/images*`行为也像在那里一样缓存图片。`publira-images.json`带有[客户端地址](./1-cloudfront.md#客户端地址)中的`PUBLIRA_TRUSTED_PROXIES`，该值同样覆盖这个分配和这个负载均衡器。
 
-分配部署完成后，把每个图片主机指向它的域名，然后在平台控制台的**图片主机**中或通过`publiractl tenant update --image-domain`把图片主机交给租户，如[图片主机](../../3-operations/2-tenants.md#图片主机)所述。之后添加的租户，需要把其图片主机加入新监听器上的某个证书（用`aws elbv2 add-listener-certificates`添加），并加入新分配或它自己的分配的`Aliases`。
+分配部署完成后，把每个图片主机指向它的域名，然后在平台控制台的**图片主机**中或通过`publiractl tenant update --image-domain`把图片主机交给租户，如[图片主机](../../3-operations/2-tenants.md#图片主机)所述。之后添加的租户，需要把其图片主机加入新监听器上的某个证书（用`aws elbv2 add-listener-certificates`添加），并加入新分配的`Aliases`，或者加入使用同一个Web ACL的它自己的分配的`Aliases`。
 
 ### 公开API
 
@@ -160,7 +160,7 @@ aws elbv2 add-listener-certificates --listener-arn "$LISTENER" \
 rule 950 "[$(host_is api.example.com),$(path_is '["/rpc/publira.v1.*"]')]" "$STOREFRONT_SERVER_TG"
 ```
 
-请使用该段中尚未被任何规则占用的优先级。该主机名上的其他所有路径都会得到监听器的`404`，`/images`除外：优先级`1000`的规则会在每个主机名上把它发送到`publira-server`，而由于该主机名不属于任何租户，那里同样会返回`404`。然后根据`distribution.json`为它创建一个分配，在`Aliases`中填入`api.example.com`，在`ViewerCertificate`中填入其`us-east-1`证书，并使用单独的`CallerReference`，再把`api.example.com`指向该分配的域名。
+请使用该段中尚未被任何规则占用的优先级。该主机名上的其他所有路径都会得到监听器的`404`，`/images`除外：优先级`1000`的规则会在每个主机名上把它发送到`publira-server`，而由于该主机名不属于任何租户，那里同样会返回`404`。然后根据`distribution.json`为它创建一个分配，在`Aliases`中填入`api.example.com`，在`ViewerCertificate`中填入其`us-east-1`证书，使用单独的`CallerReference`，并在`WebACLId`中填入`rate_limits publira-api`创建的Web ACL（它在该分配的每个主机名上限制公开API和搜索），再把`api.example.com`指向该分配的域名。
 
 Web应用已经通过VPC调用`publira-storefront`，不经过任何一个负载均衡器：`web-storefront`通过`PUBLIRA_GRPC_URL`调用，`web-admin`在完成[让控制台的服务器不提供公开API](#让控制台的服务器不提供公开api)后通过`PUBLIRA_PUBLIC_GRPC_URL`调用；在VPC外运行的Web应用则改为指定`https://api.example.com/rpc`。租户拥有图片主机后，用`PUBLIRA_BASE_URL=https://api.example.com`构建该租户的移动应用，如[应用连接的地址](../../5-mobile-app/2-building.md#应用连接的地址)所述。租户域名的规则保持不变，所以针对租户域名构建的应用仍可继续使用。
 

@@ -2,8 +2,8 @@
 title: Kubernetes에서의 운영
 description: Kubernetes 클러스터에서 실행되는 설치 환경에 테넌트를 추가하고, 콘솔의 자격 증명을 테넌트의 도메인에서 떼어 두고, 이미지와 공개 API를 분리해 제공하고, 메트릭을 노출하고, 업그레이드합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 [Kubernetes](./index.md)로 서비스를 시작한 설치 환경에 이후 가하는 변경입니다. 각각은 그 페이지와 [Kubernetes의 엣지](./1-edge.md)에서 만든 리소스를 변경합니다.
@@ -12,8 +12,8 @@ source_updated: 2026-12-08
 
 `publiractl tenant create`나 플랫폼 콘솔에서 만든 테넌트는 [테넌트 추가](../4-edge/index.md#테넌트-추가)에서 설명하듯 엣지에 호스트 이름 두 개가 필요합니다. 클러스터에서는 다음과 같습니다.
 
-- **Gateway 사용 시**: Gateway에 HTTPS 리스너 두 개(테넌트의 도메인용 하나, 콘솔 호스트용 하나)를 두고, 각각 고유한 Secret 이름을 지정하며, 각 리스너의 이름을 해당 웹 앱의 HTTPRoute의 `parentRefs`에 넣습니다. cert-manager는 Gateway의 애너테이션에 따라 두 인증서를 모두 발급합니다. Gateway 하나에는 리스너를 최대 64개까지 둘 수 있으므로, Gateway 하나는 `http` 리스너 외에 최대 31개의 테넌트를 제공합니다. 그다음 테넌트는 전용 HTTPRoute와 함께 별도의 Gateway에 두세요.
-- **Ingress 사용 시**: 도메인을 `web-storefront` Ingress의 `tls` 항목과 규칙에, 콘솔 호스트를 `web-admin`의 그것에, 둘 다 `api-not-found`의 그것에 추가합니다. [Ingress 사용](./1-edge.md#ingress-사용)의 YAML 앵커(`&storefront-paths`, `&admin-paths`, `&not-found-paths`)를 쓰면 새 규칙에서 `paths: *storefront-paths`로 경로를 재사용할 수 있습니다. `tls` 항목이 바뀌면 cert-manager가 새 이름의 인증서를 발급합니다.
+- **Gateway 사용 시**: Gateway에 HTTPS 리스너 두 개(테넌트의 도메인용 하나, 콘솔 호스트용 하나)를 두고, 각각 고유한 Secret 이름을 지정하며, 각 리스너의 이름을 해당 웹 앱의 HTTPRoute의 `parentRefs`에 넣습니다. cert-manager는 Gateway의 애너테이션에 따라 두 인증서를 모두 발급합니다. Gateway 하나에는 리스너를 최대 64개까지 둘 수 있으므로, Gateway 하나는 `http` 리스너 외에 최대 31개의 테넌트를 제공합니다. 그다음 테넌트는 전용 HTTPRoute와 함께 별도의 Gateway에 두고, 그 `web-storefront` HTTPRoute를 [Envoy Gateway에서](./1-edge.md#envoy-gateway에서)의 `rate-limits` BackendTrafficPolicy의 `targetRefs`에 추가하세요.
+- **Ingress 사용 시**: 도메인을 `web-storefront` Ingress의 `tls` 항목과 규칙에, 콘솔 호스트를 `web-admin`의 그것에, 둘 다 `api-not-found`의 그것에 추가합니다. 도메인은 [Traefik에서](./1-edge.md#traefik에서)에 나온 대로 `rate-limits` IngressRoute의 모든 `match`에도 넣습니다. [Ingress 사용](./1-edge.md#ingress-사용)의 YAML 앵커(`&storefront-paths`, `&admin-paths`, `&not-found-paths`)를 쓰면 새 규칙에서 `paths: *storefront-paths`로 경로를 재사용할 수 있습니다. `tls` 항목이 바뀌면 cert-manager가 새 이름의 인증서를 발급합니다.
 
 cert-manager의 챌린지가 엣지에 도달하도록, 변경을 적용하기 전에 두 이름이 엣지의 주소를 가리키게 하세요.
 
@@ -93,7 +93,7 @@ kubectl create secret generic publira-storefront \
   --from-literal=PUBLIRA_PUBLIC_DB_URL="postgres://publira_public:$PUBLIC_DB_PASSWORD@$DB"
 ```
 
-그런 다음 `web-storefront` HTTPRoute 또는 Ingress에서 테넌트 도메인의 `/images`와 `/rpc` 아래 공개 API의 백엔드만 `publira-server`에서 `publira-storefront`로 바꾸고, 공개 API만 호출하는 `web-storefront`도 그쪽을 가리키게 하세요. 즉 `web-storefront`의 Deployment에서 `PUBLIRA_GRPC_URL`을 `http://publira-storefront:8000/rpc`로 설정합니다. 콘솔 호스트의 라우트, `web-admin`, `web-platform`은 [콘솔 서버에서 공개 API 빼기](#콘솔-서버에서-공개-api-빼기)에서 공개 API를 빼기 전까지, 모든 역할을 제공하는 `publira-server`를 계속 호출합니다.
+그런 다음 `web-storefront` HTTPRoute 또는 Ingress에서 테넌트 도메인의 `/images`와 `/rpc` 아래 공개 API의 백엔드만 `publira-server`에서 `publira-storefront`로 바꾸세요. Ingress라면 [Traefik에서](./1-edge.md#traefik에서)의 `rate-limits` IngressRoute 중 이들을 `publira-server`로 보내는 세 라우트에서도 바꿉니다. 그리고 공개 API만 호출하는 `web-storefront`도 그쪽을 가리키게 하세요. 즉 `web-storefront`의 Deployment에서 `PUBLIRA_GRPC_URL`을 `http://publira-storefront:8000/rpc`로 설정합니다. 콘솔 호스트의 라우트, `web-admin`, `web-platform`은 [콘솔 서버에서 공개 API 빼기](#콘솔-서버에서-공개-api-빼기)에서 공개 API를 빼기 전까지, 모든 역할을 제공하는 `publira-server`를 계속 호출합니다.
 
 어느 경우든 엣지는 모든 호스트에서 콘솔 API에 `404`로 응답하므로, 확인은 대신 클러스터 안에서 두 Service를 호출해 수행합니다.
 
@@ -260,6 +260,8 @@ parentRefs:
 
 각 이미지 호스트가 새 Gateway의 주소를 가리키게 하고, 인증서를 기다린 다음, [이미지 호스트](../../3-operations/2-tenants.md#이미지-호스트)에서 설명하듯 플랫폼 콘솔의 **이미지 호스트** 또는 `publiractl tenant update --image-domain`으로 테넌트에 지정합니다. 나중에 추가하는 테넌트는 이미지 호스트를 위한 리스너를 `publira-images`에 두고, 그 리스너의 이름을 `images` HTTPRoute의 `parentRefs`에 넣습니다.
 
+[Envoy Gateway에서](./1-edge.md#envoy-gateway에서)의 `rate-limits` BackendTrafficPolicy의 `targetRefs`에 `images`를 추가해, 이미지 호스트의 이미지도 테넌트 도메인의 이미지처럼 제한되게 하세요.
+
 ### 공개 API
 
 `publira` Gateway에 공개 API 전용 호스트 이름과, 그 호스트의 공개 API만 `publira-storefront`로 전달하는 HTTPRoute를 둡니다. Gateway의 `listeners`에 리스너를 추가하고,
@@ -303,6 +305,8 @@ spec:
           port: 8000
 ```
 
+[Envoy Gateway에서](./1-edge.md#envoy-gateway에서)의 `rate-limits` BackendTrafficPolicy의 `targetRefs`에 `public-api`를 추가해, 공개 API가 테넌트의 도메인에서처럼 그 호스트에서도 제한되게 하세요.
+
 웹 앱은 이미 로드 밸런서를 거치지 않고 클러스터 네트워크를 통해 `publira-storefront`를 호출합니다. `web-storefront`는 `PUBLIRA_GRPC_URL`로, `web-admin`은 [콘솔 서버에서 공개 API 빼기](#콘솔-서버에서-공개-api-빼기)를 마친 뒤 `PUBLIRA_PUBLIC_GRPC_URL`로 호출합니다. 클러스터 밖에서 실행되는 웹 앱은 대신 `https://api.example.com/rpc`를 지정합니다. 테넌트에 이미지 호스트가 생기면, [앱이 연결할 주소](../../5-mobile-app/2-building.md#앱이-연결할-주소)에서 설명하듯 테넌트의 모바일 앱을 `PUBLIRA_BASE_URL=https://api.example.com`으로 빌드하세요. 테넌트의 도메인은 라우트를 그대로 유지하므로, 테넌트의 도메인으로 빌드한 앱도 계속 동작합니다.
 
 ### Ingress 사용
@@ -332,6 +336,25 @@ spec:
 ```
 
 공개 API의 호스트는 기존 컨트롤러에 둔 같은 형태의 Ingress 하나로, 호스트는 `api.example.com`이고, 유일한 경로는 `publira-storefront`로 가는 `/rpc/publira.v1.`(`ImplementationSpecific`)입니다.
+
+두 호스트 모두 테넌트의 도메인처럼 제한하세요. [Traefik에서](./1-edge.md#traefik에서)의 `rate-limits` IngressRoute에 전용 라우트를 두며, 이 라우트는 같은 경로를 이 Ingress들과 같은 Service로 보냅니다.
+
+```yaml
+- match: Host(`images.comics.example.com`) && PathPrefix(`/images`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-images }]
+  services: [{ name: publira-images, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+  priority: 1001
+  middlewares: [{ name: rate-limit-search }]
+  services: [{ name: publira-storefront, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-public-api }]
+  services: [{ name: publira-storefront, port: 8000 }]
+```
+
+나중에 추가하는 테넌트의 이미지 호스트는 ``(Host(`images.comics.example.com`) || Host(`images.manga.example.com`)) && …``처럼 첫 번째 라우트의 `match`에 넣습니다.
 
 ### 분할 확인
 

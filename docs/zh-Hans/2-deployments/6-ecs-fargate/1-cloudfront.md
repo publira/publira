@@ -2,13 +2,13 @@
 title: ECS前方的CloudFront
 description: 在Fargate上的Amazon ECS安装实例的内部Application Load Balancer前方部署CloudFront，并从VPC外部进行检查。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 本页是[Fargate上的Amazon ECS](./index.md)的第8步，与之前的步骤在同一个shell中运行：它的命令会用到那些步骤定义的变量和函数，例如`VPC`、`VPC_CIDR`、`ALB`和`allow`。
 
-CloudFront是读者连接的边缘：它用`us-east-1`中的证书为每个租户的主机名终止TLS，把普通HTTP重定向到HTTPS，移除调用方不得自行指定的请求头，并把其余所有内容转发给负载均衡器，这是[边缘必须做什么](../4-edge/index.md#边缘必须做什么)所要求的。
+CloudFront是读者连接的边缘：它用`us-east-1`中的证书为每个租户的主机名终止TLS，把普通HTTP重定向到HTTPS，移除调用方不得自行指定的请求头，并把其余所有内容转发给负载均衡器，这是[边缘必须做什么](../4-edge/index.md#边缘必须做什么)所要求的。同一个分配上的AWS WAF限制单个读者可以发送的请求数，这是[WAF与速率限制](../4-edge/index.md#waf与速率限制)所要求的。
 
 ## VPC源站
 
@@ -98,6 +98,64 @@ aws cloudfront create-cache-policy --cache-policy-config '{
 
 `MinTTL`为`0`，这样CloudFront会遵循每个应答的`Cache-Control`，包括`private`和`no-store`；`DefaultTTL`为`0`，这样没有该请求头的应答不会被保存。
 
+## 速率限制
+
+租户域名上的公开API、搜索和图片，必须在`publira server`前面按读者进行限制，这是[WAF与速率限制](../4-edge/index.md#waf与速率限制)所要求的：服务器自身的限制更宽松，是为什么都不限制的边缘准备的。在CloudFront上，这由AWS WAF完成：在分配上设置一个Web ACL，为[在托管的WAF或CDN中](../../3-operations/12-security/5-rate-limits.md#在托管的waf或cdn中)表格的每一行各设置一条基于速率的规则。AWS WAF按连接到CloudFront的地址（即读者自己的地址）统计每位读者，并在CloudFront应答之前拒绝超出限制的请求。
+
+`rate-limits.jq`为给定的主机名写出这四条规则：
+
+```jq
+def host: {ByteMatchStatement: {SearchString: ., FieldToMatch: {SingleHeader: {Name: "host"}},
+  TextTransformations: [{Priority: 0, Type: "LOWERCASE"}], PositionalConstraint: "EXACTLY"}};
+def prefix: {ByteMatchStatement: {SearchString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}], PositionalConstraint: "STARTS_WITH"}};
+def regex: {RegexMatchStatement: {RegexString: ., FieldToMatch: {UriPath: {}},
+  TextTransformations: [{Priority: 0, Type: "NONE"}]}};
+def all: if length > 1 then {AndStatement: {Statements: .}} else .[0] end;
+($ARGS.positional | map(host) | if length > 1 then [{OrStatement: {Statements: .}}] else . end) as $hosts
+| [
+    {name: "public-api", limit: 1320, match: [
+      ("/rpc/publira.v1." | prefix),
+      {NotStatement: {Statement: ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)}}]},
+    {name: "search-rpc", limit: 140, match: [
+      ("/rpc/publira.v1.CatalogService/SearchPublished" | prefix)]},
+    {name: "search-page", limit: 140, match: [
+      ("^(/[a-z]{2}(-[A-Za-z]{4})?)?/search/?$" | regex)]},
+    {name: "images", limit: 4200, match: [("/images" | prefix)]}
+  ]
+| to_entries
+| map({
+    Name: .value.name,
+    Priority: .key,
+    Statement: {RateBasedStatement: {
+      Limit: .value.limit,
+      EvaluationWindowSec: 60,
+      AggregateKeyType: "IP",
+      ScopeDownStatement: ($hosts + .value.match | all)}},
+    Action: {Block: {CustomResponse: {ResponseCode: 429}}},
+    VisibilityConfig: {SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: .value.name}
+  })
+```
+
+- **计数**。每条规则在60秒（AWS WAF最短的窗口）内统计读者的请求，计数采用表格中一分钟的计数；其缩小范围语句把其他所有请求都排除在计数之外，包括Webhook和健康检查。公开API的规则不包括搜索过程，搜索过程有自己的规则。
+- **主机名**。给定主机名（以小写名称给出）时，规则只统计该主机名的请求，因此租户的控制台主机名交给`publira server`自身的限制，原因见[速率限制](../../3-operations/12-security/5-rate-limits.md)。不给定主机名时，规则统计该Web ACL所在分配的每个主机名。
+- **应答**。超出限制的请求以`429`应答，这是由规则的自定义响应设置的；否则AWS WAF会以`403`应答。
+
+`rate_limits`函数在`us-east-1`（CloudFront分配的Web ACL必须位于此处）中创建带有这些规则的Web ACL，并打印其ARN。没有被任何规则拒绝的请求都会被允许。为租户的域名创建一个：
+
+```bash
+rate_limits() {
+  aws wafv2 create-web-acl --region us-east-1 --scope CLOUDFRONT --name "$1" \
+    --default-action Allow={} \
+    --visibility-config "SampledRequestsEnabled=true,CloudWatchMetricsEnabled=true,MetricName=$1" \
+    --rules "$(jq -n -f rate-limits.jq --args "${@:2}")" \
+    --cli-binary-format raw-in-base64-out --query Summary.ARN --output text
+}
+rate_limits publira-comics-example-com comics.example.com
+```
+
+`--cli-binary-format`让AWS CLI按原样发送每个`SearchString`，而不是将其作为base64读取。Web ACL指定了租户的域名，所以每个租户的分配都使用各自的Web ACL，如[添加租户](./2-operating.md#添加租户)所述。除了它们检查的请求之外，AWS还按月对每个Web ACL和每条规则计费。[Web应用防火墙](../../3-operations/12-security/4-waf.md)中的托管规则（连同其中列出的例外）可以添加到同一个Web ACL中。
+
 ## 分配
 
 一个分配服务一个租户：即其域名和控制台主机名，使用同时包含两者的证书。一个分配只持有一个证书，而每个租户都有自己的证书，所以下一个租户要使用单独的分配，如[添加租户](./2-operating.md#添加租户)所述。`distribution.json`：
@@ -118,6 +176,7 @@ aws cloudfront create-cache-policy --cache-policy-config '{
     "SSLSupportMethod": "sni-only",
     "MinimumProtocolVersion": "TLSv1.2_2021"
   },
+  "WebACLId": "<the web ACL ARN>",
   "Origins": {
     "Quantity": 1,
     "Items": [
@@ -189,6 +248,7 @@ aws cloudfront create-distribution --distribution-config file://distribution.jso
 ```
 
 - **ID**。`4135ea2d-…`是`Managed-CachingDisabled`，`33f36d7e-…`是`Managed-AllViewerAndCloudFrontHeaders-2022-06`，`216adef6-…`是`Managed-AllViewer`。`aws elbv2 describe-load-balancers --load-balancer-arns "$ALB" --query 'LoadBalancers[0].DNSName'`会打印负载均衡器的DNS名称。
+- **Web ACL**是`rate_limits`在[速率限制](#速率限制)中创建的那个，在`WebACLId`中用其ARN指定。
 - **方法**。默认行为允许所有方法，因为页面会提交表单，API也以`POST`调用；`/images`只应答读取请求。
 - **上传超时**。CloudFront对请求体没有会影响这里的限制，所以上传和webhook可以原样通过。`OriginReadTimeout`是CloudFront等待负载均衡器应答的时间，未设置时为30秒；120是不提高配额时可设置的最大值，足以让控制台在一整个章节的页面到达后把它们保存下来。
 - **从ZIP导入**。源在`OriginReadTimeout`内没有发送任何内容的连接，CloudFront会关闭；无论该值设为多少，源在10分钟内没有发送任何内容的连接，它也会关闭，而AWS不会提高这一限制。系列较长时，从ZIP导入耗时会超过这两者，但连接一直在使用：如[租户控制台中的上传](../4-edge/index.md#租户控制台中的上传)所述，`web-admin`在发送结果之前每15秒发送一个换行符，所以无需在CloudFront上另作设置，无论导入耗时多久，CloudFront都会等待。

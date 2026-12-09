@@ -2,7 +2,7 @@
 title: Operating on Kubernetes
 description: Add a tenant, keep the consoles' credentials off the tenants' domains, serve the images and the public API apart, expose the metrics, and upgrade an install that runs on a Kubernetes cluster.
 published: 2026-10-21
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 These are the changes made to an install once [Kubernetes](./index.md) has brought it into service. Each one changes the resources that page and [The edge on Kubernetes](./1-edge.md) created.
@@ -11,8 +11,8 @@ These are the changes made to an install once [Kubernetes](./index.md) has broug
 
 A tenant created with `publiractl tenant create` or in the Platform Console needs its two host names on the edge, as [Adding a tenant](../4-edge/index.md#adding-a-tenant) describes. On a cluster that is:
 
-- **With a Gateway**: two HTTPS listeners on the Gateway, one for the tenant's domain and one for its console host, each with a Secret name of its own, and each listener's name in the `parentRefs` of the HTTPRoute of its web app. cert-manager issues both certificates from the Gateway's annotation. A Gateway holds at most 64 listeners, so one Gateway serves up to 31 tenants beside its `http` listener; put the next tenants on a Gateway of their own, with HTTPRoutes of their own.
-- **With an Ingress**: the domain added to the `tls` entry and the rules of the `web-storefront` Ingress, the console host to those of `web-admin`, and both to those of `api-not-found`. The YAML anchors of [With an Ingress](./1-edge.md#with-an-ingress) (`&storefront-paths`, `&admin-paths`, `&not-found-paths`) let a new rule reuse the paths with `paths: *storefront-paths`. cert-manager issues the certificates for the new names when the `tls` entries change.
+- **With a Gateway**: two HTTPS listeners on the Gateway, one for the tenant's domain and one for its console host, each with a Secret name of its own, and each listener's name in the `parentRefs` of the HTTPRoute of its web app. cert-manager issues both certificates from the Gateway's annotation. A Gateway holds at most 64 listeners, so one Gateway serves up to 31 tenants beside its `http` listener; put the next tenants on a Gateway of their own, with HTTPRoutes of their own, and add their `web-storefront` HTTPRoute to the `targetRefs` of the `rate-limits` BackendTrafficPolicy of [On Envoy Gateway](./1-edge.md#on-envoy-gateway).
+- **With an Ingress**: the domain added to the `tls` entry and the rules of the `web-storefront` Ingress, the console host to those of `web-admin`, and both to those of `api-not-found`; the domain also goes in every `match` of the `rate-limits` IngressRoute, as [On Traefik](./1-edge.md#on-traefik) shows. The YAML anchors of [With an Ingress](./1-edge.md#with-an-ingress) (`&storefront-paths`, `&admin-paths`, `&not-found-paths`) let a new rule reuse the paths with `paths: *storefront-paths`. cert-manager issues the certificates for the new names when the `tls` entries change.
 
 Point both names at the edge's address before you apply the change, so cert-manager's challenge reaches it.
 
@@ -92,7 +92,7 @@ kubectl create secret generic publira-storefront \
   --from-literal=PUBLIRA_PUBLIC_DB_URL="postgres://publira_public:$PUBLIC_DB_PASSWORD@$DB"
 ```
 
-Then change the backend of `/images` and the public API under `/rpc` on the tenants' domains alone, in the `web-storefront` HTTPRoute or Ingress, from `publira-server` to `publira-storefront`, and point `web-storefront` at it too, since it calls the public API alone: set `PUBLIRA_GRPC_URL` in its Deployment to `http://publira-storefront:8000/rpc`. The console hosts' routes, `web-admin`, and `web-platform` keep calling `publira-server`, which serves every role, until [Leaving the public API off the consoles' server](#leaving-the-public-api-off-the-consoles-server) takes the public API off it.
+Then change the backend of `/images` and the public API under `/rpc` on the tenants' domains alone, in the `web-storefront` HTTPRoute or Ingress, from `publira-server` to `publira-storefront`, and with an Ingress, in the three routes of the `rate-limits` IngressRoute of [On Traefik](./1-edge.md#on-traefik) that send them to `publira-server` as well. Point `web-storefront` at it too, since it calls the public API alone: set `PUBLIRA_GRPC_URL` in its Deployment to `http://publira-storefront:8000/rpc`. The console hosts' routes, `web-admin`, and `web-platform` keep calling `publira-server`, which serves every role, until [Leaving the public API off the consoles' server](#leaving-the-public-api-off-the-consoles-server) takes the public API off it.
 
 The edge answers a console API with `404` on every host either way, so the check calls the two Services from inside the cluster instead:
 
@@ -259,6 +259,8 @@ parentRefs:
 
 Point each image host at the new Gateway's address, wait for its certificate, and give it to the tenant, with **Image host** in the Platform Console or `publiractl tenant update --image-domain`, as [An image host](../../3-operations/2-tenants.md#an-image-host) describes. A tenant added later gets a listener on `publira-images` for its image host, and the listener's name in the `parentRefs` of the `images` HTTPRoute.
 
+Add `images` to the `targetRefs` of the `rate-limits` BackendTrafficPolicy of [On Envoy Gateway](./1-edge.md#on-envoy-gateway), so the image hosts' images are limited as the tenants' domains' are.
+
 ### The public API
 
 Give the public API a host name of its own on the `publira` Gateway, and an HTTPRoute that forwards the public API on it to `publira-storefront` and nothing else. Add the listener to the Gateway's `listeners`:
@@ -302,6 +304,8 @@ spec:
           port: 8000
 ```
 
+Add `public-api` to the `targetRefs` of the `rate-limits` BackendTrafficPolicy of [On Envoy Gateway](./1-edge.md#on-envoy-gateway), so the public API is limited on its host as on the tenants' domains.
+
 The web apps already call `publira-storefront` over the cluster's network, `web-storefront` on `PUBLIRA_GRPC_URL` and `web-admin` on `PUBLIRA_PUBLIC_GRPC_URL` once [Leaving the public API off the consoles' server](#leaving-the-public-api-off-the-consoles-server) is done, which skips the load balancer; a web app that runs outside the cluster names `https://api.example.com/rpc` instead. Build a tenant's mobile app with `PUBLIRA_BASE_URL=https://api.example.com`, once the tenant has an image host, as [The address the app connects to](../../5-mobile-app/2-building.md#the-address-the-app-connects-to) describes. The tenants' domains keep their routes as they are, so an app built against a tenant's domain keeps working.
 
 ### With an Ingress
@@ -331,6 +335,25 @@ spec:
 ```
 
 The public API's host is one more Ingress of the same shape on the controller you have, with `api.example.com` for its host and `/rpc/publira.v1.`, `ImplementationSpecific`, to `publira-storefront` for its one path.
+
+Limit both as the tenants' domains are, with routes of their own in the `rate-limits` IngressRoute of [On Traefik](./1-edge.md#on-traefik), which send the same paths to the same Services as these Ingresses:
+
+```yaml
+- match: Host(`images.comics.example.com`) && PathPrefix(`/images`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-images }]
+  services: [{ name: publira-images, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+  priority: 1001
+  middlewares: [{ name: rate-limit-search }]
+  services: [{ name: publira-storefront, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-public-api }]
+  services: [{ name: publira-storefront, port: 8000 }]
+```
+
+A tenant's image host added later goes in the `match` of the first, as ``(Host(`images.comics.example.com`) || Host(`images.manga.example.com`)) && …``.
 
 ### Check the split
 

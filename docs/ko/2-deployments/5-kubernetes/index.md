@@ -2,8 +2,8 @@
 title: Kubernetes
 description: Secret과 Deployment, 그 앞에 두는 Gateway 또는 Ingress부터 테넌트 콘솔에 처음 로그인하기까지, Kubernetes 클러스터에서 설치 환경을 실행합니다.
 published: 2026-11-03
-updated: 2026-11-09
-source_updated: 2026-11-09
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 이 페이지는 Kubernetes 클러스터의 빈 네임스페이스에서 시작해 테넌트 콘솔에 처음 로그인하기까지 설치 환경을 만들어 갑니다. 단계는 [설치](../2-installing.md)와 같습니다. 각 단계가 왜 필요한지, 각 시크릿이 무엇을 보호하는지, 각 데이터베이스 역할이 무엇에 접근할 수 있는지는 그 페이지가 설명하며, 엣지는 [엣지](../4-edge/index.md#엣지가-해야-하는-일)가 요구하는 방식으로 앞에 둡니다. 이 페이지는 클러스터에 고유한 부분, 즉 각 구성 요소가 어떤 리소스가 되는지, 그리고 두 페이지의 각 요구 사항을 그 리소스로 어떻게 충족하는지를 다룹니다.
@@ -33,7 +33,7 @@ source_updated: 2026-11-09
 
 다음이 필요합니다.
 
-- **클러스터**: 노드가 이미지가 공개된 두 플랫폼인 `linux/amd64` 또는 `linux/arm64`이고, `kubectl`이 그 클러스터에 로그인되어 있어야 합니다. 각 단계는 `publira` 네임스페이스에서 Secret, Deployment, Service, Job, Pod를 생성·변경·삭제하고, Pod 로그를 읽고, Pod에 연결하며, 엣지의 리소스(Gateway, HTTPRoute, Envoy Gateway HTTPRouteFilter, 또는 Ingress와 Traefik Middleware 두 개)를 관리합니다. 네임스페이스와 어떤 네임스페이스에도 속하지 않는 `ClusterIssuer`를 만들고 cert-manager와 엣지의 컨트롤러를 설치하려면 클러스터 관리자가 필요합니다. 나머지는 네임스페이스에 바인딩한 기본 제공 `admin` 역할로 충분하지만, 커스텀 리소스는 예외입니다. 커스텀 리소스는 그것을 설치할 때 해당 역할에 추가되는 경우에만 포함되며, Envoy Gateway의 설치는 Gateway, HTTPRoute, 자체 HTTPRouteFilter를 추가하지 않습니다.
+- **클러스터**: 노드가 이미지가 공개된 두 플랫폼인 `linux/amd64` 또는 `linux/arm64`이고, `kubectl`이 그 클러스터에 로그인되어 있어야 합니다. 각 단계는 `publira` 네임스페이스에서 Secret, Deployment, Service, Job, Pod를 생성·변경·삭제하고, Pod 로그를 읽고, Pod에 연결하며, 엣지의 리소스(Gateway, HTTPRoute, Envoy Gateway HTTPRouteFilter와 BackendTrafficPolicy, 또는 Ingress, Traefik IngressRoute, Traefik Middleware 다섯 개)를 관리합니다. 네임스페이스와 어떤 네임스페이스에도 속하지 않는 `ClusterIssuer`를 만들고 cert-manager와 엣지의 컨트롤러를 설치하려면 클러스터 관리자가 필요합니다. 나머지는 네임스페이스에 바인딩한 기본 제공 `admin` 역할로 충분하지만, 커스텀 리소스는 예외입니다. 커스텀 리소스는 그것을 설치할 때 해당 역할에 추가되는 경우에만 포함되며, Envoy Gateway의 설치는 Gateway, HTTPRoute, 자체 HTTPRouteFilter와 BackendTrafficPolicy를 추가하지 않습니다.
 - **Gateway API 구현 또는 Ingress 컨트롤러**: 엣지 역할을 하며, **cert-manager**가 인증서를 발급합니다. 자세한 내용은 [Kubernetes의 엣지](./1-edge.md)에 있습니다. 엣지의 Service는 인터넷에서 접근할 수 있어야 하며, 보통 `LoadBalancer` 타입의 Service로 둡니다.
 - **설치 환경이 의존하는 서비스**: [서비스 준비](../2-installing.md#서비스-준비)에 나열된 대로 준비합니다. 클러스터 밖의 관리형 서비스든 클러스터 안에서 실행하든 상관없습니다. 데이터베이스를 소유하고 역할을 만들 수 있는 관리용 로그인이 있는 PostgreSQL 데이터베이스, Valkey 인스턴스, 빈 버킷과 그 자격 증명, SMTP 서버가 필요합니다. 설치 환경의 모든 Pod가 이들에 접근할 수 있어야 합니다.
 - **DNS**: 테넌트의 도메인과 그 콘솔 호스트(`admin.<domain>` 또는 `--admin-domain`으로 지정할 호스트) 둘 다, 엣지의 Service에 주소가 생기면 그 주소를 가리키도록 합니다.

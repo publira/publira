@@ -2,8 +2,8 @@
 title: Kubernetes
 description: 在Kubernetes叢集上執行安裝實例，從Secret與Deployment、置於其前方的Gateway或Ingress，一直到第一次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-11-09
-source_updated: 2026-11-09
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 本頁從Kubernetes叢集上一個空的namespace開始，帶著安裝實例一路走到第一次登入租戶主控台。它執行的步驟與[安裝](../2-installing.md)相同；每個步驟為何存在、每個密鑰保護什麼、每個資料庫角色能存取什麼，都在該頁說明。邊緣則依[邊緣](../4-edge/index.md#邊緣必須做的事)的要求設置於前方。本頁涵蓋叢集特有的部分：每個部分會成為哪些資源，以及如何用這些資源滿足上述兩頁的每項要求。
@@ -33,7 +33,7 @@ worker可以執行多個副本，因為每個排程工作在執行期間都是�
 
 您需要：
 
-- **一個叢集**，其節點為`linux/amd64`或`linux/arm64`（映像檔所發布的兩種平台），以及已登入該叢集的`kubectl`。在`publira` namespace中，以下步驟會建立、變更與刪除Secret、Deployment、Service、Job與Pod，讀取Pod的日誌，附加到Pod，並管理邊緣的資源：一個Gateway、數個HTTPRoute與一個Envoy Gateway HTTPRouteFilter，或是數個Ingress與兩個Traefik Middleware。建立namespace與不屬於任何namespace的`ClusterIssuer`，以及安裝cert-manager與邊緣的控制器，需要叢集管理員執行。在該namespace中繫結內建的`admin`角色即可涵蓋其餘部分，但自訂資源除外：自訂資源只有在其安裝程序將它加入該角色時才會涵蓋，而Envoy Gateway的安裝程序並不會為Gateway、HTTPRoute與它自己的HTTPRouteFilter這麼做。
+- **一個叢集**，其節點為`linux/amd64`或`linux/arm64`（映像檔所發布的兩種平台），以及已登入該叢集的`kubectl`。在`publira` namespace中，以下步驟會建立、變更與刪除Secret、Deployment、Service、Job與Pod，讀取Pod的日誌，附加到Pod，並管理邊緣的資源：一個Gateway、數個HTTPRoute，以及一個Envoy Gateway HTTPRouteFilter與BackendTrafficPolicy，或是數個Ingress、一個Traefik IngressRoute與五個Traefik Middleware。建立namespace與不屬於任何namespace的`ClusterIssuer`，以及安裝cert-manager與邊緣的控制器，需要叢集管理員執行。在該namespace中繫結內建的`admin`角色即可涵蓋其餘部分，但自訂資源除外：自訂資源只有在其安裝程序將它加入該角色時才會涵蓋，而Envoy Gateway的安裝程序並不會為Gateway、HTTPRoute，以及它自己的HTTPRouteFilter與BackendTrafficPolicy這麼做。
 - **一個Gateway API實作或Ingress控制器**作為邊緣，以及**cert-manager**來簽發憑證，如[Kubernetes上的邊緣](./1-edge.md)所述。邊緣的Service必須能從網際網路存取，通常是類型為`LoadBalancer`的Service。
 - **安裝實例所依賴的服務**，依[佈建服務](../2-installing.md#佈建服務)所列準備，無論是叢集外部的代管服務，還是在叢集內執行：一個PostgreSQL資料庫，以及擁有該資料庫且可建立角色的管理登入；一個Valkey執行個體；一個空的儲存貯體及其認證資訊；以及一台SMTP伺服器。安裝實例的每個Pod都必須能連線到這些服務。
 - **DNS**：租戶的網域，以及其主控台主機（`admin.<domain>`，或您將以`--admin-domain`指定的主機），兩者都要在邊緣的Service取得位址後指向該位址。

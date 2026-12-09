@@ -2,8 +2,8 @@
 title: Kubernetes
 description: 在Kubernetes集群上运行安装实例，从Secret、Deployment以及位于其前方的Gateway或Ingress，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-11-09
-source_updated: 2026-11-09
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 本页将安装实例从Kubernetes集群上的一个空命名空间，一直带到首次登录租户控制台。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲集群特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。
@@ -33,7 +33,7 @@ worker进程可以运行多个副本，因为每个定时任务在一次运行�
 
 您需要：
 
-- **一个集群**，其节点为`linux/amd64`或`linux/arm64`（镜像发布所针对的两个平台），并且`kubectl`已登录到该集群。在`publira`命名空间中，各步骤会创建、修改和删除Secret、Deployment、Service、Job和Pod，读取Pod日志，附加到Pod，并管理边缘的资源：Gateway、HTTPRoute和一个Envoy Gateway HTTPRouteFilter，或者Ingress和两个Traefik Middleware。创建命名空间和不属于任何命名空间的`ClusterIssuer`，以及安装cert-manager和边缘的控制器，需要集群管理员来完成。在该命名空间中绑定内置的`admin`角色即可覆盖其余操作，自定义资源除外：只有当某个自定义资源在安装时把自己加入该角色，它才会被覆盖，而Envoy Gateway的安装不会为Gateway、HTTPRoute和它自己的HTTPRouteFilter这样做。
+- **一个集群**，其节点为`linux/amd64`或`linux/arm64`（镜像发布所针对的两个平台），并且`kubectl`已登录到该集群。在`publira`命名空间中，各步骤会创建、修改和删除Secret、Deployment、Service、Job和Pod，读取Pod日志，附加到Pod，并管理边缘的资源：Gateway、HTTPRoute，以及Envoy Gateway的一个HTTPRouteFilter和一个BackendTrafficPolicy；或者Ingress、一个Traefik IngressRoute和五个Traefik Middleware。创建命名空间和不属于任何命名空间的`ClusterIssuer`，以及安装cert-manager和边缘的控制器，需要集群管理员来完成。在该命名空间中绑定内置的`admin`角色即可覆盖其余操作，自定义资源除外：只有当某个自定义资源在安装时把自己加入该角色，它才会被覆盖，而Envoy Gateway的安装不会为Gateway、HTTPRoute以及它自己的HTTPRouteFilter和BackendTrafficPolicy这样做。
 - **一个Gateway API实现或Ingress控制器**作为边缘，以及用于签发证书的**cert-manager**，如[Kubernetes上的边缘](./1-edge.md)所述。边缘的Service必须能从互联网访问，通常是`LoadBalancer`类型的Service。
 - **安装实例依赖的服务**，按照[准备服务](../2-installing.md#准备服务)所列准备好，无论它们是集群外的托管服务还是在集群内运行：一个PostgreSQL数据库及拥有它并可创建角色的管理登录、一个Valkey实例、一个空的存储桶及其凭据，以及一个SMTP服务器。安装实例的每个Pod都必须能访问它们。
 - **DNS**：租户的域名及其控制台主机名（`admin.<domain>`，或您将通过`--admin-domain`指定的主机名）都要在边缘的Service获得地址后指向该地址。

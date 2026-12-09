@@ -2,8 +2,8 @@
 title: Amazon ECSでの運用
 description: Amazon ECS (Fargate) で動かすPubliraで、テナントを追加する方法、管理画面の認証情報をテナントのドメインから切り離す方法、画像と公開APIを分けて配信する方法、アップグレードの方法を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 このページでは、[Amazon ECS (Fargate)](./index.md) と[CloudFrontを使った公開](./1-cloudfront.md)の手順で稼働を始めたPubliraに、あとから加える変更を説明します。コマンドはそれらのページで定義したシェル変数と関数を使います。Publiraを構築したときとは別のシェルで実行する場合は、コマンドが使う変数と関数を次のページから定義し直してください。
@@ -13,6 +13,7 @@ source_updated: 2026-12-08
 - [ネットワークの経路を開く](./index.md#3-ネットワークの経路を開く)の`SERVER_SG`と`NAMESPACE`、`registry`関数
 - [ロードバランサーを作成する](./index.md#5-ロードバランサーを作成する)の`target_group`関数
 - [サービスを起動する](./index.md#6-サービスを起動する)の`service`関数
+- [レート制限](./1-cloudfront.md#レート制限)の`rate_limits`関数と`rate-limits.jq`
 - `LISTENER`。値は`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`で表示できます
 
 ## テナントの追加
@@ -21,7 +22,7 @@ source_updated: 2026-12-08
 
 1. テナントのドメインと管理画面のホストを含む証明書を、[ロードバランサーを作成する](./index.md#5-ロードバランサーを作成する)と同じように、ロードバランサーのリージョンと`us-east-1`でリクエストし、両方を検証します。
 2. ロードバランサーのリージョンの証明書を`aws elbv2 add-listener-certificates --listener-arn "$LISTENER" --certificates CertificateArn=<its ARN>`でリスナーに追加します。さらに、そのページの表に従って、テナントのドメインと管理画面のホストのルールを`2000`番台に1つずつ追加します。クォータを引き上げない限り、1つのロードバランサーに追加できる証明書はリスナーの既定の証明書のほかに25個、ルールは100個までです。ルールのホスト条件には名前を3つまで書けるので、1つのルールを3つのテナントまで共有できます。
-3. [ディストリビューション](./1-cloudfront.md#ディストリビューション)の`distribution.json`をもとに、そのテナント専用のCloudFrontディストリビューションを作ります。`Aliases`にはテナントの2つのホスト名を、`ViewerCertificate`には`us-east-1`の証明書を書き、`CallerReference`には新しい値を使います。VPCオリジン、関数、キャッシュポリシーは最初のディストリビューションと同じものを使います。
+3. [ディストリビューション](./1-cloudfront.md#ディストリビューション)の`distribution.json`をもとに、そのテナント専用のCloudFrontディストリビューションを作ります。`Aliases`にはテナントの2つのホスト名を、`ViewerCertificate`には`us-east-1`の証明書を書き、`CallerReference`には新しい値を使います。`WebACLId`には、そのテナント専用のウェブACLを指定します。このウェブACLは、[レート制限](./1-cloudfront.md#レート制限)と同じように、`rate_limits publira-manga-example-com manga.example.com`などとして`rate_limits`でテナントのドメイン用に作ります。VPCオリジン、関数、キャッシュポリシーは最初のディストリビューションと同じものを使います。
 4. 両方のホスト名をDNSで新しいディストリビューションのドメイン名に向けます。
 
 ほかに変えるものはありません。サービス、パラメーター、セキュリティグループはすべてのテナントで共通です。
@@ -153,9 +154,9 @@ aws elbv2 create-rule --listener-arn "$IMAGES_LISTENER" --priority 1000 \
 service publira-images "$SERVER_SG" 8000 "$IMAGES_TG"
 ```
 
-このロードバランサーの前にも、[CloudFrontを使った公開](./1-cloudfront.md)で1つ目のロードバランサーの前に置いたのと同じようにCloudFrontを置きます。[VPCオリジン](./1-cloudfront.md#vpcオリジン)と同じ手順で`$IMAGES_ALB`のVPCオリジンを作り、[ディストリビューション](./1-cloudfront.md#ディストリビューション)の`distribution.json`をもとにディストリビューションを作ります。`Aliases`には画像ホストを、`ViewerCertificate`には画像ホストの`us-east-1`の証明書を、`Origins`には新しいロードバランサーのDNS名と新しいVPCオリジンのIDを書き、`CallerReference`には新しい値を使います。関数と`publira-images`のキャッシュポリシーは最初のディストリビューションと同じもので、`/images*`のビヘイビアも同じように画像をキャッシュします。`publira-images.json`には[クライアントのアドレス](./1-cloudfront.md#クライアントのアドレス)で求めた`PUBLIRA_TRUSTED_PROXIES`が入っており、この値はこのディストリビューションとロードバランサーにも当てはまります。
+このロードバランサーの前にも、[CloudFrontを使った公開](./1-cloudfront.md)で1つ目のロードバランサーの前に置いたのと同じようにCloudFrontを置きます。[VPCオリジン](./1-cloudfront.md#vpcオリジン)と同じ手順で`$IMAGES_ALB`のVPCオリジンを作り、[ディストリビューション](./1-cloudfront.md#ディストリビューション)の`distribution.json`をもとにディストリビューションを作ります。`Aliases`には画像ホストを、`ViewerCertificate`には画像ホストの`us-east-1`の証明書を、`Origins`には新しいロードバランサーのDNS名と新しいVPCオリジンのIDを書き、`CallerReference`には新しい値を使います。`WebACLId`には、`rate_limits publira-images`で作ったウェブACLを指定します。[レート制限](./1-cloudfront.md#レート制限)で説明しているとおり、ホストを渡していないので、そのルールはディストリビューションのすべてのホストを数えます。このディストリビューションのホストは、すべて画像ホストです。関数と`publira-images`のキャッシュポリシーは最初のディストリビューションと同じもので、`/images*`のビヘイビアも同じように画像をキャッシュします。`publira-images.json`には[クライアントのアドレス](./1-cloudfront.md#クライアントのアドレス)で求めた`PUBLIRA_TRUSTED_PROXIES`が入っており、この値はこのディストリビューションとロードバランサーにも当てはまります。
 
-ディストリビューションのデプロイが終わったら、各画像ホストをそのドメイン名に向けます。そのうえで、[画像ホスト](../../3-operations/2-tenants.md#画像ホスト)で説明しているとおり、プラットフォーム管理画面の**画像ホスト**か`publiractl tenant update --image-domain`で、テナントに画像ホストを設定します。あとから追加したテナントの画像ホストは、`aws elbv2 add-listener-certificates`で新しいリスナーに追加する証明書に含め、新しいディストリビューションか、そのテナント専用のディストリビューションの`Aliases`にも加えます。
+ディストリビューションのデプロイが終わったら、各画像ホストをそのドメイン名に向けます。そのうえで、[画像ホスト](../../3-operations/2-tenants.md#画像ホスト)で説明しているとおり、プラットフォーム管理画面の**画像ホスト**か`publiractl tenant update --image-domain`で、テナントに画像ホストを設定します。あとから追加したテナントの画像ホストは、`aws elbv2 add-listener-certificates`で新しいリスナーに追加する証明書に含め、新しいディストリビューションか、同じウェブACLを付けたそのテナント専用のディストリビューションの`Aliases`にも加えます。
 
 ### 公開API
 
@@ -167,7 +168,7 @@ aws elbv2 add-listener-certificates --listener-arn "$LISTENER" \
 rule 950 "[$(host_is api.example.com),$(path_is '["/rpc/publira.v1.*"]')]" "$STOREFRONT_SERVER_TG"
 ```
 
-優先度には、この番台でまだどのルールも使っていない値を選んでください。このホストのほかのパスには、リスナーが`404`を返します。ただし`/images`だけは、優先度`1000`のルールがどのホストでも`publira-server`に転送します。このホストはどのテナントのものでもないので、`publira-server`もやはり`404`を返します。次に、`distribution.json`をもとにこのホストのディストリビューションを作ります。`Aliases`には`api.example.com`を、`ViewerCertificate`には`us-east-1`の証明書を書き、`CallerReference`には新しい値を使います。最後に、`api.example.com`をディストリビューションのドメイン名に向けます。
+優先度には、この番台でまだどのルールも使っていない値を選んでください。このホストのほかのパスには、リスナーが`404`を返します。ただし`/images`だけは、優先度`1000`のルールがどのホストでも`publira-server`に転送します。このホストはどのテナントのものでもないので、`publira-server`もやはり`404`を返します。次に、`distribution.json`をもとにこのホストのディストリビューションを作ります。`Aliases`には`api.example.com`を、`ViewerCertificate`には`us-east-1`の証明書を書き、`CallerReference`には新しい値を使います。`WebACLId`には`rate_limits publira-api`で作ったウェブACLを指定します。このウェブACLは、ディストリビューションのすべてのホストで公開APIと検索を制限します。最後に、`api.example.com`をディストリビューションのドメイン名に向けます。
 
 WebアプリはすでにVPC内で`publira-storefront`を呼び出しているので、どちらのロードバランサーも通りません。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面用のサーバーから公開APIを外す](#管理画面用のサーバーから公開apiを外す)が済んでいれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。VPCの外で動かすWebアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、テナントに画像ホストを設定してから`PUBLIRA_BASE_URL=https://api.example.com`でビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルールはそのまま残るので、テナントのドメインを接続先にしてビルドしたアプリもそのまま動きます。
 

@@ -2,8 +2,8 @@
 title: 在Kubernetes上运维
 description: 为在Kubernetes集群上运行的安装实例添加租户、让控制台的凭据远离租户的域名、分开提供图片和公开API、公开指标，以及升级。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-09
+source_updated: 2026-12-09
 ---
 
 本页介绍[Kubernetes](./index.md)让安装实例投入使用之后，对它所做的各项更改。每项更改都会修改该页和[Kubernetes上的边缘](./1-edge.md)所创建的资源。
@@ -12,8 +12,8 @@ source_updated: 2026-12-08
 
 使用`publiractl tenant create`或在平台控制台中创建的租户，需要在边缘上配置它的两个主机名，如[添加租户](../4-edge/index.md#添加租户)所述。在集群上，具体做法如下：
 
-- **使用Gateway时**：在Gateway上添加两个HTTPS监听器，一个用于租户的域名，一个用于其控制台主机名，每个监听器使用各自的Secret名称，并把每个监听器的名称加入其Web应用的HTTPRoute的`parentRefs`。cert-manager根据Gateway的注解签发这两个证书。一个Gateway最多容纳64个监听器，所以除了`http`监听器之外，一个Gateway最多服务31个租户；之后的租户请放在单独的Gateway上，并使用单独的HTTPRoute。
-- **使用Ingress时**：把域名添加到`web-storefront` Ingress的`tls`条目和规则中，把控制台主机名添加到`web-admin`的相应位置，并把两者都添加到`api-not-found`的相应位置。借助[使用Ingress](./1-edge.md#使用ingress)中的YAML锚点（`&storefront-paths`、`&admin-paths`、`&not-found-paths`），新规则可以用`paths: *storefront-paths`复用这些路径。`tls`条目变更后，cert-manager会为新的名称签发证书。
+- **使用Gateway时**：在Gateway上添加两个HTTPS监听器，一个用于租户的域名，一个用于其控制台主机名，每个监听器使用各自的Secret名称，并把每个监听器的名称加入其Web应用的HTTPRoute的`parentRefs`。cert-manager根据Gateway的注解签发这两个证书。一个Gateway最多容纳64个监听器，所以除了`http`监听器之外，一个Gateway最多服务31个租户；之后的租户请放在单独的Gateway上，并使用单独的HTTPRoute，还要把它们的`web-storefront` HTTPRoute加入[在Envoy Gateway上](./1-edge.md#在envoy-gateway上)中`rate-limits` BackendTrafficPolicy的`targetRefs`。
+- **使用Ingress时**：把域名添加到`web-storefront` Ingress的`tls`条目和规则中，把控制台主机名添加到`web-admin`的相应位置，并把两者都添加到`api-not-found`的相应位置；域名还要加入`rate-limits` IngressRoute的每个`match`中，如[在Traefik上](./1-edge.md#在traefik上)所示。借助[使用Ingress](./1-edge.md#使用ingress)中的YAML锚点（`&storefront-paths`、`&admin-paths`、`&not-found-paths`），新规则可以用`paths: *storefront-paths`复用这些路径。`tls`条目变更后，cert-manager会为新的名称签发证书。
 
 在应用更改之前，先把这两个名称都指向边缘的地址，以便cert-manager的质询能够到达边缘。
 
@@ -93,7 +93,7 @@ kubectl create secret generic publira-storefront \
   --from-literal=PUBLIRA_PUBLIC_DB_URL="postgres://publira_public:$PUBLIC_DB_PASSWORD@$DB"
 ```
 
-然后只在租户域名上，在`web-storefront`的HTTPRoute或Ingress中，把`/images`和`/rpc`下公开API的后端从`publira-server`改为`publira-storefront`；并让`web-storefront`也指向它，因为它只调用公开API：在其Deployment中把`PUBLIRA_GRPC_URL`设置为`http://publira-storefront:8000/rpc`。控制台主机名的路由、`web-admin`和`web-platform`继续调用提供所有角色的`publira-server`，直到[让控制台的服务器不提供公开API](#让控制台的服务器不提供公开api)把公开API从它上面移除。
+然后只在租户域名上，在`web-storefront`的HTTPRoute或Ingress中，把`/images`和`/rpc`下公开API的后端从`publira-server`改为`publira-storefront`，使用Ingress时，[在Traefik上](./1-edge.md#在traefik上)中`rate-limits` IngressRoute里把它们发送到`publira-server`的三条路由也要同样修改；并让`web-storefront`也指向它，因为它只调用公开API：在其Deployment中把`PUBLIRA_GRPC_URL`设置为`http://publira-storefront:8000/rpc`。控制台主机名的路由、`web-admin`和`web-platform`继续调用提供所有角色的`publira-server`，直到[让控制台的服务器不提供公开API](#让控制台的服务器不提供公开api)把公开API从它上面移除。
 
 无论哪种情况，边缘在每个主机名上都会对控制台API返回`404`，所以改为从集群内部调用这两个Service来检查：
 
@@ -260,6 +260,8 @@ parentRefs:
 
 把每个图片主机指向新Gateway的地址，等待其证书签发，然后在平台控制台的**图片主机**中或通过`publiractl tenant update --image-domain`把它交给租户，如[图片主机](../../3-operations/2-tenants.md#图片主机)所述。之后添加的租户，要在`publira-images`上为其图片主机添加一个监听器，并把该监听器的名称加入`images` HTTPRoute的`parentRefs`。
 
+把`images`加入[在Envoy Gateway上](./1-edge.md#在envoy-gateway上)中`rate-limits` BackendTrafficPolicy的`targetRefs`，让图片主机上的图片像租户域名上的图片一样受到限制。
+
 ### 公开API
 
 在`publira` Gateway上为公开API提供单独的主机名，再加一个HTTPRoute，只把该主机名上的公开API转发到`publira-storefront`，不转发其他任何内容。把监听器添加到Gateway的`listeners`中：
@@ -303,6 +305,8 @@ spec:
           port: 8000
 ```
 
+把`public-api`加入[在Envoy Gateway上](./1-edge.md#在envoy-gateway上)中`rate-limits` BackendTrafficPolicy的`targetRefs`，让公开API在其主机名上也像在租户域名上一样受到限制。
+
 Web应用已经通过集群网络调用`publira-storefront`，不经过负载均衡器：`web-storefront`通过`PUBLIRA_GRPC_URL`调用，`web-admin`在完成[让控制台的服务器不提供公开API](#让控制台的服务器不提供公开api)后通过`PUBLIRA_PUBLIC_GRPC_URL`调用；在集群外运行的Web应用则改为指定`https://api.example.com/rpc`。租户拥有图片主机后，用`PUBLIRA_BASE_URL=https://api.example.com`构建该租户的移动应用，如[应用连接的地址](../../5-mobile-app/2-building.md#应用连接的地址)所述。租户域名的路由保持不变，所以针对租户域名构建的应用仍可继续使用。
 
 ### 使用Ingress
@@ -332,6 +336,25 @@ spec:
 ```
 
 公开API的主机名是现有控制器上另一个结构相同的Ingress，其主机名为`api.example.com`，唯一的路径是以`ImplementationSpecific`指向`publira-storefront`的`/rpc/publira.v1.`。
+
+像租户域名一样对两者进行限制：在`rate-limits` IngressRoute（见[在Traefik上](./1-edge.md#在traefik上)）中为它们添加单独的路由，把与这些Ingress相同的路径发送到相同的Service：
+
+```yaml
+- match: Host(`images.comics.example.com`) && PathPrefix(`/images`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-images }]
+  services: [{ name: publira-images, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.CatalogService/SearchPublished`)
+  priority: 1001
+  middlewares: [{ name: rate-limit-search }]
+  services: [{ name: publira-storefront, port: 8000 }]
+- match: Host(`api.example.com`) && PathPrefix(`/rpc/publira.v1.`)
+  priority: 1000
+  middlewares: [{ name: rate-limit-public-api }]
+  services: [{ name: publira-storefront, port: 8000 }]
+```
+
+之后添加的租户图片主机，要加入第一条路由的`match`中，例如``(Host(`images.comics.example.com`) || Host(`images.manga.example.com`)) && …``。
 
 ### 检查拆分结果
 
