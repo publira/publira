@@ -20,6 +20,7 @@ const SECRET = "test-secret-value-that-is-long-enough-000000";
 // expiry as an opaque string, and `isSessionExpired` takes `now` explicitly.
 // NOW_MS is 2027-01-15T08:00:00.000Z in epoch milliseconds.
 const NOW_MS = 1_800_000_000_000;
+const AT_NOW = "2027-01-15T08:00:00.000Z";
 const PAST = "2027-01-15T07:59:59.000Z";
 const FUTURE = "2027-01-15T08:01:00.000Z";
 
@@ -78,6 +79,44 @@ describe("web-session", () => {
     ).resolves.toBeNull();
   });
 
+  it("reports a sealed value altered by one character as no payload", async () => {
+    const payload = { accessToken: "token-abc", expiresAt: FUTURE };
+
+    const sealed = await encryptSessionPayload(payload, SECRET);
+    // Compact JWE: header.key.iv.ciphertext.tag. The character changed is in
+    // the middle of the ciphertext, so the value still parses and only the
+    // AES-GCM authentication tag stands between it and the payload.
+    const parts = sealed.split(".");
+    const ciphertext = parts[3] ?? "";
+    const middle = Math.floor(ciphertext.length / 2);
+    const replacement = ciphertext[middle] === "A" ? "B" : "A";
+    parts[3] = `${ciphertext.slice(0, middle)}${replacement}${ciphertext.slice(middle + 1)}`;
+    const tampered = parts.join(".");
+
+    expect(tampered).not.toBe(sealed);
+    await expect(
+      decryptPayload(tampered, SECRET, "session")
+    ).resolves.toBeNull();
+    await expect(decryptSessionPayload(tampered, SECRET)).resolves.toBeNull();
+  });
+
+  it.each([
+    ["an empty access token", { accessToken: "", expiresAt: FUTURE }],
+    ["an empty expiry", { accessToken: "token-abc", expiresAt: "" }],
+  ])(
+    "reports a session sealed with %s as no session",
+    async (_label, payload) => {
+      const sealed = await encryptSessionPayload(payload, SECRET);
+
+      // Sealed under the right key and purpose: the value opens, and only the
+      // shape check refuses it.
+      await expect(decryptPayload(sealed, SECRET, "session")).resolves.toEqual(
+        payload
+      );
+      await expect(decryptSessionPayload(sealed, SECRET)).resolves.toBeNull();
+    }
+  );
+
   it("keys the cookie with every byte of the secret", async () => {
     // Both are longer than the 32-byte key and agree on their first 48 bytes,
     // so a key taken from a prefix of the secret would open either's cookies.
@@ -125,6 +164,14 @@ describe("web-session", () => {
   it("detects expired sessions", () => {
     expect(isSessionExpired(PAST, NOW_MS)).toBe(true);
     expect(isSessionExpired(FUTURE, NOW_MS)).toBe(false);
+  });
+
+  it("treats a session as expired at the instant it ends", () => {
+    expect(isSessionExpired(AT_NOW, NOW_MS)).toBe(true);
+  });
+
+  it("treats an expiry it cannot read as expired", () => {
+    expect(isSessionExpired("next month", NOW_MS)).toBe(true);
   });
 
   describe("resolveAuthSecret", () => {
