@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -50,8 +50,8 @@ const entryDigest = (
   return undefined;
 };
 
-/** What the process `name` has logged so far in this run, under `e2e/.run/logs/`. */
-const readRunLog = async (name: string): Promise<string> => {
+/** The directory of this run's PID files and logs, `e2e/.run/` by default. */
+export const e2eRunDir = (): string => {
   const runDir = process.env.PUBLIRA_E2E_RUN_DIR;
 
   if (!runDir) {
@@ -60,8 +60,14 @@ const readRunLog = async (name: string): Promise<string> => {
     );
   }
 
-  return await readFile(path.join(runDir, "logs", `${name}.log`), "utf-8");
+  return runDir;
 };
+
+const runLogDir = (): string => path.join(e2eRunDir(), "logs");
+
+/** What the process `name` has logged so far in this run, under `e2e/.run/logs/`. */
+const readRunLog = async (name: string): Promise<string> =>
+  await readFile(path.join(runLogDir(), `${name}.log`), "utf-8");
 
 /**
  * The lines publira server has logged so far in this run, which is where it
@@ -102,4 +108,82 @@ export const unexpectedServerLogLines = async (
 
     return [digest ? `${line} (digest ${digest})` : line];
   });
+};
+
+/**
+ * A record `publira server` or `publira worker` writes below ERROR, in the
+ * text format `e2e/scripts/lib.sh` selects. slog writes a level between two
+ * of its own as an offset from the lower one, such as `INFO+2`, and quotes a
+ * newline inside a value, so every record is one line.
+ */
+const BELOW_ERROR_RECORD = /^time=\S+ level=(?:DEBUG|INFO|WARN)(?:[+-]\d+)? /u;
+
+const RECORD_TIME = /^time=\S+ /u;
+
+/**
+ * The lines of a Go process's log under `e2e/.run/logs/` that are neither a
+ * record below ERROR nor one of `expectedErrors`, the errors a passing run
+ * provokes on purpose. A line that is no record at all — a panic's trace, or
+ * output the process did not write through its logger — is refused as well.
+ *
+ * A pattern in `expectedErrors` is matched against the record without its
+ * `time`, so it starts at `level=ERROR`. A stack that traces appends
+ * `trace_id` and `span_id` to the record, so a pattern does not anchor at the
+ * end.
+ */
+export const unexpectedProcessLogLines = async (
+  name: "server" | "worker",
+  expectedErrors: readonly RegExp[]
+): Promise<string[]> => {
+  const log = await readRunLog(name);
+
+  return log.split("\n").filter((line) => {
+    if (line === "" || BELOW_ERROR_RECORD.test(line)) {
+      return false;
+    }
+
+    const record = line.replace(RECORD_TIME, "");
+
+    return !expectedErrors.some((pattern) => pattern.test(record));
+  });
+};
+
+/**
+ * Where one of `secrets` appears in any log under `e2e/.run/logs/`, whichever
+ * process wrote it: one entry per occurrence, naming the file, the line, and
+ * the secret, never its value.
+ */
+export const runLogLinesCarrying = async (
+  secrets: readonly { name: string; value: string }[]
+): Promise<string[]> => {
+  const empty = secrets.find((secret) => secret.value === "");
+
+  if (empty) {
+    throw new Error(`${empty.name} is empty, which every line carries`);
+  }
+
+  const dir = runLogDir();
+  const entries = await readdir(dir);
+  const files = entries.filter((file) => file.endsWith(".log")).toSorted();
+
+  const findings = await Promise.all(
+    files.map(async (file) => {
+      const log = await readFile(path.join(dir, file), "utf-8");
+      const found: string[] = [];
+
+      for (const secret of secrets) {
+        let at = log.indexOf(secret.value);
+
+        while (at !== -1) {
+          const line = log.slice(0, at).split("\n").length;
+          found.push(`${file}:${line} carries ${secret.name}`);
+          at = log.indexOf(secret.value, at + secret.value.length);
+        }
+      }
+
+      return found;
+    })
+  );
+
+  return findings.flat();
 };

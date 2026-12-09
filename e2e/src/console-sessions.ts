@@ -2,6 +2,7 @@ import type { Browser, Cookie, Page } from "@playwright/test";
 import { test as base } from "@playwright/test";
 
 import { answerReauthentication } from "./admin";
+import { recordIssuedSessionCookies } from "./known-secrets";
 import { fillLoginForm } from "./session";
 
 /** The email address and the password an account signs in to a console with. */
@@ -41,7 +42,10 @@ const signInFresh = async (
     await fillLoginForm(page, credentials);
     await page.waitForURL((url) => !url.pathname.endsWith("/login"));
 
-    return await context.cookies();
+    const cookies = await context.cookies();
+    await recordIssuedSessionCookies(cookies);
+
+    return cookies;
   } finally {
     await context.close();
   }

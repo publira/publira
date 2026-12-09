@@ -21,6 +21,7 @@ import {
   setDocsLocale,
 } from "../src/docs-screenshots";
 import { fillField } from "../src/forms";
+import { SAVED_SMTP_PASSWORD } from "../src/known-secrets";
 import {
   platformEmailSettingsTag,
   platformSearchSettingsTag,
@@ -273,7 +274,7 @@ test.describe("web-platform email documentation screenshots", () => {
           );
           await fillField(
             page.getByLabel(t("platform.settings.password"), { exact: true }),
-            "docs-screenshots-password"
+            SAVED_SMTP_PASSWORD
           );
           // The stack's Mailpit is saved without encryption, which a
           // username is refused beside.

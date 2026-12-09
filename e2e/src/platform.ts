@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import { fillField } from "./forms";
+import { recordIssuedSessionCookies } from "./known-secrets";
 import type { LocaleLabel } from "./locale";
 import {
   SCENARIO_PLATFORM_OPERATOR,
@@ -22,6 +23,7 @@ export const signInAsPlatformOperator = async (
   await page.goto(platformUrl(`/login?next=${next}`));
   await fillLoginForm(page, credentials);
   await page.waitForURL((url) => !url.pathname.endsWith("/login"));
+  await recordIssuedSessionCookies(await page.context().cookies());
 };
 
 export const signInAsSeedPlatformSuperAdmin = async (
