@@ -25,6 +25,12 @@
 -- change not yet completed takes the account's new address as the one it
 -- changes from, and carries on.
 --
+-- The server locks an account and its email change requests in either order:
+-- the request before the account when it confirms a change, and the account
+-- before its requests when it starts one. This therefore takes both without
+-- waiting, and tries the same address again shortly when either is held, as
+-- waiting while holding one could deadlock with a process of either release.
+--
 -- Every other row keeps the case it was stored in. The release before matches
 -- an address only as stored, and its processes keep serving until an upgrade
 -- replaces them, so lowercasing those rows here would lock their owners out of
@@ -55,6 +61,7 @@ DECLARE
     room integer;
     candidate text;
     attempt integer;
+    busy boolean := false;
 BEGIN
     FOR moved IN
         SELECT 'users' AS kind, id, tenant_id, public_id, email
@@ -119,6 +126,8 @@ BEGIN
                         AND lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
                 ) THEN
                     BEGIN
+                        PERFORM 1 FROM users WHERE id = moved.id FOR UPDATE NOWAIT;
+                        PERFORM 1 FROM user_email_change_tokens WHERE user_id = moved.id FOR UPDATE NOWAIT;
                         UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
                         IF FOUND THEN
                             UPDATE user_email_change_tokens
@@ -128,10 +137,13 @@ BEGIN
                                 AND current_email = moved.email;
                         END IF;
                         EXIT;
-                    EXCEPTION WHEN unique_violation THEN
-                        -- Taken by a process of the release before since
-                        -- the check above: try the next counter.
-                        NULL;
+                    EXCEPTION
+                        WHEN unique_violation THEN
+                            -- Taken by a process of the release before
+                            -- since the check above: try the next counter.
+                            NULL;
+                        WHEN lock_not_available THEN
+                            busy := true;
                     END;
                 END IF;
             ELSE
@@ -141,6 +153,8 @@ BEGIN
                     WHERE lower(email COLLATE pg_c_utf8) = lower(candidate COLLATE pg_c_utf8)
                 ) THEN
                     BEGIN
+                        PERFORM 1 FROM platform_users WHERE id = moved.id FOR UPDATE NOWAIT;
+                        PERFORM 1 FROM platform_user_email_change_tokens WHERE platform_user_id = moved.id FOR UPDATE NOWAIT;
                         UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
                         IF FOUND THEN
                             UPDATE platform_user_email_change_tokens
@@ -150,13 +164,20 @@ BEGIN
                                 AND current_email = moved.email;
                         END IF;
                         EXIT;
-                    EXCEPTION WHEN unique_violation THEN
-                        -- As above.
-                        NULL;
+                    EXCEPTION
+                        WHEN unique_violation THEN
+                            NULL;
+                        WHEN lock_not_available THEN
+                            busy := true;
                     END;
                 END IF;
             END IF;
-            attempt := attempt + 1;
+            IF busy THEN
+                busy := false;
+                PERFORM pg_sleep(0.05);
+            ELSE
+                attempt := attempt + 1;
+            END IF;
         END LOOP;
     END LOOP;
 END

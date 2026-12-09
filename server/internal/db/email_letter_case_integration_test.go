@@ -3,6 +3,7 @@ package dbtest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
@@ -24,9 +25,12 @@ const (
 	emailLetterCaseCollisionsVersion       = 20261208225213
 )
 
-// The server stores emailaddress.Normalize, and the migration and the lookups
-// lowercase with lower(... COLLATE pg_c_utf8), so the two must agree on every
-// address either one sees, or a lookup would miss a row the migration wrote.
+// Invitations, member accounts, and operators are stored as
+// emailaddress.Normalize answers, while the migration and the lookups lowercase
+// with lower(... COLLATE pg_c_utf8) alone. The server trims every address it
+// stores, so on a trimmed address the two must map each letter the same way,
+// or a lookup would miss a row one of them wrote. The addresses below are
+// trimmed for that reason: lower() does not trim.
 func TestNormalizeMatchesTheDatabaseLowercase(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -101,8 +105,8 @@ func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 	if _, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
 		TenantID: uuid.NullUUID{UUID: tenantB, Valid: true},
 		Email:    "john@example.com",
-	}); err == nil {
-		t.Fatal("answered an account of another tenant")
+	}); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("another tenant's address: err = %v, want sql.ErrNoRows", err)
 	}
 }
 
@@ -356,7 +360,7 @@ func TestEmailLetterCaseCollisionsMigrationLeavesAnAddressChangedMeanwhile(t *te
 		t.Fatalf("change the address: %v", err)
 	}
 	committed := make(chan error, 1)
-	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx) }()
+	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx, nil) }()
 
 	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
 	if err := <-committed; err != nil {
@@ -416,7 +420,7 @@ func TestEmailLetterCaseCollisionsMigrationTakesTheNextCounterForAReplacementTak
 		t.Fatalf("take the replacement: %v", err)
 	}
 	committed := make(chan error, 1)
-	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx) }()
+	go func() { committed <- commitOnceTheMigrationWaits(ctx, db, tx, nil) }()
 
 	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
 	if err := <-committed; err != nil {
@@ -432,10 +436,71 @@ func TestEmailLetterCaseCollisionsMigrationTakesTheNextCounterForAReplacementTak
 	}
 }
 
-// commitOnceTheMigrationWaits commits tx once another session of the database
-// waits on a row tx has written, and rolls it back if none does in time, so
-// the migration it holds up goes on either way.
-func commitOnceTheMigrationWaits(ctx context.Context, db *sql.DB, tx *sql.Tx) error {
+// Confirming an email change locks the request before the account, while the
+// migration moves an account before the requests that name its address. The
+// migration takes both without waiting, so a confirmation under way when it
+// reaches the account finishes rather than deadlocking with it.
+func TestEmailLetterCaseCollisionsMigrationLetsAnEmailChangeConfirmationFinish(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	pg.MigrateTo(t, beforeEmailLetterCaseCollisionsVersion)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	db := pg.DB
+
+	tenant := pg.SeedTenantOnOlderSchema(t, "TENANTLCD", "lc-d.example.com", "Tenant D")
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	keeperID, changingID, changeID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	insertUser := `
+		INSERT INTO users (id, tenant_id, public_id, email, password_hash, name, created_at, email_verified_at)
+		VALUES ($1, $2, $3, $4, 'x', 'Reader', $5, $5)
+	`
+	mustExec(t, ctx, db, insertUser, keeperID, tenant.ID, "KeeperAd1", "john@example.com", start)
+	mustExec(t, ctx, db, insertUser, changingID, tenant.ID, "ChangingAd2", "John@Example.com", start.Add(time.Hour))
+	mustExec(t, ctx, db, `
+		INSERT INTO user_email_change_tokens (id, tenant_id, user_id, current_email, new_email, current_email_token_hash, new_email_token_hash, current_email_confirmed_at, expires_at)
+		VALUES ($1, $2, $3, 'John@Example.com', 'jane@example.com', 'current-ad', 'new-ad', now(), now() + interval '1 hour')
+	`, changeID, tenant.ID, changingID)
+
+	// The confirmation of the new address, in the order the server takes its
+	// locks: the request first, and the account once the migration has
+	// reached it.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE user_email_change_tokens SET new_email_confirmed_at = now(), completed_at = now() WHERE id = $1`, changeID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("confirm the request: %v", err)
+	}
+	committed := make(chan error, 1)
+	go func() {
+		committed <- commitOnceTheMigrationWaits(ctx, db, tx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE users SET email = 'jane@example.com' WHERE id = $1`, changingID)
+			return err
+		})
+	}()
+
+	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
+	if err := <-committed; err != nil {
+		t.Fatal(err)
+	}
+
+	var got string
+	if err := db.QueryRowContext(ctx, `SELECT email FROM users WHERE id = $1`, changingID).Scan(&got); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if want := "jane@example.com"; got != want {
+		t.Fatalf("email = %q, want %q", got, want)
+	}
+}
+
+// commitOnceTheMigrationWaits commits tx once the migration has met a row tx
+// has written, either waiting on it or pausing to try again, after running
+// finish in tx when it is not nil. It rolls tx back if the migration meets
+// none in time, so the migration goes on either way.
+func commitOnceTheMigrationWaits(ctx context.Context, db *sql.DB, tx *sql.Tx, finish func(*sql.Tx) error) error {
 	ticker := time.NewTicker(20 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -444,14 +509,22 @@ func commitOnceTheMigrationWaits(ctx context.Context, db *sql.DB, tx *sql.Tx) er
 			SELECT EXISTS (
 				SELECT 1 FROM pg_stat_activity
 				WHERE datname = current_database()
-					AND wait_event_type = 'Lock'
-					AND wait_event = 'transactionid'
+					AND (
+						(wait_event_type = 'Lock' AND wait_event = 'transactionid')
+						OR wait_event = 'PgSleep'
+					)
 			)
 		`).Scan(&waiting); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("look for the migration waiting on the row: %w", err)
 		}
 		if waiting {
+			if finish != nil {
+				if err := finish(tx); err != nil {
+					_ = tx.Rollback()
+					return fmt.Errorf("finish the transaction: %w", err)
+				}
+			}
 			if err := tx.Commit(); err != nil {
 				return fmt.Errorf("commit the address change: %w", err)
 			}
