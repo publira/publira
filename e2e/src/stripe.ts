@@ -154,3 +154,39 @@ export const createStripePrice = async (
 
   return id;
 };
+
+/**
+ * What {@link changeStripeSubscription} asks to become of a subscription. The
+ * Stripe stand-in, `e2e/scripts/stripe.ts`, says what Stripe does for each.
+ */
+export type StripeSubscriptionChange =
+  | "cancel_at_period_end"
+  | "end"
+  | "fail_last_payment"
+  | "fail_payment"
+  | "renew";
+
+/**
+ * Have the stand-in bring `change` about on the subscription
+ * `subscriptionId` names on the account `secretKey` names, as Stripe would
+ * over the periods that follow its checkout, and deliver the events Stripe
+ * sends for it to every webhook endpoint the account registered. It fails when
+ * an endpoint refuses one of them.
+ */
+export const changeStripeSubscription = async (
+  secretKey: string,
+  subscriptionId: string,
+  change: StripeSubscriptionChange
+): Promise<void> => {
+  const response = await fetch(`${STRIPE_BASE_URL}/subscription-changes`, {
+    body: JSON.stringify({ change, id: subscriptionId }),
+    headers: { authorization: `Bearer ${secretKey}` },
+    method: "POST",
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `the Stripe stand-in could not ${change} the subscription: ${response.status} ${await response.text()}`
+    );
+  }
+};

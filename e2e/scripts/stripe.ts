@@ -29,7 +29,15 @@
  * checkout of the plan is a session in `mode=subscription` that names the
  * Price: paying it starts an active subscription billed at that Price for one
  * of its periods, which `GET /v1/subscriptions/:id` answers and the delivered
- * event names. `GET /v1/checkout/sessions/:id` answers a session, and
+ * event names. What becomes of the subscription afterwards Stripe brings about
+ * over the periods that follow, which a spec cannot wait for, so a spec asks
+ * for it with `POST /subscription-changes`, a call of the stand-in's own: a
+ * renewal Stripe was paid, a renewal it failed to collect, the last attempt at
+ * one after which Stripe cancels the subscription, a cancellation at the end of
+ * the period, and the end of the subscription. Each changes the subscription
+ * and the invoices of it, which `GET /v1/invoices` and
+ * `GET /v1/invoice_payments` answer, and delivers the events Stripe sends for
+ * the change. `GET /v1/checkout/sessions/:id` answers a session, and
  * `POST /v1/checkout/sessions/:id/expire` closes an open one, as the server
  * asks of a reader's earlier checkout. `POST /v1/billing_portal/sessions`
  * answers a page here that stands in for Stripe's customer portal, which links
@@ -40,11 +48,10 @@
  * `GET /v1/refunds` lists what has been refunded of one, and
  * `GET /v1/payment_intents/:id` answers one with its latest charge expanded.
  * `GET /v1/balance_transactions` lists the charge of every payment intent the
- * secret key was paid on in a period, as a reconciliation reads them, and
- * `GET /v1/invoice_payments` answers that none of them paid an invoice. The
- * payment intents are those the checkout page paid, and those a spec
- * registered with `POST /payment-intents` for the payment ID a scenario seeds,
- * which Stripe's own API has no call for. A refund is reported only when a
+ * secret key was paid on in a period, as a reconciliation reads them. The
+ * payment intents are those the checkout page and the renewals paid, and those
+ * a spec registered with `POST /payment-intents` for the payment ID a scenario
+ * seeds, which Stripe's own API has no call for. A refund is reported only when a
  * spec asks with `POST /refund-events`, another call of the stand-in's own,
  * which delivers `charge.refunded` for what has been refunded of the payment
  * intent so far: Stripe reports a refund some time after it accepted it, and a
@@ -151,12 +158,40 @@ interface Price {
 
 /** A subscription a paid subscription checkout started. */
 interface Subscription {
+  /** Unix seconds; when it was set to cancel, or 0 while it is not. */
+  canceledAt: number;
+  /** Whether it ends when its current period does rather than renewing. */
+  cancelAtPeriodEnd: boolean;
   customer: string;
-  /** Unix seconds; the end of the period paid for. */
+  /** Unix seconds; the end of the period Stripe moved it on to last. */
   currentPeriodEnd: number;
+  /** Unix seconds; when it ended, or 0 while it has not. */
+  endedAt: number;
   id: string;
   metadata: Record<string, string>;
   price: string;
+  secretKey: string;
+  status: "active" | "canceled" | "past_due";
+}
+
+/** An invoice Stripe raised to bill a subscription for one of its periods. */
+interface Invoice {
+  amount: number;
+  /** Unix seconds; when Stripe raised it, which dates a past-due grace. */
+  created: number;
+  currency: string;
+  id: string;
+  /** Unix seconds; when Stripe tries to collect it again, or 0 for never. */
+  nextPaymentAttempt: number;
+  /** Unix seconds; when it was paid, or 0 while it is open. */
+  paidAt: number;
+  /** The payment intent that paid it, or `""` while it is open. */
+  paymentIntent: string;
+  /** Unix seconds; the half-open period of the plan it bills. */
+  periodEnd: number;
+  periodStart: number;
+  status: "open" | "paid";
+  subscription: Subscription;
 }
 
 /** A session of the customer portal, which returns the reader to `returnURL`. */
@@ -181,6 +216,9 @@ const coupons = new Map<string, number>();
 
 /** The subscriptions each secret key's checkouts started, by secret key and id. */
 const subscriptions = new Map<string, Subscription>();
+
+/** The invoices of each secret key's subscriptions, oldest first. */
+const invoices: Invoice[] = [];
 const portals = new Map<string, BillingPortalSession>();
 
 /** A refund made from a payment intent, as `POST /v1/refunds` answers it. */
@@ -909,10 +947,15 @@ const expireCheckoutSession = (
   answerJSON(response, 200, sessionObject(session));
 };
 
-/** A subscription in the shape Stripe answers it: active, on its one Price. */
+/** A subscription in the shape Stripe answers it, on its one Price. */
 const subscriptionObject = (subscription: Subscription) => ({
-  cancel_at_period_end: false,
+  cancel_at: subscription.cancelAtPeriodEnd
+    ? subscription.currentPeriodEnd
+    : null,
+  cancel_at_period_end: subscription.cancelAtPeriodEnd,
+  canceled_at: subscription.canceledAt || null,
   customer: subscription.customer,
+  ended_at: subscription.endedAt || null,
   id: subscription.id,
   items: {
     data: [
@@ -925,11 +968,71 @@ const subscriptionObject = (subscription: Subscription) => ({
     ],
     object: "list",
   },
-  livemode: false,
+  livemode: isLiveKey(subscription.secretKey),
   metadata: subscription.metadata,
   object: "subscription",
-  status: "active",
+  status: subscription.status,
 });
+
+/**
+ * An invoice in the shape Stripe answers it: the subscription it bills under
+ * its parent, and one line for the period of the plan it bills.
+ */
+const invoiceObject = (invoice: Invoice) => {
+  const { subscription } = invoice;
+  const paid = invoice.status === "paid";
+
+  return {
+    amount_due: invoice.amount,
+    amount_paid: paid ? invoice.amount : 0,
+    amount_remaining: paid ? 0 : invoice.amount,
+    billing_reason: "subscription_cycle",
+    created: invoice.created,
+    currency: invoice.currency,
+    customer: subscription.customer,
+    id: invoice.id,
+    lines: {
+      data: [
+        {
+          amount: invoice.amount,
+          currency: invoice.currency,
+          id: `il_${invoice.id}`,
+          object: "line_item",
+          parent: {
+            subscription_item_details: {
+              invoice_item: null,
+              proration: false,
+              subscription: subscription.id,
+              subscription_item: `si_${subscription.id}`,
+            },
+            type: "subscription_item_details",
+          },
+          period: { end: invoice.periodEnd, start: invoice.periodStart },
+          quantity: 1,
+        },
+      ],
+      has_more: false,
+      object: "list",
+      url: `/v1/invoices/${invoice.id}/lines`,
+    },
+    livemode: isLiveKey(subscription.secretKey),
+    next_payment_attempt: invoice.nextPaymentAttempt || null,
+    object: "invoice",
+    parent: {
+      quote_details: null,
+      subscription_details: {
+        metadata: subscription.metadata,
+        subscription: subscription.id,
+      },
+      type: "subscription_details",
+    },
+    status: invoice.status,
+    status_transitions: {
+      finalized_at: invoice.created,
+      paid_at: invoice.paidAt || null,
+    },
+  };
+};
 
 const getSubscription = (
   id: string,
@@ -981,14 +1084,15 @@ const createBillingPortalSession = async (
   });
 };
 
-/** The end of one period of `price` from now, in Unix seconds. */
-const periodEndOf = (price: Price | undefined): number => {
+/** The end of one period of `price` that starts at `start`, both in Unix seconds. */
+const periodAfter = (start: number, price: Price | undefined): number => {
   const unit = price?.interval ?? "month";
   const count = price?.intervalCount ?? 1;
 
   return Math.floor(
-    Temporal.Now.zonedDateTimeISO("UTC").add({ [`${unit}s`]: count })
-      .epochMilliseconds / 1000
+    Temporal.Instant.fromEpochMilliseconds(start * 1000)
+      .toZonedDateTimeISO("UTC")
+      .add({ [`${unit}s`]: count }).epochMilliseconds / 1000
   );
 };
 
@@ -1042,10 +1146,15 @@ const deliver = async (
   return { body: await readBody(incoming), status: incoming.statusCode ?? 0 };
 };
 
-/** What an event the stand-in delivers is about: a checkout, or a charge. */
+/**
+ * What an event the stand-in delivers is about: a checkout, a charge, a
+ * subscription, or an invoice of one.
+ */
 type EventObject =
+  | ReturnType<typeof invoiceObject>
   | ReturnType<typeof paymentIntentObject>["latest_charge"]
-  | ReturnType<typeof sessionObject>;
+  | ReturnType<typeof sessionObject>
+  | ReturnType<typeof subscriptionObject>;
 
 /**
  * Sign an event of `type` about `object` and deliver it to every endpoint the
@@ -1152,19 +1261,84 @@ const listBalanceTransactions = (
 };
 
 /**
- * The invoices a payment intent paid, which a reconciliation asks about a
- * payment no purchase names before it lists it: none, since a subscription
- * checkout here starts its subscription without an invoice to pay.
+ * The secret key's invoices that match a list request's filters, newest first
+ * as Stripe lists them.
+ */
+const invoicesOf = (
+  secretKey: string,
+  matches: (invoice: Invoice) => boolean
+): Invoice[] =>
+  invoices
+    .filter(
+      (invoice) =>
+        invoice.subscription.secretKey === secretKey && matches(invoice)
+    )
+    .toReversed();
+
+/**
+ * The payments of the paid invoices `invoice` names, or of those paid through
+ * the payment intent `payment[payment_intent]` names, in one page: publira
+ * server reads the payment a renewal was paid through, and a reconciliation
+ * asks whether a payment no purchase names paid an invoice. A subscription
+ * checkout here starts its subscription without an invoice to pay, so only a
+ * renewal's payment is among them.
  */
 const listInvoicePayments = (
-  _request: IncomingMessage,
+  request: IncomingMessage,
   response: ServerResponse
 ): void => {
+  const { searchParams } = new URL(request.url ?? "/", origin);
+  const invoice = searchParams.get("invoice");
+  const paymentIntent = searchParams.get("payment[payment_intent]");
+  const status = searchParams.get("status");
+
+  const data = invoicesOf(
+    secretKeyOf(request),
+    (paid) =>
+      paid.status === "paid" &&
+      (status === null || status === "paid") &&
+      (invoice === null || paid.id === invoice) &&
+      (paymentIntent === null || paid.paymentIntent === paymentIntent)
+  ).map((paid) => ({
+    id: `inpay_${paid.id}`,
+    invoice: paid.id,
+    is_default: true,
+    object: "invoice_payment",
+    payment: { payment_intent: paid.paymentIntent, type: "payment_intent" },
+    status: "paid",
+  }));
+
   answerJSON(response, 200, {
-    data: [],
+    data,
     has_more: false,
     object: "list",
     url: "/v1/invoice_payments",
+  });
+};
+
+/**
+ * The invoices of the subscription `subscription` names, in the `status` it
+ * names if any, in one page: publira server dates the grace of a past-due
+ * subscription from the oldest of those still open.
+ */
+const listInvoices = (
+  request: IncomingMessage,
+  response: ServerResponse
+): void => {
+  const { searchParams } = new URL(request.url ?? "/", origin);
+  const subscription = searchParams.get("subscription");
+  const status = searchParams.get("status");
+
+  answerJSON(response, 200, {
+    data: invoicesOf(
+      secretKeyOf(request),
+      (invoice) =>
+        (subscription === null || invoice.subscription.id === subscription) &&
+        (status === null || invoice.status === status)
+    ).map(invoiceObject),
+    has_more: false,
+    object: "list",
+    url: "/v1/invoices",
   });
 };
 
@@ -1234,6 +1408,265 @@ const reportRefunds = async (
   }
 
   answerJSON(response, 200, { delivered: deliveries.length });
+};
+
+/**
+ * What a spec asks to become of a subscription, which Stripe would bring
+ * about over the periods that follow:
+ *
+ * - `renew`: Stripe moves the subscription on to its next period and is paid
+ *   the invoice for it.
+ * - `fail_payment`: Stripe fails to collect the invoice of the next period,
+ *   which it raises and moves the subscription on to first unless one is
+ *   already open, and leaves the subscription past due, trying again in three
+ *   days.
+ * - `fail_last_payment`: the same, but the attempt is the last one, after
+ *   which Stripe cancels the subscription, as the retry settings Stripe
+ *   recommends have it do.
+ * - `cancel_at_period_end`: the reader cancels in the customer portal, which
+ *   leaves the subscription to end when its period does.
+ * - `end`: the subscription ends now. Stripe ends one set to cancel when its
+ *   period runs out, which a spec cannot wait for, so the period runs out now.
+ */
+type SubscriptionChange =
+  | "cancel_at_period_end"
+  | "end"
+  | "fail_last_payment"
+  | "fail_payment"
+  | "renew";
+
+const subscriptionChanges: readonly SubscriptionChange[] = [
+  "cancel_at_period_end",
+  "end",
+  "fail_last_payment",
+  "fail_payment",
+  "renew",
+];
+
+/** The body of `POST /subscription-changes`, as `e2e/src/stripe.ts` sends it. */
+interface SubscriptionChangeRequest {
+  change: SubscriptionChange;
+  id: string;
+}
+
+const isSubscriptionChangeRequest = (
+  body: unknown
+): body is SubscriptionChangeRequest =>
+  typeof body === "object" &&
+  body !== null &&
+  "id" in body &&
+  typeof body.id === "string" &&
+  body.id !== "" &&
+  "change" in body &&
+  subscriptionChanges.some((change) => change === body.change);
+
+/** An event Stripe sends about a change: its type and what it is about. */
+type ChangeEvent = [type: string, object: EventObject];
+
+/**
+ * Raise the invoice of the subscription's next period and move the
+ * subscription on to it, as Stripe does at the end of a period whether or not
+ * the invoice is then paid.
+ */
+const billNextPeriod = (subscription: Subscription): Invoice => {
+  const price = prices.get(`${subscription.secretKey}\n${subscription.price}`);
+  const periodStart = subscription.currentPeriodEnd;
+  const periodEnd = periodAfter(periodStart, price);
+
+  const invoice: Invoice = {
+    periodEnd,
+    periodStart,
+    subscription,
+    amount: price?.amount ?? 0,
+    created: nowSeconds(),
+    currency: price?.currency ?? "",
+    id: randomId("in_test_"),
+    nextPaymentAttempt: 0,
+    paidAt: 0,
+    paymentIntent: "",
+    status: "open",
+  };
+
+  invoices.push(invoice);
+  subscription.currentPeriodEnd = periodEnd;
+
+  return invoice;
+};
+
+/** The oldest invoice of the subscription still open, or the next period's. */
+const openInvoiceOf = (subscription: Subscription): Invoice =>
+  invoices.find(
+    (invoice) =>
+      invoice.subscription === subscription && invoice.status === "open"
+  ) ?? billNextPeriod(subscription);
+
+/** End the subscription now, as Stripe ends one canceled or run out. */
+const endSubscription = (subscription: Subscription): void => {
+  const now = nowSeconds();
+
+  subscription.status = "canceled";
+  subscription.canceledAt ||= now;
+  subscription.endedAt = now;
+  subscription.currentPeriodEnd = Math.min(subscription.currentPeriodEnd, now);
+};
+
+/**
+ * Bring `change` about on the subscription and answer the events Stripe sends
+ * for it, in the order it sends them.
+ */
+const applyChange = (
+  subscription: Subscription,
+  change: SubscriptionChange
+): ChangeEvent[] => {
+  switch (change) {
+    case "renew": {
+      const invoice = billNextPeriod(subscription);
+      const now = nowSeconds();
+
+      invoice.status = "paid";
+      invoice.paidAt = now;
+      invoice.paymentIntent = randomId("pi_test_");
+      paymentIntents.set(
+        `${subscription.secretKey}\n${invoice.paymentIntent}`,
+        {
+          amount: invoice.amount,
+          created: now,
+          currency: invoice.currency,
+          id: invoice.paymentIntent,
+          livemode: isLiveKey(subscription.secretKey),
+          refunded: 0,
+        }
+      );
+      subscription.status = "active";
+
+      return [
+        ["customer.subscription.updated", subscriptionObject(subscription)],
+        ["invoice.paid", invoiceObject(invoice)],
+      ];
+    }
+
+    case "fail_payment": {
+      const invoice = openInvoiceOf(subscription);
+      const behind = subscription.status !== "past_due";
+
+      invoice.nextPaymentAttempt = nowSeconds() + 3 * 24 * 60 * 60;
+      subscription.status = "past_due";
+
+      const events: ChangeEvent[] = [
+        ["invoice.payment_failed", invoiceObject(invoice)],
+      ];
+
+      // A retry of an invoice already past due leaves the subscription as it
+      // was, which Stripe sends no update for.
+      if (behind) {
+        events.push([
+          "customer.subscription.updated",
+          subscriptionObject(subscription),
+        ]);
+      }
+
+      return events;
+    }
+
+    case "fail_last_payment": {
+      const invoice = openInvoiceOf(subscription);
+
+      invoice.nextPaymentAttempt = 0;
+      endSubscription(subscription);
+
+      return [
+        ["invoice.payment_failed", invoiceObject(invoice)],
+        ["customer.subscription.deleted", subscriptionObject(subscription)],
+      ];
+    }
+
+    case "cancel_at_period_end": {
+      subscription.cancelAtPeriodEnd = true;
+      subscription.canceledAt = nowSeconds();
+
+      return [
+        ["customer.subscription.updated", subscriptionObject(subscription)],
+      ];
+    }
+
+    // `end`, the one change left.
+    default: {
+      endSubscription(subscription);
+
+      return [
+        ["customer.subscription.deleted", subscriptionObject(subscription)],
+      ];
+    }
+  }
+};
+
+/**
+ * Bring about what a spec asks of the subscription `id` names, and deliver the
+ * events Stripe sends for it to the secret key's endpoints, one after another.
+ * A subscription that has ended changes no more. An endpoint that refuses an
+ * event is answered as a 502 with what it said, so a spec fails on the
+ * delivery rather than on a change that never shows.
+ */
+const changeSubscription = async (
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<void> => {
+  const body: unknown = JSON.parse(await readBody(request));
+  const secretKey = secretKeyOf(request);
+
+  if (!isSubscriptionChangeRequest(body)) {
+    answerError(
+      response,
+      400,
+      `A subscription change needs a subscription id and one of ${subscriptionChanges.join(", ")}.`
+    );
+
+    return;
+  }
+
+  const subscription = subscriptions.get(`${secretKey}\n${body.id}`);
+
+  if (!subscription) {
+    answerError(
+      response,
+      404,
+      `No such subscription: '${body.id}'`,
+      "resource_missing"
+    );
+
+    return;
+  }
+
+  if (subscription.status === "canceled") {
+    answerError(response, 400, `The subscription '${body.id}' has ended.`);
+
+    return;
+  }
+
+  let delivered = 0;
+
+  for (const [type, object] of applyChange(subscription, body.change)) {
+    // oxlint-disable-next-line no-await-in-loop -- the server takes them in the order Stripe sends them
+    const deliveries = await deliverEvent(secretKey, type, object);
+
+    const refused = deliveries.find(
+      ({ status }) => status < 200 || status >= 300
+    );
+
+    if (refused) {
+      answerError(
+        response,
+        502,
+        `${refused.url} answered ${type} with ${refused.status}: ${refused.body}`
+      );
+
+      return;
+    }
+
+    delivered += deliveries.length;
+  }
+
+  answerJSON(response, 200, { delivered });
 };
 
 const escapeHTML = (value: string): string =>
@@ -1331,13 +1764,19 @@ const pay = async (
     paid.customer ||= randomId("cus_test_");
     paid.subscription = randomId("sub_test_");
     subscriptions.set(`${session.secretKey}\n${paid.subscription}`, {
-      currentPeriodEnd: periodEndOf(
+      canceledAt: 0,
+      cancelAtPeriodEnd: false,
+      currentPeriodEnd: periodAfter(
+        nowSeconds(),
         prices.get(`${session.secretKey}\n${session.subscriptionPrice}`)
       ),
       customer: paid.customer,
+      endedAt: 0,
       id: paid.subscription,
       metadata: session.subscriptionMetadata,
       price: session.subscriptionPrice,
+      secretKey: session.secretKey,
+      status: "active",
     });
   }
 
@@ -1438,14 +1877,17 @@ type Handler = (
 /**
  * The calls that answer one path, by method and path. Each is made under a
  * secret key: Stripe's own under `/v1/`, and the registration of a payment
- * intent and the report of its refunds, which a spec makes on behalf of an
- * account as Stripe's dashboard and Stripe itself would.
+ * intent, the report of its refunds, and the change of a subscription, which a
+ * spec makes on behalf of an account as Stripe's dashboard and Stripe itself
+ * would.
  */
 const apiRoutes = new Map<string, Handler>([
   ["POST /payment-intents", registerPaymentIntent],
   ["POST /refund-events", reportRefunds],
+  ["POST /subscription-changes", changeSubscription],
   ["GET /v1/balance_transactions", listBalanceTransactions],
   ["GET /v1/invoice_payments", listInvoicePayments],
+  ["GET /v1/invoices", listInvoices],
   ["POST /v1/billing_portal/sessions", createBillingPortalSession],
   ["POST /v1/checkout/sessions", createCheckoutSession],
   ["POST /v1/coupons", createCoupon],

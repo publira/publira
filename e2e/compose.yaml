@@ -231,6 +231,7 @@ services:
         desk.localhost
         google-tag.localhost
         langs.localhost
+        lifecycle.localhost
         locale.localhost
         measure.localhost
         mobile-push.localhost
@@ -279,6 +280,7 @@ services:
         admin.google-tag.localhost
         admin.hook-docs.localhost
         admin.langs.localhost
+        admin.lifecycle.localhost
         admin.locale.localhost
         admin.measure.localhost
         admin.mobile-push.localhost

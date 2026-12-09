@@ -470,6 +470,23 @@ export const WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL = envUrl(
 );
 
 /**
+ * Admin console of the subscription lifecycle tenant from
+ * `db/seeds/scenarios/870_subscription_lifecycle.sql`. Its suite takes the
+ * tenant's payments through Stripe, which is what lets the public site sell
+ * the tenant's plan, so it needs a console of its own.
+ */
+export const WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL",
+  withHostname(WEB_ADMIN_BASE_URL, "admin.lifecycle.localhost")
+);
+
+/** Public site of the same tenant, whose readers' subscriptions renew and end. */
+export const WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL",
+  withHostname(WEB_STOREFRONT_BASE_URL, "lifecycle.localhost")
+);
+
+/**
  * Admin console of the coins tenant from
  * `db/seeds/scenarios/700_storefront_coins.sql`. Its suite takes the tenant's
  * payments through Stripe, which is what lets the public site sell the
