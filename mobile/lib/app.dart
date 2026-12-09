@@ -649,6 +649,10 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       _ageRating = _ownedAgeRating!;
     }
     widget.auth.addListener(_onAuthChanged);
+    final push = widget.push;
+    if (push != null) {
+      widget.auth.addSessionEndHandler(push.handleSessionEnd);
+    }
     widget.legalPageAgreements?.addListener(_onLegalPageAgreementsChanged);
     widget.push?.addListener(_onPushChanged);
     if (widget.auth.isSignedIn) {
@@ -809,6 +813,10 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     widget.tenantDefaultLocale?.removeListener(_onTenantLocalesChanged);
     widget.push?.removeListener(_onPushChanged);
     widget.legalPageAgreements?.removeListener(_onLegalPageAgreementsChanged);
+    final push = widget.push;
+    if (push != null) {
+      widget.auth.removeSessionEndHandler(push.handleSessionEnd);
+    }
     widget.auth.removeListener(_onAuthChanged);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_incomingLinks?.cancel());
@@ -944,13 +952,11 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     final signedIn = widget.auth.isSignedIn;
     if (signedIn != _wasSignedIn) {
       _wasSignedIn = signedIn;
-      // A deliberate sign-out has already unregistered, while the session was
-      // still good; this covers the one the app ends itself. Both are the same
-      // idempotent call.
-      unawaited(
-        signedIn ? widget.push?.handleSignedIn() : widget.push?.handleSignOut(),
-      );
       if (signedIn) {
+        // Only the sign-in is heard here. Taking the device off on the way out
+        // needs the session, so it is the session end handler's, which
+        // [AuthController] starts while the session is still in hand.
+        unawaited(widget.push?.handleSignedIn());
         unawaited(widget.notifications?.refresh());
         // A transaction the store reported before there was a session could
         // not be confirmed.

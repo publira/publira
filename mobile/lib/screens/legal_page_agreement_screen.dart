@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/legal_page_agreements.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
 import 'package:publira/forms/sign_up_fields.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/router.dart';
-import 'package:publira/screens/account_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// Where a signed-in reader is asked to agree to a revised terms of service or
@@ -160,7 +160,8 @@ class _LegalPageAgreementScreenState extends State<LegalPageAgreementScreen> {
                     children: [
                       TextButton(
                         key: const ValueKey('legal-page-agreement-sign-out'),
-                        onPressed: () => unawaited(signOut(context)),
+                        onPressed: () =>
+                            unawaited(AuthScope.of(context).signOut()),
                         child: AutospacedText(messages.accountSignOut),
                       ),
                       TextButton(

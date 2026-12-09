@@ -200,9 +200,7 @@ class AccountScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(24),
                       child: OutlinedButton(
                         key: const ValueKey('account-sign-out'),
-                        // The unregister needs the session, so the device comes
-                        // off the delivery list before the session goes away.
-                        onPressed: () => unawaited(signOut(context)),
+                        onPressed: () => unawaited(auth.signOut()),
                         child: AutospacedText(messages.accountSignOut),
                       ),
                     ),
@@ -224,17 +222,6 @@ class AccountScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Signs the reader out of this device, taking the device off the delivery
-/// list first, while the session it unregisters with is still good.
-Future<void> signOut(BuildContext context) async {
-  final auth = AuthScope.of(context);
-  final push = PushScope.maybeOf(context);
-  if (push != null) {
-    await push.handleSignOut();
-  }
-  await auth.signOut();
 }
 
 /// The reader's icon, or the fallback an account without one gets, and the

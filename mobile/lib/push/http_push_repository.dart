@@ -44,10 +44,14 @@ class HttpPushRepository implements PushRepository {
   }
 
   @override
-  Future<void> unregister(String token) async {
+  Future<void> unregister(String token, {String? accessToken}) async {
     final tenantId = await _tenants.resolve();
     await pb.NotificationServiceApi(_client).unregisterPushDevice(
-      ConnectCallContext(tenantId: tenantId),
+      ConnectCallContext(
+        tenantId: tenantId,
+        accessToken: accessToken,
+        reportsRefusedToken: accessToken == null,
+      ),
       pb.UnregisterPushDeviceRequest(
         tenant: pb.TenantContext(tenantId: tenantId),
         token: token,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:publira/auth/auth_session.dart';
 import 'package:publira/push/push_controller.dart';
 import 'package:publira/push/push_message.dart';
 import 'package:publira/push/push_messaging.dart';
@@ -13,14 +14,22 @@ const _registrationToken = PushToken(
   value: 'registration-token',
   type: PushTokenType.registrationToken,
 );
+const _endingSession = AuthSession(
+  accessToken: 'ending-access-token',
+  userPublicId: 'SeedMMBRAAA1',
+  userName: 'Sample Member',
+);
 
 void main() {
   late FakePushMessaging messaging;
   late FakePushRepository repository;
   late InMemoryPushDeviceStore store;
 
-  PushController controllerFor({PushToken? stored}) {
-    store = InMemoryPushDeviceStore(token: stored);
+  PushController controllerFor({
+    PushToken? stored,
+    List<PushToken> stranded = const [],
+  }) {
+    store = InMemoryPushDeviceStore(token: stored, stranded: stranded);
     final controller = PushController(
       messaging: messaging,
       repository: repository,
@@ -149,25 +158,147 @@ void main() {
     expect(store.token, isNull);
   });
 
-  test('signing out takes the device off the delivery list', () async {
+  test('a session that ends takes the device off the delivery list with '
+      'that session', () async {
     final controller = controllerFor(stored: _deviceToken);
     await controller.start();
 
-    await controller.handleSignOut();
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
 
     expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, ['ending-access-token']);
     expect(controller.enabled, isFalse);
     expect(messaging.deletedTokens, 1);
+    expect(store.stranded, isEmpty);
   });
 
-  test('signing out with notifications off asks the API for nothing', () async {
+  test('a session that ends with notifications off asks the API for '
+      'nothing', () async {
     final controller = controllerFor();
     await controller.start();
 
-    await controller.handleSignOut();
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
 
     expect(repository.unregistered, isEmpty);
     expect(messaging.deletedTokens, 0);
+  });
+
+  test('a deleted account asks the API for nothing and stops the '
+      'token', () async {
+    // The account's registrations went with it, and its session can no
+    // longer take anything back.
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+
+    await controller.handleSessionEnd(_endingSession, accountDeleted: true);
+
+    expect(repository.unregistered, isEmpty);
+    expect(controller.enabled, isFalse);
+    expect(messaging.deletedTokens, 1);
+    expect(store.token, isNull);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('a registration a session ended without taking back is taken back '
+      'by the next reader who signs in', () async {
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    repository.unregisterFailure = Exception('unauthenticated');
+    messaging.deleteTokenError = Exception('offline');
+
+    await controller.handleSessionEnd(_endingSession, accountDeleted: false);
+
+    expect(controller.enabled, isFalse);
+    expect(store.token, isNull);
+    expect(store.stranded, [_deviceToken]);
+
+    repository.unregisterFailure = null;
+    await controller.handleSignedIn();
+
+    // The server takes a value back only for the reader holding it, so it is
+    // moved to the one signed in now and then unregistered.
+    expect(repository.registered, [_deviceToken]);
+    expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, [null]);
+    expect(controller.enabled, isFalse);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('a sign-in while the session end is still out waits for it', () async {
+    // The session is dropped without waiting for the unregister, so a reader
+    // quick to sign in would have the token about to be stopped registered
+    // under them.
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    final gate = repository.unregisterGate = Completer<void>();
+
+    final ending = controller.handleSessionEnd(
+      _endingSession,
+      accountDeleted: false,
+    );
+    final signingIn = controller.handleSignedIn();
+    await pumpEventQueue();
+    gate.complete();
+    await Future.wait([ending, signingIn]);
+
+    expect(repository.registered, isEmpty);
+    expect(repository.unregistered, ['device-token']);
+    expect(controller.enabled, isFalse);
+  });
+
+  test('a registration left behind is taken back after a relaunch', () async {
+    final controller = controllerFor(stranded: [_registrationToken]);
+    await controller.start();
+
+    await controller.handleSignedIn();
+
+    expect(repository.registered, [_registrationToken]);
+    expect(repository.unregistered, ['registration-token']);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('a registration the next sign-in cannot take back is kept for the one '
+      'after it', () async {
+    final controller = controllerFor(stranded: [_deviceToken]);
+    await controller.start();
+    repository.failure = Exception('unavailable');
+
+    await controller.handleSignedIn();
+
+    expect(store.stranded, [_deviceToken]);
+
+    repository.failure = null;
+    await controller.handleSignedIn();
+
+    expect(repository.unregistered, ['device-token']);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('turning notifications on under a value left behind keeps it '
+      'registered', () async {
+    // FCM could not delete the token, so the install is addressed by the same
+    // value again, and the reader who turned the switch on now holds it.
+    final controller = controllerFor(stranded: [_deviceToken]);
+    await controller.start();
+
+    await controller.setEnabled(true);
+    await controller.handleSignedIn();
+
+    expect(controller.enabled, isTrue);
+    expect(repository.unregistered, isEmpty);
+    expect(store.stranded, isEmpty);
+  });
+
+  test('turning notifications off while the API is out of reach leaves the '
+      'registration for the next sign-in', () async {
+    final controller = controllerFor(stored: _deviceToken);
+    await controller.start();
+    repository.unregisterFailure = Exception('unavailable');
+
+    await controller.setEnabled(false);
+
+    expect(controller.enabled, isFalse);
+    expect(store.stranded, [_deviceToken]);
   });
 
   test('signing in registers the device the reader left on', () async {

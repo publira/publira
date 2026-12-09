@@ -60,8 +60,8 @@ class PushToken {
 
 /// The device half of `publira.v1.NotificationService`.
 ///
-/// Both calls need the reader's session, so they are only made while one is in
-/// hand: signing out unregisters before the token is dropped.
+/// Both calls need the reader's session: a session that ends unregisters with
+/// its own token, handed over as it is dropped.
 abstract class PushRepository {
   /// Records [token] against the signed-in reader with `RegisterPushDevice`,
   /// together with what kind of value it is.
@@ -76,6 +76,9 @@ abstract class PushRepository {
   });
 
   /// Takes the registration under [token] off the server, which identifies it
-  /// by the value alone.
-  Future<void> unregister(String token);
+  /// by the value and the reader whose session the call carries.
+  ///
+  /// [accessToken] names that session when it is not the one the app holds,
+  /// such as the one being dropped, whose refusal then ends nothing further.
+  Future<void> unregister(String token, {String? accessToken});
 }

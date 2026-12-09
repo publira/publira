@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:publira/auth/auth_session.dart';
 import 'package:publira/push/push_device_store.dart';
 import 'package:publira/push/push_message.dart';
 import 'package:publira/push/push_messaging.dart';
@@ -55,6 +56,18 @@ class PushController extends ChangeNotifier {
   PushToken? _token;
   String? _adopting;
   Future<void>? _adoption;
+
+  /// Registrations this install stopped claiming while the API could not be
+  /// told, which the server may still hold under a reader who has left. The
+  /// next sign-in takes them back.
+  var _stranded = const <PushToken>[];
+  Future<void>? _settling;
+
+  /// The [handleSessionEnd] under way, which the next sign-in waits for: the
+  /// session is dropped without waiting for it, and a reader quick to sign in
+  /// would otherwise have the device registered under them with the token
+  /// that is about to be stopped.
+  Future<void>? _ending;
 
   /// Advanced whenever this install stops claiming a registration, so an
   /// adoption still in flight can tell that the reader turned notifications
@@ -138,6 +151,12 @@ class PushController extends ChangeNotifier {
   }
 
   Future<void> _readStoredToken() async {
+    try {
+      _stranded = await _store.readStranded();
+    } on Object {
+      // Nothing to take back that this launch can name, so whatever was left
+      // behind stays with the reader it was registered under.
+    }
     PushToken? stored;
     try {
       stored = await _store.read();
@@ -197,11 +216,19 @@ class PushController extends ChangeNotifier {
   /// the session is back, which registering needs; a failure is retried the
   /// next time the app is signed in, and the reader is not told: they did not
   /// ask for anything just now.
+  ///
+  /// A registration an earlier session ended without taking back is taken
+  /// back first, so the reader before stops being notified on this device.
   Future<void> handleSignedIn() async {
     await _storedTokenRead.future;
     final messaging = _messaging;
+    if (messaging == null || _platform == null) {
+      return;
+    }
+    await _ending;
+    await _settleStranded();
     final stored = _token;
-    if (messaging == null || stored == null || _platform == null) {
+    if (stored == null) {
       return;
     }
     final generation = _generation;
@@ -220,23 +247,48 @@ class PushController extends ChangeNotifier {
     );
   }
 
-  /// Takes the device off the delivery list before the session goes away.
+  /// Takes the device off the delivery list with [session], the one about
+  /// to be dropped, however it ends: the reader's own sign-out, a token the
+  /// API refused, an expiry, or a password reset.
   ///
-  /// The unregister needs the session, so it runs first; the token is stopped
-  /// either way, which is what makes a row the API could not be told about die
-  /// at the next send instead of notifying a reader who signed out.
-  Future<void> handleSignOut() async {
+  /// `AuthController` starts this as it lets the session go, and the
+  /// unregister carries [session]'s token, which the API may still accept.
+  /// One it refuses, or an API out of reach, leaves the registration
+  /// remembered for the next sign-in on the device to take back, since
+  /// stopping the token below can fail as well and then nothing else would.
+  /// An account the API has just deleted took its registrations with it, so
+  /// [accountDeleted] skips the call. The token is stopped either way.
+  Future<void> handleSessionEnd(
+    AuthSession session, {
+    required bool accountDeleted,
+  }) {
+    final previous = _ending;
+    final ending = _ending = _endSession(
+      session,
+      accountDeleted: accountDeleted,
+      after: previous,
+    );
+    return ending.whenComplete(() {
+      if (_ending == ending) {
+        _ending = null;
+      }
+    });
+  }
+
+  Future<void> _endSession(
+    AuthSession session, {
+    required bool accountDeleted,
+    Future<void>? after,
+  }) async {
+    await after;
     await _storedTokenRead.future;
     final token = _token;
     if (token == null) {
       return;
     }
     _generation++;
-    try {
-      await _repository.unregister(token.value);
-    } on Object {
-      // An unreachable API, or a session already rejected. The token below is
-      // what settles it regardless.
+    if (!accountDeleted) {
+      await _unregisterOrStrand(token, accessToken: session.accessToken);
     }
     await _stopToken();
   }
@@ -265,6 +317,9 @@ class PushController extends ChangeNotifier {
   }
 
   Future<void> _enable(PushMessaging messaging, PushPlatform platform) async {
+    // A registration being taken back may be the one this install is still
+    // addressed by, and its unregister must not land after this register.
+    await _settling;
     if (await messaging.requestAuthorization() == PushAuthorization.denied) {
       _failure = PushFailure.denied;
       return;
@@ -281,6 +336,8 @@ class PushController extends ChangeNotifier {
       _failure = PushFailure.unavailable;
       return;
     }
+    // Registering moved it to this reader, so nobody else is left holding it.
+    await _forgetStranded(token);
     try {
       await _store.write(token);
     } on Object {
@@ -288,12 +345,7 @@ class PushController extends ChangeNotifier {
       // so the switch would come back off on the next launch while the server
       // kept sending. Take the registration back and report the failure, which
       // leaves both sides saying the same thing.
-      try {
-        await _repository.unregister(token.value);
-      } on Object {
-        // Nothing further to try. The token is stopped below, so the row the
-        // server still holds is dropped at its next send.
-      }
+      await _unregisterOrStrand(token);
       await _stopToken(messaging: messaging);
       _failure = PushFailure.unavailable;
       return;
@@ -305,19 +357,89 @@ class PushController extends ChangeNotifier {
     _generation++;
     final token = _token;
     if (token != null) {
-      try {
-        await _repository.unregister(token.value);
-      } on Object {
-        // The device stops holding the token below, so the server's row is
-        // dropped at the next send even when this call could not be made.
-      }
+      await _unregisterOrStrand(token);
     }
     await _stopToken(messaging: messaging);
   }
 
+  /// Unregisters [token], or remembers it for the next sign-in to take back
+  /// when the API could not be told.
+  ///
+  /// Stopping the token afterwards is what would otherwise settle it, and
+  /// that can fail too: a device offline at that moment keeps an install the
+  /// server goes on sending to, for a reader who has turned notifications off
+  /// or left. [accessToken] is the session to call with when it is not the one
+  /// the app holds.
+  Future<void> _unregisterOrStrand(
+    PushToken token, {
+    String? accessToken,
+  }) async {
+    try {
+      await _repository.unregister(token.value, accessToken: accessToken);
+    } on Object {
+      if (!_stranded.any((stranded) => stranded.value == token.value)) {
+        _stranded = [..._stranded, token];
+        await _saveStranded();
+      }
+      return;
+    }
+    await _forgetStranded(token);
+  }
+
+  /// Takes back, under the reader who has just signed in, every registration
+  /// a session ended without taking back.
+  ///
+  /// The server unregisters a value only for the reader who holds it, and the
+  /// one who left it is gone, so each is first registered under the reader in
+  /// hand, which moves it to them, and then unregistered. One the device is
+  /// registered under again is the reader's own now and is only forgotten:
+  /// the sign-in moves it to them along with the switch. One that cannot be
+  /// taken back yet is kept for the next sign-in.
+  Future<void> _settleStranded() {
+    return _settling ??= _settle().whenComplete(() => _settling = null);
+  }
+
+  Future<void> _settle() async {
+    final platform = _platform;
+    if (platform == null) {
+      return;
+    }
+    for (final token in _stranded) {
+      if (token.value != _token?.value) {
+        try {
+          await _repository.register(token: token, platform: platform);
+          await _repository.unregister(token.value);
+        } on Object {
+          continue;
+        }
+      }
+      await _forgetStranded(token);
+    }
+  }
+
+  Future<void> _forgetStranded(PushToken token) async {
+    if (!_stranded.any((stranded) => stranded.value == token.value)) {
+      return;
+    }
+    _stranded = [
+      for (final stranded in _stranded)
+        if (stranded.value != token.value) stranded,
+    ];
+    await _saveStranded();
+  }
+
+  Future<void> _saveStranded() async {
+    try {
+      await _store.writeStranded(_stranded);
+    } on Object {
+      // Kept for this run alone; a relaunch forgets what this one could not
+      // write down.
+    }
+  }
+
   /// Forgets the token this device holds, on both sides of the platform.
   ///
-  /// Nothing here throws. It runs on the way out of a sign-out and out of a
+  /// Nothing here throws. It runs on the way out of a session and out of a
   /// failed enable, neither of which has anywhere to report a credential store
   /// that refused: what matters is that the controller stops claiming a
   /// registration, and that the token itself is stopped so a row the server
@@ -373,7 +495,7 @@ class PushController extends ChangeNotifier {
         return;
       }
       if (generation != _generation) {
-        await _withdraw(token.value);
+        await _withdraw(token);
         return;
       }
       if (token != previous) {
@@ -386,7 +508,7 @@ class PushController extends ChangeNotifier {
           // follows moves the row back to this one.
         }
         if (generation != _generation) {
-          await _withdraw(token.value);
+          await _withdraw(token);
           return;
         }
       }
@@ -410,16 +532,9 @@ class PushController extends ChangeNotifier {
   }
 
   /// Takes back a registration that landed after the reader turned
-  /// notifications off or signed out, whose own unregister may have reached
-  /// the server first.
-  Future<void> _withdraw(String token) async {
-    try {
-      await _repository.unregister(token);
-    } on Object {
-      // The install was unregistered from FCM on the way out, so the row is
-      // dropped at its next send.
-    }
-  }
+  /// notifications off or the session ended, whose own unregister may have
+  /// reached the server first.
+  Future<void> _withdraw(PushToken token) => _unregisterOrStrand(token);
 
   void _onMessageOpened(PushMessage message) {
     // An empty route is a payload naming none the app can open, which is still

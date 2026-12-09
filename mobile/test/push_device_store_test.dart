@@ -73,4 +73,46 @@ void main() {
       isNull,
     );
   });
+
+  test('registrations left behind read back with their types', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    const stranded = [
+      PushToken.installationId('installation-id'),
+      PushToken(
+        value: 'registration-token',
+        type: PushTokenType.registrationToken,
+      ),
+    ];
+
+    await store.writeStranded(stranded);
+
+    expect(await store.readStranded(), stranded);
+  });
+
+  test('writing none left behind forgets them', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await store.writeStranded(const [
+      PushToken.installationId('installation-id'),
+    ]);
+
+    await store.writeStranded(const []);
+
+    expect(await store.readStranded(), isEmpty);
+    expect(
+      await const FlutterSecureStorage().read(key: 'publira.push.stranded'),
+      isNull,
+    );
+  });
+
+  test('an entry left behind this release cannot read is skipped', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'publira.push.stranded':
+          '[{"token":"installation-id","type":"installationId"},'
+          '{"token":"other","type":"unknown"}]',
+    });
+
+    expect(await store.readStranded(), const [
+      PushToken.installationId('installation-id'),
+    ]);
+  });
 }

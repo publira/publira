@@ -85,6 +85,16 @@ void main() {
     );
   });
 
+  test('unregister carries the session it is handed over the one the client '
+      'holds', () async {
+    await push.unregister('device-token', accessToken: 'ending-session');
+
+    expect(
+      server.requestsTo('UnregisterPushDevice').single.headers['authorization'],
+      'Bearer ending-session',
+    );
+  });
+
   test('an API that turns the registration down reports it', () async {
     server.pushDeviceStatus = HttpStatus.serviceUnavailable;
 

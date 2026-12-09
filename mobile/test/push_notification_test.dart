@@ -7,6 +7,7 @@ import 'package:publira/announcements/announcement_board.dart';
 import 'package:publira/announcements/dismissed_announcement_store.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_session.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/models/announcement.dart';
 import 'package:publira/push/push_controller.dart';
@@ -287,7 +288,119 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, [fakeSession.accessToken]);
     expect(find.byKey(const ValueKey('account-sign-in')), findsOneWidget);
+  });
+
+  testWidgets('a session the API refuses unregisters with that session', (
+    tester,
+  ) async {
+    store.token = const PushToken.installationId('device-token');
+    final auth = fakeAuthController(session: fakeSession);
+    await tester.pumpWidget(
+      PubliraApp(
+        router: createAppRouter(),
+        catalog: catalog,
+        auth: auth,
+        push: pushController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    auth.reportRefusedToken(fakeSession.accessToken);
+    await tester.pumpAndSettle();
+
+    expect(auth.isSignedIn, isFalse);
+    expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, [fakeSession.accessToken]);
+  });
+
+  testWidgets('a session that reaches its expiry unregisters with that '
+      'session', (tester) async {
+    store.token = const PushToken.installationId('device-token');
+    final session = AuthSession(
+      accessToken: 'expiring-access-token',
+      userPublicId: fakeSession.userPublicId,
+      userName: fakeSession.userName,
+      expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    );
+    final auth = fakeAuthController(session: session);
+    await tester.pumpWidget(
+      PubliraApp(
+        router: createAppRouter(),
+        catalog: catalog,
+        auth: auth,
+        push: pushController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(minutes: 6));
+    await tester.pumpAndSettle();
+
+    expect(auth.isSignedIn, isFalse);
+    expect(repository.unregisteredWith, ['expiring-access-token']);
+  });
+
+  testWidgets('a password reset that drops the session unregisters with that '
+      'session', (tester) async {
+    store.token = const PushToken.installationId('device-token');
+    final authRepository = FakeAuthRepository()..resetTokens = {'reset-token'};
+    final auth = fakeAuthController(
+      session: fakeSession,
+      repository: authRepository,
+    );
+    await tester.pumpWidget(
+      PubliraApp(
+        router: createAppRouter(),
+        catalog: catalog,
+        auth: auth,
+        push: pushController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await auth.confirmPasswordReset(
+      token: 'reset-token',
+      newPassword: 'new-password',
+    );
+    await tester.pumpAndSettle();
+
+    expect(auth.isSignedIn, isFalse);
+    expect(repository.unregistered, ['device-token']);
+    expect(repository.unregisteredWith, [fakeSession.accessToken]);
+  });
+
+  testWidgets('a registration a refused session could not take back is taken '
+      'back by the next reader who signs in', (tester) async {
+    store.token = const PushToken.installationId('device-token');
+    final auth = fakeAuthController(session: fakeSession);
+    await tester.pumpWidget(
+      PubliraApp(
+        router: createAppRouter(),
+        catalog: catalog,
+        auth: auth,
+        push: pushController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    repository.unregisterFailure = Exception('unauthenticated');
+    messaging.deleteTokenError = Exception('offline');
+
+    auth.reportRefusedToken(fakeSession.accessToken);
+    await tester.pumpAndSettle();
+
+    expect(store.stranded, [const PushToken.installationId('device-token')]);
+
+    repository.unregisterFailure = null;
+    await auth.signIn(email: 'member@example.com', password: 'memberpass');
+    await tester.pumpAndSettle();
+
+    expect(repository.registered, [
+      const PushToken.installationId('device-token'),
+    ]);
+    expect(repository.unregistered, ['device-token']);
+    expect(store.stranded, isEmpty);
   });
 
   testWidgets('a build with no messaging service shows no switch', (

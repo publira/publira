@@ -15,12 +15,24 @@ import 'package:publira/push/push_repository.dart';
 /// service can no longer be asked for once it has been replaced, and keeping
 /// its type lets a sign-in register it again as what it is when the device
 /// cannot answer with the one it holds now.
+///
+/// Beside it the store keeps the registrations this install stopped claiming
+/// without the server having heard of them, so the next reader to sign in on
+/// the device can take them back.
 abstract class PushDeviceStore {
   Future<PushToken?> read();
 
   Future<void> write(PushToken token);
 
   Future<void> clear();
+
+  /// The registrations the server may still hold under a reader who is no
+  /// longer signed in here, empty when none was left behind.
+  Future<List<PushToken>> readStranded();
+
+  /// Replaces the registrations remembered as left behind with [tokens],
+  /// forgetting them all for an empty list.
+  Future<void> writeStranded(List<PushToken> tokens);
 }
 
 /// [PushDeviceStore] backed by the OS keychain / Keystore, which is where the
@@ -35,6 +47,7 @@ class SecurePushDeviceStore implements PushDeviceStore {
 
   static const _key = 'publira.push.device';
   static const _registrationTokenKey = 'publira.push.device_token';
+  static const _strandedKey = 'publira.push.stranded';
 
   final FlutterSecureStorage storage;
 
@@ -74,10 +87,7 @@ class SecurePushDeviceStore implements PushDeviceStore {
 
   @override
   Future<void> write(PushToken token) async {
-    await storage.write(
-      key: _key,
-      value: jsonEncode({'token': token.value, 'type': token.type.name}),
-    );
+    await storage.write(key: _key, value: _encode(token));
     try {
       await storage.delete(key: _registrationTokenKey);
     } on PlatformException {
@@ -92,6 +102,52 @@ class SecurePushDeviceStore implements PushDeviceStore {
     await storage.delete(key: _registrationTokenKey);
   }
 
+  @override
+  Future<List<PushToken>> readStranded() async {
+    String? raw;
+    try {
+      raw = await storage.read(key: _strandedKey);
+    } on PlatformException {
+      // As for the token above: what cannot be decrypted names an install
+      // whose keystore, and with it its token, was replaced.
+      await storage.delete(key: _strandedKey);
+      return const [];
+    }
+    if (raw == null) {
+      return const [];
+    }
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      decoded = null;
+    }
+    if (decoded is! List<Object?>) {
+      await storage.delete(key: _strandedKey);
+      return const [];
+    }
+    return [for (final entry in decoded) ?_fromJson(entry)];
+  }
+
+  @override
+  Future<void> writeStranded(List<PushToken> tokens) async {
+    if (tokens.isEmpty) {
+      await storage.delete(key: _strandedKey);
+      return;
+    }
+    await storage.write(
+      key: _strandedKey,
+      value: jsonEncode([for (final token in tokens) _toJson(token)]),
+    );
+  }
+
+  static String _encode(PushToken token) => jsonEncode(_toJson(token));
+
+  static Map<String, String> _toJson(PushToken token) => {
+    'token': token.value,
+    'type': token.type.name,
+  };
+
   static PushToken? _decode(String raw) {
     Object? decoded;
     try {
@@ -99,6 +155,10 @@ class SecurePushDeviceStore implements PushDeviceStore {
     } on FormatException {
       return null;
     }
+    return _fromJson(decoded);
+  }
+
+  static PushToken? _fromJson(Object? decoded) {
     if (decoded case {
       'token': final String value,
       'type': final String name,
