@@ -20,6 +20,11 @@
 -- beside the counter keeps its address as stored, sharing it as the release
 -- before can still leave two accounts sharing one, as described below.
 --
+-- An email change the account has under way names the address it changes
+-- from, and its confirmation refuses one the account no longer holds, so a
+-- change not yet completed takes the account's new address as the one it
+-- changes from, and carries on.
+--
 -- Every other row keeps the case it was stored in. The release before matches
 -- an address only as stored, and its processes keep serving until an upgrade
 -- replaces them, so lowercasing those rows here would lock their owners out of
@@ -115,6 +120,13 @@ BEGIN
                 ) THEN
                     BEGIN
                         UPDATE users SET email = candidate WHERE id = moved.id AND email = moved.email;
+                        IF FOUND THEN
+                            UPDATE user_email_change_tokens
+                            SET current_email = candidate
+                            WHERE user_id = moved.id
+                                AND completed_at IS NULL
+                                AND current_email = moved.email;
+                        END IF;
                         EXIT;
                     EXCEPTION WHEN unique_violation THEN
                         -- Taken by a process of the release before since
@@ -130,6 +142,13 @@ BEGIN
                 ) THEN
                     BEGIN
                         UPDATE platform_users SET email = candidate WHERE id = moved.id AND email = moved.email;
+                        IF FOUND THEN
+                            UPDATE platform_user_email_change_tokens
+                            SET current_email = candidate
+                            WHERE platform_user_id = moved.id
+                                AND completed_at IS NULL
+                                AND current_email = moved.email;
+                        END IF;
                         EXIT;
                     EXCEPTION WHEN unique_violation THEN
                         -- As above.

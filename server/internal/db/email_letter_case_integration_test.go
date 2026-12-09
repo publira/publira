@@ -204,7 +204,59 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 	quotedFirst := insertOperator("OpQuoteAb11", `"Ops Team"@Example.com`, start)
 	quotedSecond := insertOperator("OpQuoteAb12", `"ops team"@example.com`, start.Add(time.Hour))
 
+	// Email changes under way, which name the address they change from.
+	completedAt := func(completed bool) any {
+		if completed {
+			return start
+		}
+		return nil
+	}
+	insertUserChange := func(userID uuid.UUID, currentEmail string, completed bool) uuid.UUID {
+		t.Helper()
+		id := uuid.Must(uuid.NewV7())
+		mustExec(t, ctx, db, `
+			INSERT INTO user_email_change_tokens (id, tenant_id, user_id, current_email, new_email, current_email_token_hash, new_email_token_hash, expires_at, completed_at)
+			VALUES ($1, $2, $3, $4, 'new@example.com', $5, $6, now() + interval '1 hour', $7)
+		`, id, tenantA.ID, userID, currentEmail, "current-"+id.String(), "new-"+id.String(), completedAt(completed))
+		return id
+	}
+	insertOperatorChange := func(operatorID uuid.UUID, currentEmail string) uuid.UUID {
+		t.Helper()
+		id := uuid.Must(uuid.NewV7())
+		mustExec(t, ctx, db, `
+			INSERT INTO platform_user_email_change_tokens (id, platform_user_id, current_email, new_email, current_email_token_hash, new_email_token_hash, expires_at)
+			VALUES ($1, $2, $3, 'new@example.com', $4, $5, now() + interval '1 hour')
+		`, id, operatorID, currentEmail, "current-"+id.String(), "new-"+id.String())
+		return id
+	}
+	pendingChange := insertUserChange(later.id, "john@example.com", false)
+	completedChange := insertUserChange(later.id, "john@example.com", true)
+	keeperChange := insertUserChange(keeper.id, "JOHN@example.com", false)
+	operatorChange := insertOperatorChange(secondOperator.id, "ops@example.com")
+
 	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
+
+	for _, tc := range []struct {
+		name  string
+		table string
+		id    uuid.UUID
+		want  string
+	}{
+		{name: "a change under way follows the account to its tag", table: "user_email_change_tokens", id: pendingChange, want: "john+laterab3-1@example.com"},
+		{name: "a completed change keeps the address it changed from", table: "user_email_change_tokens", id: completedChange, want: "john@example.com"},
+		{name: "a change of the account that kept the address keeps it", table: "user_email_change_tokens", id: keeperChange, want: "JOHN@example.com"},
+		{name: "an operator's change under way follows the operator to its tag", table: "platform_user_email_change_tokens", id: operatorChange, want: "ops+opsecondab7@example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got string
+			if err := db.QueryRowContext(ctx, `SELECT current_email FROM `+tc.table+` WHERE id = $1`, tc.id).Scan(&got); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("current_email = %q, want %q", got, tc.want)
+			}
+		})
+	}
 
 	for _, tc := range []struct {
 		name  string
