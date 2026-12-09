@@ -14,11 +14,12 @@
 -- the release before takes while this runs. A quoted local part takes the tag
 -- inside its quotes, where the result is still an address mail can be sent
 -- to. The local part is never shortened, as a shorter one names another
--- mailbox: when the tag would take the address past the 255 characters the
--- column holds, the public ID in it is shortened instead, and an account
--- whose address leaves no room for the + and one character of its public ID
--- beside the counter keeps its address as stored, sharing it as the release
--- before can still leave two accounts sharing one, as described below.
+-- mailbox: when the tag would take the local part past the 64 octets SMTP
+-- carries in one, or the address past the 254 it carries in all, the public
+-- ID in it is shortened instead, and an account whose address leaves no room
+-- for the + and one character of its public ID beside the counter keeps its
+-- address as stored, sharing it as the release before can still leave two
+-- accounts sharing one, as described below.
 --
 -- An email change the account has under way names the address it changes
 -- from, and its confirmation refuses one the account no longer holds, so a
@@ -107,7 +108,10 @@ BEGIN
         END IF;
 
         tag_id := lower(moved.public_id COLLATE pg_c_utf8);
-        room := 255 - length(address_domain) - length(address_local) - CASE WHEN quoted THEN 2 ELSE 0 END;
+        room := least(
+            64 - octet_length(address_local),
+            254 - octet_length(address_domain) - octet_length(address_local)
+        ) - CASE WHEN quoted THEN 2 ELSE 0 END;
         attempt := 0;
         waits := 0;
         LOOP

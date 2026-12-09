@@ -178,8 +178,9 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 	// Already holds, in another case, the address the later account's public
 	// ID would make, so that account takes the next one.
 	tagHolder := insertUser(tenantA.ID, "TagHolderAb8", "John+LaterAb3@example.com", true, start)
-	// Long enough that only part of the tag fits beside the local part.
-	longLocal := strings.Repeat("a", 240)
+	// Long enough that only part of the tag fits within the 64 octets of a
+	// local part, which it reaches in 30 characters of two octets each.
+	longLocal := strings.Repeat("é", 30)
 	longFirst := insertUser(tenantA.ID, "LongOneAb9", longLocal+"@example.com", true, start)
 	longSecond := insertUser(tenantA.ID, "LongTwoAb10", strings.ToUpper(longLocal)+"@example.com", true, start.Add(time.Hour))
 	// A domain long enough that only part of the tag fits beside it.
@@ -276,9 +277,9 @@ func TestEmailLetterCaseCollisionsMigration(t *testing.T) {
 		{name: "an address no other account holds keeps its case", table: "users", row: alone, want: "Jane@Example.com"},
 		{name: "another tenant's account keeps its case", table: "users", row: elsewhere, want: "John@Example.com"},
 		{name: "a long local part keeps its own address", table: "users", row: longFirst, want: longLocal + "@example.com"},
-		{name: "a long local part is kept whole beside a shortened tag", table: "users", row: longSecond, want: longLocal + "+lo@example.com"},
+		{name: "a long local part is kept whole beside a shortened tag", table: "users", row: longSecond, want: longLocal + "+lon@example.com"},
 		{name: "a long domain keeps its own address", table: "users", row: longDomainFirst, want: "x" + longDomain},
-		{name: "a long domain shortens the tag to fit", table: "users", row: longDomainSecond, want: "x+long" + longDomain},
+		{name: "a long domain shortens the tag to fit", table: "users", row: longDomainSecond, want: "x+lon" + longDomain},
 		{name: "the older of two addresses with no room for a tag keeps it", table: "users", row: fullFirst, want: "y" + fullDomain},
 		{name: "an address with no room for a tag stays as stored", table: "users", row: fullSecond, want: "Y" + fullDomain},
 		{name: "the oldest operator keeps the address as stored", table: "platform_users", row: firstOperator, want: "Ops@Example.com"},
