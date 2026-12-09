@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import {
   toSeedTenantDateTimeLocal,
   uniqueSuffix,
@@ -366,6 +367,7 @@ test.describe("admin announcement audience and schedule", () => {
     await signInAsEditor(page, "/announcements/new");
     await fillAnnouncement(page, title);
     await fillDeliverAt(page, tomorrow);
+    const checkpoint = outboxCheckpoint(ANNOUNCEMENT_AUDIENCE_TENANT.publicId);
     await page
       .getByRole("button", { name: "Schedule the announcement" })
       .click();
@@ -396,7 +398,9 @@ test.describe("admin announcement audience and schedule", () => {
       deliverAt: dayAfter,
       deliveredAt: "",
     });
-    // Nothing has gone out while it waits.
+    // Nothing has gone out while it waits, even once the worker has finished
+    // whatever either save queued.
+    await waitForWorker(checkpoint);
     expect(notifiedUserPublicIds(title)).toEqual([]);
 
     await row.getByRole("link", { name: "Edit" }).click();

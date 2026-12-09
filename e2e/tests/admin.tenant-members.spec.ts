@@ -6,15 +6,17 @@ import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   clearMessagesTo,
-  countMessagesTo,
+  countArrivedMessagesTo,
   linkFrom,
   waitForMessageTo,
 } from "../src/mail";
+import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import {
   TENANT_MEMBERS_ADMIN,
   TENANT_MEMBERS_EDITOR,
   TENANT_MEMBERS_INVITEE,
   TENANT_MEMBERS_SCENARIO,
+  TENANT_MEMBERS_TENANT,
 } from "../src/scenarios/tenant-members";
 import { WEB_ADMIN_TENANT_MEMBERS_BASE_URL } from "../src/urls";
 
@@ -313,6 +315,7 @@ test.describe("tenant members", () => {
       memberRow(page, TENANT_MEMBERS_EDITOR.email).getByRole("combobox")
     ).toHaveText("Editor");
 
+    const checkpoint = outboxCheckpoint(TENANT_MEMBERS_TENANT.publicId);
     await invite(page, TENANT_MEMBERS_EDITOR.email, "Tenant admin");
 
     await expect(
@@ -323,7 +326,8 @@ test.describe("tenant members", () => {
     await expect(
       memberRow(page, TENANT_MEMBERS_EDITOR.email).getByRole("combobox")
     ).toHaveText("Tenant admin");
-    expect(await countMessagesTo(TENANT_MEMBERS_EDITOR.email)).toBe(0);
+    await waitForWorker(checkpoint);
+    expect(await countArrivedMessagesTo(TENANT_MEMBERS_EDITOR.email)).toBe(0);
   });
 
   test("resends and cancels a pending invitation", async ({ page }) => {

@@ -4,10 +4,11 @@ import { expect, test } from "@playwright/test";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
 import {
   clearMessagesTo,
-  countMessagesTo,
+  countArrivedMessagesTo,
   tokenFromLink,
   waitForMessageTo,
 } from "../src/mail";
+import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import {
   ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP,
   ACCOUNT_LIFECYCLE_MEMBER,
@@ -18,6 +19,7 @@ import {
   ACCOUNT_LIFECYCLE_UNCONFIRMED_SIGNUP,
   ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL,
 } from "../src/scenarios/account-lifecycle";
+import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   expectLoginPage,
   fillLoginForm,
@@ -474,6 +476,12 @@ test.describe("web-storefront reader account lifecycle", () => {
   test("a resend for an unregistered address lands on the same page and mails nothing", async ({
     page,
   }) => {
+    // The worker decides whether the address has an account, after the form
+    // has answered; until it has, no mail would have arrived either way.
+    const checkpoint = outboxCheckpoint(SEED_TENANT.publicId, [
+      "reader_email_verification_request",
+    ]);
+
     await submitResendVerification(page, ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL);
 
     await page.waitForURL(/\/resend-verification\/requested\/?$/u);
@@ -482,8 +490,11 @@ test.describe("web-storefront reader account lifecycle", () => {
       page.getByText(`Sent to: ${ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL}`)
     ).toBeVisible();
 
+    await waitForWorker(checkpoint);
     expect(accountCount(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe("0");
-    expect(await countMessagesTo(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe(0);
+    expect(await countArrivedMessagesTo(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe(
+      0
+    );
   });
 
   test("a reset request for a registered address lands on the requested page", async ({
@@ -506,6 +517,10 @@ test.describe("web-storefront reader account lifecycle", () => {
   test("a reset request for an unregistered address lands on the same page and mails nothing", async ({
     page,
   }) => {
+    const checkpoint = outboxCheckpoint(SEED_TENANT.publicId, [
+      "reader_password_reset_request",
+    ]);
+
     await submitResetRequest(page, ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL);
 
     await page.waitForURL(/\/reset-password\/requested\/?$/u);
@@ -514,8 +529,11 @@ test.describe("web-storefront reader account lifecycle", () => {
       page.getByText(`Sent to: ${ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL}`)
     ).toBeVisible();
 
+    await waitForWorker(checkpoint);
     expect(accountCount(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe("0");
-    expect(await countMessagesTo(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe(0);
+    expect(await countArrivedMessagesTo(ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL)).toBe(
+      0
+    );
   });
 
   test("a verification link without a token says so and offers a new confirmation email", async ({
