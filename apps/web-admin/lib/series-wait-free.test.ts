@@ -123,6 +123,18 @@ describe("getSeriesWaitFreeSettings", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("confirms the operator of the screen's tenant before reading anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getSeriesWaitFreeSettings } = await import("./series-wait-free");
+
+    await expect(
+      getSeriesWaitFreeSettings({ seriesId: SERIES_ID })
+    ).rejects.toBe(redirect);
+    expect(mockGetSeriesWaitFreeSettings).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateSeriesWaitFreeSettings", () => {

@@ -176,4 +176,14 @@ describe("listEpisodePublications", () => {
       stale: 0,
     });
   });
+
+  it("confirms the operator of the screen's tenant before reading anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { listEpisodePublications } = await import("./publishing-calendar");
+
+    await expect(listEpisodePublications(PERIOD)).rejects.toBe(redirect);
+    expect(mockListEpisodesByPublicationDate).not.toHaveBeenCalled();
+  });
 });
