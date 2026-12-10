@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { recordIssuedSessionCookies } from "./known-secrets";
 import { ANNOUNCEMENT_BANNER_MEMBER } from "./scenarios/announcement-banner";
 import { ANNOUNCEMENT_DELIVERY_MEMBER } from "./scenarios/announcement-delivery";
 import { SEED_MEMBER } from "./scenarios/member-announcements";
@@ -28,6 +29,7 @@ export const signInAsMember = async (
   await page.goto(storefrontUrl(`/login?returnTo=${next}`, baseUrl));
   await fillLoginForm(page, credentials);
   await page.waitForURL((url) => !url.pathname.endsWith("/login"));
+  await recordIssuedSessionCookies(await page.context().cookies());
 };
 
 export const signInAsSeedMember = async (

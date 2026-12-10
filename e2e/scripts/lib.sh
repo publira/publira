@@ -255,6 +255,10 @@ export PUBLIRA_TENANT_URL_SCHEME=http
 export PUBLIRA_SECRET_ENCRYPTION_KEYS="${PUBLIRA_SECRET_ENCRYPTION_KEYS:-e2e:ZTJlLW9ubHktaW5zZWN1cmUtc2VjcmV0LWtleS0zMmI}"
 export PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID="${PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID:-e2e}"
 
+# The format the server and the worker log in. The `server-logs` teardown reads
+# their records as `time=… level=… msg=…`, so an inherited json is overridden.
+export PUBLIRA_LOG_FORMAT=text
+
 # PID files, logs, and local storage for one stack run.
 #
 # Concurrent stacks that override ports or COMPOSE_PROJECT_NAME must not share

@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import { fillField, fillInstantInput } from "./forms";
+import { recordIssuedSessionCookies } from "./known-secrets";
 import {
   SEED_ADMIN,
   SEED_CATALOG,
@@ -63,6 +64,7 @@ export const signInAsAdmin = async (
   await page.goto(adminUrl(`/login?next=${next}`, baseUrl));
   await fillLoginForm(page, credentials);
   await page.waitForURL((url) => !url.pathname.endsWith("/login"));
+  await recordIssuedSessionCookies(await page.context().cookies());
   await answerReauthentication(page, credentials.password);
 };
 
