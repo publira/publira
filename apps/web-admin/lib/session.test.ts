@@ -57,4 +57,32 @@ describe("getAccessToken", () => {
 
     await expect(getAccessToken()).resolves.toBe("");
   });
+
+  it("answers no token for a session whose expiry has passed", async () => {
+    const sealed = await encryptSessionPayload(
+      { accessToken: "access-token", expiresAt: "2000-01-01T00:00:00Z" },
+      resolveAuthSecret()
+    );
+
+    mockCookies.mockResolvedValueOnce(cookieStore(sealed));
+
+    await expect(getAccessToken()).resolves.toBe("");
+  });
+
+  it("answers no token for a session sealed with another secret", async () => {
+    const sealed = await encryptSessionPayload(
+      { accessToken: "access-token", expiresAt: "2999-01-01T00:00:00Z" },
+      "another-secret-of-at-least-32-bytes"
+    );
+
+    mockCookies.mockResolvedValueOnce(cookieStore(sealed));
+
+    await expect(getAccessToken()).resolves.toBe("");
+  });
+
+  it("answers no token for a value that is neither sealed nor a JWT", async () => {
+    mockCookies.mockResolvedValueOnce(cookieStore("not-a-session-cookie"));
+
+    await expect(getAccessToken()).resolves.toBe("");
+  });
 });
