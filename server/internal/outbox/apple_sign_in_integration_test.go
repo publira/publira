@@ -29,8 +29,7 @@ type appleSignInFixture struct {
 
 func newAppleSignInFixture(t *testing.T) *appleSignInFixture {
 	t.Helper()
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor, err := secretcrypto.NewManager(map[string][]byte{"k1": bytes.Repeat([]byte{4}, 32)}, "k1")
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
@@ -114,6 +113,7 @@ func (f *appleSignInFixture) event(t *testing.T, eventType string, payload any) 
 // A link that went while its code was exchanged leaves nothing to keep the
 // token on, so the token the exchange granted is revoked there and then.
 func TestAppleCodeExchangeRevokesWhatItGotForALinkThatIsGone(t *testing.T) {
+	t.Parallel()
 	f := newAppleSignInFixture(t)
 	sealed, err := signin.Seal(f.encryptor, "apple-code")
 	if err != nil {
@@ -140,6 +140,7 @@ func TestAppleCodeExchangeRevokesWhatItGotForALinkThatIsGone(t *testing.T) {
 // A code Apple refuses, or a client secret it refuses, cannot be exchanged by
 // trying again: the code expires long before the tenant could fix its key.
 func TestAppleCodeExchangeGivesUpOnARefusal(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		refusal error
@@ -148,6 +149,7 @@ func TestAppleCodeExchangeGivesUpOnARefusal(t *testing.T) {
 		{name: "refused client secret", refusal: signin.ErrInvalidClient},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			f := newAppleSignInFixture(t)
 			f.tokens.ExchangeErr = tc.refusal
 			event := f.event(t, outbox.EventTypeAppleSignInCodeExchange, outbox.AppleSignInCodeExchangePayload{
@@ -172,6 +174,7 @@ func TestAppleCodeExchangeGivesUpOnARefusal(t *testing.T) {
 // with that tenant's key, so it is refused before any call to Apple, even
 // when the tenant it names has a key to use.
 func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		handler func(outbox.AppleSignInHandlerConfig) outbox.Handler
@@ -202,6 +205,7 @@ func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			f := newAppleSignInFixture(t)
 			otherTenantID := f.seedAppleTenant(t, "APPLESIGN002", "other-apple-sign-in.example.com")
 
@@ -222,6 +226,7 @@ func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
 // The code expires within minutes, so a tenant without a key the handler can
 // use is not waited for.
 func TestAppleCodeExchangeGivesUpWithoutAUsableKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		damage func(f *appleSignInFixture, t *testing.T)
@@ -231,6 +236,7 @@ func TestAppleCodeExchangeGivesUpWithoutAUsableKey(t *testing.T) {
 		{name: "key that does not decrypt", damage: (*appleSignInFixture).breakAppleKey, want: signin.ErrDecryptFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			f := newAppleSignInFixture(t)
 			tc.damage(f, t)
 			event := f.event(t, outbox.EventTypeAppleSignInCodeExchange, outbox.AppleSignInCodeExchangePayload{
@@ -255,6 +261,7 @@ func TestAppleCodeExchangeGivesUpWithoutAUsableKey(t *testing.T) {
 // fails to revoke, is given up rather than retried: the retry would exchange
 // the spent code again, which Apple refuses, and still hold no token to revoke.
 func TestAppleCodeExchangeGivesUpWhenTheUnkeptTokenIsNotRevoked(t *testing.T) {
+	t.Parallel()
 	f := newAppleSignInFixture(t)
 	revokeErr := errors.New("apple's token endpoint did not answer")
 	f.tokens.RevokeErr = revokeErr
@@ -280,6 +287,7 @@ func TestAppleCodeExchangeGivesUpWhenTheUnkeptTokenIsNotRevoked(t *testing.T) {
 // A token Apple no longer knows is already in the state the revocation asks
 // for.
 func TestAppleTokenRevocationIsDoneForATokenAppleNoLongerKnows(t *testing.T) {
+	t.Parallel()
 	f := newAppleSignInFixture(t)
 	f.tokens.RevokeErr = signin.ErrInvalidGrant
 	sealed, err := signin.Seal(f.encryptor, "stale-token")
@@ -304,6 +312,7 @@ func TestAppleTokenRevocationIsDoneForATokenAppleNoLongerKnows(t *testing.T) {
 // the revocation's budget, since the revocation is owed to the reader and a
 // restored key can still pay it.
 func TestAppleTokenRevocationWaitsForAUsableKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		damage func(f *appleSignInFixture, t *testing.T)
@@ -313,6 +322,7 @@ func TestAppleTokenRevocationWaitsForAUsableKey(t *testing.T) {
 		{name: "key that does not decrypt", damage: (*appleSignInFixture).breakAppleKey, want: signin.ErrDecryptFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			f := newAppleSignInFixture(t)
 			tc.damage(f, t)
 			event := f.event(t, outbox.EventTypeAppleSignInTokenRevoke, outbox.AppleSignInTokenRevokePayload{
@@ -335,6 +345,7 @@ func TestAppleTokenRevocationWaitsForAUsableKey(t *testing.T) {
 // The code is spent once Apple answers, so a token the link could not keep is
 // revoked rather than left for a retry that cannot get it back.
 func TestAppleCodeExchangeRevokesATokenItCouldNotStore(t *testing.T) {
+	t.Parallel()
 	f := newAppleSignInFixture(t)
 	ctx := context.Background()
 	reader := f.pg.SeedEndUser(t, f.tenantID, "APPLEREADER1", "reader@apple-sign-in.example.com", "Reader")
@@ -381,6 +392,7 @@ func TestAppleCodeExchangeRevokesATokenItCouldNotStore(t *testing.T) {
 // A database that does not answer is retried while the code is still valid,
 // unlike a tenant without a usable key.
 func TestAppleCodeExchangeRetriesAKeyLookupTheDatabaseFailed(t *testing.T) {
+	t.Parallel()
 	f := newAppleSignInFixture(t)
 	db := f.pg.OpenOutboxDB(t)
 	if err := db.Close(); err != nil {
