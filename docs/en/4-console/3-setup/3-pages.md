@@ -2,7 +2,7 @@
 title: Pages
 description: Write the site's own pages in a rich text editor, publish and roll back their versions, translate them, delete one no reader can reach, make two of them the terms of service and privacy policy readers agree to, and know what the site stores in a reader's browser.
 published: 2026-10-07
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 **Pages**, under **Site**, holds the pages the publisher writes for the site: the terms of service, the privacy policy, a page about the publisher, submission guidelines, and anything else that is not a series. A page is written in a rich text editor, kept in versions, and can be translated into each of the site's languages.
@@ -38,15 +38,15 @@ The body is saved as Markdown. A body written in Markdown before the editor exis
 
 **Show in footer** belongs to the page rather than to one of its translations, so changing it on any language's tab changes it for every language. The footer follows moments after the save, for as long as the page is published.
 
-**Versions** lists every version of the page, numbered `v1`, `v2`, and onward, with its status: **Published** for the one readers see, **Previously published**, or **Draft**. On each one:
+**Versions** lists the page's versions newest first, up to 20 at a time, numbered `v1`, `v2`, and onward, with its status: **Published** for the one readers see, **Previously published**, or **Draft**. **Next** and **Previous** under the list move to older and newer versions. On each one:
 
 - **Publish** makes that version the one readers see, in place of the version published before.
 - **Load content** puts that version's body back into the editor, to continue from.
 - **Roll back to this version** copies that version's body into a new draft. Publish the draft to put the old text back on the site.
 
-**Compare versions** shows the lines of Markdown added and removed between any two versions, once the page has two.
+**Compare versions** shows the lines of Markdown added and removed between two versions, once the page has two. It starts from the newest version: choose the version to compare it with under **Compare to**. Either side offers the newest version and the versions **Versions** is showing, so move through **Versions** to compare with an older one.
 
-![The Versions section of a page with one version, v1, Published, with when it was created and published, and Load content, Publish, and Roll back to this version.](./pages-versions.png)
+![The Versions section of a page with one version, v1, Published, with when it was created and published, and Load content, Publish, and Roll back to this version, and Previous and Next under the list.](./pages-versions.png)
 
 **Unpublish**, beside the page's status, takes the page off the site. Its versions are kept, and publishing one puts the page back.
 

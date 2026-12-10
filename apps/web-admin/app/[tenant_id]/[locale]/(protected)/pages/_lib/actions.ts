@@ -16,6 +16,7 @@ import {
   optionalTrimmedString,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import {
@@ -25,6 +26,7 @@ import {
   deletePage,
   deletePageTranslation,
   getPage,
+  getPageVersion,
   listPageTranslations,
   pageCacheTag,
   pagesCacheTag,
@@ -41,7 +43,11 @@ import {
   normalizePageSlugInput,
   pageEditPath,
 } from "../page-types";
-import type { PageDeleteActionState, PageFormState } from "../page-types";
+import type {
+  PageDeleteActionState,
+  PageFormState,
+  ReadPageVersionState,
+} from "../page-types";
 
 const formBooleanSchema = z.preprocess((value) => {
   if (!isFormText(value)) {
@@ -470,6 +476,65 @@ export const rollbackVersionAction = async (
   updateTag(pageCacheTag(tenantId, pageId));
 
   redirect(pageEditPath(pageId, translationLocale, "rolled_back"));
+};
+
+const readVersionSchema = (t: AdminMessageAccessor) =>
+  z.object({
+    pageId: requiredTrimmedString(
+      t("admin.pages.validation.update_id_missing")
+    ),
+    tenantId: requiredTrimmedString(t("admin.pages.validation.tenant_missing")),
+    translationLocale: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .enum(getLocales(), {
+          error: t("admin.pages.validation.locale_invalid"),
+        })
+        .optional()
+    ),
+    versionId: requiredTrimmedString(
+      t("admin.pages.validation.version_id_missing")
+    ),
+  });
+
+const readVersionTenantSchema = z.object({ tenantId: z.string() });
+
+/**
+ * The body of one version, for the editor to load or the comparison to show:
+ * the history lists versions without theirs. This Server Action only reads;
+ * the same-origin check applies to mutations.
+ *
+ * The answer is worded in the operator's language, resolved here from the
+ * tenant the way {@link getActionLocale} resolves it for a form, rather than
+ * taken from the caller.
+ */
+export const readPageVersionAction = async (input: {
+  pageId: string;
+  tenantId: string;
+  translationLocale: string;
+  versionId: string;
+}): Promise<ReadPageVersionState> => {
+  const tenant = readVersionTenantSchema.safeParse(input);
+
+  if (!tenant.success) {
+    throw new TypeError("tenantId is missing from the request");
+  }
+
+  const locale = await getAdminLocale(tenant.data.tenantId);
+  const t = await getMessagesFor(locale);
+  const parsed = readVersionSchema(t).safeParse(input);
+
+  if (!parsed.success) {
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+  }
+
+  const result = await withAdminSessionReauth(() =>
+    getPageVersion(parsed.data, locale)
+  );
+
+  return result.ok
+    ? { contentMarkdown: result.version.contentMarkdown, ok: true }
+    : toFailure(result.message);
 };
 
 /** Adds a translation of a page in a locale it has none in yet, titled as submitted. */

@@ -11,26 +11,39 @@ import * as Table from "@publira/ui-components/table";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as PaginationFooter from "#components/pagination-controls";
+import type { CursorPageHrefs } from "#lib/cursor-page";
+import { hasCursorPageLinks } from "#lib/cursor-page";
+import type { PageVersionItem } from "#lib/page";
 
-import { formatPageDateTime, formatPagePath } from "../page-types";
+import {
+  formatPageDateTime,
+  formatPagePath,
+  PAGE_VERSIONS_TITLE_ID,
+} from "../page-types";
 import type {
   PageFormState,
   PageListItem,
   PageVersionListItem,
+  ReadPageVersionAction,
 } from "../page-types";
 import * as PageDraft from "./page-draft-controls";
 import { PagePublishForm } from "./page-publish-form";
 
-interface PageWorkspaceProps {
+type PageWorkspaceProps = CursorPageHrefs & {
   /** See {@link PagePublishForm}. */
   asksReadersToAgree: boolean;
   initialPage: PageListItem;
-  initialVersions: PageVersionListItem[];
+  /** The newest version with its body, which the editor starts from; `null` before the first. */
+  latestVersion: PageVersionItem | null;
   locale: Locale;
+  /** The most versions one page of the history holds. */
+  pageSize: number;
   publishAction: (
     prevState: PageFormState,
     formData: FormData
   ) => Promise<PageFormState>;
+  readVersionAction: ReadPageVersionAction;
   rollbackAction: (
     prevState: PageFormState,
     formData: FormData
@@ -45,7 +58,11 @@ interface PageWorkspaceProps {
     prevState: PageFormState,
     formData: FormData
   ) => Promise<PageFormState>;
-}
+  /** One page of the history, newest first, without bodies. */
+  versions: PageVersionListItem[];
+  /** The accessible name of the history's page links. */
+  versionsPaginationLabel: string;
+};
 
 const versionTone = (
   page: PageListItem,
@@ -190,326 +207,383 @@ const PublicationStatus = ({
 export const PageWorkspace = ({
   asksReadersToAgree,
   initialPage,
-  initialVersions,
+  latestVersion,
   locale,
+  nextHref,
+  pageSize,
+  previousHref,
   publishAction,
+  readVersionAction,
   rollbackAction,
   saveAction,
   tenantId,
   timeZone,
   unpublishAction,
-}: PageWorkspaceProps) => (
-  <PageDraft.Root
-    publishedVersionId={initialPage.publishedVersionId}
-    versions={initialVersions}
-  >
-    <ConsoleSection.Stack>
-      {/* No section heading: the page heading already names this form. */}
-      <ConsoleSection.Root>
-        <PublicationStatus
-          locale={locale}
-          page={initialPage}
-          tenantId={tenantId}
-          timeZone={timeZone}
-          unpublishAction={unpublishAction}
-        />
+  versions,
+  versionsPaginationLabel,
+}: PageWorkspaceProps) => {
+  const hasPageLinks = hasCursorPageLinks({ nextHref, previousHref });
 
-        <PageDraft.SaveForm action={saveAction} className="grid gap-4">
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <input name="page_id" type="hidden" value={initialPage.id} />
-          <input
-            name="translation_locale"
-            type="hidden"
-            value={initialPage.locale ?? ""}
-          />
-          {/* What this screen loaded, so the save writes each half only where it changed. */}
-          <input name="initial_title" type="hidden" value={initialPage.title} />
-          <input
-            name="initial_content_markdown"
-            type="hidden"
-            value={initialVersions[0]?.contentMarkdown ?? ""}
-          />
-          <input
-            name="initial_display_in_footer"
-            type="hidden"
-            value={String(initialPage.displayInFooter)}
+  // A comparison needs two versions, and the newest one and the page of the
+  // history shown are the ones this screen has read.
+  const comparableCount = new Set([
+    ...(latestVersion ? [latestVersion.id] : []),
+    ...versions.map((version) => version.id),
+  ]).size;
+
+  return (
+    <PageDraft.Root
+      latestVersion={latestVersion}
+      pageId={initialPage.id}
+      publishedVersionId={initialPage.publishedVersionId}
+      readVersionAction={readVersionAction}
+      tenantId={tenantId}
+      translationLocale={initialPage.locale ?? ""}
+      versions={versions}
+    >
+      <ConsoleSection.Stack>
+        {/* No section heading: the page heading already names this form. */}
+        <ConsoleSection.Root>
+          <PublicationStatus
+            locale={locale}
+            page={initialPage}
+            tenantId={tenantId}
+            timeZone={timeZone}
+            unpublishAction={unpublishAction}
           />
 
-          <ActionForm.Fieldset className="grid gap-4">
-            <div className="grid gap-4 md:grid-cols-2">
+          <PageDraft.SaveForm action={saveAction} className="grid gap-4">
+            <input name="tenant_id" type="hidden" value={tenantId} />
+            <input name="page_id" type="hidden" value={initialPage.id} />
+            <input
+              name="translation_locale"
+              type="hidden"
+              value={initialPage.locale ?? ""}
+            />
+            {/* What this screen loaded, so the save writes each half only where it changed. */}
+            <input
+              name="initial_title"
+              type="hidden"
+              value={initialPage.title}
+            />
+            <input
+              name="initial_content_markdown"
+              type="hidden"
+              value={latestVersion?.contentMarkdown ?? ""}
+            />
+            <input
+              name="initial_display_in_footer"
+              type="hidden"
+              value={String(initialPage.displayInFooter)}
+            />
+
+            <ActionForm.Fieldset className="grid gap-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field.Root>
+                  <Field.Label>slug</Field.Label>
+                  <Field.Content>
+                    <Input
+                      className="bg-muted/40 text-muted-foreground"
+                      disabled
+                      value={formatPagePath(initialPage.slug)}
+                    />
+                    <Field.Description>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-3/4" />}
+                      >
+                        <Message message="admin.pages.workspace.slug_description" />
+                      </Suspense>
+                    </Field.Description>
+                  </Field.Content>
+                </Field.Root>
+
+                <Field.Root>
+                  <Field.Label required>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                      <Message message="admin.pages.workspace.title" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <Input
+                      defaultValue={initialPage.title}
+                      name="title"
+                      required
+                      type="text"
+                    />
+                  </Field.Content>
+                </Field.Root>
+              </div>
+
+              {/* The page's, not the translation's: every language tab shows and saves the same value. */}
               <Field.Root>
-                <Field.Label>slug</Field.Label>
-                <Field.Content>
-                  <Input
-                    className="bg-muted/40 text-muted-foreground"
-                    disabled
-                    value={formatPagePath(initialPage.slug)}
+                <div className="flex items-center gap-2">
+                  {/* Keyed by the stored value, so a save that re-renders the screen with a new one starts the box from it: Base UI's uncontrolled default is read once. */}
+                  <Checkbox
+                    defaultChecked={initialPage.displayInFooter}
+                    key={String(initialPage.displayInFooter)}
+                    name="display_in_footer"
+                    uncheckedValue="false"
+                    value="true"
                   />
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                      <Message message="admin.pages.workspace.footer_visible" />
+                    </Suspense>
+                  </Field.Label>
+                </div>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.pages.workspace.footer_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Root>
+
+              <Field.Root>
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                    <Message message="admin.pages.workspace.body" />
+                  </Suspense>
+                </Field.Label>
+                <Field.Content>
+                  <PageDraft.Editor />
                   <Field.Description>
                     <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                      <Message message="admin.pages.workspace.slug_description" />
+                      <Message message="admin.pages.workspace.body_description" />
                     </Suspense>
                   </Field.Description>
                 </Field.Content>
               </Field.Root>
+            </ActionForm.Fieldset>
 
-              <Field.Root>
-                <Field.Label required>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                    <Message message="admin.pages.workspace.title" />
+            <div className="flex justify-end">
+              <ActionForm.Submit>
+                <ActionForm.Idle>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <Message message="admin.pages.workspace.save" />
                   </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Input
-                    defaultValue={initialPage.title}
-                    name="title"
-                    required
-                    type="text"
-                  />
-                </Field.Content>
-              </Field.Root>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                    <Message message="admin.pages.workspace.saving" />
+                  </Suspense>
+                </ActionForm.Pending>
+              </ActionForm.Submit>
             </div>
+          </PageDraft.SaveForm>
+        </ConsoleSection.Root>
 
-            {/* The page's, not the translation's: every language tab shows and saves the same value. */}
-            <Field.Root>
-              <div className="flex items-center gap-2">
-                {/* Keyed by the stored value, so a save that re-renders the screen with a new one starts the box from it: Base UI's uncontrolled default is read once. */}
-                <Checkbox
-                  defaultChecked={initialPage.displayInFooter}
-                  key={String(initialPage.displayInFooter)}
-                  name="display_in_footer"
-                  uncheckedValue="false"
-                  value="true"
-                />
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                    <Message message="admin.pages.workspace.footer_visible" />
-                  </Suspense>
-                </Field.Label>
-              </div>
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message message="admin.pages.workspace.footer_description" />
+        <ConsoleSection.Root>
+          <ConsoleSection.Header>
+            <ConsoleSection.Heading>
+              <ConsoleSection.Title id={PAGE_VERSIONS_TITLE_ID}>
+                <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
+                  <Message message="admin.pages.workspace.versions_title" />
                 </Suspense>
-              </Field.Description>
-            </Field.Root>
-
-            <Field.Root>
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                  <Message message="admin.pages.workspace.body" />
+              </ConsoleSection.Title>
+              <ConsoleSection.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+                  <Message message="admin.pages.workspace.versions_description" />
                 </Suspense>
-              </Field.Label>
-              <Field.Content>
-                <PageDraft.Editor />
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                    <Message message="admin.pages.workspace.body_description" />
-                  </Suspense>
-                </Field.Description>
-              </Field.Content>
-            </Field.Root>
-          </ActionForm.Fieldset>
-
-          <div className="flex justify-end">
-            <ActionForm.Submit>
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                  <Message message="admin.pages.workspace.save" />
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                  <Message message="admin.pages.workspace.saving" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ActionForm.Submit>
-          </div>
-        </PageDraft.SaveForm>
-      </ConsoleSection.Root>
-
-      <ConsoleSection.Root>
-        <ConsoleSection.Header>
-          <ConsoleSection.Heading>
-            <ConsoleSection.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
-                <Message message="admin.pages.workspace.versions_title" />
+              </ConsoleSection.Description>
+            </ConsoleSection.Heading>
+          </ConsoleSection.Header>
+          <PageDraft.LoadError />
+          {versions.length === 0 ? (
+            <FormMessage>
+              <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                {/* A page of the history that lost its rows still links to the pages around it. */}
+                {hasPageLinks ? (
+                  <Message message="admin.common.page_empty_description" />
+                ) : (
+                  <Message message="admin.pages.workspace.versions_empty" />
+                )}
               </Suspense>
-            </ConsoleSection.Title>
-            <ConsoleSection.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-                <Message message="admin.pages.workspace.versions_description" />
-              </Suspense>
-            </ConsoleSection.Description>
-          </ConsoleSection.Heading>
-        </ConsoleSection.Header>
-        {initialVersions.length === 0 ? (
-          <FormMessage>
-            <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-              <Message message="admin.pages.workspace.versions_empty" />
-            </Suspense>
-          </FormMessage>
-        ) : (
-          <Table.Root>
-            <Table.Header>
-              <Table.Row>
-                <Table.Head className="w-24">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                    <Message message="admin.pages.workspace.columns.version" />
-                  </Suspense>
-                </Table.Head>
-                <Table.Head className="w-24">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                    <Message message="admin.pages.workspace.columns.status" />
-                  </Suspense>
-                </Table.Head>
-                <Table.Head>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                    <Message message="admin.pages.workspace.columns.created_at" />
-                  </Suspense>
-                </Table.Head>
-                <Table.Head>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                    <Message message="admin.pages.workspace.columns.published_at" />
-                  </Suspense>
-                </Table.Head>
-                <Table.Head className="w-[320px]">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                    <Message message="admin.pages.workspace.columns.actions" />
-                  </Suspense>
-                </Table.Head>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {initialVersions.map((version) => (
-                <Table.Row key={version.id}>
-                  <Table.Cell className="font-medium">
-                    v{version.versionNumber}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <VersionStatusCell page={initialPage} version={version} />
-                  </Table.Cell>
-                  <Table.Cell>
-                    {formatPageDateTime(version.createdAt, locale, timeZone)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {formatPageDateTime(version.publishedAt, locale, timeZone)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <div className="flex flex-wrap gap-2">
-                      <PageDraft.VersionLoadButton versionId={version.id}>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-24" />}
-                        >
-                          <Message message="admin.pages.workspace.load" />
-                        </Suspense>
-                      </PageDraft.VersionLoadButton>
-
-                      <PagePublishForm
-                        asksReadersToAgree={asksReadersToAgree}
-                        disabled={initialPage.publishedVersionId === version.id}
-                        pageId={initialPage.id}
-                        publishAction={publishAction}
-                        tenantId={tenantId}
-                        translationLocale={initialPage.locale ?? ""}
-                        version={version}
-                      />
-
-                      <ActionForm.Root
-                        action={rollbackAction}
-                        className="grid gap-2"
-                      >
-                        <input
-                          name="tenant_id"
-                          type="hidden"
-                          value={tenantId}
-                        />
-                        <input
-                          name="page_id"
-                          type="hidden"
-                          value={initialPage.id}
-                        />
-                        <input
-                          name="translation_locale"
-                          type="hidden"
-                          value={initialPage.locale ?? ""}
-                        />
-                        <input
-                          name="version_id"
-                          type="hidden"
-                          value={version.id}
-                        />
-                        <ActionForm.Submit
-                          className="justify-self-start"
-                          variant="outline"
-                        >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-36" />}
-                          >
-                            <Message message="admin.pages.workspace.rollback" />
-                          </Suspense>
-                        </ActionForm.Submit>
-                      </ActionForm.Root>
-                    </div>
-                  </Table.Cell>
+            </FormMessage>
+          ) : (
+            <Table.Root>
+              <Table.Header>
+                <Table.Row>
+                  <Table.Head className="w-24">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                      <Message message="admin.pages.workspace.columns.version" />
+                    </Suspense>
+                  </Table.Head>
+                  <Table.Head className="w-24">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                      <Message message="admin.pages.workspace.columns.status" />
+                    </Suspense>
+                  </Table.Head>
+                  <Table.Head>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                      <Message message="admin.pages.workspace.columns.created_at" />
+                    </Suspense>
+                  </Table.Head>
+                  <Table.Head>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                      <Message message="admin.pages.workspace.columns.published_at" />
+                    </Suspense>
+                  </Table.Head>
+                  <Table.Head className="w-[320px]">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                      <Message message="admin.pages.workspace.columns.actions" />
+                    </Suspense>
+                  </Table.Head>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        )}
-      </ConsoleSection.Root>
+              </Table.Header>
+              <Table.Body>
+                {versions.map((version) => (
+                  <Table.Row key={version.id}>
+                    <Table.Cell className="font-medium">
+                      v{version.versionNumber}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <VersionStatusCell page={initialPage} version={version} />
+                    </Table.Cell>
+                    <Table.Cell>
+                      {formatPageDateTime(version.createdAt, locale, timeZone)}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {formatPageDateTime(
+                        version.publishedAt,
+                        locale,
+                        timeZone
+                      )}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <div className="flex flex-wrap gap-2">
+                        <PageDraft.VersionLoadButton versionId={version.id}>
+                          <Suspense
+                            fallback={<SkeletonLine className="h-4 w-24" />}
+                          >
+                            <Message message="admin.pages.workspace.load" />
+                          </Suspense>
+                        </PageDraft.VersionLoadButton>
 
-      <ConsoleSection.Root>
-        <ConsoleSection.Header>
-          <ConsoleSection.Heading>
-            <ConsoleSection.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-36" />}>
-                <Message message="admin.pages.workspace.diff_title" />
-              </Suspense>
-            </ConsoleSection.Title>
-            <ConsoleSection.Description>
+                        <PagePublishForm
+                          asksReadersToAgree={asksReadersToAgree}
+                          disabled={
+                            initialPage.publishedVersionId === version.id
+                          }
+                          pageId={initialPage.id}
+                          publishAction={publishAction}
+                          tenantId={tenantId}
+                          translationLocale={initialPage.locale ?? ""}
+                          version={version}
+                        />
+
+                        <ActionForm.Root
+                          action={rollbackAction}
+                          className="grid gap-2"
+                        >
+                          <input
+                            name="tenant_id"
+                            type="hidden"
+                            value={tenantId}
+                          />
+                          <input
+                            name="page_id"
+                            type="hidden"
+                            value={initialPage.id}
+                          />
+                          <input
+                            name="translation_locale"
+                            type="hidden"
+                            value={initialPage.locale ?? ""}
+                          />
+                          <input
+                            name="version_id"
+                            type="hidden"
+                            value={version.id}
+                          />
+                          <ActionForm.Submit
+                            className="justify-self-start"
+                            variant="outline"
+                          >
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-36" />}
+                            >
+                              <Message message="admin.pages.workspace.rollback" />
+                            </Suspense>
+                          </ActionForm.Submit>
+                        </ActionForm.Root>
+                      </div>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Root>
+          )}
+          {versions.length > 0 || hasPageLinks ? (
+            <PaginationFooter.Root>
+              <PaginationFooter.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                  <Message
+                    message="admin.pages.workspace.versions_pagination_description"
+                    values={{ count: pageSize }}
+                  />
+                </Suspense>
+              </PaginationFooter.Description>
+              <PaginationFooter.Controls
+                aria-label={versionsPaginationLabel}
+                nextHref={nextHref}
+                previousHref={previousHref}
+              />
+            </PaginationFooter.Root>
+          ) : null}
+        </ConsoleSection.Root>
+
+        <ConsoleSection.Root>
+          <ConsoleSection.Header>
+            <ConsoleSection.Heading>
+              <ConsoleSection.Title>
+                <Suspense fallback={<SkeletonLine className="h-5 w-36" />}>
+                  <Message message="admin.pages.workspace.diff_title" />
+                </Suspense>
+              </ConsoleSection.Title>
+              <ConsoleSection.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+                  <Message message="admin.pages.workspace.diff_description" />
+                </Suspense>
+              </ConsoleSection.Description>
+            </ConsoleSection.Heading>
+          </ConsoleSection.Header>
+          {comparableCount <= 1 ? (
+            <FormMessage>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-                <Message message="admin.pages.workspace.diff_description" />
+                <Message message="admin.pages.workspace.diff_empty" />
               </Suspense>
-            </ConsoleSection.Description>
-          </ConsoleSection.Heading>
-        </ConsoleSection.Header>
-        {initialVersions.length <= 1 ? (
-          <FormMessage>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.pages.workspace.diff_empty" />
-            </Suspense>
-          </FormMessage>
-        ) : (
-          <>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                    <Message message="admin.pages.workspace.compare_from" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <PageDraft.DiffFromSelect />
-                </Field.Content>
-              </Field.Root>
+            </FormMessage>
+          ) : (
+            <>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                      <Message message="admin.pages.workspace.compare_from" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <PageDraft.DiffFromSelect />
+                  </Field.Content>
+                </Field.Root>
 
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                    <Message message="admin.pages.workspace.compare_to" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <PageDraft.DiffToSelect />
-                </Field.Content>
-              </Field.Root>
-            </div>
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                      <Message message="admin.pages.workspace.compare_to" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <PageDraft.DiffToSelect />
+                  </Field.Content>
+                </Field.Root>
+              </div>
 
-            <PageDraft.VersionDiff />
-          </>
-        )}
-      </ConsoleSection.Root>
-    </ConsoleSection.Stack>
-  </PageDraft.Root>
-);
+              <PageDraft.VersionDiff />
+            </>
+          )}
+        </ConsoleSection.Root>
+      </ConsoleSection.Stack>
+    </PageDraft.Root>
+  );
+};

@@ -3,29 +3,48 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Badge } from "@publira/ui-components/badge";
 import { Button } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Select } from "@publira/ui-components/select";
-import { createContext, use, useMemo, useOptimistic, useState } from "react";
-import type { ReactNode } from "react";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  createContext,
+  use,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
+import type { PageVersionItem } from "#lib/page";
 
-import {
-  buildVersionDiff,
-  getDefaultComparisonVersionId,
-} from "../_lib/version-diff";
-import type { PageFormState, PageVersionListItem } from "../page-types";
+import { buildVersionDiff } from "../_lib/version-diff";
+import type {
+  PageFormState,
+  PageVersionListItem,
+  ReadPageVersionAction,
+} from "../page-types";
 import { MarkdownEditor } from "./markdown-editor";
 
 /**
- * The body the editor starts from, and how many times one has been loaded into
- * it: the count keys the editor, so each load starts it over.
+ * The body the editor starts from, and the number of the load that put it
+ * there: the number keys the editor, so each load starts it over.
  */
 interface LoadedBody {
   content: string;
   loads: number;
 }
 
+/**
+ * Where a body was asked for, so a failure to read it is shown there: the
+ * editor, or one side of the comparison. Each side has its own, since both of
+ * its bodies are needed at once.
+ */
+type BodyReader = "compareFrom" | "compareTo" | "load";
+
 interface PageDraftContextValue {
+  bodies: Readonly<Record<string, string>>;
   compareVersionId: string;
   loadedBody: LoadedBody;
   onCompareVersionChange: (versionId: string) => void;
@@ -33,6 +52,8 @@ interface PageDraftContextValue {
   onSaveStart: () => void;
   onSelectedVersionChange: (versionId: string) => void;
   publishedVersionId: string;
+  readErrors: Partial<Record<BodyReader, string>>;
+  reading: boolean;
   saving: boolean;
   selectedVersionId: string;
   versions: PageVersionListItem[];
@@ -50,87 +71,269 @@ const usePageDraft = () => {
   return context;
 };
 
+const oneMore = (count: number) => count + 1;
+const oneFewer = (count: number) => count - 1;
+
+/** Counts `read` in `setPending` for as long as it has not settled. */
+const countWhileReading = async <T,>(
+  read: Promise<T>,
+  setPending: Dispatch<SetStateAction<number>>
+): Promise<T> => {
+  setPending(oneMore);
+
+  try {
+    return await read;
+  } finally {
+    setPending(oneFewer);
+  }
+};
+
+/**
+ * What the comparison offers, newest first, each once: the newest version, the
+ * versions chosen so far, which stay when the history moves to another page,
+ * and the page of the history shown.
+ */
+const comparableVersions = (
+  latestVersion: PageVersionItem | null,
+  chosen: Readonly<Record<string, PageVersionListItem>>,
+  versions: PageVersionListItem[]
+): PageVersionListItem[] => {
+  const byId = new Map<string, PageVersionListItem>();
+
+  for (const version of [
+    ...(latestVersion ? [latestVersion] : []),
+    ...Object.values(chosen),
+    ...versions,
+  ]) {
+    byId.set(version.id, version);
+  }
+
+  return [...byId.values()].toSorted(
+    (a, b) => b.versionNumber - a.versionNumber
+  );
+};
+
 /**
  * The body being edited and the two versions being compared. Loading a version
  * writes both, so they sit together above the form and the version list.
+ *
+ * Only the newest version's body comes with the screen. Any other is read when
+ * it is loaded or compared, and kept, since a version's body never changes.
  */
 const PageDraft = ({
   children,
+  latestVersion,
+  pageId,
   publishedVersionId,
+  readVersionAction,
+  tenantId,
+  translationLocale,
   versions,
 }: {
   children: ReactNode;
+  /** The version the editor starts from, with its body; `null` before the first. */
+  latestVersion: PageVersionItem | null;
+  pageId: string;
   publishedVersionId: string;
-  /** Newest first, as the API lists them. */
+  readVersionAction: ReadPageVersionAction;
+  tenantId: string;
+  translationLocale: string;
+  /** The page of history shown, newest first, as the API lists them. */
   versions: PageVersionListItem[];
 }) => {
+  const [bodies, setBodies] = useState<Readonly<Record<string, string>>>(() =>
+    latestVersion ? { [latestVersion.id]: latestVersion.contentMarkdown } : {}
+  );
+
   const [loadedBody, setLoadedBody] = useState<LoadedBody>(() => ({
-    content: versions[0]?.contentMarkdown ?? "",
+    content: latestVersion?.contentMarkdown ?? "",
     loads: 0,
   }));
 
   const [selectedVersionId, setSelectedVersionId] = useState(
-    () => versions[0]?.id ?? ""
+    () => latestVersion?.id ?? ""
   );
 
-  const [compareVersionId, setCompareVersionId] = useState(() =>
-    getDefaultComparisonVersionId(publishedVersionId, versions)
-  );
+  // Nothing is compared until a version is chosen, so opening the screen reads
+  // no body but the newest.
+  const [compareVersionId, setCompareVersionId] = useState("");
+  // The same choice, for a load to read once its body arrives: the value it
+  // closed over is the one from when it was asked for.
+  const compareVersionRef = useRef("");
+
+  const [chosen, setChosen] = useState<
+    Readonly<Record<string, PageVersionListItem>>
+  >({});
+
+  const [readErrors, setReadErrors] = useState<
+    Partial<Record<BodyReader, string>>
+  >({});
+
+  // How many bodies are being read, for the comparison to show it is waiting.
+  // The reads stay outside a transition, which would hold back the choice
+  // that started them until they answer.
+  const [pendingReads, setPendingReads] = useState(0);
+
+  // Each read is numbered per reader, so only the last one asked for counts.
+  const requestsRef = useRef<Record<BodyReader, number>>({
+    compareFrom: 0,
+    compareTo: 0,
+    load: 0,
+  });
 
   // Only true inside the save's own transition, so it falls back on its own
   // however the save ends, including the redirect a successful one ends in.
   const [saving, setSaving] = useOptimistic(false);
 
-  const value = useMemo<PageDraftContextValue>(
-    () => ({
-      onCompareVersionChange: setCompareVersionId,
-      onLoadVersion: (versionId) => {
-        const version = versions.find((entry) => entry.id === versionId);
+  const value = useMemo<PageDraftContextValue>(() => {
+    // `request` is the read's number among those `reader` made: a failure of
+    // one the operator has since replaced is not shown.
+    const readBody = async (
+      versionId: string,
+      reader: BodyReader,
+      request: number
+    ): Promise<string | undefined> => {
+      setReadErrors((previous) => ({ ...previous, [reader]: undefined }));
 
-        if (!version) {
-          return;
+      if (versionId in bodies) {
+        return bodies[versionId];
+      }
+
+      const result = await countWhileReading(
+        readVersionAction({ pageId, tenantId, translationLocale, versionId }),
+        setPendingReads
+      );
+
+      if (!result.ok) {
+        if (request === requestsRef.current[reader]) {
+          setReadErrors((previous) => ({
+            ...previous,
+            [reader]: result.message,
+          }));
         }
 
-        setLoadedBody((previous) => ({
-          content: version.contentMarkdown,
-          loads: previous.loads + 1,
-        }));
-        setSelectedVersionId(version.id);
+        return;
+      }
+
+      setBodies((previous) => ({
+        ...previous,
+        [versionId]: result.contentMarkdown,
+      }));
+
+      return result.contentMarkdown;
+    };
+
+    // Kept by id, so a version chosen on one page of the history is still
+    // named once the history shows another.
+    const choose = (versionId: string) => {
+      const version = versions.find((entry) => entry.id === versionId);
+
+      if (version) {
+        setChosen((previous) => ({ ...previous, [versionId]: version }));
+      }
+    };
+
+    const nextRequest = (reader: BodyReader) => {
+      requestsRef.current[reader] += 1;
+
+      return requestsRef.current[reader];
+    };
+
+    // Drops what `reader` is reading and the failure it last showed, once the
+    // version it was reading for is no longer the one it shows.
+    const resetReader = (reader: BodyReader) => {
+      nextRequest(reader);
+      setReadErrors((previous) => ({ ...previous, [reader]: undefined }));
+    };
+
+    const chooseToCompare = (versionId: string) => {
+      compareVersionRef.current = versionId;
+      setCompareVersionId(versionId);
+    };
+
+    const readForComparison = (
+      versionId: string,
+      side: "compareFrom" | "compareTo"
+    ) => {
+      choose(versionId);
+      void readBody(versionId, side, nextRequest(side));
+    };
+
+    return {
+      onCompareVersionChange: (versionId) => {
+        chooseToCompare(versionId);
+        readForComparison(versionId, "compareTo");
       },
+      // Each load is numbered, and the number keys the editor: only the last
+      // one asked for reaches it, whichever answers last.
+      onLoadVersion: (versionId) => {
+        const request = nextRequest("load");
+        choose(versionId);
+
+        void (async () => {
+          const content = await readBody(versionId, "load", request);
+
+          if (content === undefined || request !== requestsRef.current.load) {
+            return;
+          }
+
+          // The loaded version becomes Compare from, whose body is now read.
+          setLoadedBody({ content, loads: request });
+          setSelectedVersionId(versionId);
+          resetReader("compareFrom");
+
+          if (compareVersionRef.current === versionId) {
+            chooseToCompare("");
+            resetReader("compareTo");
+          }
+        })();
+      },
+      // A save takes what the editor holds when it starts, so a load still on
+      // its way is dropped rather than replacing the content being saved.
       onSaveStart: () => {
+        resetReader("load");
         setSaving(true);
       },
       // A version is never compared with itself, so choosing the one on the
-      // other side moves that side to another.
+      // other side leaves that side to be chosen again.
       onSelectedVersionChange: (versionId) => {
         setSelectedVersionId(versionId);
 
         if (compareVersionId === versionId) {
-          const fallback = versions.find(
-            (version) =>
-              version.id !== selectedVersionId && version.id !== versionId
-          );
-
-          setCompareVersionId(fallback?.id ?? "");
+          chooseToCompare("");
+          resetReader("compareTo");
         }
+
+        readForComparison(versionId, "compareFrom");
       },
+      reading: pendingReads > 0,
+      versions: comparableVersions(latestVersion, chosen, versions),
+      bodies,
       compareVersionId,
       loadedBody,
       publishedVersionId,
+      readErrors,
       saving,
       selectedVersionId,
-      versions,
-    }),
-    [
-      compareVersionId,
-      loadedBody,
-      publishedVersionId,
-      saving,
-      selectedVersionId,
-      setSaving,
-      versions,
-    ]
-  );
+    };
+  }, [
+    bodies,
+    chosen,
+    compareVersionId,
+    latestVersion,
+    loadedBody,
+    pageId,
+    publishedVersionId,
+    readErrors,
+    pendingReads,
+    readVersionAction,
+    saving,
+    selectedVersionId,
+    setSaving,
+    tenantId,
+    translationLocale,
+    versions,
+  ]);
 
   return <PageDraftContext value={value}>{children}</PageDraftContext>;
 };
@@ -204,6 +407,15 @@ const PageDraftVersionLoadButton = ({
   );
 };
 
+/** Why the body a **Load content** asked for could not be read. */
+const PageDraftLoadError = () => {
+  const { readErrors } = usePageDraft();
+
+  return readErrors.load ? (
+    <FormMessage variant="destructive">{readErrors.load}</FormMessage>
+  ) : null;
+};
+
 /** One version as a choice, named by its number and where it stands. */
 const useVersionItems = () => {
   const t = useClientMessages();
@@ -245,6 +457,8 @@ const PageDraftDiffFromSelect = () => {
 
 /** The version a comparison is made against, never the one it starts from. */
 const PageDraftDiffToSelect = () => {
+  const t = useClientMessages();
+
   const { compareVersionId, onCompareVersionChange, selectedVersionId } =
     usePageDraft();
 
@@ -254,7 +468,8 @@ const PageDraftDiffToSelect = () => {
     <Select
       items={items.filter((item) => item.value !== selectedVersionId)}
       onValueChange={onCompareVersionChange}
-      value={compareVersionId}
+      placeholder={t("admin.pages.workspace.compare_placeholder")}
+      value={compareVersionId || null}
     />
   );
 };
@@ -284,23 +499,27 @@ const getDiffLineDisplay = (line: {
 
 /** What changed between the two versions chosen, line by line. */
 const PageDraftVersionDiff = () => {
-  const { compareVersionId, selectedVersionId, versions } = usePageDraft();
+  const { bodies, compareVersionId, readErrors, reading, selectedVersionId } =
+    usePageDraft();
 
-  const selectedVersion =
-    versions.find((version) => version.id === selectedVersionId) ?? versions[0];
+  const readError = readErrors.compareFrom ?? readErrors.compareTo;
 
-  const compareVersion = versions.find(
-    (version) => version.id === compareVersionId
-  );
+  if (readError) {
+    return <FormMessage variant="destructive">{readError}</FormMessage>;
+  }
 
-  if (!selectedVersion || !compareVersion) {
+  if (!(selectedVersionId && compareVersionId)) {
     return null;
   }
 
-  const diffResult = buildVersionDiff(
-    selectedVersion.contentMarkdown,
-    compareVersion.contentMarkdown
-  );
+  const selectedBody = bodies[selectedVersionId];
+  const compareBody = bodies[compareVersionId];
+
+  if (selectedBody === undefined || compareBody === undefined) {
+    return reading ? <SkeletonLine className="h-24 w-full" /> : null;
+  }
+
+  const diffResult = buildVersionDiff(selectedBody, compareBody);
 
   const counts = new Map<string, number>();
 
@@ -372,6 +591,7 @@ export {
   PageDraftDiffFromSelect as DiffFromSelect,
   PageDraftDiffToSelect as DiffToSelect,
   PageDraftEditor as Editor,
+  PageDraftLoadError as LoadError,
   PageDraftSaveForm as SaveForm,
   PageDraftVersionDiff as VersionDiff,
   PageDraftVersionLoadButton as VersionLoadButton,

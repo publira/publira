@@ -7,7 +7,7 @@ import {
   signInAsSeedAdmin,
   writePageBody,
 } from "../src/admin";
-import { applyScenarioSql, deletePagesByIds } from "../src/db";
+import { applyScenarioSql, deletePagesByIds, runSql } from "../src/db";
 import { fillField } from "../src/forms";
 import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
@@ -349,6 +349,76 @@ test.describe("admin published pages", () => {
       await expect(page.getByText(editedBody)).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByText(body)).toHaveCount(0);
+  });
+
+  test("an older version is reached a page of history at a time, and loaded, published, and rolled back from there", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const firstBody = `First body ${suffix}`;
+
+    const pageId = trackPage(
+      await createPageViaUi(page, {
+        body: { heading: "First", text: firstBody },
+        slug: `/e2e-page-${suffix}`,
+        title: `E2E Long History Page ${suffix}`,
+      })
+    );
+
+    // Versions 2 to 22 straight into the database, so the history runs past
+    // the 20 versions one page of it holds.
+    runSql(`
+      INSERT INTO page_versions (
+          id, page_id, translation_id, tenant_id, version_number,
+          content_markdown
+      )
+      SELECT
+          gen_random_uuid(), v.page_id, v.translation_id, v.tenant_id, n,
+          'Body of v' || n || '.'
+      FROM page_versions v
+      CROSS JOIN generate_series(2, 22) AS n
+      WHERE v.page_id = '${pageId}' AND v.version_number = 1;
+    `);
+
+    const editor = page.getByRole("textbox", { name: "Content" });
+
+    const pager = page.getByRole("navigation", {
+      name: "Version list pagination",
+    });
+
+    await page.goto(adminUrl(`/pages/${pageId}`));
+    await expect(versionRow(page, 22)).toBeVisible();
+    await expect(versionRow(page, 3)).toBeVisible();
+    await expect(versionRow(page, 2)).toHaveCount(0);
+    await expect(editor).toContainText("Body of v22.");
+
+    await pager.getByRole("link", { name: "Next" }).click();
+    await expect(versionRow(page, 1)).toBeVisible();
+    await expect(versionRow(page, 22)).toHaveCount(0);
+
+    await versionRow(page, 1)
+      .getByRole("button", { name: "Load content" })
+      .click();
+    await expect(editor).toContainText(firstBody);
+
+    // Publishing goes back to the newest versions; v1 is published on the
+    // page of history it sits on.
+    await versionRow(page, 1).getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByText("Page published.")).toBeVisible({
+      timeout: 30_000,
+    });
+    await pager.getByRole("link", { name: "Next" }).click();
+    await expect(versionStatus(page, 1, "Published")).toBeVisible();
+
+    // Rolling back copies v2 into v23, which the editor starts from.
+    await versionRow(page, 2)
+      .getByRole("button", { name: "Roll back to this version" })
+      .click();
+    await expect(
+      page.getByText("Rolled back to the selected version.")
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(versionStatus(page, 23, "Draft")).toBeVisible();
+    await expect(editor).toContainText("Body of v2.");
   });
 
   test("a translation in another language keeps its own title, history, and publication", async ({
