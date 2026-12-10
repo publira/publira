@@ -390,9 +390,14 @@ func TestDBConfirmStoreSubscriptionLocksInTheOrderAnAccountDeletionDoes(t *testi
 	}
 }
 
-// A transaction whose account token names another reader's intent is refused
-// and records nothing, as is one for a product its intent was not opened for,
-// one for a consumable, and one naming no intent.
+// A transaction that is not the caller's to record is refused and records
+// nothing: one whose account token names another reader's intent, one of
+// another app or of no App Store environment, one Apple answers about as
+// another subscription or does not know, one for a consumable, one for a
+// product no plan is sold as or one sold as another plan than the intent's,
+// one naming no intent or an intent nobody opened, a Google Play subscription
+// that does not bill the product the app sent or that Google Play does not
+// know, and one that replaced another reader's subscription.
 func TestDBConfirmStoreSubscriptionRefusesATransactionThatIsNotTheCallers(t *testing.T) {
 	t.Parallel()
 
@@ -402,30 +407,153 @@ func TestDBConfirmStoreSubscriptionRefusesATransactionThatIsNotTheCallers(t *tes
 	intent := env.mustStartSubscription(t, otherToken, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
 	expires := time.Now().Add(30 * 24 * time.Hour)
 
-	stolen := env.putAppStoreSubscription("2000000500000003", intent, appstore.SubscriptionStatusActive, expires)
-	if _, err := env.confirmAppStoreSubscription(t, env.token, stolen); connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("confirming another reader's intent error = %v, want permission_denied", err)
+	// refused requires the confirmation to be refused with want and to leave
+	// the subscriptions as they were.
+	refused := func(t *testing.T, name string, want connect.Code, confirm func() error) {
+		t.Helper()
+		before := env.subscriptionRows(t)
+		if err := confirm(); connect.CodeOf(err) != want {
+			t.Fatalf("confirming %s error = %v, want %v", name, err, want)
+		}
+		if got := env.subscriptionRows(t); got != before {
+			t.Fatalf("confirming %s left %d subscriptions, want the %d before it", name, got, before)
+		}
 	}
+	appStore := func(transaction appstoretest.Transaction) func() error {
+		return func() error {
+			_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
+			return err
+		}
+	}
+	googlePlay := func(purchaseToken string) func() error {
+		return func() error {
+			_, err := env.confirmGooglePlaySubscription(t, purchaseToken)
+			return err
+		}
+	}
+	// change rewrites what the App Store holds for the subscription originalID.
+	change := func(originalID string, rewrite func(*fakeAppStoreSubscription)) {
+		held := env.appStore.subscriptions[originalID]
+		rewrite(&held)
+		env.appStore.subscriptions[originalID] = held
+	}
+
+	stolen := env.putAppStoreSubscription("2000000500000003", intent, appstore.SubscriptionStatusActive, expires)
+	refused(t, "another reader's intent", connect.CodePermissionDenied, appStore(stolen))
 
 	mine := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
 	unsold := env.putAppStoreSubscription("2000000500000004", mine, appstore.SubscriptionStatusActive, expires)
 	unsold.ProductID = "com.example.reader.yearly"
-	held := env.appStore.subscriptions["2000000500000004"]
-	held.latest.ProductID = unsold.ProductID
-	env.appStore.subscriptions["2000000500000004"] = held
-	if _, err := env.confirmAppStoreSubscription(t, env.token, unsold); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("confirming a product no plan is sold as error = %v, want invalid_argument", err)
-	}
+	change("2000000500000004", func(held *fakeAppStoreSubscription) { held.latest.ProductID = unsold.ProductID })
+	refused(t, "a product no plan is sold as", connect.CodeInvalidArgument, appStore(unsold))
+
+	// The tenant sells this product too, as a plan the intent was not opened
+	// for, so it is the intent rather than the plan lookup that refuses it.
+	env.pg.SeedSubscriptionPlan(t, env.tenant.ID, testutil.SubscriptionPlanSeed{Published: true, AppStoreProductID: "com.example.reader.annual"})
+	anotherPlan := env.putAppStoreSubscription("2000000500000010", &publirav1.StartStoreSubscriptionResponse{ProductId: "com.example.reader.annual", IntentId: mine.IntentId}, appstore.SubscriptionStatusActive, expires)
+	refused(t, "a product sold as another plan than the intent's", connect.CodeInvalidArgument, appStore(anotherPlan))
 
 	consumable := env.putAppStoreSubscription("2000000500000005", mine, appstore.SubscriptionStatusActive, expires)
 	consumable.Type = appstore.TypeConsumable
-	if _, err := env.confirmAppStoreSubscription(t, env.token, consumable); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("confirming a consumable error = %v, want invalid_argument", err)
-	}
+	refused(t, "a consumable", connect.CodeInvalidArgument, appStore(consumable))
 
 	unnamed := env.putAppStoreSubscription("2000000500000006", &publirav1.StartStoreSubscriptionResponse{ProductId: mine.ProductId, IntentId: uuid.NewString()}, appstore.SubscriptionStatusActive, expires)
-	if _, err := env.confirmAppStoreSubscription(t, env.token, unnamed); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("confirming a transaction naming no intent error = %v, want invalid_argument", err)
+	refused(t, "a transaction naming an intent nobody opened", connect.CodeInvalidArgument, appStore(unnamed))
+
+	tokenless := env.putAppStoreSubscription("2000000500000011", &publirav1.StartStoreSubscriptionResponse{ProductId: mine.ProductId}, appstore.SubscriptionStatusActive, expires)
+	refused(t, "a transaction naming no intent", connect.CodeInvalidArgument, appStore(tokenless))
+
+	// The app's copy names the app and the environment, so these two are
+	// refused on it, before Apple is asked, though Apple holds them as the
+	// app sent them.
+	asked := env.appStore.calls
+	anotherApp := env.putAppStoreSubscription("2000000500000012", mine, appstore.SubscriptionStatusActive, expires)
+	anotherApp.BundleID = "com.example.another"
+	change("2000000500000012", func(held *fakeAppStoreSubscription) { held.latest.BundleID = anotherApp.BundleID })
+	refused(t, "a transaction of another app", connect.CodeInvalidArgument, appStore(anotherApp))
+
+	unknownEnvironment := env.putAppStoreSubscription("2000000500000013", mine, appstore.SubscriptionStatusActive, expires)
+	unknownEnvironment.Environment = "Xcode"
+	change("2000000500000013", func(held *fakeAppStoreSubscription) { held.latest.Environment = unknownEnvironment.Environment })
+	refused(t, "a transaction of no App Store environment", connect.CodeInvalidArgument, appStore(unknownEnvironment))
+	if env.appStore.calls != asked {
+		t.Fatalf("the App Store was asked %d times about another app's or no environment's transaction, want never", env.appStore.calls-asked)
+	}
+
+	unknownToApple := env.putAppStoreSubscription("2000000500000014", mine, appstore.SubscriptionStatusActive, expires)
+	delete(env.appStore.subscriptions, "2000000500000014")
+	refused(t, "a transaction Apple does not know", connect.CodeInvalidArgument, appStore(unknownToApple))
+
+	// Apple answers for the transaction, but under another original
+	// transaction than the one it names.
+	unlisted := env.putAppStoreSubscription("2000000500000015", mine, appstore.SubscriptionStatusActive, expires)
+	env.appStore.subscriptions["2000000500000016"] = env.appStore.subscriptions["2000000500000015"]
+	delete(env.appStore.subscriptions, "2000000500000015")
+	refused(t, "a subscription missing from Apple's status list", connect.CodeInvalidArgument, appStore(unlisted))
+
+	for name, rewrite := range map[string]func(*fakeAppStoreSubscription){
+		"a latest transaction of another subscription": func(held *fakeAppStoreSubscription) { held.latest.OriginalTransactionID = "2000000500000099" },
+		"renewal info of another subscription":         func(held *fakeAppStoreSubscription) { held.renewal.OriginalTransactionID = "2000000500000099" },
+		"a latest transaction of another app":          func(held *fakeAppStoreSubscription) { held.latest.BundleID = "com.example.another" },
+		"a latest transaction for a consumable":        func(held *fakeAppStoreSubscription) { held.latest.Type = appstore.TypeConsumable },
+	} {
+		answered := env.putAppStoreSubscription("2000000500000017", mine, appstore.SubscriptionStatusActive, expires)
+		change("2000000500000017", rewrite)
+		refused(t, name, connect.CodeInvalidArgument, appStore(answered))
+	}
+
+	playIntent := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY)
+	const otherProduct = "play-subscription-other-product.AO-J1Oy"
+	env.play.PutSubscription(t, storeTestPackageName, otherProduct, googleplaytest.SubscriptionActive, "plan_yearly", playIntent.IntentId, expires)
+	refused(t, "a Google Play subscription that does not bill the product sent", connect.CodeInvalidArgument, googlePlay(otherProduct))
+	refused(t, "a Google Play subscription Google Play does not know", connect.CodeInvalidArgument, googlePlay("play-subscription-unknown.AO-J1Oy"))
+
+	// The replacement is recorded for no one yet, so it is only once the
+	// subscription it replaced is found, under its lock, that it turns out to
+	// be another reader's.
+	const othersToken, replacement = "play-subscription-others.AO-J1Oy", "play-subscription-replacement.AO-J1Oy"
+	env.pg.SeedSubscription(t, env.tenant.ID, other.ID, env.plan.ID, testutil.SubscriptionSeed{
+		Provider:            "google_play",
+		StoreSubscriptionID: othersToken,
+		StoreProductID:      storeSubscriptionGooglePlayProduct,
+	})
+	env.play.PutSubscription(t, storeTestPackageName, replacement, googleplaytest.SubscriptionActive, storeSubscriptionGooglePlayProduct, playIntent.IntentId, expires)
+	env.play.LinkSubscription(storeTestPackageName, replacement, othersToken)
+	refused(t, "a replacement of another reader's subscription", connect.CodePermissionDenied, googlePlay(replacement))
+	if got := env.count(t, "SELECT count(*) FROM subscriptions WHERE tenant_id = $1 AND user_id = $2 AND store_subscription_id = $3", env.tenant.ID, other.ID, othersToken); got != 1 {
+		t.Fatalf("the other reader's subscriptions on their own token = %d, want 1", got)
+	}
+
+	if got := env.count(t, "SELECT count(*) FROM store_subscription_intents WHERE tenant_id = $1 AND consumed_at IS NOT NULL", env.tenant.ID); got != 0 {
+		t.Fatalf("consumed intents = %d, want none", got)
+	}
+}
+
+// A request the server cannot read a subscription from is refused before the
+// store is asked: one without a transaction or a store, a transaction the App
+// Store did not sign, and a Google Play purchase without its product.
+func TestDBConfirmStoreSubscriptionRefusesARequestItCannotRead(t *testing.T) {
+	t.Parallel()
+
+	env := newStoreSubscriptionEnv(t)
+	for _, tc := range []struct {
+		name string
+		req  *publirav1.ConfirmStoreSubscriptionRequest
+	}{
+		{name: "no transaction", req: &publirav1.ConfirmStoreSubscriptionRequest{Store: publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE, Transaction: " "}},
+		{name: "no store", req: &publirav1.ConfirmStoreSubscriptionRequest{Transaction: "play-subscription-0001.AO-J1Oy", ProductId: storeSubscriptionGooglePlayProduct}},
+		{name: "an unsigned App Store transaction", req: &publirav1.ConfirmStoreSubscriptionRequest{Store: publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE, Transaction: "not-a-signed-transaction"}},
+		{name: "a Google Play purchase without its product", req: &publirav1.ConfirmStoreSubscriptionRequest{Store: publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY, Transaction: "play-subscription-0001.AO-J1Oy"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.req.Tenant = tenantContext(env.tenant)
+			if _, err := env.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), env.token), tc.req); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("ConfirmStoreSubscription error = %v, want invalid_argument", err)
+			}
+		})
+	}
+	if env.appStore.calls != 0 {
+		t.Fatalf("the App Store was asked %d times, want never", env.appStore.calls)
 	}
 	if got := env.subscriptionRows(t); got != 0 {
 		t.Fatalf("subscriptions recorded = %d, want none", got)
