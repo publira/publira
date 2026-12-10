@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAgreeToLegalPages,
+  mockAssertSameOrigin,
   mockRedirect,
   mockRefresh,
   mockRequirePublicSession,
 } = vi.hoisted(() => ({
   mockAgreeToLegalPages: vi.fn(),
+  mockAssertSameOrigin: vi.fn(),
   mockRedirect: vi.fn((location: string) => {
     throw new Error(`redirect to ${location}`);
   }),
@@ -28,7 +30,7 @@ vi.mock("#lib/auth-session", () => ({
   ) => run(),
 }));
 
-vi.mock("#lib/csrf", () => ({ assertSameOrigin: vi.fn() }));
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/legal-page-agreements", () => ({
   agreeToLegalPages: mockAgreeToLegalPages,
@@ -147,5 +149,20 @@ describe("agreeToLegalPagesAction", () => {
     mockAgreeToLegalPages.mockRejectedValueOnce(new Error("boom"));
 
     await expect(submit(form())).rejects.toThrow("boom");
+  });
+
+  describe("a request from another origin", () => {
+    it("is refused before the agreement is recorded", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(submit(form())).rejects.toThrow("cross-origin request");
+
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockAgreeToLegalPages).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
   });
 });

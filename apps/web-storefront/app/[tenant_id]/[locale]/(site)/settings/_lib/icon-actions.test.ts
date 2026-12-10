@@ -219,3 +219,31 @@ describe("removeIconAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUploadMyIcon.mockResolvedValue({ me: null, ok: true });
+    mockSelectMyIcon.mockResolvedValue({ me: null, ok: true });
+    mockDeleteMyIcon.mockResolvedValue({ me: null, ok: true });
+  });
+
+  it.each([
+    ["uploadIconAction", () => uploadIconAction(form())],
+    [
+      "selectIconAction",
+      () => selectIconAction(form({ presetId: "P1" }, { icon: null })),
+    ],
+    ["removeIconAction", () => removeIconAction(form({}, { icon: null }))],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockUploadMyIcon).not.toHaveBeenCalled();
+    expect(mockSelectMyIcon).not.toHaveBeenCalled();
+    expect(mockDeleteMyIcon).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

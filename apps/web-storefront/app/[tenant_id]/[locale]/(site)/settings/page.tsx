@@ -2,24 +2,16 @@ import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainDate } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { deleteMe, getMe, listMyIdentities } from "#lib/auth";
-import {
-  clearPublicSessionCookie,
-  requirePublicSession,
-  withPublicSessionReauth,
-} from "#lib/auth-session";
-import { assertSameOrigin } from "#lib/csrf";
+import { getMe, listMyIdentities } from "#lib/auth";
+import { withPublicSessionReauth } from "#lib/auth-session";
 import { getMyDataExport } from "#lib/data-export";
 import { getLocale } from "#lib/locale";
-import { requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import {
   getTenantReaderIconChoice,
@@ -31,15 +23,10 @@ import {
   getTenantSignInClients,
 } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
-import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { AccountIconField } from "./_components/account-icon-field";
-import { updateProfileAction } from "./_lib/actions";
+import { deleteAccountAction, updateProfileAction } from "./_lib/actions";
 import { requestDataExportAction } from "./_lib/data-export-actions";
-import {
-  buildSettingsPath,
-  parseDeleteAccountForm,
-} from "./_lib/settings-form";
 import { DeleteAccountModal } from "./delete-account-modal";
 
 const SETTINGS_RETURN_TO = "/settings";
@@ -54,73 +41,6 @@ const SETTINGS_RETURN_TO = "/settings";
 const DATA_EXPORT_DOWNLOAD_PATH = "/api/v1/my/data-export";
 
 const DATA_EXPORT_HEADING_ID = "data-export-heading";
-
-const deleteAccountAction = async (formData: FormData): Promise<void> => {
-  "use server";
-
-  await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
-  const submittedLocale = requireFormLocale(formData.get("locale"));
-
-  const [t, parsed] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    parseDeleteAccountForm(submittedLocale, formData),
-  ]);
-
-  if (!parsed.success) {
-    const errorPath = await buildSettingsPath(
-      submittedLocale,
-      String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, { locale: submittedLocale })
-    );
-
-    redirect(errorPath);
-  }
-
-  const { locale, password, tenantId } = parsed.data;
-
-  const accessToken = await requirePublicSession(
-    locale,
-    SETTINGS_RETURN_TO,
-    tenantId
-  );
-
-  // A wrong `password` is `invalid_argument` with a field violation, not
-  // `unauthenticated`, so it stays a form error instead of ending the session.
-  const outcome = await withPublicSessionReauth(
-    locale,
-    SETTINGS_RETURN_TO,
-    () => deleteMe(tenantId, { password }, accessToken),
-    tenantId
-  );
-
-  if (outcome !== "deleted") {
-    const errorPath = await buildSettingsPath(
-      locale,
-      tenantId,
-      "error",
-      t(
-        outcome === "last_tenant_admin"
-          ? "storefront.settings.delete_last_tenant_admin"
-          : "storefront.settings.delete_failed"
-      )
-    );
-
-    redirect(errorPath);
-  }
-
-  await clearPublicSessionCookie();
-
-  const params = new URLSearchParams({
-    message: t("storefront.settings.deleted"),
-    status: "success",
-  });
-
-  const loginPath = await tenantLocalePath(tenantId, locale, "/login");
-  redirect(`${loginPath}?${params.toString()}`);
-};
 
 /**
  * The birth date the account carries, which is written once: a stored date is

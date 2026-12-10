@@ -473,3 +473,62 @@ describe("applyVolumePromotionCodeAction", () => {
     ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001");
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockStartVolumeCheckout.mockResolvedValue({
+      checkoutUrl: "https://checkout.stripe.test/volume",
+    });
+    mockStartSeriesRemainderCheckout.mockResolvedValue({
+      checkoutUrl: "https://checkout.stripe.test/remainder",
+    });
+    mockPreviewPromotionCode.mockResolvedValue({
+      quotes: [quoted({ listPrice: 350, price: 280 })],
+    });
+  });
+
+  it.each([
+    [
+      "startVolumeCheckoutAction",
+      async () => {
+        const form = volumeForm();
+        form.set("promotionCode", "SPRING10");
+        const { startVolumeCheckoutAction } = await import("./actions");
+
+        return startVolumeCheckoutAction(form);
+      },
+    ],
+    [
+      "applyVolumePromotionCodeAction",
+      async () => {
+        const { applyVolumePromotionCodeAction } = await import("./actions");
+
+        return applyVolumePromotionCodeAction(
+          { kind: "none" },
+          volumeCodeForm("SPRING10", volumeId)
+        );
+      },
+    ],
+    [
+      "startSeriesRemainderCheckoutAction",
+      async () => {
+        const { startSeriesRemainderCheckoutAction } =
+          await import("./actions");
+
+        return startSeriesRemainderCheckoutAction(remainderForm());
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
+    expect(mockStartSeriesRemainderCheckout).not.toHaveBeenCalled();
+    expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

@@ -106,6 +106,8 @@ const lastFlash = (): Flash => {
 
 const importActions = () => import("./passkey-actions");
 
+type ActionsModule = Awaited<ReturnType<typeof importActions>>;
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue(accessToken);
@@ -495,5 +497,100 @@ describe("confirmPasskeyChangeWithProviderAction", () => {
       )
     ).rejects.toThrow(/NEXT_REDIRECT/u);
     expect(mockSendToProvider).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockBeginMyPasskeyRegistration.mockResolvedValue({
+      ok: true,
+      optionsJson: '{"challenge":"abc"}',
+    });
+    mockReadPendingPasskeyRegistration.mockResolvedValue({
+      idToken: "header.payload.signature",
+      nonce: "nonce",
+      provider: "google",
+      tenantId,
+    });
+    mockFinishMyPasskeyRegistration.mockResolvedValue({
+      ok: true,
+      passkey: { id: "PSKY0001" },
+    });
+    mockRenameMyPasskey.mockResolvedValue({ ok: true });
+    mockDeleteMyPasskey.mockResolvedValue({ ok: true });
+  });
+
+  it.each([
+    [
+      "beginPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.beginPasskeyRegistrationAction(form({ password })),
+    ],
+    [
+      "beginPendingPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.beginPendingPasskeyRegistrationAction(form({})),
+    ],
+    [
+      "discardPendingPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.discardPendingPasskeyRegistrationAction(form({})),
+    ],
+    [
+      "finishPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.finishPasskeyRegistrationAction(form({ credential })),
+    ],
+    [
+      "namePasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.namePasskeyAction(
+          null,
+          form({ name: "Laptop", passkeyId: "PSKY0001" })
+        ),
+    ],
+    [
+      "deletePasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.deletePasskeyAction(
+          null,
+          form({ passkeyId: "PSKY0001", password })
+        ),
+    ],
+    [
+      "deletePasskeyWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.deletePasskeyWithPasskeyAction(
+          form({ passkeyCredential: credential, passkeyId: "PSKY0001" })
+        ),
+    ],
+    [
+      "confirmPasskeyChangeWithProviderAction",
+      (loaded: ActionsModule) =>
+        loaded.confirmPasskeyChangeWithProviderAction(
+          form({
+            intent: "passkey_remove",
+            passkeyId: "PSKY0001",
+            provider: "google",
+          })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    const loaded = await importActions();
+
+    await expect(run(loaded)).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockBeginMyPasskeyRegistration).not.toHaveBeenCalled();
+    expect(mockReadPendingPasskeyRegistration).not.toHaveBeenCalled();
+    expect(mockClearPendingPasskeyRegistration).not.toHaveBeenCalled();
+    expect(mockFinishMyPasskeyRegistration).not.toHaveBeenCalled();
+    expect(mockRenameMyPasskey).not.toHaveBeenCalled();
+    expect(mockDeleteMyPasskey).not.toHaveBeenCalled();
+    expect(mockSendToProvider).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

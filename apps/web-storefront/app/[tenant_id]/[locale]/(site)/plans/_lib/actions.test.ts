@@ -156,3 +156,23 @@ describe("startSubscriptionCheckoutAction", () => {
     ).rejects.toThrow("bug");
   });
 });
+
+describe("a request from another origin", () => {
+  it("refuses to start a checkout before anything is sent", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    mockStartSubscriptionCheckout.mockResolvedValueOnce({
+      checkoutUrl: "https://checkout.stripe.test/plan",
+    });
+
+    const { startSubscriptionCheckoutAction } = await import("./actions");
+
+    await expect(
+      startSubscriptionCheckoutAction(subscribeForm())
+    ).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartSubscriptionCheckout).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

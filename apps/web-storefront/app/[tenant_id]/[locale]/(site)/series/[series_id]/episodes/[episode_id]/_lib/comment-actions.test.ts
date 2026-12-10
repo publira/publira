@@ -1,0 +1,476 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  mockAssertSameOrigin,
+  mockPostEpisodeComment,
+  mockReportEpisodeComment,
+  mockRequirePublicSession,
+  mockUpdateTag,
+  mockWithdrawEpisodeComment,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockPostEpisodeComment: vi.fn(),
+  mockReportEpisodeComment: vi.fn(),
+  mockRequirePublicSession: vi.fn(),
+  mockUpdateTag: vi.fn(),
+  mockWithdrawEpisodeComment: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("#lib/comments", () => ({
+  EPISODE_COMMENT_REPORT_REASONS: ["spam", "abuse", "spoiler", "other"],
+  postEpisodeComment: mockPostEpisodeComment,
+  reportEpisodeComment: mockReportEpisodeComment,
+  withdrawEpisodeComment: mockWithdrawEpisodeComment,
+}));
+
+vi.mock("#lib/auth-session", () => ({
+  requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: <Result>(
+    _locale: string,
+    _returnTo: string,
+    run: () => Promise<Result>
+  ) => run(),
+}));
+
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const commentId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const returnTo = "/series/SERIES_001/episodes/EP_001";
+
+const episodeCommentsTag = `tenant:${tenantId}:episode:EP_001:comments`;
+const creatorCommentsTag = `tenant:${tenantId}:creator-pages:comments`;
+
+const formData = (values: Record<string, string>): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries(values)) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+const postForm = (values: Record<string, string> = {}): FormData =>
+  formData({
+    body: "Loved the last page.",
+    episodeId,
+    episodePublicId: "EP_001",
+    locale: "en",
+    returnTo,
+    tenantId,
+    ...values,
+  });
+
+const withdrawForm = (values: Record<string, string> = {}): FormData =>
+  formData({
+    commentId,
+    episodePublicId: "EP_001",
+    locale: "en",
+    returnTo,
+    tenantId,
+    ...values,
+  });
+
+const reportForm = (values: Record<string, string> = {}): FormData =>
+  formData({
+    commentId,
+    locale: "en",
+    note: "",
+    reason: "spam",
+    returnTo,
+    tenantId,
+    ...values,
+  });
+
+const signInRedirect = () => {
+  mockRequirePublicSession.mockImplementationOnce(
+    (locale: string, path: string) => {
+      throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${path}`);
+    }
+  );
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.resetModules();
+  mockRequirePublicSession.mockResolvedValue("session-token");
+  mockPostEpisodeComment.mockResolvedValue({
+    awaitingApproval: false,
+    ok: true,
+  });
+  mockWithdrawEpisodeComment.mockResolvedValue({ ok: true });
+  mockReportEpisodeComment.mockResolvedValue({ ok: true });
+});
+
+describe("postEpisodeCommentAction", () => {
+  it("posts the trimmed comment and clears the episode's and the Authors' comment lists", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await postEpisodeCommentAction(
+      null,
+      postForm({ body: "  Loved the last page.  " })
+    );
+
+    expect(result).toEqual({
+      message: "Your comment has been posted.",
+      ok: true,
+    });
+    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+      "en",
+      returnTo,
+      tenantId
+    );
+    expect(mockPostEpisodeComment).toHaveBeenCalledWith({
+      episodeId,
+      tenantId,
+      body: "Loved the last page.",
+      locale: "en",
+    });
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [episodeCommentsTag],
+      [creatorCommentsTag],
+    ]);
+  });
+
+  it("tells the reader a comment waits for approval when the tenant holds it", async () => {
+    mockPostEpisodeComment.mockResolvedValueOnce({
+      awaitingApproval: true,
+      ok: true,
+    });
+
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(postEpisodeCommentAction(null, postForm())).resolves.toEqual({
+      message:
+        "Your comment has been sent for approval. It appears here once a moderator approves it.",
+      ok: true,
+    });
+  });
+
+  it("sends a reader without a session to sign in before posting", async () => {
+    signInRedirect();
+
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(postEpisodeCommentAction(null, postForm())).rejects.toThrow(
+      `NEXT_REDIRECT:/en/login?returnTo=${returnTo}`
+    );
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty comment without posting it", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await postEpisodeCommentAction(
+      null,
+      postForm({ body: "   " })
+    );
+
+    expect(result).toEqual({
+      message: "Write something before posting.",
+      ok: false,
+    });
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("refuses a comment longer than the API accepts, counting code points", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      postEpisodeCommentAction(null, postForm({ body: "😀".repeat(1000) }))
+    ).resolves.toMatchObject({ ok: true });
+
+    const result = await postEpisodeCommentAction(
+      null,
+      postForm({ body: "a".repeat(1001) })
+    );
+
+    expect(result).toEqual({
+      message: "A comment can be at most 1,000 characters.",
+      ok: false,
+    });
+    expect(mockPostEpisodeComment).toHaveBeenCalledOnce();
+  });
+
+  it("refuses an episode the form does not name by its ID", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await postEpisodeCommentAction(
+      null,
+      postForm({ episodeId: "EP_001" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that names no tenant", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await postEpisodeCommentAction(
+      null,
+      postForm({ tenantId: "" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that names no supported locale", async () => {
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      postEpisodeCommentAction(null, postForm({ locale: "xx" }))
+    ).rejects.toThrow("locale names no supported locale: xx");
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("returns the API's refusal to the form and clears nothing", async () => {
+    mockPostEpisodeComment.mockResolvedValueOnce({
+      message: "Could not post the comment. Please try again later.",
+      ok: false,
+    });
+
+    const { postEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(postEpisodeCommentAction(null, postForm())).resolves.toEqual({
+      message: "Could not post the comment. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("withdrawEpisodeCommentAction", () => {
+  it("withdraws the comment and clears the episode's and the Authors' comment lists", async () => {
+    const { withdrawEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await withdrawEpisodeCommentAction(null, withdrawForm());
+
+    expect(result).toEqual({
+      message: "Your comment has been deleted.",
+      ok: true,
+    });
+    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+      "en",
+      returnTo,
+      tenantId
+    );
+    expect(mockWithdrawEpisodeComment).toHaveBeenCalledWith({
+      commentId,
+      tenantId,
+      locale: "en",
+    });
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [episodeCommentsTag],
+      [creatorCommentsTag],
+    ]);
+  });
+
+  it("sends a reader without a session to sign in before withdrawing", async () => {
+    signInRedirect();
+
+    const { withdrawEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      withdrawEpisodeCommentAction(null, withdrawForm())
+    ).rejects.toThrow(`NEXT_REDIRECT:/en/login?returnTo=${returnTo}`);
+    expect(mockWithdrawEpisodeComment).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a comment the form does not name by its ID", async () => {
+    const { withdrawEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await withdrawEpisodeCommentAction(
+      null,
+      withdrawForm({ commentId: "COMMENT_001" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockWithdrawEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an empty episode public ID", ""],
+    ["an episode public ID longer than 64 characters", "E".repeat(65)],
+  ])("refuses %s", async (_label, episodePublicId) => {
+    const { withdrawEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await withdrawEpisodeCommentAction(
+      null,
+      withdrawForm({ episodePublicId })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockWithdrawEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("returns the API's refusal to the form and clears nothing", async () => {
+    mockWithdrawEpisodeComment.mockResolvedValueOnce({
+      message: "Could not delete the comment. Please try again later.",
+      ok: false,
+    });
+
+    const { withdrawEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      withdrawEpisodeCommentAction(null, withdrawForm())
+    ).resolves.toEqual({
+      message: "Could not delete the comment. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("reportEpisodeCommentAction", () => {
+  it("sends the report with the trimmed note and leaves the comment list cached", async () => {
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await reportEpisodeCommentAction(
+      null,
+      reportForm({ note: "  Reveals the ending.  ", reason: "spoiler" })
+    );
+
+    expect(result).toEqual({
+      message: "Thank you. Your report has been sent to the moderators.",
+      ok: true,
+    });
+    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+      "en",
+      returnTo,
+      tenantId
+    );
+    expect(mockReportEpisodeComment).toHaveBeenCalledWith({
+      commentId,
+      tenantId,
+      locale: "en",
+      note: "Reveals the ending.",
+      reason: "spoiler",
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("sends a reader without a session to sign in before reporting", async () => {
+    signInRedirect();
+
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      reportEpisodeCommentAction(null, reportForm())
+    ).rejects.toThrow(`NEXT_REDIRECT:/en/login?returnTo=${returnTo}`);
+    expect(mockReportEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("refuses a reason the chooser does not offer", async () => {
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await reportEpisodeCommentAction(
+      null,
+      reportForm({ reason: "boring" })
+    );
+
+    expect(result).toEqual({
+      message: "Pick a reason for the report.",
+      ok: false,
+    });
+    expect(mockReportEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("refuses a note longer than the API accepts, counting code points", async () => {
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      reportEpisodeCommentAction(null, reportForm({ note: "😀".repeat(1000) }))
+    ).resolves.toMatchObject({ ok: true });
+
+    const result = await reportEpisodeCommentAction(
+      null,
+      reportForm({ note: "a".repeat(1001) })
+    );
+
+    expect(result).toEqual({
+      message: "A note can be at most 1,000 characters.",
+      ok: false,
+    });
+    expect(mockReportEpisodeComment).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a comment the form does not name by its ID", async () => {
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    const result = await reportEpisodeCommentAction(
+      null,
+      reportForm({ commentId: "COMMENT_001" })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockReportEpisodeComment).not.toHaveBeenCalled();
+  });
+
+  it("returns the API's refusal to the form", async () => {
+    mockReportEpisodeComment.mockResolvedValueOnce({
+      message: "Could not send the report. Please try again later.",
+      ok: false,
+    });
+
+    const { reportEpisodeCommentAction } = await import("./comment-actions");
+
+    await expect(
+      reportEpisodeCommentAction(null, reportForm())
+    ).resolves.toEqual({
+      message: "Could not send the report. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  it.each([
+    [
+      "postEpisodeCommentAction",
+      async () => {
+        const { postEpisodeCommentAction } = await import("./comment-actions");
+
+        return postEpisodeCommentAction(null, postForm());
+      },
+    ],
+    [
+      "withdrawEpisodeCommentAction",
+      async () => {
+        const { withdrawEpisodeCommentAction } =
+          await import("./comment-actions");
+
+        return withdrawEpisodeCommentAction(null, withdrawForm());
+      },
+    ],
+    [
+      "reportEpisodeCommentAction",
+      async () => {
+        const { reportEpisodeCommentAction } =
+          await import("./comment-actions");
+
+        return reportEpisodeCommentAction(null, reportForm());
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockPostEpisodeComment).not.toHaveBeenCalled();
+    expect(mockWithdrawEpisodeComment).not.toHaveBeenCalled();
+    expect(mockReportEpisodeComment).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

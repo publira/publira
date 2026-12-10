@@ -89,4 +89,24 @@ describe("requestEmailVerificationAction", () => {
     expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+
+  describe("a request from another origin", () => {
+    it("is refused before the confirmation email is requested", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const { requestEmailVerificationAction } = await import("./actions");
+
+      await expect(
+        requestEmailVerificationAction(
+          { message: "", ok: false },
+          formData({ email, tenantId, locale: "en" })
+        )
+      ).rejects.toThrow("cross-origin request");
+
+      expect(mockRequestPublicEmailVerification).not.toHaveBeenCalled();
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

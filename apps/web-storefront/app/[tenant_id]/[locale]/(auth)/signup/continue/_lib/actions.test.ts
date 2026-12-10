@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  mockAssertSameOrigin,
   mockClearPendingSignUp,
   mockLoginWithIdToken,
   mockReadConsentPageVersionIds,
@@ -10,6 +11,7 @@ const {
   mockUpdateTag,
   mockWritePublicSessionCookie,
 } = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
   mockClearPendingSignUp: vi.fn(),
   mockLoginWithIdToken: vi.fn(),
   mockReadConsentPageVersionIds: vi.fn(),
@@ -31,7 +33,7 @@ vi.mock("#lib/auth-session", () => ({
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 
-vi.mock("#lib/csrf", () => ({ assertSameOrigin: vi.fn() }));
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/social-sign-in", () => ({
   clearPendingSignUp: mockClearPendingSignUp,
@@ -203,5 +205,23 @@ describe("continueSignUpAction", () => {
     expect(state?.ok).toBe(false);
     expect(mockUpdateTag).toHaveBeenCalledOnce();
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+  });
+
+  describe("a request from another origin", () => {
+    it("is refused before the held token is sent", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(submit(form())).rejects.toThrow("cross-origin request");
+
+      expect(mockReadPendingSignUp).not.toHaveBeenCalled();
+      expect(mockReadConsentPageVersionIds).not.toHaveBeenCalled();
+      expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+      expect(mockClearPendingSignUp).not.toHaveBeenCalled();
+      expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
   });
 });

@@ -168,4 +168,20 @@ describe("verifyMfaAction", () => {
     });
     expect(mockVerifyMfaPublic).not.toHaveBeenCalled();
   });
+
+  describe("a request from another origin", () => {
+    it("is refused before the code is sent", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(verify()).rejects.toThrow("cross-origin request");
+
+      expect(mockReadMfaChallenge).not.toHaveBeenCalled();
+      expect(mockVerifyMfaPublic).not.toHaveBeenCalled();
+      expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+      expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

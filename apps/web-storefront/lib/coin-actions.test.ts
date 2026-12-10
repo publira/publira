@@ -175,3 +175,29 @@ describe("startCoinPackCheckoutAction", () => {
     );
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequirePublicSession.mockResolvedValue("session-token");
+  });
+
+  it("refuses the checkout before anything is sent", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    mockStartCoinPackCheckout.mockResolvedValueOnce({
+      checkoutUrl: "https://checkout.stripe.test/pack",
+    });
+
+    const { startCoinPackCheckoutAction } = await import("./coin-actions");
+
+    await expect(startCoinPackCheckoutAction(gatePackForm())).rejects.toThrow(
+      "cross-origin request"
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
+    expect(mockRedirectToLogin).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

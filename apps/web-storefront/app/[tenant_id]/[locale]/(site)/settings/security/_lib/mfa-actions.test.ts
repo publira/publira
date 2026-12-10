@@ -17,6 +17,7 @@ const {
   mockRefresh,
   mockRegenerateMyMfaRecoveryCodes,
   mockRequirePublicSession,
+  mockSendToProvider,
   mockStartMyMfaEnrollment,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -28,6 +29,7 @@ const {
   mockRefresh: vi.fn(),
   mockRegenerateMyMfaRecoveryCodes: vi.fn(),
   mockRequirePublicSession: vi.fn(),
+  mockSendToProvider: vi.fn(),
   mockStartMyMfaEnrollment: vi.fn(),
 }));
 
@@ -53,6 +55,10 @@ vi.mock("#lib/auth-session", () => ({
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/social-sign-in-start", () => ({
+  sendToProvider: mockSendToProvider,
+}));
 
 vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
@@ -86,6 +92,8 @@ const lastFlash = () => {
 };
 
 const actions = () => import("./mfa-actions");
+
+type ActionsModule = Awaited<ReturnType<typeof actions>>;
 
 describe("two-step verification under Security", () => {
   beforeEach(() => {
@@ -307,5 +315,78 @@ describe("two-step verification under Security", () => {
       message: t("storefront.auth.two_step.errors.locked"),
       ok: false,
     });
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequirePublicSession.mockResolvedValue(accessToken);
+    mockStartMyMfaEnrollment.mockResolvedValue({
+      ok: true,
+      otpauthUri: "otpauth://totp/Site:reader%40example.com?secret=ABCDEF",
+      secret: "ABCDEF",
+    });
+    mockConfirmMyMfaEnrollment.mockResolvedValue({
+      ok: true,
+      recoveryCodes: ["aaaaa-11111"],
+    });
+    mockRegenerateMyMfaRecoveryCodes.mockResolvedValue({
+      ok: true,
+      recoveryCodes: ["ccccc-33333"],
+    });
+    mockDisableMyMfa.mockResolvedValue({ ok: true });
+  });
+
+  it.each([
+    [
+      "startMfaEnrollmentAction",
+      (loaded: ActionsModule) =>
+        loaded.startMfaEnrollmentAction(null, form({})),
+    ],
+    [
+      "confirmMfaEnrollmentAction",
+      (loaded: ActionsModule) =>
+        loaded.confirmMfaEnrollmentAction(null, form({ code: "123456" })),
+    ],
+    [
+      "regenerateMfaRecoveryCodesAction",
+      (loaded: ActionsModule) =>
+        loaded.regenerateMfaRecoveryCodesAction(null, form({ code: "123456" })),
+    ],
+    [
+      "disableMfaAction",
+      (loaded: ActionsModule) =>
+        loaded.disableMfaAction(null, form({ code: "123456", password: "pw" })),
+    ],
+    [
+      "disableMfaWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.disableMfaWithPasskeyAction(
+          form({ code: "123456", passkeyCredential: '{"id":"cred"}' })
+        ),
+    ],
+    [
+      "disableMfaWithProviderAction",
+      (loaded: ActionsModule) =>
+        loaded.disableMfaWithProviderAction(
+          form({ code: "123456", provider: "google" })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    const loaded = await actions();
+
+    await expect(run(loaded)).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartMyMfaEnrollment).not.toHaveBeenCalled();
+    expect(mockConfirmMyMfaEnrollment).not.toHaveBeenCalled();
+    expect(mockRegenerateMyMfaRecoveryCodes).not.toHaveBeenCalled();
+    expect(mockDisableMyMfa).not.toHaveBeenCalled();
+    expect(mockSendToProvider).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
