@@ -710,7 +710,7 @@ func (s *adminServer) CreateEpisode(
 	}
 	episodeID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate an episode ID", err, "tenant_id", tenant.ID.String())
 	}
 	base, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.Episode, error) {
 		return q.CreateEpisodeBase(ctx, dbmodels.CreateEpisodeBaseParams{
@@ -920,13 +920,22 @@ func (s *adminServer) UploadEpisodeImages(
 		s.reval.Send(ctx, owed)
 	}
 	if err != nil {
-		return nil, err
+		return nil, s.episodeImageError(ctx, "failed to upload episode images", err, "tenant_id", tenant.ID.String(), "episode_id", requestEpisodeID.String())
 	}
 	if err := s.attachAdminMediaToken(ctx, tenant.ID, episodeID, items); err != nil {
 		return nil, err
 	}
 
 	return &publiraadminv1.UploadEpisodeImagesResponse{Images: items}, nil
+}
+
+// episodeImageError passes on a failure episodeimages answered with a code of
+// its own, and answers any other through internalError.
+func (s *adminServer) episodeImageError(ctx context.Context, msg string, err error, keyvals ...any) error {
+	if _, ok := errors.AsType[*connect.Error](err); ok {
+		return err
+	}
+	return s.internalError(ctx, msg, err, keyvals...)
 }
 
 func (s *adminServer) ListEpisodeImages(
@@ -1154,7 +1163,7 @@ func (s *adminServer) ReplaceEpisodeImage(
 
 	staged, err := episodeimages.Service{Storage: s.storage}.Stage(ctx, tenant, episode.PublicID, req.Filename, req.ContentType, req.Data)
 	if err != nil {
-		return nil, err
+		return nil, s.episodeImageError(ctx, "failed to stage the replacing episode image", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "image_id", imageID.String())
 	}
 	// The old page goes and the new one takes its place in one transaction, so
 	// the body never shows both or neither, and the drop of the pages the site

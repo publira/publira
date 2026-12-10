@@ -89,18 +89,15 @@ func invalidSessionError() error {
 	return connect.NewError(connect.CodeUnauthenticated, "invalid token")
 }
 
-// storageUploadError keeps context cancellation and deadline errors uncoded so
-// Connect maps them to CodeCanceled / CodeDeadlineExceeded at the protocol
-// boundary. A platform with no object store saved is a precondition the
-// Platform Console resolves; other storage failures are internal.
-func storageUploadError(err error) error {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return err
-	}
+// storageUploadError answers a platform with no object store saved as a
+// precondition the Platform Console resolves, and any other storage failure
+// through internalError, which leaves context cancellation and deadline errors
+// uncoded for Connect to map.
+func (s *adminServer) storageUploadError(ctx context.Context, msg string, err error, keyvals ...any) error {
 	if errors.Is(err, storage.ErrNotConfigured) {
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, storage.ErrNotConfigured, rpcerrors.ReasonStorageNotConfigured)
 	}
-	return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	return s.internalError(ctx, msg, err, keyvals...)
 }
 
 // internalDBError keeps context cancellation and deadline errors as-is so

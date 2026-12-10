@@ -402,7 +402,7 @@ func (s *adminServer) CreateCampaignBanner(
 	}
 	bannerID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a campaign banner ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	// The banner and its image commit together, so a failed upload leaves no

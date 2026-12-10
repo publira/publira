@@ -346,7 +346,7 @@ func (s *adminServer) CreatePromotionCode(
 	}
 	id, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a promotion code ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)

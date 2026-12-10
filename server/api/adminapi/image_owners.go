@@ -282,8 +282,9 @@ func (s *adminServer) ownerImageVariants(ctx context.Context, owner ownerimages.
 // ownerImageError answers a failure to write an object the way every upload
 // answers its storage, and a failure to write a row as an internal error.
 func (s *adminServer) ownerImageError(ctx context.Context, msg string, err error, ref ownerimages.Ref, keyvals ...any) error {
+	keyvals = append([]any{"tenant_id", ref.TenantID.String(), "owner_id", ref.OwnerID.String()}, keyvals...)
 	if uploadErr, ok := errors.AsType[*ownerimages.UploadError](err); ok {
-		return storageUploadError(uploadErr.Unwrap())
+		return s.storageUploadError(ctx, msg, uploadErr.Unwrap(), keyvals...)
 	}
-	return s.internalDBError(ctx, msg, err, append([]any{"tenant_id", ref.TenantID.String(), "owner_id", ref.OwnerID.String()}, keyvals...)...)
+	return s.internalDBError(ctx, msg, err, keyvals...)
 }

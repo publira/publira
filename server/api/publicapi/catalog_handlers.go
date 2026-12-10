@@ -474,7 +474,7 @@ func (s *apiServer) publishedSeriesItems(
 	for _, row := range rows {
 		item, err := publishedSeriesFromRow(images, row)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to read a published series", err, "series_id", row.ID.String())
 		}
 		if row.EyeCatchImageID.Valid {
 			imageIDs = append(imageIDs, row.EyeCatchImageID.UUID)
@@ -913,22 +913,22 @@ func (s *apiServer) GetSeriesDetail(
 	creators := make([]creatorJSON, 0)
 	if len(row.Creators) > 0 {
 		if err := json.Unmarshal(row.Creators, &creators); err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to decode series detail creators", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 		}
 	}
 	episodes := make([]episodeJSON, 0)
 	if len(row.Episodes) > 0 {
 		if err := json.Unmarshal(row.Episodes, &episodes); err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to decode series detail episodes", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 		}
 	}
 	genres, err := seriesGenresFromJSON(row.Genres)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to decode series detail genres", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
 	tags, err := seriesTagsFromJSON(row.Tags)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to decode series detail tags", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
 	requiredMinimumAge, err := s.requiredMinimumAgeForSeries(ctx, tenant.ID, row.AgeRating)
 	if err != nil {

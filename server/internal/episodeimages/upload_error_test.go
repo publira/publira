@@ -43,9 +43,11 @@ func TestStorageUploadErrorPreservesContextErrors(t *testing.T) {
 		}
 	}
 
-	err := storageUploadError(errors.New("storage unavailable"))
-	if connect.CodeOf(err) != connect.CodeInternal {
-		t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
+	// Any other failure stays uncoded too, so the handler logs it and answers
+	// without its text.
+	cause := errors.New("storage unavailable")
+	if err := storageUploadError(cause); !errors.Is(err, cause) || connect.CodeOf(err) != connect.CodeUnknown {
+		t.Fatalf("error = %v (code %v), want %v left uncoded", err, connect.CodeOf(err), cause)
 	}
 }
 

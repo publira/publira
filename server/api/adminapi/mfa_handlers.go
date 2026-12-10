@@ -388,6 +388,7 @@ func (s *adminServer) mfaChallengeKindFor(
 
 // mfaChallengeFor mints the half-finished session a correct password earns.
 func (s *adminServer) mfaChallengeFor(
+	ctx context.Context,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	kind publiraadminv1.MfaChallengeKind,
@@ -402,7 +403,7 @@ func (s *adminServer) mfaChallengeFor(
 	}
 	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, tenant.ID.String(), user.CredentialsVersion, time.Now())
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue an MFA challenge token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	return &publiraadminv1.AdminAuthServiceMfaChallenge{
 		Token:     token,

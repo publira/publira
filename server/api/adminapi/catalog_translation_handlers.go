@@ -41,7 +41,7 @@ func offeredLocale(raw string, tenant dbmodels.Tenant) (string, error) {
 func (s *adminServer) upsertSeriesTranslation(txCtx context.Context, tenantID, seriesID uuid.UUID, code, title string, synopsis *string) error {
 	id, err := uuid.NewV7()
 	if err != nil {
-		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return s.internalError(txCtx, "failed to generate a series translation ID", err, "tenant_id", tenantID.String(), "series_id", seriesID.String(), "locale", code)
 	}
 	params := dbmodels.UpsertSeriesTranslationParams{
 		ID:       id,
@@ -65,7 +65,7 @@ func (s *adminServer) upsertSeriesTranslation(txCtx context.Context, tenantID, s
 func (s *adminServer) upsertEpisodeTranslation(txCtx context.Context, tenantID, episodeID uuid.UUID, code, title string) error {
 	id, err := uuid.NewV7()
 	if err != nil {
-		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return s.internalError(txCtx, "failed to generate an episode translation ID", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String(), "locale", code)
 	}
 	if _, err := s.queriesFor(txCtx).UpsertEpisodeTranslation(txCtx, dbmodels.UpsertEpisodeTranslationParams{
 		ID:        id,

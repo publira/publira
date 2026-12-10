@@ -134,7 +134,7 @@ func (s *adminServer) CreateEpisodeCampaignPrice(
 
 	campaignID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a campaign price ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -270,7 +270,7 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 	for _, episode := range episodes {
 		campaignID, idErr := uuid.NewV7()
 		if idErr != nil {
-			return nil, connect.NewError(connect.CodeInternal, idErr.Error()).WithCause(idErr)
+			return nil, s.internalError(ctx, "failed to generate a campaign price ID", idErr, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 		created, createErr := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.CreateEpisodeCampaignPriceRow, error) {
 			return q.CreateEpisodeCampaignPrice(ctx, dbmodels.CreateEpisodeCampaignPriceParams{

@@ -469,7 +469,7 @@ func (s *adminServer) UpdateTenantCoinSettings(
 		for _, name := range input.names {
 			id, err := uuid.NewV7()
 			if err != nil {
-				return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+				return nil, s.internalError(ctx, "failed to generate a coin name ID", err, "tenant_id", tenant.ID.String())
 			}
 			if err := queries.UpsertTenantCoinName(txCtx, dbmodels.UpsertTenantCoinNameParams{
 				ID:       id,

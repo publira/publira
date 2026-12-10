@@ -212,7 +212,7 @@ func (s *apiServer) LoginWithIdToken(
 		return fail(user.PublicID, "role_lookup_failed", s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", user.ID.String()))
 	}
 	role := auth.ResolveTenantRole(roles)
-	accessToken, err := s.mintAccessToken(tenant, user, role)
+	accessToken, err := s.mintAccessToken(ctx, tenant, user, role)
 	if err != nil {
 		return fail(user.PublicID, "token_issue_failed", err)
 	}

@@ -249,7 +249,7 @@ func (a mfaAccount) CanIssueSession() bool {
 
 func (a mfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
 	actor := a.actor
-	accessToken, err := a.s.mintAccessToken(actor.Tenant, actor.User, actor.Role)
+	accessToken, err := a.s.mintAccessToken(ctx, actor.Tenant, actor.User, actor.Role)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -334,7 +334,7 @@ func (s *apiServer) mfaChallengeAfterSignIn(ctx context.Context, q dbmodels.Quer
 	}
 	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, auth.AudiencePublicMFAVerify, tenant.ID.String(), user.CredentialsVersion, time.Now())
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue an MFA challenge token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	return &publirav1.MfaChallenge{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
 }

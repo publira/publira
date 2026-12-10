@@ -204,7 +204,7 @@ func (s *apiServer) UseTicket(
 
 	ticketID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a wait-free ticket ID", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
