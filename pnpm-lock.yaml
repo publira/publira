@@ -354,6 +354,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../../packages/tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -796,6 +799,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -890,6 +896,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -949,6 +958,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@testing-library/dom':
         specifier: 'catalog:'
         version: 10.4.2
@@ -1117,6 +1129,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -1163,6 +1178,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -1272,6 +1290,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -1309,6 +1330,9 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11

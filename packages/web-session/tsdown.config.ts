@@ -1,3 +1,4 @@
+import { requireEntryDeclarations } from "@publira/tsdown-config/require-entry-declarations";
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
@@ -5,4 +6,5 @@ export default defineConfig({
   dts: true,
   entry: ["src/index.ts", "src/cookie-name.ts"],
   format: ["esm"],
+  plugins: [requireEntryDeclarations()],
 });

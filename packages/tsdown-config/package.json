@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./require-client-directives": "./src/require-client-directives.ts"
+    "./require-client-directives": "./src/require-client-directives.ts",
+    "./require-entry-declarations": "./src/require-entry-declarations.ts"
   },
   "scripts": {
     "test": "vitest --run",
