@@ -14,6 +14,7 @@ import {
   STOREFRONT_GOOGLE_TAG_SERIES,
   STOREFRONT_GOOGLE_TAG_TENANT,
 } from "../src/scenarios/storefront-google-tag";
+import { fillLoginForm } from "../src/session";
 import { signInAsMember } from "../src/storefront";
 import {
   GOOGLE_TAG_GATEWAY_BASE_URL,
@@ -492,6 +493,50 @@ test.describe("the tenant's Google tag on its site", () => {
       await expectNothing("/settings/security");
     });
   }
+
+  test("a page that takes credentials never shares a document with the tag", async ({
+    page,
+  }) => {
+    await storeGoogleTag({
+      ga4MeasurementId: MEASUREMENT_ID,
+      gtmContainerId: CONTAINER_ID,
+      mode: "google",
+    });
+    await openUntilRequested(page, "/", gtmLoader(GOOGLE_TAG_ORIGIN));
+    await page.evaluate(() => {
+      document.documentElement.dataset.e2eDocument = "tagged";
+    });
+
+    await page
+      .getByRole("link", { exact: true, name: "Sign in" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/login(?:\?|$)/u);
+    await expect(page.getByLabel(/Password/u)).toBeVisible();
+    await expect(
+      page.locator("html"),
+      "following the link loaded sign-in as a new document"
+    ).not.toHaveAttribute("data-e2e-document", "tagged");
+    await settle(page);
+    expect(await hasDataLayer(page), "sign-in starts no tag").toBe(false);
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.e2eDocument = "untagged";
+    });
+    const loaderRequested = page.waitForRequest(gtmLoader(GOOGLE_TAG_ORIGIN));
+    await fillLoginForm(page, STOREFRONT_GOOGLE_TAG_READER);
+    await expect(page).not.toHaveURL(/\/login(?:\?|$)/u);
+    await loaderRequested;
+
+    await expect(
+      page.locator("html"),
+      "the page after sign-in started the tag in a new document"
+    ).not.toHaveAttribute("data-e2e-document", "untagged");
+    await expect(
+      page.locator("input[type='password']"),
+      "nothing of sign-in is left in the document the tag runs in"
+    ).toHaveCount(0);
+  });
 
   test("a tenant that does not ask adds nothing of consent to the page", async ({
     page,

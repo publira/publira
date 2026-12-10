@@ -3,8 +3,10 @@
 import { GoogleTagManager } from "@next/third-parties/google";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
+import { useEffect } from "react";
 
 import { useAnalyticsConsent } from "#lib/analytics-consent";
+import { markTagStarted, useGoogleTagDocument } from "#lib/google-tag-document";
 import {
   gtagConsentDefaultScript,
   gtagInitScript,
@@ -16,22 +18,50 @@ import type {
 } from "#lib/google-tag-scripts";
 import { toBarePathname } from "#lib/locale-path";
 
-const GoogleTagScriptsLoader = ({ ga4, gtm }: GoogleTagScripts) => (
-  <>
-    {gtm ? (
-      <GoogleTagManager gtmId={gtm.containerId} gtmScriptUrl={gtm.scriptUrl} />
-    ) : null}
-    {ga4 ? (
-      <>
-        <Script
-          dangerouslySetInnerHTML={{ __html: gtagInitScript(ga4) }}
-          id="publira-gtag-init"
+import { ReloadDocument } from "./reload-document";
+
+const GoogleTagLoaders = ({ ga4, gtm }: GoogleTagScripts) => {
+  // `next/script` inserts a loader from an Effect of its own, and a child's
+  // Effects run before its parent's, so the document is marked once the
+  // loaders are in it.
+  useEffect(markTagStarted, []);
+
+  return (
+    <>
+      {gtm ? (
+        <GoogleTagManager
+          gtmId={gtm.containerId}
+          gtmScriptUrl={gtm.scriptUrl}
         />
-        <Script id="publira-gtag" src={ga4.src} />
-      </>
-    ) : null}
-  </>
-);
+      ) : null}
+      {ga4 ? (
+        <>
+          <Script
+            dangerouslySetInnerHTML={{ __html: gtagInitScript(ga4) }}
+            id="publira-gtag-init"
+          />
+          <Script id="publira-gtag" src={ga4.src} />
+        </>
+      ) : null}
+    </>
+  );
+};
+
+/**
+ * The loaders, or, in a document that has held a page `loadsGoogleTagOn`
+ * leaves out, a new document for this page to start them in: a client
+ * navigation keeps the page it leaves in the document, hidden, with what was
+ * typed into it.
+ */
+const GoogleTagScriptsLoader = (scripts: GoogleTagScripts) => {
+  const { untaggedPageShown } = useGoogleTagDocument();
+
+  return untaggedPageShown ? (
+    <ReloadDocument />
+  ) : (
+    <GoogleTagLoaders {...scripts} />
+  );
+};
 
 /**
  * Loads the tenant's Google tag, except on the pages `loadsGoogleTagOn`
@@ -45,8 +75,12 @@ const GoogleTagScriptsLoader = ({ ga4, gtm }: GoogleTagScripts) => (
  * sends another.
  *
  * The path is checked as the page renders, so a page opened directly from an
- * excluded path loads nothing. A tag already loaded keeps running after a
- * client navigation into one: unmounting a script does not unload it.
+ * excluded path loads nothing. A tag already started keeps running after a
+ * client navigation, since unmounting a script does not unload it, so an
+ * excluded page and the tag never share a document: `UntaggedPage` loads an
+ * excluded page reached from a page that started the tag as a new document,
+ * and the tag is started only in a document that has not held an excluded
+ * page.
  *
  * GTM goes through `@next/third-parties`, which takes the server container's
  * and the gateway's loader URL. Its GA4 component loads from Google alone and

@@ -2,7 +2,7 @@
 title: Google tag
 description: Measure the site with Google Analytics or Google Tag Manager, choose where the tag is loaded from and whether readers are asked first, and set up what Google needs for each choice.
 published: 2026-10-22
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 **Integrations** › **Google tag** has the tenant's site load the Google tag: Google Analytics 4 for a measurement ID, Google Tag Manager for a container ID, or both. This page takes a Tenant admin through the IDs, the three places the tag can be loaded from, what each of them needs set up in Google Analytics and Google Tag Manager, and whether readers are asked before the tag runs.
@@ -135,7 +135,7 @@ The site loads the tag on every page except the ones where a reader gives it a p
 
 Where payment is taken depends on the provider. Stripe, PAY.JP, and PayPay take it on their own checkout page, which loads none of the site's tags. Paidy takes it on the site's payment page above, which loads Paidy's script and no tag of the site's. Either way, the reader comes back to a page of the site that loads the tag as usual, so a purchase can be measured on the page they return to.
 
-None of them shows the consent banner either. One of these pages opened directly, or reloaded, loads no tag. A tag already running when a reader moves to one of these pages from another page of the site keeps running, since the site does not reload the page in between.
+None of them shows the consent banner either. One of these pages opened directly, or reloaded, loads no tag. When a reader moves to one of them from a page where the tag is running, the site reloads the page, so the tag stops there. The first page after them that loads the tag is reloaded in the same way, so nothing a reader typed on these pages is left where the tag could read it.
 
 ## What the privacy policy has to say
 
