@@ -147,7 +147,7 @@ func TestDBGooglePlayRefundBeforeTheConfirmationIsAppliedAndNotConsumed(t *testi
 		t.Fatalf("hold refund: %v", err)
 	}
 
-	purchase, err := env.confirmGooglePlay(t, intent.ProductId, purchaseToken)
+	purchase, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken)
 	if err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}

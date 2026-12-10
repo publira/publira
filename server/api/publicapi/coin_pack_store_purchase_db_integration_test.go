@@ -117,7 +117,7 @@ func TestDBBuyingACoinPackThroughGooglePlayGrantsItsCoinsAndConsumesIt(t *testin
 	}
 	const purchaseToken = "play-pack-token-0001.AO-J1Oy"
 	env.play.Put(t, storeTestPackageName, intent.GetProductId(), purchaseToken, googleplaytest.Purchased, intent.GetIntentId())
-	if _, err := env.confirmGooglePlay(t, intent.GetProductId(), purchaseToken); err != nil {
+	if _, err := env.confirmGooglePlay(t, env.token, intent.GetProductId(), purchaseToken); err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
 	if got := env.balance(t).GetCoins(); got != 1100 {

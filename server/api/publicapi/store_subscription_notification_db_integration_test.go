@@ -600,7 +600,7 @@ func TestDBGooglePlayVoidedPurchaseNotificationTakesThePurchaseBack(t *testing.T
 	intent := env.start(t, env.token)
 	const purchaseToken = "play-token-voided-rtdn.AO-J1Oy"
 	env.play.Put(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.Purchased, intent.IntentId)
-	if _, err := env.confirmGooglePlay(t, intent.ProductId, purchaseToken); err != nil {
+	if _, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken); err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
 	voided := func(token string, productType int) map[string]any {

@@ -29,6 +29,10 @@ const (
 	Consumed     = "consumed"
 )
 
+// Canceled is a purchases.products.get response for a one-time purchase
+// canceled before it was completed, shaped as the API reference documents it.
+const Canceled = "canceled"
+
 // Responses of purchases.subscriptionsv2.get, shaped as the API reference
 // documents them.
 const (

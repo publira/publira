@@ -256,9 +256,9 @@ func (e *storePurchaseEnv) confirmAppStore(t *testing.T, token string, transacti
 	return res.Purchase, nil
 }
 
-func (e *storePurchaseEnv) confirmGooglePlay(t *testing.T, productID, purchaseToken string) (*publirav1.MyPurchase, error) {
+func (e *storePurchaseEnv) confirmGooglePlay(t *testing.T, token, productID, purchaseToken string) (*publirav1.MyPurchase, error) {
 	t.Helper()
-	res, err := e.client.ConfirmStorePurchase(testutil.WithBearer(context.Background(), e.token), &publirav1.ConfirmStorePurchaseRequest{
+	res, err := e.client.ConfirmStorePurchase(testutil.WithBearer(context.Background(), token), &publirav1.ConfirmStorePurchaseRequest{
 		Tenant:      tenantContext(e.tenant),
 		Store:       publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
 		Transaction: purchaseToken,
@@ -491,16 +491,27 @@ func TestDBConfirmStorePurchaseRefusesAnAppStoreTransactionItCannotMatch(t *test
 	revoked := env.appStoreTransaction("2000000000000005", intent)
 	revoked.RevocationDate = time.Now().UnixMilli()
 	unknownToApple := env.appStoreTransaction("2000000000000006", intent)
-	for _, transaction := range []appstoretest.Transaction{wrongProduct, otherApp, unknownIntent, revoked} {
+	nonConsumable := env.appStoreTransaction("2000000000000012", intent)
+	nonConsumable.Type = "Non-Consumable"
+	// The App Store holds these two in the environment they name, so only the
+	// server's own check of the environment keeps them from being recorded.
+	noEnvironment := env.appStoreTransaction("2000000000000013", intent)
+	noEnvironment.Environment = ""
+	unknownEnvironment := env.appStoreTransaction("2000000000000014", intent)
+	unknownEnvironment.Environment = "Xcode"
+	for _, transaction := range []appstoretest.Transaction{wrongProduct, otherApp, unknownIntent, revoked, nonConsumable, noEnvironment, unknownEnvironment} {
 		env.appStore.transactions[transaction.TransactionID] = transaction
 	}
 
 	for name, transaction := range map[string]appstoretest.Transaction{
-		"the wrong product":     wrongProduct,
-		"another tenant's app":  otherApp,
-		"an unknown intent":     unknownIntent,
-		"a revoked transaction": revoked,
-		"a transaction unknown": unknownToApple,
+		"the wrong product":        wrongProduct,
+		"another tenant's app":     otherApp,
+		"an unknown intent":        unknownIntent,
+		"a revoked transaction":    revoked,
+		"a transaction unknown":    unknownToApple,
+		"a non-consumable product": nonConsumable,
+		"no environment":           noEnvironment,
+		"an unknown environment":   unknownEnvironment,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := env.confirmAppStore(t, env.token, transaction); connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -567,6 +578,68 @@ func TestDBConfirmStorePurchaseRefusesAnotherReadersIntent(t *testing.T) {
 	}
 }
 
+// A transaction already recorded is answered from the purchase it was recorded
+// as, without asking the store, so a second reader who sends it is refused on
+// that purchase's owner rather than on the intent's.
+func TestDBConfirmStorePurchaseRefusesARecordedTransactionSentByAnotherReader(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		// put puts the purchase of intent in the store and answers how a
+		// reader confirms it.
+		put func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse) func(token string) error
+	}{
+		{
+			name: "App Store",
+			put: func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse) func(string) error {
+				transaction := env.appStoreTransaction("2000000000000021", intent)
+				env.appStore.transactions[transaction.TransactionID] = transaction
+				return func(token string) error {
+					_, err := env.confirmAppStore(t, token, transaction)
+					return err
+				}
+			},
+		},
+		{
+			name: "Google Play",
+			put: func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse) func(string) error {
+				const purchaseToken = "play-token-0021.AO-J1Oy"
+				env.play.Put(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.Purchased, intent.IntentId)
+				return func(token string) error {
+					_, err := env.confirmGooglePlay(t, token, intent.ProductId, purchaseToken)
+					return err
+				}
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := newStorePurchaseEnv(t)
+			confirm := tc.put(t, env, env.start(t, env.token))
+			if err := confirm(env.token); err != nil {
+				t.Fatalf("ConfirmStorePurchase: %v", err)
+			}
+			asked := env.appStore.calls
+			other := env.pg.SeedEndUser(t, env.tenant.ID, "STOREREADER2", "other@example.com", "Other Reader")
+
+			if err := confirm(tokenFor(t, env.tenant, other)); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("ConfirmStorePurchase by another reader: code = %v, want permission_denied", connect.CodeOf(err))
+			}
+			if env.appStore.calls != asked {
+				t.Fatalf("the App Store was asked %d more times, want the recorded transaction answered without it", env.appStore.calls-asked)
+			}
+			if got := env.purchases(t); got != 1 {
+				t.Fatalf("purchases = %d, want 1", got)
+			}
+			if got := env.count(t, "SELECT count(*) FROM purchases WHERE tenant_id = $1 AND user_id = $2", env.tenant.ID, env.reader.ID); got != 1 {
+				t.Fatalf("purchases of the reader who bought it = %d, want 1", got)
+			}
+		})
+	}
+}
+
 func TestDBConfirmStorePurchaseKeepsASandboxPurchaseOffTheRoyaltyStatement(t *testing.T) {
 	t.Parallel()
 
@@ -620,11 +693,11 @@ func TestDBConfirmStorePurchaseRecordsAGooglePlayPurchaseAndQueuesItsConsumption
 	const purchaseToken = "play-token-0001.AO-J1Oy"
 	env.play.Put(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.Purchased, intent.IntentId)
 
-	first, err := env.confirmGooglePlay(t, intent.ProductId, purchaseToken)
+	first, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken)
 	if err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
-	second, err := env.confirmGooglePlay(t, intent.ProductId, purchaseToken)
+	second, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken)
 	if err != nil {
 		t.Fatalf("second ConfirmStorePurchase: %v", err)
 	}
@@ -658,7 +731,7 @@ func TestDBConfirmStorePurchaseMarksALicenseTestersPurchase(t *testing.T) {
 	const purchaseToken = "play-token-0002.AO-J1Oy"
 	env.play.Put(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.TestPurchase, intent.IntentId)
 
-	if _, err := env.confirmGooglePlay(t, intent.ProductId, purchaseToken); err != nil {
+	if _, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken); err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
 	if got := env.count(t, "SELECT count(*) FROM purchases WHERE is_test"); got != 1 {
@@ -674,6 +747,7 @@ func TestDBConfirmStorePurchaseRefusesAGooglePlayPurchaseItCannotRecord(t *testi
 	env.play.Put(t, storeTestPackageName, intent.ProductId, "pending-token", googleplaytest.Pending, intent.IntentId)
 	env.play.Put(t, storeTestPackageName, "episode_100", "cheaper-token", googleplaytest.Purchased, intent.IntentId)
 	env.play.Put(t, "com.example.another", intent.ProductId, "other-app-token", googleplaytest.Purchased, intent.IntentId)
+	env.play.Put(t, storeTestPackageName, intent.ProductId, "canceled-token", googleplaytest.Canceled, intent.IntentId)
 
 	for _, tc := range []struct {
 		name      string
@@ -684,9 +758,10 @@ func TestDBConfirmStorePurchaseRefusesAGooglePlayPurchaseItCannotRecord(t *testi
 		{name: "a pending purchase", productID: intent.ProductId, token: "pending-token", want: connect.CodeFailedPrecondition},
 		{name: "the wrong product", productID: "episode_100", token: "cheaper-token", want: connect.CodeInvalidArgument},
 		{name: "another tenant's app", productID: intent.ProductId, token: "other-app-token", want: connect.CodeInvalidArgument},
+		{name: "a canceled purchase", productID: intent.ProductId, token: "canceled-token", want: connect.CodeInvalidArgument},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := env.confirmGooglePlay(t, tc.productID, tc.token); connect.CodeOf(err) != tc.want {
+			if _, err := env.confirmGooglePlay(t, env.token, tc.productID, tc.token); connect.CodeOf(err) != tc.want {
 				t.Fatalf("ConfirmStorePurchase code = %v, want %v", connect.CodeOf(err), tc.want)
 			}
 		})
@@ -710,7 +785,7 @@ func TestDBConfirmStorePurchaseRecordsTheProductGooglePlaySaysTheTokenBought(t *
 	env.play.Put(t, storeTestPackageName, "episode_100", "cheaper-token", googleplaytest.Purchased, intent.IntentId)
 	env.play.AnswerAnyProduct()
 
-	if _, err := env.confirmGooglePlay(t, intent.ProductId, "cheaper-token"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := env.confirmGooglePlay(t, env.token, intent.ProductId, "cheaper-token"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ConfirmStorePurchase code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	if got := env.purchases(t); got != 0 {
