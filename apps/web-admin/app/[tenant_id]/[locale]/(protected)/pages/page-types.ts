@@ -4,8 +4,9 @@ import { formatDateTime } from "@publira/utils";
 import type {
   PageDeletionReference,
   PageItem,
-  PageVersionItem,
+  PageVersionSummary,
 } from "#lib/page";
+import { buildQueryString } from "#lib/query-string";
 import { translationEditPath } from "#lib/translation-locales";
 
 /**
@@ -71,7 +72,37 @@ export type PageFormState = {
 
 export type PageListItem = PageItem;
 
-export type PageVersionListItem = PageVersionItem;
+/** A version as the history lists it, without its body. */
+export type PageVersionListItem = PageVersionSummary;
+
+/** The body of one version, or why it could not be read. */
+export type ReadPageVersionState =
+  | { ok: true; contentMarkdown: string }
+  | { ok: false; message: string };
+
+export type ReadPageVersionAction = (
+  input: {
+    pageId: string;
+    tenantId: string;
+    translationLocale: string;
+    versionId: string;
+  },
+  locale: Locale
+) => Promise<ReadPageVersionState>;
+
+/** The id of the history's heading, which its page links scroll back to. */
+export const PAGE_VERSIONS_TITLE_ID = "page-versions";
+
+/**
+ * A page of a translation's history: query-only, so it stays on the edit
+ * screen it was rendered from, on the same translation, scrolled to the
+ * history.
+ */
+export const pageVersionsPageHref = (
+  translationLocale: Locale | undefined,
+  token: string
+): string =>
+  `${buildQueryString({ locale: translationLocale, token }) || "?"}#${PAGE_VERSIONS_TITLE_ID}`;
 
 /**
  * A deletion the API refused, with where to clear what holds the page when the

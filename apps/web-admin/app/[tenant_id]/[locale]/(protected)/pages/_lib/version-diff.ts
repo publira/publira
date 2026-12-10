@@ -15,27 +15,6 @@ export interface VersionDiffResult {
 const toLines = (value: string): string[] =>
   value.replaceAll("\r\n", "\n").split("\n");
 
-export const getDefaultComparisonVersionId = (
-  publishedVersionId: string,
-  versions: { id: string }[]
-): string => {
-  if (versions.length <= 1) {
-    return "";
-  }
-
-  if (publishedVersionId) {
-    const publishedIndex = versions.findIndex(
-      (version) => version.id === publishedVersionId
-    );
-
-    if (publishedIndex !== -1) {
-      return versions[publishedIndex === 0 ? 1 : publishedIndex].id;
-    }
-  }
-
-  return versions[1]?.id ?? "";
-};
-
 export const buildVersionDiff = (
   nextValue: string,
   previousValue: string

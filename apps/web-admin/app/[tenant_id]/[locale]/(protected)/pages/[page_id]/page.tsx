@@ -10,7 +10,10 @@ import {
   parseRouteParams,
   routeParamString,
 } from "@publira/utils/route-params";
-import { searchParamEnum } from "@publira/utils/search-params";
+import {
+  searchParamCursorToken,
+  searchParamEnum,
+} from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,9 +32,15 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
+import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
-import { getPage, listPageTranslations, listPageVersions } from "#lib/page";
+import {
+  getLatestPageVersion,
+  getPage,
+  listPageTranslations,
+  listPageVersions,
+} from "#lib/page";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantLegalPages } from "#lib/tenant-legal-pages";
 import { findTenantLocales } from "#lib/tenant-locales";
@@ -44,11 +53,12 @@ import {
   deletePageAction,
   deletePageTranslationAction,
   publishVersionAction,
+  readPageVersionAction,
   rollbackVersionAction,
   savePageAction,
   unpublishPageAction,
 } from "../_lib/actions";
-import { pageEditPath } from "../page-types";
+import { pageEditPath, pageVersionsPageHref } from "../page-types";
 import { PageDeleteDialog } from "./_components/page-delete-dialog";
 import { PageTranslationAddForm } from "./_components/page-translation-add-form";
 import { PageTranslationDeleteButton } from "./_components/page-translation-delete-button";
@@ -66,12 +76,13 @@ const editPageParamsSchema = z.object({
 });
 
 /**
- * The translation to show. Absent, or naming a locale this build does not
- * serve or the site does not offer, it is the one {@link resolveTranslationLocales}
- * picks.
+ * The translation to show, and the page of its history. Absent, or naming a
+ * locale this build does not serve or the site does not offer, the translation
+ * is the one {@link resolveTranslationLocales} picks.
  */
 const editPageSearchParamsSchema = z.object({
   locale: searchParamEnum(getLocales(), { fallback: "" }),
+  token: searchParamCursorToken(),
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -151,8 +162,8 @@ const PageWorkspaceData = async ({
 
   const { page_id: pageId } = parsedParams;
 
-  const requestedLocale =
-    editPageSearchParamsSchema.parse(rawSearchParams).locale || undefined;
+  const searchParamsResult = editPageSearchParamsSchema.parse(rawSearchParams);
+  const requestedLocale = searchParamsResult.locale || undefined;
 
   const [translationsResult, tenantLocales] = await Promise.all([
     listPageTranslations({ pageId, tenantId }, locale),
@@ -203,16 +214,26 @@ const PageWorkspaceData = async ({
     );
   }
 
-  const [pageResult, versionsResult, timeZone, asksReadersToAgree] =
-    await Promise.all([
-      getPage({ pageId, tenantId, translationLocale: shownLocale }, locale),
-      listPageVersions(
-        { pageId, tenantId, translationLocale: shownLocale },
-        locale
-      ),
-      getTenantDisplayTimeZone(tenantId),
-      canAskReadersToAgree(tenantId, pageId, locale),
-    ]);
+  const translation = { pageId, tenantId, translationLocale: shownLocale };
+
+  const [
+    pageResult,
+    versionsResult,
+    latestResult,
+    timeZone,
+    asksReadersToAgree,
+    t,
+  ] = await Promise.all([
+    getPage(translation, locale),
+    listPageVersions(
+      { ...translation, token: searchParamsResult.token },
+      locale
+    ),
+    getLatestPageVersion(translation, locale),
+    getTenantDisplayTimeZone(tenantId),
+    canAskReadersToAgree(tenantId, pageId, locale),
+    getMessages(),
+  ]);
 
   if (!pageResult.ok) {
     if (pageResult.notFound) {
@@ -224,13 +245,24 @@ const PageWorkspaceData = async ({
     return <PageLoadError message={pageResult.message} />;
   }
 
-  if (!versionsResult.ok && versionsResult.versions.length === 0) {
+  if (!versionsResult.ok) {
     await redirectToLoginIfSessionRejected(versionsResult);
 
     return <PageLoadError message={versionsResult.message} />;
   }
 
+  // Without the newest body the editor would start empty, and saving would
+  // write that over the page.
+  if (!latestResult.ok) {
+    await redirectToLoginIfSessionRejected(latestResult);
+
+    return <PageLoadError message={latestResult.message} />;
+  }
+
   const selectedLocale = pageResult.page.locale;
+
+  const versionsPageHref = (token: string) =>
+    token ? pageVersionsPageHref(selectedLocale, token) : undefined;
 
   return (
     <ConsoleSection.Stack>
@@ -251,19 +283,27 @@ const PageWorkspaceData = async ({
           ) : null}
         </TranslationTabs>
       ) : null}
-      {/* A key per translation, so the editor's unsaved body never carries over to another language. */}
+      {/* A key per translation, so the editor's unsaved body never carries over to another language, and per newest version, so a save or a rollback that adds one starts the editor from it. Moving through the history keeps both, and with them what the editor holds. */}
       <PageWorkspace
         asksReadersToAgree={asksReadersToAgree}
         initialPage={pageResult.page}
-        initialVersions={versionsResult.versions}
-        key={selectedLocale}
+        key={`${selectedLocale}:${latestResult.version?.id ?? ""}`}
+        latestVersion={latestResult.version}
         locale={locale}
+        nextHref={versionsPageHref(versionsResult.nextToken)}
+        pageSize={DEFAULT_PAGE_SIZE}
+        previousHref={versionsPageHref(versionsResult.previousToken)}
         publishAction={publishVersionAction}
+        readVersionAction={readPageVersionAction}
         rollbackAction={rollbackVersionAction}
         saveAction={savePageAction}
         tenantId={tenantId}
         timeZone={timeZone}
         unpublishAction={unpublishPageAction}
+        versions={versionsResult.versions}
+        versionsPaginationLabel={t(
+          "admin.pages.workspace.versions_pagination_aria"
+        )}
       />
     </ConsoleSection.Stack>
   );

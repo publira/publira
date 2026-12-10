@@ -9,6 +9,7 @@ const {
   mockDeletePageTranslation,
   mockFindTenantLocales,
   mockGetPage,
+  mockGetPageVersion,
   mockListPageTranslations,
   mockPublishPageVersion,
   mockRedirect,
@@ -26,6 +27,7 @@ const {
   mockDeletePageTranslation: vi.fn(),
   mockFindTenantLocales: vi.fn(),
   mockGetPage: vi.fn(),
+  mockGetPageVersion: vi.fn(),
   mockListPageTranslations: vi.fn(),
   mockPublishPageVersion: vi.fn(),
   mockRedirect: vi.fn(),
@@ -58,6 +60,7 @@ vi.mock("#lib/page", () => ({
   deletePage: mockDeletePage,
   deletePageTranslation: mockDeletePageTranslation,
   getPage: mockGetPage,
+  getPageVersion: mockGetPageVersion,
   listPageTranslations: mockListPageTranslations,
   pageCacheTag: (tenantId: string, pageId: string) =>
     `page-${tenantId}-${pageId}`,
@@ -779,6 +782,73 @@ const translationForm = (values: Record<string, string>): FormData => {
 
   return data;
 };
+
+describe("readPageVersionAction", () => {
+  const input = {
+    pageId: PAGE_ID,
+    tenantId: TENANT_ID,
+    translationLocale: "en",
+    versionId: "VERSION001",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("answers with the body of the version, read in the translation shown", async () => {
+    mockGetPageVersion.mockResolvedValueOnce({
+      ok: true,
+      version: { contentMarkdown: "# Privacy\n", id: "VERSION001" },
+    });
+
+    const { readPageVersionAction } = await import("./actions");
+
+    await expect(readPageVersionAction(input, "en")).resolves.toEqual({
+      contentMarkdown: "# Privacy\n",
+      ok: true,
+    });
+    expect(mockGetPageVersion).toHaveBeenCalledWith(input, "en");
+  });
+
+  it("passes on why the version could not be read", async () => {
+    mockGetPageVersion.mockResolvedValueOnce({
+      message: "The page or version could not be found. Reload the page.",
+      ok: false,
+    });
+
+    const { readPageVersionAction } = await import("./actions");
+
+    await expect(readPageVersionAction(input, "en")).resolves.toEqual({
+      message: "The page or version could not be found. Reload the page.",
+      ok: false,
+    });
+  });
+
+  it("refuses a request that names no version without reading anything", async () => {
+    const { readPageVersionAction } = await import("./actions");
+
+    const result = await readPageVersionAction(
+      { ...input, versionId: " " },
+      "en"
+    );
+
+    expect(result.ok).toBe(false);
+    expect(mockGetPageVersion).not.toHaveBeenCalled();
+  });
+
+  it("refuses a translation in a locale this build does not serve", async () => {
+    const { readPageVersionAction } = await import("./actions");
+
+    const result = await readPageVersionAction(
+      { ...input, translationLocale: "xx" },
+      "en"
+    );
+
+    expect(result.ok).toBe(false);
+    expect(mockGetPageVersion).not.toHaveBeenCalled();
+  });
+});
 
 describe("addPageTranslationAction", () => {
   beforeEach(() => {

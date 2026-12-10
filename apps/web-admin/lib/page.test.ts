@@ -16,6 +16,7 @@ const {
   mockDeletePageTranslation,
   mockGetAccessToken,
   mockGetPage,
+  mockGetVersion,
   mockListPages,
   mockListPageTranslations,
   mockListVersions,
@@ -30,6 +31,7 @@ const {
   mockDeletePageTranslation: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetPage: vi.fn(),
+  mockGetVersion: vi.fn(),
   mockListPageTranslations: vi.fn(),
   mockListPages: vi.fn(),
   mockListVersions: vi.fn(),
@@ -49,6 +51,7 @@ vi.mock("./api", () => ({
       deletePage: mockDeletePage,
       deletePageTranslation: mockDeletePageTranslation,
       getPage: mockGetPage,
+      getVersion: mockGetVersion,
       listPageTranslations: mockListPageTranslations,
       listPages: mockListPages,
       listVersions: mockListVersions,
@@ -688,11 +691,13 @@ describe("listPageVersions", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("returns the versions without dropping the cache entry", async () => {
+  it("asks for one page of the history without bodies and returns its tokens", async () => {
     mockListVersions.mockResolvedValue({
+      nextToken: "older",
+      previousToken: "newer",
       versions: [
         {
-          contentMarkdown: "# Privacy",
+          contentMarkdown: "",
           id: "VERSION001",
           pageId: "PAGE001",
           status: "published",
@@ -704,15 +709,58 @@ describe("listPageVersions", () => {
     const { listPageVersions } = await import("./page");
 
     const result = await listPageVersions(
+      {
+        pageId: "PAGE001",
+        tenantId: "TENANT001",
+        token: "current",
+        translationLocale: "en",
+      },
+      "en"
+    );
+
+    expect(mockListVersions).toHaveBeenCalledWith(
+      {
+        limit: 20,
+        locale: "en",
+        omitContentMarkdown: true,
+        pageId: "PAGE001",
+        tenant: { tenantId: "TENANT001" },
+        token: "current",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      nextToken: "older",
+      ok: true,
+      previousToken: "newer",
+      versions: [{ id: "VERSION001", status: "published" }],
+    });
+    expect(result.versions[0]).not.toHaveProperty("contentMarkdown");
+    expect(mockCacheLife).not.toHaveBeenCalled();
+  });
+
+  // The server of the release before ignores the limit and the token.
+  it("reads an answer with every version and no token as a history of one page", async () => {
+    mockListVersions.mockResolvedValue({
+      versions: [
+        { contentMarkdown: "# Two", id: "VERSION002", versionNumber: 2 },
+        { contentMarkdown: "# One", id: "VERSION001", versionNumber: 1 },
+      ],
+    });
+
+    const { listPageVersions } = await import("./page");
+
+    const result = await listPageVersions(
       { pageId: "PAGE001", tenantId: "TENANT001" },
       "en"
     );
 
     expect(result).toMatchObject({
+      nextToken: "",
       ok: true,
-      versions: [{ id: "VERSION001", status: "published" }],
+      previousToken: "",
+      versions: [{ id: "VERSION002" }, { id: "VERSION001" }],
     });
-    expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
   it("asks for a sign-in without calling the RPC when there is no session", async () => {
@@ -777,6 +825,183 @@ describe("listPageVersions", () => {
       revalidate: 0,
       stale: 0,
     });
+  });
+});
+
+describe("getLatestPageVersion", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("reads the newest version with its body as a page of one", async () => {
+    mockListVersions.mockResolvedValue({
+      nextToken: "older",
+      versions: [
+        { contentMarkdown: "# Two", id: "VERSION002", versionNumber: 2 },
+      ],
+    });
+
+    const { getLatestPageVersion } = await import("./page");
+
+    const result = await getLatestPageVersion(
+      { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "en" },
+      "en"
+    );
+
+    expect(mockListVersions).toHaveBeenCalledWith(
+      {
+        limit: 1,
+        locale: "en",
+        pageId: "PAGE001",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      version: { contentMarkdown: "# Two", id: "VERSION002" },
+    });
+  });
+
+  it("takes the first of every version from the server of the release before", async () => {
+    mockListVersions.mockResolvedValue({
+      versions: [
+        { contentMarkdown: "# Two", id: "VERSION002", versionNumber: 2 },
+        { contentMarkdown: "# One", id: "VERSION001", versionNumber: 1 },
+      ],
+    });
+
+    const { getLatestPageVersion } = await import("./page");
+
+    const result = await getLatestPageVersion(
+      { pageId: "PAGE001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toMatchObject({ ok: true, version: { id: "VERSION002" } });
+  });
+
+  it("answers no version for a translation without one", async () => {
+    mockListVersions.mockResolvedValue({ versions: [] });
+
+    const { getLatestPageVersion } = await import("./page");
+
+    const result = await getLatestPageVersion(
+      { pageId: "PAGE001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({ ok: true, version: null });
+  });
+
+  it("reports a failed read as a message", async () => {
+    mockListVersions.mockRejectedValue(
+      new ConnectError("upstream down", Code.Unavailable)
+    );
+
+    const { getLatestPageVersion } = await import("./page");
+
+    const result = await getLatestPageVersion(
+      { pageId: "PAGE001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+});
+
+describe("getPageVersion", () => {
+  const input = {
+    pageId: "PAGE001",
+    tenantId: "TENANT001",
+    translationLocale: "en",
+    versionId: "VERSION001",
+  } as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("reads one version with its body", async () => {
+    mockGetVersion.mockResolvedValue({
+      version: { contentMarkdown: "# One", id: "VERSION001", versionNumber: 1 },
+    });
+
+    const { getPageVersion } = await import("./page");
+
+    const result = await getPageVersion(input, "en");
+
+    expect(mockGetVersion).toHaveBeenCalledWith(
+      {
+        locale: "en",
+        pageId: "PAGE001",
+        tenant: { tenantId: "TENANT001" },
+        versionId: "VERSION001",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockListVersions).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      ok: true,
+      version: { contentMarkdown: "# One", id: "VERSION001" },
+    });
+  });
+
+  it("reads the version from the whole list on a server without GetVersion", async () => {
+    mockGetVersion.mockRejectedValue(
+      new ConnectError("not implemented", Code.Unimplemented)
+    );
+    mockListVersions.mockResolvedValue({
+      versions: [
+        { contentMarkdown: "# Two", id: "VERSION002", versionNumber: 2 },
+        { contentMarkdown: "# One", id: "VERSION001", versionNumber: 1 },
+      ],
+    });
+
+    const { getPageVersion } = await import("./page");
+
+    const result = await getPageVersion(input, "en");
+
+    expect(mockListVersions).toHaveBeenCalledWith(
+      { locale: "en", pageId: "PAGE001", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      version: { contentMarkdown: "# One", id: "VERSION001" },
+    });
+  });
+
+  it("reports a version the server does not have as not found", async () => {
+    mockGetVersion.mockRejectedValue(
+      new ConnectError("version not found", Code.NotFound)
+    );
+
+    const { getPageVersion } = await import("./page");
+
+    await expect(getPageVersion(input, "en")).resolves.toEqual({
+      message: "The page or version could not be found. Reload the page.",
+      ok: false,
+    });
+  });
+
+  it("rethrows a rejected session for the sign-in flow", async () => {
+    mockGetVersion.mockRejectedValue(
+      new ConnectError("session expired", Code.Unauthenticated)
+    );
+
+    const { getPageVersion } = await import("./page");
+
+    await expect(getPageVersion(input, "en")).rejects.toThrow(ConnectError);
   });
 });
 

@@ -62,7 +62,11 @@ export interface PageTranslationItem {
   publishedVersionId: string;
 }
 
-export interface PageVersionItem {
+/**
+ * A version as the history lists it: everything but its body, which
+ * {@link getPageVersion} reads one version at a time.
+ */
+export interface PageVersionSummary {
   /**
    * When the last publication of this version asked every reader to agree to
    * the page again, and empty where none did.
@@ -71,12 +75,15 @@ export interface PageVersionItem {
   id: string;
   pageId: string;
   versionNumber: number;
-  contentMarkdown: string;
   authorUserId: string;
   status: "draft" | "published";
   publishAt: string;
   createdAt: string;
   publishedAt: string;
+}
+
+export interface PageVersionItem extends PageVersionSummary {
+  contentMarkdown: string;
 }
 
 export type ListPagesResult = CursorPageTokens &
@@ -132,15 +139,31 @@ export type ListPageTranslationsResult =
       requiresSignIn?: boolean;
     };
 
-export type ListPageVersionsResult =
-  | { ok: true; versions: PageVersionItem[] }
+export type ListPageVersionsResult = CursorPageTokens &
+  (
+    | { ok: true; versions: PageVersionSummary[] }
+    | {
+        ok: false;
+        message: string;
+        versions: PageVersionSummary[];
+        /** The API rejected the session — the page raises the login redirect. */
+        requiresSignIn: boolean;
+      }
+  );
+
+/** `version` is `null` for a translation with no version yet. */
+export type GetLatestPageVersionResult =
+  | { ok: true; version: PageVersionItem | null }
   | {
       ok: false;
       message: string;
-      versions: PageVersionItem[];
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
+
+export type GetPageVersionResult =
+  | { ok: true; version: PageVersionItem }
+  | { ok: false; message: string };
 
 /**
  * `field` names the input a failure belongs to, so the form can show the
@@ -319,10 +342,11 @@ type RawPageVersion = Pick<
   | "versionNumber"
 >;
 
-const mapPageVersion = (version: RawPageVersion): PageVersionItem => ({
+const mapPageVersionSummary = (
+  version: Omit<RawPageVersion, "contentMarkdown">
+): PageVersionSummary => ({
   agreementRequiredAt: version.agreementRequiredAt ?? "",
   authorUserId: version.authorUserId ?? "",
-  contentMarkdown: version.contentMarkdown,
   createdAt: version.createdAt ?? "",
   id: version.id,
   pageId: version.pageId,
@@ -331,6 +355,24 @@ const mapPageVersion = (version: RawPageVersion): PageVersionItem => ({
   status: version.status === "published" ? "published" : "draft",
   versionNumber: version.versionNumber,
 });
+
+const mapPageVersion = (version: RawPageVersion): PageVersionItem => ({
+  ...mapPageVersionSummary(version),
+  contentMarkdown: version.contentMarkdown,
+});
+
+const mapVersionReadErrorToMessage = async (
+  cause: unknown,
+  fallbackMessage: string,
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  return rpcErrorMessage(cause, fallbackMessage, {
+    locale,
+    overrides: { "not-found": t("admin.pages.not_found") },
+  });
+};
 
 const listPagesForSession = async (
   tenantId: string,
@@ -580,12 +622,14 @@ export const getPage = async (
     await getPageForSession(input, locale, await getAccessToken())
   );
 
+interface PageTranslationInput {
+  tenantId: string;
+  pageId: string;
+  translationLocale?: Locale;
+}
+
 const listPageVersionsForSession = async (
-  input: {
-    tenantId: string;
-    pageId: string;
-    translationLocale?: Locale;
-  },
+  input: PageTranslationInput & { token: string },
   locale: Locale,
   sessionId: string
 ): Promise<CachedRead<ListPageVersionsResult>> => {
@@ -598,6 +642,7 @@ const listPageVersionsForSession = async (
     dropFailedCacheEntry();
 
     return {
+      ...emptyCursorPageTokens,
       message: t("errors.rpc.unauthenticated"),
       ok: false,
       requiresSignIn: true,
@@ -608,7 +653,9 @@ const listPageVersionsForSession = async (
   try {
     const response = await apiClient.pages.listVersions(
       {
+        ...cursorPageRequest({ token: input.token }),
         locale: input.translationLocale ?? "",
+        omitContentMarkdown: true,
         pageId: input.pageId,
         tenant: { tenantId: input.tenantId },
       },
@@ -616,16 +663,18 @@ const listPageVersionsForSession = async (
     );
 
     return {
+      ...cursorPageTokens(response),
       ok: true,
       versions: (response.versions ?? []).map((version) =>
-        mapPageVersion(version)
+        mapPageVersionSummary(version)
       ),
     };
   } catch (error) {
     dropFailedCacheEntry();
 
     return {
-      message: await mapErrorToMessage(
+      ...emptyCursorPageTokens,
+      message: await mapVersionReadErrorToMessage(
         error,
         t("admin.pages.list_failed"),
         locale
@@ -638,17 +687,160 @@ const listPageVersionsForSession = async (
   }
 };
 
+/**
+ * One page of a translation's versions, newest first, without their bodies.
+ * The server of the release before pages nothing and answers every version on
+ * one page with no token, which reads here as a history with one page.
+ */
 export const listPageVersions = async (
-  input: {
-    tenantId: string;
-    pageId: string;
-    translationLocale?: Locale;
-  },
+  input: PageTranslationInput & { token?: string },
   locale: Locale
 ): Promise<ListPageVersionsResult> =>
   settleCachedRead(
-    await listPageVersionsForSession(input, locale, await getAccessToken())
+    await listPageVersionsForSession(
+      { ...input, token: input.token ?? "" },
+      locale,
+      await getAccessToken()
+    )
   );
+
+const getLatestPageVersionForSession = async (
+  input: PageTranslationInput,
+  locale: Locale,
+  sessionId: string
+): Promise<CachedRead<GetLatestPageVersionResult>> => {
+  "use cache: private";
+  cacheTag(pageCacheTag(input.tenantId, input.pageId));
+
+  const t = await getMessagesFor(locale);
+
+  if (!sessionId) {
+    dropFailedCacheEntry();
+
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+      requiresSignIn: true,
+    };
+  }
+
+  try {
+    // A page of one version, body included. The server of the release before
+    // ignores the limit and answers every version, newest first all the same.
+    const response = await apiClient.pages.listVersions(
+      {
+        limit: 1,
+        locale: input.translationLocale ?? "",
+        pageId: input.pageId,
+        tenant: { tenantId: input.tenantId },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    const [latest] = response.versions ?? [];
+
+    return { ok: true, version: latest ? mapPageVersion(latest) : null };
+  } catch (error) {
+    dropFailedCacheEntry();
+
+    return {
+      message: await mapVersionReadErrorToMessage(
+        error,
+        t("admin.pages.list_failed"),
+        locale
+      ),
+      ok: false,
+      requiresSignIn: isUnauthenticatedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
+    };
+  }
+};
+
+/** The newest version of a translation with its body: the one the editor starts from. */
+export const getLatestPageVersion = async (
+  input: PageTranslationInput,
+  locale: Locale
+): Promise<GetLatestPageVersionResult> =>
+  settleCachedRead(
+    await getLatestPageVersionForSession(input, locale, await getAccessToken())
+  );
+
+/**
+ * Reads one version with its body through `GetVersion`. The server of the
+ * release before has no such RPC, and answers every version with its body from
+ * `ListVersions` instead, so an `unimplemented` reads the version from there.
+ */
+const readPageVersion = async (
+  input: PageTranslationInput & { versionId: string },
+  sessionId: string
+): Promise<RawPageVersion | undefined> => {
+  const translation = {
+    locale: input.translationLocale ?? "",
+    pageId: input.pageId,
+    tenant: { tenantId: input.tenantId },
+  };
+
+  try {
+    const response = await apiClient.pages.getVersion(
+      { ...translation, versionId: input.versionId },
+      withSessionHeaders(sessionId)
+    );
+
+    return response.version;
+  } catch (error) {
+    if (!isRpcError(error, Code.Unimplemented)) {
+      throw error;
+    }
+
+    const response = await apiClient.pages.listVersions(
+      translation,
+      withSessionHeaders(sessionId)
+    );
+
+    return response.versions?.find((version) => version.id === input.versionId);
+  }
+};
+
+/**
+ * One version of a translation with its body, for the editor to load or the
+ * comparison to show. Called from a Server Action, so a rejected session is
+ * rethrown for {@link withAdminSessionReauth} rather than worded here.
+ */
+export const getPageVersion = async (
+  input: PageTranslationInput & { versionId: string },
+  locale: Locale
+): Promise<GetPageVersionResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  }
+
+  try {
+    const version = await readPageVersion(input, sessionId);
+
+    if (!version?.id?.trim()) {
+      return { message: t("admin.pages.not_found"), ok: false };
+    }
+
+    return { ok: true, version: mapPageVersion(version) };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: await mapVersionReadErrorToMessage(
+        error,
+        t("admin.pages.workspace.version_read_failed"),
+        locale
+      ),
+      ok: false,
+    };
+  }
+};
 
 export const createPage = async (
   input: {

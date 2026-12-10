@@ -11,16 +11,19 @@ import {
   render as renderBase,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import type { PageVersionItem } from "#lib/page";
 
 import type {
   PageFormState,
   PageListItem,
   PageVersionListItem,
+  ReadPageVersionAction,
 } from "../page-types";
 import { PageWorkspace } from "./page-workspace";
 
@@ -48,7 +51,7 @@ const page: PageListItem = {
   updatedAt: "2030-01-01T00:00:00Z",
 };
 
-const version: PageVersionListItem = {
+const version: PageVersionItem = {
   agreementRequiredAt: "",
   authorUserId: "USER001",
   contentMarkdown: "# Privacy policy\n\nSaved body.",
@@ -61,7 +64,7 @@ const version: PageVersionListItem = {
   versionNumber: 1,
 };
 
-const draft: PageVersionListItem = {
+const draft: PageVersionItem = {
   ...version,
   contentMarkdown: "# Privacy policy\n\nRevised body.",
   id: "VERSION002",
@@ -70,18 +73,37 @@ const draft: PageVersionListItem = {
   versionNumber: 2,
 };
 
+/** Answers with the body of `version` or `draft`, as the API stores them. */
+const readStoredVersion: ReadPageVersionAction = ({ versionId }) => {
+  const stored = [version, draft].find((entry) => entry.id === versionId);
+
+  return Promise.resolve(
+    stored
+      ? { contentMarkdown: stored.contentMarkdown, ok: true }
+      : { message: "The page or version could not be found.", ok: false }
+  );
+};
+
 const workspace = (
   saveAction: () => Promise<PageFormState>,
   initialPage: PageListItem,
   {
     asksReadersToAgree = false,
+    latestVersion = version,
+    nextHref,
+    previousHref,
     publishAction = noopFormAction,
+    readVersionAction = readStoredVersion,
     rollbackAction = noopFormAction,
     unpublishAction = noopFormAction,
     versions = [version],
   }: {
     asksReadersToAgree?: boolean;
+    latestVersion?: PageVersionItem | null;
+    nextHref?: string;
+    previousHref?: string;
     publishAction?: () => Promise<PageFormState>;
+    readVersionAction?: ReadPageVersionAction;
     rollbackAction?: () => Promise<PageFormState>;
     unpublishAction?: () => Promise<PageFormState>;
     versions?: PageVersionListItem[];
@@ -91,14 +113,20 @@ const workspace = (
     <PageWorkspace
       asksReadersToAgree={asksReadersToAgree}
       initialPage={initialPage}
-      initialVersions={versions}
+      latestVersion={latestVersion}
       locale="en"
+      nextHref={nextHref}
+      pageSize={20}
+      previousHref={previousHref}
       publishAction={publishAction}
+      readVersionAction={readVersionAction}
       rollbackAction={rollbackAction}
       saveAction={saveAction}
       tenantId="TENANT001"
       timeZone="UTC"
       unpublishAction={unpublishAction}
+      versions={versions}
+      versionsPaginationLabel="Version list pagination"
     />
   </AdminLocaleTestProvider>
 );
@@ -319,7 +347,10 @@ describe("PageWorkspace", () => {
   });
 
   it("publishes at once on a page readers do not agree to", async () => {
-    await renderWorkspace(noopSaveAction, page, { versions: [draft, version] });
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+    });
 
     const [publish] = screen.getAllByRole("button", { name: "Publish" });
 
@@ -330,6 +361,7 @@ describe("PageWorkspace", () => {
   it("asks whether readers agree again before publishing the terms", async () => {
     await renderWorkspace(noopSaveAction, page, {
       asksReadersToAgree: true,
+      latestVersion: draft,
       versions: [draft, version],
     });
 
@@ -372,8 +404,9 @@ describe("PageWorkspace", () => {
     );
 
     await renderWorkspace(noopSaveAction, page, {
-      publishAction,
+      latestVersion: draft,
       versions: [draft, version],
+      publishAction,
     });
 
     const [publish] = screen.getAllByRole("button", { name: "Publish" });
@@ -397,6 +430,7 @@ describe("PageWorkspace", () => {
 
     await renderWorkspace(noopSaveAction, page, {
       asksReadersToAgree: true,
+      latestVersion: draft,
       versions: [draft, version],
       publishAction,
     });
@@ -449,8 +483,9 @@ describe("PageWorkspace", () => {
     );
 
     await renderWorkspace(noopSaveAction, page, {
-      rollbackAction,
+      latestVersion: draft,
       versions: [draft, version],
+      rollbackAction,
     });
 
     const [rollback] = screen.getAllByRole("button", {
@@ -466,6 +501,198 @@ describe("PageWorkspace", () => {
     expect(
       new FormData(message.closest("form") ?? undefined).get("version_id")
     ).toBe("VERSION002");
+  });
+
+  it("starts the editor from the newest version without reading another body", async () => {
+    const readVersionAction = vi.fn(readStoredVersion);
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      readVersionAction,
+    });
+
+    const form = editForm();
+
+    expect(new FormData(form).get("content_markdown")).toBe(
+      draft.contentMarkdown
+    );
+    expect(new FormData(form).get("initial_content_markdown")).toBe(
+      draft.contentMarkdown
+    );
+    expect(readVersionAction).not.toHaveBeenCalled();
+  });
+
+  it("reads an older version's body when it is loaded, and only once", async () => {
+    const readVersionAction = vi.fn(readStoredVersion);
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      readVersionAction,
+    });
+
+    const [, loadOlder] = screen.getAllByRole("button", {
+      name: "Load content",
+    });
+
+    await act(async () => {
+      fireEvent.click(loadOlder);
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(new FormData(editForm()).get("content_markdown")).toBe(
+        version.contentMarkdown
+      );
+    });
+    expect(readVersionAction).toHaveBeenCalledExactlyOnceWith(
+      {
+        pageId: page.id,
+        tenantId: "TENANT001",
+        translationLocale: "en",
+        versionId: version.id,
+      },
+      "en"
+    );
+
+    await act(async () => {
+      fireEvent.click(loadOlder);
+      await Promise.resolve();
+    });
+
+    expect(readVersionAction).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the editor as it was when a version's body cannot be read", async () => {
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      readVersionAction: () =>
+        Promise.resolve({
+          message: "Could not load the content of this version.",
+          ok: false,
+        }),
+      versions: [draft, version],
+    });
+
+    const [, loadOlder] = screen.getAllByRole("button", {
+      name: "Load content",
+    });
+
+    await act(async () => {
+      fireEvent.click(loadOlder);
+      await Promise.resolve();
+    });
+
+    expect(
+      await screen.findByText("Could not load the content of this version.")
+    ).toBeDefined();
+    expect(new FormData(editForm()).get("content_markdown")).toBe(
+      draft.contentMarkdown
+    );
+  });
+
+  it("compares the newest version with an older one once it is chosen", async () => {
+    const readVersionAction = vi.fn(readStoredVersion);
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      readVersionAction,
+    });
+
+    expect(screen.getByText("Choose a version")).toBeDefined();
+    expect(screen.queryByText(/^Added /u)).toBeNull();
+
+    const [, compareTo] = screen.getAllByRole("combobox");
+
+    await act(async () => {
+      fireEvent.click(compareTo);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("option", { name: /^v1 /u }));
+    });
+
+    expect(await screen.findByText("Added 1")).toBeDefined();
+    expect(screen.getByText("Removed 1")).toBeDefined();
+    expect(readVersionAction).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ versionId: version.id }),
+      "en"
+    );
+  });
+
+  it("offers the newest version for comparison from an older page of the history", async () => {
+    const older = { ...version, id: "VERSION000", versionNumber: 0 };
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      previousHref: "?locale=en&token=first#page-versions",
+      versions: [older],
+    });
+
+    const [compareFrom] = screen.getAllByRole("combobox");
+
+    expect(compareFrom.textContent).toContain("v2");
+    // The history rows are the older page's alone.
+    expect(
+      screen.queryAllByRole("button", { name: "Load content" })
+    ).toHaveLength(1);
+  });
+
+  it("still names a version chosen on another page of the history", async () => {
+    const options = {
+      latestVersion: draft,
+      nextHref: "?locale=en&token=older#page-versions",
+      versions: [draft, version],
+    };
+
+    const { rerender } = await renderWorkspace(noopSaveAction, page, options);
+
+    const [, compareTo] = screen.getAllByRole("combobox");
+
+    await act(async () => {
+      fireEvent.click(compareTo);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("option", { name: /^v1 /u }));
+    });
+    expect(await screen.findByText("Added 1")).toBeDefined();
+
+    // The history moves to a page without v1; the comparison keeps it.
+    await act(() => {
+      rerender(
+        workspace(noopSaveAction, page, {
+          ...options,
+          nextHref: undefined,
+          previousHref: "?locale=en&token=newer#page-versions",
+          versions: [{ ...version, id: "VERSION000", versionNumber: 0 }],
+        })
+      );
+    });
+
+    expect(screen.getAllByRole("combobox")[1]?.textContent).toContain("v1");
+    expect(screen.getByText("Added 1")).toBeDefined();
+  });
+
+  it("links the pages of the history around the one shown", async () => {
+    await renderWorkspace(noopSaveAction, page, {
+      nextHref: "?locale=en&token=older#page-versions",
+    });
+
+    const pager = screen.getByRole("navigation", {
+      name: "Version list pagination",
+    });
+
+    expect(
+      within(pager).getByRole("link", { name: "Next" }).getAttribute("href")
+    ).toBe("?locale=en&token=older#page-versions");
+    expect(
+      within(pager)
+        .getByRole<HTMLButtonElement>("button", { name: "Previous" })
+        .matches(":disabled")
+    ).toBe(true);
   });
 
   it("marks a version whose publication asked readers to agree", async () => {
