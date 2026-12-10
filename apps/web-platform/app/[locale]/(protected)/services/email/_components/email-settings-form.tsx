@@ -24,7 +24,8 @@ import * as SmtpTest from "./smtp-test";
 const formId = "platform-smtp-settings";
 
 interface EmailSettingsFormProps {
-  initialSettings: PlatformSmtpSettings;
+  /** The stored settings, or nothing when they could not be read. */
+  initialSettings?: PlatformSmtpSettings;
   loadErrorMessage?: string;
   saveAction: (
     prevState: PlatformEmailSettingsFormState,
@@ -64,158 +65,165 @@ export const EmailSettingsForm = ({
       className="grid gap-5 sm:max-w-3xl"
       id={formId}
     >
-      <SmtpRevisionField revision={initialSettings.revision} />
+      {/* Without the stored settings there is nothing true to show or
+          revision to save against, so the form has no fields, and Save and
+          the test stay closed until the read succeeds. */}
+      {initialSettings ? (
+        // A save refreshes the settings; the new revision remounts the fields
+        // instead of changing a mounted field's default.
+        <Fragment key={initialSettings.revision}>
+          <SmtpRevisionField revision={initialSettings.revision} />
 
-      {/* A save refreshes the settings; the new revision remounts the fields
-          instead of changing a mounted field's default. */}
-      <Fragment key={initialSettings.revision}>
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-              <Message message="platform.settings.host" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={initialSettings.host}
-              name="host"
-              placeholder="smtp.example.com"
-              required
-              type="text"
-            />
-          </Field.Content>
-        </Field.Root>
-
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-              <Message message="platform.settings.port" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={String(initialSettings.port || 587)}
-              min={1}
-              max={65_535}
-              name="port"
-              required
-              type="number"
-            />
-          </Field.Content>
-        </Field.Root>
-
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="platform.settings.username" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={initialSettings.username}
-              name="username"
-              type="text"
-            />
-            <ActionForm.FieldError name="username" />
-          </Field.Content>
-          <Field.Description>
-            <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
-              <Message message="platform.settings.username_help" />
-            </Suspense>
-          </Field.Description>
-        </Field.Root>
-
-        <SmtpPassword.Root hasStoredPassword={initialSettings.hasPassword}>
           <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.settings.password" />
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <Message message="platform.settings.host" />
               </Suspense>
             </Field.Label>
             <Field.Content>
-              <SmtpPassword.Stored>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                  <Message message="platform.settings.password_change" />
-                </Suspense>
-              </SmtpPassword.Stored>
-              <SmtpPassword.Editor>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                  <Message message="platform.settings.password_undo" />
-                </Suspense>
-              </SmtpPassword.Editor>
-              <ActionForm.FieldError name="password" />
+              <Input
+                defaultValue={initialSettings.host}
+                name="host"
+                placeholder="smtp.example.com"
+                required
+                type="text"
+              />
             </Field.Content>
-            <SmtpPassword.Replacing>
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
-                  <Message message="platform.settings.password_clear_help" />
-                </Suspense>
-              </Field.Description>
-            </SmtpPassword.Replacing>
           </Field.Root>
-        </SmtpPassword.Root>
 
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <Message message="platform.settings.smtp_encryption" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Select
-              defaultValue={initialSettings.encryption || "starttls"}
-              items={[
-                { label: "TLS", value: "tls" },
-                { label: "STARTTLS", value: "starttls" },
-                {
-                  label: (
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                      <Message message="platform.settings.encryption_none" />
-                    </Suspense>
-                  ),
-                  value: "none",
-                },
-              ]}
-              name="encryption"
-              required
-            />
-            <ActionForm.FieldError name="encryption" />
-          </Field.Content>
-        </Field.Root>
+          <Field.Root>
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                <Message message="platform.settings.port" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={String(initialSettings.port || 587)}
+                min={1}
+                max={65_535}
+                name="port"
+                required
+                type="number"
+              />
+            </Field.Content>
+          </Field.Root>
 
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <Message message="platform.settings.from_address" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={initialSettings.fromAddress}
-              name="from_address"
-              placeholder="noreply@example.com"
-              required
-              type="email"
-            />
-          </Field.Content>
-        </Field.Root>
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                <Message message="platform.settings.username" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={initialSettings.username}
+                name="username"
+                type="text"
+              />
+              <ActionForm.FieldError name="username" />
+            </Field.Content>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                <Message message="platform.settings.username_help" />
+              </Suspense>
+            </Field.Description>
+          </Field.Root>
 
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-              <Message message="platform.settings.reply_to" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={initialSettings.replyTo}
-              name="reply_to"
-              placeholder="support@example.com"
-              type="email"
-            />
-          </Field.Content>
-        </Field.Root>
-      </Fragment>
+          <SmtpPassword.Root hasStoredPassword={initialSettings.hasPassword}>
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  <Message message="platform.settings.password" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SmtpPassword.Stored>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                    <Message message="platform.settings.password_change" />
+                  </Suspense>
+                </SmtpPassword.Stored>
+                <SmtpPassword.Editor>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                    <Message message="platform.settings.password_undo" />
+                  </Suspense>
+                </SmtpPassword.Editor>
+                <ActionForm.FieldError name="password" />
+              </Field.Content>
+              <SmtpPassword.Replacing>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                    <Message message="platform.settings.password_clear_help" />
+                  </Suspense>
+                </Field.Description>
+              </SmtpPassword.Replacing>
+            </Field.Root>
+          </SmtpPassword.Root>
+
+          <Field.Root>
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Message message="platform.settings.smtp_encryption" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Select
+                defaultValue={initialSettings.encryption || "starttls"}
+                items={[
+                  { label: "TLS", value: "tls" },
+                  { label: "STARTTLS", value: "starttls" },
+                  {
+                    label: (
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-12" />}
+                      >
+                        <Message message="platform.settings.encryption_none" />
+                      </Suspense>
+                    ),
+                    value: "none",
+                  },
+                ]}
+                name="encryption"
+                required
+              />
+              <ActionForm.FieldError name="encryption" />
+            </Field.Content>
+          </Field.Root>
+
+          <Field.Root>
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Message message="platform.settings.from_address" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={initialSettings.fromAddress}
+                name="from_address"
+                placeholder="noreply@example.com"
+                required
+                type="email"
+              />
+            </Field.Content>
+          </Field.Root>
+
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                <Message message="platform.settings.reply_to" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={initialSettings.replyTo}
+                name="reply_to"
+                placeholder="support@example.com"
+                type="email"
+              />
+            </Field.Content>
+          </Field.Root>
+        </Fragment>
+      ) : null}
 
       {loadErrorMessage ? (
         <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
@@ -223,7 +231,15 @@ export const EmailSettingsForm = ({
 
       <div className="flex flex-wrap gap-3">
         <Dialog.Root>
-          <Dialog.Trigger render={<Button type="button" variant="outline" />}>
+          <Dialog.Trigger
+            render={
+              <Button
+                disabled={initialSettings === undefined}
+                type="button"
+                variant="outline"
+              />
+            }
+          >
             <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
               <Message message="platform.settings.smtp_test" />
             </Suspense>
@@ -301,7 +317,7 @@ export const EmailSettingsForm = ({
           </Dialog.Portal>
         </Dialog.Root>
 
-        <ActionForm.Submit>
+        <ActionForm.Submit disabled={initialSettings === undefined}>
           <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
             <Message message="platform.common.save" />
           </Suspense>

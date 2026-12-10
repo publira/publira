@@ -16,7 +16,6 @@ import {
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
 import { getTenantEmailSettings } from "#lib/email-settings";
-import type { TenantSmtpSettings } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
 import {
   emptyTenantInboundEmailSettings,
@@ -49,18 +48,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
-
-const emptySettings: TenantSmtpSettings = {
-  encryption: "starttls",
-  fromAddress: "",
-  fromName: "",
-  hasPassword: false,
-  host: "",
-  port: 587,
-  replyTo: "",
-  smtpOverrideEnabled: false,
-  username: "",
-};
 
 const SettingsEmailFormSkeleton = () => (
   <div className="grid gap-4">
@@ -100,12 +87,9 @@ const SettingsEmailForm = async () => {
         (tenantResult.ok ? tenantResult.tenant.name : "") ||
         t("admin.settings.email.from_name_fallback")
       }
-      initialSettings={
-        emailSettingsResult.ok ? emailSettingsResult.settings : emptySettings
-      }
-      loadErrorMessage={
-        emailSettingsResult.ok ? undefined : emailSettingsResult.message
-      }
+      {...(emailSettingsResult.ok
+        ? { initialSettings: emailSettingsResult.settings }
+        : { loadErrorMessage: emailSettingsResult.message })}
       tenantId={tenantId}
     />
   );
