@@ -44,7 +44,7 @@ dependencies:
   share_plus: 13.3.1
   timezone: 0.11.2
   url_launcher: 6.3.3
-  flutter_markdown_plus: 1.0.12
+  flutter_markdown_plus: 1.1.0
   # The Markdown syntax tree flutter_markdown_plus lays out.
   markdown: 7.4.0
   # Formats the catalog's MessageFormat 2 messages (see lib/l10n/message_format.dart).
