@@ -61,19 +61,22 @@ const ADMIN_ONLY =
 const INVALID =
   "Paste the whole <meta> tag, or only its content value: up to 128 letters, digits, hyphens, and underscores.";
 
+const formElement = (
+  props: Partial<Parameters<typeof TenantSiteVerificationForm>[0]> = {}
+) => (
+  <AdminLocaleTestProvider locale="en">
+    <TenantSiteVerificationForm
+      canEdit
+      initialSiteVerification={{ bing: "", google: "aBc-123" }}
+      tenantId="TENANT001"
+      {...props}
+    />
+  </AdminLocaleTestProvider>
+);
+
 const renderForm = (
   props: Partial<Parameters<typeof TenantSiteVerificationForm>[0]> = {}
-) =>
-  render(
-    <AdminLocaleTestProvider locale="en">
-      <TenantSiteVerificationForm
-        canEdit
-        initialSiteVerification={{ bing: "", google: "aBc-123" }}
-        tenantId="TENANT001"
-        {...props}
-      />
-    </AdminLocaleTestProvider>
-  );
+) => render(formElement(props));
 
 const googleField = () =>
   screen.getByRole<HTMLInputElement>("textbox", {
@@ -150,13 +153,9 @@ describe("TenantSiteVerificationForm", () => {
     expect(googleField().value).toBe("");
 
     rerender(
-      <AdminLocaleTestProvider locale="en">
-        <TenantSiteVerificationForm
-          canEdit
-          initialSiteVerification={{ bing: "0123ABCD", google: "aBc-123" }}
-          tenantId="TENANT001"
-        />
-      </AdminLocaleTestProvider>
+      formElement({
+        initialSiteVerification: { bing: "0123ABCD", google: "aBc-123" },
+      })
     );
 
     expect(googleField().value).toBe("aBc-123");
@@ -211,7 +210,7 @@ describe("TenantSiteVerificationForm", () => {
   });
 
   it("submits both fields and then shows the codes as stored", async () => {
-    renderForm();
+    const { rerender } = renderForm();
 
     fireEvent.change(googleField(), { target: { value: "" } });
     fireEvent.change(bingField(), {
@@ -230,8 +229,11 @@ describe("TenantSiteVerificationForm", () => {
     save.current.resolve({
       message: "The verification codes were saved.",
       ok: true,
-      siteVerification: { bing: "0123ABCD", google: "" },
     });
+    // The save renders the screen again on what the server stored.
+    rerender(
+      formElement({ initialSiteVerification: { bing: "0123ABCD", google: "" } })
+    );
 
     await waitFor(() => {
       expect(bingField().value).toBe("0123ABCD");

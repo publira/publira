@@ -61,23 +61,28 @@ const ADMIN_ONLY =
 const NO_LIST_NOTE =
   "The platform has no disposable domain list configured, so this switch has no effect until one is.";
 
+const STORED = {
+  entries: ["refused.example", "someone@example.com"],
+  rejectDisposableDomains: true,
+};
+
+const formElement = (
+  props: Partial<Parameters<typeof TenantEmailRejectionForm>[0]> = {}
+) => (
+  <AdminLocaleTestProvider locale="en">
+    <TenantEmailRejectionForm
+      canEdit
+      disposableDomainListAvailable
+      initialSettings={STORED}
+      tenantId="TENANT001"
+      {...props}
+    />
+  </AdminLocaleTestProvider>
+);
+
 const renderForm = (
   props: Partial<Parameters<typeof TenantEmailRejectionForm>[0]> = {}
-) =>
-  render(
-    <AdminLocaleTestProvider locale="en">
-      <TenantEmailRejectionForm
-        canEdit
-        disposableDomainListAvailable
-        initialSettings={{
-          entries: ["refused.example", "someone@example.com"],
-          rejectDisposableDomains: true,
-        }}
-        tenantId="TENANT001"
-        {...props}
-      />
-    </AdminLocaleTestProvider>
-  );
+) => render(formElement(props));
 
 const listSwitch = () =>
   screen.getByRole("switch", { name: "Refuse disposable email domains" });
@@ -281,7 +286,7 @@ describe("TenantEmailRejectionForm", () => {
   });
 
   it("submits the switch and one entry per field, and then shows the list as stored", async () => {
-    renderForm({
+    const { rerender } = renderForm({
       initialSettings: { entries: [], rejectDisposableDomains: false },
     });
 
@@ -305,11 +310,18 @@ describe("TenantEmailRejectionForm", () => {
     ]);
 
     save.current.resolve({
-      disposableDomainListAvailable: true,
       message: "The refused email addresses were saved.",
       ok: true,
-      settings: { entries: ["refused.example"], rejectDisposableDomains: true },
     });
+    // The save renders the screen again on what the server stored.
+    rerender(
+      formElement({
+        initialSettings: {
+          entries: ["refused.example"],
+          rejectDisposableDomains: true,
+        },
+      })
+    );
 
     await waitFor(() => {
       expect(entryValues()).toEqual(["refused.example"]);
@@ -318,6 +330,45 @@ describe("TenantEmailRejectionForm", () => {
     expect(
       await screen.findByText("The refused email addresses were saved.")
     ).toBeTruthy();
+  });
+
+  it("shows the list as stored after a save that left it unchanged", async () => {
+    const { rerender } = renderForm();
+
+    fireEvent.click(addButton());
+    fireEvent.change(entryField(3), { target: { value: "Refused.Example" } });
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    save.current.resolve({
+      message: "The refused email addresses were saved.",
+      ok: true,
+    });
+    rerender(formElement());
+
+    await waitFor(() => {
+      expect(entryValues()).toEqual(STORED.entries);
+    });
+  });
+
+  it("opens on the stored list once a read that failed recovers, so a save does not empty it", () => {
+    const { rerender } = renderForm({
+      disposableDomainListAvailable: undefined,
+      initialSettings: undefined,
+      loadErrorMessage: "Could not load the setting. Please try again later.",
+    });
+
+    expect(entryValues()).toEqual([""]);
+    expect(submitButton().disabled).toBe(true);
+
+    // Another card's save renders the screen again, and this read succeeds.
+    rerender(formElement());
+
+    expect(listSwitch().getAttribute("aria-checked")).toBe("true");
+    expect(entryValues()).toEqual(STORED.entries);
+    expect(submitButton().disabled).toBe(false);
   });
 
   it("submits nothing for the switch while it is off", async () => {

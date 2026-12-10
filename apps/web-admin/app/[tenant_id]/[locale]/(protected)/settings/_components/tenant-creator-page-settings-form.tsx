@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantCreatorPageSettings } from "#lib/tenant-creator-page-settings";
 
 import { updateTenantCreatorPageSettingsAction } from "../_lib/actions";
@@ -54,50 +55,47 @@ export const TenantCreatorPageSettingsForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <Field.Root>
-            <div className="flex items-center gap-2">
-              {/* Keyed by the stored value, so a save that re-renders the screen
-                  with a new one starts the box from it: Base UI's uncontrolled
-                  default is read once. */}
-              <Checkbox
-                defaultChecked={pagesOn}
-                key={String(pagesOn)}
-                name="creator_pages_enabled"
-                value="on"
-              />
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                  <Message message="admin.settings.creator_pages.enabled_label" />
+          <StoredFields stored={initialSettings}>
+            <Field.Root>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  defaultChecked={pagesOn}
+                  name="creator_pages_enabled"
+                  value="on"
+                />
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+                    <Message message="admin.settings.creator_pages.enabled_label" />
+                  </Suspense>
+                </Field.Label>
+              </div>
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.creator_pages.enabled_description" />
                 </Suspense>
-              </Field.Label>
-            </div>
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.creator_pages.enabled_description" />
-              </Suspense>
-            </Field.Description>
-          </Field.Root>
+              </Field.Description>
+            </Field.Root>
 
-          <Field.Root>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                defaultChecked={salesOn}
-                key={String(salesOn)}
-                name="creator_pages_show_sales"
-                value="on"
-              />
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-                  <Message message="admin.settings.creator_pages.show_sales_label" />
+            <Field.Root>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  defaultChecked={salesOn}
+                  name="creator_pages_show_sales"
+                  value="on"
+                />
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                    <Message message="admin.settings.creator_pages.show_sales_label" />
+                  </Suspense>
+                </Field.Label>
+              </div>
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.creator_pages.show_sales_description" />
                 </Suspense>
-              </Field.Label>
-            </div>
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.creator_pages.show_sales_description" />
-              </Suspense>
-            </Field.Description>
-          </Field.Root>
+              </Field.Description>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

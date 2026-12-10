@@ -878,12 +878,7 @@ export const updateTenantEmailRejectionAction = async (
   // The storefront reads it in the API on every sign-up, through no cache.
   updateTag(tenantEmailRejectionSettingsCacheTag(tenantId));
 
-  return {
-    disposableDomainListAvailable: result.disposableDomainListAvailable,
-    message: t("admin.settings.email_rejection.saved"),
-    ok: true,
-    settings: result.settings,
-  };
+  return { message: t("admin.settings.email_rejection.saved"), ok: true };
 };
 
 export const updateTenantCrawlerSettingsAction = async (
@@ -941,11 +936,7 @@ export const updateTenantCrawlerSettingsAction = async (
   // session. The storefront's copy is dropped by the API as the update lands.
   updateTag(tenantCrawlerSettingsCacheTag(tenantId));
 
-  return {
-    message: t("admin.settings.crawlers.saved"),
-    ok: true,
-    settings: result.settings,
-  };
+  return { message: t("admin.settings.crawlers.saved"), ok: true };
 };
 
 /**
@@ -1031,11 +1022,7 @@ export const updateTenantSiteVerificationAction = async (
   // The storefront's copy is dropped by the API as the update lands.
   updateTag(tenantSiteVerificationCacheTag(tenantId));
 
-  return {
-    message: t("admin.settings.site_verification.saved"),
-    ok: true,
-    siteVerification: result.siteVerification,
-  };
+  return { message: t("admin.settings.site_verification.saved"), ok: true };
 };
 
 /**
@@ -1123,7 +1110,6 @@ export const updateTenantSignUpSettingsAction = async (
         : "admin.settings.sign_up.saved_closed"
     ),
     ok: true,
-    settings: result.settings,
   };
 };
 

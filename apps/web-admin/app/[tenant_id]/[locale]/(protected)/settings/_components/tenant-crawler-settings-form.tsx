@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantCrawlerSettings } from "#lib/tenant-crawler-settings";
 import type { KnownCrawler } from "#lib/tenant-crawler-settings-shared";
 
@@ -55,10 +56,12 @@ export const TenantCrawlerSettingsForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <TenantCrawlerSettingsFields
-            initialSettings={initialSettings}
-            knownCrawlers={knownCrawlers}
-          />
+          <StoredFields stored={initialSettings}>
+            <TenantCrawlerSettingsFields
+              initialSettings={initialSettings}
+              knownCrawlers={knownCrawlers}
+            />
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

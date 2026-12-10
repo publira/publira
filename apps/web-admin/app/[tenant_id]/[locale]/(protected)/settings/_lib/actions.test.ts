@@ -775,10 +775,8 @@ describe("updateTenantEmailRejectionAction", () => {
     );
 
     expect(result).toEqual({
-      disposableDomainListAvailable: true,
       message: "The refused email addresses were saved.",
       ok: true,
-      settings: saved.settings,
     });
     expect(mockUpdateTenantEmailRejectionSettings).toHaveBeenCalledWith(
       {
@@ -937,7 +935,6 @@ describe("updateTenantCrawlerSettingsAction", () => {
     expect(result).toEqual({
       message: "The crawler exclusions were saved.",
       ok: true,
-      settings,
     });
     expect(mockUpdateTenantCrawlerSettings).toHaveBeenCalledWith(
       {
@@ -1095,7 +1092,6 @@ describe("updateTenantSignUpSettingsAction", () => {
       message:
         "Sign-up is closed. Visitors see your message in place of the sign-up form.",
       ok: true,
-      settings,
     });
     expect(mockUpdateTenantSignUpSettings).toHaveBeenCalledWith(
       {
@@ -1131,7 +1127,6 @@ describe("updateTenantSignUpSettingsAction", () => {
     expect(result).toEqual({
       message: "Sign-up is open. Visitors can create a reader account.",
       ok: true,
-      settings,
     });
     expect(mockUpdateTenantSignUpSettings).toHaveBeenCalledWith(
       { closedMessage: "Kept.", signUpOpen: true, tenantId: "TENANT001" },
@@ -1244,7 +1239,6 @@ describe("updateTenantSiteVerificationAction", () => {
     expect(result).toEqual({
       message: "The verification codes were saved.",
       ok: true,
-      siteVerification,
     });
     expect(mockUpdateTenantSiteVerification).toHaveBeenCalledWith(
       {

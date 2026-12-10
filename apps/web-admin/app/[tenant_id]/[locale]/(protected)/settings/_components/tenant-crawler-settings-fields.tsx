@@ -150,8 +150,7 @@ interface TenantCrawlerSettingsFieldsProps {
 /**
  * The crawlers, ticked from the list the server offers and grouped by what
  * they fetch pages for, and the paths, one per field. Each path is checked once
- * the operator leaves it, with the rule the server applies. A save answers the
- * paths as the server stored them, which is what the fields then hold.
+ * the operator leaves it, with the rule the server applies.
  */
 export const TenantCrawlerSettingsFields = ({
   initialSettings,
@@ -163,23 +162,6 @@ export const TenantCrawlerSettingsFields = ({
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(
     () => new Set(initialSettings?.excludedUserAgents)
   );
-
-  const [paths, setPaths] = useState(
-    () => initialSettings?.excludedPaths ?? []
-  );
-
-  // Bumped by each save, which remounts the list on what the server stored.
-  const [savedCount, setSavedCount] = useState(0);
-
-  ActionForm.useSettled<SettledState>((settled) => {
-    if (!settled?.ok) {
-      return;
-    }
-
-    setExcluded(new Set(settled.settings.excludedUserAgents));
-    setPaths(settled.settings.excludedPaths);
-    setSavedCount((count) => count + 1);
-  });
 
   const setCrawlerExcluded = (userAgent: string, checked: boolean) => {
     setExcluded((current) => {
@@ -253,7 +235,7 @@ export const TenantCrawlerSettingsFields = ({
         )}
       </fieldset>
 
-      <EntryList.Root initialEntries={paths} key={savedCount}>
+      <EntryList.Root initialEntries={initialSettings?.excludedPaths ?? []}>
         <EntryList.Legend>
           <ClientMessage message="admin.settings.crawlers.paths_label" />
         </EntryList.Legend>

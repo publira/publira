@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import { shareBpsToPercentText } from "#lib/credit-share";
 import type { TenantTaxSettings } from "#lib/tenant-tax-settings";
 import {
@@ -76,16 +77,6 @@ export const TenantTaxSettingsForm = ({
   const legalName = initialSettings?.invoiceLegalName ?? "";
   const registrationNumber = initialSettings?.invoiceRegistrationNumber ?? "";
 
-  // The fields are uncontrolled and read their default once, so they are
-  // keyed by what is stored: a save that re-renders the screen with the
-  // server's trimmed values starts them from those.
-  const fieldsKey = [
-    taxRate,
-    withholdingRate,
-    legalName,
-    registrationNumber,
-  ].join("\n");
-
   const appliesFrom =
     initialSettings?.taxRateBps !== null && initialSettings?.taxRateAppliesFrom
       ? formatDateTime(initialSettings.taxRateAppliesFrom, { locale, timeZone })
@@ -113,111 +104,109 @@ export const TenantTaxSettingsForm = ({
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        <ActionForm.Fieldset
-          className="grid gap-4"
-          disabled={fieldsDisabled}
-          key={fieldsKey}
-        >
-          <TaxField
-            description={
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.tax.rate_description" />
-                {appliesFrom ? (
-                  <>
-                    {" "}
-                    <Message
-                      message="admin.settings.tax.rate_applies_from"
-                      values={{ applies_from: appliesFrom }}
-                    />
-                  </>
-                ) : null}
-              </Suspense>
-            }
-            errorName="taxRateBps"
-            label={
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.settings.tax.rate_label" />
-              </Suspense>
-            }
-          >
-            <Input
-              autoComplete="off"
-              className="sm:max-w-32"
-              defaultValue={taxRate}
-              inputMode="decimal"
-              name="tax_rate"
-            />
-          </TaxField>
+        <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
+          <StoredFields stored={initialSettings}>
+            <TaxField
+              description={
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.tax.rate_description" />
+                  {appliesFrom ? (
+                    <>
+                      {" "}
+                      <Message
+                        message="admin.settings.tax.rate_applies_from"
+                        values={{ applies_from: appliesFrom }}
+                      />
+                    </>
+                  ) : null}
+                </Suspense>
+              }
+              errorName="taxRateBps"
+              label={
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.settings.tax.rate_label" />
+                </Suspense>
+              }
+            >
+              <Input
+                autoComplete="off"
+                className="sm:max-w-32"
+                defaultValue={taxRate}
+                inputMode="decimal"
+                name="tax_rate"
+              />
+            </TaxField>
 
-          <TaxField
-            description={
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.tax.withholding_description" />
-              </Suspense>
-            }
-            errorName="withholdingRateBps"
-            label={
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.tax.withholding_label" />
-              </Suspense>
-            }
-          >
-            <Input
-              autoComplete="off"
-              className="sm:max-w-32"
-              defaultValue={withholdingRate}
-              inputMode="decimal"
-              name="withholding_rate"
-            />
-          </TaxField>
+            <TaxField
+              description={
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.tax.withholding_description" />
+                </Suspense>
+              }
+              errorName="withholdingRateBps"
+              label={
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.tax.withholding_label" />
+                </Suspense>
+              }
+            >
+              <Input
+                autoComplete="off"
+                className="sm:max-w-32"
+                defaultValue={withholdingRate}
+                inputMode="decimal"
+                name="withholding_rate"
+              />
+            </TaxField>
 
-          <TaxField
-            description={
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message
-                  message="admin.settings.tax.legal_name_description"
-                  values={{ max: MAX_INVOICE_LEGAL_NAME_LENGTH }}
-                />
-              </Suspense>
-            }
-            errorName="invoiceLegalName"
-            label={
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.settings.tax.legal_name_label" />
-              </Suspense>
-            }
-          >
-            <Input
-              autoComplete="organization"
-              defaultValue={legalName}
-              name="invoice_legal_name"
-            />
-          </TaxField>
+            <TaxField
+              description={
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message
+                    message="admin.settings.tax.legal_name_description"
+                    values={{ max: MAX_INVOICE_LEGAL_NAME_LENGTH }}
+                  />
+                </Suspense>
+              }
+              errorName="invoiceLegalName"
+              label={
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.settings.tax.legal_name_label" />
+                </Suspense>
+              }
+            >
+              <Input
+                autoComplete="organization"
+                defaultValue={legalName}
+                name="invoice_legal_name"
+              />
+            </TaxField>
 
-          <TaxField
-            description={
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message
-                  message="admin.settings.tax.registration_number_description"
-                  values={{ max: MAX_INVOICE_REGISTRATION_NUMBER_LENGTH }}
-                />
-              </Suspense>
-            }
-            errorName="invoiceRegistrationNumber"
-            label={
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.tax.registration_number_label" />
-              </Suspense>
-            }
-          >
-            <Input
-              autoCapitalize="characters"
-              autoComplete="off"
-              defaultValue={registrationNumber}
-              name="invoice_registration_number"
-              spellCheck={false}
-            />
-          </TaxField>
+            <TaxField
+              description={
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message
+                    message="admin.settings.tax.registration_number_description"
+                    values={{ max: MAX_INVOICE_REGISTRATION_NUMBER_LENGTH }}
+                  />
+                </Suspense>
+              }
+              errorName="invoiceRegistrationNumber"
+              label={
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.tax.registration_number_label" />
+                </Suspense>
+              }
+            >
+              <Input
+                autoCapitalize="characters"
+                autoComplete="off"
+                defaultValue={registrationNumber}
+                name="invoice_registration_number"
+                spellCheck={false}
+              />
+            </TaxField>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (
