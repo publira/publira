@@ -6738,10 +6738,13 @@
       "age_gate": {
         "confirm_r15": "我已滿15歲",
         "confirm_r18": "我已滿18歲",
+        "confirm_unknown": "我可以閱讀此系列",
         "r15_description": "確認已滿15歲後即可閱讀此系列。",
         "r15_title": "「{$title}」為R15",
         "r18_description": "確認已滿18歲後即可閱讀此系列。",
-        "r18_title": "「{$title}」為R18"
+        "r18_title": "「{$title}」為R18",
+        "unknown_description": "本站無法辨識該年齡分級。確認可以閱讀後即可開啟此系列。",
+        "unknown_title": "「{$title}」有年齡分級"
       },
       "back_to_list": "← 返回系列列表",
       "continue_reading": "繼續閱讀",

@@ -66,6 +66,29 @@ describe("AgeRatedVisibility", () => {
       expect(screen.getByText("Rated series")).not.toBeNull();
     });
   });
+
+  it("Keeps a rating this build does not know hidden until it is confirmed itself", async () => {
+    writeConfirmedAgeRating("tenant-1", "r18");
+
+    const { rerender } = render(
+      <AgeRatedVisibility rating="unknown">
+        <p>Rated series</p>
+      </AgeRatedVisibility>
+    );
+
+    expect(screen.queryByText("Rated series")).toBeNull();
+
+    writeConfirmedAgeRating("tenant-1", "unknown");
+    rerender(
+      <AgeRatedVisibility rating="unknown">
+        <p>Rated series</p>
+      </AgeRatedVisibility>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Rated series")).not.toBeNull();
+    });
+  });
 });
 
 describe("AgeRatedHiddenNotice", () => {

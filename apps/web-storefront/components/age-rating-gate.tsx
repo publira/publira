@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
 import { LocaleLink } from "#components/locale-link";
-import { ageRatingSatisfiedBy } from "#lib/age-rating";
-import type { RestrictedAgeRating } from "#lib/age-rating";
+import { ageRatingConfirmedBy, ageRatingSatisfiedBy } from "#lib/age-rating";
+import type { NamedAgeRating, RestrictedAgeRating } from "#lib/age-rating";
 import {
   useConfirmedAgeRating,
   writeConfirmedAgeRating,
@@ -66,7 +66,7 @@ const AgeRatingGate = ({
 }: {
   /** `AgeRatingGate.Confirmation` and `AgeRatingGate.Content`. */
   children: ReactNode;
-  provenAgeRating?: RestrictedAgeRating;
+  provenAgeRating?: NamedAgeRating;
   rating?: RestrictedAgeRating;
 }) => {
   const tenantId = useTenantId();
@@ -74,7 +74,7 @@ const AgeRatingGate = ({
 
   const open =
     ageRatingSatisfiedBy(rating, provenAgeRating) ||
-    ageRatingSatisfiedBy(rating, confirmed);
+    ageRatingConfirmedBy(rating, confirmed);
 
   const state = useMemo(() => ({ open, rating }), [open, rating]);
 
@@ -116,14 +116,35 @@ const AgeRatingGateDescription = ({ children }: { children?: ReactNode }) => {
 
   return (
     <EmptyState.Description>
-      {children ??
-        (rating === "r18" ? (
-          <ClientMessage message="storefront.series.age_gate.r18_description" />
-        ) : (
-          <ClientMessage message="storefront.series.age_gate.r15_description" />
-        ))}
+      {children ?? <SeriesAgeGateDescription rating={rating} />}
     </EmptyState.Description>
   );
+};
+
+const SeriesAgeGateDescription = ({
+  rating,
+}: {
+  rating?: RestrictedAgeRating;
+}) => {
+  switch (rating) {
+    case "r18": {
+      return (
+        <ClientMessage message="storefront.series.age_gate.r18_description" />
+      );
+    }
+
+    case "unknown": {
+      return (
+        <ClientMessage message="storefront.series.age_gate.unknown_description" />
+      );
+    }
+
+    default: {
+      return (
+        <ClientMessage message="storefront.series.age_gate.r15_description" />
+      );
+    }
+  }
 };
 
 const AgeRatingGateActions = ({ children }: { children: ReactNode }) => (
@@ -145,13 +166,31 @@ const AgeRatingGateConfirm = () => {
 
   return (
     <Button onClick={onConfirm} size="lg" type="button" variant="secondary">
-      {rating === "r18" ? (
-        <ClientMessage message="storefront.series.age_gate.confirm_r18" />
-      ) : (
-        <ClientMessage message="storefront.series.age_gate.confirm_r15" />
-      )}
+      <AgeRatingGateConfirmLabel rating={rating} />
     </Button>
   );
+};
+
+const AgeRatingGateConfirmLabel = ({
+  rating,
+}: {
+  rating?: RestrictedAgeRating;
+}) => {
+  switch (rating) {
+    case "r18": {
+      return <ClientMessage message="storefront.series.age_gate.confirm_r18" />;
+    }
+
+    case "unknown": {
+      return (
+        <ClientMessage message="storefront.series.age_gate.confirm_unknown" />
+      );
+    }
+
+    default: {
+      return <ClientMessage message="storefront.series.age_gate.confirm_r15" />;
+    }
+  }
 };
 
 /** The way out for a reader who does not confirm. */

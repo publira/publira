@@ -6738,10 +6738,13 @@
       "age_gate": {
         "confirm_r15": "15歳以上です",
         "confirm_r18": "18歳以上です",
+        "confirm_unknown": "閲覧して問題ありません",
         "r15_description": "15歳以上であることを確認すると、この作品を閲覧できます。",
         "r15_title": "「{$title}」はR15指定です",
         "r18_description": "18歳以上であることを確認すると、この作品を閲覧できます。",
-        "r18_title": "「{$title}」はR18指定です"
+        "r18_title": "「{$title}」はR18指定です",
+        "unknown_description": "このサイトが認識しない年齢制限です。閲覧して問題ないことを確認すると、この作品を閲覧できます。",
+        "unknown_title": "「{$title}」には年齢制限があります"
       },
       "back_to_list": "シリーズ一覧に戻る",
       "continue_reading": "続きを読む",

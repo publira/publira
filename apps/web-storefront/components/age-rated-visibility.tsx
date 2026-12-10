@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
-import { ageRatingSatisfiedBy } from "#lib/age-rating";
+import { ageRatingConfirmedBy } from "#lib/age-rating";
 import type { RestrictedAgeRating } from "#lib/age-rating";
 import { useConfirmedAgeRating } from "#lib/age-rating-confirmation";
 import { useTenantId } from "#lib/use-tenant-id";
@@ -26,7 +26,7 @@ export const AgeRatedVisibility = ({
   const tenantId = useTenantId();
   const confirmed = useConfirmedAgeRating(tenantId);
 
-  if (!ageRatingSatisfiedBy(rating, confirmed)) {
+  if (!ageRatingConfirmedBy(rating, confirmed)) {
     return null;
   }
 
@@ -47,7 +47,7 @@ export const AgeRatedHiddenNotice = ({
   const confirmed = useConfirmedAgeRating(tenantId);
 
   const hidden = ratings.some(
-    (rating) => !ageRatingSatisfiedBy(rating, confirmed)
+    (rating) => !ageRatingConfirmedBy(rating, confirmed)
   );
 
   if (!hidden) {

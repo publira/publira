@@ -12,7 +12,9 @@ import { Message } from "./message";
  * stop meaning the ones that are not.
  *
  * What each rating looks like at a glance: R15 is a warning a reader can
- * still clear with a confirmation, and R18 is the stronger stop.
+ * still clear with a confirmation, and R18 is the stronger stop. A rating this
+ * build does not know has no name to show, so it carries no mark; its
+ * interstitial is what still stops the reader.
  */
 export const AgeRatingBadge = ({
   rating,

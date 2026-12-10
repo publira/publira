@@ -1,5 +1,5 @@
 import { ageRatingSatisfiedBy, ageVerificationCovers } from "#lib/age-rating";
-import type { RestrictedAgeRating } from "#lib/age-rating";
+import type { NamedAgeRating } from "#lib/age-rating";
 import type { RankingAgeRatingName } from "#lib/catalog";
 import type { TenantAgeVerification } from "#lib/tenant";
 
@@ -13,7 +13,7 @@ import { RANKING_AGE_RATINGS } from "./search-params";
  */
 export const rankingAgeRatingsFor = (
   rule: TenantAgeVerification,
-  provenAgeRating?: RestrictedAgeRating
+  provenAgeRating?: NamedAgeRating
 ): RankingAgeRatingName[] =>
   RANKING_AGE_RATINGS.filter(
     (rating) =>
