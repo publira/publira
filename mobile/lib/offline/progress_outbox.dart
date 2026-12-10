@@ -186,10 +186,12 @@ class ProgressOutbox {
       await send();
     } on CatalogFailure catch (failure) {
       // A rate limit refuses every entry behind this one as well, and each
-      // of them would spend the allowance the flush is waiting on.
+      // of them would spend the allowance the flush is waiting on. So does a
+      // suspended tenant, until it is resumed.
       if (failure.kind == CatalogFailureKind.network ||
           failure.kind == CatalogFailureKind.sessionExpired ||
-          failure.kind == CatalogFailureKind.rateLimited) {
+          failure.kind == CatalogFailureKind.rateLimited ||
+          failure.tenantSuspended) {
         return _Delivery.stop;
       }
       // A server fault passes, so it is kept for the next flush; only this

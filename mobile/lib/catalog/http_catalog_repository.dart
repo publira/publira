@@ -1212,7 +1212,9 @@ class HttpCatalogRepository implements CatalogRepository {
           ? CatalogFailureKind.sessionExpired
           : CatalogFailureKind.unexpected,
       message: error.message,
-      refused: _refusalCodes.contains(error.code),
+      // A suspension is lifted with the tenant, and the same request is
+      // accepted once it is.
+      refused: _refusalCodes.contains(error.code) && !error.isTenantSuspended,
       reasons: error.reasons,
     );
   }

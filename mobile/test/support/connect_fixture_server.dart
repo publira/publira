@@ -737,6 +737,9 @@ class ConnectFixtureServer {
   /// finish.
   String? markReadErrorCode;
 
+  /// The ErrorInfo reason the [markReadErrorCode] refusal carries, if any.
+  String? markReadErrorReason;
+
   /// What `ListMyRecentSeries` answers a signed-in member with, in the order
   /// given, at most the request's `limit` to a page with the token written
   /// the way [followsPageSize] writes one.
@@ -4103,7 +4106,15 @@ class ConnectFixtureServer {
     if (markRead != null) {
       final errorCode = markReadErrorCode;
       if (errorCode != null) {
-        await _writeError(request, HttpStatus.badRequest, errorCode, errorCode);
+        await _writeError(
+          request,
+          HttpStatus.badRequest,
+          errorCode,
+          errorCode,
+          details: [
+            if (markReadErrorReason case final reason?) errorInfoDetail(reason),
+          ],
+        );
         return;
       }
       final readAt = episodeReads.putIfAbsent(
