@@ -144,8 +144,9 @@ func TestSubscriptionPaymentFailedEmailDropsASubscriptionWhoseReaderIsGone(t *te
 	}
 
 	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
-		DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer,
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("subscription payment failed handler: %v", err)
@@ -153,17 +154,17 @@ func TestSubscriptionPaymentFailedEmailDropsASubscriptionWhoseReaderIsGone(t *te
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, subscriptionID.String(), "reader_not_found")
 }
 
-// An event that names no subscription, no amount, or a subscription of another
-// tenant will not read differently on a retry.
+// An event that names no subscription or no amount will not read differently on
+// a retry.
 func TestSubscriptionPaymentFailedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
-	other := env.pg.SeedTenant(t, "OUTBOXPF001", "other-payment-failed.example.test", "Other Press")
 	event, _ := env.subscriptionPaymentFailedEvent(t, env.tenantID, true, false)
 	rewrite := func(t *testing.T, change func(payload map[string]any)) dbmodels.OutboxEvent {
 		t.Helper()
@@ -180,12 +181,10 @@ func TestSubscriptionPaymentFailedEmailFailsForGoodOnAnEventItCannotWord(t *test
 		rewritten.Payload = encoded
 		return rewritten
 	}
-	foreign, _ := env.subscriptionPaymentFailedEvent(t, other.ID, true, false)
 
 	for name, event := range map[string]dbmodels.OutboxEvent{
-		"no subscription":                  rewrite(t, func(payload map[string]any) { payload["subscription_id"] = "not-a-uuid" }),
-		"no amount":                        rewrite(t, func(payload map[string]any) { delete(payload, "amount") }),
-		"a subscription of another tenant": foreign,
+		"no subscription": rewrite(t, func(payload map[string]any) { payload["subscription_id"] = "not-a-uuid" }),
+		"no amount":       rewrite(t, func(payload map[string]any) { delete(payload, "amount") }),
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingMailer{}
@@ -200,4 +199,30 @@ func TestSubscriptionPaymentFailedEmailFailsForGoodOnAnEventItCannotWord(t *test
 			}
 		})
 	}
+}
+
+// A subscription the event names that its tenant does not have is not mailed
+// about, and the event is done with a warning rather than dead, for the reason
+// the mail of an ended subscription gives.
+func TestSubscriptionPaymentFailedEmailDropsASubscriptionOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	other := env.pg.SeedTenant(t, "OUTBOXPF001", "other-payment-failed.example.test", "Other Press")
+	event, subscriptionID := env.subscriptionPaymentFailedEvent(t, other.ID, true, false)
+
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("subscription payment failed handler: %v", err)
+	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+	assertDropLog(t, logs, event, subscriptionID.String(), "subscription_not_found")
 }

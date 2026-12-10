@@ -100,7 +100,8 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 			ID:       entryID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("contact message entry %s no longer exists", entryID))
+			logDroppedEvent(ctx, cfg.Logger, event, entryID.String(), "contact_message_entry_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load contact message entry: %w", err)
@@ -113,7 +114,8 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 			ID:       entry.ContactMessageID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("contact message %s no longer exists", entry.ContactMessageID))
+			logDroppedEvent(ctx, cfg.Logger, event, entry.ContactMessageID.String(), "contact_message_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load contact message: %w", err)

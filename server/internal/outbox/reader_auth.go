@@ -141,22 +141,22 @@ func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
 			TokenHash: auth.HashToken(payload.Token),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader email verification token: %w", err)
 		}
 		if verification.ID != tokenID {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_id_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
 			return nil
 		}
 		if verification.UsedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_used")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_used")
 			return nil
 		}
 		if !verification.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 
@@ -166,7 +166,8 @@ func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		reader, err := queries.GetUserByID(ctx, verification.UserID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader %s no longer exists", verification.UserID))
+			logDroppedEvent(ctx, cfg.Logger, event, verification.UserID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
@@ -215,22 +216,22 @@ func NewReaderEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handle
 			CurrentEmailTokenHash: auth.HashToken(payload.Token),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader email change token: %w", err)
 		}
 		if changeToken.ID != tokenID {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_id_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
 			return nil
 		}
 		if changeToken.CompletedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_completed")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
 			return nil
 		}
 		if !changeToken.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 		recipient := changeToken.CurrentEmail
@@ -286,7 +287,8 @@ func NewReaderEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			ID:       tokenID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader email change request %s no longer exists", tokenID))
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader email change token: %w", err)
@@ -341,22 +343,22 @@ func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 			TokenHash: auth.HashToken(payload.Token),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader password reset token: %w", err)
 		}
 		if resetToken.ID != tokenID {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_id_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
 			return nil
 		}
 		if resetToken.CompletedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_completed")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
 			return nil
 		}
 		if !resetToken.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 
@@ -366,7 +368,8 @@ func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		reader, err := queries.GetUserByID(ctx, resetToken.UserID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader %s no longer exists", resetToken.UserID))
+			logDroppedEvent(ctx, cfg.Logger, event, resetToken.UserID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
@@ -419,7 +422,8 @@ func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler 
 		}
 		reader, err := queries.GetUserByID(ctx, readerID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader %s no longer exists", readerID))
+			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
@@ -491,7 +495,8 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 		}
 		reader, err := queries.GetUserByID(ctx, readerID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader %s no longer exists", readerID))
+			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
@@ -569,7 +574,8 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		reader, err := queries.GetUserByID(ctx, readerID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("reader %s no longer exists", readerID))
+			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
@@ -600,7 +606,7 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			// holds the address typed, and the notice would tell whoever does
 			// now where the account went.
 			if emailaddress.Canonical(payload.Email) != emailaddress.Canonical(reader.Email) {
-				cfg.logDroppedAuthEmail(ctx, event, "", "email_moved")
+				logDroppedEvent(ctx, cfg.Logger, event, "", "email_moved")
 				return nil
 			}
 			recipient = payload.Email

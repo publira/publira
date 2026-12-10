@@ -3,6 +3,7 @@ package outbox_test
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -83,8 +84,12 @@ func (e episodeReviewReturnedEnv) event(t *testing.T) dbmodels.OutboxEvent {
 }
 
 func (e episodeReviewReturnedEnv) handler(mailer *recordingMailer) outbox.Handler {
+	return e.handlerLogging(mailer, nil)
+}
+
+func (e episodeReviewReturnedEnv) handlerLogging(mailer *recordingMailer, logger *slog.Logger) outbox.Handler {
 	return outbox.NewEpisodeReviewReturnedNotificationHandler(outbox.EmailHandlerConfig{
-		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer,
+		DB: e.pg.DB, Encryptor: e.encryptor, Logger: logger, Mailer: mailer,
 	})
 }
 
@@ -148,7 +153,9 @@ func TestEpisodeReviewReturnedNotificationSkipsASubmitterWhoLeftTheStaff(t *test
 		t.Fatalf("remove the submitter from the staff: %v", err)
 	}
 	mailer := &recordingMailer{}
-	if err := env.handler(mailer)(ctx, env.event(t)); err != nil {
+	logger, logs := newDropLogger(t)
+	event := env.event(t)
+	if err := env.handlerLogging(mailer, logger)(ctx, event); err != nil {
 		t.Fatalf("episode review returned handler: %v", err)
 	}
 	if got := env.notificationCount(t, ctx, submitter.ID); got != 0 {
@@ -157,4 +164,31 @@ func TestEpisodeReviewReturnedNotificationSkipsASubmitterWhoLeftTheStaff(t *test
 	if got := mailer.recipients(); len(got) != 0 {
 		t.Fatalf("mailed %v, want nobody", got)
 	}
+	assertDropLog(t, logs, event, env.reviewID.String(), "recipient_not_found")
+}
+
+// An episode deleted before the worker reached the notice takes its rounds with
+// it, and the event is done with a warning rather than dead.
+func TestEpisodeReviewReturnedNotificationSkipsAnEpisodeThatIsGone(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env, submitter := newEpisodeReviewReturnedEnv(t, ctx, "OBRGON", "tenant_editor")
+	if _, err := env.pg.DB.ExecContext(ctx,
+		`DELETE FROM episodes WHERE id = (SELECT episode_id FROM episode_reviews WHERE id = $1)`, env.reviewID); err != nil {
+		t.Fatalf("delete the episode: %v", err)
+	}
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	event := env.event(t)
+	if err := env.handlerLogging(mailer, logger)(ctx, event); err != nil {
+		t.Fatalf("episode review returned handler: %v", err)
+	}
+	if got := env.notificationCount(t, ctx, submitter.ID); got != 0 {
+		t.Fatalf("bell rows = %d, want none", got)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+	assertDropLog(t, logs, event, env.reviewID.String(), "review_not_found")
 }

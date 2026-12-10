@@ -78,20 +78,15 @@ func NewSubscriptionEndedEmailHandler(cfg EmailHandlerConfig) Handler {
 			PlanID:   planID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("subscription %s or its plan %s no longer exists", subscriptionID, planID))
+			logDroppedEvent(ctx, cfg.Logger, event, subscriptionID.String(), "subscription_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load the subscription a mail is about: %w", err)
 		}
 		recipient := strings.TrimSpace(mail.ReaderEmail.String)
 		if recipient == "" {
-			if cfg.Logger != nil {
-				cfg.Logger.WarnContext(ctx, "dropped the mail of an ended subscription whose reader no longer has an account",
-					"event_id", event.ID,
-					"tenant_id", tenantID,
-					"subscription_id", subscriptionID,
-				)
-			}
+			logDroppedEvent(ctx, cfg.Logger, event, subscriptionID.String(), "reader_not_found")
 			return nil
 		}
 		plansURL, err := tenantSiteURL(delivery.tenant, plansPath)

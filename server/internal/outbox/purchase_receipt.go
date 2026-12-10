@@ -66,20 +66,15 @@ func NewPurchaseReceiptEmailHandler(cfg EmailHandlerConfig) Handler {
 			ID:       purchaseID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("purchase %s no longer exists", purchaseID))
+			logDroppedEvent(ctx, cfg.Logger, event, purchaseID.String(), "purchase_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load purchase receipt: %w", err)
 		}
 		recipient := strings.TrimSpace(receipt.ReaderEmail.String)
 		if recipient == "" {
-			if cfg.Logger != nil {
-				cfg.Logger.WarnContext(ctx, "dropped a purchase receipt whose reader no longer has an account",
-					"event_id", event.ID,
-					"tenant_id", tenantID,
-					"purchase_id", purchaseID,
-				)
-			}
+			logDroppedEvent(ctx, cfg.Logger, event, purchaseID.String(), "reader_not_found")
 			return nil
 		}
 		libraryURL, err := tenantSiteURL(delivery.tenant, libraryPath)

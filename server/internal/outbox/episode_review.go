@@ -79,14 +79,14 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 		})
 		if errors.Is(err, sql.ErrNoRows) {
 			// The episode was deleted since, and its rounds with it.
-			logEpisodeReview(ctx, cfg, event, "returned episode review no longer exists")
+			logDroppedEvent(ctx, cfg.Logger, event, reviewID.String(), "review_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load returned episode review: %w", err)
 		}
 		if !notice.RecipientUserID.Valid {
-			logEpisodeReview(ctx, cfg, event, "no staff member to tell about a returned episode")
+			logDroppedEvent(ctx, cfg.Logger, event, reviewID.String(), "recipient_not_found")
 			return nil
 		}
 
@@ -104,7 +104,7 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return err
 		}
 		if !held {
-			logEpisodeReview(ctx, cfg, event, "returned episode review no longer exists")
+			logDroppedEvent(ctx, cfg.Logger, event, reviewID.String(), "review_not_found")
 			return nil
 		}
 
@@ -192,15 +192,4 @@ func episodeReviewReturnedIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID,
 		return uuid.Nil, uuid.Nil, errors.New("episode review returned payload has an invalid review_id")
 	}
 	return tenantID, reviewID, nil
-}
-
-func logEpisodeReview(ctx context.Context, cfg EmailHandlerConfig, event dbmodels.OutboxEvent, message string) {
-	if cfg.Logger == nil {
-		return
-	}
-	cfg.Logger.InfoContext(ctx, message,
-		"event_id", event.ID,
-		"event_type", event.EventType,
-		"idempotency_key", event.IdempotencyKey,
-	)
 }

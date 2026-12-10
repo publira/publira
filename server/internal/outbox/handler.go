@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"sync"
@@ -88,6 +89,31 @@ type undeliverableError struct {
 func (e *undeliverableError) Error() string { return e.err.Error() }
 
 func (e *undeliverableError) Unwrap() error { return e.err }
+
+// logDroppedEvent records an event its handler completes without doing what it
+// was queued for, because what the event is about was deleted, or no longer
+// wants it, before the worker reached it: a reader who deleted their account,
+// a contact message that was purged, a link that was used or ran out. That is
+// ordinary operation rather than a failure someone has to look into, so the
+// handler returns nil and the event is done, not dead; this warning is the one
+// record of what it did not do. subjectID is the row the reason is about.
+//
+// A nil logger keeps direct handler tests and embedders that do not own a
+// worker compatible; the outbox worker always supplies its configured logger.
+func logDroppedEvent(ctx context.Context, logger *slog.Logger, event dbmodels.OutboxEvent, subjectID, reason string) {
+	if logger == nil {
+		return
+	}
+	attrs := []any{
+		"event_id", event.ID,
+		"event_type", event.EventType,
+	}
+	if event.TenantID.Valid {
+		attrs = append(attrs, "tenant_id", event.TenantID.UUID)
+	}
+	attrs = append(attrs, "subject_id", subjectID, "reason", reason)
+	logger.WarnContext(ctx, "dropped outbox event", attrs...)
+}
 
 // ErrResume is returned by a handler that has recorded its progress
 // (RecordOutboxEventProgress) and has work left: the worker hands the event back

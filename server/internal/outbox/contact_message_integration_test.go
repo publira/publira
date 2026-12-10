@@ -300,8 +300,9 @@ func TestContactMessageStaffEmailRetriesAFailedSend(t *testing.T) {
 }
 
 // A message deleted between the submission and the send has nothing left to
-// announce, and no retry can bring it back.
-func TestContactMessageStaffEmailIsPermanentForAMessageThatIsGone(t *testing.T) {
+// announce. That is ordinary operation, not a failure for an operator to look
+// into, so the event is done with a warning rather than dead.
+func TestContactMessageStaffEmailDropsAMessageThatIsGone(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -315,10 +316,19 @@ func TestContactMessageStaffEmailIsPermanentForAMessageThatIsGone(t *testing.T) 
 		t.Fatalf("delete the contact message: %v", err)
 	}
 
-	err := env.handler(&recordingMailer{})(ctx, env.event(t))
-	if !outbox.IsPermanent(err) {
-		t.Fatalf("handler = %v, want a permanent error", err)
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewContactMessageStaffEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	event := env.event(t)
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("contact message staff email handler: %v", err)
 	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+	assertDropLog(t, logs, event, env.messageID.String(), "contact_message_not_found")
 }
 
 // An admin whose address the mail server refuses for good is passed over: the

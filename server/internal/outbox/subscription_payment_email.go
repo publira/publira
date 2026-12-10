@@ -103,21 +103,15 @@ func newSubscriptionPaymentEmailHandler(cfg EmailHandlerConfig, template string)
 			ID:       paymentID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("subscription payment %s no longer exists", paymentID))
+			logDroppedEvent(ctx, cfg.Logger, event, paymentID.String(), "payment_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load the subscription payment a mail is about: %w", err)
 		}
 		recipient := strings.TrimSpace(payment.ReaderEmail.String)
 		if recipient == "" {
-			if cfg.Logger != nil {
-				cfg.Logger.WarnContext(ctx, "dropped the mail of a subscription payment whose reader no longer has an account",
-					"event_id", event.ID,
-					"event_type", event.EventType,
-					"tenant_id", tenantID,
-					"subscription_payment_id", paymentID,
-				)
-			}
+			logDroppedEvent(ctx, cfg.Logger, event, paymentID.String(), "reader_not_found")
 			return nil
 		}
 		myPageURL, err := tenantSiteURL(delivery.tenant, myPagePath)

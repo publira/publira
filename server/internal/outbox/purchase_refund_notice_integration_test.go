@@ -142,16 +142,21 @@ func TestPurchaseRefundNoticeEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) 
 	}
 
 	mailer := &recordingMailer{}
-	if err := env.refundNoticeHandler(mailer, nil)(ctx, env.refundNoticeEvent(t, purchase.ID, 500, 500, true)); err != nil {
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	event := env.refundNoticeEvent(t, purchase.ID, 500, 500, true)
+	if err := handler(ctx, event); err != nil {
 		t.Fatalf("refund notice handler: %v", err)
 	}
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, purchase.ID.String(), "reader_not_found")
 }
 
-// An event that names no refund, or a purchase of another tenant, will not
-// read differently on a retry.
+// An event that names no refund will not read differently on a retry.
 func TestPurchaseRefundNoticeEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -159,9 +164,30 @@ func TestPurchaseRefundNoticeEmailFailsForGoodOnAnEventItCannotWord(t *testing.T
 
 	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
 	purchase := env.purchase(t, ctx, "cs_refund_bad", time.Now(), sql.NullTime{})
+
+	mailer := &recordingMailer{}
+	err := env.refundNoticeHandler(mailer, nil)(ctx, env.refundNoticeEvent(t, purchase.ID, 0, 500, true))
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent failure", err)
+	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+}
+
+// A purchase the event names that its tenant does not have is not mailed about,
+// and the event is done with a warning rather than dead, for the reason the
+// receipt gives.
+func TestPurchaseRefundNoticeEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	purchase := env.purchase(t, ctx, "cs_refund_other", time.Now(), sql.NullTime{})
 	other := env.pg.SeedTenant(t, "OUTBOXPR003", "other-refund.example.test", "Other Press")
 
-	foreign := env.refundNoticeEvent(t, purchase.ID, 500, 500, true)
+	event := env.refundNoticeEvent(t, purchase.ID, 500, 500, true)
 	payload, err := json.Marshal(outbox.PurchaseRefundNoticePayload{
 		TenantID: other.ID.String(), PurchaseID: purchase.ID.String(),
 		RefundedAmount: 500, RefundedTotal: 500, Currency: "JPY", Closed: true,
@@ -169,22 +195,19 @@ func TestPurchaseRefundNoticeEmailFailsForGoodOnAnEventItCannotWord(t *testing.T
 	if err != nil {
 		t.Fatalf("marshal payload: %v", err)
 	}
-	foreign.TenantID = uuid.NullUUID{UUID: other.ID, Valid: true}
-	foreign.Payload = payload
+	event.TenantID = uuid.NullUUID{UUID: other.ID, Valid: true}
+	event.Payload = payload
 
-	for name, event := range map[string]dbmodels.OutboxEvent{
-		"a refund of nothing":          env.refundNoticeEvent(t, purchase.ID, 0, 500, true),
-		"a purchase of another tenant": foreign,
-	} {
-		t.Run(name, func(t *testing.T) {
-			mailer := &recordingMailer{}
-			err := env.refundNoticeHandler(mailer, nil)(ctx, event)
-			if !outbox.IsPermanent(err) {
-				t.Fatalf("handler error = %v, want a permanent failure", err)
-			}
-			if len(mailer.sent) != 0 {
-				t.Fatalf("sent %d mails, want none", len(mailer.sent))
-			}
-		})
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("refund notice handler: %v", err)
 	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+	assertDropLog(t, logs, event, purchase.ID.String(), "purchase_not_found")
 }

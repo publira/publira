@@ -314,17 +314,25 @@ func TestPurchaseReceiptEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) {
 	}
 
 	mailer := &recordingMailer{}
-	if err := env.handler(mailer, nil)(ctx, env.event(t, purchase.ID)); err != nil {
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	event := env.event(t, purchase.ID)
+	if err := handler(ctx, event); err != nil {
 		t.Fatalf("purchase receipt handler: %v", err)
 	}
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, purchase.ID.String(), "reader_not_found")
 }
 
-// A purchase the event names that does not exist in the event's tenant will
-// not appear on a retry.
-func TestPurchaseReceiptEmailFailsForGoodOnAPurchaseOfAnotherTenant(t *testing.T) {
+// A purchase the event names that its tenant does not have is not mailed for, and
+// the event is done with a warning rather than dead: the worker cannot tell it
+// from a purchase that was deleted, and the tenant-scoped read is what keeps the
+// receipt from going out under the wrong tenant.
+func TestPurchaseReceiptEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -341,13 +349,17 @@ func TestPurchaseReceiptEmailFailsForGoodOnAPurchaseOfAnotherTenant(t *testing.T
 	event.Payload = payload
 
 	mailer := &recordingMailer{}
-	err = env.handler(mailer, nil)(ctx, event)
-	if !outbox.IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent failure", err)
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("purchase receipt handler: %v", err)
 	}
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, purchase.ID.String(), "purchase_not_found")
 }
 
 // A purchase of a pack names no series: it says how many of the tenant's coins

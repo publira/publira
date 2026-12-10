@@ -158,16 +158,21 @@ func TestSubscriptionStartedEmailDropsASubscriptionWhoseReaderIsGone(t *testing.
 	}
 
 	mailer := &recordingMailer{}
-	if err := env.subscriptionStartedHandler(mailer, nil)(ctx, env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)); err != nil {
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	event := env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)
+	if err := handler(ctx, event); err != nil {
 		t.Fatalf("subscription started handler: %v", err)
 	}
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, payment.ID.String(), "reader_not_found")
 }
 
-// An event that names no payment, or a payment of another tenant, will not
-// read differently on a retry.
+// An event that names no payment will not read differently on a retry.
 func TestSubscriptionStartedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -175,26 +180,45 @@ func TestSubscriptionStartedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T)
 
 	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
-	other := env.pg.SeedTenant(t, "OUTBOXSS003", "other-subscription.example.test", "Other Press")
+	event := env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)
+	event.Payload = []byte(`{"tenant_id":"` + env.tenantID.String() + `","subscription_payment_id":"not-a-uuid"}`)
 
-	missing := env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)
-	missing.Payload = []byte(`{"tenant_id":"` + env.tenantID.String() + `","subscription_payment_id":"not-a-uuid"}`)
-
-	for name, event := range map[string]dbmodels.OutboxEvent{
-		"no payment":                  missing,
-		"a payment of another tenant": env.subscriptionStartedEvent(t, other.ID, subscriptionID, payment.ID),
-	} {
-		t.Run(name, func(t *testing.T) {
-			mailer := &recordingMailer{}
-			err := env.subscriptionStartedHandler(mailer, nil)(ctx, event)
-			if !outbox.IsPermanent(err) {
-				t.Fatalf("handler error = %v, want a permanent failure", err)
-			}
-			if len(mailer.sent) != 0 {
-				t.Fatalf("sent %d mails, want none", len(mailer.sent))
-			}
-		})
+	mailer := &recordingMailer{}
+	err := env.subscriptionStartedHandler(mailer, nil)(ctx, event)
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent failure", err)
 	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+}
+
+// A payment the event names that its tenant does not have is not mailed about,
+// and the event is done with a warning rather than dead: the worker cannot tell
+// it from a payment that was deleted, and the tenant-scoped read is what keeps
+// the mail from going out under the wrong tenant.
+func TestSubscriptionStartedEmailDropsAPaymentOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
+	other := env.pg.SeedTenant(t, "OUTBOXSS003", "other-subscription.example.test", "Other Press")
+	event := env.subscriptionStartedEvent(t, other.ID, subscriptionID, payment.ID)
+
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("subscription started handler: %v", err)
+	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+	assertDropLog(t, logs, event, payment.ID.String(), "payment_not_found")
 }
 
 // renewalPayment records the invoice that paid for the month after previous,
