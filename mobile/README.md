@@ -388,6 +388,8 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= task mobile:screenshot -- /sign-in
 - Locked display for an unpurchased paid episode
 - Sign-in unlocking that paid episode, and sign-out locking it again
 - Rejected credentials staying on the sign-in form
+- An `r18` episode staying closed, gate and answer alike, to a reader with no birth date on a tenant that checks ages
+- Another tenant's series and episode not found through the seed tenant's host
 - A sign-up, the confirmation link arriving as an App Link, and the resulting account signing in
 - An unconfirmed address asking for a fresh confirmation link, and sign-in refusing it until then
 - A password reset requested from the sign-in form, the reset link arriving as an App Link, and the member signing in with the new password
@@ -409,7 +411,7 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= task mobile:screenshot -- /sign-in
 
 `integration_test/reader_parity.json` is the public-reader parity matrix: every capability `web-storefront` serves a reader, with the app route and call that do the same, or an exception saying why the app has none. `pnpm reader-parity:check` fails when a `web-storefront` page, route handler, or public API call is not in it, and `test/reader_parity_test.dart` resolves every app route it names against the router. An entry whose record both surfaces read (`sharedRecord`) names the tests here that cover it.
 
-By default, it uses an on-device Connect fixture server. When `PUBLIRA_LIVE_API=true`, it also runs against the public API for the development seed (`Seed Series 001` / `SeedSERSAAA1`), signing in as `member@example.com`, who holds a seeded access ticket for the paid episode. The live group also reads the unread announcement and notification `db/seeds/scenarios/310_mobile_reader_records.sql` gives that member, which `scripts/e2e-db-setup.sh` applies after the stack's own setup; apply it again before re-running against a stack that is already up.
+By default, it uses an on-device Connect fixture server. When `PUBLIRA_LIVE_API=true`, it also runs against the public API for the development seed (`Seed Series 001` / `SeedSERSAAA1`), signing in as `member@example.com`, who holds a seeded access ticket for the paid episode. The live group also reads the unread announcement and notification `db/seeds/scenarios/310_mobile_reader_records.sql` gives that member, which `scripts/e2e-db-setup.sh` applies after the stack's own setup; apply it again before re-running against a stack that is already up. The same script adds the two tenants the live group tests the server's refusals on, each served on the seed tenant's host with a label in front: `other.` from `010_multi_tenant.sql`, whose series and episode the seed tenant's host must not answer, and `age.` from `190_age_verification.sql`, whose `r18` body must stay closed to a reader with no birth date on file.
 
 ```bash
 # In the Dev Container, boot the emulator first (see "Android emulator in the Dev Container")

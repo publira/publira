@@ -168,6 +168,27 @@ class ConnectFixtureServer {
   static const mfaAppReaderEmail = 'reader-mfa-app@example.com';
   static const mfaSiteReaderEmail = 'reader-mfa-site@example.com';
 
+  /// The `r18` series of the tenant
+  /// `db/seeds/scenarios/190_age_verification.sql` gives the mobile E2E stack,
+  /// which makes a reader prove 18 for it. The development seed tenant rates
+  /// series `r18` too but leaves that rule off, so a rated body is open to
+  /// every reader there.
+  static const ageVerificationSeriesId = 'AverSERSAAA1';
+
+  /// The free episode of [ageVerificationSeriesId], with two body pages.
+  static const ageVerificationEpisodeId = 'AverEPSDAAA1';
+
+  /// Readers of that tenant on [memberPassword]: one old enough for `r18`, and
+  /// one with no birth date on file.
+  static const ageVerificationAdultEmail = 'age-adult@example.com';
+  static const ageVerificationUndeclaredEmail = 'age-undeclared@example.com';
+
+  /// The published series of the second tenant
+  /// `db/seeds/scenarios/010_multi_tenant.sql` gives the mobile E2E stack, and
+  /// its first published episode.
+  static const boundarySeriesId = 'BndrSERSAAA1';
+  static const boundaryEpisodeId = 'BndrEPSDAAA1';
+
   /// The member's purchases of [paidEpisodeId] in the development seed
   /// (`db/seeds/dev/080_purchases.sql`): one that does not expire, and a
   /// rental that has run out.

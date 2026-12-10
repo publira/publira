@@ -32,6 +32,7 @@ import 'package:publira/content_views/anonymous_id_store.dart';
 import 'package:publira/content_views/content_view_repository.dart';
 import 'package:publira/content_views/http_content_view_repository.dart';
 import 'package:publira/links/external_browser.dart';
+import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/offline/file_offline_library.dart';
 import 'package:publira/purchase/payment_provider_choice.dart';
@@ -3440,6 +3441,10 @@ void main() {
       'PUBLIRA_TENANT_HOST',
       defaultValue: AppConfig.defaultTenantHost,
     );
+    // The scenario tenants `scripts/e2e-db-setup.sh` adds are served on the
+    // seed tenant's host with a label in front, as the scenarios write them.
+    const ageVerificationTenantHost = 'age.$liveTenantHost';
+    const boundaryTenantHost = 'other.$liveTenantHost';
     // A failing setUpAll skips the rest of the group, so a run with nothing
     // to read fails once, here, instead of once per test.
     setUpAll(
@@ -3454,18 +3459,16 @@ void main() {
       WidgetTester tester, {
       String? initialLocation,
       AuthSession? session,
+      String tenantHost = liveTenantHost,
     }) async {
       final offline = FileOfflineLibrary(
-        tenantHost: liveTenantHost,
+        tenantHost: tenantHost,
         root: () async => offlineRoot,
       );
       libraries.add(offline);
       await tester.pumpWidget(
         PubliraApp.fromConfig(
-          config: const AppConfig(
-            baseUrl: liveBaseUrl,
-            tenantHost: liveTenantHost,
-          ),
+          config: AppConfig(baseUrl: liveBaseUrl, tenantHost: tenantHost),
           router: createAppRouter(
             initialLocation: initialLocation ?? AppRoutes.catalog,
           ),
@@ -3478,27 +3481,25 @@ void main() {
       await tester.pump();
     }
 
-    /// The seed account [email] signed in over the live API with the seed
-    /// password, with the client that reads their own records.
+    /// The seed account [email] of the tenant served on [tenantHost] signed in
+    /// over the live API with the seed password, with the client that reads
+    /// their own records.
     Future<
       ({ConnectClient client, TenantResolver tenants, AuthSession session})
     >
-    signInSeedAccount(String email) async {
+    signInSeedAccount(
+      String email, {
+      String tenantHost = liveTenantHost,
+    }) async {
       final httpClient = http.Client();
       addTearDown(httpClient.close);
       final client = ConnectClient(
         baseUrl: liveBaseUrl,
         httpClient: httpClient,
       );
-      final tenants = TenantResolver(
-        client: client,
-        tenantHost: liveTenantHost,
-      );
+      final tenants = TenantResolver(client: client, tenantHost: tenantHost);
       final session = await HttpAuthRepository(
-        config: const AppConfig(
-          baseUrl: liveBaseUrl,
-          tenantHost: liveTenantHost,
-        ),
+        config: AppConfig(baseUrl: liveBaseUrl, tenantHost: tenantHost),
         client: client,
         tenants: tenants,
       ).signIn(email: email, password: ConnectFixtureServer.memberPassword);
@@ -4354,6 +4355,128 @@ void main() {
           tester,
           find.textContaining('Series not found'),
           timeout: const Duration(seconds: 20),
+        );
+      });
+    });
+
+    group('a tenant that makes readers prove their age for r18', () {
+      /// The rated episode as the live API answers it to [session], read the
+      /// way the viewer reads it.
+      Future<EpisodeDetail?> readRatedEpisode(AuthSession session) {
+        final httpClient = http.Client();
+        addTearDown(httpClient.close);
+        return HttpCatalogRepository(
+          config: const AppConfig(
+            baseUrl: liveBaseUrl,
+            tenantHost: ageVerificationTenantHost,
+          ),
+          client: ConnectClient(
+            baseUrl: liveBaseUrl,
+            httpClient: httpClient,
+            accessToken: () => session.accessToken,
+          ),
+        ).getEpisode(
+          ConnectFixtureServer.ageVerificationSeriesId,
+          ConnectFixtureServer.ageVerificationEpisodeId,
+          locale: 'en',
+        );
+      }
+
+      testApp('keeps the body closed to a reader with no proven age', (
+        tester,
+      ) async {
+        await withFailureScreenshot(tester, 'live-age-restricted', () async {
+          final reader = await signInSeedAccount(
+            ConnectFixtureServer.ageVerificationUndeclaredEmail,
+            tenantHost: ageVerificationTenantHost,
+          );
+          await pumpLive(
+            tester,
+            tenantHost: ageVerificationTenantHost,
+            session: reader.session,
+            initialLocation: AppRoutes.episodeViewerPath(
+              ConnectFixtureServer.ageVerificationSeriesId,
+              ConnectFixtureServer.ageVerificationEpisodeId,
+            ),
+          );
+          await pumpUntilFound(
+            tester,
+            find.byKey(const ValueKey('episode-age-restricted')),
+            timeout: const Duration(seconds: 20),
+          );
+
+          // The gate is only the app's reading of the answer. What keeps the
+          // body closed is the answer carrying no page of it: the episode is
+          // free, so a server that skipped the rule would hand them over.
+          final detail = await readRatedEpisode(reader.session);
+          expect(detail?.access, EpisodeAccess.ageRestricted);
+          expect(detail?.images, isEmpty);
+        });
+      });
+
+      // Without this, an episode that lost its pages would pass the test
+      // above on an answer that never had a body to withhold.
+      test('answers the body to an adult reader', () async {
+        final adult = await signInSeedAccount(
+          ConnectFixtureServer.ageVerificationAdultEmail,
+          tenantHost: ageVerificationTenantHost,
+        );
+
+        final detail = await readRatedEpisode(adult.session);
+        expect(detail?.access, EpisodeAccess.free);
+        expect(detail?.images, isNotEmpty);
+      });
+    });
+
+    group("another tenant's catalog", () {
+      HttpCatalogRepository catalogOn(String tenantHost) {
+        final httpClient = http.Client();
+        addTearDown(httpClient.close);
+        return HttpCatalogRepository(
+          config: AppConfig(baseUrl: liveBaseUrl, tenantHost: tenantHost),
+          client: ConnectClient(baseUrl: liveBaseUrl, httpClient: httpClient),
+        );
+      }
+
+      // Without this, a stack missing the second tenant would pass the test
+      // below on ids that name nothing anywhere.
+      test('is answered on its own host', () async {
+        final catalog = catalogOn(boundaryTenantHost);
+
+        expect(
+          await catalog.getSeries(
+            ConnectFixtureServer.boundarySeriesId,
+            locale: 'en',
+          ),
+          isNotNull,
+        );
+        expect(
+          await catalog.getEpisode(
+            ConnectFixtureServer.boundarySeriesId,
+            ConnectFixtureServer.boundaryEpisodeId,
+            locale: 'en',
+          ),
+          isNotNull,
+        );
+      });
+
+      test("is not found through the seed tenant's host", () async {
+        final catalog = catalogOn(liveTenantHost);
+
+        expect(
+          await catalog.getSeries(
+            ConnectFixtureServer.boundarySeriesId,
+            locale: 'en',
+          ),
+          isNull,
+        );
+        expect(
+          await catalog.getEpisode(
+            ConnectFixtureServer.boundarySeriesId,
+            ConnectFixtureServer.boundaryEpisodeId,
+            locale: 'en',
+          ),
+          isNull,
         );
       });
     });
