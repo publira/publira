@@ -142,7 +142,7 @@ func (h *Handler) serveOrigin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "object storage is not configured", http.StatusServiceUnavailable)
 			return
 		}
-		h.logger.Error("origin failed to load object", "error", err, "object_key", key)
+		h.logRequestError(r.Context(), "origin failed to load object", err, "object_key", key)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -159,9 +159,30 @@ func (h *Handler) serveOrigin(w http.ResponseWriter, r *http.Request) {
 	if obj.ContentLength > 0 {
 		w.Header().Set("Content-Length", strconv.FormatInt(obj.ContentLength, 10))
 	}
-	if _, err := io.Copy(w, obj.Body); err != nil {
-		h.logger.Error("origin failed to stream object", "error", err, "object_key", key)
+	// Only a failure to read the object is the server's. A write that fails is
+	// Manael hanging up, and the copy can report it before the request's
+	// context is canceled, since only the connection's background read
+	// notices the peer has gone.
+	body := &readErrRecorder{r: obj.Body}
+	if _, err := io.Copy(w, body); err != nil && body.err != nil {
+		h.logRequestError(r.Context(), "origin failed to stream object", err, "object_key", key)
 	}
+}
+
+// readErrRecorder keeps the error its reader returned. A copy to a TCP
+// connection reports a failed read and a failed write in the same `readfrom`
+// error, so the error alone does not say which side failed.
+type readErrRecorder struct {
+	r   io.Reader
+	err error
+}
+
+func (rec *readErrRecorder) Read(p []byte) (int, error) {
+	n, err := rec.r.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		rec.err = err
+	}
+	return n, err
 }
 
 // resolveStoreVersion names the object store configuration a cached rendition
@@ -179,7 +200,7 @@ func (h *Handler) resolveStoreVersion(w http.ResponseWriter, r *http.Request, ob
 		return "", false
 	}
 	if err != nil {
-		h.logger.Error("failed to resolve the object store", "error", err, "object_key", objectKey)
+		h.logRequestError(r.Context(), "failed to resolve the object store", err, "object_key", objectKey)
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusInternalServerError, []byte("internal server error\n"))
 		return "", false
 	}

@@ -46,9 +46,17 @@ const (
 // Acquire takes a connection from db, sets app.current_tenant_id, and
 // returns a cleanup that clears the setting (with [ClearTimeout]) and
 // returns the connection to the pool. If setting or clearing fails,
-// the error is logged and the connection is discarded: set_config is
-// session-scoped, so a canceled or timed-out ExecContext may still
-// have applied the GUC, and pool-level queriers would inherit it.
+// the connection is discarded: set_config is session-scoped, so a
+// canceled or timed-out ExecContext may still have applied the GUC, and
+// pool-level queriers would inherit it.
+//
+// A discard is logged at ERROR unless the request abandoned the
+// connection rather than the database failing it. A set that ctx ended
+// is the request's caller going away, and is returned without a record,
+// as the RPC handlers return it. A clear the driver refuses with
+// [driver.ErrBadConn] finds the session already gone, as a canceled
+// query leaves it: database/sql closes the connection rather than
+// pooling it, and the GUC went with the session.
 //
 // On a bounded pool it first waits, under ctx, for one of the slots
 // that keep a connection free for pool-level queriers (see the package
@@ -77,7 +85,9 @@ func Acquire(ctx context.Context, db *sql.DB, tenantID uuid.UUID, logger *slog.L
 	}
 
 	if _, err := conn.ExecContext(ctx, setTenantSQL, tenantID.String()); err != nil {
-		logger.ErrorContext(ctx, "failed to set app.current_tenant_id; discarding connection", "error", err)
+		if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			logger.ErrorContext(ctx, "failed to set app.current_tenant_id; discarding connection", "error", err)
+		}
 		discard(conn, logger)
 		unpin()
 		return nil, func() {}, err
@@ -144,13 +154,13 @@ func release(conn *sql.Conn, logger *slog.Logger, timeout time.Duration) {
 	defer cancel()
 
 	if _, err := conn.ExecContext(ctx, clearUserSQL); err != nil {
-		logger.Error("failed to clear app.current_user_id; discarding connection", "error", err)
+		logClearFailure(logger, "failed to clear app.current_user_id; discarding connection", err)
 		discard(conn, logger)
 		return
 	}
 
 	if _, err := conn.ExecContext(ctx, clearTenantSQL); err != nil {
-		logger.Error("failed to clear app.current_tenant_id; discarding connection", "error", err)
+		logClearFailure(logger, "failed to clear app.current_tenant_id; discarding connection", err)
 		discard(conn, logger)
 		return
 	}
@@ -158,6 +168,16 @@ func release(conn *sql.Conn, logger *slog.Logger, timeout time.Duration) {
 	if err := conn.Close(); err != nil {
 		logger.Error("failed to return tenant-scoped connection to pool", "error", err)
 	}
+}
+
+// logClearFailure logs a clear that failed, unless the driver refused it
+// because the session was already gone (see [Acquire]). A clear that timed
+// out is still an error: the session was there and did not answer.
+func logClearFailure(logger *slog.Logger, msg string, err error) {
+	if errors.Is(err, driver.ErrBadConn) {
+		return
+	}
+	logger.Error(msg, "error", err)
 }
 
 // discard marks the underlying driver connection bad so database/sql
