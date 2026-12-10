@@ -152,6 +152,9 @@ type serverConfig struct {
 	// public address, read where the tenant console's connection test is
 	// served.
 	smtpAllowed []netip.Prefix
+	// disposableAllowed is where the disposable-domain list may be read from
+	// besides a public address, read where the public API is served.
+	disposableAllowed []netip.Prefix
 	// readLimiter keeps the counters of the read limit. loadServerConfig leaves
 	// it nil, which keeps them where the environment says, in Redis when one is
 	// named. Its windows are aligned to the epoch, so a test charging a whole
@@ -180,6 +183,15 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 			return serverConfig{}, failed("failed to load config", err)
 		}
 		cfg.idTokens = idTokens
+	}
+	// The disposable-domain list is read by the public API alone, at reader
+	// sign-up and email change.
+	if roles.storefront {
+		allowed, err := publicaddr.ParseAllowed(os.Getenv("PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES"))
+		if err != nil {
+			return serverConfig{}, failed("PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES is invalid", err)
+		}
+		cfg.disposableAllowed = allowed
 	}
 	// Checkout is started by the public API and a refund by the tenant
 	// console, so both call the payment providers.
@@ -276,7 +288,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		}, platformstorage.NewStorage)}
 		// The revalidate client is shared by the two namespaces whose writes
 		// leave a cache entry stale.
-		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, login, mail, reads)
+		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, login, mail, reads, cfg.disposableAllowed)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize public api handler", err)
 		}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log/slog"
 	"net/http/httptest"
+	"net/netip"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/disposabledomains"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
@@ -105,10 +107,18 @@ func newPublicDBEnvConfigured(t *testing.T, guards readerGuards, mail *mailguard
 	// of these tests would charge the budget of the next.
 	api := newAPIServer(db, dbmodels.New(db), nil, testutil.TokenManager(), nil, slog.Default(), guards, mail, nil)
 	api.login = openLoginGuard()
+	allowLoopbackDisposableList(api)
 	configure(api, db)
 	server := httptest.NewServer(handlerFromServer(api))
 	t.Cleanup(server.Close)
 	return &publicDBEnv{Server: server, PG: pg}
+}
+
+// allowLoopbackDisposableList lets api read a disposable-domain list from the
+// loopback address httptest serves one on, which the list refuses unless the
+// operator allows it, as the E2E stack does.
+func allowLoopbackDisposableList(api *apiServer) {
+	api.disposable = disposabledomains.New(api.guards.policy, []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, api.logger)
 }
 
 // processReaderAuthRequests does what the worker does with the requests the

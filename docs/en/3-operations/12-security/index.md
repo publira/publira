@@ -2,7 +2,7 @@
 title: Securing an install
 description: How an install keeps tenants and credentials apart, where each secret may go, and how to report a vulnerability.
 published: 2026-10-07
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 An install holds the credentials of every tenant's payment provider and mail server, the personal data of every reader, and the keys that seal them. This page is for the operator who keeps them safe: what the install relies on to keep them apart, and where each secret may go. How to replace each secret, what two-step verification and the audit logs give you, and what a web application firewall and rate limits in front of the install should do, are on the pages under [In this section](#in-this-section).
@@ -69,6 +69,12 @@ The setting changes only where a delivery may go. The endpoint's URL is still `h
 A tenant's administrators also choose the host of [the tenant's own SMTP server](../../4-console/3-setup/7-email.md), which `publira server` connects to for their connection test and `publira worker` for every mail the tenant sends. A server whose host resolves to a private, loopback, link-local, or shared address is refused in the same way: the test fails saying so, and the tenant's mail is not sent. The platform's own SMTP account is yours, and reaches any address.
 
 When a publisher's mail server is on your own network, set `PUBLIRA_SMTP_ALLOWED_ADDRESSES` to its addresses or CIDR ranges, in the same form as `PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES`, on both `publira server` and `publira worker`: the server's value governs the test, the worker's the mail. The same care applies: list the mail server alone, since any tenant on the install can then reach it, and a relay there that takes mail without signing in sends whatever a tenant gives it.
+
+## A disposable email domain list on your own network
+
+`publira server` reads [the disposable email domain list](../9-platform-policies.md#the-disposable-email-domain-list) from inside your network too, at the URL saved in the platform policy. So it reads the list only from a host that resolves to a public address, and does not follow a redirect: a list whose host resolves to a private, loopback, link-local, or shared address, or whose URL redirects elsewhere, is not read, and the instance logs a warning as it does for any read that fails. This keeps the URL in the policy from reaching what you never exposed.
+
+When you keep a copy of the list on your own network, set `PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES` on `publira server` to the addresses or CIDR ranges it is served from, in the same form as `PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES`. List the host that serves the list alone, and never the addresses of Publira's own processes, your database, or your cloud provider's metadata service.
 
 ## In this section
 

@@ -5,13 +5,20 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/publira/publira/server/internal/platformpolicy"
+	"github.com/publira/publira/server/internal/publicaddr"
 )
+
+// loopback is where httptest serves the lists of these tests. The client
+// refuses it unless the operator allows it, so the tests allow it the way an
+// operator allows an internal mirror.
+var loopback = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
 
 // listServer serves body with status, and counts the requests it answers.
 type listServer struct {
@@ -98,7 +105,7 @@ func newListWithPolicy(t *testing.T, status int, body string) (*List, *listServe
 	ts := httptest.NewServer(server)
 	t.Cleanup(ts.Close)
 	source := &policySource{url: ts.URL}
-	list := New(source, ts.Client(), nil)
+	list := New(source, loopback, nil)
 	c := &clock{now: time.Unix(0, 0)}
 	list.Now = c.Now
 	return list, server, source, c
@@ -159,6 +166,50 @@ func TestIsDisposableReadsANewURLAtOnce(t *testing.T) {
 	source.set("", nil)
 	if isDisposable(t, list, "second.test") {
 		t.Fatal("IsDisposable(second.test) = true after the URL was cleared, want no list")
+	}
+}
+
+// A URL whose host resolves to a loopback, private, or link-local address is
+// not read unless the operator allowed that address.
+func TestIsDisposableReadsNoListAtAnAddressNotAllowed(t *testing.T) {
+	t.Parallel()
+
+	server := &listServer{status: http.StatusOK, body: "first.test\n"}
+	ts := httptest.NewServer(server)
+	t.Cleanup(ts.Close)
+	list := New(&policySource{url: ts.URL}, nil, nil)
+	if isDisposable(t, list, "first.test") {
+		t.Fatal("IsDisposable(first.test) = true, want no list read from a loopback address nobody allowed")
+	}
+	if got := server.count(); got != 0 {
+		t.Fatalf("requests = %d, want the connection refused before a request", got)
+	}
+	if _, err := fetch(context.Background(), newHTTPClient(nil), ts.URL); !errors.Is(err, publicaddr.ErrRestricted) {
+		t.Fatalf("fetch from loopback = %v, want %v", err, publicaddr.ErrRestricted)
+	}
+}
+
+// A redirect is not followed, even to an address the operator allowed: the
+// list is read from the URL saved and nowhere else.
+func TestIsDisposableFollowsNoRedirect(t *testing.T) {
+	t.Parallel()
+
+	target := &listServer{status: http.StatusOK, body: "first.test\n"}
+	targetServer := httptest.NewServer(target)
+	t.Cleanup(targetServer.Close)
+	redirect := httptest.NewServer(http.RedirectHandler(targetServer.URL, http.StatusFound))
+	t.Cleanup(redirect.Close)
+
+	list := New(&policySource{url: redirect.URL}, loopback, nil)
+	if isDisposable(t, list, "first.test") {
+		t.Fatal("IsDisposable(first.test) = true, want no list from a redirect")
+	}
+	if got := target.count(); got != 0 {
+		t.Fatalf("requests to the redirect's target = %d, want none", got)
+	}
+	_, err := fetch(context.Background(), newHTTPClient(loopback), redirect.URL)
+	if err == nil || !strings.Contains(err.Error(), targetServer.URL) {
+		t.Fatalf("fetch through a redirect = %v, want an error naming where it redirects", err)
 	}
 }
 
@@ -279,8 +330,7 @@ func TestIsDisposableNamesNothingUntilTheFirstFetchSucceeds(t *testing.T) {
 }
 
 // A list that accepts the request and never answers costs the lookups one
-// fetch timeout, even on a client with no timeout of its own, and is then
-// treated as a failed read.
+// fetch timeout, and is then treated as a failed read.
 func TestIsDisposableGivesUpOnAListThatNeverAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -293,9 +343,7 @@ func TestIsDisposableGivesUpOnAListThatNeverAnswers(t *testing.T) {
 	}))
 	t.Cleanup(ts.Close)
 	t.Cleanup(func() { close(release) })
-	client := ts.Client()
-	client.Timeout = 0
-	list := New(&policySource{url: ts.URL}, client, nil)
+	list := New(&policySource{url: ts.URL}, loopback, nil)
 	list.fetchTimeout = 50 * time.Millisecond
 
 	done := make(chan bool, 1)

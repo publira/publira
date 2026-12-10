@@ -391,8 +391,9 @@ func (l ReadLimits) validate() error {
 	return nil
 }
 
-// validateListURL accepts no URL, or an absolute http or https one: the
-// server reads the list with a plain GET and follows nothing else.
+// validateListURL accepts no URL, or an absolute http or https one. Where its
+// host resolves is checked when the list is read, since it can change after
+// the URL is saved: see the disposabledomains package.
 func validateListURL(raw string) error {
 	if raw == "" {
 		return nil

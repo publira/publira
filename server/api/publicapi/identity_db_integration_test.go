@@ -62,6 +62,7 @@ func newIdentityDBEnvWithGuards(t *testing.T, guards readerGuards, mail *mailgua
 	apple, google := signintest.NewProvider(t), signintest.NewProvider(t)
 	server := newAPIServer(db, dbmodels.New(db), encryptor, testutil.TokenManager(), nil, slog.Default(), guards, mail, nil)
 	server.idTokens = signintest.Verifier(apple, google)
+	allowLoopbackDisposableList(server)
 	httpServer := httptest.NewServer(handlerFromServer(server))
 	t.Cleanup(httpServer.Close)
 
