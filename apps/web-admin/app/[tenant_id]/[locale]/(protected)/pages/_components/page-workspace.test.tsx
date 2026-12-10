@@ -730,6 +730,45 @@ describe("PageWorkspace", () => {
     expect(screen.queryByText("Could not read v1.")).toBeNull();
   });
 
+  it("keeps a Compare to chosen while a load of the version it replaced is on its way", async () => {
+    const older = { ...version, id: "VERSION000", versionNumber: 0 };
+    const loadRead = Promise.withResolvers<ReadPageVersionState>();
+
+    // v1's first read, under Compare to, never answers, so Load content reads
+    // it again; that second read stays in flight until v0 is chosen.
+    const v1Reads = [
+      Promise.withResolvers<ReadPageVersionState>().promise,
+      loadRead.promise,
+    ];
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version, older],
+      readVersionAction: ({ versionId }) =>
+        versionId === version.id
+          ? (v1Reads.shift() ?? loadRead.promise)
+          : Promise.resolve({ contentMarkdown: "# v0\n", ok: true }),
+    });
+
+    const [, compareTo] = screen.getAllByRole("combobox");
+
+    await chooseVersion(compareTo, /^v1 /u);
+
+    const [, loadV1] = screen.getAllByRole("button", { name: "Load content" });
+
+    await act(async () => {
+      fireEvent.click(loadV1);
+      await Promise.resolve();
+    });
+    await chooseVersion(compareTo, /^v0 /u);
+    await act(async () => {
+      loadRead.resolve({ contentMarkdown: version.contentMarkdown, ok: true });
+      await loadRead.promise;
+    });
+
+    expect(screen.getAllByRole("combobox")[1]?.textContent).toContain("v0");
+  });
+
   it("keeps the content being saved when a load answers during the save", async () => {
     const save = Promise.withResolvers<PageFormState>();
     const olderRead = Promise.withResolvers<ReadPageVersionState>();

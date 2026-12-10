@@ -157,6 +157,9 @@ const PageDraft = ({
   // Nothing is compared until a version is chosen, so opening the screen reads
   // no body but the newest.
   const [compareVersionId, setCompareVersionId] = useState("");
+  // The same choice, for a load to read once its body arrives: the value it
+  // closed over is the one from when it was asked for.
+  const compareVersionRef = useRef("");
 
   const [chosen, setChosen] = useState<
     Readonly<Record<string, PageVersionListItem>>
@@ -243,6 +246,11 @@ const PageDraft = ({
       setReadErrors((previous) => ({ ...previous, [reader]: undefined }));
     };
 
+    const chooseToCompare = (versionId: string) => {
+      compareVersionRef.current = versionId;
+      setCompareVersionId(versionId);
+    };
+
     const readForComparison = (
       versionId: string,
       side: "compareFrom" | "compareTo"
@@ -253,7 +261,7 @@ const PageDraft = ({
 
     return {
       onCompareVersionChange: (versionId) => {
-        setCompareVersionId(versionId);
+        chooseToCompare(versionId);
         readForComparison(versionId, "compareTo");
       },
       // Each load is numbered, and the number keys the editor: only the last
@@ -274,8 +282,8 @@ const PageDraft = ({
           setSelectedVersionId(versionId);
           resetReader("compareFrom");
 
-          if (compareVersionId === versionId) {
-            setCompareVersionId("");
+          if (compareVersionRef.current === versionId) {
+            chooseToCompare("");
             resetReader("compareTo");
           }
         })();
@@ -292,7 +300,7 @@ const PageDraft = ({
         setSelectedVersionId(versionId);
 
         if (compareVersionId === versionId) {
-          setCompareVersionId("");
+          chooseToCompare("");
           resetReader("compareTo");
         }
 
