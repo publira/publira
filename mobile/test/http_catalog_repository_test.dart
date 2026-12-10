@@ -3315,30 +3315,38 @@ void main() {
       );
     });
 
-    for (final (code, refused) in [
-      ('not_found', true),
-      ('invalid_argument', true),
-      ('internal', false),
+    for (final (code, reason, refused) in [
+      ('not_found', null, true),
+      ('invalid_argument', null, true),
+      ('failed_precondition', null, true),
+      ('failed_precondition', tenantSuspendedReason, false),
+      ('internal', null, false),
     ]) {
-      test('a finish answered $code is ${refused ? '' : 'not '}a refusal', () {
-        server.markReadErrorCode = code;
+      final answer = reason == null ? code : '$code with $reason';
+      test(
+        'a finish answered $answer is ${refused ? '' : 'not '}a refusal',
+        () {
+          server
+            ..markReadErrorCode = code
+            ..markReadErrorReason = reason;
 
-        expect(
-          () => signedIn.markEpisodeAsRead(
-            ConnectFixtureServer.seedEpisodeId,
-            episodeInternalId: ConnectFixtureServer.internalIdOf(
+          expect(
+            () => signedIn.markEpisodeAsRead(
               ConnectFixtureServer.seedEpisodeId,
+              episodeInternalId: ConnectFixtureServer.internalIdOf(
+                ConnectFixtureServer.seedEpisodeId,
+              ),
             ),
-          ),
-          throwsA(
-            isA<CatalogFailure>().having(
-              (failure) => failure.refused,
-              'refused',
-              refused,
+            throwsA(
+              isA<CatalogFailure>().having(
+                (failure) => failure.refused,
+                'refused',
+                refused,
+              ),
             ),
-          ),
-        );
-      });
+          );
+        },
+      );
     }
 
     test('listRecentSeries maps the series and the episode to open', () async {

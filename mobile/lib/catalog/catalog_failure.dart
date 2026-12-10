@@ -1,3 +1,5 @@
+import 'package:publira/api/error_details.dart';
+
 /// Why a catalog read did not produce data.
 enum CatalogFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`.
@@ -51,6 +53,10 @@ class CatalogFailure implements Exception {
   /// How long a [CatalogFailureKind.rateLimited] refusal asked the app to wait
   /// before asking again, or `null` when it named no wait.
   final Duration? retryAfter;
+
+  /// Whether the API refused the request because the tenant is suspended,
+  /// which it does to every request until the tenant is resumed.
+  bool get tenantSuspended => reasons.contains(tenantSuspendedReason);
 
   @override
   String toString() => 'CatalogFailure($kind, $message)';

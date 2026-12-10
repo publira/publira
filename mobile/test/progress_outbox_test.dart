@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:publira/api/error_details.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/offline/offline_catalog_repository.dart';
 import 'package:publira/offline/offline_library.dart';
@@ -18,6 +19,10 @@ const _network = CatalogFailure(CatalogFailureKind.network);
 const _unexpected = CatalogFailure(CatalogFailureKind.unexpected);
 const _refused = CatalogFailure(CatalogFailureKind.unexpected, refused: true);
 const _sessionExpired = CatalogFailure(CatalogFailureKind.sessionExpired);
+const _tenantSuspended = CatalogFailure(
+  CatalogFailureKind.unexpected,
+  reasons: [tenantSuspendedReason],
+);
 
 /// [FakeCatalogRepository] whose position sends can be held open, so a test
 /// can queue a page while one is on its way.
@@ -254,6 +259,47 @@ void main() {
       await catalog.outbox.flush();
 
       expect(await library.readUnsentProgress(readerId: _reader), hasLength(1));
+    });
+
+    test('a suspended tenant keeps the queue until it is resumed', () async {
+      final catalog = build();
+      origin
+        ..markReadError = _network
+        ..readingPositionError = _network;
+      await catalog.markEpisodeAsRead(
+        _episodeId,
+        episodeInternalId: 'internal-$_episodeId',
+      );
+      await catalog.markEpisodeAsRead(
+        _otherEpisodeId,
+        episodeInternalId: 'internal-$_otherEpisodeId',
+      );
+      await catalog.saveReadingPosition(
+        _seriesId,
+        _otherEpisodeId,
+        3,
+        episodeInternalId: 'internal-$_otherEpisodeId',
+      );
+
+      origin
+        ..markReadError = _tenantSuspended
+        ..readingPositionError = _tenantSuspended;
+      await catalog.outbox.flush();
+
+      // The first refusal ends the flush, so nothing behind it is asked.
+      expect(origin.markedRead, [_episodeId, _otherEpisodeId, _episodeId]);
+      expect(await library.readUnsentProgress(readerId: _reader), hasLength(2));
+
+      origin
+        ..markReadError = null
+        ..readingPositionError = null;
+      await catalog.outbox.flush();
+
+      expect(origin.markedRead.skip(3), [_episodeId, _otherEpisodeId]);
+      expect(origin.readingPositions, {
+        episodeKey(_seriesId, _otherEpisodeId): 3,
+      });
+      expect(await library.readUnsentProgress(readerId: _reader), isEmpty);
     });
 
     test('a send the API refuses is dropped', () async {
