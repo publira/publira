@@ -12,26 +12,26 @@ import (
 	"github.com/google/uuid"
 )
 
-const ListContentEventPurges = `-- name: ListContentEventPurges :many
+const ListContentEventPurgesAcrossTenants = `-- name: ListContentEventPurgesAcrossTenants :many
 SELECT tenant_id, purged_before
 FROM content_event_purges
 ORDER BY tenant_id
 `
 
-type ListContentEventPurgesRow struct {
+type ListContentEventPurgesAcrossTenantsRow struct {
 	TenantID     uuid.UUID `json:"tenant_id"`
 	PurgedBefore time.Time `json:"purged_before"`
 }
 
-func (q *Queries) ListContentEventPurges(ctx context.Context) ([]ListContentEventPurgesRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListContentEventPurges)
+func (q *Queries) ListContentEventPurgesAcrossTenants(ctx context.Context) ([]ListContentEventPurgesAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListContentEventPurgesAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListContentEventPurgesRow
+	var items []ListContentEventPurgesAcrossTenantsRow
 	for rows.Next() {
-		var i ListContentEventPurgesRow
+		var i ListContentEventPurgesAcrossTenantsRow
 		if err := rows.Scan(&i.TenantID, &i.PurgedBefore); err != nil {
 			return nil, err
 		}

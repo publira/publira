@@ -115,14 +115,17 @@ RETURNING *;
 
 -- name: UpdateCreatorRole :exec
 UPDATE creator_roles
-SET name = $2
-WHERE id = $1;
+SET name = sqlc.arg('name')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: UpdateCreatorRoleDisplayPriority :exec
 UPDATE creator_roles
-SET display_priority = $2
-WHERE id = $1;
+SET display_priority = sqlc.arg('display_priority')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteCreatorRole :exec
 DELETE FROM creator_roles
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');

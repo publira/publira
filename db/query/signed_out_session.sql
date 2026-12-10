@@ -8,7 +8,8 @@ ON CONFLICT (jti) DO NOTHING;
 SELECT EXISTS (
     SELECT 1
     FROM user_signed_out_sessions
-    WHERE jti = $1
+    WHERE tenant_id = sqlc.arg('tenant_id')
+        AND jti = sqlc.arg('jti')
 );
 
 -- name: RecordPlatformUserSessionSignedOut :exec

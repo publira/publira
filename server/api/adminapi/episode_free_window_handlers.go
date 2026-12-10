@@ -187,7 +187,7 @@ func (s *adminServer) recordOpenFreeWindow(ctx context.Context, q *dbmodels.Quer
 		return revalidate.Owed{}, fmt.Errorf("queue catalog index sync: %w", err)
 	}
 	for _, windowID := range windowIDs {
-		if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, windowID); err != nil {
+		if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams{TenantID: tenantID, ID: windowID}); err != nil {
 			return revalidate.Owed{}, fmt.Errorf("mark free window %s start revalidated: %w", windowID, err)
 		}
 	}

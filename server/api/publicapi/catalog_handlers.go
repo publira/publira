@@ -466,6 +466,7 @@ func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListAct
 
 func (s *apiServer) publishedSeriesItems(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	rows []dbmodels.ListActiveSeriesByIDsRow,
 ) ([]*publirattypesv1.Series, error) {
@@ -485,7 +486,7 @@ func (s *apiServer) publishedSeriesItems(
 		return items, nil
 	}
 
-	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, images, imageIDs)
+	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
 	if err != nil {
 		// Variants decorate the series; the page itself is still usable.
 		slog.WarnContext(ctx, "eye catch variants unavailable", "error", err)
@@ -519,6 +520,7 @@ func mapSeriesEyeCatchVariants(images protomapper.ImageOrigin, seriesImageID uui
 
 func (s *apiServer) seriesEyeCatchVariantsByImageIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	imageIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
@@ -526,7 +528,7 @@ func (s *apiServer) seriesEyeCatchVariantsByImageIDs(
 		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
 	}
 
-	rows, err := s.queriesFor(ctx).ListSeriesImageVariantsByImageIDs(ctx, imageIDs)
+	rows, err := s.queriesFor(ctx).ListSeriesImageVariantsByImageIDs(ctx, dbmodels.ListSeriesImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series image variants", err, "image_count", len(imageIDs))
 	}
@@ -617,7 +619,7 @@ func labelPageFromAsc(row dbmodels.ListPublishedLabelsAscRow) labelPageRow {
 // labelItems maps label rows to the wire type and attaches every eye catch in
 // one further query, so a page of labels costs two round trips whatever
 // ordered it.
-func (s *apiServer) labelItems(ctx context.Context, images protomapper.ImageOrigin, rows []labelDisplay) ([]*publirav1.PublishedLabel, error) {
+func (s *apiServer) labelItems(ctx context.Context, tenantID uuid.UUID, images protomapper.ImageOrigin, rows []labelDisplay) ([]*publirav1.PublishedLabel, error) {
 	items := make([]*publirav1.PublishedLabel, 0, len(rows))
 	imageIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
@@ -638,7 +640,7 @@ func (s *apiServer) labelItems(ctx context.Context, images protomapper.ImageOrig
 		return items, nil
 	}
 
-	variantsByImageID, err := s.labelEyeCatchVariantsByImageIDs(ctx, images, imageIDs)
+	variantsByImageID, err := s.labelEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -753,7 +755,7 @@ func (s *apiServer) ListPublishedLabels(
 	for _, row := range rows {
 		displays = append(displays, row.labelDisplay)
 	}
-	items, err := s.labelItems(ctx, images, displays)
+	items, err := s.labelItems(ctx, tenant.ID, images, displays)
 	if err != nil {
 		return nil, err
 	}
@@ -848,7 +850,7 @@ func (s *apiServer) ListPublishedSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list published series", err, "tenant_id", tenant.ID.String())
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, tenant.ID, images, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -999,7 +1001,7 @@ func (s *apiServer) GetSeriesDetail(
 		res.Series.Label = label
 	}
 	if row.EyeCatchImageID.Valid {
-		variants, err := s.seriesEyeCatchVariantsByImageIDs(ctx, images, []uuid.UUID{row.EyeCatchImageID.UUID})
+		variants, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, []uuid.UUID{row.EyeCatchImageID.UUID})
 		if err == nil && len(variants) > 0 {
 			if imageVariants, ok := variants[row.EyeCatchImageID.UUID]; ok {
 				res.Series.EyeCatchImageVariants = imageVariants
@@ -1202,7 +1204,7 @@ func (s *apiServer) GetEpisodeDetail(
 	if row.SeriesEyeCatchImageID.Valid {
 		// The artwork only decorates the neighbour links; the helper has logged
 		// a failed lookup, and the episode is answered without it.
-		variants, variantsErr := s.seriesEyeCatchVariantsByImageIDs(ctx, images, []uuid.UUID{row.SeriesEyeCatchImageID.UUID})
+		variants, variantsErr := s.seriesEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, []uuid.UUID{row.SeriesEyeCatchImageID.UUID})
 		if variantsErr == nil {
 			series.EyeCatchImageVariants = variants[row.SeriesEyeCatchImageID.UUID]
 		}
@@ -1272,7 +1274,7 @@ func (s *apiServer) GetEpisodeDetail(
 	}
 	res.FreeUntil = episode.FreeUntil
 	if includeImages {
-		pages, listErr := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, row.ID)
+		pages, listErr := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: row.ID})
 		if listErr != nil {
 			return nil, s.internalDBError(ctx, "failed to list episode images", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
@@ -1288,6 +1290,7 @@ func (s *apiServer) GetEpisodeDetail(
 	// construction, so it is what any reader may hold in the body's place.
 	if access == publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED || access == publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED {
 		previews, listErr := s.queriesFor(ctx).ListEpisodePreviewImagesByEpisodeID(ctx, dbmodels.ListEpisodePreviewImagesByEpisodeIDParams{
+			TenantID:  tenant.ID,
 			EpisodeID: row.ID,
 			PageCount: imageproc.EpisodePreviewPageCount,
 		})
@@ -1304,7 +1307,7 @@ func (s *apiServer) GetEpisodeDetail(
 	// stopped is AGE_RESTRICTED and never reaches here, so the token is the
 	// shared one unless the rule covers the series, and then the reader's own.
 	if access == publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED && row.Price > 0 && row.PreviewPageCount > 0 {
-		pages, listErr := s.queriesFor(ctx).ListEpisodePreviewPagesByEpisodeID(ctx, row.ID)
+		pages, listErr := s.queriesFor(ctx).ListEpisodePreviewPagesByEpisodeID(ctx, dbmodels.ListEpisodePreviewPagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: row.ID})
 		if listErr != nil {
 			return nil, s.internalDBError(ctx, "failed to list episode preview pages", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
@@ -1486,7 +1489,7 @@ func (s *apiServer) episodeCreditsByEpisodeIDs(
 	if len(episodeIDs) == 0 {
 		return map[uuid.UUID][]*publirattypesv1.Creator{}, nil
 	}
-	rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, episodeIDs)
+	rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenantID, EpisodeIds: episodeIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits", err, "tenant_id", tenantID.String())
 	}
@@ -1497,6 +1500,7 @@ func (s *apiServer) episodeCreditsByEpisodeIDs(
 // images.
 func (s *apiServer) labelEyeCatchVariantsByImageIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	imageIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
@@ -1504,7 +1508,7 @@ func (s *apiServer) labelEyeCatchVariantsByImageIDs(
 		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
 	}
 
-	rows, err := s.queriesFor(ctx).ListLabelImageVariantsByImageIDs(ctx, imageIDs)
+	rows, err := s.queriesFor(ctx).ListLabelImageVariantsByImageIDs(ctx, dbmodels.ListLabelImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list label image variants", err, "image_count", len(imageIDs))
 	}

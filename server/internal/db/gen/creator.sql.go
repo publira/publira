@@ -1139,25 +1139,28 @@ func (q *Queries) ListPublishedCreatorsBySearchNameDesc(ctx context.Context, arg
 
 const UpdateCreator = `-- name: UpdateCreator :exec
 UPDATE creators
-SET name = $2,
-    profile_text = $3,
-    icon_image_id = $4
-WHERE id = $1
+SET name = $1,
+    profile_text = $2,
+    icon_image_id = $3
+WHERE tenant_id = $4
+    AND id = $5
 `
 
 type UpdateCreatorParams struct {
-	ID          uuid.UUID      `json:"id"`
 	Name        string         `json:"name"`
 	ProfileText sql.NullString `json:"profile_text"`
 	IconImageID uuid.NullUUID  `json:"icon_image_id"`
+	TenantID    uuid.UUID      `json:"tenant_id"`
+	ID          uuid.UUID      `json:"id"`
 }
 
 func (q *Queries) UpdateCreator(ctx context.Context, arg UpdateCreatorParams) error {
 	_, err := q.db.ExecContext(ctx, UpdateCreator,
-		arg.ID,
 		arg.Name,
 		arg.ProfileText,
 		arg.IconImageID,
+		arg.TenantID,
+		arg.ID,
 	)
 	return err
 }

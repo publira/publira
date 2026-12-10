@@ -162,8 +162,8 @@ func TestListEndUsersByEmailUsesTheIndex(t *testing.T) {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
 	for name, query := range map[string]string{
-		"ListEndUsersDesc": dbmodels.ListEndUsersDesc,
-		"ListEndUsersAsc":  dbmodels.ListEndUsersAsc,
+		"ListEndUsersDescAcrossTenants": dbmodels.ListEndUsersDescAcrossTenants,
+		"ListEndUsersAscAcrossTenants":  dbmodels.ListEndUsersAscAcrossTenants,
 	} {
 		plan := explain(ctx, t, conn, query,
 			nil, nil, nil, nil, nil, "john+a@example.com", nil, false, nil, 21)

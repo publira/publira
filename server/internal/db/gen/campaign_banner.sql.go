@@ -192,7 +192,7 @@ func (q *Queries) GetMaxCampaignBannerDisplayOrderForTenant(ctx context.Context,
 	return max_display_order, err
 }
 
-const ListCampaignBannerBoundariesDue = `-- name: ListCampaignBannerBoundariesDue :many
+const ListCampaignBannerBoundariesDueAcrossTenants = `-- name: ListCampaignBannerBoundariesDueAcrossTenants :many
 SELECT b.id,
     b.tenant_id,
     b.public_id,
@@ -221,7 +221,7 @@ ORDER BY b.tenant_id,
     b.id
 `
 
-type ListCampaignBannerBoundariesDueRow struct {
+type ListCampaignBannerBoundariesDueAcrossTenantsRow struct {
 	ID       uuid.UUID    `json:"id"`
 	TenantID uuid.UUID    `json:"tenant_id"`
 	PublicID string       `json:"public_id"`
@@ -236,15 +236,15 @@ type ListCampaignBannerBoundariesDueRow struct {
 // drops the caches itself, so its boundaries are not owed.
 //
 // This spans every tenant, so the connection must bypass RLS.
-func (q *Queries) ListCampaignBannerBoundariesDue(ctx context.Context) ([]ListCampaignBannerBoundariesDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListCampaignBannerBoundariesDue)
+func (q *Queries) ListCampaignBannerBoundariesDueAcrossTenants(ctx context.Context) ([]ListCampaignBannerBoundariesDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListCampaignBannerBoundariesDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListCampaignBannerBoundariesDueRow
+	var items []ListCampaignBannerBoundariesDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListCampaignBannerBoundariesDueRow
+		var i ListCampaignBannerBoundariesDueAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -476,46 +476,60 @@ func (q *Queries) LockTenantForCampaignBanners(ctx context.Context, id uuid.UUID
 const MarkCampaignBannerEndRevalidated = `-- name: MarkCampaignBannerEndRevalidated :exec
 UPDATE campaign_banners
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND end_revalidated_at IS NULL
     AND ends_at <= NOW()
 `
 
-func (q *Queries) MarkCampaignBannerEndRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkCampaignBannerEndRevalidated, id)
+type MarkCampaignBannerEndRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkCampaignBannerEndRevalidated(ctx context.Context, arg MarkCampaignBannerEndRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkCampaignBannerEndRevalidated, arg.TenantID, arg.ID)
 	return err
 }
 
 const MarkCampaignBannerStartRevalidated = `-- name: MarkCampaignBannerStartRevalidated :exec
 UPDATE campaign_banners
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND start_revalidated_at IS NULL
     AND starts_at <= NOW()
 `
 
+type MarkCampaignBannerStartRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // The marks re-check the instant, so a banner rescheduled ahead between the
 // listing and the mark keeps its drop owed.
-func (q *Queries) MarkCampaignBannerStartRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkCampaignBannerStartRevalidated, id)
+func (q *Queries) MarkCampaignBannerStartRevalidated(ctx context.Context, arg MarkCampaignBannerStartRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkCampaignBannerStartRevalidated, arg.TenantID, arg.ID)
 	return err
 }
 
 const SetCampaignBannerImage = `-- name: SetCampaignBannerImage :exec
 UPDATE campaign_banners
-SET image_id = $2,
+SET image_id = $1,
     updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type SetCampaignBannerImageParams struct {
-	ID      uuid.UUID     `json:"id"`
-	ImageID uuid.NullUUID `json:"image_id"`
+	ImageID  uuid.NullUUID `json:"image_id"`
+	TenantID uuid.UUID     `json:"tenant_id"`
+	ID       uuid.UUID     `json:"id"`
 }
 
 // Points a banner at the upload it shows.
 func (q *Queries) SetCampaignBannerImage(ctx context.Context, arg SetCampaignBannerImageParams) error {
-	_, err := q.db.ExecContext(ctx, SetCampaignBannerImage, arg.ID, arg.ImageID)
+	_, err := q.db.ExecContext(ctx, SetCampaignBannerImage, arg.ImageID, arg.TenantID, arg.ID)
 	return err
 }
 
@@ -534,7 +548,8 @@ SET link_url = $1,
         WHEN $4::timestamptz <= NOW() THEN NOW()
     END,
     updated_at = NOW()
-WHERE id = $7
+WHERE tenant_id = $7
+    AND id = $8
 `
 
 type UpdateCampaignBannerParams struct {
@@ -544,6 +559,7 @@ type UpdateCampaignBannerParams struct {
 	EndsAt      time.Time     `json:"ends_at"`
 	IsPublished bool          `json:"is_published"`
 	ImageID     uuid.NullUUID `json:"image_id"`
+	TenantID    uuid.UUID     `json:"tenant_id"`
 	ID          uuid.UUID     `json:"id"`
 }
 
@@ -555,6 +571,7 @@ func (q *Queries) UpdateCampaignBanner(ctx context.Context, arg UpdateCampaignBa
 		arg.EndsAt,
 		arg.IsPublished,
 		arg.ImageID,
+		arg.TenantID,
 		arg.ID,
 	)
 	return err
@@ -562,16 +579,18 @@ func (q *Queries) UpdateCampaignBanner(ctx context.Context, arg UpdateCampaignBa
 
 const UpdateCampaignBannerDisplayOrder = `-- name: UpdateCampaignBannerDisplayOrder :exec
 UPDATE campaign_banners
-SET display_order = $2
-WHERE id = $1
+SET display_order = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type UpdateCampaignBannerDisplayOrderParams struct {
-	ID           uuid.UUID `json:"id"`
 	DisplayOrder int32     `json:"display_order"`
+	TenantID     uuid.UUID `json:"tenant_id"`
+	ID           uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateCampaignBannerDisplayOrder(ctx context.Context, arg UpdateCampaignBannerDisplayOrderParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateCampaignBannerDisplayOrder, arg.ID, arg.DisplayOrder)
+	_, err := q.db.ExecContext(ctx, UpdateCampaignBannerDisplayOrder, arg.DisplayOrder, arg.TenantID, arg.ID)
 	return err
 }

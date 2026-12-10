@@ -124,8 +124,8 @@ func insertAdminOutboxEvent(
 // account holds none of the tenant staff roles. An empty answer means the
 // account may hold no console session at all: a reader of the tenant has a
 // password and an active status too, and nothing else tells them apart.
-func (s *adminServer) tenantRole(ctx context.Context, userID uuid.UUID) (string, error) {
-	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, userID)
+func (s *adminServer) tenantRole(ctx context.Context, tenantID, userID uuid.UUID) (string, error) {
+	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return "", s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", userID.String())
 	}
@@ -193,7 +193,7 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "email_not_verified")
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
-	role, err := s.tenantRole(ctx, user.ID)
+	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -356,7 +356,7 @@ func (s *adminServer) ConfirmPasswordReset(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token expired")
 	}
 
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, resetToken.UserID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: resetToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, "", "user_not_found")
@@ -388,7 +388,7 @@ func (s *adminServer) ConfirmPasswordReset(
 	// them when it replaces a link and a deletion takes them when it cascades:
 	// claiming the link first would leave this transaction holding it while it
 	// waits for the account, and either of those waiting for the link.
-	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); err != nil {
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -396,7 +396,7 @@ func (s *adminServer) ConfirmPasswordReset(
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
 		return nil, s.internalDBError(ctx, "failed to lock the account for a password reset", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	claimed, err := txq.ClaimUserPasswordResetToken(ctx, resetToken.ID)
+	claimed, err := txq.ClaimUserPasswordResetToken(ctx, dbmodels.ClaimUserPasswordResetTokenParams{TenantID: tenant.ID, ID: resetToken.ID})
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to claim password reset token", err, "tenant_id", tenant.ID.String(), "token_id", resetToken.ID.String())
@@ -419,13 +419,14 @@ func (s *adminServer) ConfirmPasswordReset(
 		return &publiraadminv1.AdminAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
 	}
 	if _, err := txq.ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{
+		TenantID:     tenant.ID,
 		ID:           user.ID,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 	}); err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if _, err := txq.BumpUserCredentialsVersion(ctx, user.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -753,7 +754,7 @@ func (s *adminServer) RequestEmailChange(
 	// once each insert a token and leave two live links behind. Locking the
 	// account row orders them: the second one's statements then run on a
 	// snapshot that already holds the first one's token.
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			// The account was closed while this request waited, so the session
@@ -777,7 +778,7 @@ func (s *adminServer) RequestEmailChange(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "current email does not match")
 	}
 
-	if err := txq.DeleteUserEmailChangeTokensByUserID(ctx, user.ID); err != nil {
+	if err := txq.DeleteUserEmailChangeTokensByUserID(ctx, dbmodels.DeleteUserEmailChangeTokensByUserIDParams{TenantID: tenant.ID, UserID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "admin_email_change_request", "failure", tenant.PublicID, user.PublicID, "token_delete_failed")
 		return nil, s.internalDBError(ctx, "failed to delete email change tokens", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -848,7 +849,7 @@ func (s *adminServer) ConfirmEmailChange(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token expired")
 	}
 
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, changeToken.UserID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: changeToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, "", "user_not_found")
@@ -872,12 +873,12 @@ func (s *adminServer) ConfirmEmailChange(
 
 	matchedTarget := changeToken.MatchedTarget
 	if matchedTarget == "current_email" {
-		if err := txq.MarkUserEmailChangeCurrentEmailConfirmed(ctx, changeToken.ID); err != nil {
+		if err := txq.MarkUserEmailChangeCurrentEmailConfirmed(ctx, dbmodels.MarkUserEmailChangeCurrentEmailConfirmedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "current_email_confirm_failed")
 			return nil, s.internalDBError(ctx, "failed to confirm current email", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 		}
 	} else {
-		if err := txq.MarkUserEmailChangeNewEmailConfirmed(ctx, changeToken.ID); err != nil {
+		if err := txq.MarkUserEmailChangeNewEmailConfirmed(ctx, dbmodels.MarkUserEmailChangeNewEmailConfirmedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "new_email_confirm_failed")
 			return nil, s.internalDBError(ctx, "failed to confirm new email", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 		}
@@ -903,8 +904,9 @@ func (s *adminServer) ConfirmEmailChange(
 	}
 
 	if _, err := txq.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{
-		ID:    user.ID,
-		Email: changeToken.NewEmail,
+		TenantID: tenant.ID,
+		ID:       user.ID,
+		Email:    changeToken.NewEmail,
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_already_exists")
@@ -913,7 +915,7 @@ func (s *adminServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update user email", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if err := txq.MarkUserEmailChangeCompleted(ctx, changeToken.ID); err != nil {
+	if err := txq.MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 		auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "request_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to complete email change token", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 	}

@@ -30,7 +30,7 @@ type stubQueries struct {
 	// lockErr answers LockSeriesPublicationDue; sql.ErrNoRows is a series
 	// changed since the listing read it.
 	lockErr error
-	due     []dbmodels.ListSeriesPublicationsDueRow
+	due     []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow
 	dueErr  error
 	marked  []uuid.UUID
 	markErr error
@@ -91,11 +91,12 @@ func (s *stubQueries) ListTenantWebhookEndpointsForEvent(context.Context, dbmode
 	return nil, nil
 }
 
-func (s *stubQueries) ListSeriesPublicationsDue(context.Context) ([]dbmodels.ListSeriesPublicationsDueRow, error) {
+func (s *stubQueries) ListSeriesPublicationsDueAcrossTenants(context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error) {
 	return s.due, s.dueErr
 }
 
-func (s *stubQueries) MarkSeriesPublicationRevalidated(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) MarkSeriesPublicationRevalidated(_ context.Context, arg dbmodels.MarkSeriesPublicationRevalidatedParams) error {
+	id := arg.ID
 	s.calls = append(s.calls, "mark")
 	if s.markErr != nil {
 		return s.markErr
@@ -150,7 +151,7 @@ func TestRunOnceRevalidatesOncePerTenantAndMarksEverySeries(t *testing.T) {
 	second := uuid.Must(uuid.NewV7())
 	other := uuid.Must(uuid.NewV7())
 
-	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
 		{ID: first, TenantID: tenantA, PublicID: "SERIESA00001"},
 		{ID: second, TenantID: tenantA, PublicID: "SERIESA00002"},
 		{ID: other, TenantID: tenantB, PublicID: "SERIESB00001"},
@@ -204,7 +205,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileHiddenBeforeTheDrop(t *testing.T) 
 	publishedAt := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
 
 	queries := &stubQueries{
-		due: []dbmodels.ListSeriesPublicationsDueRow{{ID: seriesID, TenantID: tenantID, PublicID: "SERIESA00001"}},
+		due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{{ID: seriesID, TenantID: tenantID, PublicID: "SERIESA00001"}},
 		redated: map[uuid.UUID][]dbmodels.RedateEpisodesForSeriesPublicationRow{
 			seriesID: {{EpisodeID: episodeID, SeriesPublishedAt: publishedAt}},
 		},
@@ -236,7 +237,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileHiddenBeforeTheDrop(t *testing.T) 
 func TestRunOnceOwesNoWebhookForASeriesChangedSinceTheListing(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	queries := &stubQueries{
-		due:     []dbmodels.ListSeriesPublicationsDueRow{{ID: seriesID, TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESGONE01"}},
+		due:     []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{{ID: seriesID, TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESGONE01"}},
 		lockErr: sql.ErrNoRows,
 	}
 
@@ -252,7 +253,7 @@ func TestRunOnceOwesNoWebhookForASeriesChangedSinceTheListing(t *testing.T) {
 // next pass owes them rather than marking it applied without them.
 func TestRunOnceLeavesSeriesUnmarkedWhenItsWebhooksCannotBeOwed(t *testing.T) {
 	queries := &stubQueries{
-		due:     []dbmodels.ListSeriesPublicationsDueRow{{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL03"}},
+		due:     []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL03"}},
 		lockErr: errors.New("connection reset"),
 	}
 	reval := &stubRevalidator{}
@@ -272,7 +273,7 @@ func TestRunOnceLeavesSeriesUnmarkedWhenItsWebhooksCannotBeOwed(t *testing.T) {
 // without either.
 func TestRunOnceLeavesSeriesUnmarkedWhenItsEpisodesCannotBeAnnounced(t *testing.T) {
 	queries := &stubQueries{
-		due:       []dbmodels.ListSeriesPublicationsDueRow{{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL02"}},
+		due:       []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL02"}},
 		redateErr: errors.New("connection reset"),
 	}
 	reval := &stubRevalidator{}
@@ -296,7 +297,7 @@ func TestRunOnceStopsQuietlyForATenantDeletedDuringThePass(t *testing.T) {
 	other := uuid.Must(uuid.NewV7())
 	otherSeries := uuid.Must(uuid.NewV7())
 	queries := &stubQueries{
-		due: []dbmodels.ListSeriesPublicationsDueRow{
+		due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
 			{ID: uuid.Must(uuid.NewV7()), TenantID: deleted, PublicID: "SERIESGONE02"},
 			{ID: uuid.Must(uuid.NewV7()), TenantID: deleted, PublicID: "SERIESGONE03"},
 			{ID: otherSeries, TenantID: other, PublicID: "SERIESKEPT01"},
@@ -329,7 +330,7 @@ func TestRunOnceStopsQuietlyForATenantDeletedDuringThePass(t *testing.T) {
 // failure an operator has to see, and leaves the publication owed.
 func TestRunOnceReportsAFailedWriteForATenantThatStillExists(t *testing.T) {
 	queries := &stubQueries{
-		due: []dbmodels.ListSeriesPublicationsDueRow{
+		due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
 			{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL04"},
 		},
 		insertErr: map[string]error{outbox.EventTypeCatalogIndexSync: errors.New("connection reset")},
@@ -353,7 +354,7 @@ func TestRunOnceReportsAFailedWriteForATenantThatStillExists(t *testing.T) {
 // A publication marked while its caches are still standing would never be
 // retried, so a failed revalidation leaves the tenant's rows as it found them.
 func TestRunOnceLeavesSeriesUnmarkedWhenRevalidationFails(t *testing.T) {
-	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
 		{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL01"},
 	}}
 	reval := &stubRevalidator{err: errors.New("connection reset")}
@@ -369,7 +370,7 @@ func TestRunOnceLeavesSeriesUnmarkedWhenRevalidationFails(t *testing.T) {
 // pass that kept collecting the publications it passed would grow without end.
 func TestRunOnceMarksSeriesWithoutARevalidator(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
 		{ID: seriesID, TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESNONE01"},
 	}}
 

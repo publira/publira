@@ -46,7 +46,8 @@ SELECT id,
     width,
     height
 FROM genre_image_variants
-WHERE genre_image_id = ANY(@image_ids::uuid[])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND genre_image_id = ANY(@image_ids::uuid[])
 ORDER BY genre_image_id,
     variant_type,
     width;
@@ -64,10 +65,12 @@ FOR UPDATE;
 -- Records that the eye-catch changed after one of its ratios was replaced.
 UPDATE genre_images
 SET updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteGenreImageVariantsByType :execrows
 -- Clears one aspect ratio of an eye-catch.
 DELETE FROM genre_image_variants
-WHERE genre_image_id = $1
-    AND variant_type = $2;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND genre_image_id = sqlc.arg('genre_image_id')
+    AND variant_type = sqlc.arg('variant_type');

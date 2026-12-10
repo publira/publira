@@ -308,7 +308,7 @@ func (s *apiServer) RegisterPushDevice(
 	// Locked so that two registrations at once each trim against the other's
 	// row rather than both keeping the cap's worth they saw before either
 	// wrote.
-	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); errors.Is(err, sql.ErrNoRows) {
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); errors.Is(err, sql.ErrNoRows) {
 		return nil, invalidSessionError()
 	} else if err != nil {
 		return nil, s.internalDBError(ctx, "failed to lock the account for a push device registration", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())

@@ -106,7 +106,7 @@ func (s *adminServer) deleteSeries(txCtx context.Context, tenantID, seriesID uui
 
 	// The Authors it credited are searchable through it, so their documents
 	// are read again once it is gone, and so is its label's.
-	credited, err := q.DeleteSeriesCreatorsBySeriesID(txCtx, seriesID)
+	credited, err := q.DeleteSeriesCreatorsBySeriesID(txCtx, dbmodels.DeleteSeriesCreatorsBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID})
 	if err != nil {
 		return series, fail("failed to delete the series' credits", err)
 	}

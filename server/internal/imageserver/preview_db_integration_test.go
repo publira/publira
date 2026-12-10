@@ -202,6 +202,7 @@ func TestDBEpisodePreviewSkipsAnImageRowWithNoRendition(t *testing.T) {
 	third := env.seedPage(t, episode.ID, 3)
 
 	listed, err := dbmodels.New(env.pg.DB).ListEpisodePreviewImagesByEpisodeID(ctx, dbmodels.ListEpisodePreviewImagesByEpisodeIDParams{
+		TenantID:  env.tenant.ID,
 		EpisodeID: episode.ID,
 		PageCount: imageproc.EpisodePreviewPageCount,
 	})

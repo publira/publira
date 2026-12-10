@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// previousReleaseDeleteUnreferencedTenantImages is DeleteUnreferencedTenantImages
+// previousReleaseDeleteUnreferencedTenantImages is DeleteUnreferencedTenantImagesAcrossTenants
 // as v0.5.0 ships it, which knows the theme's slots and no brand mark. Its
 // worker runs it for as long as an upgrade leaves that worker running, and
 // again after one is rolled back.

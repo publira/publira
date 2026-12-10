@@ -1,4 +1,4 @@
--- name: ListEpisodesReadyToPublish :many
+-- name: ListEpisodesReadyToPublishAcrossTenants :many
 -- An episode its tenant's review has not cleared is not due, however long ago
 -- its time passed: it waits for a Tenant admin rather than failing.
 SELECT el.episode_id
@@ -8,7 +8,7 @@ WHERE el.status = 'scheduled'
     AND el.scheduled_at <= NOW()
     AND episode_review_cleared(el.tenant_id, el.review_approved_at);
 
--- name: ListEpisodesReadyToPublishWithTenantInfo :many
+-- name: ListEpisodesReadyToPublishWithTenantInfoAcrossTenants :many
 SELECT el.episode_id,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
@@ -56,7 +56,8 @@ WHERE e.tenant_id = $1
 UPDATE episode_listings
 SET status = 'published',
     published_at = NOW()
-WHERE episode_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND episode_id = sqlc.arg('episode_id')
     AND status = 'scheduled'
     AND scheduled_at <= NOW()
     AND episode_review_cleared(tenant_id, review_approved_at);

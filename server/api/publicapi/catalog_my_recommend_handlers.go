@@ -262,7 +262,7 @@ func (s *apiServer) readerRecommendedSeriesPage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list the reader's recommended series", err, "tenant_id", tenantID.String(), "user_id", userID.String())
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, tenantID, images, rows)
 	if err != nil {
 		return nil, err
 	}

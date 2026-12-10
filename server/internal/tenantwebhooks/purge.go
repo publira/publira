@@ -27,8 +27,8 @@ const DefaultPurgeChunkSize = 1000
 
 // purgeQuerier is the generated set of queries one purge run needs.
 type purgeQuerier interface {
-	CountSettledWebhookDeliveries(ctx context.Context, cutoff time.Time) (int64, error)
-	DeleteSettledWebhookDeliveries(ctx context.Context, arg dbmodels.DeleteSettledWebhookDeliveriesParams) (int64, error)
+	CountSettledWebhookDeliveriesAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error)
+	DeleteSettledWebhookDeliveriesAcrossTenants(ctx context.Context, arg dbmodels.DeleteSettledWebhookDeliveriesAcrossTenantsParams) (int64, error)
 }
 
 // Purger deletes the deliveries settled longer ago than [DeliveryRetention].
@@ -96,7 +96,7 @@ func (p *Purger) Run(ctx context.Context, opts PurgeOptions) (PurgeResult, error
 
 	result := PurgeResult{Cutoff: opts.Now.UTC().Add(-DeliveryRetention), DryRun: opts.DryRun}
 	if opts.DryRun {
-		count, err := p.queries.CountSettledWebhookDeliveries(ctx, result.Cutoff)
+		count, err := p.queries.CountSettledWebhookDeliveriesAcrossTenants(ctx, result.Cutoff)
 		if err != nil {
 			return PurgeResult{}, fmt.Errorf("count settled webhook deliveries: %w", err)
 		}
@@ -104,7 +104,7 @@ func (p *Purger) Run(ctx context.Context, opts PurgeOptions) (PurgeResult, error
 		return result, nil
 	}
 	for {
-		deleted, err := p.queries.DeleteSettledWebhookDeliveries(ctx, dbmodels.DeleteSettledWebhookDeliveriesParams{
+		deleted, err := p.queries.DeleteSettledWebhookDeliveriesAcrossTenants(ctx, dbmodels.DeleteSettledWebhookDeliveriesAcrossTenantsParams{
 			Cutoff:    result.Cutoff,
 			ChunkSize: chunkSize,
 		})

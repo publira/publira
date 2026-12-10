@@ -15,13 +15,15 @@ import (
 const GetUserWebauthnCeremony = `-- name: GetUserWebauthnCeremony :one
 SELECT challenge, tenant_id, user_id, ceremony, rp_id, expires_at, created_at, relying_party, source_digest
 FROM user_webauthn_ceremonies
-WHERE challenge = $1
-    AND user_id = $2::uuid
-    AND relying_party = $3
-    AND ceremony = $4
+WHERE tenant_id = $1
+    AND challenge = $2
+    AND user_id = $3::uuid
+    AND relying_party = $4
+    AND ceremony = $5
 `
 
 type GetUserWebauthnCeremonyParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	Challenge    string    `json:"challenge"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
@@ -35,6 +37,7 @@ type GetUserWebauthnCeremonyParams struct {
 // on it.
 func (q *Queries) GetUserWebauthnCeremony(ctx context.Context, arg GetUserWebauthnCeremonyParams) (UserWebauthnCeremony, error) {
 	row := q.db.QueryRowContext(ctx, GetUserWebauthnCeremony,
+		arg.TenantID,
 		arg.Challenge,
 		arg.UserID,
 		arg.RelyingParty,
@@ -106,17 +109,23 @@ func (q *Queries) LockUserWebauthnCeremonies(ctx context.Context, arg LockUserWe
 
 const SpendSiteSignInCeremony = `-- name: SpendSiteSignInCeremony :one
 DELETE FROM user_webauthn_ceremonies
-WHERE challenge = $1
+WHERE tenant_id = $1
+    AND challenge = $2
     AND user_id IS NULL
     AND relying_party = 'site'
     AND ceremony = 'authentication'
 RETURNING challenge, tenant_id, user_id, ceremony, rp_id, expires_at, created_at, relying_party, source_digest
 `
 
+type SpendSiteSignInCeremonyParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	Challenge string    `json:"challenge"`
+}
+
 // The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 // account's: only the finish whose delete returns the row verifies against it.
-func (q *Queries) SpendSiteSignInCeremony(ctx context.Context, challenge string) (UserWebauthnCeremony, error) {
-	row := q.db.QueryRowContext(ctx, SpendSiteSignInCeremony, challenge)
+func (q *Queries) SpendSiteSignInCeremony(ctx context.Context, arg SpendSiteSignInCeremonyParams) (UserWebauthnCeremony, error) {
+	row := q.db.QueryRowContext(ctx, SpendSiteSignInCeremony, arg.TenantID, arg.Challenge)
 	var i UserWebauthnCeremony
 	err := row.Scan(
 		&i.Challenge,
@@ -134,14 +143,16 @@ func (q *Queries) SpendSiteSignInCeremony(ctx context.Context, challenge string)
 
 const SpendUserWebauthnCeremony = `-- name: SpendUserWebauthnCeremony :one
 DELETE FROM user_webauthn_ceremonies
-WHERE challenge = $1
-    AND user_id = $2::uuid
-    AND relying_party = $3
-    AND ceremony = $4
+WHERE tenant_id = $1
+    AND challenge = $2
+    AND user_id = $3::uuid
+    AND relying_party = $4
+    AND ceremony = $5
 RETURNING challenge, tenant_id, user_id, ceremony, rp_id, expires_at, created_at, relying_party, source_digest
 `
 
 type SpendUserWebauthnCeremonyParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	Challenge    string    `json:"challenge"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
@@ -154,6 +165,7 @@ type SpendUserWebauthnCeremonyParams struct {
 // answers, so a refused response cannot be retried against the same challenge.
 func (q *Queries) SpendUserWebauthnCeremony(ctx context.Context, arg SpendUserWebauthnCeremonyParams) (UserWebauthnCeremony, error) {
 	row := q.db.QueryRowContext(ctx, SpendUserWebauthnCeremony,
+		arg.TenantID,
 		arg.Challenge,
 		arg.UserID,
 		arg.RelyingParty,
@@ -251,7 +263,8 @@ WITH abandoned AS (
     WHERE user_webauthn_ceremonies.challenge IN (
             SELECT c.challenge
             FROM user_webauthn_ceremonies c
-            WHERE c.user_id = $3::uuid
+            WHERE c.tenant_id = $2
+                AND c.user_id = $3::uuid
                 AND c.relying_party = $4
                 AND c.ceremony = $5
             ORDER BY c.created_at DESC,
@@ -259,7 +272,8 @@ WITH abandoned AS (
             OFFSET $8::int - 1
         )
         OR (
-            user_webauthn_ceremonies.user_id = $3::uuid
+            user_webauthn_ceremonies.tenant_id = $2
+            AND user_webauthn_ceremonies.user_id = $3::uuid
             AND user_webauthn_ceremonies.relying_party = $4
             AND user_webauthn_ceremonies.ceremony = $5
             AND user_webauthn_ceremonies.expires_at < now()

@@ -83,7 +83,7 @@ func TestPublishLeavesAnEpisodeSentBackToReviewAfterItWasListed(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	rows, err := r.queries.ListEpisodesReadyToPublishWithTenantInfo(ctx)
+	rows, err := r.queries.ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx)
 	if err != nil {
 		t.Fatalf("list due episodes: %v", err)
 	}

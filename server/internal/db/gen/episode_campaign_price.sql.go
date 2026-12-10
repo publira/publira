@@ -187,7 +187,7 @@ func (q *Queries) GetEpisodeCampaignPriceByIDForTenant(ctx context.Context, arg 
 	return i, err
 }
 
-const ListEpisodeCampaignPriceBoundariesDue = `-- name: ListEpisodeCampaignPriceBoundariesDue :many
+const ListEpisodeCampaignPriceBoundariesDueAcrossTenants = `-- name: ListEpisodeCampaignPriceBoundariesDueAcrossTenants :many
 SELECT cp.id,
     cp.tenant_id,
     e.public_id AS episode_public_id,
@@ -213,7 +213,7 @@ ORDER BY cp.starts_at ASC,
     cp.id ASC
 `
 
-type ListEpisodeCampaignPriceBoundariesDueRow struct {
+type ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow struct {
 	ID              uuid.UUID    `json:"id"`
 	TenantID        uuid.UUID    `json:"tenant_id"`
 	EpisodePublicID string       `json:"episode_public_id"`
@@ -227,15 +227,15 @@ type ListEpisodeCampaignPriceBoundariesDueRow struct {
 // revalidation answers for both.
 //
 // This spans every tenant, so the connection must bypass RLS.
-func (q *Queries) ListEpisodeCampaignPriceBoundariesDue(ctx context.Context) ([]ListEpisodeCampaignPriceBoundariesDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodeCampaignPriceBoundariesDue)
+func (q *Queries) ListEpisodeCampaignPriceBoundariesDueAcrossTenants(ctx context.Context) ([]ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodeCampaignPriceBoundariesDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEpisodeCampaignPriceBoundariesDueRow
+	var items []ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListEpisodeCampaignPriceBoundariesDueRow
+		var i ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -685,23 +685,35 @@ func (q *Queries) ListEpisodeCampaignPricesBySeriesForTenantDesc(ctx context.Con
 const MarkEpisodeCampaignPriceEndRevalidated = `-- name: MarkEpisodeCampaignPriceEndRevalidated :exec
 UPDATE episode_campaign_prices
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND end_revalidated_at IS NULL
 `
 
-func (q *Queries) MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkEpisodeCampaignPriceEndRevalidated, id)
+type MarkEpisodeCampaignPriceEndRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, arg MarkEpisodeCampaignPriceEndRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkEpisodeCampaignPriceEndRevalidated, arg.TenantID, arg.ID)
 	return err
 }
 
 const MarkEpisodeCampaignPriceStartRevalidated = `-- name: MarkEpisodeCampaignPriceStartRevalidated :exec
 UPDATE episode_campaign_prices
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND start_revalidated_at IS NULL
 `
 
-func (q *Queries) MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkEpisodeCampaignPriceStartRevalidated, id)
+type MarkEpisodeCampaignPriceStartRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, arg MarkEpisodeCampaignPriceStartRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkEpisodeCampaignPriceStartRevalidated, arg.TenantID, arg.ID)
 	return err
 }

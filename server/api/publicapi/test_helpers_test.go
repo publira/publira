@@ -164,7 +164,7 @@ func expectEpisodePreviewImagesLookup(mock sqlmock.Sqlmock, episodeID uuid.UUID,
 		rows.AddRow(imageID, int32(index+1), int32(1200), int32(1800))
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodePreviewImagesByEpisodeID)).
-		WithArgs(episodeID, int32(2)).
+		WithArgs(sqlmock.AnyArg(), episodeID, int32(2)).
 		WillReturnRows(rows)
 }
 

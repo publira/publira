@@ -353,7 +353,7 @@ func TestDBPasskeySignInRefusesWhatLoginRefuses(t *testing.T) {
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 
-	env.suspendUser(t, env.reader.ID)
+	env.suspendUser(t, env.reader)
 	_, err := env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("a suspended account code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)

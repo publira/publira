@@ -347,11 +347,17 @@ func (q *Queries) CreateEpisodeCreator(ctx context.Context, arg CreateEpisodeCre
 
 const DeleteEpisodeCreatorsByEpisodeID = `-- name: DeleteEpisodeCreatorsByEpisodeID :exec
 DELETE FROM episode_creators
-WHERE episode_id = $1
+WHERE tenant_id = $1
+    AND episode_id = $2
 `
 
-func (q *Queries) DeleteEpisodeCreatorsByEpisodeID(ctx context.Context, episodeID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteEpisodeCreatorsByEpisodeID, episodeID)
+type DeleteEpisodeCreatorsByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
+
+func (q *Queries) DeleteEpisodeCreatorsByEpisodeID(ctx context.Context, arg DeleteEpisodeCreatorsByEpisodeIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteEpisodeCreatorsByEpisodeID, arg.TenantID, arg.EpisodeID)
 	return err
 }
 
@@ -373,12 +379,18 @@ FROM episode_creators ec
     JOIN creators c ON c.id = ec.creator_id
     LEFT JOIN creator_roles cr ON cr.id = ec.role_id
     LEFT JOIN creator_images ci ON ci.id = c.icon_image_id
-WHERE ec.episode_id = ANY($1::uuid[])
+WHERE ec.tenant_id = $1
+    AND ec.episode_id = ANY($2::uuid[])
 ORDER BY ec.episode_id ASC,
     cr.display_priority ASC NULLS LAST,
     ec.display_order ASC,
     c.name ASC
 `
+
+type ListEpisodeCreatorsByEpisodeIDsParams struct {
+	TenantID   uuid.UUID   `json:"tenant_id"`
+	EpisodeIds []uuid.UUID `json:"episode_ids"`
+}
 
 type ListEpisodeCreatorsByEpisodeIDsRow struct {
 	EpisodeID          uuid.UUID      `json:"episode_id"`
@@ -404,8 +416,8 @@ type ListEpisodeCreatorsByEpisodeIDsRow struct {
 // The join to the role is outer: a credit baked from one written before roles
 // existed states none, and it is still a credit. Those come last, which is
 // where a name with nothing said about it belongs.
-func (q *Queries) ListEpisodeCreatorsByEpisodeIDs(ctx context.Context, episodeIds []uuid.UUID) ([]ListEpisodeCreatorsByEpisodeIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodeCreatorsByEpisodeIDs, pq.Array(episodeIds))
+func (q *Queries) ListEpisodeCreatorsByEpisodeIDs(ctx context.Context, arg ListEpisodeCreatorsByEpisodeIDsParams) ([]ListEpisodeCreatorsByEpisodeIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodeCreatorsByEpisodeIDs, arg.TenantID, pq.Array(arg.EpisodeIds))
 	if err != nil {
 		return nil, err
 	}

@@ -150,7 +150,7 @@ func (q *Queries) GetSeriesFreeAfterSettings(ctx context.Context, arg GetSeriesF
 	return i, err
 }
 
-const ListEnabledSeriesFreeAfterSettings = `-- name: ListEnabledSeriesFreeAfterSettings :many
+const ListEnabledSeriesFreeAfterSettingsAcrossTenants = `-- name: ListEnabledSeriesFreeAfterSettingsAcrossTenants :many
 SELECT tenant_id,
     series_id
 FROM series_free_after_settings
@@ -159,7 +159,7 @@ ORDER BY tenant_id,
     series_id
 `
 
-type ListEnabledSeriesFreeAfterSettingsRow struct {
+type ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow struct {
 	TenantID uuid.UUID `json:"tenant_id"`
 	SeriesID uuid.UUID `json:"series_id"`
 }
@@ -169,15 +169,15 @@ type ListEnabledSeriesFreeAfterSettingsRow struct {
 // listing writes nothing.
 //
 // This spans every tenant, so the connection must bypass RLS.
-func (q *Queries) ListEnabledSeriesFreeAfterSettings(ctx context.Context) ([]ListEnabledSeriesFreeAfterSettingsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEnabledSeriesFreeAfterSettings)
+func (q *Queries) ListEnabledSeriesFreeAfterSettingsAcrossTenants(ctx context.Context) ([]ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEnabledSeriesFreeAfterSettingsAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEnabledSeriesFreeAfterSettingsRow
+	var items []ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow
 	for rows.Next() {
-		var i ListEnabledSeriesFreeAfterSettingsRow
+		var i ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow
 		if err := rows.Scan(&i.TenantID, &i.SeriesID); err != nil {
 			return nil, err
 		}
@@ -323,7 +323,8 @@ const MoveSeriesFreeAfterWindowStart = `-- name: MoveSeriesFreeAfterWindowStart 
 UPDATE episode_free_windows
 SET starts_at = $1,
     start_revalidated_at = NULL
-WHERE id = $2
+WHERE tenant_id = $2
+    AND id = $3
     AND rule_series_id IS NOT NULL
     AND starts_at > $1
 RETURNING id,
@@ -332,6 +333,7 @@ RETURNING id,
 
 type MoveSeriesFreeAfterWindowStartParams struct {
 	StartsAt time.Time `json:"starts_at"`
+	TenantID uuid.UUID `json:"tenant_id"`
 	ID       uuid.UUID `json:"id"`
 }
 
@@ -344,7 +346,7 @@ type MoveSeriesFreeAfterWindowStartRow struct {
 // scheduled by hand it was waiting behind has been deleted. The start it moves
 // to is a new boundary, so it is owed again.
 func (q *Queries) MoveSeriesFreeAfterWindowStart(ctx context.Context, arg MoveSeriesFreeAfterWindowStartParams) (MoveSeriesFreeAfterWindowStartRow, error) {
-	row := q.db.QueryRowContext(ctx, MoveSeriesFreeAfterWindowStart, arg.StartsAt, arg.ID)
+	row := q.db.QueryRowContext(ctx, MoveSeriesFreeAfterWindowStart, arg.StartsAt, arg.TenantID, arg.ID)
 	var i MoveSeriesFreeAfterWindowStartRow
 	err := row.Scan(&i.ID, &i.StartsAt)
 	return i, err

@@ -71,7 +71,7 @@ WHERE tenant_id = $1
     AND remaining_coins > 0
     AND expires_at > NOW();
 
--- name: ExpireLapsedCoinGrants :many
+-- name: ExpireLapsedCoinGrantsAcrossTenants :many
 -- Records, across every tenant, the coins of up to `batch` grants that expired
 -- unspent, and zeroes what the grants have left so that the next pass does not
 -- reach them again. Each expiry is dated when its grant expired. A grant a

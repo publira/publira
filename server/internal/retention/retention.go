@@ -339,7 +339,7 @@ func ReadTenant(ctx context.Context, q TenantQuerier, tenantID uuid.UUID) (Setti
 // TableQuerier reads every tenant's overrides at once.
 type TableQuerier interface {
 	DefaultsQuerier
-	ListTenantRetentionSettings(ctx context.Context) ([]dbmodels.TenantRetentionSetting, error)
+	ListTenantRetentionSettingsAcrossTenants(ctx context.Context) ([]dbmodels.TenantRetentionSetting, error)
 }
 
 // Table holds what a batch spanning every tenant resolves each tenant's
@@ -363,7 +363,7 @@ func LoadTable(ctx context.Context, q TableQuerier) (Table, error) {
 	if err != nil {
 		return Table{}, err
 	}
-	rows, err := q.ListTenantRetentionSettings(ctx)
+	rows, err := q.ListTenantRetentionSettingsAcrossTenants(ctx)
 	if err != nil {
 		return Table{}, fmt.Errorf("list tenant retention settings: %w", err)
 	}

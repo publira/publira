@@ -139,7 +139,7 @@ func (s *apiServer) SearchPublishedSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to search published series", err, "tenant_id", search.tenant.ID.String())
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, search.tenant.ID, images, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +245,7 @@ func (s *apiServer) SearchPublishedLabels(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to search published labels", err, "tenant_id", search.tenant.ID.String())
 	}
-	items, err := s.labelItems(ctx, images, displays)
+	items, err := s.labelItems(ctx, search.tenant.ID, images, displays)
 	if err != nil {
 		return nil, err
 	}

@@ -19,7 +19,8 @@ SELECT sc.series_id,
 FROM series_creators sc
     JOIN creators c ON c.id = sc.creator_id
     LEFT JOIN creator_roles cr ON cr.id = sc.role_id
-WHERE sc.series_id = ANY(sqlc.arg('series_ids')::uuid[])
+WHERE sc.tenant_id = sqlc.arg('tenant_id')
+    AND sc.series_id = ANY(sqlc.arg('series_ids')::uuid[])
 ORDER BY sc.series_id ASC,
     cr.display_priority ASC NULLS LAST,
     sc.display_order ASC,
@@ -50,5 +51,6 @@ VALUES (
 -- Returns the creators the series credited, whose search documents the save
 -- has to re-read along with those it credits now.
 DELETE FROM series_creators
-WHERE series_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_id = sqlc.arg('series_id')
 RETURNING creator_id;

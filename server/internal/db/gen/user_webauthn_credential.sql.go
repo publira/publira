@@ -15,11 +15,13 @@ import (
 const CountUserWebauthnCredentials = `-- name: CountUserWebauthnCredentials :one
 SELECT count(*)
 FROM user_webauthn_credentials
-WHERE user_id = $1
-    AND relying_party = $2
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND relying_party = $3
 `
 
 type CountUserWebauthnCredentialsParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
 }
@@ -29,7 +31,7 @@ type CountUserWebauthnCredentialsParams struct {
 // console moves back, and the recovery codes have to still be there when it
 // does.
 func (q *Queries) CountUserWebauthnCredentials(ctx context.Context, arg CountUserWebauthnCredentialsParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, CountUserWebauthnCredentials, arg.UserID, arg.RelyingParty)
+	row := q.db.QueryRowContext(ctx, CountUserWebauthnCredentials, arg.TenantID, arg.UserID, arg.RelyingParty)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -38,19 +40,26 @@ func (q *Queries) CountUserWebauthnCredentials(ctx context.Context, arg CountUse
 const CountUserWebauthnCredentialsForRPID = `-- name: CountUserWebauthnCredentialsForRPID :one
 SELECT count(*)
 FROM user_webauthn_credentials
-WHERE user_id = $1
-    AND relying_party = $2
-    AND rp_id = $3
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND relying_party = $3
+    AND rp_id = $4
 `
 
 type CountUserWebauthnCredentialsForRPIDParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
 	RpID         string    `json:"rp_id"`
 }
 
 func (q *Queries) CountUserWebauthnCredentialsForRPID(ctx context.Context, arg CountUserWebauthnCredentialsForRPIDParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, CountUserWebauthnCredentialsForRPID, arg.UserID, arg.RelyingParty, arg.RpID)
+	row := q.db.QueryRowContext(ctx, CountUserWebauthnCredentialsForRPID,
+		arg.TenantID,
+		arg.UserID,
+		arg.RelyingParty,
+		arg.RpID,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -157,11 +166,17 @@ func (q *Queries) CreateUserWebauthnCredential(ctx context.Context, arg CreateUs
 
 const DeleteUserWebauthnCredential = `-- name: DeleteUserWebauthnCredential :execrows
 DELETE FROM user_webauthn_credentials
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) DeleteUserWebauthnCredential(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUserWebauthnCredential, id)
+type DeleteUserWebauthnCredentialParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) DeleteUserWebauthnCredential(ctx context.Context, arg DeleteUserWebauthnCredentialParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUserWebauthnCredential, arg.TenantID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -170,11 +185,13 @@ func (q *Queries) DeleteUserWebauthnCredential(ctx context.Context, id uuid.UUID
 
 const DeleteUserWebauthnCredentialsByUserID = `-- name: DeleteUserWebauthnCredentialsByUserID :execrows
 DELETE FROM user_webauthn_credentials
-WHERE user_id = $1
-    AND relying_party = $2
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND relying_party = $3
 `
 
 type DeleteUserWebauthnCredentialsByUserIDParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
 }
@@ -184,7 +201,7 @@ type DeleteUserWebauthnCredentialsByUserIDParams struct {
 // dormant rather than gone, and moving the console back would let it sign in
 // again.
 func (q *Queries) DeleteUserWebauthnCredentialsByUserID(ctx context.Context, arg DeleteUserWebauthnCredentialsByUserIDParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUserWebauthnCredentialsByUserID, arg.UserID, arg.RelyingParty)
+	result, err := q.db.ExecContext(ctx, DeleteUserWebauthnCredentialsByUserID, arg.TenantID, arg.UserID, arg.RelyingParty)
 	if err != nil {
 		return 0, err
 	}
@@ -194,13 +211,15 @@ func (q *Queries) DeleteUserWebauthnCredentialsByUserID(ctx context.Context, arg
 const GetUserWebauthnCredentialByPublicID = `-- name: GetUserWebauthnCredentialByPublicID :one
 SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
 FROM user_webauthn_credentials
-WHERE user_id = $1
-    AND relying_party = $2
-    AND rp_id = $3
-    AND public_id = $4
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND relying_party = $3
+    AND rp_id = $4
+    AND public_id = $5
 `
 
 type GetUserWebauthnCredentialByPublicIDParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
 	RpID         string    `json:"rp_id"`
@@ -209,6 +228,7 @@ type GetUserWebauthnCredentialByPublicIDParams struct {
 
 func (q *Queries) GetUserWebauthnCredentialByPublicID(ctx context.Context, arg GetUserWebauthnCredentialByPublicIDParams) (UserWebauthnCredential, error) {
 	row := q.db.QueryRowContext(ctx, GetUserWebauthnCredentialByPublicID,
+		arg.TenantID,
 		arg.UserID,
 		arg.RelyingParty,
 		arg.RpID,
@@ -239,22 +259,29 @@ func (q *Queries) GetUserWebauthnCredentialByPublicID(ctx context.Context, arg G
 const GetUserWebauthnCredentialForSignIn = `-- name: GetUserWebauthnCredentialForSignIn :one
 SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
 FROM user_webauthn_credentials
-WHERE credential_id = $1
-    AND relying_party = $2
-    AND rp_id = $3
+WHERE tenant_id = $1
+    AND credential_id = $2
+    AND relying_party = $3
+    AND rp_id = $4
 `
 
 type GetUserWebauthnCredentialForSignInParams struct {
-	CredentialID []byte `json:"credential_id"`
-	RelyingParty string `json:"relying_party"`
-	RpID         string `json:"rp_id"`
+	TenantID     uuid.UUID `json:"tenant_id"`
+	CredentialID []byte    `json:"credential_id"`
+	RelyingParty string    `json:"relying_party"`
+	RpID         string    `json:"rp_id"`
 }
 
 // The credential a discoverable assertion names, before any account is known.
 // The tenant's row-level security policy is what keeps another tenant's
 // credential out of reach.
 func (q *Queries) GetUserWebauthnCredentialForSignIn(ctx context.Context, arg GetUserWebauthnCredentialForSignInParams) (UserWebauthnCredential, error) {
-	row := q.db.QueryRowContext(ctx, GetUserWebauthnCredentialForSignIn, arg.CredentialID, arg.RelyingParty, arg.RpID)
+	row := q.db.QueryRowContext(ctx, GetUserWebauthnCredentialForSignIn,
+		arg.TenantID,
+		arg.CredentialID,
+		arg.RelyingParty,
+		arg.RpID,
+	)
 	var i UserWebauthnCredential
 	err := row.Scan(
 		&i.ID,
@@ -280,21 +307,28 @@ func (q *Queries) GetUserWebauthnCredentialForSignIn(ctx context.Context, arg Ge
 const ListUserWebauthnCredentialsForRPID = `-- name: ListUserWebauthnCredentialsForRPID :many
 SELECT id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
 FROM user_webauthn_credentials
-WHERE user_id = $1
-    AND relying_party = $2
-    AND rp_id = $3
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND relying_party = $3
+    AND rp_id = $4
 ORDER BY created_at,
     id
 `
 
 type ListUserWebauthnCredentialsForRPIDParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	RelyingParty string    `json:"relying_party"`
 	RpID         string    `json:"rp_id"`
 }
 
 func (q *Queries) ListUserWebauthnCredentialsForRPID(ctx context.Context, arg ListUserWebauthnCredentialsForRPIDParams) ([]UserWebauthnCredential, error) {
-	rows, err := q.db.QueryContext(ctx, ListUserWebauthnCredentialsForRPID, arg.UserID, arg.RelyingParty, arg.RpID)
+	rows, err := q.db.QueryContext(ctx, ListUserWebauthnCredentialsForRPID,
+		arg.TenantID,
+		arg.UserID,
+		arg.RelyingParty,
+		arg.RpID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -338,7 +372,8 @@ UPDATE user_webauthn_credentials
 SET sign_count = $1,
     backed_up = $2,
     last_used_at = now()
-WHERE id = $3
+WHERE tenant_id = $3
+    AND id = $4
     AND (
         sign_count < $1
         OR (
@@ -351,6 +386,7 @@ WHERE id = $3
 type MarkUserWebauthnCredentialUsedParams struct {
 	SignCount int64     `json:"sign_count"`
 	BackedUp  bool      `json:"backed_up"`
+	TenantID  uuid.UUID `json:"tenant_id"`
 	ID        uuid.UUID `json:"id"`
 }
 
@@ -362,7 +398,12 @@ type MarkUserWebauthnCredentialUsedParams struct {
 // each time, which stays acceptable for as long as the stored counter is zero
 // too. Affecting no row is therefore a counter that did not move forward.
 func (q *Queries) MarkUserWebauthnCredentialUsed(ctx context.Context, arg MarkUserWebauthnCredentialUsedParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkUserWebauthnCredentialUsed, arg.SignCount, arg.BackedUp, arg.ID)
+	result, err := q.db.ExecContext(ctx, MarkUserWebauthnCredentialUsed,
+		arg.SignCount,
+		arg.BackedUp,
+		arg.TenantID,
+		arg.ID,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -372,17 +413,19 @@ func (q *Queries) MarkUserWebauthnCredentialUsed(ctx context.Context, arg MarkUs
 const RenameUserWebauthnCredential = `-- name: RenameUserWebauthnCredential :one
 UPDATE user_webauthn_credentials
 SET name = $1
-WHERE id = $2
+WHERE tenant_id = $2
+    AND id = $3
 RETURNING id, public_id, tenant_id, user_id, rp_id, credential_id, public_key, sign_count, aaguid, transports, backup_eligible, backed_up, name, created_at, last_used_at, relying_party
 `
 
 type RenameUserWebauthnCredentialParams struct {
-	Name string    `json:"name"`
-	ID   uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 func (q *Queries) RenameUserWebauthnCredential(ctx context.Context, arg RenameUserWebauthnCredentialParams) (UserWebauthnCredential, error) {
-	row := q.db.QueryRowContext(ctx, RenameUserWebauthnCredential, arg.Name, arg.ID)
+	row := q.db.QueryRowContext(ctx, RenameUserWebauthnCredential, arg.Name, arg.TenantID, arg.ID)
 	var i UserWebauthnCredential
 	err := row.Scan(
 		&i.ID,

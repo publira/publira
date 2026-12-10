@@ -16,13 +16,19 @@ import (
 const ClaimUserEmailVerificationToken = `-- name: ClaimUserEmailVerificationToken :execrows
 UPDATE user_email_verification_tokens
 SET used_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND used_at IS NULL
 `
 
+type ClaimUserEmailVerificationTokenParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Spends the link: no row affected means another request already spent it.
-func (q *Queries) ClaimUserEmailVerificationToken(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, ClaimUserEmailVerificationToken, id)
+func (q *Queries) ClaimUserEmailVerificationToken(ctx context.Context, arg ClaimUserEmailVerificationTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClaimUserEmailVerificationToken, arg.TenantID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -32,13 +38,19 @@ func (q *Queries) ClaimUserEmailVerificationToken(ctx context.Context, id uuid.U
 const ClaimUserPasswordResetToken = `-- name: ClaimUserPasswordResetToken :execrows
 UPDATE user_password_reset_tokens
 SET completed_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND completed_at IS NULL
 `
 
+type ClaimUserPasswordResetTokenParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Spends the link: no row affected means another request already spent it.
-func (q *Queries) ClaimUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, ClaimUserPasswordResetToken, id)
+func (q *Queries) ClaimUserPasswordResetToken(ctx context.Context, arg ClaimUserPasswordResetTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClaimUserPasswordResetToken, arg.TenantID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -184,34 +196,52 @@ func (q *Queries) CreateUserPasswordResetToken(ctx context.Context, arg CreateUs
 
 const DeleteUserEmailChangeTokensByUserID = `-- name: DeleteUserEmailChangeTokensByUserID :exec
 DELETE FROM user_email_change_tokens
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
     AND completed_at IS NULL
 `
 
-func (q *Queries) DeleteUserEmailChangeTokensByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserEmailChangeTokensByUserID, userID)
+type DeleteUserEmailChangeTokensByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserEmailChangeTokensByUserID(ctx context.Context, arg DeleteUserEmailChangeTokensByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserEmailChangeTokensByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
 const DeleteUserEmailVerificationTokensByUserID = `-- name: DeleteUserEmailVerificationTokensByUserID :exec
 DELETE FROM user_email_verification_tokens
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
     AND used_at IS NULL
 `
 
-func (q *Queries) DeleteUserEmailVerificationTokensByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserEmailVerificationTokensByUserID, userID)
+type DeleteUserEmailVerificationTokensByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserEmailVerificationTokensByUserID(ctx context.Context, arg DeleteUserEmailVerificationTokensByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserEmailVerificationTokensByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
 const DeleteUserPasswordResetTokensByUserID = `-- name: DeleteUserPasswordResetTokensByUserID :exec
 DELETE FROM user_password_reset_tokens
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
     AND completed_at IS NULL
 `
 
-func (q *Queries) DeleteUserPasswordResetTokensByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserPasswordResetTokensByUserID, userID)
+type DeleteUserPasswordResetTokensByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserPasswordResetTokensByUserID(ctx context.Context, arg DeleteUserPasswordResetTokensByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserPasswordResetTokensByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
@@ -364,32 +394,50 @@ func (q *Queries) GetUserPasswordResetTokenByHashForTenant(ctx context.Context, 
 const MarkUserEmailChangeCompleted = `-- name: MarkUserEmailChangeCompleted :exec
 UPDATE user_email_change_tokens
 SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) MarkUserEmailChangeCompleted(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeCompleted, id)
+type MarkUserEmailChangeCompletedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkUserEmailChangeCompleted(ctx context.Context, arg MarkUserEmailChangeCompletedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeCompleted, arg.TenantID, arg.ID)
 	return err
 }
 
 const MarkUserEmailChangeCurrentEmailConfirmed = `-- name: MarkUserEmailChangeCurrentEmailConfirmed :exec
 UPDATE user_email_change_tokens
 SET current_email_confirmed_at = COALESCE(current_email_confirmed_at, NOW())
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeCurrentEmailConfirmed, id)
+type MarkUserEmailChangeCurrentEmailConfirmedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeCurrentEmailConfirmedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeCurrentEmailConfirmed, arg.TenantID, arg.ID)
 	return err
 }
 
 const MarkUserEmailChangeNewEmailConfirmed = `-- name: MarkUserEmailChangeNewEmailConfirmed :exec
 UPDATE user_email_change_tokens
 SET new_email_confirmed_at = COALESCE(new_email_confirmed_at, NOW())
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeNewEmailConfirmed, id)
+type MarkUserEmailChangeNewEmailConfirmedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeNewEmailConfirmedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkUserEmailChangeNewEmailConfirmed, arg.TenantID, arg.ID)
 	return err
 }

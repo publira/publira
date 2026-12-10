@@ -123,7 +123,8 @@ WHERE platform_user_id = $1
 -- name: MarkPlatformUserMfaRecoveryCodeUsed :execrows
 UPDATE platform_user_mfa_recovery_codes
 SET used_at = now()
-WHERE id = $1
+WHERE platform_user_id = sqlc.arg('platform_user_id')
+    AND id = sqlc.arg('id')
     AND used_at IS NULL;
 
 -- name: DeletePlatformUserMfaRecoveryCodes :exec

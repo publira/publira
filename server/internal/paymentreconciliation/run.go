@@ -92,14 +92,14 @@ func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 		return summary, err
 	}
 	queries := dbmodels.New(deps.DB)
-	expired, err := queries.DeleteExpiredPaymentReconciliations(ctx, sql.NullTime{Time: deps.now().Add(-Retention), Valid: true})
+	expired, err := queries.DeleteExpiredPaymentReconciliationsAcrossTenants(ctx, sql.NullTime{Time: deps.now().Add(-Retention), Valid: true})
 	if err != nil {
 		return summary, fmt.Errorf("delete expired payment reconciliations: %w", err)
 	}
 	summary.Expired = expired
 	for {
 		now := deps.now()
-		run, err := queries.ClaimPaymentReconciliation(ctx, dbmodels.ClaimPaymentReconciliationParams{
+		run, err := queries.ClaimPaymentReconciliationAcrossTenants(ctx, dbmodels.ClaimPaymentReconciliationAcrossTenantsParams{
 			ClaimedAt:   sql.NullTime{Time: now, Valid: true},
 			StaleBefore: sql.NullTime{Time: now.Add(-StaleClaim), Valid: true},
 		})

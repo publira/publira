@@ -36,16 +36,16 @@ const (
 
 // Querier is the generated set of queries one reclamation run needs.
 type Querier interface {
-	ListReferencedObjectKeys(ctx context.Context, objectKeys []string) ([]string, error)
-	DeleteUnreferencedCampaignBannerImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedCreatorImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedEpisodeEyeCatchImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedGenreImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedLabelImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedSeriesImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedTenantImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedUserImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedVolumeCoverImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	ListReferencedObjectKeysAcrossTenants(ctx context.Context, objectKeys []string) ([]string, error)
+	DeleteUnreferencedCampaignBannerImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedCreatorImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedGenreImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedLabelImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedSeriesImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedTenantImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedUserImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedVolumeCoverImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 }
 
 // Reclaimer deletes the image rows nothing points at and then the storage
@@ -181,15 +181,15 @@ func (r *Reclaimer) deleteUnreferencedImages(ctx context.Context, cutoff time.Ti
 		name string
 		run  func(context.Context, time.Time) (int64, error)
 	}{
-		{"campaign_banner_images", r.queries.DeleteUnreferencedCampaignBannerImages},
-		{"creator_images", r.queries.DeleteUnreferencedCreatorImages},
-		{"episode_eye_catch_images", r.queries.DeleteUnreferencedEpisodeEyeCatchImages},
-		{"genre_images", r.queries.DeleteUnreferencedGenreImages},
-		{"label_images", r.queries.DeleteUnreferencedLabelImages},
-		{"series_images", r.queries.DeleteUnreferencedSeriesImages},
-		{"tenant_images", r.queries.DeleteUnreferencedTenantImages},
-		{"user_images", r.queries.DeleteUnreferencedUserImages},
-		{"volume_cover_images", r.queries.DeleteUnreferencedVolumeCoverImages},
+		{"campaign_banner_images", r.queries.DeleteUnreferencedCampaignBannerImagesAcrossTenants},
+		{"creator_images", r.queries.DeleteUnreferencedCreatorImagesAcrossTenants},
+		{"episode_eye_catch_images", r.queries.DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants},
+		{"genre_images", r.queries.DeleteUnreferencedGenreImagesAcrossTenants},
+		{"label_images", r.queries.DeleteUnreferencedLabelImagesAcrossTenants},
+		{"series_images", r.queries.DeleteUnreferencedSeriesImagesAcrossTenants},
+		{"tenant_images", r.queries.DeleteUnreferencedTenantImagesAcrossTenants},
+		{"user_images", r.queries.DeleteUnreferencedUserImagesAcrossTenants},
+		{"volume_cover_images", r.queries.DeleteUnreferencedVolumeCoverImagesAcrossTenants},
 	}
 
 	var total int64
@@ -221,7 +221,7 @@ func (r *Reclaimer) reclaimPage(ctx context.Context, objects []storage.Object, o
 		return 0, nil
 	}
 
-	referenced, err := r.queries.ListReferencedObjectKeys(ctx, candidates)
+	referenced, err := r.queries.ListReferencedObjectKeysAcrossTenants(ctx, candidates)
 	if err != nil {
 		return 0, fmt.Errorf("list referenced object keys: %w", err)
 	}

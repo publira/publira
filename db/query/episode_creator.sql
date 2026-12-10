@@ -24,7 +24,8 @@ FROM episode_creators ec
     JOIN creators c ON c.id = ec.creator_id
     LEFT JOIN creator_roles cr ON cr.id = ec.role_id
     LEFT JOIN creator_images ci ON ci.id = c.icon_image_id
-WHERE ec.episode_id = ANY(sqlc.arg('episode_ids')::uuid[])
+WHERE ec.tenant_id = sqlc.arg('tenant_id')
+    AND ec.episode_id = ANY(sqlc.arg('episode_ids')::uuid[])
 ORDER BY ec.episode_id ASC,
     cr.display_priority ASC NULLS LAST,
     ec.display_order ASC,
@@ -55,7 +56,8 @@ VALUES (
 
 -- name: DeleteEpisodeCreatorsByEpisodeID :exec
 DELETE FROM episode_creators
-WHERE episode_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND episode_id = sqlc.arg('episode_id');
 
 -- name: BakeSeriesCreatorsOntoEpisode :exec
 -- The copy that makes the episode the unit that is credited. It runs in the

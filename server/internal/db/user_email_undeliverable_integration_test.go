@@ -82,24 +82,25 @@ func TestProvingTheAddressClearsItsRecordedRefusal(t *testing.T) {
 	for name, prove := range map[string]func(userID uuid.UUID) error{
 		"confirming the address": func(userID uuid.UUID) error {
 			_, err := queries.UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+				TenantID:        tenant.ID,
 				ID:              userID,
 				EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 			})
 			return err
 		},
 		"a password reset": func(userID uuid.UUID) error {
-			_, err := queries.ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{ID: userID, PasswordHash: password})
+			_, err := queries.ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{TenantID: tenant.ID, ID: userID, PasswordHash: password})
 			return err
 		},
 		"a new address": func(userID uuid.UUID) error {
-			_, err := queries.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{ID: userID, Email: userID.String() + "@new.proven.example.com"})
+			_, err := queries.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{TenantID: tenant.ID, ID: userID, Email: userID.String() + "@new.proven.example.com"})
 			return err
 		},
 		"claiming an account whose password is unproven": func(userID uuid.UUID) error {
 			if _, err := pg.DB.ExecContext(ctx, "UPDATE users SET password_proven_at = NULL WHERE id = $1", userID); err != nil {
 				return err
 			}
-			_, err := queries.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{ID: userID, Name: "Claimed", PasswordHash: password})
+			_, err := queries.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{TenantID: tenant.ID, ID: userID, Name: "Claimed", PasswordHash: password})
 			return err
 		},
 	} {

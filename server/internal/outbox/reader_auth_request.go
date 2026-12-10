@@ -200,7 +200,7 @@ func processReaderSignup(ctx context.Context, db *sql.DB, event dbmodels.OutboxE
 	if err != nil {
 		return "", fmt.Errorf("create reader: %w", err)
 	}
-	if _, err := queries.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{ID: user.ID, Status: "inactive"}); err != nil {
+	if _, err := queries.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{TenantID: signup.tenantID, ID: user.ID, Status: "inactive"}); err != nil {
 		return "", fmt.Errorf("set the new reader inactive: %w", err)
 	}
 	for _, versionID := range signup.agreedVersionIDs {
@@ -284,7 +284,7 @@ func processUserPasswordReset(
 		return "", err
 	}
 
-	if err := queries.DeleteUserPasswordResetTokensByUserID(ctx, user.ID); err != nil {
+	if err := queries.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenantID, UserID: user.ID}); err != nil {
 		return "", fmt.Errorf("delete password reset tokens: %w", err)
 	}
 	token, err := newAuthToken()
@@ -366,7 +366,7 @@ func processReaderEmailVerification(
 		return "already_verified", nil
 	}
 
-	if err := queries.DeleteUserEmailVerificationTokensByUserID(ctx, user.ID); err != nil {
+	if err := queries.DeleteUserEmailVerificationTokensByUserID(ctx, dbmodels.DeleteUserEmailVerificationTokensByUserIDParams{TenantID: tenantID, UserID: user.ID}); err != nil {
 		return "", fmt.Errorf("delete email verification tokens: %w", err)
 	}
 	// Keyed by the request for the same reason as the password reset above.
@@ -398,7 +398,7 @@ func lockUserByEmail(ctx context.Context, queries *dbmodels.Queries, tenantID uu
 		}
 		return dbmodels.User{}, fmt.Errorf("look up the reader: %w", err)
 	}
-	locked, err := queries.GetUserByIDForUpdate(ctx, found.ID)
+	locked, err := queries.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenantID, ID: found.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return dbmodels.User{}, err

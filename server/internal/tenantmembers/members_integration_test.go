@@ -117,8 +117,8 @@ func TestUpdateRoleKeepsAnAdminWhenThePlatformRemovesTheOther(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("the demotion never finished")
 	}
-	assertRoles(t, pg, first.ID)
-	assertRoles(t, pg, second.ID, auth.RoleTenantAdmin)
+	assertRoles(t, pg, first)
+	assertRoles(t, pg, second, auth.RoleTenantAdmin)
 }
 
 // Two adds of one user at the same moment, each with its own role, would both
@@ -168,7 +168,7 @@ func TestAddGivesOneRoleWhenTwoAddsOfOneUserRace(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("the second add never finished")
 	}
-	assertRoles(t, pg, user.ID, auth.RoleTenantEditor)
+	assertRoles(t, pg, user, auth.RoleTenantEditor)
 }
 
 // A member holding more than one console role is reported under the highest,

@@ -38,6 +38,7 @@ func TestDeleteSeriesImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 	mustInsertSeriesImageVariant(t, ctx, db, tenantID, imageID, "portrait", 1200, 1600)
 
 	removed, err := q.DeleteSeriesImageVariantsByType(ctx, dbmodels.DeleteSeriesImageVariantsByTypeParams{
+		TenantID:      tenantID,
 		SeriesImageID: imageID,
 		VariantType:   "landscape",
 	})
@@ -48,7 +49,7 @@ func TestDeleteSeriesImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 		t.Fatalf("deleted %d rows, want 2", removed)
 	}
 
-	rows, err := q.ListSeriesImageVariantsByImageIDs(ctx, []uuid.UUID{imageID})
+	rows, err := q.ListSeriesImageVariantsByImageIDs(ctx, dbmodels.ListSeriesImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: []uuid.UUID{imageID}})
 	if err != nil {
 		t.Fatalf("ListSeriesImageVariantsByImageIDs: %v", err)
 	}
@@ -111,7 +112,7 @@ func TestTouchSeriesImageMovesUpdatedAt(t *testing.T) {
 		t.Fatalf("age the row: %v", err)
 	}
 
-	if err := q.TouchSeriesImage(ctx, imageID); err != nil {
+	if err := q.TouchSeriesImage(ctx, dbmodels.TouchSeriesImageParams{TenantID: tenantID, ID: imageID}); err != nil {
 		t.Fatalf("TouchSeriesImage: %v", err)
 	}
 
@@ -144,6 +145,7 @@ func TestDeleteGenreImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 	mustInsertGenreImageVariant(t, ctx, db, tenantID, imageID, "portrait", 1200, 1600)
 
 	removed, err := q.DeleteGenreImageVariantsByType(ctx, dbmodels.DeleteGenreImageVariantsByTypeParams{
+		TenantID:     tenantID,
 		GenreImageID: imageID,
 		VariantType:  "landscape",
 	})
@@ -154,7 +156,7 @@ func TestDeleteGenreImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 		t.Fatalf("deleted %d rows, want 2", removed)
 	}
 
-	rows, err := q.ListGenreImageVariantsByImageIDs(ctx, []uuid.UUID{imageID})
+	rows, err := q.ListGenreImageVariantsByImageIDs(ctx, dbmodels.ListGenreImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: []uuid.UUID{imageID}})
 	if err != nil {
 		t.Fatalf("ListGenreImageVariantsByImageIDs: %v", err)
 	}
@@ -345,6 +347,7 @@ func TestDeleteEpisodeEyeCatchImageVariantsByTypeLeavesTheOtherRatios(t *testing
 	mustInsertEpisodeEyeCatchImageVariant(t, ctx, db, tenantID, imageID, "portrait", 1200, 1600)
 
 	removed, err := q.DeleteEpisodeEyeCatchImageVariantsByType(ctx, dbmodels.DeleteEpisodeEyeCatchImageVariantsByTypeParams{
+		TenantID:               tenantID,
 		EpisodeEyeCatchImageID: imageID,
 		VariantType:            "landscape",
 	})

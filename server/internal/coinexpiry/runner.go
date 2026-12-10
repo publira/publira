@@ -29,7 +29,7 @@ const batchSize = 500
 // Queries is the part of the generated querier this runner uses. The
 // connection behind it must bypass RLS: the grants due span every tenant.
 type Queries interface {
-	ExpireLapsedCoinGrants(ctx context.Context, batch int32) ([]dbmodels.ExpireLapsedCoinGrantsRow, error)
+	ExpireLapsedCoinGrantsAcrossTenants(ctx context.Context, batch int32) ([]dbmodels.ExpireLapsedCoinGrantsAcrossTenantsRow, error)
 }
 
 // Runner records every lapsed grant's expiry.
@@ -58,7 +58,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 
 	expired := 0
 	for {
-		rows, err := r.queries.ExpireLapsedCoinGrants(ctx, batchSize)
+		rows, err := r.queries.ExpireLapsedCoinGrantsAcrossTenants(ctx, batchSize)
 		if err != nil {
 			r.logger.ErrorContext(ctx, "failed to expire lapsed coin grants", "error", err, "expired", expired)
 			break

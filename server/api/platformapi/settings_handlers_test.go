@@ -155,9 +155,9 @@ func TestUpdatePlatformSettingsPersistsTheDefaultCurrency(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRow("UTC", "en", 2, now))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSales)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSalesAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantIDsInDefaultCurrency)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantIDsInDefaultCurrencyAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
 		WithArgs("UTC", "en", "EUR").
@@ -191,7 +191,7 @@ func TestUpdatePlatformSettingsRefusesToChangeADefaultCurrencyATenantHasSoldIn(t
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).
 		WillReturnRows(platformConfigRow("UTC", "en", 2, now))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSales)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSalesAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 	mock.ExpectRollback()
 
@@ -374,7 +374,7 @@ func TestUpdatePlatformSettingsCommitsNothingWhenTheLockCannotBeRead(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformSettings)).
 		WithArgs("America/Los_Angeles", "ja", testPlatformCurrency).
 		WillReturnRows(platformConfigRow("America/Los_Angeles", "ja", 2, now))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSales)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSalesAcrossTenants)).
 		WillReturnError(errors.New("connection reset by peer"))
 	mock.ExpectRollback()
 

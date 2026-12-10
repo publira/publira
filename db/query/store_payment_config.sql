@@ -128,7 +128,7 @@ FROM discounted_prices
 GROUP BY price
 ORDER BY price;
 
--- name: ListTenantsWithGooglePlayKey :many
+-- name: ListTenantsWithGooglePlayKeyAcrossTenants :many
 -- The tenants whose Google Play store keeps its key and names its app, which
 -- are the ones whose voided purchases the worker reads. A store switched off
 -- is among them: what it sold is still refunded through it. Read across

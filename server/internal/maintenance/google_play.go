@@ -55,7 +55,7 @@ func (s GooglePlayVoidedPurchaseSync) run(ctx context.Context, deps Deps, now ti
 		return err
 	}
 	queries := dbmodels.New(deps.DB)
-	tenants, err := queries.ListTenantsWithGooglePlayKey(ctx)
+	tenants, err := queries.ListTenantsWithGooglePlayKeyAcrossTenants(ctx)
 	if err != nil {
 		return fmt.Errorf("list tenants with a google play key: %w", err)
 	}

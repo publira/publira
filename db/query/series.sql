@@ -241,11 +241,12 @@ RETURNING *;
 
 -- name: UpdateSeriesBase :exec
 UPDATE series
-SET label_id = $2,
-    availability = $3,
-    purchase_availability = $4,
+SET label_id = sqlc.arg('label_id'),
+    availability = sqlc.arg('availability'),
+    purchase_availability = sqlc.arg('purchase_availability'),
     updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: CreateSeriesListing :one
 INSERT INTO series_listings (
@@ -380,7 +381,8 @@ SET published_at = sqlc.narg(published_at)::timestamptz,
     END,
     updated_at = NOW()
 FROM series old
-WHERE s.id = $1
+WHERE s.tenant_id = sqlc.arg('tenant_id')
+    AND s.id = sqlc.arg('id')
     AND old.id = s.id
 RETURNING (
     old.publication_revalidated_at IS NULL
@@ -405,7 +407,7 @@ RETURNING (
     old.published_at AS withdrawn_published_at,
     old.publication_revalidated_at AS withdrawn_publication_revalidated_at;
 
--- name: ListSeriesPublicationsDue :many
+-- name: ListSeriesPublicationsDueAcrossTenants :many
 -- Every published series whose publication instant has passed and whose drop
 -- of the site caches the apply-series-publications batch has not recorded yet.
 --
@@ -447,7 +449,8 @@ FOR SHARE;
 -- between the listing and this mark keeps its drop owed for the new instant.
 UPDATE series
 SET publication_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND publication_revalidated_at IS NULL
     AND published_at <= NOW();
 

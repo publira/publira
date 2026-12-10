@@ -150,18 +150,20 @@ func (q *Queries) CreateLabelImageVariant(ctx context.Context, arg CreateLabelIm
 
 const DeleteLabelImageVariantsByType = `-- name: DeleteLabelImageVariantsByType :execrows
 DELETE FROM label_image_variants
-WHERE label_image_id = $1
-    AND variant_type = $2
+WHERE tenant_id = $1
+    AND label_image_id = $2
+    AND variant_type = $3
 `
 
 type DeleteLabelImageVariantsByTypeParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	LabelImageID uuid.UUID `json:"label_image_id"`
 	VariantType  string    `json:"variant_type"`
 }
 
 // Clears one aspect ratio of an eye-catch, like the series query above.
 func (q *Queries) DeleteLabelImageVariantsByType(ctx context.Context, arg DeleteLabelImageVariantsByTypeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteLabelImageVariantsByType, arg.LabelImageID, arg.VariantType)
+	result, err := q.db.ExecContext(ctx, DeleteLabelImageVariantsByType, arg.TenantID, arg.LabelImageID, arg.VariantType)
 	if err != nil {
 		return 0, err
 	}
@@ -372,11 +374,17 @@ SELECT id,
     width,
     height
 FROM label_image_variants
-WHERE label_image_id = ANY($1::uuid[])
+WHERE tenant_id = $1
+    AND label_image_id = ANY($2::uuid[])
 ORDER BY label_image_id,
     variant_type,
     width
 `
+
+type ListLabelImageVariantsByImageIDsParams struct {
+	TenantID uuid.UUID   `json:"tenant_id"`
+	ImageIds []uuid.UUID `json:"image_ids"`
+}
 
 type ListLabelImageVariantsByImageIDsRow struct {
 	ID            uuid.UUID `json:"id"`
@@ -389,8 +397,8 @@ type ListLabelImageVariantsByImageIDsRow struct {
 	Height        int32     `json:"height"`
 }
 
-func (q *Queries) ListLabelImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListLabelImageVariantsByImageIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListLabelImageVariantsByImageIDs, pq.Array(imageIds))
+func (q *Queries) ListLabelImageVariantsByImageIDs(ctx context.Context, arg ListLabelImageVariantsByImageIDsParams) ([]ListLabelImageVariantsByImageIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListLabelImageVariantsByImageIDs, arg.TenantID, pq.Array(arg.ImageIds))
 	if err != nil {
 		return nil, err
 	}
@@ -1148,29 +1156,42 @@ func (q *Queries) LockLabelByIDForTenant(ctx context.Context, arg LockLabelByIDF
 const TouchLabelImage = `-- name: TouchLabelImage :exec
 UPDATE label_images
 SET updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
+type TouchLabelImageParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Records that the eye-catch changed after one of its ratios was replaced.
-func (q *Queries) TouchLabelImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, TouchLabelImage, id)
+func (q *Queries) TouchLabelImage(ctx context.Context, arg TouchLabelImageParams) error {
+	_, err := q.db.ExecContext(ctx, TouchLabelImage, arg.TenantID, arg.ID)
 	return err
 }
 
 const UpdateLabel = `-- name: UpdateLabel :exec
 UPDATE labels
-SET name = $2,
-    eye_catch_image_id = $3
-WHERE id = $1
+SET name = $1,
+    eye_catch_image_id = $2
+WHERE tenant_id = $3
+    AND id = $4
 `
 
 type UpdateLabelParams struct {
-	ID              uuid.UUID     `json:"id"`
 	Name            string        `json:"name"`
 	EyeCatchImageID uuid.NullUUID `json:"eye_catch_image_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	ID              uuid.UUID     `json:"id"`
 }
 
 func (q *Queries) UpdateLabel(ctx context.Context, arg UpdateLabelParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateLabel, arg.ID, arg.Name, arg.EyeCatchImageID)
+	_, err := q.db.ExecContext(ctx, UpdateLabel,
+		arg.Name,
+		arg.EyeCatchImageID,
+		arg.TenantID,
+		arg.ID,
+	)
 	return err
 }

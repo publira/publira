@@ -145,13 +145,13 @@ func TestListEpisodeCampaignPriceBoundariesDue(t *testing.T) {
 	over := newEpisode("EPISODEOVR01")
 	overID := pg.SeedEpisodeCampaignPrice(t, tenant.ID, over.ID, 300, now.Add(-2*time.Hour), now.Add(-time.Hour))
 
-	due := func() map[uuid.UUID]dbmodels.ListEpisodeCampaignPriceBoundariesDueRow {
+	due := func() map[uuid.UUID]dbmodels.ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow {
 		t.Helper()
-		rows, err := q.ListEpisodeCampaignPriceBoundariesDue(ctx)
+		rows, err := q.ListEpisodeCampaignPriceBoundariesDueAcrossTenants(ctx)
 		if err != nil {
-			t.Fatalf("ListEpisodeCampaignPriceBoundariesDue: %v", err)
+			t.Fatalf("ListEpisodeCampaignPriceBoundariesDueAcrossTenants: %v", err)
 		}
-		byID := make(map[uuid.UUID]dbmodels.ListEpisodeCampaignPriceBoundariesDueRow, len(rows))
+		byID := make(map[uuid.UUID]dbmodels.ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow, len(rows))
 		for _, row := range rows {
 			byID[row.ID] = row
 		}
@@ -171,13 +171,13 @@ func TestListEpisodeCampaignPriceBoundariesDue(t *testing.T) {
 		t.Fatalf("ended campaign = %+v, want both boundaries due", row)
 	}
 
-	if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, openID); err != nil {
+	if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceStartRevalidatedParams{TenantID: tenant.ID, ID: openID}); err != nil {
 		t.Fatalf("MarkEpisodeCampaignPriceStartRevalidated: %v", err)
 	}
-	if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, overID); err != nil {
+	if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceStartRevalidatedParams{TenantID: tenant.ID, ID: overID}); err != nil {
 		t.Fatalf("MarkEpisodeCampaignPriceStartRevalidated: %v", err)
 	}
-	if err := q.MarkEpisodeCampaignPriceEndRevalidated(ctx, overID); err != nil {
+	if err := q.MarkEpisodeCampaignPriceEndRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceEndRevalidatedParams{TenantID: tenant.ID, ID: overID}); err != nil {
 		t.Fatalf("MarkEpisodeCampaignPriceEndRevalidated: %v", err)
 	}
 	if rest := due(); len(rest) != 0 {

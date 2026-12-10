@@ -65,7 +65,7 @@ func TestCreateAccountWritesAnActiveVerifiedMember(t *testing.T) {
 	if !auth.VerifyUserPassword(" correct horse ", user.PasswordHash) {
 		t.Fatal("the stored hash does not verify the password as given")
 	}
-	roles, err := dbmodels.New(pg.DB).ListTenantUserRoles(context.Background(), user.ID)
+	roles, err := dbmodels.New(pg.DB).ListTenantUserRoles(context.Background(), dbmodels.ListTenantUserRolesParams{TenantID: tenant.ID, UserID: user.ID})
 	if err != nil {
 		t.Fatalf("ListTenantUserRoles: %v", err)
 	}

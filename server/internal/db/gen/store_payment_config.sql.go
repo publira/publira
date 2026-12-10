@@ -151,7 +151,7 @@ func (q *Queries) ListTenantStoreProductPrices(ctx context.Context, tenantID uui
 	return items, nil
 }
 
-const ListTenantsWithGooglePlayKey = `-- name: ListTenantsWithGooglePlayKey :many
+const ListTenantsWithGooglePlayKeyAcrossTenants = `-- name: ListTenantsWithGooglePlayKeyAcrossTenants :many
 SELECT gp.tenant_id
 FROM tenant_google_play_config gp
     JOIN tenant_config tc ON tc.tenant_id = gp.tenant_id
@@ -164,8 +164,8 @@ ORDER BY gp.tenant_id
 // are the ones whose voided purchases the worker reads. A store switched off
 // is among them: what it sold is still refunded through it. Read across
 // tenants, so only a role that bypasses row-level security sees them all.
-func (q *Queries) ListTenantsWithGooglePlayKey(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantsWithGooglePlayKey)
+func (q *Queries) ListTenantsWithGooglePlayKeyAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantsWithGooglePlayKeyAcrossTenants)
 	if err != nil {
 		return nil, err
 	}

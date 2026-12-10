@@ -219,7 +219,7 @@ func (f fakeQuerier) GetTenantRetentionSettings(_ context.Context, tenantID uuid
 	return dbmodels.TenantRetentionSetting{}, sql.ErrNoRows
 }
 
-func (f fakeQuerier) ListTenantRetentionSettings(context.Context) ([]dbmodels.TenantRetentionSetting, error) {
+func (f fakeQuerier) ListTenantRetentionSettingsAcrossTenants(context.Context) ([]dbmodels.TenantRetentionSetting, error) {
 	return f.tenants, nil
 }
 

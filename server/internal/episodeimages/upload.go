@@ -61,7 +61,7 @@ type Querier interface {
 	CreateEpisodeImage(ctx context.Context, arg dbmodels.CreateEpisodeImageParams) (dbmodels.EpisodeImage, error)
 	CreateEpisodeImageVariant(ctx context.Context, arg dbmodels.CreateEpisodeImageVariantParams) (dbmodels.EpisodeImageVariant, error)
 	GetEpisodeSeriesByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeSeriesByIDForTenantParams) (dbmodels.GetEpisodeSeriesByIDForTenantRow, error)
-	GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error)
+	GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, arg dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeIDParams) (int32, error)
 }
 
 // Service stores the pages of an episode. A failure the caller can act on — a
@@ -229,7 +229,7 @@ func (s Service) storeImages(
 	imageInputs []archiveimages.Input,
 	beforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error,
 ) (items []*publirattypesv1.EpisodeImage, wrote bool, err error) {
-	maxDisplayOrder, err := s.Queries.GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx, episodeID)
+	maxDisplayOrder, err := s.Queries.GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx, dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episodeID})
 	if err != nil {
 		return nil, false, fmt.Errorf("get max episode image display order: %w", err)
 	}

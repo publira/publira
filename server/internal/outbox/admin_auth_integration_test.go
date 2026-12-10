@@ -83,23 +83,23 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 	cases := []struct {
 		name      string
 		expiresAt time.Time
-		spend     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID) error
+		spend     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID, uuid.UUID) error
 		reason    string
 	}{
 		{
 			name:      "superseded",
 			reason:    "token_not_found",
 			expiresAt: time.Now().Add(time.Hour),
-			spend: func(ctx context.Context, q *dbmodels.Queries, userID, _ uuid.UUID) error {
-				return q.DeleteUserPasswordResetTokensByUserID(ctx, userID)
+			spend: func(ctx context.Context, q *dbmodels.Queries, tenantID, userID, _ uuid.UUID) error {
+				return q.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenantID, UserID: userID})
 			},
 		},
 		{
 			name:      "completed",
 			reason:    "token_completed",
 			expiresAt: time.Now().Add(time.Hour),
-			spend: func(ctx context.Context, q *dbmodels.Queries, _, tokenID uuid.UUID) error {
-				_, err := q.ClaimUserPasswordResetToken(ctx, tokenID)
+			spend: func(ctx context.Context, q *dbmodels.Queries, tenantID, _, tokenID uuid.UUID) error {
+				_, err := q.ClaimUserPasswordResetToken(ctx, dbmodels.ClaimUserPasswordResetTokenParams{TenantID: tenantID, ID: tokenID})
 				return err
 			},
 		},
@@ -107,7 +107,7 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 			name:      "expired",
 			reason:    "token_expired",
 			expiresAt: time.Now().Add(-time.Hour),
-			spend:     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID) error { return nil },
+			spend:     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID, uuid.UUID) error { return nil },
 		},
 	}
 	for _, tc := range cases {
@@ -117,7 +117,7 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 			tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "stale-token", tc.expiresAt)
 
 			ctx := context.Background()
-			if err := tc.spend(ctx, dbmodels.New(pg.DB), admin.ID, tokenID); err != nil {
+			if err := tc.spend(ctx, dbmodels.New(pg.DB), tenant.ID, admin.ID, tokenID); err != nil {
 				t.Fatalf("spend the request: %v", err)
 			}
 
@@ -294,7 +294,7 @@ func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) 
 		"admin@example.com", "moved@example.com", "stale-current", "stale-new")
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).DeleteUserEmailChangeTokensByUserID(ctx, admin.ID); err != nil {
+	if err := dbmodels.New(pg.DB).DeleteUserEmailChangeTokensByUserID(ctx, dbmodels.DeleteUserEmailChangeTokensByUserIDParams{TenantID: tenant.ID, UserID: admin.ID}); err != nil {
 		t.Fatalf("DeleteUserEmailChangeTokensByUserID: %v", err)
 	}
 
@@ -324,7 +324,7 @@ func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 		"admin@example.com", "moved@example.com", "current-token", "new-token")
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
 		t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
 	}
 
@@ -368,7 +368,7 @@ func TestAdminEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
 		"admin@example.com", "moved@example.com", "gone-current-token", "gone-new-token")
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
 		t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
 	}
 	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, admin.ID); err != nil {
@@ -498,22 +498,48 @@ func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
 	assertDropLog(t, logs, event, userID.String(), "user_not_found")
 }
 
+// The member a payload names is looked up among the members of the event's
+// tenant, and another tenant's is one it does not have.
+func TestAdminMfaChangedNoticeEmailSkipsAnotherTenantsMember(t *testing.T) {
+	pg, tenant, encryptor := newAdminEmailEnv(t)
+	otherTenant := pg.SeedTenant(t, "ADMINOUT0002", "admin-outbox-other.example.com", "Other Tenant")
+	other := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOUTB012", "other@example.com", "Other")
+
+	renderer := &recordingReaderRenderer{}
+	mailer := &recordingReaderMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+	})
+	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail,
+		outbox.AdminMfaChangedNoticeEmailPayload{
+			TenantID:  tenant.ID.String(),
+			UserID:    other.ID.String(),
+			Change:    "totp_enabled",
+			ChangedAt: "2030-01-15T12:00:00Z",
+		},
+		"admin_mfa_changed_notice_email:"+uuid.Must(uuid.NewV7()).String())
+
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, other.ID.String(), "user_not_found")
+}
+
 // A payload the server cannot have written will not become sendable on a
 // retry.
 func TestAdminMfaChangedNoticeEmailFailsPermanentlyOnAPayloadItCannotWord(t *testing.T) {
-	cases := map[string]func(p *outbox.AdminMfaChangedNoticeEmailPayload, other uuid.UUID){
-		"unknown change":     func(p *outbox.AdminMfaChangedNoticeEmailPayload, _ uuid.UUID) { p.Change = "passkey_renamed" },
-		"invalid changed_at": func(p *outbox.AdminMfaChangedNoticeEmailPayload, _ uuid.UUID) { p.ChangedAt = "yesterday" },
-		"another tenant's member": func(p *outbox.AdminMfaChangedNoticeEmailPayload, other uuid.UUID) {
-			p.UserID = other.String()
-		},
+	cases := map[string]func(p *outbox.AdminMfaChangedNoticeEmailPayload){
+		"unknown change":     func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.Change = "passkey_renamed" },
+		"invalid changed_at": func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.ChangedAt = "yesterday" },
 	}
 	for name, edit := range cases {
 		t.Run(name, func(t *testing.T) {
 			pg, tenant, encryptor := newAdminEmailEnv(t)
 			admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB011", "admin@example.com", "Admin")
-			otherTenant := pg.SeedTenant(t, "ADMINOUT0002", "admin-outbox-other.example.com", "Other Tenant")
-			other := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOUTB012", "other@example.com", "Other")
 
 			payload := outbox.AdminMfaChangedNoticeEmailPayload{
 				TenantID:  tenant.ID.String(),
@@ -521,7 +547,7 @@ func TestAdminMfaChangedNoticeEmailFailsPermanentlyOnAPayloadItCannotWord(t *tes
 				Change:    "totp_enabled",
 				ChangedAt: "2030-01-15T12:00:00Z",
 			}
-			edit(&payload, other.ID)
+			edit(&payload)
 
 			mailer := &recordingReaderMailer{}
 			handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{

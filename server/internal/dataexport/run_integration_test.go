@@ -34,7 +34,7 @@ func TestTheBuildWhoseClaimLostDeletesOnlyItsOwnArchive(t *testing.T) {
 	started := time.Date(2026, 11, 2, 6, 0, 0, 0, time.UTC)
 	claim := func(at time.Time) dbmodels.UserDataExport {
 		t.Helper()
-		request, err := queries.ClaimUserDataExport(context.Background(), dbmodels.ClaimUserDataExportParams{
+		request, err := queries.ClaimUserDataExportAcrossTenants(context.Background(), dbmodels.ClaimUserDataExportAcrossTenantsParams{
 			ClaimedAt:   sql.NullTime{Time: at, Valid: true},
 			StaleBefore: at.Add(-StaleClaim),
 		})

@@ -302,7 +302,7 @@ func TestDBAdminConfirmEmailChangeEnqueuesTheNoticeWithTheNewAddress(t *testing.
 		}
 	}
 
-	user, err := dbmodels.New(env.PG.DB).GetUserByID(context.Background(), tenant.User.ID)
+	user, err := dbmodels.New(env.PG.DB).GetUserByID(context.Background(), dbmodels.GetUserByIDParams{TenantID: tenant.Tenant.ID, ID: tenant.User.ID})
 	if err != nil {
 		t.Fatalf("GetUserByID: %v", err)
 	}

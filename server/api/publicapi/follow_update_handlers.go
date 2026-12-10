@@ -190,7 +190,7 @@ func (s *apiServer) followUpdateSeriesByID(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list follow update series", err, "tenant_id", tenantID.String())
 	}
-	seriesItems, err := s.publishedSeriesItems(ctx, images, seriesRows)
+	seriesItems, err := s.publishedSeriesItems(ctx, tenantID, images, seriesRows)
 	if err != nil {
 		return nil, err
 	}

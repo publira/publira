@@ -46,7 +46,7 @@ func (s *platformServer) ExportAuditLogs(
 
 	// One statement reads the whole period, so the file is a single snapshot
 	// of the log rather than pages read at different moments.
-	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAsc(ctx, dbmodels.ListPlatformAuditLogsAscParams{
+	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 		FilterTenantID:          tenantID,
 		FilterActorUserPublicID: nullStringFilter(req.ActorUserPublicId),
 		FilterAction:            nullStringFilter(req.Action),

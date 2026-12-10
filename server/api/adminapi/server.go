@@ -261,7 +261,7 @@ func (s *adminServer) verifySession(
 		return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 	}
 	if sessionID, _, ok := claims.SessionID(); ok {
-		signedOut, err := s.queriesFor(ctx).UserSessionSignedOut(ctx, sessionID)
+		signedOut, err := s.queriesFor(ctx).UserSessionSignedOut(ctx, dbmodels.UserSessionSignedOutParams{TenantID: tenant.ID, Jti: sessionID})
 		if err != nil {
 			return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to check whether the session signed out", err, "tenant_id", tenant.ID.String())
 		}
@@ -279,7 +279,7 @@ func (s *adminServer) verifySession(
 		}
 		return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to get session user by public id", err, "tenant_id", tenant.ID.String())
 	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, userRef.ID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
@@ -289,7 +289,7 @@ func (s *adminServer) verifySession(
 	if user.Status != "active" || !tenantmembers.AddressConfirmed(user) || user.CredentialsVersion != claims.CredentialsVersion {
 		return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 	}
-	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, user.ID)
+	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenant.ID, UserID: user.ID})
 	if err != nil {
 		return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to list session user roles", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}

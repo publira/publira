@@ -303,7 +303,7 @@ func TestReaderEmailVerificationEmailSkipsASpentRequest(t *testing.T) {
 
 			ctx := context.Background()
 			if tc.markUsed {
-				if _, err := dbmodels.New(pg.DB).ClaimUserEmailVerificationToken(ctx, tokenID); err != nil {
+				if _, err := dbmodels.New(pg.DB).ClaimUserEmailVerificationToken(ctx, dbmodels.ClaimUserEmailVerificationTokenParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
 					t.Fatalf("ClaimUserEmailVerificationToken: %v", err)
 				}
 			}
@@ -512,7 +512,7 @@ func TestReaderEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T)
 		"reader@example.com", "moved@example.com", "stale-current", "stale-new")
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).DeleteUserEmailChangeTokensByUserID(ctx, reader.ID); err != nil {
+	if err := dbmodels.New(pg.DB).DeleteUserEmailChangeTokensByUserID(ctx, dbmodels.DeleteUserEmailChangeTokensByUserIDParams{TenantID: tenant.ID, UserID: reader.ID}); err != nil {
 		t.Fatalf("DeleteUserEmailChangeTokensByUserID: %v", err)
 	}
 
@@ -540,7 +540,7 @@ func TestReaderEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 		"reader@example.com", "moved@example.com", "current-token", "new-token")
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
 		t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
 	}
 
@@ -638,9 +638,10 @@ func TestReaderPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 	}
 }
 
-// The worker reads past RLS, so the account a payload names is not necessarily
-// one of the tenant's readers.
-func TestReaderPasswordChangedNoticeEmailRejectsAnAccountOfAnotherTenant(t *testing.T) {
+// The worker reads past RLS, so the account a payload names is looked up among
+// the readers of the event's tenant, and another tenant's is one it does not
+// have.
+func TestReaderPasswordChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	other := pg.SeedTenant(t, "READEROUT003", "other-password-outbox.example.com", "Other Password Outbox Tenant")
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB15", "stranger@example.com", "Stranger")
@@ -654,12 +655,8 @@ func TestReaderPasswordChangedNoticeEmailRejectsAnAccountOfAnotherTenant(t *test
 		outbox.ReaderPasswordChangedNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: stranger.ID.String()},
 		"reader_password_changed_notice_email:"+stranger.ID.String()+":2")
 
-	err := handler(context.Background(), event)
-	if err == nil {
-		t.Fatal("handler returned no error for an account of another tenant")
-	}
-	if !outbox.IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent failure", err)
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
@@ -714,7 +711,7 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD04", "gone-moved@example.com", "Reader")
 			tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
 				"gone-moved@example.com", "gone-new@example.com", "gone-current-token", "gone-new-token")
-			if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+			if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
 				t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
 			}
 			deleteReader(t, reader.ID)
@@ -795,18 +792,14 @@ func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T)
 	}
 }
 
-// A change or a provider this build has no copy for is not retried, and an
-// account of another tenant is not mailed.
+// A change or a provider this build has no copy for is not retried.
 func TestReaderSignInMethodChangedNoticeEmailRefusesWhatItCannotSend(t *testing.T) {
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB41", "reader@example.com", "Reader")
-	other := pg.SeedTenant(t, "READEROUT040", "other-sign-in-outbox.example.com", "Other Sign-in Outbox Tenant")
-	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB42", "stranger@example.com", "Stranger")
 
 	for name, payload := range map[string]outbox.ReaderSignInMethodChangedNoticeEmailPayload{
-		"an unknown change":        {UserID: reader.ID.String(), Change: "password_removed"},
-		"an unknown provider":      {UserID: reader.ID.String(), Change: outbox.SignInMethodIdentityUnlinked, Provider: "github"},
-		"another tenant's account": {UserID: stranger.ID.String(), Change: outbox.SignInMethodPasskeyAdded},
+		"an unknown change":   {UserID: reader.ID.String(), Change: "password_removed"},
+		"an unknown provider": {UserID: reader.ID.String(), Change: outbox.SignInMethodIdentityUnlinked, Provider: "github"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingReaderMailer{}
@@ -825,6 +818,29 @@ func TestReaderSignInMethodChangedNoticeEmailRefusesWhatItCannotSend(t *testing.
 				t.Fatalf("sent %d, want none", len(mailer.recipients))
 			}
 		})
+	}
+}
+
+// The account a payload names is looked up among the readers of the event's
+// tenant, and another tenant's is one it does not have.
+func TestReaderSignInMethodChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	other := pg.SeedTenant(t, "READEROUT040", "other-sign-in-outbox.example.com", "Other Sign-in Outbox Tenant")
+	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB42", "stranger@example.com", "Stranger")
+
+	mailer := &recordingReaderMailer{}
+	handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
+	})
+	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
+		outbox.ReaderSignInMethodChangedNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: stranger.ID.String(), Change: outbox.SignInMethodPasskeyAdded},
+		"reader_sign_in_method_changed_notice_email:another-tenant")
+
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(mailer.recipients) != 0 {
+		t.Fatalf("sent %d, want none", len(mailer.recipients))
 	}
 }
 
@@ -963,9 +979,10 @@ func TestReaderSignupAttemptNoticeEmailSendsAnUnconfirmedAccountToTheResendForm(
 	}
 }
 
-// The worker reads past RLS, so the account a payload names is not necessarily
-// one of the tenant's readers.
-func TestReaderSignupAttemptNoticeEmailRejectsAnAccountOfAnotherTenant(t *testing.T) {
+// The worker reads past RLS, so the account a payload names is looked up among
+// the readers of the event's tenant, and another tenant's is one it does not
+// have.
+func TestReaderSignupAttemptNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	other := pg.SeedTenant(t, "READEROUT002", "other-reader-outbox.example.com", "Other Reader Outbox Tenant")
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB13", "stranger@example.com", "Stranger")
@@ -980,12 +997,8 @@ func TestReaderSignupAttemptNoticeEmailRejectsAnAccountOfAnotherTenant(t *testin
 		outbox.ReaderSignupAttemptNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: stranger.ID.String()},
 		"reader_signup_attempt_notice_email:"+attemptID.String())
 
-	err := handler(context.Background(), event)
-	if err == nil {
-		t.Fatal("handler returned no error for an account of another tenant")
-	}
-	if !outbox.IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent failure", err)
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
@@ -1035,7 +1048,7 @@ func TestReaderPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, reader.ID, "stale-token", time.Now().Add(time.Hour))
 
 	ctx := context.Background()
-	if err := dbmodels.New(pg.DB).DeleteUserPasswordResetTokensByUserID(ctx, reader.ID); err != nil {
+	if err := dbmodels.New(pg.DB).DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenant.ID, UserID: reader.ID}); err != nil {
 		t.Fatalf("DeleteUserPasswordResetTokensByUserID: %v", err)
 	}
 

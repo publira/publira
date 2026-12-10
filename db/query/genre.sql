@@ -141,18 +141,21 @@ RETURNING *;
 -- The slug is the caller's to derive, from the name genre_translation_for
 -- picks for the tenant default locale, when the save changed that name.
 UPDATE genres
-SET slug = $2,
-    eye_catch_image_id = $3
-WHERE id = $1;
+SET slug = sqlc.arg('slug'),
+    eye_catch_image_id = sqlc.arg('eye_catch_image_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: UpdateGenreDisplayOrder :exec
 UPDATE genres
-SET display_order = $2
-WHERE id = $1;
+SET display_order = sqlc.arg('display_order')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteGenre :exec
 DELETE FROM genres
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- The public genre list: the tenant's whole genre list, in the order the
 -- console put it in, each genre named in the translation genre_translation_for

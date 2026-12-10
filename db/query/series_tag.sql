@@ -7,7 +7,8 @@ SELECT st.series_id,
     t.slug
 FROM series_tags st
     JOIN tags t ON t.id = st.tag_id
-WHERE st.series_id = ANY(sqlc.arg('series_ids')::uuid[])
+WHERE st.tenant_id = sqlc.arg('tenant_id')
+    AND st.series_id = ANY(sqlc.arg('series_ids')::uuid[])
 ORDER BY st.series_id ASC,
     t.name ASC,
     t.id ASC;
@@ -22,4 +23,5 @@ VALUES ($1, $2, $3);
 
 -- name: DeleteSeriesTagsBySeriesID :exec
 DELETE FROM series_tags
-WHERE series_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_id = sqlc.arg('series_id');

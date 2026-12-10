@@ -34,7 +34,7 @@ RETURNING series_id,
     days_after_publication,
     excluded_latest_count;
 
--- name: ListEnabledSeriesFreeAfterSettings :many
+-- name: ListEnabledSeriesFreeAfterSettingsAcrossTenants :many
 -- Every rule that is on, for the worker's pass. The pass reads each one again
 -- under the series lock before it writes, so a rule turned off after this
 -- listing writes nothing.
@@ -145,7 +145,8 @@ RETURNING id,
 UPDATE episode_free_windows
 SET starts_at = sqlc.arg('starts_at'),
     start_revalidated_at = NULL
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND rule_series_id IS NOT NULL
     AND starts_at > sqlc.arg('starts_at')
 RETURNING id,

@@ -68,7 +68,7 @@ FROM (SELECT 1) AS entry
 -- named from what the entries of its deletion kept of it, and the domains are
 -- read from those alone: every other entry reads the tenant through its row.
 -- cursor rules: proto/README.md.
--- name: ListPlatformAuditLogsDesc :many
+-- name: ListPlatformAuditLogsDescAcrossTenants :many
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -128,7 +128,7 @@ WHERE (sqlc.narg('filter_actor_user_public_id')::text IS NULL OR actor_pu.public
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg('limit');
 
--- name: ListPlatformAuditLogsAsc :many
+-- name: ListPlatformAuditLogsAscAcrossTenants :many
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,

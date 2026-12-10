@@ -683,7 +683,7 @@ func (s *apiServer) publishedSubscriptionPlanLabels(ctx context.Context, images 
 			publishedSeriesCount:   row.PublishedSeriesCount,
 		})
 	}
-	items, err := s.labelItems(ctx, images, displays)
+	items, err := s.labelItems(ctx, tenantID, images, displays)
 	if err != nil {
 		return nil, err
 	}
@@ -701,7 +701,7 @@ func (s *apiServer) publishedSubscriptionPlanSeries(ctx context.Context, images 
 	if err != nil {
 		return nil, err
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, tenantID, images, rows)
 	if err != nil {
 		return nil, err
 	}

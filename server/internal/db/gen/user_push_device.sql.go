@@ -15,13 +15,20 @@ import (
 
 const DeleteUserPushDeviceByToken = `-- name: DeleteUserPushDeviceByToken :execrows
 DELETE FROM user_push_devices
-WHERE token = $1
+WHERE tenant_id = $1
+    AND token = $2
 `
 
+type DeleteUserPushDeviceByTokenParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Token    string    `json:"token"`
+}
+
 // The send path's answer to a token FCM reports as revoked. It runs in the
-// outbox worker, which knows the token and not who registered it.
-func (q *Queries) DeleteUserPushDeviceByToken(ctx context.Context, token string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUserPushDeviceByToken, token)
+// outbox worker, which knows the tenant and the token and not who registered
+// it.
+func (q *Queries) DeleteUserPushDeviceByToken(ctx context.Context, arg DeleteUserPushDeviceByTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUserPushDeviceByToken, arg.TenantID, arg.Token)
 	if err != nil {
 		return 0, err
 	}

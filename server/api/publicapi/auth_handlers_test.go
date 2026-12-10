@@ -49,12 +49,12 @@ func expectAuthSession(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, now tim
 			AddRow(userID, testPublicUserPublicID, "Member User", "member@example.com", "active", uuid.NullUUID{UUID: tenantID, Valid: true}, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(userID).
+		WithArgs(tenantID, userID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}).
 			AddRow(userID, testPublicUserPublicID, "member@example.com", "", "Member User", now, "active", uuid.NullUUID{UUID: tenantID, Valid: true}, now, int32(1), nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(userID).
+		WithArgs(tenantID, userID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_member"))
 }
 
@@ -661,6 +661,6 @@ func TestAuthMarkAllAnnouncementsAsRead(t *testing.T) {
 // token's session has signed out: it has not.
 func expectSessionNotSignedOut(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UserSessionSignedOut)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
 }

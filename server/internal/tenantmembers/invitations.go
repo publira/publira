@@ -176,7 +176,7 @@ func Invite(ctx context.Context, tx *sql.Tx, p InviteParams) (Invited, error) {
 			break
 		}
 		if role != auth.RoleTenantAdmin {
-			roles, err := q.ListTenantUserRoles(ctx, user.ID)
+			roles, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: p.TenantID, UserID: user.ID})
 			if err != nil {
 				return Invited{}, fmt.Errorf("list tenant user roles: %w", err)
 			}

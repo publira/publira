@@ -81,10 +81,12 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- Records that the eye-catch changed after one of its ratios was replaced.
 UPDATE episode_eye_catch_images
 SET updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteEpisodeEyeCatchImageVariantsByType :execrows
 -- Clears one aspect ratio of an eye-catch.
 DELETE FROM episode_eye_catch_image_variants
-WHERE episode_eye_catch_image_id = $1
-    AND variant_type = $2;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND episode_eye_catch_image_id = sqlc.arg('episode_eye_catch_image_id')
+    AND variant_type = sqlc.arg('variant_type');

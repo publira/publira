@@ -108,18 +108,20 @@ func (q *Queries) CreateGenreImageVariant(ctx context.Context, arg CreateGenreIm
 
 const DeleteGenreImageVariantsByType = `-- name: DeleteGenreImageVariantsByType :execrows
 DELETE FROM genre_image_variants
-WHERE genre_image_id = $1
-    AND variant_type = $2
+WHERE tenant_id = $1
+    AND genre_image_id = $2
+    AND variant_type = $3
 `
 
 type DeleteGenreImageVariantsByTypeParams struct {
+	TenantID     uuid.UUID `json:"tenant_id"`
 	GenreImageID uuid.UUID `json:"genre_image_id"`
 	VariantType  string    `json:"variant_type"`
 }
 
 // Clears one aspect ratio of an eye-catch.
 func (q *Queries) DeleteGenreImageVariantsByType(ctx context.Context, arg DeleteGenreImageVariantsByTypeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteGenreImageVariantsByType, arg.GenreImageID, arg.VariantType)
+	result, err := q.db.ExecContext(ctx, DeleteGenreImageVariantsByType, arg.TenantID, arg.GenreImageID, arg.VariantType)
 	if err != nil {
 		return 0, err
 	}
@@ -172,11 +174,17 @@ SELECT id,
     width,
     height
 FROM genre_image_variants
-WHERE genre_image_id = ANY($1::uuid[])
+WHERE tenant_id = $1
+    AND genre_image_id = ANY($2::uuid[])
 ORDER BY genre_image_id,
     variant_type,
     width
 `
+
+type ListGenreImageVariantsByImageIDsParams struct {
+	TenantID uuid.UUID   `json:"tenant_id"`
+	ImageIds []uuid.UUID `json:"image_ids"`
+}
 
 type ListGenreImageVariantsByImageIDsRow struct {
 	ID            uuid.UUID `json:"id"`
@@ -189,8 +197,8 @@ type ListGenreImageVariantsByImageIDsRow struct {
 	Height        int32     `json:"height"`
 }
 
-func (q *Queries) ListGenreImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListGenreImageVariantsByImageIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListGenreImageVariantsByImageIDs, pq.Array(imageIds))
+func (q *Queries) ListGenreImageVariantsByImageIDs(ctx context.Context, arg ListGenreImageVariantsByImageIDsParams) ([]ListGenreImageVariantsByImageIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListGenreImageVariantsByImageIDs, arg.TenantID, pq.Array(arg.ImageIds))
 	if err != nil {
 		return nil, err
 	}
@@ -246,11 +254,17 @@ func (q *Queries) LockGenreByIDForTenant(ctx context.Context, arg LockGenreByIDF
 const TouchGenreImage = `-- name: TouchGenreImage :exec
 UPDATE genre_images
 SET updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
+type TouchGenreImageParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Records that the eye-catch changed after one of its ratios was replaced.
-func (q *Queries) TouchGenreImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, TouchGenreImage, id)
+func (q *Queries) TouchGenreImage(ctx context.Context, arg TouchGenreImageParams) error {
+	_, err := q.db.ExecContext(ctx, TouchGenreImage, arg.TenantID, arg.ID)
 	return err
 }

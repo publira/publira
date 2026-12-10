@@ -16,12 +16,18 @@ import (
 const CountEpisodeImagesByEpisodeID = `-- name: CountEpisodeImagesByEpisodeID :one
 SELECT COUNT(*)::int4 AS page_count
 FROM episode_images
-WHERE episode_id = $1
+WHERE tenant_id = $1
+    AND episode_id = $2
 `
 
+type CountEpisodeImagesByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
+
 // How many pages the body has, which bounds where its spreads may start.
-func (q *Queries) CountEpisodeImagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error) {
-	row := q.db.QueryRowContext(ctx, CountEpisodeImagesByEpisodeID, episodeID)
+func (q *Queries) CountEpisodeImagesByEpisodeID(ctx context.Context, arg CountEpisodeImagesByEpisodeIDParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountEpisodeImagesByEpisodeID, arg.TenantID, arg.EpisodeID)
 	var page_count int32
 	err := row.Scan(&page_count)
 	return page_count, err
@@ -120,12 +126,14 @@ func (q *Queries) CreateEpisodeImageVariant(ctx context.Context, arg CreateEpiso
 
 const DeleteEpisodeImageByIDForEpisode = `-- name: DeleteEpisodeImageByIDForEpisode :one
 DELETE FROM episode_images
-WHERE id = $1
-    AND episode_id = $2
+WHERE tenant_id = $1
+    AND id = $2
+    AND episode_id = $3
 RETURNING display_order
 `
 
 type DeleteEpisodeImageByIDForEpisodeParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
 	ID        uuid.UUID `json:"id"`
 	EpisodeID uuid.UUID `json:"episode_id"`
 }
@@ -136,7 +144,7 @@ type DeleteEpisodeImageByIDForEpisodeParams struct {
 // relative to the rest. The objects the renditions named are left for the
 // orphan image sweep, which deletes them once no row names them.
 func (q *Queries) DeleteEpisodeImageByIDForEpisode(ctx context.Context, arg DeleteEpisodeImageByIDForEpisodeParams) (int32, error) {
-	row := q.db.QueryRowContext(ctx, DeleteEpisodeImageByIDForEpisode, arg.ID, arg.EpisodeID)
+	row := q.db.QueryRowContext(ctx, DeleteEpisodeImageByIDForEpisode, arg.TenantID, arg.ID, arg.EpisodeID)
 	var display_order int32
 	err := row.Scan(&display_order)
 	return display_order, err
@@ -424,11 +432,17 @@ func (q *Queries) GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg G
 const GetMaxEpisodeImageDisplayOrderByEpisodeID = `-- name: GetMaxEpisodeImageDisplayOrderByEpisodeID :one
 SELECT COALESCE(MAX(display_order), 0)::int4 AS max_display_order
 FROM episode_images
-WHERE episode_id = $1
+WHERE tenant_id = $1
+    AND episode_id = $2
 `
 
-func (q *Queries) GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error) {
-	row := q.db.QueryRowContext(ctx, GetMaxEpisodeImageDisplayOrderByEpisodeID, episodeID)
+type GetMaxEpisodeImageDisplayOrderByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
+
+func (q *Queries) GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, arg GetMaxEpisodeImageDisplayOrderByEpisodeIDParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, GetMaxEpisodeImageDisplayOrderByEpisodeID, arg.TenantID, arg.EpisodeID)
 	var max_display_order int32
 	err := row.Scan(&max_display_order)
 	return max_display_order, err
@@ -453,10 +467,16 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = $1
+WHERE ei.tenant_id = $1
+    AND ei.episode_id = $2
 ORDER BY ei.display_order ASC,
     ei.created_at ASC
 `
+
+type ListEpisodeImagesByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
 
 type ListEpisodeImagesByEpisodeIDRow struct {
 	ID            uuid.UUID `json:"id"`
@@ -470,8 +490,8 @@ type ListEpisodeImagesByEpisodeIDRow struct {
 	Height        int32     `json:"height"`
 }
 
-func (q *Queries) ListEpisodeImagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) ([]ListEpisodeImagesByEpisodeIDRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodeImagesByEpisodeID, episodeID)
+func (q *Queries) ListEpisodeImagesByEpisodeID(ctx context.Context, arg ListEpisodeImagesByEpisodeIDParams) ([]ListEpisodeImagesByEpisodeIDRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodeImagesByEpisodeID, arg.TenantID, arg.EpisodeID)
 	if err != nil {
 		return nil, err
 	}
@@ -593,14 +613,16 @@ JOIN LATERAL (
     ORDER BY width ASC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = $1
+WHERE ei.tenant_id = $1
+    AND ei.episode_id = $2
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC
-LIMIT $2::int4
+LIMIT $3::int4
 `
 
 type ListEpisodePreviewImagesByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
 	EpisodeID uuid.UUID `json:"episode_id"`
 	PageCount int32     `json:"page_count"`
 }
@@ -624,7 +646,7 @@ type ListEpisodePreviewImagesByEpisodeIDRow struct {
 // counts pages the same way and in the same order, so the pages this lists
 // are the pages that route serves.
 func (q *Queries) ListEpisodePreviewImagesByEpisodeID(ctx context.Context, arg ListEpisodePreviewImagesByEpisodeIDParams) ([]ListEpisodePreviewImagesByEpisodeIDRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodePreviewImagesByEpisodeID, arg.EpisodeID, arg.PageCount)
+	rows, err := q.db.QueryContext(ctx, ListEpisodePreviewImagesByEpisodeID, arg.TenantID, arg.EpisodeID, arg.PageCount)
 	if err != nil {
 		return nil, err
 	}
@@ -670,12 +692,18 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = $1
+WHERE ei.tenant_id = $1
+    AND ei.episode_id = $2
     AND episode_page_in_preview(ei.episode_id, ei.id)
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC
 `
+
+type ListEpisodePreviewPagesByEpisodeIDParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
 
 type ListEpisodePreviewPagesByEpisodeIDRow struct {
 	ID            uuid.UUID `json:"id"`
@@ -693,8 +721,8 @@ type ListEpisodePreviewPagesByEpisodeIDRow struct {
 // order ListEpisodeImagesByEpisodeID lists the whole body in. Which pages
 // those are is episode_page_in_preview's to say, so this lists exactly the
 // pages the image route serves without a grant.
-func (q *Queries) ListEpisodePreviewPagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) ([]ListEpisodePreviewPagesByEpisodeIDRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodePreviewPagesByEpisodeID, episodeID)
+func (q *Queries) ListEpisodePreviewPagesByEpisodeID(ctx context.Context, arg ListEpisodePreviewPagesByEpisodeIDParams) ([]ListEpisodePreviewPagesByEpisodeIDRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodePreviewPagesByEpisodeID, arg.TenantID, arg.EpisodeID)
 	if err != nil {
 		return nil, err
 	}
@@ -728,18 +756,25 @@ func (q *Queries) ListEpisodePreviewPagesByEpisodeID(ctx context.Context, episod
 
 const UpdateEpisodeImageDisplayOrderByIDForEpisode = `-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
 UPDATE episode_images
-SET display_order = $3
-WHERE id = $1
-    AND episode_id = $2
+SET display_order = $1
+WHERE tenant_id = $2
+    AND id = $3
+    AND episode_id = $4
 `
 
 type UpdateEpisodeImageDisplayOrderByIDForEpisodeParams struct {
+	DisplayOrder int32     `json:"display_order"`
+	TenantID     uuid.UUID `json:"tenant_id"`
 	ID           uuid.UUID `json:"id"`
 	EpisodeID    uuid.UUID `json:"episode_id"`
-	DisplayOrder int32     `json:"display_order"`
 }
 
 func (q *Queries) UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode, arg.ID, arg.EpisodeID, arg.DisplayOrder)
+	_, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode,
+		arg.DisplayOrder,
+		arg.TenantID,
+		arg.ID,
+		arg.EpisodeID,
+	)
 	return err
 }

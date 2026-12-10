@@ -20,9 +20,9 @@ type dueCampaignBanner struct {
 
 func dueCampaignBanners(t *testing.T, ctx context.Context, q *dbmodels.Queries) []dueCampaignBanner {
 	t.Helper()
-	rows, err := q.ListCampaignBannerBoundariesDue(ctx)
+	rows, err := q.ListCampaignBannerBoundariesDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListCampaignBannerBoundariesDue: %v", err)
+		t.Fatalf("ListCampaignBannerBoundariesDueAcrossTenants: %v", err)
 	}
 	due := make([]dueCampaignBanner, 0, len(rows))
 	for _, row := range rows {
@@ -62,11 +62,11 @@ func TestListCampaignBannerBoundariesDue(t *testing.T) {
 	}
 
 	for _, id := range []uuid.UUID{opened.ID, over.ID} {
-		if err := q.MarkCampaignBannerStartRevalidated(ctx, id); err != nil {
+		if err := q.MarkCampaignBannerStartRevalidated(ctx, dbmodels.MarkCampaignBannerStartRevalidatedParams{TenantID: tenant.ID, ID: id}); err != nil {
 			t.Fatalf("MarkCampaignBannerStartRevalidated: %v", err)
 		}
 	}
-	if err := q.MarkCampaignBannerEndRevalidated(ctx, over.ID); err != nil {
+	if err := q.MarkCampaignBannerEndRevalidated(ctx, dbmodels.MarkCampaignBannerEndRevalidatedParams{TenantID: tenant.ID, ID: over.ID}); err != nil {
 		t.Fatalf("MarkCampaignBannerEndRevalidated: %v", err)
 	}
 	if got := dueCampaignBanners(t, ctx, q); len(got) != 0 {
@@ -90,10 +90,10 @@ func TestMarkCampaignBannerBoundaryLeavesABoundaryStillAhead(t *testing.T) {
 		Published: true, StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour),
 	})
 
-	if err := q.MarkCampaignBannerStartRevalidated(ctx, ahead.ID); err != nil {
+	if err := q.MarkCampaignBannerStartRevalidated(ctx, dbmodels.MarkCampaignBannerStartRevalidatedParams{TenantID: tenant.ID, ID: ahead.ID}); err != nil {
 		t.Fatalf("MarkCampaignBannerStartRevalidated: %v", err)
 	}
-	if err := q.MarkCampaignBannerEndRevalidated(ctx, ahead.ID); err != nil {
+	if err := q.MarkCampaignBannerEndRevalidated(ctx, dbmodels.MarkCampaignBannerEndRevalidatedParams{TenantID: tenant.ID, ID: ahead.ID}); err != nil {
 		t.Fatalf("MarkCampaignBannerEndRevalidated: %v", err)
 	}
 	var marked int

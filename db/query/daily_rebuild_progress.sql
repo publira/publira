@@ -1,4 +1,4 @@
--- name: ListDailyRebuildProgress :many
+-- name: ListDailyRebuildProgressAcrossTenants :many
 SELECT tenant_id, episode_reads_projected_at, content_stats_through, rankings_through, recommend_features_through
 FROM daily_rebuild_progress
 ORDER BY tenant_id;

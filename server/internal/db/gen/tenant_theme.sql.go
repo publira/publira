@@ -295,8 +295,8 @@ type GetTenantThemeByTenantIDRow struct {
 	UpdatedAt                  time.Time     `json:"updated_at"`
 }
 
-func (q *Queries) GetTenantThemeByTenantID(ctx context.Context, id uuid.UUID) (GetTenantThemeByTenantIDRow, error) {
-	row := q.db.QueryRowContext(ctx, GetTenantThemeByTenantID, id)
+func (q *Queries) GetTenantThemeByTenantID(ctx context.Context, tenantID uuid.UUID) (GetTenantThemeByTenantIDRow, error) {
+	row := q.db.QueryRowContext(ctx, GetTenantThemeByTenantID, tenantID)
 	var i GetTenantThemeByTenantIDRow
 	err := row.Scan(
 		&i.TenantID,
@@ -349,10 +349,16 @@ SELECT tenant_image_id,
     width,
     height
 FROM tenant_image_variants
-WHERE tenant_image_id = ANY($1::uuid [])
+WHERE tenant_id = $1
+    AND tenant_image_id = ANY($2::uuid [])
 ORDER BY tenant_image_id,
     variant_type
 `
+
+type ListTenantImageVariantsByImageIDsParams struct {
+	TenantID uuid.UUID   `json:"tenant_id"`
+	ImageIds []uuid.UUID `json:"image_ids"`
+}
 
 type ListTenantImageVariantsByImageIDsRow struct {
 	TenantImageID uuid.UUID `json:"tenant_image_id"`
@@ -366,8 +372,8 @@ type ListTenantImageVariantsByImageIDsRow struct {
 
 // The theme carries every branding image together, so their variants are read
 // in one statement rather than one query per slot.
-func (q *Queries) ListTenantImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListTenantImageVariantsByImageIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantImageVariantsByImageIDs, pq.Array(imageIds))
+func (q *Queries) ListTenantImageVariantsByImageIDs(ctx context.Context, arg ListTenantImageVariantsByImageIDsParams) ([]ListTenantImageVariantsByImageIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantImageVariantsByImageIDs, arg.TenantID, pq.Array(arg.ImageIds))
 	if err != nil {
 		return nil, err
 	}

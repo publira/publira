@@ -550,7 +550,7 @@ func (s *adminServer) CreateVersion(
 	if err != nil {
 		return nil, err
 	}
-	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, page.PageTranslation.ID)
+	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, dbmodels.GetMaxPageVersionNumberByTranslationIDParams{TenantID: tenant.ID, TranslationID: page.PageTranslation.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get max page version number", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
@@ -595,6 +595,7 @@ func pageVersionListKey(translationID uuid.UUID) pagination.ListKey {
 
 func (s *adminServer) pageVersionPage(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	translationID uuid.UUID,
 	keys pagination.CountUUIDKeys,
 	direction pagination.Direction,
@@ -606,6 +607,7 @@ func (s *adminServer) pageVersionPage(
 	cursorVersion := sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid}
 	if direction == pagination.Backward {
 		rows, err := queries.ListPageVersionsByTranslationIDAsc(ctx, dbmodels.ListPageVersionsByTranslationIDAscParams{
+			TenantID:            tenantID,
 			OmitContentMarkdown: omitContent,
 			TranslationID:       translationID,
 			CursorID:            cursorID,
@@ -620,6 +622,7 @@ func (s *adminServer) pageVersionPage(
 		return versions, err
 	}
 	rows, err := queries.ListPageVersionsByTranslationIDDesc(ctx, dbmodels.ListPageVersionsByTranslationIDDescParams{
+		TenantID:            tenantID,
 		OmitContentMarkdown: omitContent,
 		TranslationID:       translationID,
 		CursorID:            cursorID,
@@ -658,7 +661,7 @@ func (s *adminServer) ListVersions(
 	// The console of the release before asks for neither field and reads every
 	// version, body included, from one answer.
 	if req.Limit == 0 && strings.TrimSpace(req.Token) == "" {
-		rows, err := s.queriesFor(ctx).ListPageVersionsByTranslationID(ctx, translationID)
+		rows, err := s.queriesFor(ctx).ListPageVersionsByTranslationID(ctx, dbmodels.ListPageVersionsByTranslationIDParams{TenantID: tenant.ID, TranslationID: translationID})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list page versions", err, "tenant_id", tenant.ID.String())
 		}
@@ -690,7 +693,7 @@ func (s *adminServer) ListVersions(
 	}
 
 	// One row past the page: its presence is what says another page exists.
-	rows, err := s.pageVersionPage(ctx, translationID, keys, cursor.Direction, req.OmitContentMarkdown, limit+1)
+	rows, err := s.pageVersionPage(ctx, tenant.ID, translationID, keys, cursor.Direction, req.OmitContentMarkdown, limit+1)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list page versions", err, "tenant_id", tenant.ID.String())
 	}
@@ -745,6 +748,7 @@ func (s *adminServer) GetVersion(
 		return nil, err
 	}
 	version, err := s.queriesFor(ctx).GetPageVersionByIDForTranslation(ctx, dbmodels.GetPageVersionByIDForTranslationParams{
+		TenantID:      tenant.ID,
 		ID:            versionID,
 		TranslationID: page.PageTranslation.ID,
 	})
@@ -789,6 +793,7 @@ func (s *adminServer) PublishVersion(
 	var version dbmodels.PageVersion
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		published, err := s.queriesFor(txCtx).PublishPageVersion(txCtx, dbmodels.PublishPageVersionParams{
+			TenantID:         tenant.ID,
 			ID:               versionID,
 			TranslationID:    page.PageTranslation.ID,
 			RequireAgreement: req.RequireAgreement,
@@ -941,6 +946,7 @@ func (s *adminServer) RollbackToVersion(
 	}
 	// Fetch the target version to copy its content
 	target, err := s.queriesFor(ctx).GetPageVersionByIDForTranslation(ctx, dbmodels.GetPageVersionByIDForTranslationParams{
+		TenantID:      tenant.ID,
 		ID:            versionID,
 		TranslationID: page.PageTranslation.ID,
 	})
@@ -950,7 +956,7 @@ func (s *adminServer) RollbackToVersion(
 		}
 		return nil, s.internalDBError(ctx, "failed to get page version for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "version_id", versionID.String())
 	}
-	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, page.PageTranslation.ID)
+	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, dbmodels.GetMaxPageVersionNumberByTranslationIDParams{TenantID: tenant.ID, TranslationID: page.PageTranslation.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get max page version number for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
@@ -1120,7 +1126,7 @@ func (s *adminServer) DeletePageTranslation(
 	if err != nil {
 		return nil, err
 	}
-	count, err := queries.CountPageTranslations(txCtx, pageID)
+	count, err := queries.CountPageTranslations(txCtx, dbmodels.CountPageTranslationsParams{TenantID: tenant.ID, PageID: pageID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count page translations", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}

@@ -88,7 +88,7 @@ func (q *Queries) InsertPlatformSettings(ctx context.Context, arg InsertPlatform
 	return i, err
 }
 
-const ListTenantIDsInDefaultCurrency = `-- name: ListTenantIDsInDefaultCurrency :many
+const ListTenantIDsInDefaultCurrencyAcrossTenants = `-- name: ListTenantIDsInDefaultCurrencyAcrossTenants :many
 SELECT t.id
 FROM tenants t
 WHERE NOT EXISTS (
@@ -102,8 +102,8 @@ ORDER BY t.id
 // Every tenant that sells in the platform's default currency, having saved no
 // payment settings of its own, and whose site therefore shows its prices in
 // it. Read as publira_platform, which bypasses RLS.
-func (q *Queries) ListTenantIDsInDefaultCurrency(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantIDsInDefaultCurrency)
+func (q *Queries) ListTenantIDsInDefaultCurrencyAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantIDsInDefaultCurrencyAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (q *Queries) LockPlatformConfig(ctx context.Context) (PlatformConfig, error
 	return i, err
 }
 
-const PlatformCurrencyHasSales = `-- name: PlatformCurrencyHasSales :one
+const PlatformCurrencyHasSalesAcrossTenants = `-- name: PlatformCurrencyHasSalesAcrossTenants :one
 SELECT EXISTS (
         SELECT 1
         FROM purchases p
@@ -166,8 +166,8 @@ SELECT EXISTS (
 // no payment settings of its own, has a purchase, test ones included. Its
 // prices and the amounts it recorded are amounts in that currency, so the
 // default cannot change under it.
-func (q *Queries) PlatformCurrencyHasSales(ctx context.Context) (bool, error) {
-	row := q.db.QueryRowContext(ctx, PlatformCurrencyHasSales)
+func (q *Queries) PlatformCurrencyHasSalesAcrossTenants(ctx context.Context) (bool, error) {
+	row := q.db.QueryRowContext(ctx, PlatformCurrencyHasSalesAcrossTenants)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

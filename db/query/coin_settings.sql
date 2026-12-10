@@ -89,7 +89,7 @@ FROM tenant_coin_config
 WHERE tenant_id = $1
 FOR SHARE;
 
--- name: ListTenantsWithCoinsEnabled :many
+-- name: ListTenantsWithCoinsEnabledAcrossTenants :many
 -- Every tenant that has turned its coins on, across every tenant: the ones
 -- whose storefronts change when the platform allows or forbids tenant coins.
 SELECT tenant_id

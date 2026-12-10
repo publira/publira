@@ -1014,7 +1014,7 @@ func (q *Queries) ListSeriesByTenantDesc(ctx context.Context, arg ListSeriesByTe
 	return items, nil
 }
 
-const ListSeriesPublicationsDue = `-- name: ListSeriesPublicationsDue :many
+const ListSeriesPublicationsDueAcrossTenants = `-- name: ListSeriesPublicationsDueAcrossTenants :many
 SELECT s.id,
     s.tenant_id,
     s.public_id,
@@ -1029,7 +1029,7 @@ ORDER BY s.published_at ASC,
     s.id ASC
 `
 
-type ListSeriesPublicationsDueRow struct {
+type ListSeriesPublicationsDueAcrossTenantsRow struct {
 	ID          uuid.UUID    `json:"id"`
 	TenantID    uuid.UUID    `json:"tenant_id"`
 	PublicID    string       `json:"public_id"`
@@ -1041,15 +1041,15 @@ type ListSeriesPublicationsDueRow struct {
 // of the site caches the apply-series-publications batch has not recorded yet.
 //
 // This spans every tenant, so the connection must bypass RLS.
-func (q *Queries) ListSeriesPublicationsDue(ctx context.Context) ([]ListSeriesPublicationsDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListSeriesPublicationsDue)
+func (q *Queries) ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]ListSeriesPublicationsDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesPublicationsDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListSeriesPublicationsDueRow
+	var items []ListSeriesPublicationsDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListSeriesPublicationsDueRow
+		var i ListSeriesPublicationsDueAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -1140,40 +1140,49 @@ func (q *Queries) LockSeriesPublicationDue(ctx context.Context, arg LockSeriesPu
 const MarkSeriesPublicationRevalidated = `-- name: MarkSeriesPublicationRevalidated :exec
 UPDATE series
 SET publication_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND publication_revalidated_at IS NULL
     AND published_at <= NOW()
 `
 
+type MarkSeriesPublicationRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // The instant is compared again so that a series rescheduled into the future
 // between the listing and this mark keeps its drop owed for the new instant.
-func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkSeriesPublicationRevalidated, id)
+func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkSeriesPublicationRevalidated, arg.TenantID, arg.ID)
 	return err
 }
 
 const UpdateSeriesBase = `-- name: UpdateSeriesBase :exec
 UPDATE series
-SET label_id = $2,
-    availability = $3,
-    purchase_availability = $4,
+SET label_id = $1,
+    availability = $2,
+    purchase_availability = $3,
     updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $4
+    AND id = $5
 `
 
 type UpdateSeriesBaseParams struct {
-	ID                   uuid.UUID      `json:"id"`
 	LabelID              uuid.NullUUID  `json:"label_id"`
 	Availability         string         `json:"availability"`
 	PurchaseAvailability sql.NullString `json:"purchase_availability"`
+	TenantID             uuid.UUID      `json:"tenant_id"`
+	ID                   uuid.UUID      `json:"id"`
 }
 
 func (q *Queries) UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) error {
 	_, err := q.db.ExecContext(ctx, UpdateSeriesBase,
-		arg.ID,
 		arg.LabelID,
 		arg.Availability,
 		arg.PurchaseAvailability,
+		arg.TenantID,
+		arg.ID,
 	)
 	return err
 }
@@ -1316,18 +1325,19 @@ func (q *Queries) UpdateSeriesListing(ctx context.Context, arg UpdateSeriesListi
 
 const UpdateSeriesPublication = `-- name: UpdateSeriesPublication :one
 UPDATE series s
-SET published_at = $2::timestamptz,
+SET published_at = $1::timestamptz,
     is_published = CASE
-        WHEN $2::timestamptz IS NULL THEN false
+        WHEN $1::timestamptz IS NULL THEN false
         ELSE true
     END,
     publication_revalidated_at = CASE
-        WHEN $2::timestamptz <= NOW() THEN NOW()
+        WHEN $1::timestamptz <= NOW() THEN NOW()
         ELSE NULL
     END,
     updated_at = NOW()
 FROM series old
-WHERE s.id = $1
+WHERE s.tenant_id = $2
+    AND s.id = $3
     AND old.id = s.id
 RETURNING (
     old.publication_revalidated_at IS NULL
@@ -1354,8 +1364,9 @@ RETURNING (
 `
 
 type UpdateSeriesPublicationParams struct {
-	ID          uuid.UUID    `json:"id"`
 	PublishedAt sql.NullTime `json:"published_at"`
+	TenantID    uuid.UUID    `json:"tenant_id"`
+	ID          uuid.UUID    `json:"id"`
 }
 
 type UpdateSeriesPublicationRow struct {
@@ -1390,7 +1401,7 @@ type UpdateSeriesPublicationRow struct {
 // the site, and the two withdrawn_ columns are the publication it ends: its
 // instant, and when the save or the batch applied it, null while nothing has.
 func (q *Queries) UpdateSeriesPublication(ctx context.Context, arg UpdateSeriesPublicationParams) (UpdateSeriesPublicationRow, error) {
-	row := q.db.QueryRowContext(ctx, UpdateSeriesPublication, arg.ID, arg.PublishedAt)
+	row := q.db.QueryRowContext(ctx, UpdateSeriesPublication, arg.PublishedAt, arg.TenantID, arg.ID)
 	var i UpdateSeriesPublicationRow
 	err := row.Scan(
 		&i.AppliesPublication,

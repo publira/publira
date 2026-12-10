@@ -114,6 +114,7 @@ func TestDBAdminListReadersLeavesBirthDatesOut(t *testing.T) {
 	defer cancel()
 	for _, reader := range []testutil.TenantUser{older, newer} {
 		if _, err := dbmodels.New(env.PG.DB).SetUserBirthDateByID(ctx, dbmodels.SetUserBirthDateByIDParams{
+			TenantID:  reader.TenantID,
 			ID:        reader.ID,
 			BirthDate: sql.NullTime{Time: time.Date(1990, time.April, 2, 0, 0, 0, 0, time.UTC), Valid: true},
 		}); err != nil {
@@ -209,6 +210,7 @@ func TestDBAdminGetReaderReadsOneReaderOfTheTenant(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := dbmodels.New(env.PG.DB).SetUserBirthDateByID(ctx, dbmodels.SetUserBirthDateByIDParams{
+		TenantID:  reader.TenantID,
 		ID:        reader.ID,
 		BirthDate: sql.NullTime{Time: time.Date(2000, time.January, 2, 0, 0, 0, 0, time.UTC), Valid: true},
 	}); err != nil {
@@ -460,6 +462,7 @@ func TestDBAdminSetReaderBirthDateCorrectsAWrittenOnceDate(t *testing.T) {
 	defer cancel()
 	// The date the reader wrote themselves, which UpdateMe will not rewrite.
 	if _, err := dbmodels.New(env.PG.DB).SetUserBirthDateByID(ctx, dbmodels.SetUserBirthDateByIDParams{
+		TenantID:  reader.TenantID,
 		ID:        reader.ID,
 		BirthDate: sql.NullTime{Time: time.Date(2015, time.March, 4, 0, 0, 0, 0, time.UTC), Valid: true},
 	}); err != nil {
@@ -634,6 +637,7 @@ func TestDBAdminReaderActionsReachStaffAccounts(t *testing.T) {
 	// A staff account the console creates has its address confirmed, so lifting
 	// its suspension makes it active again rather than inactive.
 	if _, err := dbmodels.New(env.PG.DB).UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        editor.TenantID,
 		ID:              editor.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {

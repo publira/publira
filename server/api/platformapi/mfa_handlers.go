@@ -203,7 +203,7 @@ func (a operatorMfaAccount) UnusedRecoveryCodes(ctx context.Context, q dbmodels.
 }
 
 func (a operatorMfaAccount) MarkRecoveryCodeUsed(ctx context.Context, q dbmodels.Querier, id uuid.UUID) (bool, error) {
-	spent, err := q.MarkPlatformUserMfaRecoveryCodeUsed(ctx, id)
+	spent, err := q.MarkPlatformUserMfaRecoveryCodeUsed(ctx, dbmodels.MarkPlatformUserMfaRecoveryCodeUsedParams{PlatformUserID: a.actor.User.ID, ID: id})
 	return spent == 1, err
 }
 

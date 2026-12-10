@@ -58,7 +58,8 @@ FOR UPDATE;
 -- name: CountPageTranslations :one
 SELECT count(*)::int AS translations
 FROM page_translations
-WHERE page_id = sqlc.arg('page_id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND page_id = sqlc.arg('page_id');
 
 -- name: DeletePageTranslation :one
 -- The translation's versions go with it (page_versions_tenant_page_translation_id_fkey).
@@ -136,7 +137,8 @@ RETURNING *;
 -- COALESCE makes the first version of a translation number 1.
 SELECT COALESCE(MAX(version_number), 0)::int AS max_version
 FROM page_versions
-WHERE translation_id = sqlc.arg('translation_id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND translation_id = sqlc.arg('translation_id');
 
 -- name: CreatePageVersion :one
 INSERT INTO page_versions (id, page_id, translation_id, tenant_id, version_number, content_markdown, author_user_id)
@@ -145,11 +147,14 @@ RETURNING *;
 
 -- name: GetPageVersionByIDForTranslation :one
 SELECT * FROM page_versions
-WHERE id = sqlc.arg('id') AND translation_id = sqlc.arg('translation_id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND id = sqlc.arg('id')
+	AND translation_id = sqlc.arg('translation_id');
 
 -- name: ListPageVersionsByTranslationID :many
 SELECT * FROM page_versions
-WHERE translation_id = sqlc.arg('translation_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND translation_id = sqlc.arg('translation_id')
 ORDER BY version_number DESC;
 
 -- name: ListPageVersionsByTranslationIDDesc :many
@@ -160,7 +165,8 @@ SELECT id, page_id, version_number,
 	CASE WHEN sqlc.arg('omit_content_markdown')::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
 	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
 FROM page_versions
-WHERE translation_id = sqlc.arg('translation_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND translation_id = sqlc.arg('translation_id')
 	AND (
 		sqlc.narg('cursor_id')::uuid IS NULL
 		OR (
@@ -181,7 +187,8 @@ SELECT id, page_id, version_number,
 	CASE WHEN sqlc.arg('omit_content_markdown')::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
 	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
 FROM page_versions
-WHERE translation_id = sqlc.arg('translation_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND translation_id = sqlc.arg('translation_id')
 	AND (
 		sqlc.narg('cursor_id')::uuid IS NULL
 		OR (
@@ -207,7 +214,9 @@ SET status = 'published',
 		WHEN sqlc.arg('require_agreement')::boolean THEN NOW()
 		ELSE agreement_required_at
 	END
-WHERE id = sqlc.arg('id') AND translation_id = sqlc.arg('translation_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+	AND id = sqlc.arg('id')
+	AND translation_id = sqlc.arg('translation_id')
 RETURNING *;
 
 -- name: ListPublishedPagesForTenant :many

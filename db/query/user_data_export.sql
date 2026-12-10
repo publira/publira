@@ -67,7 +67,7 @@ ORDER BY requested_at DESC,
     id DESC
 LIMIT 1;
 
--- name: ClaimUserDataExport :one
+-- name: ClaimUserDataExportAcrossTenants :one
 -- Takes up the oldest request no worker is building: one never claimed, or
 -- one whose claim is older than stale_before, which a worker that died
 -- mid-build left behind. A request whose account is gone is the purge's.
@@ -121,7 +121,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND ready_at IS NULL
     AND failed_at IS NULL;
 
--- name: ListPurgeableUserDataExports :many
+-- name: ListPurgeableUserDataExportsAcrossTenants :many
 -- The requests the purge takes: those whose time is up, and those whose
 -- account is gone, archive and all.
 SELECT id,
@@ -135,7 +135,7 @@ WHERE (
 ORDER BY id
 LIMIT sqlc.arg('limit');
 
--- name: DeleteUserDataExports :execrows
+-- name: DeleteUserDataExportsAcrossTenants :execrows
 DELETE FROM user_data_exports
 WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 

@@ -5,7 +5,8 @@
 -- name: GetUserMfaTotpByUserID :one
 SELECT *
 FROM user_mfa_totp
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- name: UpsertUserMfaTotpSecret :one
 -- Starting enrollment replaces whatever unconfirmed secret was there.
@@ -30,7 +31,8 @@ RETURNING *;
 UPDATE user_mfa_totp
 SET enabled_at = now(),
     updated_at = now()
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
   AND enabled_at IS NULL;
 
 -- name: MarkUserMfaTotpVerified :execrows
@@ -42,7 +44,8 @@ WHERE user_id = $1
 UPDATE user_mfa_totp
 SET last_verified_step = sqlc.arg('last_verified_step'),
     updated_at = now()
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND (
         last_verified_step IS NULL
         OR last_verified_step < sqlc.arg('last_verified_step')
@@ -50,13 +53,15 @@ WHERE user_id = sqlc.arg('user_id')
 
 -- name: DeleteUserMfaTotpByUserID :exec
 DELETE FROM user_mfa_totp
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- name: DeleteUnconfirmedUserMfaTotp :exec
 -- A confirmed authenticator is a factor and stays; an unconfirmed one is only
 -- an enrollment someone started.
 DELETE FROM user_mfa_totp
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
   AND enabled_at IS NULL;
 
 -- name: CreateUserMfaRecoveryCode :exec
@@ -66,25 +71,29 @@ VALUES ($1, $2, $3, $4);
 -- name: ListUnusedUserMfaRecoveryCodes :many
 SELECT id, code_hash
 FROM user_mfa_recovery_codes
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND used_at IS NULL
 ORDER BY created_at, id;
 
 -- name: CountUnusedUserMfaRecoveryCodes :one
 SELECT count(*)
 FROM user_mfa_recovery_codes
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND used_at IS NULL;
 
 -- name: MarkUserMfaRecoveryCodeUsed :execrows
 UPDATE user_mfa_recovery_codes
 SET used_at = now()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND used_at IS NULL;
 
 -- name: DeleteUserMfaRecoveryCodesByUserID :exec
 DELETE FROM user_mfa_recovery_codes
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- name: MarkUserMfaChallengeUsed :execrows
 -- The INSERT is the claim on the challenge rather than a lookup followed by
@@ -98,7 +107,8 @@ ON CONFLICT (jti) DO NOTHING;
 -- name: GetUserMfaLockout :one
 SELECT *
 FROM user_mfa_lockouts
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- name: RecordUserMfaFailure :one
 -- One refused code or assertion, whichever second factor it was for.
@@ -167,7 +177,8 @@ RETURNING *;
 -- A second factor that checked out clears the count, and so does starting an
 -- enrollment, so a stalled attempt never blocks the next one.
 DELETE FROM user_mfa_lockouts
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- name: LockUserMfaFactors :exec
 -- Serialises, for the rest of the transaction, every change to an account's

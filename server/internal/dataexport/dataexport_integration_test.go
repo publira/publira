@@ -496,7 +496,7 @@ func TestRunPendingFailsARequestEveryWorkerDiedBuilding(t *testing.T) {
 	queries := dbmodels.New(db)
 	at := time.Date(2026, 11, 2, 6, 0, 0, 0, time.UTC)
 	for range dataexport.MaxAttempts {
-		if _, err := queries.ClaimUserDataExport(context.Background(), dbmodels.ClaimUserDataExportParams{
+		if _, err := queries.ClaimUserDataExportAcrossTenants(context.Background(), dbmodels.ClaimUserDataExportAcrossTenantsParams{
 			ClaimedAt:   sql.NullTime{Time: at, Valid: true},
 			StaleBefore: at.Add(-dataexport.StaleClaim),
 		}); err != nil {

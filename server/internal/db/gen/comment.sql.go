@@ -222,7 +222,8 @@ SELECT cc.id,
     cc.public_id,
     cc.name
 FROM creators cc
-WHERE cc.id = credited_creator_of_account(
+WHERE cc.tenant_id = $1::uuid
+    AND cc.id = credited_creator_of_account(
         $1::uuid,
         $2::uuid,
         $3::uuid

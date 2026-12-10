@@ -75,10 +75,12 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND token = sqlc.arg('token');
 
 -- The send path's answer to a token FCM reports as revoked. It runs in the
--- outbox worker, which knows the token and not who registered it.
+-- outbox worker, which knows the tenant and the token and not who registered
+-- it.
 -- name: DeleteUserPushDeviceByToken :execrows
 DELETE FROM user_push_devices
-WHERE token = sqlc.arg('token');
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND token = sqlc.arg('token');
 
 -- One page of the devices to push one notification to, ordered by recipient
 -- and token after the previous page's last pair (the nil UUID and an empty

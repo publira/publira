@@ -355,7 +355,7 @@ func (q *Queries) GetTenantByPublicID(ctx context.Context, publicID string) (Ten
 	return i, err
 }
 
-const GetTenantByUserID = `-- name: GetTenantByUserID :one
+const GetTenantByUserIDAcrossTenants = `-- name: GetTenantByUserIDAcrossTenants :one
 SELECT t.id,
     t.public_id,
     t.name,
@@ -366,16 +366,16 @@ WHERE u.id = $1
 LIMIT 1
 `
 
-type GetTenantByUserIDRow struct {
+type GetTenantByUserIDAcrossTenantsRow struct {
 	ID        uuid.UUID `json:"id"`
 	PublicID  string    `json:"public_id"`
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
-func (q *Queries) GetTenantByUserID(ctx context.Context, id uuid.UUID) (GetTenantByUserIDRow, error) {
-	row := q.db.QueryRowContext(ctx, GetTenantByUserID, id)
-	var i GetTenantByUserIDRow
+func (q *Queries) GetTenantByUserIDAcrossTenants(ctx context.Context, id uuid.UUID) (GetTenantByUserIDAcrossTenantsRow, error) {
+	row := q.db.QueryRowContext(ctx, GetTenantByUserIDAcrossTenants, id)
+	var i GetTenantByUserIDAcrossTenantsRow
 	err := row.Scan(
 		&i.ID,
 		&i.PublicID,

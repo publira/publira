@@ -450,8 +450,9 @@ func (s *adminServer) CreateCampaignBanner(
 		return nil, err
 	}
 	if err := queries.SetCampaignBannerImage(txCtx, dbmodels.SetCampaignBannerImageParams{
-		ID:      created.ID,
-		ImageID: uuid.NullUUID{UUID: imageID, Valid: true},
+		TenantID: tenant.ID,
+		ID:       created.ID,
+		ImageID:  uuid.NullUUID{UUID: imageID, Valid: true},
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to point the campaign banner at its image", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", created.ID.String())
 	}
@@ -539,6 +540,7 @@ func (s *adminServer) UpdateCampaignBanner(
 		imageID = uuid.NullUUID{UUID: created, Valid: true}
 	}
 	if err := s.queriesFor(txCtx).UpdateCampaignBanner(txCtx, dbmodels.UpdateCampaignBannerParams{
+		TenantID:    tenant.ID,
 		ID:          current.ID,
 		LinkUrl:     link,
 		AltText:     altText,
@@ -606,6 +608,7 @@ func (s *adminServer) ReorderCampaignBanners(
 		for index, key := range order {
 			id := uuid.MustParse(key)
 			if err := queries.UpdateCampaignBannerDisplayOrder(txCtx, dbmodels.UpdateCampaignBannerDisplayOrderParams{
+				TenantID:     tenant.ID,
 				ID:           id,
 				DisplayOrder: int32(index + 1),
 			}); err != nil {

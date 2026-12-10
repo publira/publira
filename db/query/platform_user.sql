@@ -222,7 +222,7 @@ LIMIT 1;
 DELETE FROM platform_user_roles
 WHERE platform_user_id = $1;
 
--- name: ListRecentPlatformEvents :many
+-- name: ListRecentPlatformEventsAcrossTenants :many
 SELECT event_type,
     action,
     target,

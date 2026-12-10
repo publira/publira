@@ -406,7 +406,7 @@ WHERE id = $1
     AND tenant_id = $2
 RETURNING id;
 
--- name: ListPinnedAnnouncementsDue :many
+-- name: ListPinnedAnnouncementsDueAcrossTenants :many
 -- Every announcement whose pinned window has passed, across all tenants, for
 -- the ticker job that clears the flag and drops what the sites cached.
 SELECT id, tenant_id
@@ -424,7 +424,8 @@ ORDER BY tenant_id, id;
 -- meantime, and that banner is not to be taken down.
 UPDATE announcements
 SET pinned = false
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND pinned
     AND pinned_until IS NOT NULL
     AND pinned_until <= NOW();
@@ -470,7 +471,7 @@ WHERE id = sqlc.arg('id')
     AND tenant_id = sqlc.arg('tenant_id')
     AND delivered_at IS NULL;
 
--- name: ListAnnouncementsDue :many
+-- name: ListAnnouncementsDueAcrossTenants :many
 -- Every scheduled announcement whose time has passed, across all tenants, for
 -- the ticker job that hands each to the outbox.
 SELECT id,
@@ -489,7 +490,8 @@ ORDER BY deliver_at, id;
 -- as no rows.
 UPDATE announcements
 SET delivered_at = NOW()
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND delivered_at IS NULL
     AND deliver_at <= NOW()
 RETURNING id, tenant_id, pinned, audience;

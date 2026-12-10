@@ -26,8 +26,8 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/pinnedannou
 // Queries is the part of the generated querier this runner uses. The connection
 // behind it must bypass RLS: the listing spans every tenant.
 type Queries interface {
-	ListPinnedAnnouncementsDue(ctx context.Context) ([]dbmodels.ListPinnedAnnouncementsDueRow, error)
-	ClearAnnouncementPin(ctx context.Context, id uuid.UUID) error
+	ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow, error)
+	ClearAnnouncementPin(ctx context.Context, arg dbmodels.ClearAnnouncementPinParams) error
 }
 
 // Revalidator records Next.js cache tags as owed. *revalidate.Requester
@@ -69,7 +69,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "pinnedannouncements.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListPinnedAnnouncementsDue(ctx)
+	rows, err := r.queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list pinned announcements due", "error", err)
 		return
@@ -81,7 +81,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.pinned_announcements.due", len(rows)))
 	r.logger.InfoContext(ctx, "found pinned announcements to take down", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListPinnedAnnouncementsDueRow)
+	byTenant := make(map[uuid.UUID][]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow)
 	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		if _, seen := byTenant[row.TenantID]; !seen {
@@ -102,7 +102,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // answers for. The order matters: a flag cleared before the drop is owed would
 // never be retried, and the site would keep showing a banner whose window has
 // closed.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListPinnedAnnouncementsDueRow) {
+func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow) {
 	if r.reval != nil {
 		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
 			r.logger.WarnContext(ctx, "failed to record a revalidation after a pinned window closed",
@@ -115,7 +115,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 	}
 
 	for _, row := range rows {
-		if err := r.queries.ClearAnnouncementPin(ctx, row.ID); err != nil {
+		if err := r.queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: row.ID}); err != nil {
 			r.logger.ErrorContext(ctx, "failed to clear an announcement pin",
 				"tenant_id", tenantID.String(),
 				"announcement_id", row.ID.String(),

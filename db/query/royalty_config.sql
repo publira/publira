@@ -4,7 +4,7 @@ FROM tenant_royalty_config
 WHERE tenant_id = $1
 LIMIT 1;
 
--- name: ListAutomaticRoyaltyConfigs :many
+-- name: ListAutomaticRoyaltyConfigsAcrossTenants :many
 -- Every tenant that chose automatic closing, for the maintenance pass that
 -- closes their months across tenants.
 SELECT *

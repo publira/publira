@@ -294,9 +294,9 @@ func TestRunOnceOwesNoWebhookForASeriesHiddenSinceTheListing(t *testing.T) {
 
 	ticker := pg.OpenTickerDB(t)
 	queries := dbmodels.New(ticker)
-	due, err := queries.ListSeriesPublicationsDue(ctx)
+	due, err := queries.ListSeriesPublicationsDueAcrossTenants(ctx)
 	if err != nil || len(due) != 1 {
-		t.Fatalf("ListSeriesPublicationsDue = %+v, %v, want the series", due, err)
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
 	}
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = false, published_at = NULL WHERE id = $1", series.ID); err != nil {
 		t.Fatalf("hide series: %v", err)
@@ -342,9 +342,9 @@ func TestRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t *t
 
 	ticker := pg.OpenTickerDB(t)
 	queries := dbmodels.New(ticker)
-	due, err := queries.ListSeriesPublicationsDue(ctx)
+	due, err := queries.ListSeriesPublicationsDueAcrossTenants(ctx)
 	if err != nil || len(due) != 1 {
-		t.Fatalf("ListSeriesPublicationsDue = %+v, %v, want the series", due, err)
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
 	}
 
 	// The save takes the episode back to a draft, as UpdateEpisodePublishSchedule
@@ -493,8 +493,8 @@ type deleteTenantAfterListing struct {
 	delete func()
 }
 
-func (q deleteTenantAfterListing) ListSeriesPublicationsDue(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueRow, error) {
-	rows, err := q.Queries.ListSeriesPublicationsDue(ctx)
+func (q deleteTenantAfterListing) ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error) {
+	rows, err := q.Queries.ListSeriesPublicationsDueAcrossTenants(ctx)
 	q.delete()
 	return rows, err
 }

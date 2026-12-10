@@ -16,18 +16,19 @@ import (
 )
 
 type stubQueries struct {
-	due       []dbmodels.ListCampaignBannerBoundariesDueRow
+	due       []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow
 	dueErr    error
 	startMark []uuid.UUID
 	endMark   []uuid.UUID
 	markErr   error
 }
 
-func (s *stubQueries) ListCampaignBannerBoundariesDue(context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueRow, error) {
+func (s *stubQueries) ListCampaignBannerBoundariesDueAcrossTenants(context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow, error) {
 	return s.due, s.dueErr
 }
 
-func (s *stubQueries) MarkCampaignBannerStartRevalidated(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) MarkCampaignBannerStartRevalidated(_ context.Context, arg dbmodels.MarkCampaignBannerStartRevalidatedParams) error {
+	id := arg.ID
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -35,7 +36,8 @@ func (s *stubQueries) MarkCampaignBannerStartRevalidated(_ context.Context, id u
 	return nil
 }
 
-func (s *stubQueries) MarkCampaignBannerEndRevalidated(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) MarkCampaignBannerEndRevalidated(_ context.Context, arg dbmodels.MarkCampaignBannerEndRevalidatedParams) error {
+	id := arg.ID
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -69,7 +71,7 @@ func TestRunOnceRevalidatesOncePerTenantAndMarksEveryBoundary(t *testing.T) {
 	closed := uuid.Must(uuid.NewV7())
 	both := uuid.Must(uuid.NewV7())
 
-	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow{
 		{ID: opened, TenantID: tenantA, StartDue: yes(), EndDue: no()},
 		{ID: closed, TenantID: tenantA, StartDue: no(), EndDue: yes()},
 		{ID: both, TenantID: tenantB, StartDue: yes(), EndDue: yes()},
@@ -103,7 +105,7 @@ func TestRunOnceRevalidatesOncePerTenantAndMarksEveryBoundary(t *testing.T) {
 // a failed revalidation leaves the tenant's rows exactly as it found them.
 func TestRunOnceLeavesBoundariesUnmarkedWhenRevalidationFails(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow{
 		{ID: uuid.Must(uuid.NewV7()), TenantID: tenantID, StartDue: yes(), EndDue: no()},
 		{ID: uuid.Must(uuid.NewV7()), TenantID: tenantID, StartDue: no(), EndDue: yes()},
 	}}
@@ -120,7 +122,7 @@ func TestRunOnceLeavesBoundariesUnmarkedWhenRevalidationFails(t *testing.T) {
 // pass that kept collecting the boundaries it crossed would grow without end.
 func TestRunOnceMarksBoundariesWithoutARevalidator(t *testing.T) {
 	bannerID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow{
 		{ID: bannerID, TenantID: uuid.Must(uuid.NewV7()), StartDue: yes(), EndDue: no()},
 	}}
 

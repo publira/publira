@@ -85,8 +85,8 @@ func (s *adminServer) ResetReaderMfa(
 // ResetReaderMfa removes. It counts a console passkey of any RP ID, as the
 // reset deletes them all, and no passkey the account signs in to the site
 // with, which the reset leaves.
-func readerMfaEnabled(ctx context.Context, q Querier, userID uuid.UUID) (bool, error) {
-	totp, err := q.GetUserMfaTotpByUserID(ctx, userID)
+func readerMfaEnabled(ctx context.Context, q Querier, tenantID, userID uuid.UUID) (bool, error) {
+	totp, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: tenantID, UserID: userID})
 	switch {
 	case err == nil:
 		if totp.EnabledAt.Valid {
@@ -96,6 +96,7 @@ func readerMfaEnabled(ctx context.Context, q Querier, userID uuid.UUID) (bool, e
 		return false, fmt.Errorf("get mfa totp: %w", err)
 	}
 	passkeys, err := q.CountUserWebauthnCredentials(ctx, dbmodels.CountUserWebauthnCredentialsParams{
+		TenantID:     tenantID,
 		UserID:       userID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
 	})

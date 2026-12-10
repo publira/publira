@@ -59,7 +59,7 @@ func TestRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T)
 			name: "with a proven password and its address changed since",
 			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedProvenEndUser(t, tenantID, "READER01", "before@tenant-a.example.com", "Reader")
-				if _, err := dbmodels.New(pg.DB).UpdateUserEmailByID(context.Background(), dbmodels.UpdateUserEmailByIDParams{ID: user.ID, Email: email}); err != nil {
+				if _, err := dbmodels.New(pg.DB).UpdateUserEmailByID(context.Background(), dbmodels.UpdateUserEmailByIDParams{TenantID: tenantID, ID: user.ID, Email: email}); err != nil {
 					t.Fatalf("UpdateUserEmailByID: %v", err)
 				}
 				return user
@@ -77,7 +77,7 @@ func TestRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T)
 			name: "active with an address never confirmed",
 			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedUnverifiedEndUser(t, tenantID, "READER01", email, "Applicant")
-				setUserStatus(t, pg, user.ID, "active")
+				setUserStatus(t, pg, user, "active")
 				return user
 			},
 			addErr: ErrAccountUnconfirmed,
@@ -86,7 +86,7 @@ func TestRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T)
 			name: "suspended",
 			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedProvenEndUser(t, tenantID, "READER01", email, "Reader")
-				setUserStatus(t, pg, user.ID, "suspended")
+				setUserStatus(t, pg, user, "suspended")
 				return user
 			},
 			addErr: ErrAccountSuspended,
@@ -111,11 +111,11 @@ func TestRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T)
 				t.Fatalf("RoleGrantedImmediately = %v, want %v", invited.RoleGrantedImmediately, grants)
 			}
 			if grants {
-				assertRoles(t, pg, user.ID, auth.RoleTenantAdmin)
+				assertRoles(t, pg, user, auth.RoleTenantAdmin)
 				assertInvitationMails(t, pg, 0)
 				return
 			}
-			assertRoles(t, pg, user.ID)
+			assertRoles(t, pg, user)
 			if invited.Invitation.Email != email || invited.Invitation.Role != auth.RoleTenantAdmin {
 				t.Fatalf("invitation = %s as %s, want %s as %s", invited.Invitation.Email, invited.Invitation.Role, email, auth.RoleTenantAdmin)
 			}
@@ -144,7 +144,7 @@ func TestRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T)
 			if err := tx.Commit(); err != nil {
 				t.Fatalf("Commit: %v", err)
 			}
-			assertRoles(t, pg, user.ID, auth.RoleTenantAdmin)
+			assertRoles(t, pg, user, auth.RoleTenantAdmin)
 		})
 	}
 }
@@ -166,16 +166,16 @@ func inTx[T any](t *testing.T, pg *testutil.PostgresEnv, fn func(tx *sql.Tx) (T,
 	return result
 }
 
-func setUserStatus(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID, status string) {
+func setUserStatus(t *testing.T, pg *testutil.PostgresEnv, user testutil.TenantUser, status string) {
 	t.Helper()
-	if _, err := dbmodels.New(pg.DB).UpdateUserStatusByID(context.Background(), dbmodels.UpdateUserStatusByIDParams{ID: userID, Status: status}); err != nil {
+	if _, err := dbmodels.New(pg.DB).UpdateUserStatusByID(context.Background(), dbmodels.UpdateUserStatusByIDParams{TenantID: user.TenantID, ID: user.ID, Status: status}); err != nil {
 		t.Fatalf("UpdateUserStatusByID %s: %v", status, err)
 	}
 }
 
-func assertRoles(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID, want ...string) {
+func assertRoles(t *testing.T, pg *testutil.PostgresEnv, user testutil.TenantUser, want ...string) {
 	t.Helper()
-	roles, err := dbmodels.New(pg.DB).ListTenantUserRoles(context.Background(), userID)
+	roles, err := dbmodels.New(pg.DB).ListTenantUserRoles(context.Background(), dbmodels.ListTenantUserRolesParams{TenantID: user.TenantID, UserID: user.ID})
 	if err != nil {
 		t.Fatalf("ListTenantUserRoles: %v", err)
 	}

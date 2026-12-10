@@ -195,12 +195,18 @@ func (q *Queries) MarkPlatformUserMfaChallengeUsed(ctx context.Context, arg Mark
 const MarkPlatformUserMfaRecoveryCodeUsed = `-- name: MarkPlatformUserMfaRecoveryCodeUsed :execrows
 UPDATE platform_user_mfa_recovery_codes
 SET used_at = now()
-WHERE id = $1
+WHERE platform_user_id = $1
+    AND id = $2
     AND used_at IS NULL
 `
 
-func (q *Queries) MarkPlatformUserMfaRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkPlatformUserMfaRecoveryCodeUsed, id)
+type MarkPlatformUserMfaRecoveryCodeUsedParams struct {
+	PlatformUserID uuid.UUID `json:"platform_user_id"`
+	ID             uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkPlatformUserMfaRecoveryCodeUsed(ctx context.Context, arg MarkPlatformUserMfaRecoveryCodeUsedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, MarkPlatformUserMfaRecoveryCodeUsed, arg.PlatformUserID, arg.ID)
 	if err != nil {
 		return 0, err
 	}

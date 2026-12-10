@@ -36,17 +36,20 @@ RETURNING *;
 
 -- name: DeleteUserEmailChangeTokensByUserID :exec
 DELETE FROM user_email_change_tokens
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND completed_at IS NULL;
 
 -- name: DeleteUserEmailVerificationTokensByUserID :exec
 DELETE FROM user_email_verification_tokens
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND used_at IS NULL;
 
 -- name: DeleteUserPasswordResetTokensByUserID :exec
 DELETE FROM user_password_reset_tokens
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND completed_at IS NULL;
 
 -- name: GetUserEmailVerificationTokenByHashForTenant :one
@@ -88,27 +91,32 @@ LIMIT 1;
 -- Spends the link: no row affected means another request already spent it.
 UPDATE user_email_verification_tokens
 SET used_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND used_at IS NULL;
 
 -- name: MarkUserEmailChangeCurrentEmailConfirmed :exec
 UPDATE user_email_change_tokens
 SET current_email_confirmed_at = COALESCE(current_email_confirmed_at, NOW())
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: MarkUserEmailChangeNewEmailConfirmed :exec
 UPDATE user_email_change_tokens
 SET new_email_confirmed_at = COALESCE(new_email_confirmed_at, NOW())
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: MarkUserEmailChangeCompleted :exec
 UPDATE user_email_change_tokens
 SET completed_at = COALESCE(completed_at, NOW())
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: ClaimUserPasswordResetToken :execrows
 -- Spends the link: no row affected means another request already spent it.
 UPDATE user_password_reset_tokens
 SET completed_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND completed_at IS NULL;

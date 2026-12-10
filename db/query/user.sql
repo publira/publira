@@ -1,7 +1,8 @@
 -- name: BumpUserCredentialsVersion :one
 UPDATE users
 SET credentials_version = credentials_version + 1
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: GetUserByEmailForTenant :one
@@ -67,12 +68,22 @@ SELECT pg_advisory_xact_lock(
 -- name: GetUserByID :one
 SELECT *
 FROM users
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id');
+
+-- name: GetUserByIDAcrossTenants :one
+-- The Platform Console's read of an account it is given the ID of, whichever
+-- tenant holds it. What the console then writes to the account names the
+-- tenant this row carries.
+SELECT *
+FROM users
+WHERE id = sqlc.arg('id');
 
 -- name: GetUserByIDForUpdate :one
 SELECT *
 FROM users
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 FOR UPDATE;
 
 -- name: CreateUser :one
@@ -90,7 +101,8 @@ RETURNING *;
 -- name: ListTenantUserRoles :many
 SELECT role
 FROM tenant_user_roles
-WHERE user_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
 ORDER BY role;
 
 -- Worker fan-out: every user that holds a tenant_user_roles row is a
@@ -102,7 +114,7 @@ FROM tenant_user_roles tur
 WHERE tur.tenant_id = sqlc.arg('tenant_id')::uuid
 ORDER BY tur.user_id;
 
--- name: CountPendingEndUsers :one
+-- name: CountPendingEndUsersAcrossTenants :one
 SELECT COUNT(*)::int
 FROM users u
 WHERE u.status = 'inactive'
@@ -119,7 +131,7 @@ WHERE u.status = 'inactive'
 -- Forward uses the DESC query; backward uses ASC so the index can be scanned
 -- in reverse. The handler flips ASC rows back into display order.
 -- cursor rules: proto/README.md.
--- name: ListEndUsersDesc :many
+-- name: ListEndUsersDescAcrossTenants :many
 SELECT u.id,
     u.public_id,
     u.name,
@@ -166,7 +178,7 @@ WHERE NOT EXISTS (
 ORDER BY u.created_at DESC, u.id DESC
 LIMIT sqlc.arg('limit');
 
--- name: ListEndUsersAsc :many
+-- name: ListEndUsersAscAcrossTenants :many
 SELECT u.id,
     u.public_id,
     u.name,
@@ -706,12 +718,14 @@ RETURNING users.id,
 -- confirming the address never lifts a suspension.
 UPDATE users
 SET status = 'active'
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
     AND status = 'inactive';
 
 -- name: DeleteTenantUserRolesByUserID :exec
 DELETE FROM tenant_user_roles
-WHERE user_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
 
 -- CountOtherActiveTenantAdmins counts the active tenant_admin members of a
 -- tenant other than one user: who is left to sign in to the console once that
@@ -729,7 +743,7 @@ WHERE u.tenant_id = sqlc.arg('tenant_id')::uuid
             AND tur.role = 'tenant_admin'
     );
 
--- name: GetUserByPublicID :one
+-- name: GetUserByPublicIDAcrossTenants :one
 SELECT u.id,
     u.public_id,
     u.name,
@@ -772,22 +786,25 @@ LIMIT 1;
 -- VerifyUserEmail activates.
 UPDATE users
 SET status = CASE WHEN email_verified_at IS NULL THEN 'inactive' ELSE 'active' END
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: UpdateUserStatusByID :one
 UPDATE users
-SET status = $2
-WHERE id = $1
+SET status = sqlc.arg('status')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: UpdateUserEmailVerifiedAtByID :one
 -- Confirming the address proves it takes mail again, so a refusal recorded
 -- for it no longer keeps notification mail from it.
 UPDATE users
-SET email_verified_at = $2,
+SET email_verified_at = sqlc.arg('email_verified_at'),
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: MarkUserEmailUndeliverable :exec
@@ -808,18 +825,20 @@ WHERE tenant_id = sqlc.arg('tenant_id')::uuid
 -- says nothing about the new one, which the link that confirmed the change
 -- reached.
 UPDATE users
-SET email = $2,
+SET email = sqlc.arg('email'),
     password_proven_at = NULL,
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: UpdateUserPasswordHashByID :one
 -- Replaces the password on the strength of the one it replaces, so the new
 -- password is exactly as proven as the old one was.
 UPDATE users
-SET password_hash = $2
-WHERE id = $1
+SET password_hash = sqlc.arg('password_hash')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: ResetUserPasswordHashByID :one
@@ -827,10 +846,11 @@ RETURNING *;
 -- proves whoever set it holds the address, and that the address takes mail
 -- again.
 UPDATE users
-SET password_hash = $2,
+SET password_hash = sqlc.arg('password_hash'),
     password_proven_at = NOW(),
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: TakeOverUnverifiedUserByID :one
@@ -847,7 +867,8 @@ SET password_hash = NULL,
         ELSE status
     END,
     credentials_version = credentials_version + 1
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
     AND email_verified_at IS NULL
 RETURNING *;
 
@@ -870,7 +891,8 @@ SET name = sqlc.arg('name'),
         ELSE status
     END,
     credentials_version = credentials_version + 1
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
     AND (
         email_verified_at IS NULL
         OR (password_hash IS NOT NULL AND password_proven_at IS NULL)
@@ -880,12 +902,14 @@ RETURNING *;
 -- name: DeleteUserByID :exec
 -- Hard delete. Related rows go with the user wherever the foreign key cascades.
 DELETE FROM users
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id');
 
 -- name: UpdateUserNameByID :one
 UPDATE users
-SET name = $2
-WHERE id = $1
+SET name = sqlc.arg('name')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: SetUserBirthDateByID :one
@@ -894,8 +918,9 @@ RETURNING *;
 -- comes back as no rows, which the caller reports as a refusal rather than as
 -- a missing account.
 UPDATE users
-SET birth_date = $2
-WHERE id = $1
+SET birth_date = sqlc.arg('birth_date')
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
     AND birth_date IS NULL
 RETURNING *;
 

@@ -256,7 +256,7 @@ func TestPublishRetriesFollowerNotificationsAfterInsertFailure(t *testing.T) {
 	r := env.runner()
 	r.maxRetries = 1
 	attempts := 0
-	r.notify = func(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.notify = func(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		attempts++
 		if attempts == 1 {
 			return errors.New("insert boom")
@@ -397,7 +397,7 @@ func TestPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	r := New(pg.DB, dbmodels.New(pg.DB), nil, slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
 	attempts := 0
-	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		attempts++
 		return errors.New("publish boom")
 	}
@@ -417,7 +417,7 @@ func TestPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
 func TestPublishFinalFailureNotifiesEachOperatorOnce(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	r := env.runner()
-	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
 
@@ -491,7 +491,7 @@ func TestPublishFinalFailureNotifiesEachAdminOnce(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
 	r := env.runner()
-	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
 
@@ -549,7 +549,7 @@ func TestPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
 	// allowed to do depends on the grants of the role that sends it.
 	ticker := pg.OpenTickerDB(t)
 	r := New(ticker, dbmodels.New(ticker), nil, slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError})), 0)
-	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
 
@@ -584,7 +584,7 @@ func TestPublishFinalFailureSkipsUsersWithoutOperatorRole(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	seedPlatformUserWithoutRole(t, pg, "PLATNOROLE01", "norole@example.com", "No Role")
 	r := env.runner()
-	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
 
@@ -671,8 +671,8 @@ func (env publishTestEnv) seedReader(t *testing.T, publicID, email, name string)
 	return env.pg.SeedEndUser(t, env.tenant.ID, publicID, email, name)
 }
 
-func (env publishTestEnv) readyRow() dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow {
-	return dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow{
+func (env publishTestEnv) readyRow() dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow {
+	return dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow{
 		EpisodeID:       env.episode.ID,
 		EpisodePublicID: env.episode.PublicID,
 		EpisodeTitle:    env.episode.Title,

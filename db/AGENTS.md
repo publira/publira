@@ -64,6 +64,14 @@ sqlc emits one `<file>.sql.go` per source and one shared `Querier` interface for
 
 No lint can tell a domain name from a generic one, so this rule is enforced by review.
 
+## A query on a tenant's table names the tenant
+
+Every query that reads or writes a table with a `tenant_id` column compares that column to the tenant it is given — `tenant_id = sqlc.arg('tenant_id')` — even where row-level security would confine it anyway. The policies confine the storefront's and the consoles' connections, but the same generated code also runs on the connections of roles that bypass them: the platform API, the outbox worker, the ticker, and the maintenance jobs. There, without the tenant in the condition, the only thing keeping an `UPDATE` keyed on a primary key inside one tenant is where its caller found the ID. A lookup by an array of IDs takes the tenant beside the array. A table joined along a foreign key needs no condition of its own: every reference to a tenant's row names its `tenant_id` as well, which `TestEveryTenantScopedForeignKeyNamesTenantID` holds, so the row a join reaches belongs to the tenant of the row it starts from.
+
+A query meant to reach every tenant's rows — a job's pass over the whole install, a Platform Console read — is the exception, and its name ends in `AcrossTenants`: `ListSeriesPublicationsDueAcrossTenants`, `DeleteUnreferencedSeriesImagesAcrossTenants`, `GetUserByIDAcrossTenants`. What such a query hands back carries each row's `tenant_id`, and whatever the caller writes next names that tenant. An `INSERT` names the tenant in the row it writes and needs no condition.
+
+`TestEveryQueryOnATenantTableNamesTheTenant` reads the tables with a `tenant_id` column out of the catalog and fails on a query in `query/` that touches one without a `tenant_id` parameter and without the suffix. `outbox_events` and `platform_audit_logs` carry a `tenant_id` without every row being a tenant's, and are listed in that test with the reason.
+
 ## Views and functions
 
 sqlc compiles every query on its own — a query cannot call another — so a rule several queries ask about has no home in `query/` and ends up written out once per query. A view is that home: `published_free_episodes` answers "which published episodes may a reader open without paying" for the catalog's filter and its count alike, where six queries would otherwise each carry the predicate and drift apart. A query that needs such an answer reads the view rather than spelling the rule again.

@@ -58,14 +58,20 @@ func (q *Queries) CreateSeriesCreator(ctx context.Context, arg CreateSeriesCreat
 
 const DeleteSeriesCreatorsBySeriesID = `-- name: DeleteSeriesCreatorsBySeriesID :many
 DELETE FROM series_creators
-WHERE series_id = $1
+WHERE tenant_id = $1
+    AND series_id = $2
 RETURNING creator_id
 `
 
+type DeleteSeriesCreatorsBySeriesIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	SeriesID uuid.UUID `json:"series_id"`
+}
+
 // Returns the creators the series credited, whose search documents the save
 // has to re-read along with those it credits now.
-func (q *Queries) DeleteSeriesCreatorsBySeriesID(ctx context.Context, seriesID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, DeleteSeriesCreatorsBySeriesID, seriesID)
+func (q *Queries) DeleteSeriesCreatorsBySeriesID(ctx context.Context, arg DeleteSeriesCreatorsBySeriesIDParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, DeleteSeriesCreatorsBySeriesID, arg.TenantID, arg.SeriesID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,12 +106,18 @@ SELECT sc.series_id,
 FROM series_creators sc
     JOIN creators c ON c.id = sc.creator_id
     LEFT JOIN creator_roles cr ON cr.id = sc.role_id
-WHERE sc.series_id = ANY($1::uuid[])
+WHERE sc.tenant_id = $1
+    AND sc.series_id = ANY($2::uuid[])
 ORDER BY sc.series_id ASC,
     cr.display_priority ASC NULLS LAST,
     sc.display_order ASC,
     c.name ASC
 `
+
+type ListSeriesCreatorsBySeriesIDsParams struct {
+	TenantID  uuid.UUID   `json:"tenant_id"`
+	SeriesIds []uuid.UUID `json:"series_ids"`
+}
 
 type ListSeriesCreatorsBySeriesIDsRow struct {
 	SeriesID     uuid.UUID      `json:"series_id"`
@@ -127,8 +139,8 @@ type ListSeriesCreatorsBySeriesIDsRow struct {
 // The join to the role is outer: a credit written before roles existed states
 // none, and it is still a credit. Those come last, which is where a name with
 // nothing said about it belongs.
-func (q *Queries) ListSeriesCreatorsBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesCreatorsBySeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListSeriesCreatorsBySeriesIDs, pq.Array(seriesIds))
+func (q *Queries) ListSeriesCreatorsBySeriesIDs(ctx context.Context, arg ListSeriesCreatorsBySeriesIDsParams) ([]ListSeriesCreatorsBySeriesIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesCreatorsBySeriesIDs, arg.TenantID, pq.Array(arg.SeriesIds))
 	if err != nil {
 		return nil, err
 	}

@@ -73,12 +73,18 @@ const UserSessionSignedOut = `-- name: UserSessionSignedOut :one
 SELECT EXISTS (
     SELECT 1
     FROM user_signed_out_sessions
-    WHERE jti = $1
+    WHERE tenant_id = $1
+        AND jti = $2
 )
 `
 
-func (q *Queries) UserSessionSignedOut(ctx context.Context, jti uuid.UUID) (bool, error) {
-	row := q.db.QueryRowContext(ctx, UserSessionSignedOut, jti)
+type UserSessionSignedOutParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Jti      uuid.UUID `json:"jti"`
+}
+
+func (q *Queries) UserSessionSignedOut(ctx context.Context, arg UserSessionSignedOutParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, UserSessionSignedOut, arg.TenantID, arg.Jti)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

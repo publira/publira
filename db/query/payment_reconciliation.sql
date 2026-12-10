@@ -149,7 +149,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 ORDER BY occurred_at DESC, id DESC
 LIMIT sqlc.arg('limit');
 
--- name: ClaimPaymentReconciliation :one
+-- name: ClaimPaymentReconciliationAcrossTenants :one
 -- The oldest unfinished run of the tenant whose runs a worker took up least
 -- recently, and none holds a claim on younger than stale_before, with the
 -- claim taken. Serving the tenants in turn rather than the runs in the order
@@ -398,7 +398,7 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
 ORDER BY p.purchased_at,
     p.id;
 
--- name: DeleteExpiredPaymentReconciliations :execrows
+-- name: DeleteExpiredPaymentReconciliationsAcrossTenants :execrows
 -- The runs that finished before finished_before, every tenant's, which take
 -- their findings with them.
 DELETE FROM payment_reconciliations

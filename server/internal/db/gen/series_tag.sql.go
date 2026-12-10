@@ -34,11 +34,17 @@ func (q *Queries) CreateSeriesTag(ctx context.Context, arg CreateSeriesTagParams
 
 const DeleteSeriesTagsBySeriesID = `-- name: DeleteSeriesTagsBySeriesID :exec
 DELETE FROM series_tags
-WHERE series_id = $1
+WHERE tenant_id = $1
+    AND series_id = $2
 `
 
-func (q *Queries) DeleteSeriesTagsBySeriesID(ctx context.Context, seriesID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteSeriesTagsBySeriesID, seriesID)
+type DeleteSeriesTagsBySeriesIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	SeriesID uuid.UUID `json:"series_id"`
+}
+
+func (q *Queries) DeleteSeriesTagsBySeriesID(ctx context.Context, arg DeleteSeriesTagsBySeriesIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteSeriesTagsBySeriesID, arg.TenantID, arg.SeriesID)
 	return err
 }
 
@@ -48,11 +54,17 @@ SELECT st.series_id,
     t.slug
 FROM series_tags st
     JOIN tags t ON t.id = st.tag_id
-WHERE st.series_id = ANY($1::uuid[])
+WHERE st.tenant_id = $1
+    AND st.series_id = ANY($2::uuid[])
 ORDER BY st.series_id ASC,
     t.name ASC,
     t.id ASC
 `
+
+type ListSeriesTagsBySeriesIDsParams struct {
+	TenantID  uuid.UUID   `json:"tenant_id"`
+	SeriesIds []uuid.UUID `json:"series_ids"`
+}
 
 type ListSeriesTagsBySeriesIDsRow struct {
 	SeriesID uuid.UUID `json:"series_id"`
@@ -63,8 +75,8 @@ type ListSeriesTagsBySeriesIDsRow struct {
 // Tags have no order of their own, so they read back by name: the same series
 // shows the same list every time, and two series sharing tags show them in the
 // same places.
-func (q *Queries) ListSeriesTagsBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesTagsBySeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListSeriesTagsBySeriesIDs, pq.Array(seriesIds))
+func (q *Queries) ListSeriesTagsBySeriesIDs(ctx context.Context, arg ListSeriesTagsBySeriesIDsParams) ([]ListSeriesTagsBySeriesIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesTagsBySeriesIDs, arg.TenantID, pq.Array(arg.SeriesIds))
 	if err != nil {
 		return nil, err
 	}

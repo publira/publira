@@ -22,7 +22,7 @@ FROM platform_config
 WHERE singleton = TRUE
 LIMIT 1;
 
--- name: PlatformCurrencyHasSales :one
+-- name: PlatformCurrencyHasSalesAcrossTenants :one
 -- Whether a tenant that sells in the platform's default currency, having saved
 -- no payment settings of its own, has a purchase, test ones included. Its
 -- prices and the amounts it recorded are amounts in that currency, so the
@@ -37,7 +37,7 @@ SELECT EXISTS (
             )
     );
 
--- name: ListTenantIDsInDefaultCurrency :many
+-- name: ListTenantIDsInDefaultCurrencyAcrossTenants :many
 -- Every tenant that sells in the platform's default currency, having saved no
 -- payment settings of its own, and whose site therefore shows its prices in
 -- it. Read as publira_platform, which bypasses RLS.

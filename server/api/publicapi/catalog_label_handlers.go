@@ -64,7 +64,7 @@ func (s *apiServer) GetPublishedLabelDetail(
 
 	label := publishedLabelFromRow(row)
 	if row.EyeCatchImageID.Valid {
-		variants, variantErr := s.labelEyeCatchVariantsByImageIDs(ctx, images, []uuid.UUID{row.EyeCatchImageID.UUID})
+		variants, variantErr := s.labelEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, []uuid.UUID{row.EyeCatchImageID.UUID})
 		if variantErr != nil {
 			// Variants decorate the label; the page itself is still usable.
 			slog.WarnContext(ctx, "label eye catch variants unavailable", "error", variantErr)
@@ -131,7 +131,7 @@ func (s *apiServer) publishedLabelSeriesPage(
 	if err != nil {
 		return nil, "", "", s.internalDBError(ctx, "failed to list published label series", err, "tenant_id", tenantID.String(), "label_id", labelID.String())
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, tenantID, images, rows)
 	if err != nil {
 		return nil, "", "", err
 	}

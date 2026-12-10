@@ -960,7 +960,7 @@ func (s *adminServer) ListEpisodeImages(
 		}
 		return nil, s.internalDBError(ctx, "failed to get episode for list episode images", err, "tenant_id", tenant.ID.String())
 	}
-	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, episode.ID)
+	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenant.ID.String())
 	}
@@ -1001,7 +1001,7 @@ func (s *adminServer) ReorderEpisodeImages(
 		}
 		return nil, s.internalDBError(ctx, "failed to get episode for reorder images", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 	}
-	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, episode.ID)
+	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images for reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
@@ -1036,6 +1036,7 @@ func (s *adminServer) ReorderEpisodeImages(
 				return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains invalid uuid")
 			}
 			if err := s.queriesFor(txCtx).UpdateEpisodeImageDisplayOrderByIDForEpisode(txCtx, dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisodeParams{
+				TenantID:     tenant.ID,
 				ID:           parsedImageID,
 				EpisodeID:    episode.ID,
 				DisplayOrder: int32(index + 1),
@@ -1052,7 +1053,7 @@ func (s *adminServer) ReorderEpisodeImages(
 	}
 	s.recordEpisodeUpdated(ctx, tenant.ID, episode.PublicID)
 
-	updatedRows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, episode.ID)
+	updatedRows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images after reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
@@ -1098,6 +1099,7 @@ func (s *adminServer) DeleteEpisodeImage(
 	// the pages the site holds commit together.
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		if _, err := s.queriesFor(txCtx).DeleteEpisodeImageByIDForEpisode(txCtx, dbmodels.DeleteEpisodeImageByIDForEpisodeParams{
+			TenantID:  tenant.ID,
 			ID:        imageID,
 			EpisodeID: episode.ID,
 		}); err != nil {
@@ -1171,6 +1173,7 @@ func (s *adminServer) ReplaceEpisodeImage(
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		q := s.queriesFor(txCtx)
 		displayOrder, err := q.DeleteEpisodeImageByIDForEpisode(txCtx, dbmodels.DeleteEpisodeImageByIDForEpisodeParams{
+			TenantID:  tenant.ID,
 			ID:        imageID,
 			EpisodeID: episode.ID,
 		})
@@ -1202,7 +1205,7 @@ func (s *adminServer) ReplaceEpisodeImage(
 // episodeImages answers the episode's pages in reading order, as
 // ListEpisodeImages does.
 func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uuid.UUID) ([]*publirattypesv1.EpisodeImage, error) {
-	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, episodeID)
+	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenantID, EpisodeID: episodeID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
 	}
@@ -1684,7 +1687,7 @@ func (s *adminServer) UpdateEpisodeLayout(
 	// past the last page lays the episode out without a spread, which is where
 	// deleting a page after a valid index was stored leads as well.
 	if storedSpreadStartIndex.Valid {
-		pageCount, countErr := s.queriesFor(ctx).CountEpisodeImagesByEpisodeID(ctx, episode.ID)
+		pageCount, countErr := s.queriesFor(ctx).CountEpisodeImagesByEpisodeID(ctx, dbmodels.CountEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
 		if countErr != nil {
 			return nil, s.internalDBError(ctx, "failed to count episode pages for layout update", countErr, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 		}

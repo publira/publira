@@ -15,9 +15,9 @@ import (
 
 func dueSeriesIDs(t *testing.T, ctx context.Context, q *dbmodels.Queries) []uuid.UUID {
 	t.Helper()
-	due, err := q.ListSeriesPublicationsDue(ctx)
+	due, err := q.ListSeriesPublicationsDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListSeriesPublicationsDue: %v", err)
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants: %v", err)
 	}
 	ids := make([]uuid.UUID, 0, len(due))
 	for _, row := range due {
@@ -45,7 +45,7 @@ func TestListSeriesPublicationsDue(t *testing.T) {
 		t.Fatalf("due series = %v, want only the one whose instant has passed %v", got, want)
 	}
 
-	if err := q.MarkSeriesPublicationRevalidated(ctx, passed.ID); err != nil {
+	if err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: passed.ID}); err != nil {
 		t.Fatalf("MarkSeriesPublicationRevalidated: %v", err)
 	}
 	if got := dueSeriesIDs(t, ctx, q); len(got) != 0 {
@@ -82,7 +82,7 @@ func TestUpdateSeriesPublicationOwesTheDropOnlyForAnInstantAhead(t *testing.T) {
 	}
 	save := func(publishedAt sql.NullTime) dbmodels.UpdateSeriesPublicationRow {
 		t.Helper()
-		saved, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{ID: series.ID, PublishedAt: publishedAt})
+		saved, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{TenantID: tenant.ID, ID: series.ID, PublishedAt: publishedAt})
 		if err != nil {
 			t.Fatalf("UpdateSeriesPublication: %v", err)
 		}
@@ -162,12 +162,13 @@ func TestMarkSeriesPublicationRevalidatedSkipsASeriesRescheduledAhead(t *testing
 		t.Fatalf("due series = %v, want %v", got, want)
 	}
 	if _, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{
+		TenantID:    tenant.ID,
 		ID:          series.ID,
 		PublishedAt: sql.NullTime{Time: now.Add(time.Hour), Valid: true},
 	}); err != nil {
 		t.Fatalf("UpdateSeriesPublication: %v", err)
 	}
-	if err := q.MarkSeriesPublicationRevalidated(ctx, series.ID); err != nil {
+	if err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: series.ID}); err != nil {
 		t.Fatalf("MarkSeriesPublicationRevalidated: %v", err)
 	}
 

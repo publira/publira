@@ -200,7 +200,7 @@ func (q *Queries) GetEpisodeFreeWindowByIDForTenant(ctx context.Context, arg Get
 	return i, err
 }
 
-const ListEpisodeFreeWindowBoundariesDue = `-- name: ListEpisodeFreeWindowBoundariesDue :many
+const ListEpisodeFreeWindowBoundariesDueAcrossTenants = `-- name: ListEpisodeFreeWindowBoundariesDueAcrossTenants :many
 SELECT w.id,
     w.tenant_id,
     w.starts_at,
@@ -233,7 +233,7 @@ ORDER BY w.starts_at ASC,
     w.id ASC
 `
 
-type ListEpisodeFreeWindowBoundariesDueRow struct {
+type ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow struct {
 	ID              uuid.UUID    `json:"id"`
 	TenantID        uuid.UUID    `json:"tenant_id"`
 	StartsAt        time.Time    `json:"starts_at"`
@@ -252,15 +252,15 @@ type ListEpisodeFreeWindowBoundariesDueRow struct {
 // for both.
 //
 // This spans every tenant, so the connection must bypass RLS.
-func (q *Queries) ListEpisodeFreeWindowBoundariesDue(ctx context.Context) ([]ListEpisodeFreeWindowBoundariesDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodeFreeWindowBoundariesDue)
+func (q *Queries) ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx context.Context) ([]ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodeFreeWindowBoundariesDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEpisodeFreeWindowBoundariesDueRow
+	var items []ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListEpisodeFreeWindowBoundariesDueRow
+		var i ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.TenantID,
@@ -723,23 +723,35 @@ func (q *Queries) ListEpisodeFreeWindowsBySeriesForTenantDesc(ctx context.Contex
 const MarkEpisodeFreeWindowEndRevalidated = `-- name: MarkEpisodeFreeWindowEndRevalidated :exec
 UPDATE episode_free_windows
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND end_revalidated_at IS NULL
 `
 
-func (q *Queries) MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkEpisodeFreeWindowEndRevalidated, id)
+type MarkEpisodeFreeWindowEndRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, arg MarkEpisodeFreeWindowEndRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkEpisodeFreeWindowEndRevalidated, arg.TenantID, arg.ID)
 	return err
 }
 
 const MarkEpisodeFreeWindowStartRevalidated = `-- name: MarkEpisodeFreeWindowStartRevalidated :exec
 UPDATE episode_free_windows
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND start_revalidated_at IS NULL
 `
 
-func (q *Queries) MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, MarkEpisodeFreeWindowStartRevalidated, id)
+type MarkEpisodeFreeWindowStartRevalidatedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, arg MarkEpisodeFreeWindowStartRevalidatedParams) error {
+	_, err := q.db.ExecContext(ctx, MarkEpisodeFreeWindowStartRevalidated, arg.TenantID, arg.ID)
 	return err
 }

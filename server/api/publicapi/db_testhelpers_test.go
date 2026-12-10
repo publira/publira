@@ -329,27 +329,28 @@ func (e *publicDBEnv) withTenantConn(t *testing.T, tenantID uuid.UUID, fn func(c
 
 // bumpCredentialsVersion invalidates every token already handed to the user, the
 // way a password reset or an account deletion does.
-func (e *publicDBEnv) bumpCredentialsVersion(t *testing.T, userID uuid.UUID) {
+func (e *publicDBEnv) bumpCredentialsVersion(t *testing.T, user testutil.TenantUser) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if _, err := dbmodels.New(e.PG.DB).BumpUserCredentialsVersion(ctx, userID); err != nil {
-		t.Fatalf("BumpUserCredentialsVersion %s: %v", userID, err)
+	if _, err := dbmodels.New(e.PG.DB).BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: user.TenantID, ID: user.ID}); err != nil {
+		t.Fatalf("BumpUserCredentialsVersion %s: %v", user.ID, err)
 	}
 }
 
 // suspendUser sets the account status the public API must stop honouring.
-func (e *publicDBEnv) suspendUser(t *testing.T, userID uuid.UUID) {
+func (e *publicDBEnv) suspendUser(t *testing.T, user testutil.TenantUser) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := dbmodels.New(e.PG.DB).UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
-		ID:     userID,
-		Status: "suspended",
+		TenantID: user.TenantID,
+		ID:       user.ID,
+		Status:   "suspended",
 	}); err != nil {
-		t.Fatalf("UpdateUserStatusByID %s: %v", userID, err)
+		t.Fatalf("UpdateUserStatusByID %s: %v", user.ID, err)
 	}
 }
 

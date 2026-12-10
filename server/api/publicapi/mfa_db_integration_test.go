@@ -357,7 +357,7 @@ func seedConsoleAuthenticator(t *testing.T, env *mfaDBEnv, user testutil.TenantU
 	if _, err := q.UpsertUserMfaTotpSecret(ctx, dbmodels.UpsertUserMfaTotpSecretParams{UserID: user.ID, TenantID: env.tenant.ID, SecretEncrypted: sealed}); err != nil {
 		t.Fatalf("store the authenticator: %v", err)
 	}
-	if _, err := q.EnableUserMfaTotp(ctx, user.ID); err != nil {
+	if _, err := q.EnableUserMfaTotp(ctx, dbmodels.EnableUserMfaTotpParams{TenantID: user.TenantID, UserID: user.ID}); err != nil {
 		t.Fatalf("enable the authenticator: %v", err)
 	}
 	return enrollment.Secret
@@ -386,7 +386,7 @@ func TestDBMfaChallengeRefusals(t *testing.T) {
 	t.Run("a password changed since", func(t *testing.T) {
 		login := env.login(t, env.reader)
 		challenge := challenged(t, login)
-		env.bumpCredentialsVersion(t, env.reader.ID)
+		env.bumpCredentialsVersion(t, env.reader)
 		if _, err := env.verify(challenge, mfaCode(t, secret, 1)); connect.CodeOf(err) != connect.CodeUnauthenticated {
 			t.Fatalf("VerifyMfa after a password change = %v, want unauthenticated", err)
 		}

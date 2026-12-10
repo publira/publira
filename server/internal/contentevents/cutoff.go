@@ -14,7 +14,7 @@ import (
 // CutoffQuerier reads what Cutoffs are resolved from.
 type CutoffQuerier interface {
 	retention.TableQuerier
-	ListContentEventPurges(ctx context.Context) ([]dbmodels.ListContentEventPurgesRow, error)
+	ListContentEventPurgesAcrossTenants(ctx context.Context) ([]dbmodels.ListContentEventPurgesAcrossTenantsRow, error)
 }
 
 // Cutoffs answer, for every tenant, the instant before which its content
@@ -33,7 +33,7 @@ func LoadCutoffs(ctx context.Context, q CutoffQuerier) (Cutoffs, error) {
 	if err != nil {
 		return Cutoffs{}, fmt.Errorf("load retention periods: %w", err)
 	}
-	rows, err := q.ListContentEventPurges(ctx)
+	rows, err := q.ListContentEventPurgesAcrossTenants(ctx)
 	if err != nil {
 		return Cutoffs{}, fmt.Errorf("list content event purges: %w", err)
 	}

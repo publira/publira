@@ -31,18 +31,18 @@ var genreImages = ownerimages.Owner[Querier]{
 		})
 		return err
 	},
-	ListVariants: func(ctx context.Context, q Querier, _ uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
-		rows, err := q.ListGenreImageVariantsByImageIDs(ctx, imageIDs)
+	ListVariants: func(ctx context.Context, q Querier, tenantID uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
+		rows, err := q.ListGenreImageVariantsByImageIDs(ctx, dbmodels.ListGenreImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		return mapRows(rows, func(row dbmodels.ListGenreImageVariantsByImageIDsRow) ownerimages.Variant {
 			return ownerimages.Variant{ID: row.ID, ImageID: row.GenreImageID, VariantType: row.VariantType, Label: row.Label, ContentType: row.ContentType, FileSizeBytes: row.FileSizeBytes, Width: row.Width, Height: row.Height}
 		}), err
 	},
-	DeleteVariantsOfType: func(ctx context.Context, q Querier, imageID uuid.UUID, variantType string) error {
-		_, err := q.DeleteGenreImageVariantsByType(ctx, dbmodels.DeleteGenreImageVariantsByTypeParams{GenreImageID: imageID, VariantType: variantType})
+	DeleteVariantsOfType: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID, variantType string) error {
+		_, err := q.DeleteGenreImageVariantsByType(ctx, dbmodels.DeleteGenreImageVariantsByTypeParams{TenantID: tenantID, GenreImageID: imageID, VariantType: variantType})
 		return err
 	},
-	TouchImage: func(ctx context.Context, q Querier, imageID uuid.UUID) error {
-		return q.TouchGenreImage(ctx, imageID)
+	TouchImage: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID) error {
+		return q.TouchGenreImage(ctx, dbmodels.TouchGenreImageParams{TenantID: tenantID, ID: imageID})
 	},
 }
 
@@ -60,18 +60,18 @@ var seriesImages = ownerimages.Owner[Querier]{
 		})
 		return err
 	},
-	ListVariants: func(ctx context.Context, q Querier, _ uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
-		rows, err := q.ListSeriesImageVariantsByImageIDs(ctx, imageIDs)
+	ListVariants: func(ctx context.Context, q Querier, tenantID uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
+		rows, err := q.ListSeriesImageVariantsByImageIDs(ctx, dbmodels.ListSeriesImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		return mapRows(rows, func(row dbmodels.ListSeriesImageVariantsByImageIDsRow) ownerimages.Variant {
 			return ownerimages.Variant{ID: row.ID, ImageID: row.SeriesImageID, VariantType: row.VariantType, Label: row.Label, ContentType: row.ContentType, FileSizeBytes: row.FileSizeBytes, Width: row.Width, Height: row.Height}
 		}), err
 	},
-	DeleteVariantsOfType: func(ctx context.Context, q Querier, imageID uuid.UUID, variantType string) error {
-		_, err := q.DeleteSeriesImageVariantsByType(ctx, dbmodels.DeleteSeriesImageVariantsByTypeParams{SeriesImageID: imageID, VariantType: variantType})
+	DeleteVariantsOfType: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID, variantType string) error {
+		_, err := q.DeleteSeriesImageVariantsByType(ctx, dbmodels.DeleteSeriesImageVariantsByTypeParams{TenantID: tenantID, SeriesImageID: imageID, VariantType: variantType})
 		return err
 	},
-	TouchImage: func(ctx context.Context, q Querier, imageID uuid.UUID) error {
-		return q.TouchSeriesImage(ctx, imageID)
+	TouchImage: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID) error {
+		return q.TouchSeriesImage(ctx, dbmodels.TouchSeriesImageParams{TenantID: tenantID, ID: imageID})
 	},
 }
 
@@ -89,18 +89,18 @@ var labelImages = ownerimages.Owner[Querier]{
 		})
 		return err
 	},
-	ListVariants: func(ctx context.Context, q Querier, _ uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
-		rows, err := q.ListLabelImageVariantsByImageIDs(ctx, imageIDs)
+	ListVariants: func(ctx context.Context, q Querier, tenantID uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
+		rows, err := q.ListLabelImageVariantsByImageIDs(ctx, dbmodels.ListLabelImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		return mapRows(rows, func(row dbmodels.ListLabelImageVariantsByImageIDsRow) ownerimages.Variant {
 			return ownerimages.Variant{ID: row.ID, ImageID: row.LabelImageID, VariantType: row.VariantType, Label: row.Label, ContentType: row.ContentType, FileSizeBytes: row.FileSizeBytes, Width: row.Width, Height: row.Height}
 		}), err
 	},
-	DeleteVariantsOfType: func(ctx context.Context, q Querier, imageID uuid.UUID, variantType string) error {
-		_, err := q.DeleteLabelImageVariantsByType(ctx, dbmodels.DeleteLabelImageVariantsByTypeParams{LabelImageID: imageID, VariantType: variantType})
+	DeleteVariantsOfType: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID, variantType string) error {
+		_, err := q.DeleteLabelImageVariantsByType(ctx, dbmodels.DeleteLabelImageVariantsByTypeParams{TenantID: tenantID, LabelImageID: imageID, VariantType: variantType})
 		return err
 	},
-	TouchImage: func(ctx context.Context, q Querier, imageID uuid.UUID) error {
-		return q.TouchLabelImage(ctx, imageID)
+	TouchImage: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID) error {
+		return q.TouchLabelImage(ctx, dbmodels.TouchLabelImageParams{TenantID: tenantID, ID: imageID})
 	},
 }
 
@@ -138,12 +138,12 @@ var episodeEyeCatchImages = ownerimages.Owner[Querier]{
 		})
 		return err
 	},
-	DeleteVariantsOfType: func(ctx context.Context, q Querier, imageID uuid.UUID, variantType string) error {
-		_, err := q.DeleteEpisodeEyeCatchImageVariantsByType(ctx, dbmodels.DeleteEpisodeEyeCatchImageVariantsByTypeParams{EpisodeEyeCatchImageID: imageID, VariantType: variantType})
+	DeleteVariantsOfType: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID, variantType string) error {
+		_, err := q.DeleteEpisodeEyeCatchImageVariantsByType(ctx, dbmodels.DeleteEpisodeEyeCatchImageVariantsByTypeParams{TenantID: tenantID, EpisodeEyeCatchImageID: imageID, VariantType: variantType})
 		return err
 	},
-	TouchImage: func(ctx context.Context, q Querier, imageID uuid.UUID) error {
-		return q.TouchEpisodeEyeCatchImage(ctx, imageID)
+	TouchImage: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID) error {
+		return q.TouchEpisodeEyeCatchImage(ctx, dbmodels.TouchEpisodeEyeCatchImageParams{TenantID: tenantID, ID: imageID})
 	},
 }
 
@@ -183,18 +183,18 @@ var campaignBannerImages = ownerimages.Owner[Querier]{
 		})
 		return err
 	},
-	ListVariants: func(ctx context.Context, q Querier, _ uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
-		rows, err := q.ListCampaignBannerImageVariantsByImageIDs(ctx, imageIDs)
+	ListVariants: func(ctx context.Context, q Querier, tenantID uuid.UUID, imageIDs []uuid.UUID) ([]ownerimages.Variant, error) {
+		rows, err := q.ListCampaignBannerImageVariantsByImageIDs(ctx, dbmodels.ListCampaignBannerImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		return mapRows(rows, func(row dbmodels.ListCampaignBannerImageVariantsByImageIDsRow) ownerimages.Variant {
 			return ownerimages.Variant{ID: row.ID, ImageID: row.CampaignBannerImageID, VariantType: row.VariantType, Label: row.Label, ContentType: row.ContentType, FileSizeBytes: row.FileSizeBytes, Width: row.Width, Height: row.Height}
 		}), err
 	},
-	DeleteVariantsOfType: func(ctx context.Context, q Querier, imageID uuid.UUID, variantType string) error {
-		_, err := q.DeleteCampaignBannerImageVariantsByType(ctx, dbmodels.DeleteCampaignBannerImageVariantsByTypeParams{CampaignBannerImageID: imageID, VariantType: variantType})
+	DeleteVariantsOfType: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID, variantType string) error {
+		_, err := q.DeleteCampaignBannerImageVariantsByType(ctx, dbmodels.DeleteCampaignBannerImageVariantsByTypeParams{TenantID: tenantID, CampaignBannerImageID: imageID, VariantType: variantType})
 		return err
 	},
-	TouchImage: func(ctx context.Context, q Querier, imageID uuid.UUID) error {
-		return q.TouchCampaignBannerImage(ctx, imageID)
+	TouchImage: func(ctx context.Context, q Querier, tenantID, imageID uuid.UUID) error {
+		return q.TouchCampaignBannerImage(ctx, dbmodels.TouchCampaignBannerImageParams{TenantID: tenantID, ID: imageID})
 	},
 }
 

@@ -384,7 +384,8 @@ SELECT cc.id,
     cc.public_id,
     cc.name
 FROM creators cc
-WHERE cc.id = credited_creator_of_account(
+WHERE cc.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND cc.id = credited_creator_of_account(
         sqlc.arg('tenant_id')::uuid,
         sqlc.arg('user_id')::uuid,
         sqlc.arg('episode_id')::uuid

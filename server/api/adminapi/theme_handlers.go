@@ -324,7 +324,7 @@ func (s *adminServer) tenantTheme(ctx context.Context, tenantID uuid.UUID) (*pub
 		return protomapper.TenantThemeFromGetRow(row, nil, nil, nil), nil
 	}
 
-	variantRows, err := s.queriesFor(ctx).ListTenantImageVariantsByImageIDs(ctx, imageIDs)
+	variantRows, err := s.queriesFor(ctx).ListTenantImageVariantsByImageIDs(ctx, dbmodels.ListTenantImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list tenant image variants", err, "tenant_id", tenantID.String())
 	}

@@ -89,7 +89,7 @@ func (s *adminServer) recordOpenCampaignPrices(ctx context.Context, q *dbmodels.
 		return revalidate.Owed{}, fmt.Errorf("record cache invalidation: %w", err)
 	}
 	for _, campaignID := range campaignIDs {
-		if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, campaignID); err != nil {
+		if err := q.MarkEpisodeCampaignPriceStartRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceStartRevalidatedParams{TenantID: tenantID, ID: campaignID}); err != nil {
 			return revalidate.Owed{}, fmt.Errorf("mark campaign price %s start revalidated: %w", campaignID, err)
 		}
 	}

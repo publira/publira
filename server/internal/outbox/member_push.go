@@ -96,7 +96,7 @@ type pushDeviceQuerier interface {
 		ctx context.Context,
 		arg dbmodels.ListPushDevicesForNotificationParams,
 	) ([]dbmodels.ListPushDevicesForNotificationRow, error)
-	DeleteUserPushDeviceByToken(ctx context.Context, token string) (int64, error)
+	DeleteUserPushDeviceByToken(ctx context.Context, arg dbmodels.DeleteUserPushDeviceByTokenParams) (int64, error)
 	RecordOutboxEventProgress(ctx context.Context, arg dbmodels.RecordOutboxEventProgressParams) (int64, error)
 }
 
@@ -361,7 +361,7 @@ func (s memberPushSender) device(ctx context.Context, device dbmodels.ListPushDe
 	case errors.Is(sendErr, fcmsettings.ErrNotConfigured):
 		return memberPushOutcome{skipped: true}
 	case errors.Is(sendErr, push.ErrTokenGone), errors.Is(sendErr, push.ErrEndpointGone):
-		if _, err := s.queries.DeleteUserPushDeviceByToken(ctx, device.Token); err != nil {
+		if _, err := s.queries.DeleteUserPushDeviceByToken(ctx, dbmodels.DeleteUserPushDeviceByTokenParams{TenantID: s.tenantID, Token: device.Token}); err != nil {
 			return memberPushOutcome{err: fmt.Errorf("delete revoked push device: %w", err)}
 		}
 		logPush(ctx, s.cfg.Logger, "removed revoked push device", s.event,

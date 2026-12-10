@@ -479,10 +479,11 @@ LIMIT 1;
 
 -- name: UpdateCreator :exec
 UPDATE creators
-SET name = $2,
-    profile_text = $3,
-    icon_image_id = $4
-WHERE id = $1;
+SET name = sqlc.arg('name'),
+    profile_text = sqlc.arg('profile_text'),
+    icon_image_id = sqlc.arg('icon_image_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: GetCreatorImageByIDForTenant :one
 SELECT civ.object_key,

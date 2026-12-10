@@ -78,11 +78,17 @@ func (q *Queries) CreateGenre(ctx context.Context, arg CreateGenreParams) (Genre
 
 const DeleteGenre = `-- name: DeleteGenre :exec
 DELETE FROM genres
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) DeleteGenre(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteGenre, id)
+type DeleteGenreParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) DeleteGenre(ctx context.Context, arg DeleteGenreParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteGenre, arg.TenantID, arg.ID)
 	return err
 }
 
@@ -825,36 +831,45 @@ func (q *Queries) LockGenresForTenant(ctx context.Context, tenantID uuid.UUID) (
 
 const UpdateGenre = `-- name: UpdateGenre :exec
 UPDATE genres
-SET slug = $2,
-    eye_catch_image_id = $3
-WHERE id = $1
+SET slug = $1,
+    eye_catch_image_id = $2
+WHERE tenant_id = $3
+    AND id = $4
 `
 
 type UpdateGenreParams struct {
-	ID              uuid.UUID     `json:"id"`
 	Slug            string        `json:"slug"`
 	EyeCatchImageID uuid.NullUUID `json:"eye_catch_image_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	ID              uuid.UUID     `json:"id"`
 }
 
 // The slug is the caller's to derive, from the name genre_translation_for
 // picks for the tenant default locale, when the save changed that name.
 func (q *Queries) UpdateGenre(ctx context.Context, arg UpdateGenreParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateGenre, arg.ID, arg.Slug, arg.EyeCatchImageID)
+	_, err := q.db.ExecContext(ctx, UpdateGenre,
+		arg.Slug,
+		arg.EyeCatchImageID,
+		arg.TenantID,
+		arg.ID,
+	)
 	return err
 }
 
 const UpdateGenreDisplayOrder = `-- name: UpdateGenreDisplayOrder :exec
 UPDATE genres
-SET display_order = $2
-WHERE id = $1
+SET display_order = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type UpdateGenreDisplayOrderParams struct {
-	ID           uuid.UUID `json:"id"`
 	DisplayOrder int32     `json:"display_order"`
+	TenantID     uuid.UUID `json:"tenant_id"`
+	ID           uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateGenreDisplayOrder(ctx context.Context, arg UpdateGenreDisplayOrderParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateGenreDisplayOrder, arg.ID, arg.DisplayOrder)
+	_, err := q.db.ExecContext(ctx, UpdateGenreDisplayOrder, arg.DisplayOrder, arg.TenantID, arg.ID)
 	return err
 }

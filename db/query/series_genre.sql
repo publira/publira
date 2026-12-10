@@ -11,7 +11,8 @@ SELECT sg.series_id,
 FROM series_genres sg
     JOIN genres g ON g.id = sg.genre_id
     CROSS JOIN LATERAL genre_translation_for(g.id, '') gt
-WHERE sg.series_id = ANY(sqlc.arg('series_ids')::uuid[])
+WHERE sg.tenant_id = sqlc.arg('tenant_id')
+    AND sg.series_id = ANY(sqlc.arg('series_ids')::uuid[])
 ORDER BY sg.series_id ASC,
     g.display_order ASC,
     g.id ASC;
@@ -26,4 +27,5 @@ VALUES ($1, $2, $3);
 
 -- name: DeleteSeriesGenresBySeriesID :exec
 DELETE FROM series_genres
-WHERE series_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_id = sqlc.arg('series_id');

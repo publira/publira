@@ -34,11 +34,17 @@ func (q *Queries) CreateSeriesGenre(ctx context.Context, arg CreateSeriesGenrePa
 
 const DeleteSeriesGenresBySeriesID = `-- name: DeleteSeriesGenresBySeriesID :exec
 DELETE FROM series_genres
-WHERE series_id = $1
+WHERE tenant_id = $1
+    AND series_id = $2
 `
 
-func (q *Queries) DeleteSeriesGenresBySeriesID(ctx context.Context, seriesID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteSeriesGenresBySeriesID, seriesID)
+type DeleteSeriesGenresBySeriesIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	SeriesID uuid.UUID `json:"series_id"`
+}
+
+func (q *Queries) DeleteSeriesGenresBySeriesID(ctx context.Context, arg DeleteSeriesGenresBySeriesIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteSeriesGenresBySeriesID, arg.TenantID, arg.SeriesID)
 	return err
 }
 
@@ -51,11 +57,17 @@ SELECT sg.series_id,
 FROM series_genres sg
     JOIN genres g ON g.id = sg.genre_id
     CROSS JOIN LATERAL genre_translation_for(g.id, '') gt
-WHERE sg.series_id = ANY($1::uuid[])
+WHERE sg.tenant_id = $1
+    AND sg.series_id = ANY($2::uuid[])
 ORDER BY sg.series_id ASC,
     g.display_order ASC,
     g.id ASC
 `
+
+type ListSeriesGenresBySeriesIDsParams struct {
+	TenantID  uuid.UUID   `json:"tenant_id"`
+	SeriesIds []uuid.UUID `json:"series_ids"`
+}
 
 type ListSeriesGenresBySeriesIDsRow struct {
 	SeriesID uuid.UUID `json:"series_id"`
@@ -69,8 +81,8 @@ type ListSeriesGenresBySeriesIDsRow struct {
 // were assigned in, so every series presents them the same way the genre list
 // does, each named in the tenant default locale as the console's genre list
 // names it.
-func (q *Queries) ListSeriesGenresBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesGenresBySeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListSeriesGenresBySeriesIDs, pq.Array(seriesIds))
+func (q *Queries) ListSeriesGenresBySeriesIDs(ctx context.Context, arg ListSeriesGenresBySeriesIDsParams) ([]ListSeriesGenresBySeriesIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesGenresBySeriesIDs, arg.TenantID, pq.Array(arg.SeriesIds))
 	if err != nil {
 		return nil, err
 	}

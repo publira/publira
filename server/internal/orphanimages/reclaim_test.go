@@ -20,7 +20,7 @@ type stubQuerier struct {
 	asked      [][]string
 }
 
-func (q *stubQuerier) ListReferencedObjectKeys(_ context.Context, objectKeys []string) ([]string, error) {
+func (q *stubQuerier) ListReferencedObjectKeysAcrossTenants(_ context.Context, objectKeys []string) ([]string, error) {
 	q.asked = append(q.asked, slices.Clone(objectKeys))
 	found := make([]string, 0, len(objectKeys))
 	for _, key := range objectKeys {

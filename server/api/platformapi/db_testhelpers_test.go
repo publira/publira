@@ -251,6 +251,7 @@ func seedEndUser(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, pub
 		t.Fatalf("CreateUser %s: %v", publicID, err)
 	}
 	user, err = dbmodels.New(pg.DB).UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        tenantID,
 		ID:              user.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	})
@@ -277,19 +278,19 @@ func seedTenantMember(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID
 	}
 }
 
-func userByPublicID(t *testing.T, pg *testutil.PostgresEnv, publicID string) (dbmodels.GetUserByPublicIDRow, bool) {
+func userByPublicID(t *testing.T, pg *testutil.PostgresEnv, publicID string) (dbmodels.GetUserByPublicIDAcrossTenantsRow, bool) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	user, err := dbmodels.New(pg.DB).GetUserByPublicID(ctx, publicID)
+	user, err := dbmodels.New(pg.DB).GetUserByPublicIDAcrossTenants(ctx, publicID)
 	if err != nil {
 		// Only a missing row means "deleted"; anything else would let a broken
 		// query pass for a successful deletion.
 		if errors.Is(err, sql.ErrNoRows) {
-			return dbmodels.GetUserByPublicIDRow{}, false
+			return dbmodels.GetUserByPublicIDAcrossTenantsRow{}, false
 		}
-		t.Fatalf("GetUserByPublicID %s: %v", publicID, err)
+		t.Fatalf("GetUserByPublicIDAcrossTenants %s: %v", publicID, err)
 	}
 	return user, true
 }
