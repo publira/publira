@@ -1,0 +1,203 @@
+package imageserver
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/publira/publira/server/internal/auth"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
+)
+
+// failingStore answers every fetch with err.
+type failingStore struct{ err error }
+
+func (s failingStore) GetObject(context.Context, string) (ObjectResult, error) {
+	return ObjectResult{}, s.err
+}
+
+// failingFactory refuses every tenant connection with err.
+type failingFactory struct{ err error }
+
+func (f failingFactory) ForTenant(context.Context, uuid.UUID) (TenantScopedQuerier, func(), error) {
+	return nil, func() {}, f.err
+}
+
+// syncBuffer is a log sink the origin's goroutine and the test may both touch.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+// The image server treats a request that ended before its read did the way the
+// RPC handlers do: the client went away, and the server did not fail. A read
+// that failed while its request was still waiting for it is still an error.
+func TestImageRequestsLogOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
+	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	const objectKey = "images/source.jpg"
+	tenant := dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}
+	queries := stubTenantQueries{
+		creator: dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		preview: dbmodels.GetEpisodePreviewImageByIDForTenantRow{
+			ID:          mediaID,
+			ObjectKey:   objectKey,
+			ContentType: "image/jpeg",
+			IsPublished: true,
+		},
+	}
+	withPreviewErr := func(err error) stubTenantQueries {
+		q := queries
+		q.previewErr = err
+		return q
+	}
+	// What the S3 client returns for a fetch whose context was canceled.
+	canceledFetch := fmt.Errorf("get object from s3: operation error S3: GetObject, https response error StatusCode: 0, RequestID: , HostID: , canceled, %w", context.Canceled)
+	creatorPath := "/images/creators/" + mediaID.String()
+	previewPath := "/images/episodes/" + mediaID.String() + "/preview"
+
+	tests := []struct {
+		name      string
+		resolver  stubResolver
+		factory   TenantScopedQuerierFactory
+		store     ObjectStore
+		path      string
+		ended     bool
+		wantError string
+	}{
+		{
+			name:     "a canceled tenant lookup",
+			resolver: stubResolver{err: context.Canceled},
+			path:     creatorPath,
+		},
+		{
+			name:    "a canceled tenant connection",
+			factory: failingFactory{err: fmt.Errorf("set tenant: %w", context.Canceled)},
+			path:    creatorPath,
+		},
+		{
+			name:    "a row read past its deadline",
+			factory: stubFactory{q: withPreviewErr(context.DeadlineExceeded)},
+			path:    previewPath,
+		},
+		{
+			name:  "a canceled fetch of the original for a conversion",
+			store: failingStore{err: canceledFetch},
+			path:  creatorPath,
+		},
+		{
+			name:  "a canceled fetch of the preview source",
+			store: failingStore{err: canceledFetch},
+			path:  previewPath,
+		},
+		{
+			name:  "a fetch failing after its request ended",
+			store: failingStore{err: errors.New("read: connection reset by peer")},
+			path:  previewPath,
+			ended: true,
+		},
+		{
+			name:      "a failed tenant lookup",
+			resolver:  stubResolver{err: errors.New("connection refused")},
+			path:      creatorPath,
+			wantError: "failed to resolve tenant from host",
+		},
+		{
+			name:      "a failed row read",
+			factory:   stubFactory{q: withPreviewErr(errors.New("relation does not exist"))},
+			path:      previewPath,
+			wantError: "failed to load episode preview source",
+		},
+		{
+			name:      "a failed fetch of the original for a conversion",
+			store:     failingStore{err: errors.New("get object from s3: AccessDenied")},
+			path:      creatorPath,
+			wantError: "origin failed to load object",
+		},
+		{
+			name:      "a failed fetch of the preview source",
+			store:     failingStore{err: errors.New("get object from s3: AccessDenied")},
+			path:      previewPath,
+			wantError: "failed to load the preview source",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resolver := tt.resolver
+			if resolver.err == nil {
+				resolver.tenant = tenant
+			}
+			factory := tt.factory
+			if factory == nil {
+				factory = stubFactory{q: queries}
+			}
+			store := tt.store
+			if store == nil {
+				store = &countingStore{objects: map[string]storedObject{
+					objectKey: {data: testJPEG(), contentType: "image/jpeg"},
+				}}
+			}
+			logs := &syncBuffer{}
+			srv := newTestServerWithLogger(t, resolver, factory, store, slog.New(slog.NewTextHandler(logs, nil)))
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, tt.path, nil)
+			req.Host = "example.test"
+			req.Header.Set("Accept", "image/webp,image/*,*/*;q=0.8")
+			if tt.ended {
+				cancel()
+			}
+			srv.ServeHTTP(httptest.NewRecorder(), req)
+
+			got := logs.String()
+			if tt.wantError == "" {
+				if strings.Contains(got, "level=ERROR") {
+					t.Fatalf("an abandoned request was logged as an error:\n%s", got)
+				}
+				return
+			}
+			if !strings.Contains(got, `level=ERROR msg="`+tt.wantError+`"`) {
+				t.Fatalf("the failure was not logged as %q:\n%s", tt.wantError, got)
+			}
+		})
+	}
+}
+
+func newTestServerWithLogger(t *testing.T, resolver ResolverQuerier, factory TenantScopedQuerierFactory, store ObjectStore, logger *slog.Logger) *Server {
+	t.Helper()
+	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
+	site := SiteDB{Resolver: resolver, Tenants: factory, Objects: store}
+	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil)
+	if err != nil {
+		t.Fatalf("NewHandler: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := srv.Close(); err != nil {
+			t.Errorf("Close: %v", err)
+		}
+	})
+	return srv
+}

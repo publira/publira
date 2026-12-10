@@ -126,6 +126,35 @@ func TestReleaseDiscardsConnectionWhenClearFails(t *testing.T) {
 	}
 }
 
+// A query the request canceled leaves the driver connection closed, and the
+// clear on the way back to the pool is refused as a bad connection. That is
+// the request going away, not the database failing.
+func TestReleaseDiscardsABrokenConnectionWithoutLoggingIt(t *testing.T) {
+	t.Parallel()
+
+	drv := newFakeDriver(func(call execCall) error {
+		if call.query == clearUserSQL {
+			return driver.ErrBadConn
+		}
+		return nil
+	})
+	db := openFakeDB(t, drv)
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+
+	_, cleanup, err := Acquire(context.Background(), db, uuid.Must(uuid.NewV7()), logger)
+	if err != nil {
+		t.Fatalf("Acquire: %v", err)
+	}
+	first := drv.lastConn()
+	cleanup()
+
+	if logs.Len() != 0 {
+		t.Fatalf("a connection the driver reported broken was logged:\n%s", logs.String())
+	}
+	assertConnDiscarded(t, db, drv, first)
+}
+
 func TestReleaseDiscardsConnectionWhenClearTimesOut(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +290,8 @@ func TestAcquireDiscardsConnectionWhenSetCanceled(t *testing.T) {
 		t.Fatal("Acquire did not return after cancel")
 	}
 
-	if !bytes.Contains(logs.Bytes(), []byte("failed to set app.current_tenant_id; discarding connection")) {
-		t.Fatalf("canceled set was not logged:\n%s", logs.String())
+	if logs.Len() != 0 {
+		t.Fatalf("a set the caller canceled was logged:\n%s", logs.String())
 	}
 	assertConnDiscarded(t, db, drv, drv.lastConn())
 }
@@ -310,8 +339,8 @@ func TestAcquireDiscardsConnectionWhenSetTimesOut(t *testing.T) {
 		t.Fatal("Acquire did not return after the set timeout")
 	}
 
-	if !bytes.Contains(logs.Bytes(), []byte("failed to set app.current_tenant_id; discarding connection")) {
-		t.Fatalf("set timeout was not logged:\n%s", logs.String())
+	if logs.Len() != 0 {
+		t.Fatalf("a set the caller's deadline ended was logged:\n%s", logs.String())
 	}
 	assertConnDiscarded(t, db, drv, drv.lastConn())
 }

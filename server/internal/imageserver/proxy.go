@@ -142,7 +142,7 @@ func (h *Handler) serveOrigin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "object storage is not configured", http.StatusServiceUnavailable)
 			return
 		}
-		h.logger.Error("origin failed to load object", "error", err, "object_key", key)
+		h.logRequestError(r.Context(), "origin failed to load object", err, "object_key", key)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -160,7 +160,7 @@ func (h *Handler) serveOrigin(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", strconv.FormatInt(obj.ContentLength, 10))
 	}
 	if _, err := io.Copy(w, obj.Body); err != nil {
-		h.logger.Error("origin failed to stream object", "error", err, "object_key", key)
+		h.logRequestError(r.Context(), "origin failed to stream object", err, "object_key", key)
 	}
 }
 
@@ -179,7 +179,7 @@ func (h *Handler) resolveStoreVersion(w http.ResponseWriter, r *http.Request, ob
 		return "", false
 	}
 	if err != nil {
-		h.logger.Error("failed to resolve the object store", "error", err, "object_key", objectKey)
+		h.logRequestError(r.Context(), "failed to resolve the object store", err, "object_key", objectKey)
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusInternalServerError, []byte("internal server error\n"))
 		return "", false
 	}

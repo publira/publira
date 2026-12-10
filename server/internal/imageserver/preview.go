@@ -52,7 +52,7 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -68,7 +68,7 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load episode preview source", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load episode preview source", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -114,7 +114,7 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 			writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusServiceUnavailable, []byte("object storage is not configured\n"))
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load the preview source", "error", err, "object_key", objectKey)
+		h.logRequestError(ctx, "failed to load the preview source", err, "object_key", objectKey)
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusInternalServerError, []byte("internal server error\n"))
 		return
 	}
@@ -125,7 +125,7 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	// into a different image.
 	raw, err := io.ReadAll(io.LimitReader(obj.Body, imageproc.MaxUploadBytes+1))
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to read the preview source", "error", err, "object_key", objectKey)
+		h.logRequestError(ctx, "failed to read the preview source", err, "object_key", objectKey)
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusInternalServerError, []byte("internal server error\n"))
 		return
 	}

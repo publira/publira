@@ -8,21 +8,13 @@ import { unexpectedProcessLogLines } from "../src/server-log";
  * settings expecting the read to fail, and the server logs the missing row as
  * a failure of its own (#7175).
  *
- * A browser abandons a request whenever a test navigates away from a page, or
- * closes it, before every image on it has loaded. The image server logs the
- * canceled read, of the database or of the bucket, at ERROR, and so does the
- * pool hook that discards the connection the canceled query left behind
- * (#7176).
- *
  * A spec that shows a series or an episode on the site and then deletes it
  * while cleaning up can delete it before the server has recorded the view the
  * page reported, and the insert then names a row that no longer exists.
  */
 const EXPECTED_ERRORS = [
   /^level=ERROR msg="failed to read platform settings" error="sql: no rows in result set"/u,
-  /^level=ERROR msg="[^"]+" error="[^"]*context canceled"/u,
   /^level=ERROR msg="failed to insert view event" event_type=\w+ .* violates foreign key constraint \\"content_events_tenant_(?:series|episode)_id_fkey\\"/u,
-  /^level=ERROR msg="failed to clear app\.current_(?:tenant|user)_id; discarding connection" error="driver: bad connection"/u,
 ];
 
 test.describe("server log", () => {

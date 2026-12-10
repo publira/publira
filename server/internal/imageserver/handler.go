@@ -237,6 +237,28 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 	return &Server{mux: mux, origin: origin}, nil
 }
 
+// logRequestError logs, at ERROR, a read a request could not finish — of the
+// database, the bucket, or the read limit — unless the request had ended by
+// then. A client that went away, or ran out of time, is not a failure of the
+// server: the RPC handlers return such an error without logging it, and a
+// reader who leaves a page before its images have loaded would otherwise
+// leave one ERROR record per image behind.
+//
+// The request's context is consulted as well as err, because what a read
+// reports once its caller has left depends on where it was cut off: a
+// canceled query or object fetch wraps the context's error, while a write to
+// a peer that has hung up reports a broken pipe.
+func (h *Handler) logRequestError(ctx context.Context, msg string, err error, args ...any) {
+	if requestEnded(ctx, err) {
+		return
+	}
+	h.logger.ErrorContext(ctx, msg, append([]any{"error", err}, args...)...)
+}
+
+func requestEnded(ctx context.Context, err error) bool {
+	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil
+}
+
 func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -253,7 +275,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 
 	tenantQueries, cleanup, err := h.tenantQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -278,7 +300,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				http.Error(w, "image not found", http.StatusNotFound)
 				return
 			}
-			h.logger.ErrorContext(ctx, "failed to evaluate admin image access", "error", err, "media_id", mediaID.String())
+			h.logRequestError(ctx, "failed to evaluate admin image access", err, "media_id", mediaID.String())
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -303,7 +325,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				http.Error(w, "image not found", http.StatusNotFound)
 				return
 			}
-			h.logger.ErrorContext(ctx, "failed to evaluate token image access", "error", err, "media_id", mediaID.String())
+			h.logRequestError(ctx, "failed to evaluate token image access", err, "media_id", mediaID.String())
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -325,7 +347,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 				http.Error(w, "image not found", http.StatusNotFound)
 				return
 			}
-			h.logger.ErrorContext(ctx, "failed to evaluate public image access", "error", err, "media_id", mediaID.String())
+			h.logRequestError(ctx, "failed to evaluate public image access", err, "media_id", mediaID.String())
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -618,7 +640,7 @@ func (h *Handler) handleGetCreatorImage(w http.ResponseWriter, r *http.Request) 
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -633,7 +655,7 @@ func (h *Handler) handleGetCreatorImage(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load creator image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load creator image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -704,7 +726,7 @@ func (h *Handler) serveReaderIcon(
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -716,7 +738,7 @@ func (h *Handler) serveReaderIcon(
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load "+what+" metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load "+what+" metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -757,7 +779,7 @@ func (h *Handler) handleGetTenantImage(w http.ResponseWriter, r *http.Request) {
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -773,7 +795,7 @@ func (h *Handler) handleGetTenantImage(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load tenant image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load tenant image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -813,7 +835,7 @@ func (h *Handler) handleGetSeriesImage(w http.ResponseWriter, r *http.Request) {
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -830,7 +852,7 @@ func (h *Handler) handleGetSeriesImage(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load series image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load series image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -870,7 +892,7 @@ func (h *Handler) handleGetGenreImage(w http.ResponseWriter, r *http.Request) {
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -887,7 +909,7 @@ func (h *Handler) handleGetGenreImage(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load genre image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load genre image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -931,7 +953,7 @@ func (h *Handler) handleGetEpisodeEyeCatchImage(w http.ResponseWriter, r *http.R
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -948,7 +970,7 @@ func (h *Handler) handleGetEpisodeEyeCatchImage(w http.ResponseWriter, r *http.R
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load episode eye catch image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load episode eye catch image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -992,7 +1014,7 @@ func (h *Handler) handleGetVolumeCoverImage(w http.ResponseWriter, r *http.Reque
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1009,7 +1031,7 @@ func (h *Handler) handleGetVolumeCoverImage(w http.ResponseWriter, r *http.Reque
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load volume cover image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load volume cover image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1049,7 +1071,7 @@ func (h *Handler) handleGetCampaignBannerImage(w http.ResponseWriter, r *http.Re
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1066,7 +1088,7 @@ func (h *Handler) handleGetCampaignBannerImage(w http.ResponseWriter, r *http.Re
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load campaign banner image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load campaign banner image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1106,7 +1128,7 @@ func (h *Handler) handleGetLabelImage(w http.ResponseWriter, r *http.Request) {
 
 	tenantQueries, cleanup, err := h.readQueries(ctx, adminHost, tenant.ID)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to initialize tenant scoped queries", "error", err, "tenant_id", tenant.ID.String())
+		h.logRequestError(ctx, "failed to initialize tenant scoped queries", err, "tenant_id", tenant.ID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1123,7 +1145,7 @@ func (h *Handler) handleGetLabelImage(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image not found", http.StatusNotFound)
 			return
 		}
-		h.logger.ErrorContext(ctx, "failed to load label image metadata", "error", err, "media_id", mediaID.String())
+		h.logRequestError(ctx, "failed to load label image metadata", err, "media_id", mediaID.String())
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -1215,7 +1237,7 @@ func (h *Handler) tenantFromHost(w http.ResponseWriter, r *http.Request) (dbmode
 			http.Error(w, "tenant not found", http.StatusNotFound)
 			return dbmodels.Tenant{}, false, false
 		}
-		h.logger.ErrorContext(ctx, "failed to resolve tenant from host", "error", err, "host", r.Host)
+		h.logRequestError(ctx, "failed to resolve tenant from host", err, "host", r.Host)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return dbmodels.Tenant{}, false, false
 	}
@@ -1250,7 +1272,7 @@ func (h *Handler) allowRead(w http.ResponseWriter, r *http.Request, allowance re
 	ctx := r.Context()
 	decision, err := h.reads.Allow(ctx, allowance)
 	if err != nil {
-		h.logger.ErrorContext(ctx, "failed to apply the read rate limit", "error", err)
+		h.logRequestError(ctx, "failed to apply the read rate limit", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return false
 	}
