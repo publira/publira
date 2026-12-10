@@ -1220,6 +1220,11 @@ class ConnectFixtureServer {
   /// The subscription `StartStoreSubscription` names.
   static const storeSubscriptionProductId = 'plan_unlimited_monthly';
 
+  /// The ids `StartStorePurchase`, `StartStoreTip`, and
+  /// `StartStoreSubscription` answer in place of the intent each opens, so a
+  /// test can send one that names nothing, or `null` for their own.
+  ({String intentId, String productId})? storeIntentOverride;
+
   /// The status `StartEpisodeCheckout` answers a checkout it would otherwise
   /// start with, so a test can fail one.
   int checkoutStatus;
@@ -1240,6 +1245,11 @@ class ConnectFixtureServer {
   }) => Uri.parse(
     'https://checkout.$provider.test/c/tip/$episodePublicId/$amount',
   );
+
+  /// The page every checkout through the web answers in place of the one
+  /// built for its sale, so a test can send one the app must not open, or
+  /// `null` for that one.
+  String? checkoutUrlOverride;
 
   /// The intent `StartStoreTip` opens.
   static const storeTipIntentId = '018f0e90-1000-7000-8000-000000000002';
@@ -2652,10 +2662,12 @@ class ConnectFixtureServer {
         request,
         body.provider,
         () => pb.StartVolumeCheckoutResponse(
-          checkoutUrl: checkoutUrlFor(
-            body.volumeId,
-            provider: _providerOf(body.provider),
-          ).toString(),
+          checkoutUrl:
+              checkoutUrlOverride ??
+              checkoutUrlFor(
+                body.volumeId,
+                provider: _providerOf(body.provider),
+              ).toString(),
         ),
       );
       return;
@@ -2667,10 +2679,12 @@ class ConnectFixtureServer {
         request,
         body.provider,
         () => pb.StartSeriesRemainderCheckoutResponse(
-          checkoutUrl: checkoutUrlFor(
-            body.seriesId,
-            provider: _providerOf(body.provider),
-          ).toString(),
+          checkoutUrl:
+              checkoutUrlOverride ??
+              checkoutUrlFor(
+                body.seriesId,
+                provider: _providerOf(body.provider),
+              ).toString(),
         ),
       );
       return;
@@ -2684,8 +2698,9 @@ class ConnectFixtureServer {
       await _writeMessage(
         request,
         pb.StartStoreSubscriptionResponse(
-          intentId: storeIntentId,
-          productId: storeSubscriptionProductId,
+          intentId: storeIntentOverride?.intentId ?? storeIntentId,
+          productId:
+              storeIntentOverride?.productId ?? storeSubscriptionProductId,
         ),
       );
       return;
@@ -2722,11 +2737,13 @@ class ConnectFixtureServer {
       await _writeTip(
         request,
         () => pb.StartTipCheckoutResponse(
-          checkoutUrl: tipCheckoutUrlFor(
-            publicIdOf(body.episodeId),
-            body.amount,
-            provider: _providerOf(body.provider),
-          ).toString(),
+          checkoutUrl:
+              checkoutUrlOverride ??
+              tipCheckoutUrlFor(
+                publicIdOf(body.episodeId),
+                body.amount,
+                provider: _providerOf(body.provider),
+              ).toString(),
         ),
         provider: body.provider,
       );
@@ -2738,8 +2755,8 @@ class ConnectFixtureServer {
       await _writeTip(
         request,
         () => pb.StartStoreTipResponse(
-          intentId: storeTipIntentId,
-          productId: 'tip_${body.amount}',
+          intentId: storeIntentOverride?.intentId ?? storeTipIntentId,
+          productId: storeIntentOverride?.productId ?? 'tip_${body.amount}',
         ),
       );
       return;
@@ -3206,10 +3223,12 @@ class ConnectFixtureServer {
     await _writeMessage(
       request,
       pb.StartEpisodeCheckoutResponse(
-        checkoutUrl: checkoutUrlFor(
-          episodeId,
-          provider: _providerOf(body.provider),
-        ).toString(),
+        checkoutUrl:
+            checkoutUrlOverride ??
+            checkoutUrlFor(
+              episodeId,
+              provider: _providerOf(body.provider),
+            ).toString(),
       ),
     );
   }
@@ -3429,8 +3448,8 @@ class ConnectFixtureServer {
           ? recorded != null
                 ? pb.StartStorePurchaseResponse(purchase: recorded)
                 : pb.StartStorePurchaseResponse(
-                    intentId: storeIntentId,
-                    productId: storeProductId,
+                    intentId: storeIntentOverride?.intentId ?? storeIntentId,
+                    productId: storeIntentOverride?.productId ?? storeProductId,
                   )
           : pb.ConfirmStorePurchaseResponse(purchase: pb.MyPurchase()),
     );
