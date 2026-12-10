@@ -126,7 +126,7 @@ Docker Compose 설치 환경에서는 PostgreSQL이 볼륨을 만들 때만 `PUB
 | 웹 서비스 토큰 | `publira server`, `web-admin` | 아무도 로그아웃시키지 않습니다 |
 | 플랫폼 서비스 토큰 | `publira server`, `web-platform` | 아무도 로그아웃시키지 않습니다 |
 
-Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾼 다음 `docker compose up -d`를 실행하면 그 변수를 읽는 웹 앱이 재시작되고, `server`도 그 변수를 읽는다면 `docker compose up -d --force-recreate server`도 실행하세요. `server`는 웹 앱의 세션 키를 뺀 모든 값을 Compose가 컨테이너를 만들 때 쓰는 파일에서 읽으므로, 첫 번째 명령만으로는 이전 값으로 계속 실행됩니다.
+Docker Compose 설치 환경에서는 `.env`의 `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN`이 해당 변수입니다. 하나를 바꾼 다음, 위 표의 "변경할 곳"에 적힌 서비스를 모두 다시 만드세요. 예를 들어 캐시 재검증 토큰이라면 `docker compose up -d --force-recreate server web-storefront web-admin web-platform`을 실행하고, `web-platform`을 실행하지 않는다면 빼세요. 이 서비스들은 모두 이 값들을 Compose가 컨테이너를 만들 때 쓰는 파일에서 읽으므로, `docker compose up -d`만으로는 이전 값으로 계속 실행됩니다.
 
 ### 액세스 토큰 서명 키
 

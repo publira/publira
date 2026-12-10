@@ -5,7 +5,8 @@
 # documents, from generating .env to running `setup` a second time, and check
 # that the tenant site, the tenant console, and the Platform Console answer
 # through the edge, that every Publira process passes its healthcheck, that
-# `server` hosts the worker, that the proxy cannot reach the database or
+# `server` hosts the worker, that neither `server` nor a web app carries a
+# secret in its environment, that the proxy cannot reach the database or
 # Valkey, and that image delivery converts an image to WebP and to AVIF and
 # resizes it through libvips.
 #
@@ -198,25 +199,34 @@ if [ "${event_status}" != "done" ]; then
 fi
 echo "[deploy-smoke] ok: server answers the readiness of both processes and drains the Outbox"
 
-# `server` is handed every secret it reads as a file, so its environment, which
-# `docker inspect` shows anyone who reaches the Docker daemon, holds none of
-# their values, a password inside a connection URL included.
-server_env="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(compose ps -q server)")"
-for name in PUBLIRA_AUTH_JWT_SECRET PUBLIRA_SECRET_ENCRYPTION_KEYS PUBLIRA_WEB_SERVICE_TOKEN \
+# `server` and every web app are handed every secret they read as a file, so
+# their environment, which `docker inspect` shows anyone who reaches the Docker
+# daemon, holds none of their values, a password inside a connection URL
+# included.
+expect_no_secrets() {
+  local service="$1" env name value
+  shift
+  env="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(compose ps -q "${service}")")"
+  for name in "$@"; do
+    value="$(sed -n "s|^${name}=||p" "${install_dir}/.env")"
+    if [ -z "${value}" ]; then
+      echo "[deploy-smoke] ERROR: the generated .env leaves ${name} empty" >&2
+      return 1
+    fi
+    if grep -qF -- "${value}" <<< "${env}"; then
+      echo "[deploy-smoke] ERROR: ${service}'s environment carries the value of ${name}" >&2
+      return 1
+    fi
+  done
+}
+expect_no_secrets server PUBLIRA_AUTH_JWT_SECRET PUBLIRA_SECRET_ENCRYPTION_KEYS PUBLIRA_WEB_SERVICE_TOKEN \
   PUBLIRA_PLATFORM_SERVICE_TOKEN PUBLIRA_REVALIDATE_TOKEN PUBLIRA_PUBLIC_DB_PASSWORD \
   PUBLIRA_ADMIN_DB_PASSWORD PUBLIRA_PLATFORM_DB_PASSWORD PUBLIRA_OUTBOX_DB_PASSWORD \
-  PUBLIRA_TICKER_DB_PASSWORD PUBLIRA_CONTENT_STATS_DB_PASSWORD; do
-  value="$(sed -n "s|^${name}=||p" "${install_dir}/.env")"
-  if [ -z "${value}" ]; then
-    echo "[deploy-smoke] ERROR: the generated .env leaves ${name} empty" >&2
-    exit 1
-  fi
-  if grep -qF -- "${value}" <<< "${server_env}"; then
-    echo "[deploy-smoke] ERROR: server's environment carries the value of ${name}" >&2
-    exit 1
-  fi
-done
-echo "[deploy-smoke] ok: server's environment carries none of its secrets"
+  PUBLIRA_TICKER_DB_PASSWORD PUBLIRA_CONTENT_STATS_DB_PASSWORD
+expect_no_secrets web-storefront PUBLIRA_WEB_STOREFRONT_AUTH_SECRET PUBLIRA_REVALIDATE_TOKEN
+expect_no_secrets web-admin PUBLIRA_WEB_ADMIN_AUTH_SECRET PUBLIRA_WEB_SERVICE_TOKEN PUBLIRA_REVALIDATE_TOKEN
+expect_no_secrets web-platform PUBLIRA_WEB_PLATFORM_AUTH_SECRET PUBLIRA_PLATFORM_SERVICE_TOKEN PUBLIRA_REVALIDATE_TOKEN
+echo "[deploy-smoke] ok: neither server's environment nor a web app's carries any of its secrets"
 
 # The proxy reaches `server` and every web app, and is on the `edge` network
 # alone, which holds neither the database nor Valkey.

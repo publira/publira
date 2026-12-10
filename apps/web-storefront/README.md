@@ -10,6 +10,10 @@ pnpm dev --filter @publira/web-storefront
 
 The default port is `3000`.
 
+### Secrets given as files
+
+`PUBLIRA_AUTH_SECRET`, `PUBLIRA_REVALIDATE_TOKEN`, and `PUBLIRA_REDIS_URL` are each read from a file wherever the same name with `_FILE` added is set: `PUBLIRA_AUTH_SECRET_FILE=/run/secrets/auth-secret` in place of `PUBLIRA_AUTH_SECRET`. That is the form to deploy with, by the rules [`@publira/secret-env`](../../packages/secret-env/README.md) states, and both forms of one secret, or a file the app cannot read, fail its startup: it logs the variable's name and answers every request, `/livez` included, with `500`.
+
 ### URLs and locales
 
 A public URL carries no locale prefix in the tenant's default locale (`/series/SR01`) and a `/{locale}/...` prefix in any other locale the tenant offers (`/en/series/SR01`). A prefix naming a locale the tenant does not offer redirects to the unprefixed URL. `proxy.ts` resolves the tenant from the Host and rewrites the request onto the `app/[tenant_id]/[locale]/...` route tree; `proxy.test.ts` is the specification of what it rewrites, redirects, and refuses.

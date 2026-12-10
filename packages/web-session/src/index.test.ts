@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   decryptPayload,
@@ -203,6 +207,35 @@ describe("web-session", () => {
       setSecret("short-secret");
 
       expect(() => resolveAuthSecret()).toThrow(/at least 32 bytes/u);
+    });
+
+    it("reads the file PUBLIRA_AUTH_SECRET_FILE names", () => {
+      const directory = mkdtempSync(path.join(tmpdir(), "web-session-"));
+      const file = path.join(directory, "auth-secret");
+
+      writeFileSync(file, `${SECRET}\n`, { mode: 0o600 });
+      setSecret();
+      vi.stubEnv("PUBLIRA_AUTH_SECRET_FILE", file);
+
+      try {
+        expect(resolveAuthSecret()).toBe(SECRET);
+      } finally {
+        vi.unstubAllEnvs();
+        rmSync(directory, { force: true, recursive: true });
+      }
+    });
+
+    it("refuses the variable and the file together", () => {
+      setSecret(SECRET);
+      vi.stubEnv("PUBLIRA_AUTH_SECRET_FILE", "/run/secrets/auth-secret");
+
+      try {
+        expect(() => resolveAuthSecret()).toThrow(
+          /PUBLIRA_AUTH_SECRET and PUBLIRA_AUTH_SECRET_FILE are both set/u
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
 
     it("measures a non-ASCII secret in bytes, not code units", () => {

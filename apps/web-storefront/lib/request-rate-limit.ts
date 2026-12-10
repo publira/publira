@@ -1,10 +1,13 @@
 import { setTimeout } from "node:timers/promises";
 
+import { readSecretEnv } from "@publira/secret-env";
 import { createClient } from "redis";
 
 /**
  * The Valkey or Redis the counters are shared through, the variable
- * `publira server` keeps its own rate limit counters in.
+ * `publira server` keeps its own rate limit counters in. A URL can carry a
+ * password, so it is read from the file `PUBLIRA_REDIS_URL_FILE` names when
+ * that is set, as the server reads it.
  */
 export const REDIS_URL_ENV = "PUBLIRA_REDIS_URL";
 
@@ -58,6 +61,13 @@ export const parseRedisUrl = (raw: string | undefined): string | null => {
   return value;
 };
 
+/**
+ * {@link parseRedisUrl} applied to the URL this process is configured with:
+ * {@link REDIS_URL_ENV}, or the content of the file its `_FILE` form names.
+ */
+export const configuredRedisUrl = (): string | null =>
+  parseRedisUrl(readSecretEnv(REDIS_URL_ENV));
+
 type RedisClient = ReturnType<typeof createClient>;
 
 /**
@@ -94,7 +104,7 @@ const connectedRedis = (): RedisClient | null => {
     let url: string | null = null;
 
     try {
-      url = parseRedisUrl(process.env[REDIS_URL_ENV]);
+      url = configuredRedisUrl();
     } catch (error) {
       console.error(
         "[web-storefront] the shared rate limit counters are refused; counting in this process",

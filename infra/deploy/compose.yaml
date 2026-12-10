@@ -15,10 +15,10 @@
 # other service is on `default`, so the proxy reaches neither the database nor
 # Valkey.
 #
-# `server` and `publiractl` are handed every secret they read as a file under
-# /run/secrets/, named by the variable's `_FILE` form, rather than as a value in
-# their environment, where `docker inspect` and /proc/<pid>/environ would show
-# it. The web apps read theirs from their environment.
+# `server`, `publiractl`, and the web apps are handed every secret they read as
+# a file under /run/secrets/, named by the variable's `_FILE` form, rather than
+# as a value in their environment, where `docker inspect` and
+# /proc/<pid>/environ would show it.
 
 name: publira-deploy
 
@@ -28,6 +28,10 @@ name: publira-deploy
 # every other required value. Nothing reads this list.
 x-required-secrets:
   - ${PUBLIRA_AUTH_JWT_SECRET:?}
+  - ${PUBLIRA_WEB_STOREFRONT_AUTH_SECRET:?}
+  - ${PUBLIRA_WEB_ADMIN_AUTH_SECRET:?}
+  - ${PUBLIRA_WEB_SERVICE_TOKEN:?}
+  - ${PUBLIRA_REVALIDATE_TOKEN:?}
   - ${PUBLIRA_SECRET_ENCRYPTION_KEYS:?}
   - ${PUBLIRA_PUBLIC_DB_PASSWORD:?}
   - ${PUBLIRA_ADMIN_DB_PASSWORD:?}
@@ -63,7 +67,7 @@ x-tracing: &tracing
 x-web-app: &web-app
   PUBLIRA_GRPC_URL: http://server:8000/rpc
   PNCH_REDIS_URL: redis://valkey:6379
-  PUBLIRA_REVALIDATE_TOKEN: ${PUBLIRA_REVALIDATE_TOKEN:?}
+  PUBLIRA_REVALIDATE_TOKEN_FILE: /run/secrets/revalidate-token
 
 # The healthcheck of every Publira process asks its /readyz from inside the
 # container every ten seconds, and calls it unhealthy after three failures in
@@ -259,9 +263,13 @@ services:
     restart: unless-stopped
     environment:
       <<: [*web-app, *tenant-url, *tracing]
-      PUBLIRA_AUTH_SECRET: ${PUBLIRA_WEB_STOREFRONT_AUTH_SECRET:?}
+      PUBLIRA_AUTH_SECRET_FILE: /run/secrets/web-storefront-auth-secret
       # The search page's rate limit counters, shared with every instance.
+      # Valkey asks for no password, so its URL is no secret.
       PUBLIRA_REDIS_URL: redis://valkey:6379
+    secrets:
+      - web-storefront-auth-secret
+      - revalidate-token
     networks: [default, edge]
     healthcheck:
       <<: *healthcheck
@@ -278,8 +286,12 @@ services:
     restart: unless-stopped
     environment:
       <<: [*web-app, *tenant-url, *tracing]
-      PUBLIRA_AUTH_SECRET: ${PUBLIRA_WEB_ADMIN_AUTH_SECRET:?}
-      PUBLIRA_WEB_SERVICE_TOKEN: ${PUBLIRA_WEB_SERVICE_TOKEN:?}
+      PUBLIRA_AUTH_SECRET_FILE: /run/secrets/web-admin-auth-secret
+      PUBLIRA_WEB_SERVICE_TOKEN_FILE: /run/secrets/web-service-token
+    secrets:
+      - web-admin-auth-secret
+      - web-service-token
+      - revalidate-token
     networks: [default, edge]
     healthcheck:
       <<: *healthcheck
@@ -300,8 +312,12 @@ services:
     restart: unless-stopped
     environment:
       <<: [*web-app, *tracing]
-      PUBLIRA_AUTH_SECRET: ${PUBLIRA_WEB_PLATFORM_AUTH_SECRET:-}
-      PUBLIRA_PLATFORM_SERVICE_TOKEN: ${PUBLIRA_PLATFORM_SERVICE_TOKEN:-}
+      PUBLIRA_AUTH_SECRET_FILE: /run/secrets/web-platform-auth-secret
+      PUBLIRA_PLATFORM_SERVICE_TOKEN_FILE: /run/secrets/platform-service-token
+    secrets:
+      - web-platform-auth-secret
+      - platform-service-token
+      - revalidate-token
     networks: [default, edge]
     healthcheck:
       <<: *healthcheck
@@ -394,6 +410,13 @@ secrets:
     environment: PUBLIRA_SECRET_ENCRYPTION_KEYS
   auth-jwt-secret:
     environment: PUBLIRA_AUTH_JWT_SECRET
+  web-storefront-auth-secret:
+    environment: PUBLIRA_WEB_STOREFRONT_AUTH_SECRET
+  web-admin-auth-secret:
+    environment: PUBLIRA_WEB_ADMIN_AUTH_SECRET
+  # Optional, as the Platform Console is.
+  web-platform-auth-secret:
+    environment: PUBLIRA_WEB_PLATFORM_AUTH_SECRET
   web-service-token:
     environment: PUBLIRA_WEB_SERVICE_TOKEN
   # Optional, as the Platform Console is: empty, the platform API is left to

@@ -31,6 +31,7 @@
     "@publira/layouts": "workspace:*",
     "@publira/locale": "workspace:*",
     "@publira/next-cache-handlers": "catalog:",
+    "@publira/secret-env": "workspace:*",
     "@publira/tracing": "workspace:*",
     "@publira/ui-components": "workspace:*",
     "@publira/utils": "workspace:*",

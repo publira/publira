@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  configuredRedisUrl,
   createRequestRateLimiter,
   parseRedisUrl,
   RATE_LIMIT_WINDOW_SECONDS,
+  REDIS_URL_ENV,
 } from "./request-rate-limit";
 import type { SharedCounter } from "./request-rate-limit";
 
@@ -155,5 +161,33 @@ describe("parseRedisUrl", () => {
     expect(() => parseRedisUrl("redis://:secret@valkey:6379")).toThrow(
       /rediss:\/\//u
     );
+  });
+});
+
+describe("configuredRedisUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("Read the URL from the file PUBLIRA_REDIS_URL_FILE names", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "redis-url-"));
+    const file = path.join(directory, "redis-url");
+
+    writeFileSync(file, "rediss://:secret@valkey:6380\n", { mode: 0o600 });
+    vi.stubEnv(REDIS_URL_ENV, undefined);
+    vi.stubEnv(`${REDIS_URL_ENV}_FILE`, file);
+
+    try {
+      expect(configuredRedisUrl()).toBe("rediss://:secret@valkey:6380");
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
+  it("Read the URL from the variable when no file is named", () => {
+    vi.stubEnv(REDIS_URL_ENV, "redis://valkey:6379");
+    vi.stubEnv(`${REDIS_URL_ENV}_FILE`, undefined);
+
+    expect(configuredRedisUrl()).toBe("redis://valkey:6379");
   });
 });

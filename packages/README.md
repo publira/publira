@@ -13,6 +13,7 @@ The packages shared across the Node.js side of the repository.
 - `layouts/`: the layout components shared by several web apps
 - `locale/`: the `[locale]` root segment `web-storefront`, `web-admin`, and `web-platform` share
 - `oxlint-plugin/`: the repository's own oxlint rules, which `oxlint.config.ts` loads as the `publira` plugin
+- `secret-env/`: reads a secret from the file its `_FILE` variable names, or from the variable, by the rules `publira server` keeps
 - `tracing/`: the OpenTelemetry registration shared by the Next.js apps (called from `instrumentation.ts`)
 - `tsconfig/`: the TypeScript configuration shared across the workspace
 - `tsdown-config/`: the tsdown plugins shared by the packages tsdown builds

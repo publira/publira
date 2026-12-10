@@ -135,7 +135,7 @@ Docker Composeの構成では、PostgreSQLが`PUBLIRA_POSTGRES_PASSWORD`を読�
 | Webサービストークン | `publira server`、`web-admin` | 誰もログアウトしません |
 | プラットフォームサービストークン | `publira server`、`web-platform` | 誰もログアウトしません |
 
-Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がこれらの値です。どれか1つを変更したら`docker compose up -d`を実行してください。その変数を読むWebアプリが再起動します。`server`もその変数を読む場合は、続けて`docker compose up -d --force-recreate server`も実行してください。`server`は、Webアプリのセッションキー以外のすべての値を、Composeがコンテナを作成するときに書き出すファイルから読みます。そのため最初のコマンドだけでは、`server`は古い値のまま動き続けます。
+Docker Composeの構成では、`.env`の`PUBLIRA_AUTH_JWT_SECRET`、`PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`、`PUBLIRA_WEB_ADMIN_AUTH_SECRET`、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`、`PUBLIRA_REVALIDATE_TOKEN`、`PUBLIRA_WEB_SERVICE_TOKEN`、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がこれらの値です。どれか1つを変更したら、上の表の「変更する場所」に挙がっているサービスをすべて作り直してください。たとえばキャッシュ再検証トークンなら`docker compose up -d --force-recreate server web-storefront web-admin web-platform`を実行します。`web-platform`を動かしていない場合は省いてください。どのサービスも、これらの値をComposeがコンテナを作成するときに書き出すファイルから読みます。そのため`docker compose up -d`だけでは、古い値のまま動き続けます。
 
 ### アクセストークンの署名キー
 

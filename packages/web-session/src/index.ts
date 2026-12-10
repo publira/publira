@@ -1,3 +1,4 @@
+import { readSecretEnv } from "@publira/secret-env";
 import { base64url, CompactEncrypt, compactDecrypt } from "jose";
 
 export interface WebSessionPayload {
@@ -240,7 +241,8 @@ export const isSessionExpired = (
 };
 
 /**
- * The key every app's session cookie is sealed with.
+ * The key every app's session cookie is sealed with: `PUBLIRA_AUTH_SECRET`, or
+ * the file `PUBLIRA_AUTH_SECRET_FILE` names.
  *
  * There is deliberately no fallback: a built-in value would be published in
  * this repository, and it keys a JWE whose payload carries the API access
@@ -250,7 +252,7 @@ export const isSessionExpired = (
  * does not take effect is the failure mode that is hardest to notice.
  */
 export const resolveAuthSecret = (): string => {
-  const secret = process.env.PUBLIRA_AUTH_SECRET?.trim() ?? "";
+  const secret = readSecretEnv("PUBLIRA_AUTH_SECRET");
 
   if (textEncoder.encode(secret).length < AES_GCM_KEY_BYTES) {
     throw new Error(

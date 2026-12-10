@@ -1,3 +1,5 @@
+import { readSecretEnv } from "@publira/secret-env";
+
 /**
  * The bearer `publira server` accepts from this app, as the app rather than as
  * an operator, on the platform API's platform-level reads: the answers every
@@ -5,12 +7,14 @@
  * instead of once per session. The setup screen creates the first operator
  * with it too, since the API refuses that to anyone else.
  *
- * Required. Falling back to the operator's session instead would only move the
- * failure: the reads it signs run inside a shared cache scope, which cannot
- * read the session cookie at all.
+ * `PUBLIRA_PLATFORM_SERVICE_TOKEN`, or the content of the file
+ * `PUBLIRA_PLATFORM_SERVICE_TOKEN_FILE` names. Required. Falling back to the
+ * operator's session instead would only move the failure: the reads it signs
+ * run inside a shared cache scope, which cannot read the session cookie at
+ * all.
  */
 export const resolvePlatformServiceToken = (): string => {
-  const token = process.env.PUBLIRA_PLATFORM_SERVICE_TOKEN?.trim() ?? "";
+  const token = readSecretEnv("PUBLIRA_PLATFORM_SERVICE_TOKEN");
 
   if (!token) {
     throw new Error(
