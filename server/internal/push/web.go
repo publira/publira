@@ -10,15 +10,14 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
-)
 
-var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
+	"github.com/publira/publira/server/internal/publicaddr"
+)
 
 // ErrEndpointGone reports that a Web Push service has permanently removed a
 // subscription endpoint.
@@ -90,50 +89,28 @@ func ValidateWebPushEndpoint(raw string) (string, error) {
 	return endpoint, nil
 }
 
+// webPushTimeout bounds a whole delivery, from resolving the endpoint's host
+// to reading the push service's answer.
+const webPushTimeout = 15 * time.Second
+
+// newWebPushHTTPClient follows no redirect, which would take a delivery
+// somewhere the subscription did not name, and dials through
+// [publicaddr.Dial] with nothing allowed: the endpoint is the browser's
+// choice, and every push service a browser names is public.
 func newWebPushHTTPClient() *http.Client {
+	dialer := &net.Dialer{Timeout: webPushTimeout}
 	return &http.Client{
-		Timeout: 15 * time.Second,
+		Timeout: webPushTimeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 		Transport: &http.Transport{
-			Proxy:       nil,
-			DialContext: dialPublicAddress,
+			Proxy: nil,
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				return publicaddr.Dial(ctx, dialer, network, address, nil)
+			},
 		},
 	}
-}
-
-func dialPublicAddress(ctx context.Context, network, address string) (net.Conn, error) {
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		return nil, fmt.Errorf("push: split endpoint address: %w", err)
-	}
-	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil {
-		return nil, fmt.Errorf("push: resolve endpoint host: %w", err)
-	}
-	dialer := &net.Dialer{}
-	var lastErr error
-	for _, address := range addresses {
-		if !isPublicAddress(address.IP) {
-			lastErr = fmt.Errorf("push: endpoint resolves to a restricted address")
-			continue
-		}
-		connection, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(address.IP.String(), port))
-		if dialErr == nil {
-			return connection, nil
-		}
-		lastErr = dialErr
-	}
-	if lastErr != nil {
-		return nil, lastErr
-	}
-	return nil, errors.New("push: endpoint host resolves to no addresses")
-}
-
-func isPublicAddress(address net.IP) bool {
-	parsed, ok := netip.AddrFromSlice(address)
-	return ok && address.IsGlobalUnicast() && !address.IsPrivate() && !address.IsLinkLocalUnicast() && !sharedAddressSpace.Contains(parsed.Unmap())
 }
 
 func validateVAPIDKeyPair(publicKey, privateKey string) error {

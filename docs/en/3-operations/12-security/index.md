@@ -60,7 +60,7 @@ A copy restored from production can read its stored credentials only with produc
 
 ## Webhooks to your own network
 
-A tenant chooses the URLs its [webhook endpoints](../../4-console/10-api-keys-and-webhooks.md#webhook-endpoints) deliver to, and `publira worker` sends those deliveries from inside your network. So a delivery to a host that resolves to a private, loopback, link-local, or shared address is given up, which keeps a tenant from reaching what you never exposed.
+A tenant chooses the URLs its [webhook endpoints](../../4-console/10-api-keys-and-webhooks.md#webhook-endpoints) deliver to, and `publira worker` sends those deliveries from inside your network. So a delivery to a host that resolves to an address that is not public is given up, which keeps a tenant from reaching what you never exposed. A public address is an ordinary global unicast one: not a private, loopback, link-local, shared, or multicast address, not in a range IANA reserves for documentation, benchmarking, or another special purpose, and not a NAT64 or 6to4 address, each of which carries an IPv4 address that a translator or a relay on your network would deliver to, a private one included.
 
 When a publisher's receiver runs on your own network, set `PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES` on the worker to the addresses or CIDR ranges it is on, separated by commas or spaces, such as `10.20.0.15, 10.30.0.0/24`. Any tenant on the install can then deliver to those addresses, so list the receiver alone rather than a whole network, and never the addresses of Publira's own processes, your database, or your cloud provider's metadata service. A range that covers every address, such as `0.0.0.0/0`, is refused, and so is a value that is not an address or a range: either stops the worker at startup.
 
@@ -68,13 +68,13 @@ The setting changes only where a delivery may go. The endpoint's URL is still `h
 
 ## A tenant's SMTP server on your own network
 
-A tenant's administrators also choose the host of [the tenant's own SMTP server](../../4-console/3-setup/7-email.md), which `publira server` connects to for their connection test and `publira worker` for every mail the tenant sends. A server whose host resolves to a private, loopback, link-local, or shared address is refused in the same way: the test fails saying so, and the tenant's mail is not sent. The platform's own SMTP account is yours, and reaches any address.
+A tenant's administrators also choose the host of [the tenant's own SMTP server](../../4-console/3-setup/7-email.md), which `publira server` connects to for their connection test and `publira worker` for every mail the tenant sends. A server whose host resolves to an address that is not public is refused in the same way: the test fails saying so, and the tenant's mail is not sent. The platform's own SMTP account is yours, and reaches any address.
 
 When a publisher's mail server is on your own network, set `PUBLIRA_SMTP_ALLOWED_ADDRESSES` to its addresses or CIDR ranges, in the same form as `PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES`, on both `publira server` and `publira worker`: the server's value governs the test, the worker's the mail. The same care applies: list the mail server alone, since any tenant on the install can then reach it, and a relay there that takes mail without signing in sends whatever a tenant gives it.
 
 ## A disposable email domain list on your own network
 
-`publira server` reads [the disposable email domain list](../9-platform-policies.md#the-disposable-email-domain-list) from inside your network too, at the URL saved in the platform policy. So it reads the list only from a host that resolves to a public address, and does not follow a redirect: a list whose host resolves to a private, loopback, link-local, or shared address, or whose URL redirects elsewhere, is not read, and the instance logs a warning as it does for any read that fails. This keeps the URL in the policy from reaching what you never exposed.
+`publira server` reads [the disposable email domain list](../9-platform-policies.md#the-disposable-email-domain-list) from inside your network too, at the URL saved in the platform policy. So it reads the list only from a host that resolves to a public address, and does not follow a redirect: a list whose host resolves to an address that is not public, or whose URL redirects elsewhere, is not read, and the instance logs a warning as it does for any read that fails. This keeps the URL in the policy from reaching what you never exposed.
 
 When you keep a copy of the list on your own network, set `PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES` on `publira server` to the addresses or CIDR ranges it is served from, in the same form as `PUBLIRA_WEBHOOK_ALLOWED_ADDRESSES`. List the host that serves the list alone, and never the addresses of Publira's own processes, your database, or your cloud provider's metadata service.
 

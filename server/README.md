@@ -548,6 +548,8 @@ The public site registers browser subscriptions and the worker delivers them wit
 
 Web Push is off until an operator saves a subject — the `mailto:` or `https:` contact a push service may reach the sender at — through `UpdatePlatformWebPushSubject` or `publiractl webpush init`. Until then web registrations are refused, the tenant response carries no public VAPID key, and the worker sends nothing to a browser. Each process rereads the setting every ten seconds, so a saved subject reaches every instance without a restart. A push service response of `410 Gone` removes the expired subscription.
 
+A subscription's endpoint is a URL the reader's browser chose, so the worker dials it as it dials a webhook delivery, through `internal/publicaddr`, at a public address only and with no address allowed, and follows no redirect.
+
 ## Distributed tracing (OpenTelemetry)
 
 Every process under `cmd/*` emits OpenTelemetry traces. **It is disabled by default**: unless `PUBLIRA_TRACING_ENABLED` is set, neither the TracerProvider nor the propagator is replaced, and the behavior is exactly what it was before the instrumentation was introduced (the processes start without any collection backend).

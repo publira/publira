@@ -1,8 +1,8 @@
-// Package publicaddr dials the hosts a tenant chooses — a webhook endpoint, an
-// SMTP server — only at a public address or one the operator allowed. The
-// processes that dial them run inside the operator's network, so a host that
-// resolves to a private or loopback address would let a tenant reach what the
-// operator never exposed.
+// Package publicaddr dials the hosts a tenant or a reader chooses — a webhook
+// endpoint, an SMTP server, a Web Push endpoint — only at a public address or
+// one the operator allowed. The processes that dial them run inside the
+// operator's network, so a host that resolves to a private or loopback address
+// would let them reach what the operator never exposed.
 package publicaddr
 
 import (
@@ -258,21 +258,51 @@ func inAllowed(addr netip.Addr, allowed []netip.Prefix) bool {
 	})
 }
 
-// sharedAddressSpace is RFC 6598's carrier-grade NAT range, which net/netip
-// does not count as private.
-var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
+// globalUnicast6 is the only IPv6 block IANA allocates for global unicast.
+// Everything outside it is unspecified, loopback, link-local, unique local,
+// multicast, reserved, or a prefix that carries an IPv4 address — the NAT64
+// prefixes 64:ff9b::/96 (RFC 6052) and 64:ff9b:1::/48 (RFC 8215) among them,
+// which a translator on the operator's network would deliver to whatever
+// IPv4 address they embed.
+var globalUnicast6 = netip.MustParsePrefix("2000::/3")
 
-// nat64 is RFC 6052's well-known prefix, which reaches an IPv4 address the
-// other checks would refuse.
-var nat64 = netip.MustParsePrefix("64:ff9b::/96")
+// restricted holds the ranges of the IANA IPv4 and IPv6 Special-Purpose
+// Address Registries that are not globally reachable, the IPv4 multicast
+// block, and the blocks inside globalUnicast6 that are not ordinary unicast.
+// A block is refused whole even where the registry marks a few addresses in
+// it reachable, since no webhook receiver, SMTP server, or push service sits
+// at an anycast address of 192.0.0.0/24 or 2001::/23.
+var restricted = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),       // "this network", RFC 791
+	netip.MustParsePrefix("10.0.0.0/8"),      // private, RFC 1918
+	netip.MustParsePrefix("100.64.0.0/10"),   // shared address space, RFC 6598
+	netip.MustParsePrefix("127.0.0.0/8"),     // loopback, RFC 1122
+	netip.MustParsePrefix("169.254.0.0/16"),  // link-local, RFC 3927
+	netip.MustParsePrefix("172.16.0.0/12"),   // private, RFC 1918
+	netip.MustParsePrefix("192.0.0.0/24"),    // IETF protocol assignments, RFC 6890
+	netip.MustParsePrefix("192.0.2.0/24"),    // documentation, RFC 5737
+	netip.MustParsePrefix("192.88.99.0/24"),  // 6to4 relay anycast, RFC 7526
+	netip.MustParsePrefix("192.168.0.0/16"),  // private, RFC 1918
+	netip.MustParsePrefix("198.18.0.0/15"),   // benchmarking, RFC 2544
+	netip.MustParsePrefix("198.51.100.0/24"), // documentation, RFC 5737
+	netip.MustParsePrefix("203.0.113.0/24"),  // documentation, RFC 5737
+	netip.MustParsePrefix("224.0.0.0/4"),     // multicast, RFC 5771
+	netip.MustParsePrefix("240.0.0.0/4"),     // reserved and broadcast, RFC 1112, RFC 919
+	netip.MustParsePrefix("2001::/23"),       // IETF protocol assignments, Teredo among them, RFC 2928
+	netip.MustParsePrefix("2001:db8::/32"),   // documentation, RFC 3849
+	netip.MustParsePrefix("2002::/16"),       // 6to4, which embeds an IPv4 address, RFC 3056
+	netip.MustParsePrefix("3fff::/20"),       // documentation, RFC 9637
+}
 
-// Public reports whether addr may be dialled without being allowed: a global
-// unicast address that is not private, shared, or a NAT64 one.
+// Public reports whether addr may be dialled without being allowed: an
+// IPv4-mapped address is judged as the IPv4 address it maps, an IPv6 address
+// must be in globalUnicast6, and neither may be in restricted.
 func Public(addr netip.Addr) bool {
 	addr = addr.Unmap()
-	return addr.IsValid() &&
-		addr.IsGlobalUnicast() &&
-		!addr.IsPrivate() &&
-		!sharedAddressSpace.Contains(addr) &&
-		!nat64.Contains(addr)
+	if !addr.IsValid() || (addr.Is6() && !globalUnicast6.Contains(addr)) {
+		return false
+	}
+	return !slices.ContainsFunc(restricted, func(prefix netip.Prefix) bool {
+		return prefix.Contains(addr)
+	})
 }

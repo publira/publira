@@ -5,7 +5,7 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
-	"net"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +13,8 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/publira/publira/server/internal/publicaddr"
 )
 
 func TestNewWebPushClientValidatesVAPIDKeyPair(t *testing.T) {
@@ -126,8 +128,8 @@ func TestWebPushClientRefusesARestrictedEndpoint(t *testing.T) {
 		P256dh:   base64.RawURLEncoding.EncodeToString(browserKey.PublicKey().Bytes()),
 		Auth:     base64.RawURLEncoding.EncodeToString(make([]byte, 16)),
 	}, WebPushMessage{Title: "New episode"})
-	if err == nil || !strings.Contains(err.Error(), "restricted address") {
-		t.Fatalf("Send to %s = %v, want it refused at the restricted address", server.URL, err)
+	if !errors.Is(err, publicaddr.ErrRestricted) {
+		t.Fatalf("Send to %s = %v, want %v", server.URL, err, publicaddr.ErrRestricted)
 	}
 	select {
 	case <-reached:
@@ -136,31 +138,52 @@ func TestWebPushClientRefusesARestrictedEndpoint(t *testing.T) {
 	}
 }
 
+// An endpoint is refused by the ranges every other destination a tenant or a
+// reader chooses is refused by, so a host given as one of the addresses that
+// carry an IPv4 address, or as a block no push service sits in, is never
+// dialled. The hosts are literals so that refusing them reaches no resolver
+// and no network.
+func TestWebPushClientRefusesSpecialPurposeAddresses(t *testing.T) {
+	privateKey, publicKey, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatalf("GenerateVAPIDKeys: %v", err)
+	}
+	browserKey, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey: %v", err)
+	}
+	client, err := NewWebPushClient(WebPushConfig{VAPIDPublicKey: publicKey, VAPIDPrivateKey: privateKey, Subscriber: "mailto:push@example.test"})
+	if err != nil {
+		t.Fatalf("NewWebPushClient: %v", err)
+	}
+	for _, host := range []string{
+		"[64:ff9b::a00:1]",
+		"[64:ff9b:1::a00:1]",
+		"[2002:a00:1::1]",
+		"[::ffff:10.0.0.1]",
+		"[fe80::1]",
+		"0.1.2.3",
+		"192.0.0.1",
+		"198.18.0.1",
+		"240.0.0.1",
+		"224.0.0.1",
+	} {
+		t.Run(host, func(t *testing.T) {
+			err := client.Send(context.Background(), WebPushSubscription{
+				Endpoint: "https://" + host + "/subscription",
+				P256dh:   base64.RawURLEncoding.EncodeToString(browserKey.PublicKey().Bytes()),
+				Auth:     base64.RawURLEncoding.EncodeToString(make([]byte, 16)),
+			}, WebPushMessage{Title: "New episode"})
+			if !errors.Is(err, publicaddr.ErrRestricted) {
+				t.Fatalf("Send to %s = %v, want %v", host, err, publicaddr.ErrRestricted)
+			}
+		})
+	}
+}
+
 func TestWebPushTransportDoesNotFollowRedirects(t *testing.T) {
 	client := newWebPushHTTPClient()
 	if err := client.CheckRedirect(nil, nil); err != http.ErrUseLastResponse {
 		t.Fatalf("CheckRedirect error = %v, want %v", err, http.ErrUseLastResponse)
-	}
-}
-
-func TestIsPublicAddress(t *testing.T) {
-	tests := []struct {
-		address string
-		public  bool
-	}{
-		{address: "8.8.8.8", public: true},
-		{address: "127.0.0.1"},
-		{address: "10.0.0.1"},
-		{address: "100.100.100.200"},
-		{address: "169.254.0.1"},
-		{address: "::1"},
-		{address: "fc00::1"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.address, func(t *testing.T) {
-			if got := isPublicAddress(net.ParseIP(tt.address)); got != tt.public {
-				t.Fatalf("isPublicAddress(%s) = %t, want %t", tt.address, got, tt.public)
-			}
-		})
 	}
 }
