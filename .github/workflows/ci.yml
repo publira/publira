@@ -1371,8 +1371,9 @@ jobs:
       matrix:
         include:
           - { id: screenshots, group: screenshots, shard: 1/1 }
-          - { id: docs-screenshots-1, group: docs-screenshots, shard: 1/2 }
-          - { id: docs-screenshots-2, group: docs-screenshots, shard: 2/2 }
+          - { id: docs-screenshots-1, group: docs-screenshots, shard: 1/3 }
+          - { id: docs-screenshots-2, group: docs-screenshots, shard: 2/3 }
+          - { id: docs-screenshots-3, group: docs-screenshots, shard: 3/3 }
           - { id: main-1, group: main, shard: 1/2 }
           - { id: main-2, group: main, shard: 2/2 }
           - { id: admin-1, group: admin, shard: 1/3 }
