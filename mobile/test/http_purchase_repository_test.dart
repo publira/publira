@@ -269,6 +269,66 @@ void main() {
     );
   });
 
+  group('a store intent that names nothing to buy', () {
+    final episodeId = ConnectFixtureServer.internalIdOf(paidEpisodeId);
+
+    // Every call that hands the store an intent to sell.
+    final starts =
+        <
+          (String, Future<StorePurchaseIntent> Function(HttpPurchaseRepository))
+        >[
+          (
+            'a store purchase',
+            (purchases) => purchases.startStorePurchase(
+              episodeId,
+              InAppPurchaseStore.appStore,
+            ),
+          ),
+          (
+            'a store tip',
+            (purchases) => purchases.startStoreTip(
+              episodeId,
+              amount: 300,
+              store: InAppPurchaseStore.appStore,
+            ),
+          ),
+          (
+            'a store subscription',
+            (purchases) => purchases.startStoreSubscription(
+              'plan-all',
+              InAppPurchaseStore.googlePlay,
+            ),
+          ),
+        ];
+
+    for (final (missing, intent) in [
+      (
+        'no intent id',
+        (intentId: '', productId: ConnectFixtureServer.storeProductId),
+      ),
+      (
+        'a blank intent id',
+        (intentId: ' ', productId: ConnectFixtureServer.storeProductId),
+      ),
+      (
+        'no product id',
+        (intentId: ConnectFixtureServer.storeIntentId, productId: ''),
+      ),
+    ]) {
+      for (final (call, start) in starts) {
+        test('is not opened for $call answered with $missing', () async {
+          accessToken = ConnectFixtureServer.memberAccessToken;
+          server.storeIntentOverride = intent;
+
+          await expectLater(
+            start(repository()),
+            failsWith(PurchaseFailureKind.unexpected),
+          );
+        });
+      }
+    }
+  });
+
   test('a transaction is handed to the server with its product', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
 
@@ -820,6 +880,58 @@ void main() {
     );
   });
 
+  group('a page that is not https', () {
+    final episodeId = ConnectFixtureServer.internalIdOf(paidEpisodeId);
+
+    // Every call whose answer the system browser is handed.
+    final starts = <(String, Future<Uri> Function(HttpPurchaseRepository))>[
+      (
+        'an episode checkout',
+        (purchases) => purchases.startEpisodeCheckout(episodeId, locale: 'en'),
+      ),
+      (
+        'a volume checkout',
+        (purchases) => purchases.startVolumeCheckout('volume-1'),
+      ),
+      (
+        'a checkout of the rest of a series',
+        (purchases) => purchases.startSeriesRemainderCheckout(
+          ConnectFixtureServer.internalIdOf(seriesId),
+          locale: 'en',
+        ),
+      ),
+      (
+        'a tip checkout',
+        (purchases) =>
+            purchases.startTipCheckout(episodeId, amount: 300, locale: 'en'),
+      ),
+      ('the billing portal', (purchases) => purchases.startBillingPortal()),
+    ];
+
+    for (final (page, url) in [
+      ('an http page', 'http://checkout.stripe.test/c/pay/$paidEpisodeId'),
+      ('a javascript: URL', 'javascript:alert(document.cookie)'),
+      ('no page at all', ''),
+    ]) {
+      for (final (call, start) in starts) {
+        test(
+          'answered for $call is not handed to the browser: $page',
+          () async {
+            accessToken = ConnectFixtureServer.memberAccessToken;
+            server
+              ..checkoutUrlOverride = url
+              ..billingPortalUrl = url;
+
+            await expectLater(
+              start(repository()),
+              failsWith(PurchaseFailureKind.unexpected),
+            );
+          },
+        );
+      }
+    }
+  });
+
   group('a promotion code', () {
     final episodeId = ConnectFixtureServer.internalIdOf(paidEpisodeId);
 
@@ -1095,6 +1207,17 @@ void main() {
     expect(await repository().seriesOfEpisode('SeedEPSDNONE'), isNull);
   });
 
+  test('an episode answered without its series is a failure', () async {
+    server.episodeResponse =
+        ConnectFixtureServer.populatedEpisodes()[paidEpisodeId]!
+          ..series.clearPublicId();
+
+    await expectLater(
+      repository().seriesOfEpisode(paidEpisodeId),
+      failsWith(PurchaseFailureKind.unexpected),
+    );
+  });
+
   test('both catalog reads a purchase is offered from name the app', () async {
     await repository().seriesEpisodeAccess(
       ConnectFixtureServer.internalIdOf(seriesId),
@@ -1214,16 +1337,6 @@ void main() {
       await expectLater(
         repository().startBillingPortal(),
         failsWith(PurchaseFailureKind.notSold),
-      );
-    });
-
-    test('billing is not handed to the browser unless it is https', () async {
-      accessToken = ConnectFixtureServer.memberAccessToken;
-      server.billingPortalUrl = 'http://billing.stripe.test/p/session/member';
-
-      await expectLater(
-        repository().startBillingPortal(),
-        failsWith(PurchaseFailureKind.unexpected),
       );
     });
 
@@ -1455,6 +1568,33 @@ void main() {
       // A tip opens nothing, so it is never active, and stands as given.
       expect(tip.isActive, isFalse);
       expect(tip.status, MyPurchaseStatus.active);
+    });
+
+    test('leaves out a row that names nothing to open', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server.myPurchases = [
+        purchase('episode-no-series', active: true)..series.clearPublicId(),
+        purchase('episode-blank-series', active: true)..series.publicId = ' ',
+        purchase('episode-no-episode', active: true)..episode.clearPublicId(),
+        purchase('tip-no-episode', active: false)
+          ..kind = pb.PurchaseKind.PURCHASE_KIND_TIP
+          ..episode.clearPublicId(),
+        pb.MyPurchase(
+          id: 'volume-no-series',
+          volume: pb.Volume(id: 'volume-1', title: 'Volume 1'),
+          isActive: true,
+        ),
+        pb.MyPurchase(
+          id: 'rest-no-series',
+          seriesBundle: pb.SeriesBundle(id: 'bundle-1', episodeCount: 4),
+          isActive: true,
+        ),
+        purchase('purchase-active', active: true),
+      ];
+
+      final page = await repository().listMyPurchases(locale: 'en');
+
+      expect(page.purchases.map((item) => item.id), ['purchase-active']);
     });
 
     test('asks for the page size it is given', () async {
