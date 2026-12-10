@@ -32,6 +32,7 @@ server_is_ready() {
 
 start_server() {
   ensure_run_dirs
+  ensure_store_keys
 
   # Idempotent: the outage scenario may restore the server before its afterAll.
   if server_is_ready; then

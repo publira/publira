@@ -4,12 +4,13 @@
  * server makes to confirm one, and the notifications each store sends a
  * tenant's storefront.
  *
- * `scripts/stores.sh` keeps, in the directory `PUBLIRA_E2E_STORES_DIR` names,
- * a certificate chain of the shape Apple signs with: a root, an intermediate
- * carrying the marker extension of Apple's Worldwide Developer Relations CA,
- * and a leaf carrying the receipt signer's. publira server trusts that root in
- * place of Apple's through `PUBLIRA_APP_STORE_ROOT_CERT_FILE`, so what the
- * stand-in signs with the leaf verifies as the App Store's. The same directory
+ * `ensure_store_keys` in `scripts/lib.sh` keeps, in the directory
+ * `PUBLIRA_E2E_STORES_DIR` names, a certificate chain of the shape Apple signs
+ * with: a root, an intermediate carrying the marker extension of Apple's
+ * Worldwide Developer Relations CA, and a leaf carrying the receipt signer's.
+ * publira server trusts that root in place of Apple's through
+ * `PUBLIRA_APP_STORE_ROOT_CERT_FILE`, so what the stand-in signs with the leaf
+ * verifies as the App Store's. The same directory
  * keeps the RSA key the stand-in signs a Pub/Sub push's token with as Google,
  * whose public half `GET /google-play/certs` serves to the server through
  * `PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL`.
@@ -36,7 +37,7 @@
  * a Pub/Sub push subscription authenticated as the service account would.
  *
  * Every call but the push's key set is checked against what the stand-in
- * issued, and everything but the keys `stores.sh` keeps is in memory.
+ * issued, and everything but the keys `lib.sh` keeps is in memory.
  */
 import {
   X509Certificate,

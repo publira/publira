@@ -117,8 +117,6 @@ bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stripe.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/paidy.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/payjp.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/paypay.sh" start
-# Before the server, which reads the root of the chain stores.sh writes when it
-# starts.
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stores.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/google-tag-gateway.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/webhook-receiver.sh" start
