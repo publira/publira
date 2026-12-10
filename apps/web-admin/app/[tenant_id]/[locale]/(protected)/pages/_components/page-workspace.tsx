@@ -232,7 +232,13 @@ export const PageWorkspace = ({
   ]).size;
 
   return (
+    // Keyed by the newest version, so a save or a rollback that adds one starts
+    // the editor from its body, which `initial_content_markdown` names: an
+    // editor left on the body before a rollback would save it back on the next
+    // save. Moving through the history keeps it, and with it what the editor
+    // holds.
     <PageDraft.Root
+      key={latestVersion?.id ?? ""}
       latestVersion={latestVersion}
       pageId={initialPage.id}
       publishedVersionId={initialPage.publishedVersionId}

@@ -283,11 +283,11 @@ const PageWorkspaceData = async ({
           ) : null}
         </TranslationTabs>
       ) : null}
-      {/* A key per translation, so the editor's unsaved body never carries over to another language, and per newest version, so a save or a rollback that adds one starts the editor from it. Moving through the history keeps both, and with them what the editor holds. */}
+      {/* A key per translation, so the editor's unsaved body never carries over to another language. */}
       <PageWorkspace
         asksReadersToAgree={asksReadersToAgree}
         initialPage={pageResult.page}
-        key={`${selectedLocale}:${latestResult.version?.id ?? ""}`}
+        key={selectedLocale}
         latestVersion={latestResult.version}
         locale={locale}
         nextHref={versionsPageHref(versionsResult.nextToken)}

@@ -550,6 +550,49 @@ describe("PageWorkspace", () => {
     expect(readVersionAction).not.toHaveBeenCalled();
   });
 
+  // A rollback redirects to this screen, which re-renders it with the version
+  // the rollback added. An editor left on the body from before would save that
+  // body back on the next save, even one that only renames the page.
+  it("starts the editor over from the version a rollback adds", async () => {
+    const options = { latestVersion: draft, versions: [draft, version] };
+    const { rerender } = await renderWorkspace(noopSaveAction, page, options);
+
+    await act(() => {
+      bodyEditor().commands.setContent("Unsaved body.", {
+        contentType: "markdown",
+      });
+    });
+
+    const rolledBack: PageVersionItem = {
+      ...version,
+      id: "VERSION003",
+      publishedAt: "",
+      status: "draft",
+      versionNumber: 3,
+    };
+
+    await act(() => {
+      rerender(
+        workspace(noopSaveAction, page, {
+          ...options,
+          latestVersion: rolledBack,
+          versions: [rolledBack, ...options.versions],
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Content" }).textContent).toBe(
+        "Privacy policySaved body."
+      );
+    });
+
+    const form = new FormData(editForm());
+
+    expect(form.get("content_markdown")).toBe(version.contentMarkdown);
+    expect(form.get("initial_content_markdown")).toBe(version.contentMarkdown);
+  });
+
   it("reads an older version's body when it is loaded, and only once", async () => {
     const readVersionAction = vi.fn(readStoredVersion);
 
