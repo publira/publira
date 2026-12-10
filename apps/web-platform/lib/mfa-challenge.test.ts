@@ -28,6 +28,11 @@ const challenge = () => ({
   nextPath: "/series",
 });
 
+// `Date.parse` reads a deadline without an offset as local time, so a far-off
+// one is still ahead whichever zone the test runs in; only the console's own
+// check that the expiry is an instant tells it apart from a valid one.
+const EXPIRY_WITHOUT_OFFSET = "2999-01-01T00:00:00";
+
 const sealed = <TPayload>(payload: TPayload): Promise<string> =>
   encryptPayload(payload, PUBLIRA_AUTH_SECRET, "mfa-challenge");
 
@@ -69,6 +74,16 @@ describe("readMfaChallenge", () => {
   it("rejects a payload that is sealed but not a challenge", async () => {
     mockGetCookie.mockReturnValue({
       value: await sealed({ accessToken: "a-session", expiresAt: "later" }),
+    });
+
+    const { readMfaChallenge } = await import("./mfa-challenge");
+
+    await expect(readMfaChallenge()).resolves.toBeNull();
+  });
+
+  it("rejects a challenge whose expiry is not an instant", async () => {
+    mockGetCookie.mockReturnValue({
+      value: await sealed({ ...challenge(), expiresAt: EXPIRY_WITHOUT_OFFSET }),
     });
 
     const { readMfaChallenge } = await import("./mfa-challenge");
@@ -144,6 +159,15 @@ describe("writeMfaChallenge", () => {
     mockGetCookie.mockReturnValue({ value: written.value });
     await expect(readMfaChallenge()).resolves.toEqual(stored);
   });
+
+  it("refuses to store a challenge whose expiry is not an instant", async () => {
+    const { writeMfaChallenge } = await import("./mfa-challenge");
+
+    await expect(
+      writeMfaChallenge({ ...challenge(), expiresAt: EXPIRY_WITHOUT_OFFSET })
+    ).rejects.toThrow("mfa challenge expiry is not an instant");
+    expect(mockSetCookie).not.toHaveBeenCalled();
+  });
 });
 
 describe("finishMfaChallenge", () => {
@@ -171,5 +195,22 @@ describe("finishMfaChallenge", () => {
     });
     // Nothing is left for an Action to spend.
     await expect(readMfaChallenge()).resolves.toBeNull();
+  });
+});
+
+describe("clearMfaChallenge", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+  });
+
+  it("deletes the challenge cookie", async () => {
+    const { MFA_CHALLENGE_COOKIE_NAME, clearMfaChallenge } =
+      await import("./mfa-challenge");
+
+    await clearMfaChallenge();
+
+    expect(mockDeleteCookie).toHaveBeenCalledWith(MFA_CHALLENGE_COOKIE_NAME);
   });
 });
