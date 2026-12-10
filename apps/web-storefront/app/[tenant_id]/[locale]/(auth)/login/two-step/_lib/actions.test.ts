@@ -159,6 +159,24 @@ describe("verifyMfaAction", () => {
     expect(mockVerifyMfaPublic).not.toHaveBeenCalled();
   });
 
+  it("sends the reader to sign in again when the challenge belongs to another tenant", async () => {
+    mockReadMfaChallenge.mockResolvedValueOnce({
+      ...CHALLENGE,
+      tenantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    });
+    const t = await getMessagesFor("en");
+
+    const destination = await redirectedTo();
+
+    expect(destination.pathname).toBe("/login");
+    expect(destination.searchParams.get("error")).toBe(
+      t("storefront.auth.two_step.expired")
+    );
+    expect(mockVerifyMfaPublic).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).toHaveBeenCalled();
+  });
+
   it("asks for the code when none was typed", async () => {
     const t = await getMessagesFor("en");
 
