@@ -11,7 +11,7 @@ Only a Tenant admin sees **API keys and webhooks**, and every change on it is re
 
 ## API keys
 
-![The API keys part: Tenant ID with its copy control, a table of three keys with their prefix, scopes, when each was created and last used, and whether it is active or revoked, a Revoke button beside each active one, and the Create API key form with Name and the Catalog, Purchases, and Catalog changes scopes.](./api-keys-and-webhooks-api-keys.png)
+![The API keys part: Tenant ID with its copy control, a table of three keys with their prefix, scopes, when each was created and last used, and whether it is active or revoked, a Revoke button beside each active one, the note that the list shows up to 20 keys a page with Previous and Next, and the Create API key form with Name and the Catalog, Purchases, and Catalog changes scopes.](./api-keys-and-webhooks-api-keys.png)
 
 A key calls the admin API for this tenant with nobody signed in. It reads and changes only what its scopes name, and only a key with **Catalog changes** changes anything.
 
