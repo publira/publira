@@ -1,5 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { ClientSurface } from "@publira/api-client/public/types";
+import {
+  ClientSurface,
+  SeriesAgeRating,
+} from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listMyFollowUpdates } from "./follow-updates";
@@ -30,7 +33,7 @@ const update = {
     title: "The twelfth night",
   },
   series: {
-    ageRating: "SERIES_AGE_RATING_ALL",
+    ageRating: SeriesAgeRating.ALL,
     eyeCatchImageVariants: [],
     publicId: "SERIES_001",
     title: "A long night",

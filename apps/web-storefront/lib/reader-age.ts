@@ -1,5 +1,5 @@
 import { provenAgeRating } from "./age-rating";
-import type { RestrictedAgeRating } from "./age-rating";
+import type { NamedAgeRating } from "./age-rating";
 import { getMe } from "./auth";
 import { getTenantDisplayTimeZone } from "./tenant";
 
@@ -10,7 +10,7 @@ import { getTenantDisplayTimeZone } from "./tenant";
  */
 export const getReaderProvenAgeRating = async (
   tenantId: string
-): Promise<RestrictedAgeRating | undefined> => {
+): Promise<NamedAgeRating | undefined> => {
   try {
     const [me, timeZone] = await Promise.all([
       getMe(tenantId),

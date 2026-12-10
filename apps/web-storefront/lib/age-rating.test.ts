@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   adultContentMetadata,
+  ageRatingConfirmedBy,
   ageRatingSatisfiedBy,
   ageVerificationCovers,
   provenAgeRating,
@@ -20,6 +21,11 @@ describe("toRestrictedAgeRating", () => {
     expect(toRestrictedAgeRating(SeriesAgeRating.ALL)).toBeUndefined();
     expect(toRestrictedAgeRating(SeriesAgeRating.UNSPECIFIED)).toBeUndefined();
     expect(toRestrictedAgeRating()).toBeUndefined();
+  });
+
+  it("Closes a rating this build does not know", () => {
+    expect(toRestrictedAgeRating(4)).toBe("unknown");
+    expect(toRestrictedAgeRating(-1)).toBe("unknown");
   });
 });
 
@@ -39,6 +45,35 @@ describe("ageRatingSatisfiedBy", () => {
   it("Lets an r18 confirmation cover r15 as well", () => {
     expect(ageRatingSatisfiedBy("r15", "r18")).toBe(true);
     expect(ageRatingSatisfiedBy("r18", "r18")).toBe(true);
+  });
+
+  it("Never lets a named rating cover an unknown one", () => {
+    expect(ageRatingSatisfiedBy("unknown")).toBe(false);
+    expect(ageRatingSatisfiedBy("unknown", "r18")).toBe(false);
+  });
+});
+
+describe("ageRatingConfirmedBy", () => {
+  it("Opens an unrestricted series without a confirmation", () => {
+    expect(ageRatingConfirmedBy()).toBe(true);
+    expect(ageRatingConfirmedBy(undefined, { unknown: false })).toBe(true);
+  });
+
+  it("Covers a named rating by the named confirmation alone", () => {
+    expect(ageRatingConfirmedBy("r15", { named: "r18", unknown: false })).toBe(
+      true
+    );
+    expect(ageRatingConfirmedBy("r18", { named: "r15", unknown: true })).toBe(
+      false
+    );
+  });
+
+  it("Covers an unknown rating by its own confirmation alone", () => {
+    expect(
+      ageRatingConfirmedBy("unknown", { named: "r18", unknown: false })
+    ).toBe(false);
+    expect(ageRatingConfirmedBy("unknown", { unknown: true })).toBe(true);
+    expect(ageRatingConfirmedBy("unknown")).toBe(false);
   });
 });
 
@@ -60,6 +95,10 @@ describe("ageVerificationCovers", () => {
 
   it("Never covers an unrated series", () => {
     expect(ageVerificationCovers("r15_and_r18")).toBe(false);
+  });
+
+  it("Leaves a rating this build does not know to the browser", () => {
+    expect(ageVerificationCovers("r15_and_r18", "unknown")).toBe(false);
   });
 });
 

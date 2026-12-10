@@ -49,7 +49,7 @@ import { WEEKDAY_NUMBERS } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheLife } from "next/cache";
 
-import type { RestrictedAgeRating } from "./age-rating";
+import type { NamedAgeRating, RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import {
@@ -1646,7 +1646,7 @@ const rankingPeriods: Record<RankingPeriodName, RankingPeriod> = {
  * Which rating's leaderboard to read. Each rating is ranked on its own, and
  * `all` is the one every reader may see.
  */
-export type RankingAgeRatingName = "all" | RestrictedAgeRating;
+export type RankingAgeRatingName = "all" | NamedAgeRating;
 
 const rankingAgeRatings: Record<RankingAgeRatingName, SeriesAgeRating> = {
   all: SeriesAgeRating.ALL,

@@ -214,14 +214,21 @@ const EpisodeAgeRatingConfirmation = ({
     <AgeRatingGate.Heading>
       <AgeRatingGate.Title>
         <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-56" />}>
-          {series.ageRating === "r18" ? (
+          {series.ageRating === "r15" && (
+            <Message
+              message="storefront.series.age_gate.r15_title"
+              values={{ title: series.title }}
+            />
+          )}
+          {series.ageRating === "r18" && (
             <Message
               message="storefront.series.age_gate.r18_title"
               values={{ title: series.title }}
             />
-          ) : (
+          )}
+          {series.ageRating === "unknown" && (
             <Message
-              message="storefront.series.age_gate.r15_title"
+              message="storefront.series.age_gate.unknown_title"
               values={{ title: series.title }}
             />
           )}

@@ -128,6 +128,7 @@ Publira沒有用於法律文字的特殊頁面類型。服務條款與隱私權�
 | 瀏覽器儲存空間 | 設定時機 | 內容 | 保留期間 |
 | --- | --- | --- | --- |
 | `localStorage`中的`publira.age-rating.confirmation.<tenant ID>` | 讀者在開啟有年齡分級的系列或章節之前，以**我已滿15歲**或**我已滿18歲**確認年齡時 | 已確認的最高分級，`r15`或`r18` | 直到讀者清除網站的資料為止 |
+| `localStorage`中的`publira.age-rating.unknown-confirmation.<tenant ID>` | 讀者在開啟網站無法辨識其年齡分級的系列或章節之前，以**我可以閱讀此系列**確認時 | 僅`confirmed` | 直到讀者清除網站的資料為止 |
 | `localStorage`中的`publira.payment-provider.<tenant ID>` | 讀者在付款前於**付款方式**中選擇付款服務商時；只有當租戶透過多個付款服務商收款時，網站才會顯示該選單 | 所選的付款服務商，例如`stripe` | 直到讀者清除網站的資料為止 |
 | `localStorage`中的`publira.push-subscription-owner.<tenant ID>` | 與推播訂閱同時 | 由開啟通知的讀者帳戶產生的值，無法從中反推出該帳戶。網站會將其與目前登入的帳戶比對，當另一個帳戶在該瀏覽器上登入時取消推播訂閱 | 直到讀者關閉通知或登出為止 |
 | `localStorage`中的`publira.theme` | 讀者在網站頁首的**主題**中選擇**淺色**、**深色**或**跟隨系統**時；只有當租戶擁有深色配色時，網站才會顯示該選單 | 所做的選擇，`light`、`dark`或`system` | 直到讀者清除網站的資料為止 |

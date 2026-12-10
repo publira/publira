@@ -128,6 +128,7 @@ Publira没有专门用于法律文本的页面类型。服务条款和隐私政�
 | 浏览器存储 | 设置时机 | 内容 | 保留期限 |
 | --- | --- | --- | --- |
 | `localStorage`中的`publira.age-rating.confirmation.<tenant ID>` | 读者在打开有分级的系列或章节之前，通过**我已满15岁**或**我已满18岁**确认年龄时 | 已确认的最高分级，`r15`或`r18` | 直到读者清除该网站的数据 |
+| `localStorage`中的`publira.age-rating.unknown-confirmation.<tenant ID>` | 读者在打开网站无法识别其分级的系列或章节之前，通过**我可以阅读该系列**确认时 | 仅`confirmed` | 直到读者清除该网站的数据 |
 | `localStorage`中的`publira.payment-provider.<tenant ID>` | 读者在付款前于**支付方式**中选择支付服务商时；只有当租户通过多个支付服务商收款时，网站才会显示该选项 | 所选的支付服务商，例如`stripe` | 直到读者清除该网站的数据 |
 | `localStorage`中的`publira.push-subscription-owner.<tenant ID>` | 与推送订阅同时 | 由开启通知的读者账户生成的值，无法从中反推出该账户。网站将其与当前登录的账户比对，当另一个账户在该浏览器上登录时取消推送订阅 | 直到读者关闭通知或退出登录 |
 | `localStorage`中的`publira.theme` | 读者在网站页眉的**主题**下选择**浅色**、**深色**或**跟随系统**时；只有当租户拥有深色配色时，网站才会显示该选项 | 读者的选择，`light`、`dark`或`system` | 直到读者清除该网站的数据 |

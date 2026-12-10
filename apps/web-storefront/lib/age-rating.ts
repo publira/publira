@@ -5,46 +5,68 @@ import type { Metadata } from "next";
 import type { TenantAgeVerification } from "./tenant";
 
 /**
- * Ratings a reader has to confirm before the pages open. `all` and an
- * unspecified rating are not this: they carry no badge and no interstitial.
+ * The ratings this build knows by name, on one ladder: `r18` covers `r15`.
+ * They are what a birth date proves, what a ranking is kept for, and what a
+ * badge names.
  */
-export const RESTRICTED_AGE_RATINGS = ["r15", "r18"] as const;
+export const NAMED_AGE_RATINGS = ["r15", "r18"] as const;
 
-export type RestrictedAgeRating = (typeof RESTRICTED_AGE_RATINGS)[number];
+export type NamedAgeRating = (typeof NAMED_AGE_RATINGS)[number];
+
+/**
+ * Ratings a reader has to confirm before the pages open: a named one, or
+ * `unknown`, a rating this build does not know. `unknown` sits off the ladder
+ * and is covered only by its own confirmation. `all` and an unspecified rating
+ * are not this: they carry no badge and no interstitial.
+ */
+export type RestrictedAgeRating = NamedAgeRating | "unknown";
 
 /**
  * Map the RPC enum onto the rating a badge and a gate can branch on.
  * Unspecified and `all` become `undefined`, so a missing field cannot close a
- * series a tenant never rated.
+ * series a tenant never rated. Any other value this build does not know
+ * becomes `unknown`, so a rating added after this release cannot open as
+ * unrestricted.
  */
 export const toRestrictedAgeRating = (
   rating?: SeriesAgeRating | number
 ): RestrictedAgeRating | undefined => {
-  if (rating === SeriesAgeRating.R15) {
-    return "r15";
-  }
+  switch (rating) {
+    case undefined:
+    case SeriesAgeRating.UNSPECIFIED:
+    case SeriesAgeRating.ALL: {
+      return undefined;
+    }
 
-  if (rating === SeriesAgeRating.R18) {
-    return "r18";
-  }
+    case SeriesAgeRating.R15: {
+      return "r15";
+    }
 
-  return undefined;
+    case SeriesAgeRating.R18: {
+      return "r18";
+    }
+
+    default: {
+      return "unknown";
+    }
+  }
 };
 
 /**
- * Whether a rating the reader already carries — confirmed in this browser, or
- * proven by their birth date — is enough for the one a series does. `r18`
- * covers `r15` as well; `r15` does not open an `r18` series.
+ * Whether a named rating the reader already carries — confirmed in this
+ * browser, or proven by their birth date — is enough for the one a series
+ * does. `r18` covers `r15` as well; `r15` does not open an `r18` series, and
+ * neither opens an `unknown` one.
  */
 export const ageRatingSatisfiedBy = (
   required?: RestrictedAgeRating,
-  held?: RestrictedAgeRating
+  held?: NamedAgeRating
 ): boolean => {
   if (!required) {
     return true;
   }
 
-  if (!held) {
+  if (!held || required === "unknown") {
     return false;
   }
 
@@ -56,9 +78,28 @@ export const ageRatingSatisfiedBy = (
 };
 
 /**
+ * What this browser has confirmed on a tenant: the highest named rating, and,
+ * apart from it, whether it has confirmed a rating this build does not know.
+ * Neither covers the other: `unknown` is not on the ladder.
+ */
+export interface AgeRatingConfirmation {
+  named?: NamedAgeRating;
+  unknown: boolean;
+}
+
+/** Whether what this browser has confirmed is enough for `required`. */
+export const ageRatingConfirmedBy = (
+  required?: RestrictedAgeRating,
+  confirmation?: AgeRatingConfirmation
+): boolean =>
+  required === "unknown"
+    ? confirmation?.unknown === true
+    : ageRatingSatisfiedBy(required, confirmation?.named);
+
+/**
  * Whether the tenant's rule makes a reader prove an age for `rating`, as the
- * server's age gate decides it. A rating the rule does not cover is left to
- * the browser's own confirmation.
+ * server's age gate decides it. A rating the rule does not cover, `unknown`
+ * included, is left to the browser's own confirmation.
  */
 export const ageVerificationCovers = (
   rule: TenantAgeVerification,
@@ -77,7 +118,7 @@ export const ageVerificationCovers = (
 
 /** Each rating's own number, so it and the age it demands cannot drift apart. */
 const MINIMUM_AGE = { r15: 15, r18: 18 } as const satisfies Record<
-  RestrictedAgeRating,
+  NamedAgeRating,
   number
 >;
 
@@ -90,7 +131,7 @@ const MINIMUM_AGE = { r15: 15, r18: 18 } as const satisfies Record<
 export const provenAgeRating = (
   birthDate: string,
   today: Temporal.PlainDate
-): RestrictedAgeRating | undefined => {
+): NamedAgeRating | undefined => {
   const born = plainDateOrNull(birthDate);
 
   if (!born) {

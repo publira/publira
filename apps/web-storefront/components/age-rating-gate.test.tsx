@@ -10,6 +10,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { NamedAgeRating, RestrictedAgeRating } from "#lib/age-rating";
 import { writeConfirmedAgeRating } from "#lib/age-rating-confirmation";
 
 import * as AgeRatingGate from "./age-rating-gate";
@@ -46,7 +47,7 @@ afterEach(() => {
 
 const title = "“Night Side” is age-rated";
 
-const renderGate = (rating?: "r15" | "r18", proven?: "r15" | "r18") =>
+const renderGate = (rating?: RestrictedAgeRating, proven?: NamedAgeRating) =>
   render(
     <AgeRatingGate.Root provenAgeRating={proven} rating={rating}>
       <AgeRatingGate.Confirmation>
@@ -140,6 +141,50 @@ describe("AgeRatingGate", () => {
         name: "storefront.series.age_gate.confirm_r18",
       })
     ).toBeNull();
+  });
+
+  it("Hides the body of a rating this build does not know behind its own confirmation", async () => {
+    renderGate("unknown");
+
+    expect(screen.queryByText("Series body")).toBeNull();
+    expect(screen.getByText(title)).not.toBeNull();
+    expect(
+      screen.getByText("storefront.series.age_gate.unknown_description")
+    ).not.toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "storefront.series.age_gate.confirm_unknown",
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Series body")).not.toBeNull();
+    });
+  });
+
+  it("Keeps an unknown rating closed after an r18 confirmation or an r18 birth date", async () => {
+    writeConfirmedAgeRating("tenant-1", "r18");
+    renderGate("unknown", "r18");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "storefront.series.age_gate.confirm_unknown",
+        })
+      ).not.toBeNull();
+    });
+    expect(screen.queryByText("Series body")).toBeNull();
+  });
+
+  it("Does not open an r15 series on an unknown rating's confirmation", async () => {
+    writeConfirmedAgeRating("tenant-1", "unknown");
+    renderGate("r15");
+
+    await waitFor(() => {
+      expect(screen.getByText(title)).not.toBeNull();
+    });
+    expect(screen.queryByText("Series body")).toBeNull();
   });
 
   it("Still asks a reader whose birth date falls short of the rating", () => {

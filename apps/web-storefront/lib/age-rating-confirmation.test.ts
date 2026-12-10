@@ -12,6 +12,7 @@ import {
 const TENANT_ID = "tenant-1";
 const OTHER_TENANT_ID = "tenant-2";
 const storageKey = `publira.age-rating.confirmation.${TENANT_ID}`;
+const unknownStorageKey = `publira.age-rating.unknown-confirmation.${TENANT_ID}`;
 
 afterEach(() => {
   cleanup();
@@ -20,31 +21,50 @@ afterEach(() => {
 
 describe("readConfirmedAgeRating", () => {
   it("Returns nothing until this browser has confirmed on this tenant", () => {
-    expect(readConfirmedAgeRating(TENANT_ID)).toBeUndefined();
+    expect(readConfirmedAgeRating(TENANT_ID)).toStrictEqual({ unknown: false });
   });
 
   it("Ignores a value this catalog does not name", () => {
     window.localStorage.setItem(storageKey, "all");
-    expect(readConfirmedAgeRating(TENANT_ID)).toBeUndefined();
+    expect(readConfirmedAgeRating(TENANT_ID)).toStrictEqual({ unknown: false });
   });
 });
 
 describe("writeConfirmedAgeRating", () => {
   it("Stores the rating this browser just confirmed", () => {
-    expect(writeConfirmedAgeRating(TENANT_ID, "r15")).toBe("r15");
+    expect(writeConfirmedAgeRating(TENANT_ID, "r15")).toStrictEqual({
+      named: "r15",
+      unknown: false,
+    });
     expect(window.localStorage.getItem(storageKey)).toBe("r15");
-    expect(readConfirmedAgeRating(TENANT_ID)).toBe("r15");
+    expect(readConfirmedAgeRating(TENANT_ID)).toStrictEqual({
+      named: "r15",
+      unknown: false,
+    });
   });
 
   it("Does not lower an r18 confirmation to r15", () => {
     writeConfirmedAgeRating(TENANT_ID, "r18");
-    expect(writeConfirmedAgeRating(TENANT_ID, "r15")).toBe("r18");
-    expect(readConfirmedAgeRating(TENANT_ID)).toBe("r18");
+    expect(writeConfirmedAgeRating(TENANT_ID, "r15")?.named).toBe("r18");
+    expect(readConfirmedAgeRating(TENANT_ID).named).toBe("r18");
+  });
+
+  it("Records an unknown rating beside the named one, under a key of its own", () => {
+    writeConfirmedAgeRating(TENANT_ID, "r18");
+    expect(writeConfirmedAgeRating(TENANT_ID, "unknown")).toStrictEqual({
+      named: "r18",
+      unknown: true,
+    });
+    expect(window.localStorage.getItem(storageKey)).toBe("r18");
+    expect(window.localStorage.getItem(unknownStorageKey)).not.toBeNull();
   });
 
   it("Keeps each tenant's confirmation on that tenant", () => {
     writeConfirmedAgeRating(TENANT_ID, "r18");
-    expect(readConfirmedAgeRating(OTHER_TENANT_ID)).toBeUndefined();
+    writeConfirmedAgeRating(TENANT_ID, "unknown");
+    expect(readConfirmedAgeRating(OTHER_TENANT_ID)).toStrictEqual({
+      unknown: false,
+    });
   });
 
   it("Does not write when the tenant id is empty", () => {
@@ -63,7 +83,7 @@ describe("useConfirmedAgeRating", () => {
     const { result } = renderHook(() => useConfirmedAgeRating(TENANT_ID));
 
     await waitFor(() => {
-      expect(result.current).toBe("r15");
+      expect(result.current.named).toBe("r15");
     });
   });
 
@@ -71,13 +91,13 @@ describe("useConfirmedAgeRating", () => {
     const { result } = renderHook(() => useConfirmedAgeRating(TENANT_ID));
 
     await waitFor(() => {
-      expect(result.current).toBeUndefined();
+      expect(result.current).toStrictEqual({ unknown: false });
     });
 
     writeConfirmedAgeRating(TENANT_ID, "r18");
 
     await waitFor(() => {
-      expect(result.current).toBe("r18");
+      expect(result.current.named).toBe("r18");
     });
   });
 });
