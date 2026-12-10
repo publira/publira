@@ -1,6 +1,6 @@
 // Package payjp is the PAY.JP payment provider on its API v2: a hosted
-// Checkout Session per purchase, confirmed by its notification and by the
-// payment flow the notification names.
+// Checkout Session per purchase, confirmed by reading back the session its
+// notification names and the payment flow that paid for it.
 package payjp
 
 import (
@@ -274,37 +274,56 @@ func (p *Provider) ParseNotification(ctx context.Context, payload []byte, header
 }
 
 func (p *Provider) purchaseCompletedEvent(ctx context.Context, credentials paymentprovider.Credentials, event notification) (paymentprovider.Event, error) {
-	var session struct {
-		ID            string                     `json:"id"`
-		PaymentFlowID string                     `json:"payment_flow_id"`
-		Metadata      map[string]json.RawMessage `json:"metadata"`
+	var notified struct {
+		ID string `json:"id"`
 	}
-	if err := json.Unmarshal(event.Data, &session); err != nil {
+	if err := json.Unmarshal(event.Data, &notified); err != nil {
 		return nil, fmt.Errorf("%w: checkout session: %v", paymentprovider.ErrMalformedNotification, err)
 	}
-	if strings.TrimSpace(session.ID) == "" || strings.TrimSpace(session.PaymentFlowID) == "" {
-		return nil, fmt.Errorf("%w: the checkout session names no id or payment flow", paymentprovider.ErrMalformedNotification)
+	if strings.TrimSpace(notified.ID) == "" {
+		return nil, fmt.Errorf("%w: the checkout session names no id", paymentprovider.ErrMalformedNotification)
+	}
+
+	// The notification is authenticated by a token alone, so it is trusted
+	// for the id of the session it reports and nothing else: the session's
+	// purchase, the payment flow that paid for it, and whether it was made in
+	// test mode are all read back from the API.
+	client, err := p.client(credentials)
+	if err != nil {
+		return nil, err
+	}
+	sessionRes, err := payjpv2.Extract(client.GetCheckoutSessionWithResponse(ctx, notified.ID))
+	if err != nil {
+		return nil, apiError("checkout session", err)
+	}
+	session := sessionRes.Result
+	if session == nil {
+		return nil, errors.New("payjp returned no checkout session")
+	}
+	metadata := make(map[string]json.RawMessage, len(session.Metadata))
+	for key, value := range session.Metadata {
+		raw, err := value.MarshalJSON()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s metadata: %v", paymentprovider.ErrMalformedNotification, key, err)
+		}
+		metadata[key] = raw
 	}
 	// A session something else on the tenant's account started names no
 	// tenant, and is acknowledged rather than refused into retries. One that
 	// names a tenant is this integration's, and metadata of it that does not
 	// read is refused.
-	if _, ok := session.Metadata[MetadataTenantID]; !ok {
+	if _, ok := metadata[MetadataTenantID]; !ok {
 		return paymentprovider.Ignored{ID: event.ID, Type: event.Type}, nil
 	}
-	purchase, err := parsePurchaseMetadata(session.Metadata)
+	purchase, err := parsePurchaseMetadata(metadata)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrMalformedNotification, err)
 	}
-
-	// The notification is authenticated by a token alone, so the payment it
-	// reports, and whether it was made in test mode, is taken from the API
-	// rather than from the payload.
-	client, err := p.client(credentials)
-	if err != nil {
-		return nil, err
+	if session.PaymentFlowId == nil || strings.TrimSpace(*session.PaymentFlowId) == "" {
+		return nil, fmt.Errorf("%w: the checkout session names no payment flow", paymentprovider.ErrMalformedNotification)
 	}
-	res, err := payjpv2.Extract(client.GetPaymentFlowWithResponse(ctx, session.PaymentFlowID))
+
+	res, err := payjpv2.Extract(client.GetPaymentFlowWithResponse(ctx, *session.PaymentFlowId))
 	if err != nil {
 		return nil, apiError("payment flow", err)
 	}
@@ -328,7 +347,7 @@ func (p *Provider) purchaseCompletedEvent(ctx context.Context, credentials payme
 	// the flow was just checked against.
 	return paymentprovider.PurchaseCompleted{
 		ID:         event.ID,
-		CheckoutID: session.ID,
+		CheckoutID: session.Id,
 		PaymentID:  flow.Id,
 		Purchase:   purchase,
 		AmountPaid: purchase.Price,
