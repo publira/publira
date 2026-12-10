@@ -1,6 +1,9 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { tenantSiteTag } from "#lib/cache-tags";
+import { getMessagesFor } from "#lib/messages";
+
 const {
   mockAssertSameOrigin,
   mockClearPendingSignUp,
@@ -9,6 +12,7 @@ const {
   mockReadPendingSignUp,
   mockRedirect,
   mockUpdateTag,
+  mockWriteMfaChallenge,
   mockWritePublicSessionCookie,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -20,6 +24,7 @@ const {
     throw new Error(`redirect to ${location}`);
   }),
   mockUpdateTag: vi.fn(),
+  mockWriteMfaChallenge: vi.fn(),
   mockWritePublicSessionCookie: vi.fn(),
 }));
 
@@ -34,6 +39,11 @@ vi.mock("#lib/auth-session", () => ({
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/mfa-challenge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/mfa-challenge")>()),
+  writeMfaChallenge: mockWriteMfaChallenge,
+}));
 
 vi.mock("#lib/social-sign-in", () => ({
   clearPendingSignUp: mockClearPendingSignUp,
@@ -88,6 +98,22 @@ const submit = async (data: FormData) => {
   const { continueSignUpAction } = await import("./actions");
 
   return continueSignUpAction(null, data);
+};
+
+/** Where the Action sent the reader, as a URL. */
+const redirectedTo = async (data: FormData): Promise<URL> => {
+  try {
+    await submit(data);
+  } catch (error) {
+    const location = error instanceof Error ? error.message : "";
+
+    return new URL(
+      location.replace("redirect to ", ""),
+      "https://reader.example"
+    );
+  }
+
+  throw new Error("the Action did not redirect");
 };
 
 describe("continueSignUpAction", () => {
@@ -170,6 +196,76 @@ describe("continueSignUpAction", () => {
     await expect(submit(form())).rejects.toThrow("redirect to /en/login?");
 
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it("starts over without sending the token when the held sign-in belongs to another tenant", async () => {
+    mockReadPendingSignUp.mockResolvedValueOnce({
+      ...pending,
+      tenantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    });
+    const t = await getMessagesFor("en");
+
+    const destination = await redirectedTo(form());
+
+    expect(destination.pathname).toBe("/en/login");
+    expect(destination.searchParams.get("error")).toBe(
+      t("storefront.auth.social.errors.expired")
+    );
+    expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it("drops the cached pages when the API still asks for consent", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({ kind: "consent_required" });
+
+    const state = await submit(form());
+
+    expect(state).toEqual({
+      message:
+        "The pages to agree to have been updated. Read them and agree again.",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(tenantSiteTag(tenantId));
+    expect(mockClearPendingSignUp).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it("ends the sign-in on a refusal the reader cannot correct", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      error: new ConnectError("account suspended", Code.PermissionDenied),
+      kind: "refused",
+    });
+    const t = await getMessagesFor("en");
+
+    const destination = await redirectedTo(form());
+
+    expect(destination.pathname).toBe("/en/login");
+    expect(destination.searchParams.get("returnTo")).toBe("/series");
+    expect(destination.searchParams.get("error")).toBe(
+      t("errors.rpc.forbidden")
+    );
+    expect(mockClearPendingSignUp).toHaveBeenCalledOnce();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it("asks for the code before writing a session when the account has an authenticator", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      challenge: { expiresAt: "2030-01-01T00:05:00Z", token: "chl" },
+      kind: "mfa_required",
+    });
+
+    const destination = await redirectedTo(form());
+
+    expect(destination.pathname).toBe("/en/login/two-step");
+    expect(mockWriteMfaChallenge).toHaveBeenCalledWith({
+      challengeToken: "chl",
+      expiresAt: "2030-01-01T00:05:00Z",
+      locale: "en",
+      returnTo: "/series",
+      tenantId,
+    });
+    expect(mockClearPendingSignUp).toHaveBeenCalledOnce();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
 
   it("keeps the held sign-in for a birth date the API refused", async () => {
