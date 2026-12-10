@@ -270,4 +270,17 @@ describe("setupAction", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("platform:setup-status");
   });
+
+  it("refuses a cross-origin submission before creating the first operator", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+    const { setupAction } = await import("./actions");
+
+    await expect(setupAction(null, setupFormData())).rejects.toThrow(
+      "forbidden"
+    );
+    expect(mockCreateInitialUser).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

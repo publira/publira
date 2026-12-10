@@ -444,4 +444,142 @@ describe("tenant detail actions", () => {
     expect(mockSuspendPlatformTenant).not.toHaveBeenCalled();
     expect(mockRemovePlatformTenantMember).not.toHaveBeenCalled();
   });
+
+  describe("the same-origin check", () => {
+    const tenantId = "01a0deb5-0000-7000-8000-000000000002";
+
+    const member = {
+      member_user_id: "01a0deb5-0000-7000-8000-000000000003",
+      tenant_id: tenantId,
+    };
+
+    const invitation = {
+      invitation_id: "01a0deb5-0000-7000-8000-000000000004",
+      tenant_id: tenantId,
+    };
+
+    it.each([
+      {
+        action: "suspendTenantAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.suspendTenantAction(
+            null,
+            formData({ tenant_id: tenantId })
+          ),
+      },
+      {
+        action: "resumeTenantAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.resumeTenantAction(
+            null,
+            formData({ tenant_id: tenantId })
+          ),
+      },
+      {
+        action: "deleteTenantAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.deleteTenantAction(
+            null,
+            formData({
+              tenant_id: tenantId,
+              tenant_name_confirmation: "Blue Maple",
+            })
+          ),
+      },
+      {
+        action: "updateTenantNameAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.updateTenantNameAction(
+            null,
+            formData({ tenant_id: tenantId, tenant_name: "Renamed Tenant" })
+          ),
+      },
+      {
+        action: "updateTenantDomainAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.updateTenantDomainAction(
+            null,
+            formData({
+              tenant_domain: "renamed.example.com",
+              tenant_id: tenantId,
+            })
+          ),
+      },
+      {
+        action: "addTenantMemberAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.addTenantMemberAction(
+            null,
+            formData({
+              member_email: "editor@example.com",
+              member_role: "tenant_editor",
+              tenant_id: tenantId,
+            })
+          ),
+      },
+      {
+        action: "updateTenantMemberRoleAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.updateTenantMemberRoleAction(
+            null,
+            formData({ ...member, member_role: "tenant_admin" })
+          ),
+      },
+      {
+        action: "removeTenantMemberAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.removeTenantMemberAction(null, formData(member)),
+      },
+      {
+        action: "createTenantAdminInvitationAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.createTenantAdminInvitationAction(
+            null,
+            formData({ invite_email: "admin@example.com", tenant_id: tenantId })
+          ),
+      },
+      {
+        action: "resendTenantAdminInvitationAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.resendTenantAdminInvitationAction(
+            null,
+            formData(invitation)
+          ),
+      },
+      {
+        action: "cancelTenantAdminInvitationAction",
+        run: async (actions: typeof import("./actions")) =>
+          await actions.cancelTenantAdminInvitationAction(
+            null,
+            formData(invitation)
+          ),
+      },
+    ])(
+      "$action refuses a cross-origin submission before changing the tenant",
+      async ({ run }) => {
+        mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+        await expect(run(await import("./actions"))).rejects.toThrow(
+          "forbidden"
+        );
+
+        for (const rpc of [
+          mockSuspendPlatformTenant,
+          mockResumePlatformTenant,
+          mockDeletePlatformTenant,
+          mockUpdatePlatformTenant,
+          mockAddPlatformTenantMember,
+          mockUpdatePlatformTenantMemberRole,
+          mockRemovePlatformTenantMember,
+          mockCreatePlatformTenantAdminInvitation,
+          mockResendPlatformTenantAdminInvitation,
+          mockCancelPlatformTenantAdminInvitation,
+        ]) {
+          expect(rpc).not.toHaveBeenCalled();
+        }
+
+        expect(mockUpdateTag).not.toHaveBeenCalled();
+      }
+    );
+  });
 });

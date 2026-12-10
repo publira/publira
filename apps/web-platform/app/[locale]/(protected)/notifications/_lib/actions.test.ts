@@ -120,4 +120,30 @@ describe("notification actions", () => {
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      action: "markNotificationAsReadAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.markNotificationAsReadAction(
+          null,
+          formData({ notification_id: notificationId })
+        ),
+    },
+    {
+      action: "markAllNotificationsAsReadAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.markAllNotificationsAsReadAction(null, formData({})),
+    },
+  ])(
+    "$action refuses a cross-origin submission before marking anything read",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockMarkNotificationAsRead).not.toHaveBeenCalled();
+      expect(mockMarkAllNotificationsAsRead).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });

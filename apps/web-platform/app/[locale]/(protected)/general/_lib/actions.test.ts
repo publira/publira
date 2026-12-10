@@ -366,3 +366,50 @@ describe("updatePlatformDefaultCurrencyAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("the same-origin check", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockResolveAccessToken.mockResolvedValue("session-token");
+    mockGetPlatformLocale.mockResolvedValue("en");
+  });
+
+  it.each([
+    {
+      action: "updatePlatformDefaultTimezoneAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformDefaultTimezoneAction(
+          null,
+          timezoneFormData("America/Los_Angeles")
+        ),
+    },
+    {
+      action: "updatePlatformDefaultLocaleAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformDefaultLocaleAction(
+          null,
+          localeFormData("en")
+        ),
+    },
+    {
+      action: "updatePlatformDefaultCurrencyAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformDefaultCurrencyAction(
+          null,
+          currencyFormData("JPY")
+        ),
+    },
+  ])(
+    "$action refuses a cross-origin submission before saving anything",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockUpdatePlatformDefaultTimezone).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformDefaultLocale).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformDefaultCurrency).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});

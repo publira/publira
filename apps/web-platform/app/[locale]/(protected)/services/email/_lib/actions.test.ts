@@ -168,4 +168,27 @@ describe("SMTP settings actions", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("platform:audit-logs");
     expect(mockUpdateTag).not.toHaveBeenCalledWith("platform:email-settings");
   });
+
+  it.each([
+    {
+      action: "updatePlatformEmailSettingsAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformEmailSettingsAction(null, smtpFormData()),
+    },
+    {
+      action: "sendPlatformSmtpTestEmailAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.sendPlatformSmtpTestEmailAction(null, smtpFormData()),
+    },
+  ])(
+    "$action refuses a cross-origin submission before calling the API",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockUpdatePlatformEmailSettings).not.toHaveBeenCalled();
+      expect(mockSendPlatformSmtpTestEmail).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });

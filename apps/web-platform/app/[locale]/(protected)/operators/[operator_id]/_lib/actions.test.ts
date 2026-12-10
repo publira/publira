@@ -252,4 +252,44 @@ describe("operator detail actions", () => {
     expect(result?.ok).toBe(false);
     expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      action: "updateOperatorRoleAction",
+      run: async (actions: typeof import("./actions")) => {
+        const formData = targetForm(otherOperator);
+        formData.set("operator_role", "platform_auditor");
+
+        return await actions.updateOperatorRoleAction(null, formData);
+      },
+    },
+    {
+      action: "suspendOperatorAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.suspendOperatorAction(null, targetForm(otherOperator)),
+    },
+    {
+      action: "unsuspendOperatorAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.unsuspendOperatorAction(null, targetForm(otherOperator)),
+    },
+    {
+      action: "deactivateOperatorAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.deactivateOperatorAction(null, targetForm(otherOperator)),
+    },
+  ])(
+    "$action refuses a cross-origin submission before changing the operator",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockUpdatePlatformOperatorRole).not.toHaveBeenCalled();
+      expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
+      expect(mockUnsuspendPlatformOperator).not.toHaveBeenCalled();
+      expect(mockDeactivatePlatformOperator).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
 });

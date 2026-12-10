@@ -8,12 +8,14 @@ const {
   mockConfirmPlatformMfaEnrollment,
   mockDisablePlatformMfa,
   mockRegeneratePlatformMfaRecoveryCodes,
+  mockStartPlatformMfaEnrollment,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockConfirmPlatformMfaEnrollment: vi.fn(),
   mockDisablePlatformMfa: vi.fn(),
   mockRegeneratePlatformMfaRecoveryCodes: vi.fn(),
+  mockStartPlatformMfaEnrollment: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -36,7 +38,7 @@ vi.mock("#lib/platform-mfa", () => ({
   confirmPlatformMfaEnrollment: mockConfirmPlatformMfaEnrollment,
   disablePlatformMfa: mockDisablePlatformMfa,
   regeneratePlatformMfaRecoveryCodes: mockRegeneratePlatformMfaRecoveryCodes,
-  startPlatformMfaEnrollment: vi.fn(),
+  startPlatformMfaEnrollment: mockStartPlatformMfaEnrollment,
 }));
 
 const codeForm = (code: string): FormData => {
@@ -122,4 +124,47 @@ describe("account MFA Actions", () => {
     expect(mockDisablePlatformMfa).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      action: "startAccountMfaEnrollmentAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.startAccountMfaEnrollmentAction(null, new FormData()),
+    },
+    {
+      action: "confirmAccountMfaEnrollmentAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.confirmAccountMfaEnrollmentAction(
+          null,
+          codeForm("123456")
+        ),
+    },
+    {
+      action: "regenerateAccountMfaRecoveryCodesAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.regenerateAccountMfaRecoveryCodesAction(
+          null,
+          codeForm("123456")
+        ),
+    },
+    {
+      action: "disableAccountMfaAction",
+      run: async (actions: typeof import("./mfa-actions")) =>
+        await actions.disableAccountMfaAction(null, codeForm("123456")),
+    },
+  ])(
+    "$action refuses a cross-origin submission before calling the API",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./mfa-actions"))).rejects.toThrow(
+        "forbidden"
+      );
+      expect(mockStartPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockRegeneratePlatformMfaRecoveryCodes).not.toHaveBeenCalled();
+      expect(mockDisablePlatformMfa).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });

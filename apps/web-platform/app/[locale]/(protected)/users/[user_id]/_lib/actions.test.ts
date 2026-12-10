@@ -177,4 +177,34 @@ describe("end-user detail actions", () => {
     expect(result?.ok).toBe(false);
     expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      action: "suspendEndUserAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.suspendEndUserAction(null, userForm(endUserId)),
+    },
+    {
+      action: "unsuspendEndUserAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.unsuspendEndUserAction(null, userForm(endUserId)),
+    },
+    {
+      action: "deleteEndUserAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.deleteEndUserAction(null, userForm(endUserId)),
+    },
+  ])(
+    "$action refuses a cross-origin submission before changing the end user",
+    async ({ run }) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
+      expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
+      expect(mockUnsuspendPlatformEndUser).not.toHaveBeenCalled();
+      expect(mockDeletePlatformEndUser).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
 });
