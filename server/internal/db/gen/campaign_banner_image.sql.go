@@ -108,18 +108,20 @@ func (q *Queries) CreateCampaignBannerImageVariant(ctx context.Context, arg Crea
 
 const DeleteCampaignBannerImageVariantsByType = `-- name: DeleteCampaignBannerImageVariantsByType :execrows
 DELETE FROM campaign_banner_image_variants
-WHERE campaign_banner_image_id = $1
-    AND variant_type = $2
+WHERE tenant_id = $1
+    AND campaign_banner_image_id = $2
+    AND variant_type = $3
 `
 
 type DeleteCampaignBannerImageVariantsByTypeParams struct {
+	TenantID              uuid.UUID `json:"tenant_id"`
 	CampaignBannerImageID uuid.UUID `json:"campaign_banner_image_id"`
 	VariantType           string    `json:"variant_type"`
 }
 
 // Clears one aspect ratio of a banner image.
 func (q *Queries) DeleteCampaignBannerImageVariantsByType(ctx context.Context, arg DeleteCampaignBannerImageVariantsByTypeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteCampaignBannerImageVariantsByType, arg.CampaignBannerImageID, arg.VariantType)
+	result, err := q.db.ExecContext(ctx, DeleteCampaignBannerImageVariantsByType, arg.TenantID, arg.CampaignBannerImageID, arg.VariantType)
 	if err != nil {
 		return 0, err
 	}
@@ -172,11 +174,17 @@ SELECT id,
     width,
     height
 FROM campaign_banner_image_variants
-WHERE campaign_banner_image_id = ANY($1::uuid[])
+WHERE tenant_id = $1
+    AND campaign_banner_image_id = ANY($2::uuid[])
 ORDER BY campaign_banner_image_id,
     variant_type,
     width
 `
+
+type ListCampaignBannerImageVariantsByImageIDsParams struct {
+	TenantID uuid.UUID   `json:"tenant_id"`
+	ImageIds []uuid.UUID `json:"image_ids"`
+}
 
 type ListCampaignBannerImageVariantsByImageIDsRow struct {
 	ID                    uuid.UUID `json:"id"`
@@ -189,8 +197,8 @@ type ListCampaignBannerImageVariantsByImageIDsRow struct {
 	Height                int32     `json:"height"`
 }
 
-func (q *Queries) ListCampaignBannerImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListCampaignBannerImageVariantsByImageIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListCampaignBannerImageVariantsByImageIDs, pq.Array(imageIds))
+func (q *Queries) ListCampaignBannerImageVariantsByImageIDs(ctx context.Context, arg ListCampaignBannerImageVariantsByImageIDsParams) ([]ListCampaignBannerImageVariantsByImageIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListCampaignBannerImageVariantsByImageIDs, arg.TenantID, pq.Array(arg.ImageIds))
 	if err != nil {
 		return nil, err
 	}
@@ -224,11 +232,17 @@ func (q *Queries) ListCampaignBannerImageVariantsByImageIDs(ctx context.Context,
 const TouchCampaignBannerImage = `-- name: TouchCampaignBannerImage :exec
 UPDATE campaign_banner_images
 SET updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
+type TouchCampaignBannerImageParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Records that the image changed after one of its ratios was replaced.
-func (q *Queries) TouchCampaignBannerImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, TouchCampaignBannerImage, id)
+func (q *Queries) TouchCampaignBannerImage(ctx context.Context, arg TouchCampaignBannerImageParams) error {
+	_, err := q.db.ExecContext(ctx, TouchCampaignBannerImage, arg.TenantID, arg.ID)
 	return err
 }

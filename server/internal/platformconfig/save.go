@@ -309,7 +309,7 @@ func prepareCurrencyChange(ctx context.Context, q *dbmodels.Queries, current, ne
 	if locked {
 		return fmt.Errorf("%w: %s is stored", ErrDefaultCurrencyLocked, current)
 	}
-	tenantIDs, err := q.ListTenantIDsInDefaultCurrency(ctx)
+	tenantIDs, err := q.ListTenantIDsInDefaultCurrencyAcrossTenants(ctx)
 	if err != nil {
 		return fmt.Errorf("list tenants in the default currency: %w", err)
 	}
@@ -328,14 +328,14 @@ func prepareCurrencyChange(ctx context.Context, q *dbmodels.Queries, current, ne
 
 // CurrencyLockQuerier reads whether the default currency can still change.
 type CurrencyLockQuerier interface {
-	PlatformCurrencyHasSales(ctx context.Context) (bool, error)
+	PlatformCurrencyHasSalesAcrossTenants(ctx context.Context) (bool, error)
 }
 
 // CurrencyLocked reports whether a save that changes the default currency is
 // refused with [ErrDefaultCurrencyLocked], so a screen can say so before it
 // offers the change.
 func CurrencyLocked(ctx context.Context, q CurrencyLockQuerier) (bool, error) {
-	locked, err := q.PlatformCurrencyHasSales(ctx)
+	locked, err := q.PlatformCurrencyHasSalesAcrossTenants(ctx)
 	if err != nil {
 		return false, fmt.Errorf("check sales in the default currency: %w", err)
 	}

@@ -382,12 +382,12 @@ func expectActiveSessionLookupWithRole(mock sqlmock.Sqlmock, tenantID, userID uu
 			AddRow(userID, testUserPublicID, "User", "user@example.com", "active", tenantID, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(userID).
+		WithArgs(tenantID, userID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}).
 			AddRow(userID, testUserPublicID, "user@example.com", "hashed", "User", now, "active", tenantID, now, int32(1), nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(userID).
+		WithArgs(tenantID, userID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(role))
 }
 
@@ -514,7 +514,7 @@ func expectSeriesPublicationUpdate(mock sqlmock.Sqlmock, seriesID uuid.UUID, app
 		applied = time.Now().UTC()
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesPublication)).
-		WithArgs(seriesID, sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), seriesID).
 		WillReturnRows(sqlmock.NewRows([]string{"applies_publication", "withdraws_publication", "continues_publication", "applied_publication_revalidated_at", "withdrawn_published_at", "withdrawn_publication_revalidated_at"}).AddRow(appliesPublication, false, false, applied, nil, nil))
 }
 
@@ -693,6 +693,6 @@ func mailGuardWith(perAddress, perSource platformpolicy.HourDay) *mailguard.Guar
 // token's session has signed out: it has not.
 func expectSessionNotSignedOut(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UserSessionSignedOut)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
 }

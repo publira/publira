@@ -133,7 +133,8 @@ func TestRedateEpisodesForSeriesPublication(t *testing.T) {
 	publish := func(publishedAt time.Time) {
 		t.Helper()
 		if _, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{
-			ID: series.ID, PublishedAt: sql.NullTime{Time: publishedAt, Valid: true},
+			TenantID: tenant.ID,
+			ID:       series.ID, PublishedAt: sql.NullTime{Time: publishedAt, Valid: true},
 		}); err != nil {
 			t.Fatalf("UpdateSeriesPublication: %v", err)
 		}
@@ -202,7 +203,8 @@ func TestRedateEpisodesForSeriesPublicationKeepsALaterEpisodeDate(t *testing.T) 
 	oweAnnouncement(t, ctx, pg.DB, episode.ID)
 
 	if _, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{
-		ID: series.ID, PublishedAt: sql.NullTime{Time: now.Add(-24 * time.Hour), Valid: true},
+		TenantID: tenant.ID,
+		ID:       series.ID, PublishedAt: sql.NullTime{Time: now.Add(-24 * time.Hour), Valid: true},
 	}); err != nil {
 		t.Fatalf("UpdateSeriesPublication: %v", err)
 	}

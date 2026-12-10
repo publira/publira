@@ -16,7 +16,7 @@ import (
 type Querier interface {
 	// Only an account waiting for its address to be confirmed becomes active, so
 	// confirming the address never lifts a suspension.
-	ActivateInactiveUserByID(ctx context.Context, id uuid.UUID) error
+	ActivateInactiveUserByID(ctx context.Context, arg ActivateInactiveUserByIDParams) error
 	// The three advances below never move a link back, so a pass that finished
 	// behind another cannot undo what the other recorded.
 	AdvanceContentStatsThrough(ctx context.Context, arg AdvanceContentStatsThroughParams) error
@@ -118,7 +118,7 @@ type Querier interface {
 	BulkReplaceEpisodeCreator(ctx context.Context, arg BulkReplaceEpisodeCreatorParams) ([]uuid.UUID, error)
 	BulkSetEpisodeCreatorShare(ctx context.Context, arg BulkSetEpisodeCreatorShareParams) ([]uuid.UUID, error)
 	BumpPlatformUserCredentialsVersion(ctx context.Context, id uuid.UUID) (PlatformUser, error)
-	BumpUserCredentialsVersion(ctx context.Context, id uuid.UUID) (User, error)
+	BumpUserCredentialsVersion(ctx context.Context, arg BumpUserCredentialsVersionParams) (User, error)
 	CancelTenantAdminInvitation(ctx context.Context, arg CancelTenantAdminInvitationParams) (TenantAdminInvitation, error)
 	// Whether an account of the tenant other than the one named already holds the
 	// inbox an address reaches, under any tag.
@@ -129,7 +129,7 @@ type Querier interface {
 	// they were started keeps the runs one tenant starts from holding back every
 	// other tenant's. SKIP LOCKED keeps two workers that ask at once from taking
 	// the same run.
-	ClaimPaymentReconciliation(ctx context.Context, arg ClaimPaymentReconciliationParams) (PaymentReconciliation, error)
+	ClaimPaymentReconciliationAcrossTenants(ctx context.Context, arg ClaimPaymentReconciliationAcrossTenantsParams) (PaymentReconciliation, error)
 	// Claim the next due pending rows. SKIP LOCKED lets concurrent workers
 	// drain without waiting on each other's locks. The CTE is required:
 	// FOR UPDATE is not allowed in an IN subquery.
@@ -149,11 +149,11 @@ type Querier interface {
 	// mid-build left behind. A request whose account is gone is the purge's.
 	// Each claim counts as one attempt, so the worker can tell a request it has
 	// tried as often as it allows, however the attempts before ended.
-	ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExportParams) (UserDataExport, error)
+	ClaimUserDataExportAcrossTenants(ctx context.Context, arg ClaimUserDataExportAcrossTenantsParams) (UserDataExport, error)
 	// Spends the link: no row affected means another request already spent it.
-	ClaimUserEmailVerificationToken(ctx context.Context, id uuid.UUID) (int64, error)
+	ClaimUserEmailVerificationToken(ctx context.Context, arg ClaimUserEmailVerificationTokenParams) (int64, error)
 	// Spends the link: no row affected means another request already spent it.
-	ClaimUserPasswordResetToken(ctx context.Context, id uuid.UUID) (int64, error)
+	ClaimUserPasswordResetToken(ctx context.Context, arg ClaimUserPasswordResetTokenParams) (int64, error)
 	// Spends the reader's ticket on the series and starts the next recharge, when
 	// one is ready. No row means none was: the update's condition failed on a row
 	// whose instant is still ahead.
@@ -170,7 +170,7 @@ type Querier interface {
 	// is checked again here rather than trusted from the listing: the console may
 	// have saved a scheduled announcement with a later pinned_until in the
 	// meantime, and that banner is not to be taken down.
-	ClearAnnouncementPin(ctx context.Context, id uuid.UUID) error
+	ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) error
 	// The episodes RedateEpisodesForSeriesPublication answered, once their
 	// announcements are queued: the outbox owns them from there.
 	ClearEpisodeAnnouncementsOwed(ctx context.Context, arg ClearEpisodeAnnouncementsOwedParams) error
@@ -215,7 +215,7 @@ type Querier interface {
 	// is the handler's, and this is one half of what it is based on.
 	CountEpisodeCreatorsByRoleIDForTenant(ctx context.Context, arg CountEpisodeCreatorsByRoleIDForTenantParams) (int32, error)
 	// How many pages the body has, which bounds where its spreads may start.
-	CountEpisodeImagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error)
+	CountEpisodeImagesByEpisodeID(ctx context.Context, arg CountEpisodeImagesByEpisodeIDParams) (int32, error)
 	CountEpisodeTranslations(ctx context.Context, arg CountEpisodeTranslationsParams) (int32, error)
 	// How many of the listed episodes another volume already holds. An episode is
 	// in at most one volume, so an assignment has to take it out of the other
@@ -229,8 +229,8 @@ type Querier interface {
 	// tenant other than one user: who is left to sign in to the console once that
 	// user is removed or demoted.
 	CountOtherActiveTenantAdmins(ctx context.Context, arg CountOtherActiveTenantAdminsParams) (int32, error)
-	CountPageTranslations(ctx context.Context, pageID uuid.UUID) (int32, error)
-	CountPendingEndUsers(ctx context.Context) (int32, error)
+	CountPageTranslations(ctx context.Context, arg CountPageTranslationsParams) (int32, error)
+	CountPendingEndUsersAcrossTenants(ctx context.Context) (int32, error)
 	// The size of the approval queue, for the console navigation that carries it on
 	// every screen. Counting is a query of its own rather than the length of a
 	// list page: the badge needs the whole queue, and a page bounded by a limit
@@ -259,9 +259,9 @@ type Querier interface {
 	// How many of the series a plan is saved with belong to the tenant.
 	CountSeriesForSubscriptionPlan(ctx context.Context, arg CountSeriesForSubscriptionPlanParams) (int32, error)
 	CountSeriesTranslations(ctx context.Context, arg CountSeriesTranslationsParams) (int32, error)
-	// How many deliveries DeleteSettledWebhookDeliveries would take: those
+	// How many deliveries DeleteSettledWebhookDeliveriesAcrossTenants would take: those
 	// delivered or given up before the cutoff, across every tenant.
-	CountSettledWebhookDeliveries(ctx context.Context, cutoff time.Time) (int64, error)
+	CountSettledWebhookDeliveriesAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error)
 	CountSubscriptionPlansForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// Every subscription the plan bills or billed, whatever its state, every
 	// reader whose latest checkout was of it, and every intent a reader opened to
@@ -275,7 +275,7 @@ type Querier interface {
 	CountUnreadNotificationsForUser(ctx context.Context, arg CountUnreadNotificationsForUserParams) (int32, error)
 	CountUnreadPlatformNotificationsForUser(ctx context.Context, platformUserID uuid.UUID) (int32, error)
 	CountUnusedPlatformUserMfaRecoveryCodes(ctx context.Context, platformUserID uuid.UUID) (int64, error)
-	CountUnusedUserMfaRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
+	CountUnusedUserMfaRecoveryCodes(ctx context.Context, arg CountUnusedUserMfaRecoveryCodesParams) (int64, error)
 	// Every RP ID of the relying party. A credential registered for an RP ID the
 	// console no longer derives is no factor now, but it becomes one again if the
 	// console moves back, and the recovery codes have to still be there when it
@@ -666,7 +666,7 @@ type Querier interface {
 	// sweep. sitemap_entries is a view and drops the creator with the row.
 	DeleteCreatorByIDForTenant(ctx context.Context, arg DeleteCreatorByIDForTenantParams) error
 	DeleteCreatorFollow(ctx context.Context, arg DeleteCreatorFollowParams) (int64, error)
-	DeleteCreatorRole(ctx context.Context, id uuid.UUID) error
+	DeleteCreatorRole(ctx context.Context, arg DeleteCreatorRoleParams) error
 	// The episode, and through the foreign keys that cascade from it everything
 	// that is its alone: its pages, eye-catch, translations, credits, listing, free
 	// windows, campaign prices, review rounds, comments and their reports, follows,
@@ -686,7 +686,7 @@ type Querier interface {
 	// fails instead of taking them unnoticed. The daily figures already rebuilt
 	// from them stay, as every past day's do.
 	DeleteEpisodeContentEvents(ctx context.Context, arg DeleteEpisodeContentEventsParams) error
-	DeleteEpisodeCreatorsByEpisodeID(ctx context.Context, episodeID uuid.UUID) error
+	DeleteEpisodeCreatorsByEpisodeID(ctx context.Context, arg DeleteEpisodeCreatorsByEpisodeIDParams) error
 	// Clears one aspect ratio of an eye-catch.
 	DeleteEpisodeEyeCatchImageVariantsByType(ctx context.Context, arg DeleteEpisodeEyeCatchImageVariantsByTypeParams) (int64, error)
 	DeleteEpisodeFollow(ctx context.Context, arg DeleteEpisodeFollowParams) (int64, error)
@@ -724,12 +724,12 @@ type Querier interface {
 	DeleteEpisodeTranslation(ctx context.Context, arg DeleteEpisodeTranslationParams) (int64, error)
 	// The runs that finished before finished_before, every tenant's, which take
 	// their findings with them.
-	DeleteExpiredPaymentReconciliations(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
+	DeleteExpiredPaymentReconciliationsAcrossTenants(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
 	// The finished run of a period and source, which a run started again
 	// replaces. An unfinished one is left for the worker, and the run started
 	// again answers it instead.
 	DeleteFinishedPaymentReconciliation(ctx context.Context, arg DeleteFinishedPaymentReconciliationParams) error
-	DeleteGenre(ctx context.Context, id uuid.UUID) error
+	DeleteGenre(ctx context.Context, arg DeleteGenreParams) error
 	// Clears one aspect ratio of an eye-catch.
 	DeleteGenreImageVariantsByType(ctx context.Context, arg DeleteGenreImageVariantsByTypeParams) (int64, error)
 	DeleteGenreTranslation(ctx context.Context, arg DeleteGenreTranslationParams) (int64, error)
@@ -791,13 +791,13 @@ type Querier interface {
 	DeleteSeriesContentEvents(ctx context.Context, arg DeleteSeriesContentEventsParams) error
 	// Returns the creators the series credited, whose search documents the save
 	// has to re-read along with those it credits now.
-	DeleteSeriesCreatorsBySeriesID(ctx context.Context, seriesID uuid.UUID) ([]uuid.UUID, error)
+	DeleteSeriesCreatorsBySeriesID(ctx context.Context, arg DeleteSeriesCreatorsBySeriesIDParams) ([]uuid.UUID, error)
 	DeleteSeriesFollow(ctx context.Context, arg DeleteSeriesFollowParams) (int64, error)
 	// Removes the windows the series' rule wrote on every episode but the ones it
 	// still covers, which is all of them when the rule is turned off. A window
 	// scheduled by hand is never one of them.
 	DeleteSeriesFreeAfterWindowsExcept(ctx context.Context, arg DeleteSeriesFreeAfterWindowsExceptParams) ([]DeleteSeriesFreeAfterWindowsExceptRow, error)
-	DeleteSeriesGenresBySeriesID(ctx context.Context, seriesID uuid.UUID) error
+	DeleteSeriesGenresBySeriesID(ctx context.Context, arg DeleteSeriesGenresBySeriesIDParams) error
 	// Clears one aspect ratio of an eye-catch so a newly uploaded image for that
 	// ratio can take its place. The objects the deleted rows named are left to
 	// `publiractl job purge-orphan-images`.
@@ -807,14 +807,14 @@ type Querier interface {
 	// to the series by a foreign key, so it would otherwise stay behind naming
 	// nothing.
 	DeleteSeriesPromotionCodes(ctx context.Context, arg DeleteSeriesPromotionCodesParams) error
-	DeleteSeriesTagsBySeriesID(ctx context.Context, seriesID uuid.UUID) error
+	DeleteSeriesTagsBySeriesID(ctx context.Context, arg DeleteSeriesTagsBySeriesIDParams) error
 	DeleteSeriesTranslation(ctx context.Context, arg DeleteSeriesTranslationParams) (int64, error)
 	// Deletes at most chunk_size of the deliveries delivered or given up before
 	// the cutoff, across every tenant, oldest first. The ordered subquery reads
 	// them from idx_webhook_deliveries_settled_updated_at rather than scanning the
 	// table, and SKIP LOCKED leaves a delivery being resent to the resend, whose
 	// update makes it pending and takes it out of the purge's reach.
-	DeleteSettledWebhookDeliveries(ctx context.Context, arg DeleteSettledWebhookDeliveriesParams) (int64, error)
+	DeleteSettledWebhookDeliveriesAcrossTenants(ctx context.Context, arg DeleteSettledWebhookDeliveriesAcrossTenantsParams) (int64, error)
 	DeleteSubscriptionPlan(ctx context.Context, arg DeleteSubscriptionPlanParams) (int64, error)
 	DeleteSubscriptionPlanTargets(ctx context.Context, arg DeleteSubscriptionPlanTargetsParams) error
 	// Deletes the mark and its consent record, answering the image it held so the
@@ -836,49 +836,50 @@ type Querier interface {
 	// Hard delete, as DeleteUserByID. Another tenant's account is no rows. A staff
 	// account's tenant_user_roles rows go with it through their ON DELETE CASCADE.
 	DeleteTenantReader(ctx context.Context, arg DeleteTenantReaderParams) (DeleteTenantReaderRow, error)
-	DeleteTenantUserRolesByUserID(ctx context.Context, userID uuid.UUID) error
+	DeleteTenantUserRolesByUserID(ctx context.Context, arg DeleteTenantUserRolesByUserIDParams) error
 	DeleteTenantWebhookEndpoint(ctx context.Context, arg DeleteTenantWebhookEndpointParams) (int64, error)
 	// A confirmed authenticator is a factor and stays; an unconfirmed one is only
 	// an enrollment someone started.
-	DeleteUnconfirmedUserMfaTotp(ctx context.Context, userID uuid.UUID) error
+	DeleteUnconfirmedUserMfaTotp(ctx context.Context, arg DeleteUnconfirmedUserMfaTotpParams) error
 	// A replaced banner image is left behind by the banner that now points at the
 	// new upload; deleting the banner takes its images with it.
-	DeleteUnreferencedCampaignBannerImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedCampaignBannerImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 	// An upload points its creator at the new icon and leaves the previous
 	// creator_images row behind, referenced by nothing. created_at guards the
 	// upload still in flight, whose row exists before the creator names it.
-	DeleteUnreferencedCreatorImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedEpisodeEyeCatchImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedGenreImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedLabelImages(ctx context.Context, createdBefore time.Time) (int64, error)
-	DeleteUnreferencedSeriesImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedCreatorImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedGenreImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedLabelImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedSeriesImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 	// A tenant image is reachable from any of the branding slots the theme holds,
 	// or as the image of one of the tenant's brand marks.
-	DeleteUnreferencedTenantImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedTenantImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 	// A reader's upload elects the new icon and leaves the previous user_images
 	// row behind, and removing the icon leaves the one it cleared, both referenced
 	// by nothing. created_at guards the upload still in flight, whose row exists
 	// before the account elects it.
-	DeleteUnreferencedUserImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedUserImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 	// A replaced or removed cover is left behind by the volume that no longer
 	// points at it.
-	DeleteUnreferencedVolumeCoverImages(ctx context.Context, createdBefore time.Time) (int64, error)
+	DeleteUnreferencedVolumeCoverImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error)
 	// Deletes the candidates that are still unused. A tag has no management screen
 	// and nothing else to say for itself, so one no series carries is not a tag the
 	// tenant kept — it is one nobody would ever see again.
 	DeleteUnusedTagsByIDsForTenant(ctx context.Context, arg DeleteUnusedTagsByIDsForTenantParams) error
 	// Hard delete. Related rows go with the user wherever the foreign key cascades.
-	DeleteUserByID(ctx context.Context, id uuid.UUID) error
-	DeleteUserDataExports(ctx context.Context, ids []uuid.UUID) (int64, error)
-	DeleteUserEmailChangeTokensByUserID(ctx context.Context, userID uuid.UUID) error
-	DeleteUserEmailVerificationTokensByUserID(ctx context.Context, userID uuid.UUID) error
+	DeleteUserByID(ctx context.Context, arg DeleteUserByIDParams) error
+	DeleteUserDataExportsAcrossTenants(ctx context.Context, ids []uuid.UUID) (int64, error)
+	DeleteUserEmailChangeTokensByUserID(ctx context.Context, arg DeleteUserEmailChangeTokensByUserIDParams) error
+	DeleteUserEmailVerificationTokensByUserID(ctx context.Context, arg DeleteUserEmailVerificationTokensByUserIDParams) error
 	DeleteUserIdentityForUser(ctx context.Context, arg DeleteUserIdentityForUserParams) (UserIdentity, error)
-	DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, userID uuid.UUID) error
-	DeleteUserMfaTotpByUserID(ctx context.Context, userID uuid.UUID) error
-	DeleteUserPasswordResetTokensByUserID(ctx context.Context, userID uuid.UUID) error
+	DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, arg DeleteUserMfaRecoveryCodesByUserIDParams) error
+	DeleteUserMfaTotpByUserID(ctx context.Context, arg DeleteUserMfaTotpByUserIDParams) error
+	DeleteUserPasswordResetTokensByUserID(ctx context.Context, arg DeleteUserPasswordResetTokensByUserIDParams) error
 	// The send path's answer to a token FCM reports as revoked. It runs in the
-	// outbox worker, which knows the token and not who registered it.
-	DeleteUserPushDeviceByToken(ctx context.Context, token string) (int64, error)
+	// outbox worker, which knows the tenant and the token and not who registered
+	// it.
+	DeleteUserPushDeviceByToken(ctx context.Context, arg DeleteUserPushDeviceByTokenParams) (int64, error)
 	// Sign-out and the account switch both unregister, and both name the reader
 	// who holds the session, so a token cannot be dropped from another account.
 	DeleteUserPushDeviceForUser(ctx context.Context, arg DeleteUserPushDeviceForUserParams) (int64, error)
@@ -888,7 +889,7 @@ type Querier interface {
 	// began, so a registration that began later and committed first can carry a
 	// later one.
 	DeleteUserPushDevicesBeyondNewest(ctx context.Context, arg DeleteUserPushDevicesBeyondNewestParams) (int64, error)
-	DeleteUserWebauthnCredential(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteUserWebauthnCredential(ctx context.Context, arg DeleteUserWebauthnCredentialParams) (int64, error)
 	// Every RP ID of the relying party, not only the one the console derives now:
 	// a credential registered while the console was served on another host is
 	// dormant rather than gone, and moving the console back would let it sign in
@@ -914,7 +915,7 @@ type Querier interface {
 	// Postgres re-evaluates this WHERE against the row the first one committed, so
 	// the second updates nothing. Affecting no row is therefore an enrollment
 	// another request has already confirmed.
-	EnableUserMfaTotp(ctx context.Context, userID uuid.UUID) (int64, error)
+	EnableUserMfaTotp(ctx context.Context, arg EnableUserMfaTotpParams) (int64, error)
 	// Gives a tenant that has saved nothing its row, with every column at its
 	// default, so the save after it always has a row to lock.
 	EnsureTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) error
@@ -926,7 +927,7 @@ type Querier interface {
 	// unspent, and zeroes what the grants have left so that the next pass does not
 	// reach them again. Each expiry is dated when its grant expired. A grant a
 	// spend holds is passed over and reached by a later pass.
-	ExpireLapsedCoinGrants(ctx context.Context, batch int32) ([]ExpireLapsedCoinGrantsRow, error)
+	ExpireLapsedCoinGrantsAcrossTenants(ctx context.Context, batch int32) ([]ExpireLapsedCoinGrantsAcrossTenantsRow, error)
 	FailPaymentReconciliation(ctx context.Context, arg FailPaymentReconciliationParams) (int64, error)
 	// Gives up on a request under the claim that built it.
 	FailUserDataExport(ctx context.Context, arg FailUserDataExportParams) (int64, error)
@@ -1036,7 +1037,7 @@ type Querier interface {
 	// status come with it, because the address is where the reader's reply goes.
 	GetContactMessageEntryForTenant(ctx context.Context, arg GetContactMessageEntryForTenantParams) (GetContactMessageEntryForTenantRow, error)
 	GetContentDailyStatsByEntity(ctx context.Context, arg GetContentDailyStatsByEntityParams) (ContentDailyStat, error)
-	GetContentEventByID(ctx context.Context, id uuid.UUID) (ContentEvent, error)
+	GetContentEventByID(ctx context.Context, arg GetContentEventByIDParams) (ContentEvent, error)
 	GetContentRankingSnapshot(ctx context.Context, arg GetContentRankingSnapshotParams) (ContentRankingSnapshot, error)
 	// One snapshot named by a pagination token, refused unless it belongs to the
 	// ranking the request asked for.
@@ -1252,13 +1253,13 @@ type Querier interface {
 	GetMaxCampaignBannerDisplayOrderForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// Where a newly created role goes: after everything that already exists.
 	GetMaxCreatorRoleDisplayPriorityForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
-	GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error)
+	GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, arg GetMaxEpisodeImageDisplayOrderByEpisodeIDParams) (int32, error)
 	GetMaxEpisodeOrderIndexBySeriesForTenant(ctx context.Context, arg GetMaxEpisodeOrderIndexBySeriesForTenantParams) (int32, error)
 	// Where a newly created genre goes: after everything that already exists.
 	GetMaxGenreDisplayOrderForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The caller adds one to this to number the version it is about to create;
 	// COALESCE makes the first version of a translation number 1.
-	GetMaxPageVersionNumberByTranslationID(ctx context.Context, translationID uuid.UUID) (int32, error)
+	GetMaxPageVersionNumberByTranslationID(ctx context.Context, arg GetMaxPageVersionNumberByTranslationIDParams) (int32, error)
 	// Where a newly created volume goes: after every volume the series has.
 	GetMaxVolumeOrderIndexForSeries(ctx context.Context, arg GetMaxVolumeOrderIndexForSeriesParams) (int32, error)
 	// What every episode crediting the creator that the surface shows now was read
@@ -1703,7 +1704,7 @@ type Querier interface {
 	// candidate host names.
 	GetTenantByImageDomains(ctx context.Context, domains []string) (Tenant, error)
 	GetTenantByPublicID(ctx context.Context, publicID string) (Tenant, error)
-	GetTenantByUserID(ctx context.Context, id uuid.UUID) (GetTenantByUserIDRow, error)
+	GetTenantByUserIDAcrossTenants(ctx context.Context, id uuid.UUID) (GetTenantByUserIDAcrossTenantsRow, error)
 	GetTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) (TenantCoinConfig, error)
 	// What a reader is told about the tenant's coins: the settings, and the coin's
 	// name in the locale asked for, else the tenant default locale's, else the
@@ -1783,7 +1784,7 @@ type Querier interface {
 	GetTenantSignUpSettings(ctx context.Context, tenantID uuid.UUID) (TenantSignUpSetting, error)
 	// Returns no rows for a tenant that has saved nothing, which reads as no code.
 	GetTenantSiteVerification(ctx context.Context, tenantID uuid.UUID) (TenantSiteVerification, error)
-	GetTenantThemeByTenantID(ctx context.Context, id uuid.UUID) (GetTenantThemeByTenantIDRow, error)
+	GetTenantThemeByTenantID(ctx context.Context, tenantID uuid.UUID) (GetTenantThemeByTenantIDRow, error)
 	// The amounts a reader may tip in, empty while the tenant takes no tips, so
 	// a caller offers what this answers and nothing when it is empty. A tenant
 	// with no config row takes none.
@@ -1814,10 +1815,14 @@ type Querier interface {
 	// idx_users_tenant_id_canonical_email find the rows. lower uses the builtin
 	// pg_c_utf8 collation for the reason canonical_email does.
 	GetUserByEmailForTenant(ctx context.Context, arg GetUserByEmailForTenantParams) (User, error)
-	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetUserByID(ctx context.Context, arg GetUserByIDParams) (User, error)
+	// The Platform Console's read of an account it is given the ID of, whichever
+	// tenant holds it. What the console then writes to the account names the
+	// tenant this row carries.
+	GetUserByIDAcrossTenants(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTenantParams) (GetUserByIDForTenantRow, error)
-	GetUserByIDForUpdate(ctx context.Context, id uuid.UUID) (User, error)
-	GetUserByPublicID(ctx context.Context, publicID string) (GetUserByPublicIDRow, error)
+	GetUserByIDForUpdate(ctx context.Context, arg GetUserByIDForUpdateParams) (User, error)
+	GetUserByPublicIDAcrossTenants(ctx context.Context, publicID string) (GetUserByPublicIDAcrossTenantsRow, error)
 	GetUserByPublicIDForTenant(ctx context.Context, arg GetUserByPublicIDForTenantParams) (GetUserByPublicIDForTenantRow, error)
 	GetUserEmailChangeTokenByHashForTenant(ctx context.Context, arg GetUserEmailChangeTokenByHashForTenantParams) (GetUserEmailChangeTokenByHashForTenantRow, error)
 	GetUserEmailChangeTokenByIDForTenant(ctx context.Context, arg GetUserEmailChangeTokenByIDForTenantParams) (UserEmailChangeToken, error)
@@ -1837,11 +1842,11 @@ type Querier interface {
 	GetUserIconImageByIDForTenant(ctx context.Context, arg GetUserIconImageByIDForTenantParams) (GetUserIconImageByIDForTenantRow, error)
 	GetUserIdentityByProviderSubject(ctx context.Context, arg GetUserIdentityByProviderSubjectParams) (UserIdentity, error)
 	GetUserIdentityForUser(ctx context.Context, arg GetUserIdentityForUserParams) (UserIdentity, error)
-	GetUserMfaLockout(ctx context.Context, userID uuid.UUID) (UserMfaLockout, error)
+	GetUserMfaLockout(ctx context.Context, arg GetUserMfaLockoutParams) (UserMfaLockout, error)
 	// Admin MFA. Every statement is keyed by user_id alone: the row-level
 	// security policies on these tables already confine them to the tenant the
 	// connection is scoped to.
-	GetUserMfaTotpByUserID(ctx context.Context, userID uuid.UUID) (UserMfaTotp, error)
+	GetUserMfaTotpByUserID(ctx context.Context, arg GetUserMfaTotpByUserIDParams) (UserMfaTotp, error)
 	GetUserNotificationSettings(ctx context.Context, arg GetUserNotificationSettingsParams) (UserNotificationSetting, error)
 	GetUserPasswordResetTokenByHashForTenant(ctx context.Context, arg GetUserPasswordResetTokenByHashForTenantParams) (UserPasswordResetToken, error)
 	GetUserRecommendFeatures(ctx context.Context, arg GetUserRecommendFeaturesParams) (UserRecommendFeature, error)
@@ -2318,7 +2323,7 @@ type Querier interface {
 	ListAnnouncementTranslations(ctx context.Context, arg ListAnnouncementTranslationsParams) ([]AnnouncementTranslation, error)
 	// Every scheduled announcement whose time has passed, across all tenants, for
 	// the ticker job that hands each to the outbox.
-	ListAnnouncementsDue(ctx context.Context) ([]ListAnnouncementsDueRow, error)
+	ListAnnouncementsDueAcrossTenants(ctx context.Context) ([]ListAnnouncementsDueAcrossTenantsRow, error)
 	ListAnnouncementsForTenantAsc(ctx context.Context, arg ListAnnouncementsForTenantAscParams) ([]ListAnnouncementsForTenantAscRow, error)
 	// Admin ListAnnouncements is (created_at, id) DESC. Forward uses the DESC
 	// query; backward uses ASC so idx_announcements_tenant_created_at can be
@@ -2360,7 +2365,7 @@ type Querier interface {
 	ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLogsByTenantDescParams) ([]ListAuditLogsByTenantDescRow, error)
 	// Every tenant that chose automatic closing, for the maintenance pass that
 	// closes their months across tenants.
-	ListAutomaticRoyaltyConfigs(ctx context.Context) ([]TenantRoyaltyConfig, error)
+	ListAutomaticRoyaltyConfigsAcrossTenants(ctx context.Context) ([]TenantRoyaltyConfig, error)
 	// The subscriptions of the reader Stripe will go on billing, which closing the
 	// account cancels. A subscription billed by another provider is not Stripe's
 	// to cancel and names no Stripe subscription.
@@ -2372,8 +2377,8 @@ type Querier interface {
 	// drops the caches itself, so its boundaries are not owed.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
-	ListCampaignBannerBoundariesDue(ctx context.Context) ([]ListCampaignBannerBoundariesDueRow, error)
-	ListCampaignBannerImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListCampaignBannerImageVariantsByImageIDsRow, error)
+	ListCampaignBannerBoundariesDueAcrossTenants(ctx context.Context) ([]ListCampaignBannerBoundariesDueAcrossTenantsRow, error)
+	ListCampaignBannerImageVariantsByImageIDs(ctx context.Context, arg ListCampaignBannerImageVariantsByImageIDsParams) ([]ListCampaignBannerImageVariantsByImageIDsRow, error)
 	// Every banner of the tenant, in the order the console put them in. The admin
 	// API caps how many a tenant holds, so the list is read whole.
 	ListCampaignBannersForTenant(ctx context.Context, tenantID uuid.UUID) ([]ListCampaignBannersForTenantRow, error)
@@ -2443,7 +2448,7 @@ type Querier interface {
 	// Who on staff handled it, and the note staff keep on it, are the tenant's.
 	ListContactMessagesForDataExport(ctx context.Context, arg ListContactMessagesForDataExportParams) ([]ListContactMessagesForDataExportRow, error)
 	ListContentDailyStatsByTenantDate(ctx context.Context, arg ListContentDailyStatsByTenantDateParams) ([]ContentDailyStat, error)
-	ListContentEventPurges(ctx context.Context) ([]ListContentEventPurgesRow, error)
+	ListContentEventPurgesAcrossTenants(ctx context.Context) ([]ListContentEventPurgesAcrossTenantsRow, error)
 	// Representative tenant timeline. EXPLAIN: idx_content_events_tenant_occurred_at.
 	ListContentEventsByTenantOccurredAt(ctx context.Context, arg ListContentEventsByTenantOccurredAtParams) ([]ContentEvent, error)
 	// Representative type-filtered timeline. EXPLAIN: idx_content_events_tenant_type_occurred_at.
@@ -2513,7 +2518,7 @@ type Querier interface {
 	// flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListCreatorsByTenantDesc(ctx context.Context, arg ListCreatorsByTenantDescParams) ([]ListCreatorsByTenantDescRow, error)
-	ListDailyRebuildProgress(ctx context.Context) ([]ListDailyRebuildProgressRow, error)
+	ListDailyRebuildProgressAcrossTenants(ctx context.Context) ([]ListDailyRebuildProgressAcrossTenantsRow, error)
 	// The dead events, newest first, with the public ID of the tenant each
 	// belongs to, for an operator choosing what to requeue. Every filter is
 	// optional; one left NULL matches every row.
@@ -2527,8 +2532,8 @@ type Querier interface {
 	// listing writes nothing.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
-	ListEnabledSeriesFreeAfterSettings(ctx context.Context) ([]ListEnabledSeriesFreeAfterSettingsRow, error)
-	ListEndUsersAsc(ctx context.Context, arg ListEndUsersAscParams) ([]ListEndUsersAscRow, error)
+	ListEnabledSeriesFreeAfterSettingsAcrossTenants(ctx context.Context) ([]ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow, error)
+	ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndUsersAscAcrossTenantsParams) ([]ListEndUsersAscAcrossTenantsRow, error)
 	// ListEndUsers lists the end users (the ones that hold no tenant_user_roles
 	// row) in (created_at, id) DESC. Tenant members are left out deliberately:
 	// this result is the complete set behind the platform user list, and the
@@ -2536,14 +2541,14 @@ type Querier interface {
 	// Forward uses the DESC query; backward uses ASC so the index can be scanned
 	// in reverse. The handler flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
-	ListEndUsersDesc(ctx context.Context, arg ListEndUsersDescParams) ([]ListEndUsersDescRow, error)
+	ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEndUsersDescAcrossTenantsParams) ([]ListEndUsersDescAcrossTenantsRow, error)
 	// Every campaign with a boundary the apply-campaign-prices batch has not
 	// dropped the site caches for yet. A campaign whose start and end both passed
 	// while the batch was down comes back with both flags set, and one
 	// revalidation answers for both.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
-	ListEpisodeCampaignPriceBoundariesDue(ctx context.Context) ([]ListEpisodeCampaignPriceBoundariesDueRow, error)
+	ListEpisodeCampaignPriceBoundariesDueAcrossTenants(ctx context.Context) ([]ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow, error)
 	ListEpisodeCampaignPricesByEpisodeForTenantAsc(ctx context.Context, arg ListEpisodeCampaignPricesByEpisodeForTenantAscParams) ([]ListEpisodeCampaignPricesByEpisodeForTenantAscRow, error)
 	// Admin ListEpisodeCampaignPrices is (starts_at, id) DESC, and each scope has
 	// queries of its own, for the reasons the ListEpisodeFreeWindows* queries
@@ -2616,7 +2621,7 @@ type Querier interface {
 	// The join to the role is outer: a credit baked from one written before roles
 	// existed states none, and it is still a credit. Those come last, which is
 	// where a name with nothing said about it belongs.
-	ListEpisodeCreatorsByEpisodeIDs(ctx context.Context, episodeIds []uuid.UUID) ([]ListEpisodeCreatorsByEpisodeIDsRow, error)
+	ListEpisodeCreatorsByEpisodeIDs(ctx context.Context, arg ListEpisodeCreatorsByEpisodeIDsParams) ([]ListEpisodeCreatorsByEpisodeIDsRow, error)
 	// The eye-catch of each listed episode that has one, a row per variant. It is
 	// keyed by episode rather than by image so that every read holding episodes
 	// can fill them with one more statement, whatever query read the episodes.
@@ -2649,7 +2654,7 @@ type Querier interface {
 	// for both.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
-	ListEpisodeFreeWindowBoundariesDue(ctx context.Context) ([]ListEpisodeFreeWindowBoundariesDueRow, error)
+	ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx context.Context) ([]ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error)
 	ListEpisodeFreeWindowsByEpisodeForTenantAsc(ctx context.Context, arg ListEpisodeFreeWindowsByEpisodeForTenantAscParams) ([]ListEpisodeFreeWindowsByEpisodeForTenantAscRow, error)
 	// Admin ListEpisodeFreeWindows is (starts_at, id) DESC: the window furthest
 	// ahead first, then the open one, then the ones already over, which are kept
@@ -2668,7 +2673,7 @@ type Querier interface {
 	ListEpisodeFreeWindowsByEpisodeForTenantDesc(ctx context.Context, arg ListEpisodeFreeWindowsByEpisodeForTenantDescParams) ([]ListEpisodeFreeWindowsByEpisodeForTenantDescRow, error)
 	ListEpisodeFreeWindowsBySeriesForTenantAsc(ctx context.Context, arg ListEpisodeFreeWindowsBySeriesForTenantAscParams) ([]ListEpisodeFreeWindowsBySeriesForTenantAscRow, error)
 	ListEpisodeFreeWindowsBySeriesForTenantDesc(ctx context.Context, arg ListEpisodeFreeWindowsBySeriesForTenantDescParams) ([]ListEpisodeFreeWindowsBySeriesForTenantDescRow, error)
-	ListEpisodeImagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) ([]ListEpisodeImagesByEpisodeIDRow, error)
+	ListEpisodeImagesByEpisodeID(ctx context.Context, arg ListEpisodeImagesByEpisodeIDParams) ([]ListEpisodeImagesByEpisodeIDRow, error)
 	ListEpisodeImagesByEpisodePublicIDForTenant(ctx context.Context, arg ListEpisodeImagesByEpisodePublicIDForTenantParams) ([]ListEpisodeImagesByEpisodePublicIDForTenantRow, error)
 	// Every page from the first through the episode's last, page_count - 1, or
 	// through the furthest page reached in the period if that is further, so a
@@ -2692,7 +2697,7 @@ type Querier interface {
 	// order ListEpisodeImagesByEpisodeID lists the whole body in. Which pages
 	// those are is episode_page_in_preview's to say, so this lists exactly the
 	// pages the image route serves without a grant.
-	ListEpisodePreviewPagesByEpisodeID(ctx context.Context, episodeID uuid.UUID) ([]ListEpisodePreviewPagesByEpisodeIDRow, error)
+	ListEpisodePreviewPagesByEpisodeID(ctx context.Context, arg ListEpisodePreviewPagesByEpisodeIDParams) ([]ListEpisodePreviewPagesByEpisodeIDRow, error)
 	// The episodes whose public comment list shows this account as an author, which
 	// is every list a change to the account's icon leaves stale.
 	ListEpisodePublicIDsWithPublishedCommentsByUser(ctx context.Context, arg ListEpisodePublicIDsWithPublishedCommentsByUserParams) ([]string, error)
@@ -2781,8 +2786,8 @@ type Querier interface {
 	ListEpisodesHoldingBothEpisodeCredits(ctx context.Context, arg ListEpisodesHoldingBothEpisodeCreditsParams) ([]uuid.UUID, error)
 	// An episode its tenant's review has not cleared is not due, however long ago
 	// its time passed: it waits for a Tenant admin rather than failing.
-	ListEpisodesReadyToPublish(ctx context.Context) ([]uuid.UUID, error)
-	ListEpisodesReadyToPublishWithTenantInfo(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoRow, error)
+	ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
+	ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, error)
 	// Every follow, of a series, an episode, or an Author, oldest first.
 	ListFollowsForDataExport(ctx context.Context, arg ListFollowsForDataExportParams) ([]ListFollowsForDataExportRow, error)
 	// The series a page of genre tiles draws its covers from: per genre, the
@@ -2791,7 +2796,7 @@ type Querier interface {
 	// current members, so a series taken down, moved off the surface, re-rated, or
 	// removed from the genre since the batch ran drops out here.
 	ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeaturedSeriesParams) ([]ListGenreFeaturedSeriesRow, error)
-	ListGenreImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListGenreImageVariantsByImageIDsRow, error)
+	ListGenreImageVariantsByImageIDs(ctx context.Context, arg ListGenreImageVariantsByImageIDsParams) ([]ListGenreImageVariantsByImageIDsRow, error)
 	// Oldest first within a genre, the order genre_translation_for falls back
 	// through.
 	ListGenreTranslationsByGenreIDs(ctx context.Context, arg ListGenreTranslationsByGenreIDsParams) ([]GenreTranslation, error)
@@ -2810,7 +2815,7 @@ type Querier interface {
 	ListHeldDisputesReceivedBefore(ctx context.Context, arg ListHeldDisputesReceivedBeforeParams) ([]ListHeldDisputesReceivedBeforeRow, error)
 	ListHeldRefundsReceivedBefore(ctx context.Context, arg ListHeldRefundsReceivedBeforeParams) ([]ListHeldRefundsReceivedBeforeRow, error)
 	ListHeldStoreRefundsReceivedBefore(ctx context.Context, arg ListHeldStoreRefundsReceivedBeforeParams) ([]ListHeldStoreRefundsReceivedBeforeRow, error)
-	ListLabelImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListLabelImageVariantsByImageIDsRow, error)
+	ListLabelImageVariantsByImageIDs(ctx context.Context, arg ListLabelImageVariantsByImageIDsParams) ([]ListLabelImageVariantsByImageIDsRow, error)
 	ListLabelsByTenantAsc(ctx context.Context, arg ListLabelsByTenantAscParams) ([]ListLabelsByTenantAscRow, error)
 	// Admin ListLabels is (created_at, id) DESC. Forward uses the DESC query;
 	// backward uses ASC so the index can be scanned in reverse. The handler flips
@@ -3078,7 +3083,7 @@ type Querier interface {
 	// Empty only for a page the tenant does not have, since a page always keeps at
 	// least one translation.
 	ListPageTranslationsForTenant(ctx context.Context, arg ListPageTranslationsForTenantParams) ([]PageTranslation, error)
-	ListPageVersionsByTranslationID(ctx context.Context, translationID uuid.UUID) ([]PageVersion, error)
+	ListPageVersionsByTranslationID(ctx context.Context, arg ListPageVersionsByTranslationIDParams) ([]PageVersion, error)
 	// The same list scanned oldest first, for the previous page.
 	ListPageVersionsByTranslationIDAsc(ctx context.Context, arg ListPageVersionsByTranslationIDAscParams) ([]ListPageVersionsByTranslationIDAscRow, error)
 	// A page of the translation's versions, newest first, for the next page. The
@@ -3108,8 +3113,8 @@ type Querier interface {
 	ListPaymentReconciliationsDesc(ctx context.Context, arg ListPaymentReconciliationsDescParams) ([]PaymentReconciliation, error)
 	// Every announcement whose pinned window has passed, across all tenants, for
 	// the ticker job that clears the flag and drops what the sites cached.
-	ListPinnedAnnouncementsDue(ctx context.Context) ([]ListPinnedAnnouncementsDueRow, error)
-	ListPlatformAuditLogsAsc(ctx context.Context, arg ListPlatformAuditLogsAscParams) ([]ListPlatformAuditLogsAscRow, error)
+	ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) ([]ListPinnedAnnouncementsDueAcrossTenantsRow, error)
+	ListPlatformAuditLogsAscAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsAscAcrossTenantsParams) ([]ListPlatformAuditLogsAscAcrossTenantsRow, error)
 	// Platform ListAuditLogs is (created_at, id) DESC. Forward uses the DESC
 	// query; backward uses ASC so the index can be scanned in reverse. The handler
 	// flips ASC rows back into display order. A parameterized ORDER BY cannot be
@@ -3120,7 +3125,7 @@ type Querier interface {
 	// named from what the entries of its deletion kept of it, and the domains are
 	// read from those alone: every other entry reads the tenant through its row.
 	// cursor rules: proto/README.md.
-	ListPlatformAuditLogsDesc(ctx context.Context, arg ListPlatformAuditLogsDescParams) ([]ListPlatformAuditLogsDescRow, error)
+	ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error)
 	ListPlatformNotificationsForUserAsc(ctx context.Context, arg ListPlatformNotificationsForUserAscParams) ([]ListPlatformNotificationsForUserAscRow, error)
 	ListPlatformNotificationsForUserDesc(ctx context.Context, arg ListPlatformNotificationsForUserDescParams) ([]ListPlatformNotificationsForUserDescRow, error)
 	// Worker fan-out: every platform user that holds a role is an operator.
@@ -3378,7 +3383,7 @@ type Querier interface {
 	ListPurchasesForTenantByIDs(ctx context.Context, arg ListPurchasesForTenantByIDsParams) ([]ListPurchasesForTenantByIDsRow, error)
 	// The requests the purge takes: those whose time is up, and those whose
 	// account is gone, archive and all.
-	ListPurgeableUserDataExports(ctx context.Context, arg ListPurgeableUserDataExportsParams) ([]ListPurgeableUserDataExportsRow, error)
+	ListPurgeableUserDataExportsAcrossTenants(ctx context.Context, arg ListPurgeableUserDataExportsAcrossTenantsParams) ([]ListPurgeableUserDataExportsAcrossTenantsRow, error)
 	// The browsers and app installs the reader turned push notifications on in.
 	// The token, the endpoint, and the keys are what the install sends a push
 	// to, and would let whoever holds the archive send one, so they are left out
@@ -3445,7 +3450,7 @@ type Querier interface {
 	// The most recent draft and scheduled episodes, for the publish queue on the
 	// dashboard.
 	ListRecentEpisodesForDashboard(ctx context.Context, arg ListRecentEpisodesForDashboardParams) ([]ListRecentEpisodesForDashboardRow, error)
-	ListRecentPlatformEvents(ctx context.Context, limit int32) ([]ListRecentPlatformEventsRow, error)
+	ListRecentPlatformEventsAcrossTenants(ctx context.Context, limit int32) ([]ListRecentPlatformEventsAcrossTenantsRow, error)
 	// The keyset scan behind the storefront recommendation list. It takes one
 	// ranking snapshot's items as they are stored and puts the ranked series first,
 	// then every other published series newest first.
@@ -3501,22 +3506,22 @@ type Querier interface {
 	//
 	// Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 	// in the integration test to confirm the index is eligible):
-	//   ListReferencedObjectKeys
+	//   ListReferencedObjectKeysAcrossTenants
 	//     -> idx_<entity>_image_variants_object_key, once per variant table, and
 	//        idx_user_data_exports_object_key for the readers' archives
-	//   DeleteUnreferencedCampaignBannerImages / ...CreatorImages /
+	//   DeleteUnreferencedCampaignBannerImagesAcrossTenants / ...CreatorImages /
 	//   ...EpisodeEyeCatchImages / ...GenreImages / ...LabelImages /
 	//   ...SeriesImages / ...TenantImages / ...VolumeCoverImages
 	//     -> no index; one anti-join per run over a table that holds one row per
 	//        entity image
-	//   DeleteUnreferencedUserImages
+	//   DeleteUnreferencedUserImagesAcrossTenants
 	//     -> idx_users_tenant_id_icon_image_id, once per user_images row: users
 	//        holds every reader, so the anti-join is a lookup rather than a scan
 	// Returns the subset of object_keys that some image variant, or a reader's
 	// archive, still names. The caller deletes what it listed from storage and did
 	// not get back, so a key this misses is a deleted live object: every table
 	// that holds an object_key has to be listed here.
-	ListReferencedObjectKeys(ctx context.Context, objectKeys []string) ([]string, error)
+	ListReferencedObjectKeysAcrossTenants(ctx context.Context, objectKeys []string) ([]string, error)
 	// The keyset scan behind the "more like this" strip. It scores every other
 	// published series of the tenant against one series and orders the whole
 	// catalogue by that score, so the strip has something to show under a series
@@ -3741,7 +3746,7 @@ type Querier interface {
 	// The join to the role is outer: a credit written before roles existed states
 	// none, and it is still a credit. Those come last, which is where a name with
 	// nothing said about it belongs.
-	ListSeriesCreatorsBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesCreatorsBySeriesIDsRow, error)
+	ListSeriesCreatorsBySeriesIDs(ctx context.Context, arg ListSeriesCreatorsBySeriesIDsParams) ([]ListSeriesCreatorsBySeriesIDsRow, error)
 	// The episodes of one series the rule covers now: published and priced, past
 	// days_after_publication since they were published, and not among the
 	// excluded_latest_count latest published episodes, counted from the end of
@@ -3759,13 +3764,13 @@ type Querier interface {
 	// were assigned in, so every series presents them the same way the genre list
 	// does, each named in the tenant default locale as the console's genre list
 	// names it.
-	ListSeriesGenresBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesGenresBySeriesIDsRow, error)
-	ListSeriesImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListSeriesImageVariantsByImageIDsRow, error)
+	ListSeriesGenresBySeriesIDs(ctx context.Context, arg ListSeriesGenresBySeriesIDsParams) ([]ListSeriesGenresBySeriesIDsRow, error)
+	ListSeriesImageVariantsByImageIDs(ctx context.Context, arg ListSeriesImageVariantsByImageIDsParams) ([]ListSeriesImageVariantsByImageIDsRow, error)
 	// Every published series whose publication instant has passed and whose drop
 	// of the site caches the apply-series-publications batch has not recorded yet.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
-	ListSeriesPublicationsDue(ctx context.Context) ([]ListSeriesPublicationsDueRow, error)
+	ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]ListSeriesPublicationsDueAcrossTenantsRow, error)
 	// Every episode of the series a checkout of its rest could sell from the
 	// calling surface: one the surface lists, with a price, whose permanent copy
 	// the surface may sell, in the order GetSeriesDetail lists them. held is
@@ -3787,7 +3792,7 @@ type Querier interface {
 	// Tags have no order of their own, so they read back by name: the same series
 	// shows the same list every time, and two series sharing tags show them in the
 	// same places.
-	ListSeriesTagsBySeriesIDs(ctx context.Context, seriesIds []uuid.UUID) ([]ListSeriesTagsBySeriesIDsRow, error)
+	ListSeriesTagsBySeriesIDs(ctx context.Context, arg ListSeriesTagsBySeriesIDsParams) ([]ListSeriesTagsBySeriesIDsRow, error)
 	// Oldest first, the order series_translation_for falls back through.
 	ListSeriesTranslationsForTenant(ctx context.Context, arg ListSeriesTranslationsForTenantParams) ([]SeriesTranslation, error)
 	// The banners a storefront shows at this moment: published, with an image,
@@ -3868,10 +3873,10 @@ type Querier interface {
 	// Every tenant that sells in the platform's default currency, having saved no
 	// payment settings of its own, and whose site therefore shows its prices in
 	// it. Read as publira_platform, which bypasses RLS.
-	ListTenantIDsInDefaultCurrency(ctx context.Context) ([]uuid.UUID, error)
+	ListTenantIDsInDefaultCurrencyAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
 	// The theme carries every branding image together, so their variants are read
 	// in one statement rather than one query per slot.
-	ListTenantImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListTenantImageVariantsByImageIDsRow, error)
+	ListTenantImageVariantsByImageIDs(ctx context.Context, arg ListTenantImageVariantsByImageIDsParams) ([]ListTenantImageVariantsByImageIDsRow, error)
 	ListTenantMembersAsc(ctx context.Context, arg ListTenantMembersAscParams) ([]ListTenantMembersAscRow, error)
 	// Platform ListTenantMembers lists the administrative and editorial users of
 	// a tenant in (created_at, id) DESC. It stays a separate query from admin's
@@ -3897,7 +3902,7 @@ type Querier interface {
 	ListTenantReadersDesc(ctx context.Context, arg ListTenantReadersDescParams) ([]ListTenantReadersDescRow, error)
 	// Every tenant's overrides, for a batch that spans all tenants. A tenant with
 	// no row follows the platform defaults.
-	ListTenantRetentionSettings(ctx context.Context) ([]TenantRetentionSetting, error)
+	ListTenantRetentionSettingsAcrossTenants(ctx context.Context) ([]TenantRetentionSetting, error)
 	// The prices a tenant's app sells episodes at, so each one has a store product:
 	// each episode's own price, the price of every campaign on it that has not
 	// ended, and each of those prices once a promotion code that applies to the
@@ -3908,7 +3913,7 @@ type Querier interface {
 	// such a purchase is granted without one. An episode counts once at a price,
 	// however many of its campaigns and codes share it.
 	ListTenantStoreProductPrices(ctx context.Context, tenantID uuid.UUID) ([]ListTenantStoreProductPricesRow, error)
-	ListTenantUserRoles(ctx context.Context, userID uuid.UUID) ([]string, error)
+	ListTenantUserRoles(ctx context.Context, arg ListTenantUserRolesParams) ([]string, error)
 	ListTenantUsersAsc(ctx context.Context, arg ListTenantUsersAscParams) ([]ListTenantUsersAscRow, error)
 	// Admin ListTenantUsers is (created_at, id) DESC. Forward uses the DESC
 	// query; backward uses ASC so the index can be scanned in reverse. The
@@ -3935,18 +3940,18 @@ type Querier interface {
 	ListTenantsMarkedForDeletion(ctx context.Context) ([]Tenant, error)
 	// Every tenant that has turned its coins on, across every tenant: the ones
 	// whose storefronts change when the platform allows or forbids tenant coins.
-	ListTenantsWithCoinsEnabled(ctx context.Context) ([]uuid.UUID, error)
+	ListTenantsWithCoinsEnabledAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
 	// The tenants whose Google Play store keeps its key and names its app, which
 	// are the ones whose voided purchases the worker reads. A store switched off
 	// is among them: what it sold is still refunded through it. Read across
 	// tenants, so only a role that bypasses row-level security sees them all.
-	ListTenantsWithGooglePlayKey(ctx context.Context) ([]uuid.UUID, error)
+	ListTenantsWithGooglePlayKeyAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
 	// The coins the reader can spend now, by when they expire, the soonest first:
 	// the unspent coins of every grant that has not expired. A grant past its
 	// expiry counts for nothing whether or not the expiry job has reached it yet.
 	ListUnspentCoinsForUser(ctx context.Context, arg ListUnspentCoinsForUserParams) ([]ListUnspentCoinsForUserRow, error)
 	ListUnusedPlatformUserMfaRecoveryCodes(ctx context.Context, platformUserID uuid.UUID) ([]ListUnusedPlatformUserMfaRecoveryCodesRow, error)
-	ListUnusedUserMfaRecoveryCodes(ctx context.Context, userID uuid.UUID) ([]ListUnusedUserMfaRecoveryCodesRow, error)
+	ListUnusedUserMfaRecoveryCodes(ctx context.Context, arg ListUnusedUserMfaRecoveryCodesParams) ([]ListUnusedUserMfaRecoveryCodesRow, error)
 	// The previous-page half of ListUserFollowsByCreatedAtDesc. The handler reverses
 	// the returned rows to preserve the public newest-first display order.
 	ListUserFollowsByCreatedAtAsc(ctx context.Context, arg ListUserFollowsByCreatedAtAscParams) ([]ListUserFollowsByCreatedAtAscRow, error)
@@ -4535,24 +4540,24 @@ type Querier interface {
 	// here rather than trusted from the listing: an announcement the console
 	// deleted, delivered, or put off to a later time in the meantime comes back
 	// as no rows.
-	MarkAnnouncementDelivered(ctx context.Context, id uuid.UUID) (MarkAnnouncementDeliveredRow, error)
-	MarkCampaignBannerEndRevalidated(ctx context.Context, id uuid.UUID) error
+	MarkAnnouncementDelivered(ctx context.Context, arg MarkAnnouncementDeliveredParams) (MarkAnnouncementDeliveredRow, error)
+	MarkCampaignBannerEndRevalidated(ctx context.Context, arg MarkCampaignBannerEndRevalidatedParams) error
 	// The marks re-check the instant, so a banner rescheduled ahead between the
 	// listing and the mark keeps its drop owed.
-	MarkCampaignBannerStartRevalidated(ctx context.Context, id uuid.UUID) error
+	MarkCampaignBannerStartRevalidated(ctx context.Context, arg MarkCampaignBannerStartRevalidatedParams) error
 	// Records the first sale of a pack, from which on its price and coins are
 	// what a purchase of it bought and never change. A pack sold before keeps the
 	// instant of its first sale.
 	MarkCoinPackSold(ctx context.Context, arg MarkCoinPackSoldParams) error
-	MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, id uuid.UUID) error
+	MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, arg MarkEpisodeCampaignPriceEndRevalidatedParams) error
+	MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, arg MarkEpisodeCampaignPriceStartRevalidatedParams) error
+	MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, arg MarkEpisodeFreeWindowEndRevalidatedParams) error
+	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, arg MarkEpisodeFreeWindowStartRevalidatedParams) error
 	// The scheduled publication job's promotion of an episode it listed as due.
 	// The job lists before it publishes, so the listing is matched again here: one
 	// the console published, took back to a draft, moved later, or sent back to
 	// review in between counts no row and is left as the console saved it.
-	MarkEpisodePublished(ctx context.Context, episodeID uuid.UUID) (int64, error)
+	MarkEpisodePublished(ctx context.Context, arg MarkEpisodePublishedParams) (int64, error)
 	MarkNotificationAsRead(ctx context.Context, arg MarkNotificationAsReadParams) (NotificationRead, error)
 	// Worker mail: records that a row's recipient was mailed about it, once the
 	// relay accepted the mail.
@@ -4602,7 +4607,7 @@ type Querier interface {
 	// the one whose row lands may exchange it. Affecting no row is therefore a
 	// challenge that has already bought a session.
 	MarkPlatformUserMfaChallengeUsed(ctx context.Context, arg MarkPlatformUserMfaChallengeUsedParams) (int64, error)
-	MarkPlatformUserMfaRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (int64, error)
+	MarkPlatformUserMfaRecoveryCodeUsed(ctx context.Context, arg MarkPlatformUserMfaRecoveryCodeUsedParams) (int64, error)
 	// The step predicate is the replay check: two requests carrying the same code
 	// can both read the old step before either writes, and Postgres re-evaluates
 	// this WHERE against the row the first one committed, so the second updates
@@ -4617,7 +4622,7 @@ type Querier interface {
 	MarkPublishedEpisodeAsRead(ctx context.Context, arg MarkPublishedEpisodeAsReadParams) (EpisodeRead, error)
 	// The instant is compared again so that a series rescheduled into the future
 	// between the listing and this mark keeps its drop owed for the new instant.
-	MarkSeriesPublicationRevalidated(ctx context.Context, id uuid.UUID) error
+	MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) error
 	MarkTenantAdminInvitationAccepted(ctx context.Context, arg MarkTenantAdminInvitationAcceptedParams) (TenantAdminInvitation, error)
 	// Marks a suspended tenant for the worker to erase, keeping the time of the
 	// first request when it is asked again. No row for a tenant that is not
@@ -4627,9 +4632,9 @@ type Querier interface {
 	// built it and the account still exists. No row otherwise, and the archive is
 	// then nobody's.
 	MarkUserDataExportReady(ctx context.Context, arg MarkUserDataExportReadyParams) (UserDataExport, error)
-	MarkUserEmailChangeCompleted(ctx context.Context, id uuid.UUID) error
-	MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, id uuid.UUID) error
-	MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, id uuid.UUID) error
+	MarkUserEmailChangeCompleted(ctx context.Context, arg MarkUserEmailChangeCompletedParams) error
+	MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeCurrentEmailConfirmedParams) error
+	MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeNewEmailConfirmedParams) error
 	// Records that the relay refused a notification mail to the address for good.
 	// The address has to be the one the mail went to: an account whose address
 	// changed while the mail was out keeps the new one, which nothing has refused.
@@ -4640,7 +4645,7 @@ type Querier interface {
 	// the one whose row lands may exchange it. Affecting no row is therefore a
 	// challenge that has already bought a session.
 	MarkUserMfaChallengeUsed(ctx context.Context, arg MarkUserMfaChallengeUsedParams) (int64, error)
-	MarkUserMfaRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (int64, error)
+	MarkUserMfaRecoveryCodeUsed(ctx context.Context, arg MarkUserMfaRecoveryCodeUsedParams) (int64, error)
 	// The step predicate is the replay check, not a repeat of one already made in
 	// Go: two requests carrying the same code can both read the old step before
 	// either writes. Postgres re-evaluates this WHERE against the row the first
@@ -4705,7 +4710,7 @@ type Querier interface {
 	// no payment settings of its own, has a purchase, test ones included. Its
 	// prices and the amounts it recorded are amounts in that currency, so the
 	// default cannot change under it.
-	PlatformCurrencyHasSales(ctx context.Context) (bool, error)
+	PlatformCurrencyHasSalesAcrossTenants(ctx context.Context) (bool, error)
 	PlatformUserSessionSignedOut(ctx context.Context, jti uuid.UUID) (bool, error)
 	// Projects one comment's publication as the analytics event for that comment.
 	// episode_comments stays the source of truth: the author, the episode and the
@@ -5110,7 +5115,7 @@ type Querier interface {
 	ResetPlatformUserMfaTotpFailures(ctx context.Context, platformUserID uuid.UUID) error
 	// A second factor that checked out clears the count, and so does starting an
 	// enrollment, so a stalled attempt never blocks the next one.
-	ResetUserMfaFailures(ctx context.Context, userID uuid.UUID) error
+	ResetUserMfaFailures(ctx context.Context, arg ResetUserMfaFailuresParams) error
 	// Replaces the password on the strength of a link mailed to the address, which
 	// proves whoever set it holds the address, and that the address takes mail
 	// again.
@@ -5271,7 +5276,7 @@ type Querier interface {
 	SpendSignInNonce(ctx context.Context, arg SpendSignInNonceParams) (int64, error)
 	// The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 	// account's: only the finish whose delete returns the row verifies against it.
-	SpendSiteSignInCeremony(ctx context.Context, challenge string) (UserWebauthnCeremony, error)
+	SpendSiteSignInCeremony(ctx context.Context, arg SpendSiteSignInCeremonyParams) (UserWebauthnCeremony, error)
 	// The DELETE is the claim on the ceremony: two finishes presenting the same
 	// challenge both look for it, and only the one whose delete returns the row
 	// may verify against it. A ceremony is spent whatever the verification then
@@ -5314,7 +5319,7 @@ type Querier interface {
 	// Confirms an address nobody had confirmed on the strength of a provider's
 	// verified claim to it. The password goes: whoever set it never proved the
 	// address was theirs, and could otherwise sign in beside its owner.
-	TakeOverUnverifiedUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	TakeOverUnverifiedUserByID(ctx context.Context, arg TakeOverUnverifiedUserByIDParams) (User, error)
 	// Whether a key that has not been revoked is stored under the prefix with the
 	// digest, whichever tenant holds it: a request's headers are all there is to
 	// ask with when it is checked, and they do not name the tenant.
@@ -5335,23 +5340,23 @@ type Querier interface {
 	// billing.
 	TenantPaymentProviderHasOpenPayments(ctx context.Context, arg TenantPaymentProviderHasOpenPaymentsParams) (bool, error)
 	// Records that the image changed after one of its ratios was replaced.
-	TouchCampaignBannerImage(ctx context.Context, id uuid.UUID) error
+	TouchCampaignBannerImage(ctx context.Context, arg TouchCampaignBannerImageParams) error
 	// Records that the eye-catch changed after one of its ratios was replaced.
-	TouchEpisodeEyeCatchImage(ctx context.Context, id uuid.UUID) error
+	TouchEpisodeEyeCatchImage(ctx context.Context, arg TouchEpisodeEyeCatchImageParams) error
 	// A deleted translation changes what the episode page shows in its locale,
 	// and the sitemap's last_modified_at reads that from
 	// episodes.translation_deleted_at, as it reads every other write to a
 	// translation from the translation's own updated_at.
 	TouchEpisodeTranslationDeletedAt(ctx context.Context, arg TouchEpisodeTranslationDeletedAtParams) error
 	// Records that the eye-catch changed after one of its ratios was replaced.
-	TouchGenreImage(ctx context.Context, id uuid.UUID) error
+	TouchGenreImage(ctx context.Context, arg TouchGenreImageParams) error
 	// Records that the eye-catch changed after one of its ratios was replaced.
-	TouchLabelImage(ctx context.Context, id uuid.UUID) error
+	TouchLabelImage(ctx context.Context, arg TouchLabelImageParams) error
 	// Records that the eye-catch changed after one of its ratios was replaced.
 	// The console compares this instant with the one it rendered. The delivered
 	// URL is cache-busted from the variant row, so the ratios that were not
 	// replaced keep the URLs they had.
-	TouchSeriesImage(ctx context.Context, id uuid.UUID) error
+	TouchSeriesImage(ctx context.Context, arg TouchSeriesImageParams) error
 	// A deleted translation changes what the series page shows in its locale,
 	// and the sitemap's last_modified_at reads that from series.updated_at, which
 	// every other write to a translation moves through UpdateSeriesBase.
@@ -5371,7 +5376,7 @@ type Querier interface {
 	UnsuspendTenantReader(ctx context.Context, arg UnsuspendTenantReaderParams) (UnsuspendTenantReaderRow, error)
 	// A user who never confirmed their address goes back to inactive, the state
 	// VerifyUserEmail activates.
-	UnsuspendUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	UnsuspendUserByID(ctx context.Context, arg UnsuspendUserByIDParams) (User, error)
 	// Replaces everything the console writes of an announcement not delivered yet.
 	// The translations are replaced beside it, through
 	// DeleteAnnouncementTranslations and CreateAnnouncementTranslation.
@@ -5687,7 +5692,7 @@ type Querier interface {
 	// billing, which a second one would run beside. A reader whose first payment
 	// failed starts again.
 	UserHoldsLiveSubscription(ctx context.Context, arg UserHoldsLiveSubscriptionParams) (bool, error)
-	UserSessionSignedOut(ctx context.Context, jti uuid.UUID) (bool, error)
+	UserSessionSignedOut(ctx context.Context, arg UserSessionSignedOutParams) (bool, error)
 	// The author's own deletion. It applies to a comment staff had removed too,
 	// since the author still sees that comment unchanged. The removal columns
 	// are cleared because no removal is in force on a withdrawn row any more;

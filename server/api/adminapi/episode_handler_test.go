@@ -625,7 +625,7 @@ func TestUploadEpisodeImagesSuccess(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 
@@ -700,7 +700,7 @@ func TestListEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
 			AddRow(episodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "draft", nil, nil, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}).
 			AddRow(imageID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
 
@@ -740,21 +740,21 @@ func TestReorderEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
 			AddRow(episodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "draft", nil, nil, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows(imageColumns).
 			AddRow(image1ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
 			AddRow(image2ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
-		WithArgs(image2ID, episodeID, int32(1)).
+		WithArgs(int32(1), tenantID, image2ID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
-		WithArgs(image1ID, episodeID, int32(2)).
+		WithArgs(int32(2), tenantID, image1ID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows(imageColumns).
 			AddRow(image2ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
 			AddRow(image1ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
@@ -820,7 +820,7 @@ func TestUploadEpisodeImagesValidationAndBoundary(t *testing.T) {
 			setup: func(mock sqlmock.Sqlmock, tenantID uuid.UUID, _ time.Time) {
 				expectEpisodeSeriesLookup(mock, tenantID, testEpisodeID, testSeriesID)
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-					WithArgs(sqlmock.AnyArg()).
+					WithArgs(tenantID, sqlmock.AnyArg()).
 					WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 			},
 			wantCode: connect.CodeInvalidArgument,
@@ -871,7 +871,7 @@ func TestUploadEpisodeImagesGeneratesDerivatives(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 
@@ -936,7 +936,7 @@ func TestUploadEpisodeImagesArchiveSuccess(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 
@@ -1973,7 +1973,7 @@ func TestUploadEpisodeImagesWithoutPlatformStorage(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
@@ -2031,7 +2031,7 @@ func TestUploadEpisodeImagesWritesEveryVariantToOnePinnedStore(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
 

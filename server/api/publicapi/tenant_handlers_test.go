@@ -523,7 +523,7 @@ func TestGetTenantIncludesBrandingImageVariants(t *testing.T) {
 			)...))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantImageVariantsByImageIDs)).
-		WithArgs(pq.Array([]uuid.UUID{iconImageID, logoImageID, signInImageID})).
+		WithArgs(tenantID, pq.Array([]uuid.UUID{iconImageID, logoImageID, signInImageID})).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"tenant_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height",
 		}).
@@ -656,7 +656,7 @@ func TestGetTenantAnswersTheBrandMarksWithoutWhoAcceptedThem(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"kind", "image_id", "image_updated_at", "terms_url", "terms_accepted_at"}).
 			AddRow("app_store_badge", badgeImageID, now, "https://example.com/badge-guidelines", acceptedAt))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantImageVariantsByImageIDs)).
-		WithArgs(pq.Array([]uuid.UUID{badgeImageID})).
+		WithArgs(tenantID, pq.Array([]uuid.UUID{badgeImageID})).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"tenant_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height",
 		}).AddRow(badgeImageID, "app_store_badge", "original", "image/png", int64(2048), int32(360), int32(120)))
@@ -739,7 +739,7 @@ func TestGetTenantFailsWhenTheBrandingCannotBeRead(t *testing.T) {
 							uuid.NullUUID{},
 						)...))
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantImageVariantsByImageIDs)).
-					WithArgs(pq.Array([]uuid.UUID{iconImageID})).
+					WithArgs(tenantID, pq.Array([]uuid.UUID{iconImageID})).
 					WillReturnError(readFailure)
 			},
 		},

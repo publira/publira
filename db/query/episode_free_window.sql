@@ -237,7 +237,7 @@ RETURNING w.id,
         WHERE e.id = w.episode_id
     )::uuid AS series_id;
 
--- name: ListEpisodeFreeWindowBoundariesDue :many
+-- name: ListEpisodeFreeWindowBoundariesDueAcrossTenants :many
 -- Every window with a boundary the apply-free-windows batch has not dropped
 -- the site caches for yet. A window whose start and end both passed while the
 -- batch was down comes back with both flags set, and one revalidation answers
@@ -278,11 +278,13 @@ ORDER BY w.starts_at ASC,
 -- name: MarkEpisodeFreeWindowStartRevalidated :exec
 UPDATE episode_free_windows
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND start_revalidated_at IS NULL;
 
 -- name: MarkEpisodeFreeWindowEndRevalidated :exec
 UPDATE episode_free_windows
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND end_revalidated_at IS NULL;

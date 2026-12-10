@@ -75,7 +75,7 @@ func addSeriesRow(
 // no share. The series carries none here.
 func expectStoredSeriesCreditShares(mock sqlmock.Sqlmock, seriesID uuid.UUID) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
-		WithArgs(pq.Array([]uuid.UUID{seriesID})).
+		WithArgs(sqlmock.AnyArg(), pq.Array([]uuid.UUID{seriesID})).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
 }
 
@@ -83,13 +83,13 @@ func expectStoredSeriesCreditShares(mock sqlmock.Sqlmock, seriesID uuid.UUID) {
 // it carries, each of them read for the whole page at once.
 func expectSeriesRelationLookups(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesGenresBySeriesIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "slug"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesTagsBySeriesIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "name", "slug"}))
 }
 
@@ -98,10 +98,10 @@ func expectSeriesRelationLookups(mock sqlmock.Sqlmock) {
 // more.
 func expectSeriesClassificationReplace(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesGenresBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesTagsBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	// Nothing is left unused in these cases, so the sweep locks no candidate
 	// and never reaches its delete.
@@ -806,7 +806,7 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(seriesID, uuid.NullUUID{}, "all", nil).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
@@ -818,7 +818,7 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 
 	expectSeriesPublicationUpdate(mock, seriesID, false)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.DeleteSeriesCreatorsBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows([]string{"creator_id"}))
 	expectSeriesClassificationReplace(mock, tenantID, seriesID)
 	expectCatalogIndexSync(mock, tenantID, "series", seriesID)
@@ -880,7 +880,7 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(seriesID, uuid.NullUUID{}, "all", nil).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "Series", "", false)
@@ -907,7 +907,7 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectNoEpisodePublishedWebhooks(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.DeleteSeriesCreatorsBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows([]string{"creator_id"}))
 	expectSeriesClassificationReplace(mock, tenantID, seriesID)
 	expectCatalogIndexSync(mock, tenantID, "series", seriesID)
@@ -954,7 +954,7 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(seriesID, uuid.NullUUID{}, "all", nil).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "Synopsis", true)
@@ -964,7 +964,7 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 			AddRow(seriesID, nil, nil, nil, tenantID, "hiatus", []byte("{1,4}"), "r18", nil, nil, "rtl", int32(1), nil, nil))
 	expectSeriesPublicationUpdate(mock, seriesID, false)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.DeleteSeriesCreatorsBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows([]string{"creator_id"}))
 	expectSeriesClassificationReplace(mock, tenantID, seriesID)
 	expectCatalogIndexSync(mock, tenantID, "series", seriesID)
@@ -1189,7 +1189,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(seriesID, uuid.NullUUID{}, "all", nil).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
@@ -1205,7 +1205,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 	// the dropped one are re-read, each once.
 	droppedCreatorID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.DeleteSeriesCreatorsBySeriesID)).
-		WithArgs(seriesID).
+		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows([]string{"creator_id"}).AddRow(creatorID1).AddRow(droppedCreatorID))
 	expectCatalogIndexSync(mock, tenantID, "creator", creatorID1, droppedCreatorID, creatorID2)
 

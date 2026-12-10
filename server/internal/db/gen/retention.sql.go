@@ -161,7 +161,7 @@ func (q *Queries) InsertTenantRetentionSettings(ctx context.Context, arg InsertT
 	return i, err
 }
 
-const ListTenantRetentionSettings = `-- name: ListTenantRetentionSettings :many
+const ListTenantRetentionSettingsAcrossTenants = `-- name: ListTenantRetentionSettingsAcrossTenants :many
 SELECT tenant_id, withdrawn_comment_days, content_event_days, daily_ranking_snapshot_days, weekly_ranking_snapshot_days, revision, created_at, updated_at
 FROM tenant_retention_settings
 ORDER BY tenant_id
@@ -169,8 +169,8 @@ ORDER BY tenant_id
 
 // Every tenant's overrides, for a batch that spans all tenants. A tenant with
 // no row follows the platform defaults.
-func (q *Queries) ListTenantRetentionSettings(ctx context.Context) ([]TenantRetentionSetting, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantRetentionSettings)
+func (q *Queries) ListTenantRetentionSettingsAcrossTenants(ctx context.Context) ([]TenantRetentionSetting, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantRetentionSettingsAcrossTenants)
 	if err != nil {
 		return nil, err
 	}

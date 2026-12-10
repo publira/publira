@@ -109,7 +109,7 @@ func Save(
 // The drop waits out CacheTTL, because the API reads the allowance through a
 // Resolver and would fill the entry back with the previous answer until then.
 func recordCoinPriceDrops(ctx context.Context, q *dbmodels.Queries, recordCatalogDrop CatalogRevalidator) error {
-	tenants, err := q.ListTenantsWithCoinsEnabled(ctx)
+	tenants, err := q.ListTenantsWithCoinsEnabledAcrossTenants(ctx)
 	if err != nil {
 		return fmt.Errorf("list the tenants whose coins are on: %w", err)
 	}

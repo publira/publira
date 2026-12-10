@@ -57,8 +57,8 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/seriespubli
 // connection behind it must bypass RLS: the listing spans every tenant.
 type Queries interface {
 	outbox.SeriesPublicationQuerier
-	ListSeriesPublicationsDue(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueRow, error)
-	MarkSeriesPublicationRevalidated(ctx context.Context, id uuid.UUID) error
+	ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error)
+	MarkSeriesPublicationRevalidated(ctx context.Context, arg dbmodels.MarkSeriesPublicationRevalidatedParams) error
 	GetTenantByID(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error)
 }
 
@@ -138,7 +138,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "seriespublications.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListSeriesPublicationsDue(ctx)
+	rows, err := r.queries.ListSeriesPublicationsDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list due series publications", "error", err)
 		return
@@ -150,7 +150,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.series_publications.due", len(rows)))
 	r.logger.InfoContext(ctx, "found series publications to apply", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListSeriesPublicationsDueRow)
+	byTenant := make(map[uuid.UUID][]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow)
 	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		if _, seen := byTenant[row.TenantID]; !seen {
@@ -178,8 +178,8 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // write the pass queues for it next, on the tenant's foreign key. Nothing is
 // left to do for it, and the next pass lists none of its publications, so the
 // pass stops there for that tenant instead of reporting the write as failed.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListSeriesPublicationsDueRow) {
-	announced := make([]dbmodels.ListSeriesPublicationsDueRow, 0, len(rows))
+func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow) {
+	announced := make([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, 0, len(rows))
 	for _, row := range rows {
 		if err := r.announceEpisodes(ctx, tenantID, row); err != nil {
 			if r.tenantDeleted(ctx, tenantID) {
@@ -220,7 +220,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 	}
 
 	for _, row := range rows {
-		if err := r.queries.MarkSeriesPublicationRevalidated(ctx, row.ID); err != nil {
+		if err := r.queries.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 			r.logger.ErrorContext(ctx, "failed to mark series publication applied",
 				"tenant_id", tenantID.String(),
 				"series_id", row.PublicID,
@@ -260,7 +260,7 @@ func (r *Runner) tenantDeleted(ctx context.Context, tenantID uuid.UUID) bool {
 // apart from any other the job applies too: the job applies only an instant
 // that was still ahead when it was saved, and a series given the same instant
 // again once it has passed is made public by that save instead.
-func (r *Runner) announceEpisodes(ctx context.Context, tenantID uuid.UUID, row dbmodels.ListSeriesPublicationsDueRow) error {
+func (r *Runner) announceEpisodes(ctx context.Context, tenantID uuid.UUID, row dbmodels.ListSeriesPublicationsDueAcrossTenantsRow) error {
 	if _, err := outbox.QueueSeriesPublicationAnnouncements(ctx, r.queries, tenantID, row.ID); err != nil {
 		return err
 	}

@@ -145,7 +145,7 @@ func TestDBAccessTokenStopsWorkingAfterCredentialsVersionBump(t *testing.T) {
 	}
 	issuedToken := login.AccessToken.Token
 
-	env.bumpCredentialsVersion(t, user.ID)
+	env.bumpCredentialsVersion(t, user)
 
 	_, err = client.GetMe(testutil.WithBearer(context.Background(), issuedToken), &publirav1.GetMeRequest{Tenant: tenantContext(tenant)})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
@@ -180,7 +180,7 @@ func TestDBAccessTokenStopsWorkingWhenAccountIsSuspended(t *testing.T) {
 		t.Fatalf("GetMe before suspension: %v", err)
 	}
 
-	env.suspendUser(t, user.ID)
+	env.suspendUser(t, user)
 
 	_, err := client.GetMe(testutil.WithBearer(context.Background(), token), &publirav1.GetMeRequest{Tenant: tenantContext(tenant)})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {

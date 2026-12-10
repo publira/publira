@@ -214,7 +214,7 @@ func (s *adminServer) tenantBrandMarks(ctx context.Context, tenantID uuid.UUID) 
 	}
 	variantsByImageID := map[uuid.UUID][]*publirattypesv1.TenantImageVariant{}
 	if len(imageIDs) > 0 {
-		variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, imageIDs)
+		variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, dbmodels.ListTenantImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list brand mark image variants", err, "tenant_id", tenantID.String())
 		}

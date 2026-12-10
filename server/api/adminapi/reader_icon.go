@@ -54,7 +54,7 @@ func adminReaderDetail(ctx context.Context, q Querier, tenantID uuid.UUID, row r
 	if err != nil {
 		return nil, err
 	}
-	mfaEnabled, err := readerMfaEnabled(ctx, q, row.ID)
+	mfaEnabled, err := readerMfaEnabled(ctx, q, tenantID, row.ID)
 	if err != nil {
 		return nil, err
 	}

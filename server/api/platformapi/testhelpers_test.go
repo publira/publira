@@ -155,7 +155,7 @@ const testPlatformCurrency = "JPY"
 // expectDefaultCurrencyLock expects the read of whether a tenant that sells in
 // the default currency has a purchase, and answers it with locked.
 func expectDefaultCurrencyLock(mock sqlmock.Sqlmock, locked bool) {
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSales)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PlatformCurrencyHasSalesAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(locked))
 }
 

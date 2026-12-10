@@ -571,7 +571,7 @@ func (q *Queries) ListPlatformUserRoles(ctx context.Context, platformUserID uuid
 	return items, nil
 }
 
-const ListRecentPlatformEvents = `-- name: ListRecentPlatformEvents :many
+const ListRecentPlatformEventsAcrossTenants = `-- name: ListRecentPlatformEventsAcrossTenants :many
 SELECT event_type,
     action,
     target,
@@ -609,7 +609,7 @@ ORDER BY occurred_at DESC
 LIMIT $1
 `
 
-type ListRecentPlatformEventsRow struct {
+type ListRecentPlatformEventsAcrossTenantsRow struct {
 	EventType  string    `json:"event_type"`
 	Action     string    `json:"action"`
 	Target     string    `json:"target"`
@@ -617,15 +617,15 @@ type ListRecentPlatformEventsRow struct {
 	OccurredAt time.Time `json:"occurred_at"`
 }
 
-func (q *Queries) ListRecentPlatformEvents(ctx context.Context, limit int32) ([]ListRecentPlatformEventsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRecentPlatformEvents, limit)
+func (q *Queries) ListRecentPlatformEventsAcrossTenants(ctx context.Context, limit int32) ([]ListRecentPlatformEventsAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRecentPlatformEventsAcrossTenants, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRecentPlatformEventsRow
+	var items []ListRecentPlatformEventsAcrossTenantsRow
 	for rows.Next() {
-		var i ListRecentPlatformEventsRow
+		var i ListRecentPlatformEventsAcrossTenantsRow
 		if err := rows.Scan(
 			&i.EventType,
 			&i.Action,

@@ -78,7 +78,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "freeafter.RunOnce")
 	defer span.End()
 
-	rules, err := r.queries.ListEnabledSeriesFreeAfterSettings(ctx)
+	rules, err := r.queries.ListEnabledSeriesFreeAfterSettingsAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list free-after-publication rules", "error", err)
 		return
@@ -192,6 +192,7 @@ func (r *Runner) applySeries(ctx context.Context, tenantID, seriesID uuid.UUID) 
 				continue
 			}
 			moved, err := q.MoveSeriesFreeAfterWindowStart(ctx, dbmodels.MoveSeriesFreeAfterWindowStartParams{
+				TenantID: tenantID,
 				ID:       episode.RuleWindowID.UUID,
 				StartsAt: episode.StartsAt,
 			})
@@ -235,7 +236,7 @@ func (r *Runner) applySeries(ctx context.Context, tenantID, seriesID uuid.UUID) 
 			return done, fmt.Errorf("queue catalog index sync: %w", err)
 		}
 		for _, windowID := range open {
-			if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, windowID); err != nil {
+			if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams{TenantID: tenantID, ID: windowID}); err != nil {
 				return done, fmt.Errorf("mark window %s start revalidated: %w", windowID, err)
 			}
 		}

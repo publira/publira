@@ -316,8 +316,9 @@ func (s *adminServer) UpdateCreatorRole(
 	}
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		if err := s.queriesFor(txCtx).UpdateCreatorRole(txCtx, dbmodels.UpdateCreatorRoleParams{
-			ID:   current.ID,
-			Name: name,
+			TenantID: tenant.ID,
+			ID:       current.ID,
+			Name:     name,
 		}); err != nil {
 			if dberr.IsUniqueViolation(err) {
 				return nil, existingCreatorRoleNameError()
@@ -385,6 +386,7 @@ func (s *adminServer) ReorderCreatorRoles(
 	for index, key := range order {
 		row := byKey[key]
 		if err := s.queriesFor(txCtx).UpdateCreatorRoleDisplayPriority(txCtx, dbmodels.UpdateCreatorRoleDisplayPriorityParams{
+			TenantID:        tenant.ID,
 			ID:              row.ID,
 			DisplayPriority: int32(index + 1),
 		}); err != nil {
@@ -448,7 +450,7 @@ func (s *adminServer) DeleteCreatorRole(
 		return nil, creatorRoleInUseError(credited)
 	}
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		if err := s.queriesFor(txCtx).DeleteCreatorRole(txCtx, current.ID); err != nil {
+		if err := s.queriesFor(txCtx).DeleteCreatorRole(txCtx, dbmodels.DeleteCreatorRoleParams{TenantID: tenant.ID, ID: current.ID}); err != nil {
 			// A series can take the role between the count and the delete. The
 			// foreign key is what actually holds the line, so its refusal is
 			// reported as the same failed precondition rather than as a fault.

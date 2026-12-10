@@ -112,9 +112,9 @@ type TenantScopedQuerier interface {
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams) (dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow, error)
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error)
 	GetUserByPublicIDForTenant(ctx context.Context, arg dbmodels.GetUserByPublicIDForTenantParams) (dbmodels.GetUserByPublicIDForTenantRow, error)
-	GetUserByID(ctx context.Context, id uuid.UUID) (dbmodels.User, error)
-	ListTenantUserRoles(ctx context.Context, userID uuid.UUID) ([]string, error)
-	UserSessionSignedOut(ctx context.Context, jti uuid.UUID) (bool, error)
+	GetUserByID(ctx context.Context, arg dbmodels.GetUserByIDParams) (dbmodels.User, error)
+	ListTenantUserRoles(ctx context.Context, arg dbmodels.ListTenantUserRolesParams) ([]string, error)
+	UserSessionSignedOut(ctx context.Context, arg dbmodels.UserSessionSignedOutParams) (bool, error)
 }
 
 // TenantScopedQuerierFactory opens the queries an image route reads its row
@@ -562,7 +562,7 @@ func (h *Handler) grantedAdminEpisodeImage(
 	if user == nil {
 		return nil, nil
 	}
-	roles, err := tenantQueries.ListTenantUserRoles(ctx, user.ID)
+	roles, err := tenantQueries.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: user.ID})
 	if err != nil {
 		return nil, err
 	}
@@ -592,7 +592,7 @@ func (h *Handler) activeUserForClaims(
 	// An access token sent as a bearer names a session, which may have been
 	// signed out of; a media token names none and lives minutes.
 	if sessionID, _, ok := claims.SessionID(); ok {
-		signedOut, err := tenantQueries.UserSessionSignedOut(ctx, sessionID)
+		signedOut, err := tenantQueries.UserSessionSignedOut(ctx, dbmodels.UserSessionSignedOutParams{TenantID: tenantID, Jti: sessionID})
 		if err != nil {
 			return nil, err
 		}
@@ -610,7 +610,7 @@ func (h *Handler) activeUserForClaims(
 		}
 		return nil, err
 	}
-	user, err := tenantQueries.GetUserByID(ctx, userRef.ID)
+	user, err := tenantQueries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userRef.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil

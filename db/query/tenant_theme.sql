@@ -42,7 +42,7 @@ LEFT JOIN tenant_themes tt ON tt.tenant_id = t.id
 LEFT JOIN tenant_images fi ON fi.id = tt.icon_image_id
 LEFT JOIN tenant_images li ON li.id = tt.logo_image_id
 LEFT JOIN tenant_images si ON si.id = tt.sign_in_image_id
-WHERE t.id = $1;
+WHERE t.id = sqlc.arg('tenant_id');
 
 -- name: UpsertTenantTheme :one
 INSERT INTO tenant_themes (
@@ -318,7 +318,8 @@ SELECT tenant_image_id,
     width,
     height
 FROM tenant_image_variants
-WHERE tenant_image_id = ANY(@image_ids::uuid [])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND tenant_image_id = ANY(@image_ids::uuid [])
 ORDER BY tenant_image_id,
     variant_type;
 

@@ -109,18 +109,20 @@ func (q *Queries) CreateEpisodeEyeCatchImageVariant(ctx context.Context, arg Cre
 
 const DeleteEpisodeEyeCatchImageVariantsByType = `-- name: DeleteEpisodeEyeCatchImageVariantsByType :execrows
 DELETE FROM episode_eye_catch_image_variants
-WHERE episode_eye_catch_image_id = $1
-    AND variant_type = $2
+WHERE tenant_id = $1
+    AND episode_eye_catch_image_id = $2
+    AND variant_type = $3
 `
 
 type DeleteEpisodeEyeCatchImageVariantsByTypeParams struct {
+	TenantID               uuid.UUID `json:"tenant_id"`
 	EpisodeEyeCatchImageID uuid.UUID `json:"episode_eye_catch_image_id"`
 	VariantType            string    `json:"variant_type"`
 }
 
 // Clears one aspect ratio of an eye-catch.
 func (q *Queries) DeleteEpisodeEyeCatchImageVariantsByType(ctx context.Context, arg DeleteEpisodeEyeCatchImageVariantsByTypeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteEpisodeEyeCatchImageVariantsByType, arg.EpisodeEyeCatchImageID, arg.VariantType)
+	result, err := q.db.ExecContext(ctx, DeleteEpisodeEyeCatchImageVariantsByType, arg.TenantID, arg.EpisodeEyeCatchImageID, arg.VariantType)
 	if err != nil {
 		return 0, err
 	}
@@ -291,11 +293,17 @@ func (q *Queries) SetEpisodeEyeCatchImageIDForTenant(ctx context.Context, arg Se
 const TouchEpisodeEyeCatchImage = `-- name: TouchEpisodeEyeCatchImage :exec
 UPDATE episode_eye_catch_images
 SET updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
+type TouchEpisodeEyeCatchImageParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Records that the eye-catch changed after one of its ratios was replaced.
-func (q *Queries) TouchEpisodeEyeCatchImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, TouchEpisodeEyeCatchImage, id)
+func (q *Queries) TouchEpisodeEyeCatchImage(ctx context.Context, arg TouchEpisodeEyeCatchImageParams) error {
+	_, err := q.db.ExecContext(ctx, TouchEpisodeEyeCatchImage, arg.TenantID, arg.ID)
 	return err
 }

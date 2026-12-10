@@ -185,7 +185,7 @@ func TestCatchUpStopsATenantAtTheDayThatFailedAndResumesThere(t *testing.T) {
 	)
 	link := catchUpLink{
 		name: "test",
-		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressRow) (time.Time, time.Time, error) {
+		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressAcrossTenantsRow) (time.Time, time.Time, error) {
 			return civilDate(p.ContentStatsThrough).AddDate(0, 0, 1), last, nil
 		},
 		rebuild: func(_ context.Context, tenant tenantday.Tenant, day time.Time) (int64, error) {
@@ -241,9 +241,9 @@ func seedProgress(t *testing.T, db *sql.DB, tenantID uuid.UUID, projectedAt, thr
 	}
 }
 
-func readProgress(t *testing.T, db *sql.DB, tenantID uuid.UUID) dbmodels.ListDailyRebuildProgressRow {
+func readProgress(t *testing.T, db *sql.DB, tenantID uuid.UUID) dbmodels.ListDailyRebuildProgressAcrossTenantsRow {
 	t.Helper()
-	var row dbmodels.ListDailyRebuildProgressRow
+	var row dbmodels.ListDailyRebuildProgressAcrossTenantsRow
 	if err := db.QueryRowContext(context.Background(), `
 		SELECT tenant_id, episode_reads_projected_at, content_stats_through, rankings_through, recommend_features_through
 		FROM daily_rebuild_progress WHERE tenant_id = $1

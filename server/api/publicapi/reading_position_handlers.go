@@ -260,7 +260,7 @@ func (s *apiServer) ListMyRecentSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list recent series", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	seriesItems, err := s.publishedSeriesItems(ctx, images, seriesRows)
+	seriesItems, err := s.publishedSeriesItems(ctx, tenant.ID, images, seriesRows)
 	if err != nil {
 		return nil, err
 	}

@@ -113,7 +113,7 @@ func RunPending(ctx context.Context, deps Deps) (Summary, error) {
 			return summary, errors.Join(append(failures, err)...)
 		}
 		now := deps.now()
-		request, err := queries.ClaimUserDataExport(ctx, dbmodels.ClaimUserDataExportParams{
+		request, err := queries.ClaimUserDataExportAcrossTenants(ctx, dbmodels.ClaimUserDataExportAcrossTenantsParams{
 			ClaimedAt:   sql.NullTime{Time: now, Valid: true},
 			StaleBefore: now.Add(-StaleClaim),
 		})

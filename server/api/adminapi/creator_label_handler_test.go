@@ -501,7 +501,7 @@ func TestUpdateCreatorSuccess(t *testing.T) {
 			AddRow(creatorID, tenantID, "CREATOR001", "Before", "old", now, nil, nil, int64(0), int32(0), int32(0)))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateCreator)).
-		WithArgs(creatorID, "After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}).
+		WithArgs("After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}, tenantID, creatorID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "creator", creatorID)
 	mock.ExpectCommit()
@@ -749,7 +749,7 @@ func TestGetLabelReturnsEyeCatchVariants(t *testing.T) {
 			AddRow(labelID, tenantID, "LABEL001", "Weekly", now, imageID, now))
 	variantID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListLabelImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "label_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height"}).
 			AddRow(variantID, imageID, "square", "md", "image/webp", int64(2048), int32(512), int32(512)))
 
@@ -1196,7 +1196,7 @@ func TestUpdateLabelSuccess(t *testing.T) {
 			AddRow(labelID, tenantID, "LABEL001", "Before", now, nil, nil))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateLabel)).
-		WithArgs(labelID, "After", uuid.NullUUID{}).
+		WithArgs("After", uuid.NullUUID{}, tenantID, labelID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "label", labelID)
 	mock.ExpectCommit()
@@ -1331,7 +1331,7 @@ func TestUpdateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 			AddRow(labelID, tenantID, "LABEL001", "Before", now, nil, nil))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateLabel)).
-		WithArgs(labelID, "After", uuid.NullUUID{}).
+		WithArgs("After", uuid.NullUUID{}, tenantID, labelID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "label", labelID)
 	expectRevalidationRecord(mock, tenantID)
@@ -1431,7 +1431,7 @@ func TestUpdateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 			AddRow(creatorID, tenantID, "CREATOR001", "Before", "old", now, nil, nil, int64(0), int32(0), int32(0)))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateCreator)).
-		WithArgs(creatorID, "After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}).
+		WithArgs("After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}, tenantID, creatorID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "creator", creatorID)
 	expectRevalidationRecord(mock, tenantID)

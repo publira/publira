@@ -136,7 +136,7 @@ func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		admin, err := queries.GetUserByID(ctx, resetToken.UserID)
+		admin, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: resetToken.UserID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, resetToken.UserID.String(), "user_not_found")
 			return nil
@@ -320,16 +320,13 @@ func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		admin, err := queries.GetUserByID(ctx, userID)
+		admin, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load admin user: %w", err)
-		}
-		if !admin.TenantID.Valid || admin.TenantID.UUID != tenantID {
-			return Permanent(fmt.Errorf("admin user %s is not a member of tenant %s", userID, tenantID))
 		}
 
 		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)

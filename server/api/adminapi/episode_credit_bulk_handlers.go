@@ -119,7 +119,7 @@ func (s *adminServer) BulkEditEpisodeCredits(
 		lockedIDs = append(lockedIDs, row.ID)
 	}
 
-	if err := s.refuseBulkCreditShareChange(txCtx, lockedIDs, req, credits, field); err != nil {
+	if err := s.refuseBulkCreditShareChange(txCtx, tenant.ID, lockedIDs, req, credits, field); err != nil {
 		return nil, err
 	}
 	outcome, err := s.applyBulkCreditOperation(txCtx, tenant.ID, lockedIDs, req, credits)
@@ -225,6 +225,7 @@ func bulkCreditPairs(msg *publiraadminv1.BulkEditEpisodeCreditsRequest) ([]credi
 // shares read here are the ones the operation would act on.
 func (s *adminServer) refuseBulkCreditShareChange(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	episodeIDs []uuid.UUID,
 	msg *publiraadminv1.BulkEditEpisodeCreditsRequest,
 	credits []creatorCredit,
@@ -237,7 +238,7 @@ func (s *adminServer) refuseBulkCreditShareChange(
 	case *publiraadminv1.BulkEditEpisodeCreditsRequest_SetShare:
 		return errCreditShareChangeRefused(field)
 	case *publiraadminv1.BulkEditEpisodeCreditsRequest_Replace, *publiraadminv1.BulkEditEpisodeCreditsRequest_Remove:
-		rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, episodeIDs)
+		rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenantID, EpisodeIds: episodeIDs})
 		if err != nil {
 			return s.internalDBError(ctx, "failed to list episode credits before a range edit", err)
 		}

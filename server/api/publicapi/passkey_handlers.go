@@ -117,8 +117,9 @@ func (s *apiServer) siteRelyingParty(ctx context.Context, q dbmodels.Querier, te
 
 // passkeyUser is the account a ceremony is for, with the passkeys it holds for
 // rp.
-func (s *apiServer) passkeyUser(ctx context.Context, q dbmodels.Querier, rp *tenantwebauthn.RelyingParty, user dbmodels.User) (tenantwebauthn.User, error) {
+func (s *apiServer) passkeyUser(ctx context.Context, tenantID uuid.UUID, q dbmodels.Querier, rp *tenantwebauthn.RelyingParty, user dbmodels.User) (tenantwebauthn.User, error) {
 	credentials, err := q.ListUserWebauthnCredentialsForRPID(ctx, dbmodels.ListUserWebauthnCredentialsForRPIDParams{
+		TenantID:     tenantID,
 		UserID:       user.ID,
 		RelyingParty: rp.Kind,
 		RpID:         rp.ID,
@@ -148,6 +149,7 @@ func (s *apiServer) countSignInPasskeys(ctx context.Context, q dbmodels.Querier,
 		return 0, s.internalError(ctx, "failed to derive the storefront's relying party ID", err, "tenant_id", tenant.ID.String())
 	}
 	count, err := q.CountUserWebauthnCredentialsForRPID(ctx, dbmodels.CountUserWebauthnCredentialsForRPIDParams{
+		TenantID:     tenant.ID,
 		UserID:       userID,
 		RelyingParty: tenantwebauthn.KindSite,
 		RpID:         rpID,
@@ -318,7 +320,7 @@ func (s *apiServer) FinishPasskeyLogin(
 	if err != nil {
 		return fail("", "credential_malformed", passkeyLoginRefusedError())
 	}
-	row, err := q.SpendSiteSignInCeremony(ctx, challenge)
+	row, err := q.SpendSiteSignInCeremony(ctx, dbmodels.SpendSiteSignInCeremonyParams{TenantID: tenant.ID, Challenge: challenge})
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail("", "ceremony_unknown", passkeyLoginRefusedError())
 	}
@@ -334,6 +336,7 @@ func (s *apiServer) FinishPasskeyLogin(
 	credential, err := rp.FinishDiscoverableAuthentication(ceremony, parsed, func(credentialID, userHandle []byte) (tenantwebauthn.User, error) {
 		var lookupErr error
 		stored, lookupErr = q.GetUserWebauthnCredentialForSignIn(ctx, dbmodels.GetUserWebauthnCredentialForSignInParams{
+			TenantID:     tenant.ID,
 			CredentialID: credentialID,
 			RelyingParty: rp.Kind,
 			RpID:         rp.ID,
@@ -344,7 +347,7 @@ func (s *apiServer) FinishPasskeyLogin(
 		if lookupErr != nil {
 			return tenantwebauthn.User{}, errPasskeyAccountLookup{lookupErr}
 		}
-		account, lookupErr = q.GetUserByID(ctx, stored.UserID)
+		account, lookupErr = q.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: stored.UserID})
 		if lookupErr != nil {
 			return tenantwebauthn.User{}, errPasskeyAccountLookup{lookupErr}
 		}
@@ -355,6 +358,7 @@ func (s *apiServer) FinishPasskeyLogin(
 			return tenantwebauthn.User{}, errors.New("user handle mismatch")
 		}
 		credentials, lookupErr := q.ListUserWebauthnCredentialsForRPID(ctx, dbmodels.ListUserWebauthnCredentialsForRPIDParams{
+			TenantID:     tenant.ID,
 			UserID:       account.ID,
 			RelyingParty: rp.Kind,
 			RpID:         rp.ID,
@@ -383,6 +387,7 @@ func (s *apiServer) FinishPasskeyLogin(
 		}
 	}
 	claimed, err := q.MarkUserWebauthnCredentialUsed(ctx, dbmodels.MarkUserWebauthnCredentialUsedParams{
+		TenantID:  tenant.ID,
 		ID:        stored.ID,
 		SignCount: int64(credential.Authenticator.SignCount),
 		BackedUp:  credential.Flags.BackupState,
@@ -403,7 +408,7 @@ func (s *apiServer) FinishPasskeyLogin(
 	if account.Status != "active" || !account.EmailVerifiedAt.Valid {
 		return fail(account.PublicID, "email_not_verified", connect.NewError(connect.CodeFailedPrecondition, "email is not verified"))
 	}
-	role, err := s.tenantRole(ctx, account.ID)
+	role, err := s.tenantRole(ctx, tenant.ID, account.ID)
 	if err != nil {
 		return fail(account.PublicID, "role_lookup_failed", err)
 	}
@@ -456,7 +461,7 @@ func (s *apiServer) BeginPasskeyRegistration(
 	if err != nil {
 		return fail("relying_party_failed", err)
 	}
-	holder, err := s.passkeyUser(ctx, q, rp, user)
+	holder, err := s.passkeyUser(ctx, tenant.ID, q, rp, user)
 	if err != nil {
 		return fail("passkey_lookup_failed", err)
 	}
@@ -519,6 +524,7 @@ func (s *apiServer) FinishPasskeyRegistration(
 		return fail("credential_malformed", passkeyRegistrationRefusedError())
 	}
 	row, err := q.SpendUserWebauthnCeremony(ctx, dbmodels.SpendUserWebauthnCeremonyParams{
+		TenantID:     tenant.ID,
 		Challenge:    challenge,
 		UserID:       user.ID,
 		RelyingParty: tenantwebauthn.KindSite,
@@ -530,7 +536,7 @@ func (s *apiServer) FinishPasskeyRegistration(
 	if err != nil {
 		return fail("ceremony_spend_failed", s.internalDBError(ctx, "failed to spend the passkey ceremony", err, "user_id", user.ID.String()))
 	}
-	holder, err := s.passkeyUser(ctx, q, rp, user)
+	holder, err := s.passkeyUser(ctx, tenant.ID, q, rp, user)
 	if err != nil {
 		return fail("passkey_lookup_failed", err)
 	}
@@ -551,7 +557,7 @@ func (s *apiServer) FinishPasskeyRegistration(
 	txq := dbmodels.New(tx)
 	// Locked so the count below holds until the passkey is written, and so a
 	// suspension or an account closed since the session was checked is seen.
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail("account_gone", invalidSessionError())
 	}
@@ -562,6 +568,7 @@ func (s *apiServer) FinishPasskeyRegistration(
 		return fail("account_not_active", invalidSessionError())
 	}
 	held, err := txq.CountUserWebauthnCredentialsForRPID(ctx, dbmodels.CountUserWebauthnCredentialsForRPIDParams{
+		TenantID:     tenant.ID,
 		UserID:       user.ID,
 		RelyingParty: rp.Kind,
 		RpID:         rp.ID,
@@ -623,7 +630,7 @@ func (s *apiServer) ListMyPasskeys(
 	if err != nil {
 		return nil, err
 	}
-	holder, err := s.passkeyUser(ctx, q, rp, user)
+	holder, err := s.passkeyUser(ctx, tenant.ID, q, rp, user)
 	if err != nil {
 		return nil, err
 	}
@@ -647,6 +654,7 @@ func (s *apiServer) ownPasskey(ctx context.Context, q dbmodels.Querier, tenant d
 		return dbmodels.UserWebauthnCredential{}, s.internalError(ctx, "failed to derive the storefront's relying party ID", err, "tenant_id", tenant.ID.String())
 	}
 	row, err := q.GetUserWebauthnCredentialByPublicID(ctx, dbmodels.GetUserWebauthnCredentialByPublicIDParams{
+		TenantID:     tenant.ID,
 		UserID:       userID,
 		RelyingParty: tenantwebauthn.KindSite,
 		RpID:         rpID,
@@ -682,8 +690,9 @@ func (s *apiServer) RenamePasskey(
 		return nil, err
 	}
 	renamed, err := q.RenameUserWebauthnCredential(ctx, dbmodels.RenameUserWebauthnCredentialParams{
-		ID:   row.ID,
-		Name: name,
+		TenantID: tenant.ID,
+		ID:       row.ID,
+		Name:     name,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, passkeyNotFoundError()
@@ -735,7 +744,7 @@ func (s *apiServer) DeletePasskey(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail("account_gone", invalidSessionError())
 	}
@@ -763,7 +772,7 @@ func (s *apiServer) DeletePasskey(
 	if reason, err := s.confirmAccount(ctx, txq, tenant, locked, confirmation); err != nil {
 		return fail(reason, err)
 	}
-	if _, err := txq.DeleteUserWebauthnCredential(ctx, row.ID); err != nil {
+	if _, err := txq.DeleteUserWebauthnCredential(ctx, dbmodels.DeleteUserWebauthnCredentialParams{TenantID: tenant.ID, ID: row.ID}); err != nil {
 		return fail("delete_failed", s.internalDBError(ctx, "failed to delete passkey", err, "user_id", user.ID.String()))
 	}
 	if err := enqueueReaderSignInMethodChangedNoticeEmail(ctx, txq, tenant.ID, user.ID, outbox.SignInMethodPasskeyRemoved, "", row.ID); err != nil {
@@ -816,7 +825,7 @@ func (s *apiServer) BeginPasskeyConfirmation(
 	if err != nil {
 		return nil, err
 	}
-	holder, err := s.passkeyUser(ctx, q, rp, user)
+	holder, err := s.passkeyUser(ctx, tenant.ID, q, rp, user)
 	if err != nil {
 		return nil, err
 	}
@@ -860,6 +869,7 @@ func (s *apiServer) verifyPasskeyConfirmation(
 		return passkeyConfirmation{}, passkeyConfirmationRefusedError()
 	}
 	row, err := q.GetUserWebauthnCeremony(ctx, dbmodels.GetUserWebauthnCeremonyParams{
+		TenantID:     tenant.ID,
 		Challenge:    challenge,
 		UserID:       user.ID,
 		RelyingParty: rp.Kind,
@@ -871,7 +881,7 @@ func (s *apiServer) verifyPasskeyConfirmation(
 	if err != nil {
 		return passkeyConfirmation{}, s.internalDBError(ctx, "failed to read the passkey ceremony", err, "user_id", user.ID.String())
 	}
-	holder, err := s.passkeyUser(ctx, q, rp, user)
+	holder, err := s.passkeyUser(ctx, tenant.ID, q, rp, user)
 	if err != nil {
 		return passkeyConfirmation{}, err
 	}
@@ -895,8 +905,9 @@ func (s *apiServer) verifyPasskeyConfirmation(
 // spendPasskeyConfirmation spends the ceremony of an assertion
 // verifyPasskeyConfirmation accepted and advances its passkey's counter, on
 // queries, so the same assertion confirms one request.
-func (s *apiServer) spendPasskeyConfirmation(ctx context.Context, q dbmodels.Querier, userID uuid.UUID, confirmation passkeyConfirmation) error {
+func (s *apiServer) spendPasskeyConfirmation(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID, confirmation passkeyConfirmation) error {
 	_, err := q.SpendUserWebauthnCeremony(ctx, dbmodels.SpendUserWebauthnCeremonyParams{
+		TenantID:     tenantID,
 		Challenge:    confirmation.challenge,
 		UserID:       userID,
 		RelyingParty: tenantwebauthn.KindSite,
@@ -909,6 +920,7 @@ func (s *apiServer) spendPasskeyConfirmation(ctx context.Context, q dbmodels.Que
 		return s.internalDBError(ctx, "failed to spend the passkey ceremony", err, "user_id", userID.String())
 	}
 	claimed, err := q.MarkUserWebauthnCredentialUsed(ctx, dbmodels.MarkUserWebauthnCredentialUsedParams{
+		TenantID:  tenantID,
 		ID:        confirmation.passkeyID,
 		SignCount: confirmation.signCount,
 		BackedUp:  confirmation.backedUp,
@@ -929,5 +941,5 @@ func (s *apiServer) confirmWithPasskey(ctx context.Context, q dbmodels.Querier, 
 	if err != nil {
 		return err
 	}
-	return s.spendPasskeyConfirmation(ctx, q, user.ID, confirmation)
+	return s.spendPasskeyConfirmation(ctx, q, tenant.ID, user.ID, confirmation)
 }

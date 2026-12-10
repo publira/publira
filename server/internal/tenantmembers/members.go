@@ -231,7 +231,7 @@ func Remove(ctx context.Context, tx *sql.Tx, p RemoveParams) (Member, error) {
 		}
 	}
 
-	if err := dbmodels.New(tx).DeleteTenantUserRolesByUserID(ctx, member.UserID); err != nil {
+	if err := dbmodels.New(tx).DeleteTenantUserRolesByUserID(ctx, dbmodels.DeleteTenantUserRolesByUserIDParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		return Member{}, fmt.Errorf("delete tenant user roles: %w", err)
 	}
 	return member, nil
@@ -254,7 +254,7 @@ func findMember(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UUID, raw
 	if err != nil {
 		return Member{}, lookupError(err)
 	}
-	roles, err := q.ListTenantUserRoles(ctx, member.UserID)
+	roles, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: member.UserID})
 	if err != nil {
 		return Member{}, fmt.Errorf("list tenant user roles: %w", err)
 	}
@@ -276,7 +276,7 @@ func KeepAnAdminBeside(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UU
 	if err := lockAdmins(ctx, tx, tenantID); err != nil {
 		return err
 	}
-	roles, err := dbmodels.New(tx).ListTenantUserRoles(ctx, userID)
+	roles, err := dbmodels.New(tx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return fmt.Errorf("list tenant user roles: %w", err)
 	}
@@ -299,7 +299,7 @@ func GrantAtLeast(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UUID, r
 		return "", err
 	}
 	q := dbmodels.New(tx)
-	held, err := q.ListTenantUserRoles(ctx, userID)
+	held, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return "", fmt.Errorf("list tenant user roles: %w", err)
 	}
@@ -329,7 +329,7 @@ func refuseLastAdmin(ctx context.Context, tx *sql.Tx, tenantID uuid.UUID, member
 
 // ReplaceRole leaves userID holding role and no other console role in the tenant.
 func ReplaceRole(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID, role string) error {
-	if err := q.DeleteTenantUserRolesByUserID(ctx, userID); err != nil {
+	if err := q.DeleteTenantUserRolesByUserID(ctx, dbmodels.DeleteTenantUserRolesByUserIDParams{TenantID: tenantID, UserID: userID}); err != nil {
 		return fmt.Errorf("delete tenant user roles: %w", err)
 	}
 	if _, err := q.CreateTenantUserRole(ctx, dbmodels.CreateTenantUserRoleParams{
@@ -436,7 +436,7 @@ func Add(ctx context.Context, tx *sql.Tx, p AddParams) (Member, error) {
 		return Member{}, err
 	}
 
-	roles, err := q.ListTenantUserRoles(ctx, member.UserID)
+	roles, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: p.TenantID, UserID: member.UserID})
 	if err != nil {
 		return Member{}, fmt.Errorf("list tenant user roles: %w", err)
 	}
@@ -481,7 +481,7 @@ func tenantUser(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.
 		}
 		return Member{UserID: user.ID, PublicID: user.PublicID, Name: user.Name, Email: user.Email, Status: user.Status, CreatedAt: user.CreatedAt}, nil
 	}
-	user, err := q.GetUserByID(ctx, userID)
+	user, err := q.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userID})
 	if err != nil {
 		return Member{}, err
 	}
@@ -564,13 +564,14 @@ func CreateAccount(ctx context.Context, tx *sql.Tx, p AccountParams) (Member, er
 		return Member{}, fmt.Errorf("create user: %w", err)
 	}
 	if user, err = q.UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        p.TenantID,
 		ID:              user.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {
 		return Member{}, fmt.Errorf("verify user email: %w", err)
 	}
 	if user.Status != "active" {
-		if user, err = q.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{ID: user.ID, Status: "active"}); err != nil {
+		if user, err = q.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{TenantID: p.TenantID, ID: user.ID, Status: "active"}); err != nil {
 			return Member{}, fmt.Errorf("activate user: %w", err)
 		}
 	}
@@ -642,7 +643,7 @@ func lockAccount(ctx context.Context, tx *sql.Tx, tenantID, userID uuid.UUID) (d
 	if err := lockAdmins(ctx, tx, tenantID); err != nil {
 		return dbmodels.User{}, err
 	}
-	user, err := dbmodels.New(tx).GetUserByIDForUpdate(ctx, userID)
+	user, err := dbmodels.New(tx).GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenantID, ID: userID})
 	if err != nil {
 		return dbmodels.User{}, fmt.Errorf("lock user: %w", err)
 	}
@@ -681,7 +682,7 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User
 
 	q := dbmodels.New(tx)
 	if CredentialsProven(user) {
-		if err := q.ActivateInactiveUserByID(ctx, user.ID); err != nil {
+		if err := q.ActivateInactiveUserByID(ctx, dbmodels.ActivateInactiveUserByIDParams{TenantID: p.TenantID, ID: user.ID}); err != nil {
 			return dbmodels.User{}, fmt.Errorf("activate user: %w", err)
 		}
 		user.Status = "active"
@@ -700,6 +701,7 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User
 		return dbmodels.User{}, fmt.Errorf("hash password: %w", err)
 	}
 	user, err = q.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{
+		TenantID:     p.TenantID,
 		ID:           user.ID,
 		Name:         name,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
@@ -728,7 +730,7 @@ func FindByEmail(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, ra
 	if err != nil {
 		return Member{}, false, fmt.Errorf("get user by email: %w", err)
 	}
-	roles, err := q.ListTenantUserRoles(ctx, user.ID)
+	roles, err := q.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: user.ID})
 	if err != nil {
 		return Member{}, false, fmt.Errorf("list tenant user roles: %w", err)
 	}

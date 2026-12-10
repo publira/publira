@@ -30,9 +30,9 @@ func TestPlatformAuditLogAcceptsTheSystemActor(t *testing.T) {
 		t.Fatalf("WritePlatform: %v", err)
 	}
 
-	rows, err := queries.ListPlatformAuditLogsDesc(ctx, dbmodels.ListPlatformAuditLogsDescParams{Limit: 10})
+	rows, err := queries.ListPlatformAuditLogsDescAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsDescAcrossTenantsParams{Limit: 10})
 	if err != nil {
-		t.Fatalf("ListPlatformAuditLogsDesc: %v", err)
+		t.Fatalf("ListPlatformAuditLogsDescAcrossTenants: %v", err)
 	}
 	if len(rows) != 1 {
 		t.Fatalf("rows = %d, want 1", len(rows))

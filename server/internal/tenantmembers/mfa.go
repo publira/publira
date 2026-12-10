@@ -63,13 +63,14 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error)
 	}
 
 	hasTotp := true
-	if _, err := q.GetUserMfaTotpByUserID(ctx, member.UserID); err != nil {
+	if _, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			return Member{}, fmt.Errorf("get mfa totp: %w", err)
 		}
 		hasTotp = false
 	}
 	passkeys, err := q.DeleteUserWebauthnCredentialsByUserID(ctx, dbmodels.DeleteUserWebauthnCredentialsByUserIDParams{
+		TenantID:     p.TenantID,
 		UserID:       member.UserID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
 	})
@@ -79,13 +80,13 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error)
 	if !hasTotp && passkeys == 0 {
 		return Member{}, ErrMFANotSetUp
 	}
-	if err := q.DeleteUserMfaRecoveryCodesByUserID(ctx, member.UserID); err != nil {
+	if err := q.DeleteUserMfaRecoveryCodesByUserID(ctx, dbmodels.DeleteUserMfaRecoveryCodesByUserIDParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		return Member{}, fmt.Errorf("delete mfa recovery codes: %w", err)
 	}
-	if err := q.DeleteUserMfaTotpByUserID(ctx, member.UserID); err != nil {
+	if err := q.DeleteUserMfaTotpByUserID(ctx, dbmodels.DeleteUserMfaTotpByUserIDParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		return Member{}, fmt.Errorf("delete mfa totp: %w", err)
 	}
-	if err := q.ResetUserMfaFailures(ctx, member.UserID); err != nil {
+	if err := q.ResetUserMfaFailures(ctx, dbmodels.ResetUserMfaFailuresParams{TenantID: p.TenantID, UserID: member.UserID}); err != nil {
 		return Member{}, fmt.Errorf("reset mfa failures: %w", err)
 	}
 	return member, nil
@@ -98,13 +99,13 @@ func ResetMFA(ctx context.Context, tx *sql.Tx, p ResetMFAParams) (Member, error)
 // already removed what it is removing, on the site or in the console, since
 // the account's codes stand in for every factor it holds, wherever it set
 // each one up.
-func DeleteRecoveryCodesWithTheLastFactor(ctx context.Context, q dbmodels.Querier, userID uuid.UUID) error {
-	passkeys, err := q.CountUserWebauthnCredentials(ctx, dbmodels.CountUserWebauthnCredentialsParams{UserID: userID, RelyingParty: tenantwebauthn.KindAdminConsole})
+func DeleteRecoveryCodesWithTheLastFactor(ctx context.Context, q dbmodels.Querier, tenantID, userID uuid.UUID) error {
+	passkeys, err := q.CountUserWebauthnCredentials(ctx, dbmodels.CountUserWebauthnCredentialsParams{TenantID: tenantID, UserID: userID, RelyingParty: tenantwebauthn.KindAdminConsole})
 	if err != nil {
 		return err
 	}
 	if passkeys > 0 {
 		return nil
 	}
-	return q.DeleteUserMfaRecoveryCodesByUserID(ctx, userID)
+	return q.DeleteUserMfaRecoveryCodesByUserID(ctx, dbmodels.DeleteUserMfaRecoveryCodesByUserIDParams{TenantID: tenantID, UserID: userID})
 }

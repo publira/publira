@@ -164,7 +164,7 @@ func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		reader, err := queries.GetUserByID(ctx, verification.UserID)
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: verification.UserID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, verification.UserID.String(), "user_not_found")
 			return nil
@@ -366,7 +366,7 @@ func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		reader, err := queries.GetUserByID(ctx, resetToken.UserID)
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: resetToken.UserID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, resetToken.UserID.String(), "user_not_found")
 			return nil
@@ -420,19 +420,13 @@ func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler 
 		if err != nil {
 			return err
 		}
-		reader, err := queries.GetUserByID(ctx, readerID)
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: readerID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
-		}
-		// The worker reads past RLS, so the account the payload names is checked
-		// against the tenant the mail goes out for rather than assumed to be one
-		// of its readers.
-		if !reader.TenantID.Valid || reader.TenantID.UUID != tenantID {
-			return Permanent(fmt.Errorf("reader %s does not belong to tenant %s", readerID, tenantID))
 		}
 		resetURL, err := tenantSiteURL(delivery.tenant, "/reset-password")
 		if err != nil {
@@ -493,19 +487,13 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 		if err != nil {
 			return err
 		}
-		reader, err := queries.GetUserByID(ctx, readerID)
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: readerID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
-		}
-		// The worker reads past RLS, so the account the payload names is checked
-		// against the tenant the mail goes out for rather than assumed to be one
-		// of its readers.
-		if !reader.TenantID.Valid || reader.TenantID.UUID != tenantID {
-			return Permanent(fmt.Errorf("reader %s does not belong to tenant %s", readerID, tenantID))
 		}
 		settingsURL, err := tenantSiteURL(delivery.tenant, securitySettingsPath)
 		if err != nil {
@@ -572,19 +560,13 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		reader, err := queries.GetUserByID(ctx, readerID)
+		reader, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: readerID})
 		if errors.Is(err, sql.ErrNoRows) {
 			logDroppedEvent(ctx, cfg.Logger, event, readerID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
-		}
-		// The worker reads past RLS, so the account the payload names is checked
-		// against the tenant the mail goes out for rather than assumed to be one
-		// of its readers.
-		if !reader.TenantID.Valid || reader.TenantID.UUID != tenantID {
-			return Permanent(fmt.Errorf("reader %s does not belong to tenant %s", readerID, tenantID))
 		}
 		// Which way back in the notice offers is the account's state at the
 		// moment it goes out. A reset sets a password an unconfirmed account

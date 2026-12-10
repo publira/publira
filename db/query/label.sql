@@ -112,7 +112,8 @@ SELECT id,
     width,
     height
 FROM label_image_variants
-WHERE label_image_id = ANY(@image_ids::uuid[])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND label_image_id = ANY(@image_ids::uuid[])
 ORDER BY label_image_id,
     variant_type,
     width;
@@ -132,13 +133,15 @@ FOR UPDATE;
 -- Records that the eye-catch changed after one of its ratios was replaced.
 UPDATE label_images
 SET updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteLabelImageVariantsByType :execrows
 -- Clears one aspect ratio of an eye-catch, like the series query above.
 DELETE FROM label_image_variants
-WHERE label_image_id = $1
-    AND variant_type = $2;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND label_image_id = sqlc.arg('label_image_id')
+    AND variant_type = sqlc.arg('variant_type');
 
 -- Admin ListLabels is (created_at, id) DESC. Forward uses the DESC query;
 -- backward uses ASC so the index can be scanned in reverse. The handler flips
@@ -481,6 +484,7 @@ RETURNING *;
 
 -- name: UpdateLabel :exec
 UPDATE labels
-SET name = $2,
-    eye_catch_image_id = $3
-WHERE id = $1;
+SET name = sqlc.arg('name'),
+    eye_catch_image_id = sqlc.arg('eye_catch_image_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');

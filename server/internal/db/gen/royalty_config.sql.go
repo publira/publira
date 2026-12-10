@@ -32,7 +32,7 @@ func (q *Queries) GetTenantRoyaltyConfigByTenantID(ctx context.Context, tenantID
 	return i, err
 }
 
-const ListAutomaticRoyaltyConfigs = `-- name: ListAutomaticRoyaltyConfigs :many
+const ListAutomaticRoyaltyConfigsAcrossTenants = `-- name: ListAutomaticRoyaltyConfigsAcrossTenants :many
 SELECT tenant_id, close_mode, auto_close_day, automatic_since, updated_at
 FROM tenant_royalty_config
 WHERE close_mode = 'automatic'
@@ -41,8 +41,8 @@ ORDER BY tenant_id
 
 // Every tenant that chose automatic closing, for the maintenance pass that
 // closes their months across tenants.
-func (q *Queries) ListAutomaticRoyaltyConfigs(ctx context.Context) ([]TenantRoyaltyConfig, error) {
-	rows, err := q.db.QueryContext(ctx, ListAutomaticRoyaltyConfigs)
+func (q *Queries) ListAutomaticRoyaltyConfigsAcrossTenants(ctx context.Context) ([]TenantRoyaltyConfig, error) {
+	rows, err := q.db.QueryContext(ctx, ListAutomaticRoyaltyConfigsAcrossTenants)
 	if err != nil {
 		return nil, err
 	}

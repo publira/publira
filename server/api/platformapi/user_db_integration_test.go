@@ -266,12 +266,13 @@ func TestDBUnsuspendUnconfirmedEndUserLeavesItInactive(t *testing.T) {
 	defer cancel()
 	queries := dbmodels.New(pg.DB)
 	if _, err := queries.UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        tenantID,
 		ID:              reader.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {
 		t.Fatalf("UpdateUserEmailVerifiedAtByID: %v", err)
 	}
-	if err := queries.ActivateInactiveUserByID(ctx, reader.ID); err != nil {
+	if err := queries.ActivateInactiveUserByID(ctx, dbmodels.ActivateInactiveUserByIDParams{TenantID: tenantID, ID: reader.ID}); err != nil {
 		t.Fatalf("ActivateInactiveUserByID: %v", err)
 	}
 

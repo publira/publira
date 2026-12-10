@@ -43,19 +43,25 @@ func (q *Queries) AnnouncementHasNotifications(ctx context.Context, arg Announce
 const ClearAnnouncementPin = `-- name: ClearAnnouncementPin :exec
 UPDATE announcements
 SET pinned = false
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND pinned
     AND pinned_until IS NOT NULL
     AND pinned_until <= NOW()
 `
+
+type ClearAnnouncementPinParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
 
 // The ticker job's write. It is what makes a boundary stop being due, so a run
 // that was down over one still catches up instead of collecting it. The window
 // is checked again here rather than trusted from the listing: the console may
 // have saved a scheduled announcement with a later pinned_until in the
 // meantime, and that banner is not to be taken down.
-func (q *Queries) ClearAnnouncementPin(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, ClearAnnouncementPin, id)
+func (q *Queries) ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) error {
+	_, err := q.db.ExecContext(ctx, ClearAnnouncementPin, arg.TenantID, arg.ID)
 	return err
 }
 
@@ -689,7 +695,7 @@ func (q *Queries) ListAnnouncementTranslations(ctx context.Context, arg ListAnno
 	return items, nil
 }
 
-const ListAnnouncementsDue = `-- name: ListAnnouncementsDue :many
+const ListAnnouncementsDueAcrossTenants = `-- name: ListAnnouncementsDueAcrossTenants :many
 SELECT id,
     tenant_id
 FROM announcements
@@ -698,22 +704,22 @@ WHERE delivered_at IS NULL
 ORDER BY deliver_at, id
 `
 
-type ListAnnouncementsDueRow struct {
+type ListAnnouncementsDueAcrossTenantsRow struct {
 	ID       uuid.UUID `json:"id"`
 	TenantID uuid.UUID `json:"tenant_id"`
 }
 
 // Every scheduled announcement whose time has passed, across all tenants, for
 // the ticker job that hands each to the outbox.
-func (q *Queries) ListAnnouncementsDue(ctx context.Context) ([]ListAnnouncementsDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListAnnouncementsDue)
+func (q *Queries) ListAnnouncementsDueAcrossTenants(ctx context.Context) ([]ListAnnouncementsDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListAnnouncementsDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListAnnouncementsDueRow
+	var items []ListAnnouncementsDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListAnnouncementsDueRow
+		var i ListAnnouncementsDueAcrossTenantsRow
 		if err := rows.Scan(&i.ID, &i.TenantID); err != nil {
 			return nil, err
 		}
@@ -1204,7 +1210,7 @@ func (q *Queries) ListAnnouncementsForUserDesc(ctx context.Context, arg ListAnno
 	return items, nil
 }
 
-const ListPinnedAnnouncementsDue = `-- name: ListPinnedAnnouncementsDue :many
+const ListPinnedAnnouncementsDueAcrossTenants = `-- name: ListPinnedAnnouncementsDueAcrossTenants :many
 SELECT id, tenant_id
 FROM announcements
 WHERE pinned
@@ -1213,22 +1219,22 @@ WHERE pinned
 ORDER BY tenant_id, id
 `
 
-type ListPinnedAnnouncementsDueRow struct {
+type ListPinnedAnnouncementsDueAcrossTenantsRow struct {
 	ID       uuid.UUID `json:"id"`
 	TenantID uuid.UUID `json:"tenant_id"`
 }
 
 // Every announcement whose pinned window has passed, across all tenants, for
 // the ticker job that clears the flag and drops what the sites cached.
-func (q *Queries) ListPinnedAnnouncementsDue(ctx context.Context) ([]ListPinnedAnnouncementsDueRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPinnedAnnouncementsDue)
+func (q *Queries) ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) ([]ListPinnedAnnouncementsDueAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPinnedAnnouncementsDueAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPinnedAnnouncementsDueRow
+	var items []ListPinnedAnnouncementsDueAcrossTenantsRow
 	for rows.Next() {
-		var i ListPinnedAnnouncementsDueRow
+		var i ListPinnedAnnouncementsDueAcrossTenantsRow
 		if err := rows.Scan(&i.ID, &i.TenantID); err != nil {
 			return nil, err
 		}
@@ -1331,11 +1337,17 @@ func (q *Queries) MarkAnnouncementAsRead(ctx context.Context, arg MarkAnnounceme
 const MarkAnnouncementDelivered = `-- name: MarkAnnouncementDelivered :one
 UPDATE announcements
 SET delivered_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND delivered_at IS NULL
     AND deliver_at <= NOW()
 RETURNING id, tenant_id, pinned, audience
 `
+
+type MarkAnnouncementDeliveredParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
 
 type MarkAnnouncementDeliveredRow struct {
 	ID       uuid.UUID        `json:"id"`
@@ -1350,8 +1362,8 @@ type MarkAnnouncementDeliveredRow struct {
 // here rather than trusted from the listing: an announcement the console
 // deleted, delivered, or put off to a later time in the meantime comes back
 // as no rows.
-func (q *Queries) MarkAnnouncementDelivered(ctx context.Context, id uuid.UUID) (MarkAnnouncementDeliveredRow, error) {
-	row := q.db.QueryRowContext(ctx, MarkAnnouncementDelivered, id)
+func (q *Queries) MarkAnnouncementDelivered(ctx context.Context, arg MarkAnnouncementDeliveredParams) (MarkAnnouncementDeliveredRow, error) {
+	row := q.db.QueryRowContext(ctx, MarkAnnouncementDelivered, arg.TenantID, arg.ID)
 	var i MarkAnnouncementDeliveredRow
 	err := row.Scan(
 		&i.ID,

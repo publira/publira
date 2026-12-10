@@ -77,11 +77,17 @@ func (q *Queries) CreateCreatorRole(ctx context.Context, arg CreateCreatorRolePa
 
 const DeleteCreatorRole = `-- name: DeleteCreatorRole :exec
 DELETE FROM creator_roles
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) DeleteCreatorRole(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteCreatorRole, id)
+type DeleteCreatorRoleParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) DeleteCreatorRole(ctx context.Context, arg DeleteCreatorRoleParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteCreatorRole, arg.TenantID, arg.ID)
 	return err
 }
 
@@ -391,32 +397,36 @@ func (q *Queries) LockCreatorRolesForTenant(ctx context.Context, tenantID uuid.U
 
 const UpdateCreatorRole = `-- name: UpdateCreatorRole :exec
 UPDATE creator_roles
-SET name = $2
-WHERE id = $1
+SET name = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type UpdateCreatorRoleParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	Name     string    `json:"name"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateCreatorRole(ctx context.Context, arg UpdateCreatorRoleParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateCreatorRole, arg.ID, arg.Name)
+	_, err := q.db.ExecContext(ctx, UpdateCreatorRole, arg.Name, arg.TenantID, arg.ID)
 	return err
 }
 
 const UpdateCreatorRoleDisplayPriority = `-- name: UpdateCreatorRoleDisplayPriority :exec
 UPDATE creator_roles
-SET display_priority = $2
-WHERE id = $1
+SET display_priority = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type UpdateCreatorRoleDisplayPriorityParams struct {
-	ID              uuid.UUID `json:"id"`
 	DisplayPriority int32     `json:"display_priority"`
+	TenantID        uuid.UUID `json:"tenant_id"`
+	ID              uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateCreatorRoleDisplayPriority(ctx context.Context, arg UpdateCreatorRoleDisplayPriorityParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateCreatorRoleDisplayPriority, arg.ID, arg.DisplayPriority)
+	_, err := q.db.ExecContext(ctx, UpdateCreatorRoleDisplayPriority, arg.DisplayPriority, arg.TenantID, arg.ID)
 	return err
 }

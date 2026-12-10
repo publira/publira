@@ -413,6 +413,7 @@ func (s *adminServer) CreateGenre(
 	}
 	if eyeCatchImageID.Valid {
 		if err := s.queriesFor(txCtx).UpdateGenre(txCtx, dbmodels.UpdateGenreParams{
+			TenantID:        tenant.ID,
 			ID:              created.ID,
 			Slug:            created.Slug,
 			EyeCatchImageID: eyeCatchImageID,
@@ -550,6 +551,7 @@ func (s *adminServer) UpdateGenre(
 		}
 	}
 	if err := s.queriesFor(txCtx).UpdateGenre(txCtx, dbmodels.UpdateGenreParams{
+		TenantID:        tenant.ID,
 		ID:              current.ID,
 		Slug:            slug,
 		EyeCatchImageID: eyeCatchImageID,
@@ -626,6 +628,7 @@ func (s *adminServer) ReorderGenres(
 	for index, key := range order {
 		row := byKey[key]
 		if err := s.queriesFor(txCtx).UpdateGenreDisplayOrder(txCtx, dbmodels.UpdateGenreDisplayOrderParams{
+			TenantID:     tenant.ID,
 			ID:           row.ID,
 			DisplayOrder: int32(index + 1),
 		}); err != nil {
@@ -688,7 +691,7 @@ func (s *adminServer) DeleteGenre(
 		return nil, genreInUseError(assigned)
 	}
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		if err := s.queriesFor(txCtx).DeleteGenre(txCtx, current.ID); err != nil {
+		if err := s.queriesFor(txCtx).DeleteGenre(txCtx, dbmodels.DeleteGenreParams{TenantID: tenant.ID, ID: current.ID}); err != nil {
 			// A series can take the genre between the count and the delete. The
 			// foreign key is what actually holds the line, so its refusal is
 			// reported as the same failed precondition rather than as a fault.

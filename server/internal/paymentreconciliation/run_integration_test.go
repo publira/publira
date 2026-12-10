@@ -329,7 +329,7 @@ func TestDBReconciliationClaimsTheTenantsInTurn(t *testing.T) {
 	var claimed []uuid.UUID
 	for i := range 6 {
 		at := base.Add(10*time.Minute + time.Duration(i)*time.Second)
-		run, err := queries.ClaimPaymentReconciliation(ctx, dbmodels.ClaimPaymentReconciliationParams{
+		run, err := queries.ClaimPaymentReconciliationAcrossTenants(ctx, dbmodels.ClaimPaymentReconciliationAcrossTenantsParams{
 			ClaimedAt:   sql.NullTime{Time: at, Valid: true},
 			StaleBefore: sql.NullTime{Time: at.Add(-paymentreconciliation.StaleClaim), Valid: true},
 		})
@@ -337,7 +337,7 @@ func TestDBReconciliationClaimsTheTenantsInTurn(t *testing.T) {
 			break
 		}
 		if err != nil {
-			t.Fatalf("ClaimPaymentReconciliation: %v", err)
+			t.Fatalf("ClaimPaymentReconciliationAcrossTenants: %v", err)
 		}
 		claimed = append(claimed, run.ID)
 	}

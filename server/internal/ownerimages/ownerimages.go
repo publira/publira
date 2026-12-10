@@ -39,8 +39,8 @@ type Owner[Q any] struct {
 	// ListVariants reads the variants of every image in imageIDs, of
 	// whichever images the tenant holds.
 	ListVariants         func(ctx context.Context, q Q, tenantID uuid.UUID, imageIDs []uuid.UUID) ([]Variant, error)
-	DeleteVariantsOfType func(ctx context.Context, q Q, imageID uuid.UUID, variantType string) error
-	TouchImage           func(ctx context.Context, q Q, imageID uuid.UUID) error
+	DeleteVariantsOfType func(ctx context.Context, q Q, tenantID, imageID uuid.UUID, variantType string) error
+	TouchImage           func(ctx context.Context, q Q, tenantID, imageID uuid.UUID) error
 }
 
 // Ref names whose image is being stored.
@@ -127,7 +127,7 @@ func Store[Q any](ctx context.Context, q Q, store storage.Provider, owner Owner[
 // The caller holds the owner's row lock: two replacements of one ratio racing
 // would both clear it and then both insert the same (image, ratio, width).
 func ReplaceType[Q any](ctx context.Context, q Q, store storage.Provider, owner Owner[Q], ref Ref, imageID uuid.UUID, variantType string, variants []imageproc.Variant) error {
-	if err := owner.DeleteVariantsOfType(ctx, q, imageID, variantType); err != nil {
+	if err := owner.DeleteVariantsOfType(ctx, q, ref.TenantID, imageID, variantType); err != nil {
 		return fmt.Errorf("clear %s image variants of type %s: %w", owner.Collection, variantType, err)
 	}
 	uploadID, err := uuid.NewV7()
@@ -139,7 +139,7 @@ func ReplaceType[Q any](ctx context.Context, q Q, store storage.Provider, owner 
 	}); err != nil {
 		return err
 	}
-	if err := owner.TouchImage(ctx, q, imageID); err != nil {
+	if err := owner.TouchImage(ctx, q, ref.TenantID, imageID); err != nil {
 		return fmt.Errorf("touch %s image: %w", owner.Collection, err)
 	}
 	return nil

@@ -104,7 +104,7 @@ func TestUpdateEpisodePublishScheduleTakesBackAPublicationCommittedWhileItWaits(
 		t.Fatalf("begin the job's transaction: %v", err)
 	}
 	defer func() { _ = job.Rollback() }()
-	if rows, err := dbmodels.New(job).MarkEpisodePublished(ctx, due.ID); err != nil || rows != 1 {
+	if rows, err := dbmodels.New(job).MarkEpisodePublished(ctx, dbmodels.MarkEpisodePublishedParams{TenantID: tenant.ID, EpisodeID: due.ID}); err != nil || rows != 1 {
 		t.Fatalf("MarkEpisodePublished = %d, %v; want the episode published", rows, err)
 	}
 

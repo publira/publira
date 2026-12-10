@@ -38,7 +38,8 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = $1
+WHERE ei.tenant_id = sqlc.arg('tenant_id')
+    AND ei.episode_id = sqlc.arg('episode_id')
 ORDER BY ei.display_order ASC,
     ei.created_at ASC;
 
@@ -199,7 +200,8 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = sqlc.arg('episode_id')
+WHERE ei.tenant_id = sqlc.arg('tenant_id')
+    AND ei.episode_id = sqlc.arg('episode_id')
     AND episode_page_in_preview(ei.episode_id, ei.id)
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
@@ -229,7 +231,8 @@ JOIN LATERAL (
     ORDER BY width ASC
     LIMIT 1
 ) eiv ON true
-WHERE ei.episode_id = sqlc.arg('episode_id')
+WHERE ei.tenant_id = sqlc.arg('tenant_id')
+    AND ei.episode_id = sqlc.arg('episode_id')
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC
@@ -287,19 +290,22 @@ LIMIT 1;
 -- name: GetMaxEpisodeImageDisplayOrderByEpisodeID :one
 SELECT COALESCE(MAX(display_order), 0)::int4 AS max_display_order
 FROM episode_images
-WHERE episode_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND episode_id = sqlc.arg('episode_id');
 
 -- name: CountEpisodeImagesByEpisodeID :one
 -- How many pages the body has, which bounds where its spreads may start.
 SELECT COUNT(*)::int4 AS page_count
 FROM episode_images
-WHERE episode_id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND episode_id = sqlc.arg('episode_id');
 
 -- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
 UPDATE episode_images
-SET display_order = $3
-WHERE id = $1
-    AND episode_id = $2;
+SET display_order = sqlc.arg('display_order')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+    AND episode_id = sqlc.arg('episode_id');
 
 -- name: DeleteEpisodeImageByIDForEpisode :one
 -- Takes one page out of its episode, its renditions with it, and answers the
@@ -308,6 +314,7 @@ WHERE id = $1
 -- relative to the rest. The objects the renditions named are left for the
 -- orphan image sweep, which deletes them once no row names them.
 DELETE FROM episode_images
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND episode_id = sqlc.arg('episode_id')
 RETURNING display_order;

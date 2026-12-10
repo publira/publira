@@ -281,7 +281,7 @@ func (q *Queries) ListEpisodesByPublicationTimeForTenantDesc(ctx context.Context
 	return items, nil
 }
 
-const ListEpisodesReadyToPublish = `-- name: ListEpisodesReadyToPublish :many
+const ListEpisodesReadyToPublishAcrossTenants = `-- name: ListEpisodesReadyToPublishAcrossTenants :many
 SELECT el.episode_id
 FROM episode_listings el
 WHERE el.status = 'scheduled'
@@ -292,8 +292,8 @@ WHERE el.status = 'scheduled'
 
 // An episode its tenant's review has not cleared is not due, however long ago
 // its time passed: it waits for a Tenant admin rather than failing.
-func (q *Queries) ListEpisodesReadyToPublish(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublish)
+func (q *Queries) ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublishAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
@@ -315,7 +315,7 @@ func (q *Queries) ListEpisodesReadyToPublish(ctx context.Context) ([]uuid.UUID, 
 	return items, nil
 }
 
-const ListEpisodesReadyToPublishWithTenantInfo = `-- name: ListEpisodesReadyToPublishWithTenantInfo :many
+const ListEpisodesReadyToPublishWithTenantInfoAcrossTenants = `-- name: ListEpisodesReadyToPublishWithTenantInfoAcrossTenants :many
 SELECT el.episode_id,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
@@ -338,7 +338,7 @@ WHERE el.status = 'scheduled'
     AND episode_review_cleared(el.tenant_id, el.review_approved_at)
 `
 
-type ListEpisodesReadyToPublishWithTenantInfoRow struct {
+type ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow struct {
 	EpisodeID       uuid.UUID `json:"episode_id"`
 	EpisodePublicID string    `json:"episode_public_id"`
 	EpisodeTitle    string    `json:"episode_title"`
@@ -351,15 +351,15 @@ type ListEpisodesReadyToPublishWithTenantInfoRow struct {
 	TenantDomain    string    `json:"tenant_domain"`
 }
 
-func (q *Queries) ListEpisodesReadyToPublishWithTenantInfo(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublishWithTenantInfo)
+func (q *Queries) ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublishWithTenantInfoAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEpisodesReadyToPublishWithTenantInfoRow
+	var items []ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow
 	for rows.Next() {
-		var i ListEpisodesReadyToPublishWithTenantInfoRow
+		var i ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow
 		if err := rows.Scan(
 			&i.EpisodeID,
 			&i.EpisodePublicID,
@@ -413,18 +413,24 @@ const MarkEpisodePublished = `-- name: MarkEpisodePublished :execrows
 UPDATE episode_listings
 SET status = 'published',
     published_at = NOW()
-WHERE episode_id = $1
+WHERE tenant_id = $1
+    AND episode_id = $2
     AND status = 'scheduled'
     AND scheduled_at <= NOW()
     AND episode_review_cleared(tenant_id, review_approved_at)
 `
 
+type MarkEpisodePublishedParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
+
 // The scheduled publication job's promotion of an episode it listed as due.
 // The job lists before it publishes, so the listing is matched again here: one
 // the console published, took back to a draft, moved later, or sent back to
 // review in between counts no row and is left as the console saved it.
-func (q *Queries) MarkEpisodePublished(ctx context.Context, episodeID uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkEpisodePublished, episodeID)
+func (q *Queries) MarkEpisodePublished(ctx context.Context, arg MarkEpisodePublishedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, MarkEpisodePublished, arg.TenantID, arg.EpisodeID)
 	if err != nil {
 		return 0, err
 	}

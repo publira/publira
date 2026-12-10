@@ -447,7 +447,7 @@ func TestCatalogListPublishedGenresCarriesEachGenresFeaturedSeries(t *testing.T)
 	))
 	variantID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "series_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height"}).
 			AddRow(variantID, imageID, "portrait", "portrait_600w", "image/webp", int64(2048), int32(600), int32(800)))
 
@@ -498,7 +498,7 @@ func TestCatalogListPublishedGenresCarriesTheGenresOwnEyeCatch(t *testing.T) {
 	expectGenreFeaturedSeries(mock, tenantID, "web", genreFeaturedSeriesRows())
 	variantID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "genre_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height"}).
 			AddRow(variantID, imageID, "square", "square_600w", "image/webp", int64(2048), int32(600), int32(600)))
 

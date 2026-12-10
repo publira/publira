@@ -15,17 +15,17 @@ import (
 	"github.com/lib/pq"
 )
 
-const CountSettledWebhookDeliveries = `-- name: CountSettledWebhookDeliveries :one
+const CountSettledWebhookDeliveriesAcrossTenants = `-- name: CountSettledWebhookDeliveriesAcrossTenants :one
 SELECT count(*)::bigint AS count
 FROM webhook_deliveries
 WHERE status IN ('delivered', 'dead')
     AND updated_at < $1
 `
 
-// How many deliveries DeleteSettledWebhookDeliveries would take: those
+// How many deliveries DeleteSettledWebhookDeliveriesAcrossTenants would take: those
 // delivered or given up before the cutoff, across every tenant.
-func (q *Queries) CountSettledWebhookDeliveries(ctx context.Context, cutoff time.Time) (int64, error) {
-	row := q.db.QueryRowContext(ctx, CountSettledWebhookDeliveries, cutoff)
+func (q *Queries) CountSettledWebhookDeliveriesAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountSettledWebhookDeliveriesAcrossTenants, cutoff)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -101,7 +101,7 @@ func (q *Queries) CreateTenantWebhookEndpoint(ctx context.Context, arg CreateTen
 	return i, err
 }
 
-const DeleteSettledWebhookDeliveries = `-- name: DeleteSettledWebhookDeliveries :execrows
+const DeleteSettledWebhookDeliveriesAcrossTenants = `-- name: DeleteSettledWebhookDeliveriesAcrossTenants :execrows
 WITH settled AS (
     SELECT s.id
     FROM webhook_deliveries s
@@ -115,7 +115,7 @@ DELETE FROM webhook_deliveries d USING settled
 WHERE d.id = settled.id
 `
 
-type DeleteSettledWebhookDeliveriesParams struct {
+type DeleteSettledWebhookDeliveriesAcrossTenantsParams struct {
 	Cutoff    time.Time `json:"cutoff"`
 	ChunkSize int32     `json:"chunk_size"`
 }
@@ -125,8 +125,8 @@ type DeleteSettledWebhookDeliveriesParams struct {
 // them from idx_webhook_deliveries_settled_updated_at rather than scanning the
 // table, and SKIP LOCKED leaves a delivery being resent to the resend, whose
 // update makes it pending and takes it out of the purge's reach.
-func (q *Queries) DeleteSettledWebhookDeliveries(ctx context.Context, arg DeleteSettledWebhookDeliveriesParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteSettledWebhookDeliveries, arg.Cutoff, arg.ChunkSize)
+func (q *Queries) DeleteSettledWebhookDeliveriesAcrossTenants(ctx context.Context, arg DeleteSettledWebhookDeliveriesAcrossTenantsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteSettledWebhookDeliveriesAcrossTenants, arg.Cutoff, arg.ChunkSize)
 	if err != nil {
 		return 0, err
 	}

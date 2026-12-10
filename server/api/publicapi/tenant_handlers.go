@@ -403,7 +403,7 @@ func tenantBrandingImageVariants(
 		return nil, nil, nil, nil
 	}
 
-	variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, imageIDs)
+	variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, dbmodels.ListTenantImageVariantsByImageIDsParams{TenantID: row.TenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -430,7 +430,7 @@ func (s *apiServer) tenantBrandMarks(ctx context.Context, queries Querier, tenan
 	for _, row := range rows {
 		imageIDs = append(imageIDs, row.ImageID.UUID)
 	}
-	variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, imageIDs)
+	variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, dbmodels.ListTenantImageVariantsByImageIDsParams{TenantID: tenant.ID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the tenant brand mark variants", err, "tenant_id", tenant.ID.String())
 	}

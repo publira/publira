@@ -158,7 +158,7 @@ func (s *apiServer) genreFeaturedSeries(
 			imageIDs = append(imageIDs, row.EyeCatchImageID.UUID)
 		}
 	}
-	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, images, imageIDs)
+	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
 	if err != nil {
 		// Variants decorate the tiles; a frame without them shows the title.
 		slog.WarnContext(ctx, "eye catch variants unavailable", "error", err)
@@ -235,7 +235,7 @@ func (s *apiServer) ListPublishedGenres(
 			imageIDs = append(imageIDs, row.eyeCatchImageID.UUID)
 		}
 	}
-	eyeCatches, err := s.genreEyeCatchVariantsByImageIDs(ctx, images, imageIDs)
+	eyeCatches, err := s.genreEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, imageIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -286,6 +286,7 @@ func (s *apiServer) ListPublishedGenres(
 // images.
 func (s *apiServer) genreEyeCatchVariantsByImageIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	imageIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
@@ -293,7 +294,7 @@ func (s *apiServer) genreEyeCatchVariantsByImageIDs(
 		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
 	}
 
-	rows, err := s.queriesFor(ctx).ListGenreImageVariantsByImageIDs(ctx, imageIDs)
+	rows, err := s.queriesFor(ctx).ListGenreImageVariantsByImageIDs(ctx, dbmodels.ListGenreImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list genre image variants", err, "image_count", len(imageIDs))
 	}

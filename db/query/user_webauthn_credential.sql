@@ -43,7 +43,8 @@ RETURNING *;
 -- name: ListUserWebauthnCredentialsForRPID :many
 SELECT *
 FROM user_webauthn_credentials
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND relying_party = sqlc.arg('relying_party')
     AND rp_id = sqlc.arg('rp_id')
 ORDER BY created_at,
@@ -52,7 +53,8 @@ ORDER BY created_at,
 -- name: CountUserWebauthnCredentialsForRPID :one
 SELECT count(*)
 FROM user_webauthn_credentials
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND relying_party = sqlc.arg('relying_party')
     AND rp_id = sqlc.arg('rp_id');
 
@@ -63,7 +65,8 @@ WHERE user_id = sqlc.arg('user_id')
 -- does.
 SELECT count(*)
 FROM user_webauthn_credentials
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND relying_party = sqlc.arg('relying_party');
 
 -- name: GetUserWebauthnCredentialForSignIn :one
@@ -72,14 +75,16 @@ WHERE user_id = sqlc.arg('user_id')
 -- credential out of reach.
 SELECT *
 FROM user_webauthn_credentials
-WHERE credential_id = sqlc.arg('credential_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND credential_id = sqlc.arg('credential_id')
     AND relying_party = sqlc.arg('relying_party')
     AND rp_id = sqlc.arg('rp_id');
 
 -- name: GetUserWebauthnCredentialByPublicID :one
 SELECT *
 FROM user_webauthn_credentials
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND relying_party = sqlc.arg('relying_party')
     AND rp_id = sqlc.arg('rp_id')
     AND public_id = sqlc.arg('public_id');
@@ -96,7 +101,8 @@ UPDATE user_webauthn_credentials
 SET sign_count = sqlc.arg('sign_count'),
     backed_up = sqlc.arg('backed_up'),
     last_used_at = now()
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND (
         sign_count < sqlc.arg('sign_count')
         OR (
@@ -108,12 +114,14 @@ WHERE id = sqlc.arg('id')
 -- name: RenameUserWebauthnCredential :one
 UPDATE user_webauthn_credentials
 SET name = sqlc.arg('name')
-WHERE id = sqlc.arg('id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: DeleteUserWebauthnCredential :execrows
 DELETE FROM user_webauthn_credentials
-WHERE id = sqlc.arg('id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteUserWebauthnCredentialsByUserID :execrows
 -- Every RP ID of the relying party, not only the one the console derives now:
@@ -121,5 +129,6 @@ WHERE id = sqlc.arg('id');
 -- dormant rather than gone, and moving the console back would let it sign in
 -- again.
 DELETE FROM user_webauthn_credentials
-WHERE user_id = sqlc.arg('user_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND relying_party = sqlc.arg('relying_party');

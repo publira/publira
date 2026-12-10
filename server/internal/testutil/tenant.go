@@ -182,7 +182,7 @@ func (e *PostgresEnv) SeedEndUser(t *testing.T, tenantID uuid.UUID, publicID, em
 	t.Helper()
 
 	user := e.seedUser(t, tenantID, publicID, email, name)
-	e.markUserVerified(t, user.ID)
+	e.markUserVerified(t, tenantID, user.ID)
 	return user
 }
 
@@ -218,7 +218,7 @@ func (e *PostgresEnv) SeedProvenEndUser(t *testing.T, tenantID uuid.UUID, public
 	t.Helper()
 
 	user := e.SeedEndUser(t, tenantID, publicID, email, name)
-	e.markPasswordProven(t, user.ID)
+	e.markPasswordProven(t, tenantID, user.ID)
 	return user
 }
 
@@ -232,20 +232,22 @@ func (e *PostgresEnv) SeedUnverifiedEndUser(t *testing.T, tenantID uuid.UUID, pu
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := dbmodels.New(e.DB).UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
-		ID:     user.ID,
-		Status: "inactive",
+		TenantID: tenantID,
+		ID:       user.ID,
+		Status:   "inactive",
 	}); err != nil {
 		t.Fatalf("UpdateUserStatusByID %s: %v", publicID, err)
 	}
 	return user
 }
 
-func (e *PostgresEnv) markUserVerified(t *testing.T, userID uuid.UUID) {
+func (e *PostgresEnv) markUserVerified(t *testing.T, tenantID, userID uuid.UUID) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := dbmodels.New(e.DB).UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        tenantID,
 		ID:              userID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {
@@ -255,7 +257,7 @@ func (e *PostgresEnv) markUserVerified(t *testing.T, userID uuid.UUID) {
 
 // markPasswordProven records the account's password as set by a proven holder
 // of its address, through the query a password reset writes it with.
-func (e *PostgresEnv) markPasswordProven(t *testing.T, userID uuid.UUID) {
+func (e *PostgresEnv) markPasswordProven(t *testing.T, tenantID, userID uuid.UUID) {
 	t.Helper()
 
 	passwordHash, err := seededPasswordHash()
@@ -265,6 +267,7 @@ func (e *PostgresEnv) markPasswordProven(t *testing.T, userID uuid.UUID) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := dbmodels.New(e.DB).ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{
+		TenantID:     tenantID,
 		ID:           userID,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 	}); err != nil {
@@ -280,8 +283,8 @@ func (e *PostgresEnv) SeedTenantUser(t *testing.T, tenantID uuid.UUID, publicID,
 	t.Helper()
 
 	user := e.seedUser(t, tenantID, publicID, email, name)
-	e.markUserVerified(t, user.ID)
-	e.markPasswordProven(t, user.ID)
+	e.markUserVerified(t, tenantID, user.ID)
+	e.markPasswordProven(t, tenantID, user.ID)
 	e.SeedTenantUserRole(t, tenantID, user.ID, role)
 
 	user.Role = role

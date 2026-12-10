@@ -279,7 +279,7 @@ func (s stubTenantQueries) GetEpisodePreviewImageByIDForTenant(_ context.Context
 	return s.preview, nil
 }
 
-func (s stubTenantQueries) ListTenantUserRoles(context.Context, uuid.UUID) ([]string, error) {
+func (s stubTenantQueries) ListTenantUserRoles(context.Context, dbmodels.ListTenantUserRolesParams) ([]string, error) {
 	if s.rolesErr != nil {
 		return nil, s.rolesErr
 	}
@@ -290,11 +290,11 @@ func (s stubTenantQueries) GetUserByPublicIDForTenant(context.Context, dbmodels.
 	return s.userRef, s.userRefErr
 }
 
-func (s stubTenantQueries) GetUserByID(context.Context, uuid.UUID) (dbmodels.User, error) {
+func (s stubTenantQueries) GetUserByID(context.Context, dbmodels.GetUserByIDParams) (dbmodels.User, error) {
 	return s.user, s.userErr
 }
 
-func (s stubTenantQueries) UserSessionSignedOut(context.Context, uuid.UUID) (bool, error) {
+func (s stubTenantQueries) UserSessionSignedOut(context.Context, dbmodels.UserSessionSignedOutParams) (bool, error) {
 	return s.signedOut, nil
 }
 

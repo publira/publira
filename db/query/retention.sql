@@ -52,7 +52,7 @@ SELECT *
 FROM tenant_retention_settings
 WHERE tenant_id = sqlc.arg('tenant_id');
 
--- name: ListTenantRetentionSettings :many
+-- name: ListTenantRetentionSettingsAcrossTenants :many
 -- Every tenant's overrides, for a batch that spans all tenants. A tenant with
 -- no row follows the platform defaults.
 SELECT *

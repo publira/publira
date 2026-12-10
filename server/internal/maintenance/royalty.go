@@ -42,7 +42,7 @@ func (s RoyaltyStatementClose) run(ctx context.Context, deps Deps, now time.Time
 		return err
 	}
 	queries := dbmodels.New(deps.DB)
-	configs, err := queries.ListAutomaticRoyaltyConfigs(ctx)
+	configs, err := queries.ListAutomaticRoyaltyConfigsAcrossTenants(ctx)
 	if err != nil {
 		return fmt.Errorf("list automatic royalty configs: %w", err)
 	}

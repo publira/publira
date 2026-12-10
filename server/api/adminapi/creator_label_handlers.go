@@ -495,6 +495,7 @@ func (s *adminServer) CreateCreator(
 	}
 	if iconImageID.Valid {
 		if err := s.queriesFor(txCtx).UpdateCreator(txCtx, dbmodels.UpdateCreatorParams{
+			TenantID:    tenant.ID,
 			ID:          createdBase.ID,
 			Name:        createdBase.Name,
 			ProfileText: createdBase.ProfileText,
@@ -590,6 +591,7 @@ func (s *adminServer) UpdateCreator(
 	}
 
 	err = s.queriesFor(txCtx).UpdateCreator(txCtx, dbmodels.UpdateCreatorParams{
+		TenantID:    tenant.ID,
 		ID:          current.ID,
 		Name:        req.Name,
 		ProfileText: sql.NullString{String: req.ProfileText, Valid: strings.TrimSpace(req.ProfileText) != ""},
@@ -700,6 +702,7 @@ func (s *adminServer) CreateLabel(
 	}
 	if eyeCatchImageID.Valid {
 		if err := s.queriesFor(txCtx).UpdateLabel(txCtx, dbmodels.UpdateLabelParams{
+			TenantID:        tenant.ID,
 			ID:              createdBase.ID,
 			Name:            createdBase.Name,
 			EyeCatchImageID: eyeCatchImageID,
@@ -791,7 +794,7 @@ func (s *adminServer) UpdateLabel(
 		}
 		eyeCatchImageID = newEyeCatchImageID
 	}
-	err = s.queriesFor(txCtx).UpdateLabel(txCtx, dbmodels.UpdateLabelParams{ID: current.ID, Name: req.Name, EyeCatchImageID: eyeCatchImageID})
+	err = s.queriesFor(txCtx).UpdateLabel(txCtx, dbmodels.UpdateLabelParams{TenantID: tenant.ID, ID: current.ID, Name: req.Name, EyeCatchImageID: eyeCatchImageID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update label", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}

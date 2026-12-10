@@ -139,9 +139,9 @@ func TestListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
 	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{})
 
 	queries := dbmodels.New(pg.DB)
-	due, err := queries.ListPinnedAnnouncementsDue(ctx)
+	due, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListPinnedAnnouncementsDue: %v", err)
+		t.Fatalf("ListPinnedAnnouncementsDueAcrossTenants: %v", err)
 	}
 	ids := make([]uuid.UUID, 0, len(due))
 	for _, row := range due {
@@ -151,12 +151,12 @@ func TestListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
 		t.Fatalf("due = %v, want only the closed window %v", ids, closed)
 	}
 
-	if err := queries.ClearAnnouncementPin(ctx, closed); err != nil {
+	if err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: closed}); err != nil {
 		t.Fatalf("ClearAnnouncementPin: %v", err)
 	}
-	after, err := queries.ListPinnedAnnouncementsDue(ctx)
+	after, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListPinnedAnnouncementsDue after clearing: %v", err)
+		t.Fatalf("ListPinnedAnnouncementsDueAcrossTenants after clearing: %v", err)
 	}
 	if len(after) != 0 {
 		t.Fatalf("due after clearing = %v, want none", after)
@@ -177,9 +177,9 @@ func TestClearAnnouncementPinLeavesAWindowExtendedAfterTheListing(t *testing.T) 
 	listed := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
 
 	queries := dbmodels.New(pg.DB)
-	due, err := queries.ListPinnedAnnouncementsDue(ctx)
+	due, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListPinnedAnnouncementsDue: %v", err)
+		t.Fatalf("ListPinnedAnnouncementsDueAcrossTenants: %v", err)
 	}
 	if len(due) != 1 || due[0].ID != listed {
 		t.Fatalf("due = %v, want the closed window %v", due, listed)
@@ -188,7 +188,7 @@ func TestClearAnnouncementPinLeavesAWindowExtendedAfterTheListing(t *testing.T) 
 		t.Fatalf("extend window: %v", err)
 	}
 
-	if err := queries.ClearAnnouncementPin(ctx, listed); err != nil {
+	if err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: listed}); err != nil {
 		t.Fatalf("ClearAnnouncementPin: %v", err)
 	}
 	var pinned bool

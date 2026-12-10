@@ -50,7 +50,7 @@ func TestReplaceEpisodeCreditsLocksTheEpisodeBeforeReadingItsCredits(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(episodeCreditRows())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.CreateEpisodeCreator)).
 		WithArgs(tenantID, episodeID, creatorID, roleID, int32(0), "episode", int32(0)).
@@ -120,7 +120,7 @@ func TestReplaceEpisodeCreditsRollsBackWhenTheCacheInvalidationCannotBeRecorded(
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(episodeCreditRows())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.CreateEpisodeCreator)).
 		WithArgs(tenantID, episodeID, creatorID, roleID, int32(0), "episode", int32(0)).

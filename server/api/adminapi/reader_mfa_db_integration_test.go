@@ -24,7 +24,7 @@ func seedReaderAuthenticator(t *testing.T, env *adminDBEnv, tenantID uuid.UUID, 
 	if _, err := q.UpsertUserMfaTotpSecret(ctx, dbmodels.UpsertUserMfaTotpSecretParams{UserID: user.ID, TenantID: tenantID, SecretEncrypted: "sealed"}); err != nil {
 		t.Fatalf("store the authenticator: %v", err)
 	}
-	if _, err := q.EnableUserMfaTotp(ctx, user.ID); err != nil {
+	if _, err := q.EnableUserMfaTotp(ctx, dbmodels.EnableUserMfaTotpParams{TenantID: tenantID, UserID: user.ID}); err != nil {
 		t.Fatalf("enable the authenticator: %v", err)
 	}
 	for range mfa.RecoveryCodeCount {

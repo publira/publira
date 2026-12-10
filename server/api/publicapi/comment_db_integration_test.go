@@ -488,7 +488,7 @@ func TestDBPostEpisodeCommentRequiresAnActiveSession(t *testing.T) {
 	}
 
 	// A suspended account keeps its token; the session check is what stops it.
-	env.suspendUser(t, member.ID)
+	env.suspendUser(t, member)
 	if _, err := env.postComment(t, tenant, member, episode.ID.String(), "Suspended."); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("PostEpisodeComment as a suspended member error = %v, want unauthenticated", err)
 	}

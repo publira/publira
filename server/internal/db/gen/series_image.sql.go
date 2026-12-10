@@ -108,11 +108,13 @@ func (q *Queries) CreateSeriesImageVariant(ctx context.Context, arg CreateSeries
 
 const DeleteSeriesImageVariantsByType = `-- name: DeleteSeriesImageVariantsByType :execrows
 DELETE FROM series_image_variants
-WHERE series_image_id = $1
-    AND variant_type = $2
+WHERE tenant_id = $1
+    AND series_image_id = $2
+    AND variant_type = $3
 `
 
 type DeleteSeriesImageVariantsByTypeParams struct {
+	TenantID      uuid.UUID `json:"tenant_id"`
 	SeriesImageID uuid.UUID `json:"series_image_id"`
 	VariantType   string    `json:"variant_type"`
 }
@@ -121,7 +123,7 @@ type DeleteSeriesImageVariantsByTypeParams struct {
 // ratio can take its place. The objects the deleted rows named are left to
 // `publiractl job purge-orphan-images`.
 func (q *Queries) DeleteSeriesImageVariantsByType(ctx context.Context, arg DeleteSeriesImageVariantsByTypeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteSeriesImageVariantsByType, arg.SeriesImageID, arg.VariantType)
+	result, err := q.db.ExecContext(ctx, DeleteSeriesImageVariantsByType, arg.TenantID, arg.SeriesImageID, arg.VariantType)
 	if err != nil {
 		return 0, err
 	}
@@ -174,11 +176,17 @@ SELECT id,
     width,
     height
 FROM series_image_variants
-WHERE series_image_id = ANY($1::uuid[])
+WHERE tenant_id = $1
+    AND series_image_id = ANY($2::uuid[])
 ORDER BY series_image_id,
     variant_type,
     width
 `
+
+type ListSeriesImageVariantsByImageIDsParams struct {
+	TenantID uuid.UUID   `json:"tenant_id"`
+	ImageIds []uuid.UUID `json:"image_ids"`
+}
 
 type ListSeriesImageVariantsByImageIDsRow struct {
 	ID            uuid.UUID `json:"id"`
@@ -191,8 +199,8 @@ type ListSeriesImageVariantsByImageIDsRow struct {
 	Height        int32     `json:"height"`
 }
 
-func (q *Queries) ListSeriesImageVariantsByImageIDs(ctx context.Context, imageIds []uuid.UUID) ([]ListSeriesImageVariantsByImageIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListSeriesImageVariantsByImageIDs, pq.Array(imageIds))
+func (q *Queries) ListSeriesImageVariantsByImageIDs(ctx context.Context, arg ListSeriesImageVariantsByImageIDsParams) ([]ListSeriesImageVariantsByImageIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListSeriesImageVariantsByImageIDs, arg.TenantID, pq.Array(arg.ImageIds))
 	if err != nil {
 		return nil, err
 	}
@@ -226,31 +234,39 @@ func (q *Queries) ListSeriesImageVariantsByImageIDs(ctx context.Context, imageId
 const TouchSeriesImage = `-- name: TouchSeriesImage :exec
 UPDATE series_images
 SET updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
+
+type TouchSeriesImageParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
 
 // Records that the eye-catch changed after one of its ratios was replaced.
 // The console compares this instant with the one it rendered. The delivered
 // URL is cache-busted from the variant row, so the ratios that were not
 // replaced keep the URLs they had.
-func (q *Queries) TouchSeriesImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, TouchSeriesImage, id)
+func (q *Queries) TouchSeriesImage(ctx context.Context, arg TouchSeriesImageParams) error {
+	_, err := q.db.ExecContext(ctx, TouchSeriesImage, arg.TenantID, arg.ID)
 	return err
 }
 
 const UpdateSeriesEyeCatchImageID = `-- name: UpdateSeriesEyeCatchImageID :exec
 UPDATE series
-SET eye_catch_image_id = $2,
+SET eye_catch_image_id = $1,
     updated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = $2
+    AND id = $3
 `
 
 type UpdateSeriesEyeCatchImageIDParams struct {
-	ID              uuid.UUID     `json:"id"`
 	EyeCatchImageID uuid.NullUUID `json:"eye_catch_image_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	ID              uuid.UUID     `json:"id"`
 }
 
 func (q *Queries) UpdateSeriesEyeCatchImageID(ctx context.Context, arg UpdateSeriesEyeCatchImageIDParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateSeriesEyeCatchImageID, arg.ID, arg.EyeCatchImageID)
+	_, err := q.db.ExecContext(ctx, UpdateSeriesEyeCatchImageID, arg.EyeCatchImageID, arg.TenantID, arg.ID)
 	return err
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/lib/pq"
 )
 
-const DeleteUnreferencedCampaignBannerImages = `-- name: DeleteUnreferencedCampaignBannerImages :execrows
+const DeleteUnreferencedCampaignBannerImagesAcrossTenants = `-- name: DeleteUnreferencedCampaignBannerImagesAcrossTenants :execrows
 DELETE FROM campaign_banner_images bi
 WHERE bi.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM campaign_banners b WHERE b.image_id = bi.id)
@@ -20,15 +20,15 @@ WHERE bi.created_at < $1
 
 // A replaced banner image is left behind by the banner that now points at the
 // new upload; deleting the banner takes its images with it.
-func (q *Queries) DeleteUnreferencedCampaignBannerImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedCampaignBannerImages, createdBefore)
+func (q *Queries) DeleteUnreferencedCampaignBannerImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedCampaignBannerImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedCreatorImages = `-- name: DeleteUnreferencedCreatorImages :execrows
+const DeleteUnreferencedCreatorImagesAcrossTenants = `-- name: DeleteUnreferencedCreatorImagesAcrossTenants :execrows
 DELETE FROM creator_images ci
 WHERE ci.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM creators c WHERE c.icon_image_id = ci.id)
@@ -37,71 +37,71 @@ WHERE ci.created_at < $1
 // An upload points its creator at the new icon and leaves the previous
 // creator_images row behind, referenced by nothing. created_at guards the
 // upload still in flight, whose row exists before the creator names it.
-func (q *Queries) DeleteUnreferencedCreatorImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedCreatorImages, createdBefore)
+func (q *Queries) DeleteUnreferencedCreatorImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedCreatorImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedEpisodeEyeCatchImages = `-- name: DeleteUnreferencedEpisodeEyeCatchImages :execrows
+const DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants = `-- name: DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants :execrows
 DELETE FROM episode_eye_catch_images ei
 WHERE ei.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.eye_catch_image_id = ei.id)
 `
 
-func (q *Queries) DeleteUnreferencedEpisodeEyeCatchImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedEpisodeEyeCatchImages, createdBefore)
+func (q *Queries) DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedGenreImages = `-- name: DeleteUnreferencedGenreImages :execrows
+const DeleteUnreferencedGenreImagesAcrossTenants = `-- name: DeleteUnreferencedGenreImagesAcrossTenants :execrows
 DELETE FROM genre_images gi
 WHERE gi.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM genres g WHERE g.eye_catch_image_id = gi.id)
 `
 
-func (q *Queries) DeleteUnreferencedGenreImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedGenreImages, createdBefore)
+func (q *Queries) DeleteUnreferencedGenreImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedGenreImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedLabelImages = `-- name: DeleteUnreferencedLabelImages :execrows
+const DeleteUnreferencedLabelImagesAcrossTenants = `-- name: DeleteUnreferencedLabelImagesAcrossTenants :execrows
 DELETE FROM label_images li
 WHERE li.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM labels l WHERE l.eye_catch_image_id = li.id)
 `
 
-func (q *Queries) DeleteUnreferencedLabelImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedLabelImages, createdBefore)
+func (q *Queries) DeleteUnreferencedLabelImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedLabelImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedSeriesImages = `-- name: DeleteUnreferencedSeriesImages :execrows
+const DeleteUnreferencedSeriesImagesAcrossTenants = `-- name: DeleteUnreferencedSeriesImagesAcrossTenants :execrows
 DELETE FROM series_images si
 WHERE si.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM series s WHERE s.eye_catch_image_id = si.id)
 `
 
-func (q *Queries) DeleteUnreferencedSeriesImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedSeriesImages, createdBefore)
+func (q *Queries) DeleteUnreferencedSeriesImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedSeriesImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedTenantImages = `-- name: DeleteUnreferencedTenantImages :execrows
+const DeleteUnreferencedTenantImagesAcrossTenants = `-- name: DeleteUnreferencedTenantImagesAcrossTenants :execrows
 DELETE FROM tenant_images ti
 WHERE ti.created_at < $1
     AND NOT EXISTS (
@@ -119,15 +119,15 @@ WHERE ti.created_at < $1
 
 // A tenant image is reachable from any of the branding slots the theme holds,
 // or as the image of one of the tenant's brand marks.
-func (q *Queries) DeleteUnreferencedTenantImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedTenantImages, createdBefore)
+func (q *Queries) DeleteUnreferencedTenantImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedTenantImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedUserImages = `-- name: DeleteUnreferencedUserImages :execrows
+const DeleteUnreferencedUserImagesAcrossTenants = `-- name: DeleteUnreferencedUserImagesAcrossTenants :execrows
 DELETE FROM user_images ui
 WHERE ui.created_at < $1
     AND NOT EXISTS (
@@ -140,15 +140,15 @@ WHERE ui.created_at < $1
 // row behind, and removing the icon leaves the one it cleared, both referenced
 // by nothing. created_at guards the upload still in flight, whose row exists
 // before the account elects it.
-func (q *Queries) DeleteUnreferencedUserImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedUserImages, createdBefore)
+func (q *Queries) DeleteUnreferencedUserImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedUserImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const DeleteUnreferencedVolumeCoverImages = `-- name: DeleteUnreferencedVolumeCoverImages :execrows
+const DeleteUnreferencedVolumeCoverImagesAcrossTenants = `-- name: DeleteUnreferencedVolumeCoverImagesAcrossTenants :execrows
 DELETE FROM volume_cover_images vi
 WHERE vi.created_at < $1
     AND NOT EXISTS (SELECT 1 FROM volumes v WHERE v.cover_image_id = vi.id)
@@ -156,15 +156,15 @@ WHERE vi.created_at < $1
 
 // A replaced or removed cover is left behind by the volume that no longer
 // points at it.
-func (q *Queries) DeleteUnreferencedVolumeCoverImages(ctx context.Context, createdBefore time.Time) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUnreferencedVolumeCoverImages, createdBefore)
+func (q *Queries) DeleteUnreferencedVolumeCoverImagesAcrossTenants(ctx context.Context, createdBefore time.Time) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUnreferencedVolumeCoverImagesAcrossTenants, createdBefore)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
 }
 
-const ListReferencedObjectKeys = `-- name: ListReferencedObjectKeys :many
+const ListReferencedObjectKeysAcrossTenants = `-- name: ListReferencedObjectKeysAcrossTenants :many
 
 WITH candidates AS (
     SELECT unnest($1::text[]) AS object_key
@@ -205,15 +205,15 @@ WHERE EXISTS (SELECT 1 FROM tenant_image_variants v WHERE v.object_key = c.objec
 // Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 // in the integration test to confirm the index is eligible):
 //
-//	ListReferencedObjectKeys
+//	ListReferencedObjectKeysAcrossTenants
 //	  -> idx_<entity>_image_variants_object_key, once per variant table, and
 //	     idx_user_data_exports_object_key for the readers' archives
-//	DeleteUnreferencedCampaignBannerImages / ...CreatorImages /
+//	DeleteUnreferencedCampaignBannerImagesAcrossTenants / ...CreatorImages /
 //	...EpisodeEyeCatchImages / ...GenreImages / ...LabelImages /
 //	...SeriesImages / ...TenantImages / ...VolumeCoverImages
 //	  -> no index; one anti-join per run over a table that holds one row per
 //	     entity image
-//	DeleteUnreferencedUserImages
+//	DeleteUnreferencedUserImagesAcrossTenants
 //	  -> idx_users_tenant_id_icon_image_id, once per user_images row: users
 //	     holds every reader, so the anti-join is a lookup rather than a scan
 //
@@ -221,8 +221,8 @@ WHERE EXISTS (SELECT 1 FROM tenant_image_variants v WHERE v.object_key = c.objec
 // archive, still names. The caller deletes what it listed from storage and did
 // not get back, so a key this misses is a deleted live object: every table
 // that holds an object_key has to be listed here.
-func (q *Queries) ListReferencedObjectKeys(ctx context.Context, objectKeys []string) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, ListReferencedObjectKeys, pq.Array(objectKeys))
+func (q *Queries) ListReferencedObjectKeysAcrossTenants(ctx context.Context, objectKeys []string) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, ListReferencedObjectKeysAcrossTenants, pq.Array(objectKeys))
 	if err != nil {
 		return nil, err
 	}

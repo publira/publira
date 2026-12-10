@@ -27,9 +27,9 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/campaignban
 // Queries is the part of the generated querier this runner uses. The
 // connection behind it must bypass RLS: the listing spans every tenant.
 type Queries interface {
-	ListCampaignBannerBoundariesDue(ctx context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueRow, error)
-	MarkCampaignBannerStartRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkCampaignBannerEndRevalidated(ctx context.Context, id uuid.UUID) error
+	ListCampaignBannerBoundariesDueAcrossTenants(ctx context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow, error)
+	MarkCampaignBannerStartRevalidated(ctx context.Context, arg dbmodels.MarkCampaignBannerStartRevalidatedParams) error
+	MarkCampaignBannerEndRevalidated(ctx context.Context, arg dbmodels.MarkCampaignBannerEndRevalidatedParams) error
 }
 
 // Revalidator records Next.js cache tags as owed. *revalidate.Requester
@@ -71,7 +71,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "campaignbanners.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListCampaignBannerBoundariesDue(ctx)
+	rows, err := r.queries.ListCampaignBannerBoundariesDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list due campaign banner boundaries", "error", err)
 		return
@@ -83,7 +83,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.campaign_banners.due", len(rows)))
 	r.logger.InfoContext(ctx, "found campaign banner boundaries to apply", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListCampaignBannerBoundariesDueRow)
+	byTenant := make(map[uuid.UUID][]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow)
 	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		if _, seen := byTenant[row.TenantID]; !seen {
@@ -104,7 +104,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // answers for. The order matters: a boundary marked before the drop is owed
 // would never be retried, and the site would keep showing the side of the
 // window it has already left.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListCampaignBannerBoundariesDueRow) {
+func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow) {
 	if r.reval != nil {
 		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
 			r.logger.WarnContext(ctx, "failed to record a revalidation after a campaign banner boundary",
@@ -118,7 +118,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 
 	for _, row := range rows {
 		if row.StartDue.Valid && row.StartDue.Bool {
-			if err := r.queries.MarkCampaignBannerStartRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkCampaignBannerStartRevalidated(ctx, dbmodels.MarkCampaignBannerStartRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark campaign banner start applied",
 					"tenant_id", tenantID.String(),
 					"campaign_banner_id", row.PublicID,
@@ -128,7 +128,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 			}
 		}
 		if row.EndDue.Valid && row.EndDue.Bool {
-			if err := r.queries.MarkCampaignBannerEndRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkCampaignBannerEndRevalidated(ctx, dbmodels.MarkCampaignBannerEndRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark campaign banner end applied",
 					"tenant_id", tenantID.String(),
 					"campaign_banner_id", row.PublicID,

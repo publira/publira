@@ -47,10 +47,10 @@ var testOwner = Owner[*recorder]{
 		q.listed = append(q.listed, imageIDs)
 		return q.stored, q.record("list")
 	},
-	DeleteVariantsOfType: func(_ context.Context, q *recorder, _ uuid.UUID, variantType string) error {
+	DeleteVariantsOfType: func(_ context.Context, q *recorder, _, _ uuid.UUID, variantType string) error {
 		return q.record("delete " + variantType)
 	},
-	TouchImage: func(_ context.Context, q *recorder, _ uuid.UUID) error {
+	TouchImage: func(_ context.Context, q *recorder, _, _ uuid.UUID) error {
 		return q.record("touch")
 	},
 }

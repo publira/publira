@@ -528,7 +528,7 @@ func TestGetEpisodeDetailRecordsNoViewEvent(t *testing.T) {
 	expectNextFreeEpisodeLookup(mock, tenantID, seriesID, int32(1), episodeID)
 	expectEpisodeCreditsLookup(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
-		WithArgs(episodeID).
+		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "tenant_id", "episode_id", "display_order", "created_at",
 			"content_type", "file_size_bytes", "width", "height",

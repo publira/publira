@@ -102,6 +102,7 @@ func TestNotificationEmailLeavesOutAnAddressRefusedForGoodUntilItIsConfirmedAgai
 	}
 
 	if _, err := dbmodels.New(f.pg.DB).UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        gone.TenantID,
 		ID:              gone.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {

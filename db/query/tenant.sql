@@ -241,7 +241,7 @@ FROM tenants
 WHERE id = $1
 FOR UPDATE;
 
--- name: GetTenantByUserID :one
+-- name: GetTenantByUserIDAcrossTenants :one
 SELECT t.id,
     t.public_id,
     t.name,

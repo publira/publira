@@ -287,7 +287,7 @@ func (s *apiServer) ListRelatedSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list related series", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
-	items, err := s.publishedSeriesItems(ctx, images, rows)
+	items, err := s.publishedSeriesItems(ctx, tenant.ID, images, rows)
 	if err != nil {
 		return nil, err
 	}

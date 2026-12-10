@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
@@ -37,7 +38,7 @@ func (s *apiServer) ListCampaignBanners(
 	for _, row := range rows {
 		imageIDs = append(imageIDs, row.ImageID.UUID)
 	}
-	variants, err := s.campaignBannerImageVariantsByImageIDs(ctx, images, imageIDs)
+	variants, err := s.campaignBannerImageVariantsByImageIDs(ctx, tenant.ID, images, imageIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -59,6 +60,7 @@ func (s *apiServer) ListCampaignBanners(
 // banner images.
 func (s *apiServer) campaignBannerImageVariantsByImageIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	imageIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
@@ -66,7 +68,7 @@ func (s *apiServer) campaignBannerImageVariantsByImageIDs(
 		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
 	}
 
-	rows, err := s.queriesFor(ctx).ListCampaignBannerImageVariantsByImageIDs(ctx, imageIDs)
+	rows, err := s.queriesFor(ctx).ListCampaignBannerImageVariantsByImageIDs(ctx, dbmodels.ListCampaignBannerImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list campaign banner image variants", err, "image_count", len(imageIDs))
 	}

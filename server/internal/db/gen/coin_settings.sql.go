@@ -161,7 +161,7 @@ func (q *Queries) ListTenantCoinNames(ctx context.Context, tenantID uuid.UUID) (
 	return items, nil
 }
 
-const ListTenantsWithCoinsEnabled = `-- name: ListTenantsWithCoinsEnabled :many
+const ListTenantsWithCoinsEnabledAcrossTenants = `-- name: ListTenantsWithCoinsEnabledAcrossTenants :many
 SELECT tenant_id
 FROM tenant_coin_config
 WHERE enabled
@@ -170,8 +170,8 @@ ORDER BY tenant_id
 
 // Every tenant that has turned its coins on, across every tenant: the ones
 // whose storefronts change when the platform allows or forbids tenant coins.
-func (q *Queries) ListTenantsWithCoinsEnabled(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantsWithCoinsEnabled)
+func (q *Queries) ListTenantsWithCoinsEnabledAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantsWithCoinsEnabledAcrossTenants)
 	if err != nil {
 		return nil, err
 	}

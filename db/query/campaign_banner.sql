@@ -132,19 +132,22 @@ SET link_url = sqlc.arg('link_url'),
         WHEN sqlc.arg('ends_at')::timestamptz <= NOW() THEN NOW()
     END,
     updated_at = NOW()
-WHERE id = sqlc.arg('id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: SetCampaignBannerImage :exec
 -- Points a banner at the upload it shows.
 UPDATE campaign_banners
-SET image_id = $2,
+SET image_id = sqlc.arg('image_id'),
     updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: UpdateCampaignBannerDisplayOrder :exec
 UPDATE campaign_banners
-SET display_order = $2
-WHERE id = $1;
+SET display_order = sqlc.arg('display_order')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteCampaignBanner :execrows
 DELETE FROM campaign_banners
@@ -171,7 +174,7 @@ WHERE b.tenant_id = $1
 ORDER BY b.display_order ASC,
     b.id ASC;
 
--- name: ListCampaignBannerBoundariesDue :many
+-- name: ListCampaignBannerBoundariesDueAcrossTenants :many
 -- Every published banner with a boundary the ticker has not dropped the site
 -- caches for yet. A banner whose start and end both passed while the ticker
 -- was down comes back with both flags set, and one drop answers for both. An
@@ -211,13 +214,15 @@ ORDER BY b.tenant_id,
 -- name: MarkCampaignBannerStartRevalidated :exec
 UPDATE campaign_banners
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND start_revalidated_at IS NULL
     AND starts_at <= NOW();
 
 -- name: MarkCampaignBannerEndRevalidated :exec
 UPDATE campaign_banners
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND end_revalidated_at IS NULL
     AND ends_at <= NOW();

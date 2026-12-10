@@ -105,7 +105,7 @@ func (s ContentStatsAggregation) catchUpAt(ctx context.Context, deps Deps, now t
 		lost: func(tenant tenantday.Tenant, day time.Time) (bool, error) {
 			return contentstats.EventsGone(tenant, day, cutoffs.For(tenant.ID, now))
 		},
-		pending: func(tenant tenantday.Tenant, p dbmodels.ListDailyRebuildProgressRow) (time.Time, time.Time, error) {
+		pending: func(tenant tenantday.Tenant, p dbmodels.ListDailyRebuildProgressAcrossTenantsRow) (time.Time, time.Time, error) {
 			last, err := tenant.Date(time.Time{}, p.EpisodeReadsProjectedAt)
 			return civilDate(p.ContentStatsThrough).AddDate(0, 0, 1), last, err
 		},
@@ -125,7 +125,7 @@ func (s RankingAggregation) CatchUp(ctx context.Context, deps Deps) error {
 	aggregator := contentranking.New(deps.DB)
 	return catchUp(ctx, deps, catchUpLink{
 		name: "ranking",
-		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressRow) (time.Time, time.Time, error) {
+		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressAcrossTenantsRow) (time.Time, time.Time, error) {
 			return civilDate(p.RankingsThrough).AddDate(0, 0, 1), civilDate(p.ContentStatsThrough), nil
 		},
 		rebuild: func(ctx context.Context, tenant tenantday.Tenant, day time.Time) (int64, error) {
@@ -145,7 +145,7 @@ func (s RecommendFeatureBuild) CatchUp(ctx context.Context, deps Deps) error {
 	builder := recommendfeatures.NewReplicated(deps.pools())
 	return catchUp(ctx, deps, catchUpLink{
 		name: "recommend feature",
-		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressRow) (time.Time, time.Time, error) {
+		pending: func(_ tenantday.Tenant, p dbmodels.ListDailyRebuildProgressAcrossTenantsRow) (time.Time, time.Time, error) {
 			last := civilDate(p.RankingsThrough)
 			if last.After(civilDate(p.RecommendFeaturesThrough)) {
 				return last, last, nil
@@ -168,7 +168,7 @@ type catchUpLink struct {
 	name string
 	// pending is the first and last day the link owes a tenant. A first day
 	// after the last means it owes nothing.
-	pending func(tenantday.Tenant, dbmodels.ListDailyRebuildProgressRow) (first, last time.Time, err error)
+	pending func(tenantday.Tenant, dbmodels.ListDailyRebuildProgressAcrossTenantsRow) (first, last time.Time, err error)
 	// lost reports a day whose input is gone and can no longer be rebuilt. Nil
 	// means every day can be.
 	lost func(tenantday.Tenant, time.Time) (bool, error)
@@ -195,11 +195,11 @@ func catchUp(ctx context.Context, deps Deps, link catchUpLink) error {
 	if err != nil {
 		return fmt.Errorf("list tenants: %w", err)
 	}
-	rows, err := queries.ListDailyRebuildProgress(ctx)
+	rows, err := queries.ListDailyRebuildProgressAcrossTenants(ctx)
 	if err != nil {
 		return fmt.Errorf("list daily rebuild progress: %w", err)
 	}
-	progress := make(map[uuid.UUID]dbmodels.ListDailyRebuildProgressRow, len(rows))
+	progress := make(map[uuid.UUID]dbmodels.ListDailyRebuildProgressAcrossTenantsRow, len(rows))
 	for _, row := range rows {
 		progress[row.TenantID] = row
 	}

@@ -46,7 +46,8 @@ SELECT id,
     width,
     height
 FROM series_image_variants
-WHERE series_image_id = ANY(@image_ids::uuid[])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_image_id = ANY(@image_ids::uuid[])
 ORDER BY series_image_id,
     variant_type,
     width;
@@ -58,18 +59,21 @@ ORDER BY series_image_id,
 -- replaced keep the URLs they had.
 UPDATE series_images
 SET updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteSeriesImageVariantsByType :execrows
 -- Clears one aspect ratio of an eye-catch so a newly uploaded image for that
 -- ratio can take its place. The objects the deleted rows named are left to
 -- `publiractl job purge-orphan-images`.
 DELETE FROM series_image_variants
-WHERE series_image_id = $1
-    AND variant_type = $2;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_image_id = sqlc.arg('series_image_id')
+    AND variant_type = sqlc.arg('variant_type');
 
 -- name: UpdateSeriesEyeCatchImageID :exec
 UPDATE series
-SET eye_catch_image_id = $2,
+SET eye_catch_image_id = sqlc.arg('eye_catch_image_id'),
     updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');

@@ -81,7 +81,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "scheduledannouncements.RunOnce")
 	defer span.End()
 
-	rows, err := dbmodels.New(r.db).ListAnnouncementsDue(ctx)
+	rows, err := dbmodels.New(r.db).ListAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list announcements due", "error", err)
 		return
@@ -97,7 +97,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		delivered, err := r.deliver(ctx, row.ID)
+		delivered, err := r.deliver(ctx, row.TenantID, row.ID)
 		if err != nil {
 			// Left undelivered, so the next pass tries it again.
 			r.logger.ErrorContext(ctx, "failed to deliver a scheduled announcement",
@@ -122,7 +122,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // It reports false for an announcement the console deleted, delivered, or put
 // off to a later time after the listing: the mark waits on the console's lock
 // and then finds nothing due to deliver.
-func (r *Runner) deliver(ctx context.Context, announcementID uuid.UUID) (bool, error) {
+func (r *Runner) deliver(ctx context.Context, tenantID, announcementID uuid.UUID) (bool, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
@@ -130,7 +130,7 @@ func (r *Runner) deliver(ctx context.Context, announcementID uuid.UUID) (bool, e
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	row, err := txq.MarkAnnouncementDelivered(ctx, announcementID)
+	row, err := txq.MarkAnnouncementDelivered(ctx, dbmodels.MarkAnnouncementDeliveredParams{TenantID: tenantID, ID: announcementID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return false, nil

@@ -56,10 +56,10 @@ type Runner struct {
 	// seeding a page's worth of readers.
 	followerPageSize int32
 	// publish, when set, replaces publishEpisode so tests can force a final failure.
-	publish func(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error
+	publish func(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error
 	// notify, when set, replaces notifyFollowersOfPublish so tests can force a
 	// failure after the listing is marked published and before commit.
-	notify func(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error
+	notify func(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error
 }
 
 type episodePublishFailedPayload struct {
@@ -118,7 +118,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "publishepisodes.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListEpisodesReadyToPublishWithTenantInfo(ctx)
+	rows, err := r.queries.ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list episodes ready to publish", "error", err)
 		return
@@ -138,7 +138,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	}
 }
 
-func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) {
+func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) {
 	attempt := 0
 	_, err := backoff.Retry(
 		ctx,
@@ -201,14 +201,14 @@ func newPublishBackOff() *backoff.ExponentialBackOff {
 	return bo
 }
 
-func (r *Runner) publishOne(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+func (r *Runner) publishOne(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 	if r.publish != nil {
 		return r.publish(ctx, row)
 	}
 	return r.publishEpisode(ctx, row)
 }
 
-func (r *Runner) notifyFollowers(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+func (r *Runner) notifyFollowers(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 	if r.notify != nil {
 		return r.notify(ctx, q, row)
 	}
@@ -218,7 +218,7 @@ func (r *Runner) notifyFollowers(ctx context.Context, q *dbmodels.Queries, row d
 // notifyFollowersOfPublish tells the followers of the episode inside the
 // publishing transaction, so a failure half way leaves neither the
 // notifications nor the published listing behind.
-func (r *Runner) notifyFollowersOfPublish(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+func (r *Runner) notifyFollowersOfPublish(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 	return outbox.NotifyEpisodeFollowers(ctx, q, outbox.EpisodePublication{
 		TenantID:        row.TenantID,
 		EpisodeID:       row.EpisodeID,
@@ -229,7 +229,7 @@ func (r *Runner) notifyFollowersOfPublish(ctx context.Context, q *dbmodels.Queri
 	}, r.followerPageSize)
 }
 
-func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow, notificationType string) {
+func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, notificationType string) {
 	admins, err := r.queries.ListTenantAdminIDs(ctx, row.TenantID)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list tenant admins for publish notification",
@@ -316,7 +316,7 @@ func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisod
 	}
 }
 
-func (r *Runner) notifyOperatorsOfPublishFailure(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) {
+func (r *Runner) notifyOperatorsOfPublishFailure(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) {
 	operators, err := r.queries.ListPlatformOperatorIDs(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list operators for publish-failed notification",
@@ -372,14 +372,14 @@ func (r *Runner) notifyOperatorsOfPublishFailure(ctx context.Context, row dbmode
 	}
 }
 
-func (r *Runner) publishEpisode(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoRow) error {
+func (r *Runner) publishEpisode(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 
 	qtx := r.queries.WithTx(tx)
-	marked, err := qtx.MarkEpisodePublished(ctx, row.EpisodeID)
+	marked, err := qtx.MarkEpisodePublished(ctx, dbmodels.MarkEpisodePublishedParams{TenantID: row.TenantID, EpisodeID: row.EpisodeID})
 	if err != nil {
 		_ = tx.Rollback()
 		return fmt.Errorf("mark episode published: %w", err)

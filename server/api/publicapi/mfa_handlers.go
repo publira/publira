@@ -105,7 +105,7 @@ func (a mfaAccount) InTx(ctx context.Context, fn func(q dbmodels.Querier) error)
 }
 
 func (a mfaAccount) Totp(ctx context.Context, q dbmodels.Querier) (mfaflow.Totp, bool, error) {
-	row, err := q.GetUserMfaTotpByUserID(ctx, a.actor.User.ID)
+	row, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return mfaflow.Totp{}, false, nil
 	}
@@ -130,6 +130,7 @@ func (a mfaAccount) StoreTotpSecret(ctx context.Context, q dbmodels.Querier, enc
 
 func (a mfaAccount) ClaimTotpStep(ctx context.Context, q dbmodels.Querier, step int64) (bool, error) {
 	claimed, err := q.MarkUserMfaTotpVerified(ctx, dbmodels.MarkUserMfaTotpVerifiedParams{
+		TenantID:         a.actor.Tenant.ID,
 		UserID:           a.actor.User.ID,
 		LastVerifiedStep: sql.NullInt64{Int64: step, Valid: true},
 	})
@@ -137,16 +138,16 @@ func (a mfaAccount) ClaimTotpStep(ctx context.Context, q dbmodels.Querier, step 
 }
 
 func (a mfaAccount) EnableTotp(ctx context.Context, q dbmodels.Querier) (bool, error) {
-	enabled, err := q.EnableUserMfaTotp(ctx, a.actor.User.ID)
+	enabled, err := q.EnableUserMfaTotp(ctx, dbmodels.EnableUserMfaTotpParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 	return enabled > 0, err
 }
 
 func (a mfaAccount) DeleteTotp(ctx context.Context, q dbmodels.Querier) error {
-	return q.DeleteUserMfaTotpByUserID(ctx, a.actor.User.ID)
+	return q.DeleteUserMfaTotpByUserID(ctx, dbmodels.DeleteUserMfaTotpByUserIDParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 }
 
 func (a mfaAccount) Locked(ctx context.Context, q dbmodels.Querier) (bool, error) {
-	row, err := q.GetUserMfaLockout(ctx, a.actor.User.ID)
+	row, err := q.GetUserMfaLockout(ctx, dbmodels.GetUserMfaLockoutParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -188,11 +189,11 @@ func (a mfaAccount) CountFailure(ctx context.Context, q dbmodels.Querier) (bool,
 }
 
 func (a mfaAccount) ResetFailures(ctx context.Context, q dbmodels.Querier) error {
-	return q.ResetUserMfaFailures(ctx, a.actor.User.ID)
+	return q.ResetUserMfaFailures(ctx, dbmodels.ResetUserMfaFailuresParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 }
 
 func (a mfaAccount) UnusedRecoveryCodes(ctx context.Context, q dbmodels.Querier) ([]mfaflow.RecoveryCode, error) {
-	rows, err := q.ListUnusedUserMfaRecoveryCodes(ctx, a.actor.User.ID)
+	rows, err := q.ListUnusedUserMfaRecoveryCodes(ctx, dbmodels.ListUnusedUserMfaRecoveryCodesParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 	if err != nil {
 		return nil, err
 	}
@@ -204,16 +205,16 @@ func (a mfaAccount) UnusedRecoveryCodes(ctx context.Context, q dbmodels.Querier)
 }
 
 func (a mfaAccount) MarkRecoveryCodeUsed(ctx context.Context, q dbmodels.Querier, id uuid.UUID) (bool, error) {
-	spent, err := q.MarkUserMfaRecoveryCodeUsed(ctx, id)
+	spent, err := q.MarkUserMfaRecoveryCodeUsed(ctx, dbmodels.MarkUserMfaRecoveryCodeUsedParams{TenantID: a.actor.Tenant.ID, ID: id})
 	return spent == 1, err
 }
 
 func (a mfaAccount) CountUnusedRecoveryCodes(ctx context.Context, q dbmodels.Querier) (int64, error) {
-	return q.CountUnusedUserMfaRecoveryCodes(ctx, a.actor.User.ID)
+	return q.CountUnusedUserMfaRecoveryCodes(ctx, dbmodels.CountUnusedUserMfaRecoveryCodesParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 }
 
 func (a mfaAccount) DeleteRecoveryCodes(ctx context.Context, q dbmodels.Querier) error {
-	return q.DeleteUserMfaRecoveryCodesByUserID(ctx, a.actor.User.ID)
+	return q.DeleteUserMfaRecoveryCodesByUserID(ctx, dbmodels.DeleteUserMfaRecoveryCodesByUserIDParams{TenantID: a.actor.Tenant.ID, UserID: a.actor.User.ID})
 }
 
 func (a mfaAccount) CreateRecoveryCode(ctx context.Context, q dbmodels.Querier, id uuid.UUID, hash string) error {
@@ -226,7 +227,7 @@ func (a mfaAccount) CreateRecoveryCode(ctx context.Context, q dbmodels.Querier, 
 }
 
 func (a mfaAccount) ReleaseRecoveryCodes(ctx context.Context, q dbmodels.Querier) error {
-	return tenantmembers.DeleteRecoveryCodesWithTheLastFactor(ctx, q, a.actor.User.ID)
+	return tenantmembers.DeleteRecoveryCodesWithTheLastFactor(ctx, q, a.actor.Tenant.ID, a.actor.User.ID)
 }
 
 func (a mfaAccount) FromChallenge() bool {
@@ -359,7 +360,7 @@ func (s *apiServer) actorFromChallenge(ctx context.Context, tenant dbmodels.Tena
 	if err != nil {
 		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user by public id", err, "tenant_id", tenant.ID.String())
 	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, userRef.ID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return mfaActor{}, invalidSessionError()
 	}
@@ -369,7 +370,7 @@ func (s *apiServer) actorFromChallenge(ctx context.Context, tenant dbmodels.Tena
 	if user.Status != "active" || !user.EmailVerifiedAt.Valid || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()
 	}
-	role, err := s.tenantRole(ctx, user.ID)
+	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
 	if err != nil {
 		return mfaActor{}, err
 	}
@@ -435,6 +436,7 @@ func (s *apiServer) consoleRequiresMfa(ctx context.Context, actor mfaActor) (boo
 // session the passkey already answered.
 func (s *apiServer) refuseConsoleFactor(ctx context.Context, actor mfaActor) error {
 	passkeys, err := s.queriesFor(ctx).CountUserWebauthnCredentials(ctx, dbmodels.CountUserWebauthnCredentialsParams{
+		TenantID:     actor.Tenant.ID,
 		UserID:       actor.User.ID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
 	})

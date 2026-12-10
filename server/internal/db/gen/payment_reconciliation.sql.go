@@ -14,7 +14,7 @@ import (
 	"github.com/lib/pq"
 )
 
-const ClaimPaymentReconciliation = `-- name: ClaimPaymentReconciliation :one
+const ClaimPaymentReconciliationAcrossTenants = `-- name: ClaimPaymentReconciliationAcrossTenants :one
 UPDATE payment_reconciliations
 SET claimed_at = $1
 WHERE id = (
@@ -37,7 +37,7 @@ WHERE id = (
 RETURNING id, tenant_id, provider, store, start_date, end_date, time_zone, starts_at, ends_at, started_at, claimed_at, finished_at, failure, record_count, purchase_count, matched_count, finding_count
 `
 
-type ClaimPaymentReconciliationParams struct {
+type ClaimPaymentReconciliationAcrossTenantsParams struct {
 	ClaimedAt   sql.NullTime `json:"claimed_at"`
 	StaleBefore sql.NullTime `json:"stale_before"`
 }
@@ -48,8 +48,8 @@ type ClaimPaymentReconciliationParams struct {
 // they were started keeps the runs one tenant starts from holding back every
 // other tenant's. SKIP LOCKED keeps two workers that ask at once from taking
 // the same run.
-func (q *Queries) ClaimPaymentReconciliation(ctx context.Context, arg ClaimPaymentReconciliationParams) (PaymentReconciliation, error) {
-	row := q.db.QueryRowContext(ctx, ClaimPaymentReconciliation, arg.ClaimedAt, arg.StaleBefore)
+func (q *Queries) ClaimPaymentReconciliationAcrossTenants(ctx context.Context, arg ClaimPaymentReconciliationAcrossTenantsParams) (PaymentReconciliation, error) {
+	row := q.db.QueryRowContext(ctx, ClaimPaymentReconciliationAcrossTenants, arg.ClaimedAt, arg.StaleBefore)
 	var i PaymentReconciliation
 	err := row.Scan(
 		&i.ID,
@@ -243,15 +243,15 @@ func (q *Queries) CreatePaymentReconciliationFinding(ctx context.Context, arg Cr
 	return err
 }
 
-const DeleteExpiredPaymentReconciliations = `-- name: DeleteExpiredPaymentReconciliations :execrows
+const DeleteExpiredPaymentReconciliationsAcrossTenants = `-- name: DeleteExpiredPaymentReconciliationsAcrossTenants :execrows
 DELETE FROM payment_reconciliations
 WHERE finished_at < $1
 `
 
 // The runs that finished before finished_before, every tenant's, which take
 // their findings with them.
-func (q *Queries) DeleteExpiredPaymentReconciliations(ctx context.Context, finishedBefore sql.NullTime) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteExpiredPaymentReconciliations, finishedBefore)
+func (q *Queries) DeleteExpiredPaymentReconciliationsAcrossTenants(ctx context.Context, finishedBefore sql.NullTime) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteExpiredPaymentReconciliationsAcrossTenants, finishedBefore)
 	if err != nil {
 		return 0, err
 	}

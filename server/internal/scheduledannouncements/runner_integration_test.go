@@ -155,7 +155,7 @@ func TestDeliverPassesOverAnAnnouncementNoLongerDue(t *testing.T) {
 			}
 
 			reval := &stubRecorder{}
-			delivered, err := New(pg.OpenTickerDB(t), reval, quietLogger()).deliver(t.Context(), id)
+			delivered, err := New(pg.OpenTickerDB(t), reval, quietLogger()).deliver(t.Context(), tenant.ID, id)
 			if err != nil {
 				t.Fatalf("deliver: %v", err)
 			}

@@ -448,7 +448,7 @@ func expectAdminLock(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 func expectAccountLock(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, now time.Time) {
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForUpdate)).
-		WithArgs(userID).
+		WithArgs(tenantID, userID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}).
 			AddRow(userID, "USER000001", "alice@example.com", "hashed", "Alice", now, "active", tenantID, now, int32(1), nil, nil, nil, nil, now, nil))
 }
@@ -467,12 +467,12 @@ func TestAddTenantMemberSuccess(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 
 	expectAccountLock(mock, tenantID, targetUserID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateTenantUserRole)).
@@ -519,7 +519,7 @@ func TestAddTenantMemberByEmailSuccess(t *testing.T) {
 
 	expectAccountLock(mock, tenantID, targetUserID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateTenantUserRole)).
@@ -612,7 +612,7 @@ func TestAddTenantMemberUserNotFound(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(uuid.MustParse(testUserID)).
+		WithArgs(tenantID, uuid.MustParse(testUserID)).
 		WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 
@@ -640,12 +640,12 @@ func TestAddTenantMemberAlreadyExists(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 
 	expectAccountLock(mock, tenantID, targetUserID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 	mock.ExpectRollback()
 
@@ -691,7 +691,7 @@ func TestAddTenantMemberRefusesAnAccountItWouldNotGrantTo(t *testing.T) {
 					AddRow(tenantID, "TENANT001", "tenant.example.com", "Test Tenant", now, "active", nil, "UTC", "ja", testSupportedLocalesRow, nil, nil))
 			mock.ExpectBegin()
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-				WithArgs(targetUserID).
+				WithArgs(tenantID, targetUserID).
 				WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", tt.status, tenantID, now))
 			mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('lock_timeout', $1, true)")).
 				WithArgs(tenantlock.Timeout.String()).
@@ -700,7 +700,7 @@ func TestAddTenantMemberRefusesAnAccountItWouldNotGrantTo(t *testing.T) {
 				WithArgs("tenant-admins:" + tenantID.String()).
 				WillReturnResult(sqlmock.NewResult(0, 0))
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForUpdate)).
-				WithArgs(targetUserID).
+				WithArgs(tenantID, targetUserID).
 				WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}).
 					AddRow(targetUserID, "USER000001", "alice@example.com", "hashed", "Alice", now, tt.status, tenantID, verifiedAt, int32(1), nil, nil, nil, nil, nil, nil))
 			mock.ExpectRollback()
@@ -733,15 +733,15 @@ func TestUpdateTenantMemberRoleSuccess(t *testing.T) {
 	mock.ExpectBegin()
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteTenantUserRolesByUserID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateTenantUserRole)).
 		WithArgs(sqlmock.AnyArg(), tenantID, targetUserID, "tenant_editor").
@@ -778,11 +778,11 @@ func TestUpdateTenantMemberRoleMemberNotFound(t *testing.T) {
 	mock.ExpectBegin()
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 	mock.ExpectRollback()
 
@@ -812,14 +812,14 @@ func TestRemoveTenantMemberSuccess(t *testing.T) {
 	mock.ExpectBegin()
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteTenantUserRolesByUserID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	expectTenantMemberAuditLogInsert(mock, operatorID, tenantID, "tenant_member_removed", targetUserID)
 	mock.ExpectCommit()
@@ -852,13 +852,13 @@ func TestRemoveTenantMemberRollsBackWhenItsEntryFails(t *testing.T) {
 	mock.ExpectBegin()
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", "active", tenantID, now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteTenantUserRolesByUserID)).
-		WithArgs(targetUserID).
+		WithArgs(tenantID, targetUserID).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertPlatformAuditLog)).
 		WillReturnError(errors.New("connection reset"))
@@ -887,7 +887,7 @@ func TestRemoveTenantMemberNotFound(t *testing.T) {
 	mock.ExpectBegin()
 	expectAdminLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(uuid.MustParse(testUserID)).
+		WithArgs(tenantID, uuid.MustParse(testUserID)).
 		WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 

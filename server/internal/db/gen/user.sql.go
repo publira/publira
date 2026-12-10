@@ -17,26 +17,38 @@ import (
 const ActivateInactiveUserByID = `-- name: ActivateInactiveUserByID :exec
 UPDATE users
 SET status = 'active'
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
     AND status = 'inactive'
 `
 
+type ActivateInactiveUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Only an account waiting for its address to be confirmed becomes active, so
 // confirming the address never lifts a suspension.
-func (q *Queries) ActivateInactiveUserByID(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, ActivateInactiveUserByID, id)
+func (q *Queries) ActivateInactiveUserByID(ctx context.Context, arg ActivateInactiveUserByIDParams) error {
+	_, err := q.db.ExecContext(ctx, ActivateInactiveUserByID, arg.TenantID, arg.ID)
 	return err
 }
 
 const BumpUserCredentialsVersion = `-- name: BumpUserCredentialsVersion :one
 UPDATE users
 SET credentials_version = credentials_version + 1
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
-func (q *Queries) BumpUserCredentialsVersion(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, BumpUserCredentialsVersion, id)
+type BumpUserCredentialsVersionParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) BumpUserCredentialsVersion(ctx context.Context, arg BumpUserCredentialsVersionParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, BumpUserCredentialsVersion, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -96,7 +108,8 @@ SET name = $1,
         ELSE status
     END,
     credentials_version = credentials_version + 1
-WHERE id = $3
+WHERE tenant_id = $3::uuid
+    AND id = $4
     AND (
         email_verified_at IS NULL
         OR (password_hash IS NOT NULL AND password_proven_at IS NULL)
@@ -107,6 +120,7 @@ RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_
 type ClaimUnprovenUserByIDParams struct {
 	Name         string         `json:"name"`
 	PasswordHash sql.NullString `json:"password_hash"`
+	TenantID     uuid.UUID      `json:"tenant_id"`
 	ID           uuid.UUID      `json:"id"`
 }
 
@@ -118,7 +132,12 @@ type ClaimUnprovenUserByIDParams struct {
 // through a sign-up's own link does not prove the password, so an account in
 // that state is handed over too.
 func (q *Queries) ClaimUnprovenUserByID(ctx context.Context, arg ClaimUnprovenUserByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, ClaimUnprovenUserByID, arg.Name, arg.PasswordHash, arg.ID)
+	row := q.db.QueryRowContext(ctx, ClaimUnprovenUserByID,
+		arg.Name,
+		arg.PasswordHash,
+		arg.TenantID,
+		arg.ID,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -170,7 +189,7 @@ func (q *Queries) CountOtherActiveTenantAdmins(ctx context.Context, arg CountOth
 	return column_1, err
 }
 
-const CountPendingEndUsers = `-- name: CountPendingEndUsers :one
+const CountPendingEndUsersAcrossTenants = `-- name: CountPendingEndUsersAcrossTenants :one
 SELECT COUNT(*)::int
 FROM users u
 WHERE u.status = 'inactive'
@@ -181,8 +200,8 @@ WHERE u.status = 'inactive'
     )
 `
 
-func (q *Queries) CountPendingEndUsers(ctx context.Context) (int32, error) {
-	row := q.db.QueryRowContext(ctx, CountPendingEndUsers)
+func (q *Queries) CountPendingEndUsersAcrossTenants(ctx context.Context) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountPendingEndUsersAcrossTenants)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -300,22 +319,34 @@ func (q *Queries) DeleteTenantReader(ctx context.Context, arg DeleteTenantReader
 
 const DeleteTenantUserRolesByUserID = `-- name: DeleteTenantUserRolesByUserID :exec
 DELETE FROM tenant_user_roles
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
 
-func (q *Queries) DeleteTenantUserRolesByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteTenantUserRolesByUserID, userID)
+type DeleteTenantUserRolesByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteTenantUserRolesByUserID(ctx context.Context, arg DeleteTenantUserRolesByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteTenantUserRolesByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
 const DeleteUserByID = `-- name: DeleteUserByID :exec
 DELETE FROM users
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
 `
 
+type DeleteUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Hard delete. Related rows go with the user wherever the foreign key cascades.
-func (q *Queries) DeleteUserByID(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserByID, id)
+func (q *Queries) DeleteUserByID(ctx context.Context, arg DeleteUserByIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserByID, arg.TenantID, arg.ID)
 	return err
 }
 
@@ -558,11 +589,50 @@ func (q *Queries) GetUserByEmailForTenant(ctx context.Context, arg GetUserByEmai
 const GetUserByID = `-- name: GetUserByID :one
 SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
+WHERE tenant_id = $1::uuid
+    AND id = $2
+`
+
+type GetUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, arg GetUserByIDParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, GetUserByID, arg.TenantID, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Status,
+		&i.TenantID,
+		&i.EmailVerifiedAt,
+		&i.CredentialsVersion,
+		&i.BirthDate,
+		&i.IconImageID,
+		&i.IconPresetID,
+		&i.LastLocale,
+		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
+	)
+	return i, err
+}
+
+const GetUserByIDAcrossTenants = `-- name: GetUserByIDAcrossTenants :one
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
+FROM users
 WHERE id = $1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, GetUserByID, id)
+// The Platform Console's read of an account it is given the ID of, whichever
+// tenant holds it. What the console then writes to the account names the
+// tenant this row carries.
+func (q *Queries) GetUserByIDAcrossTenants(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRowContext(ctx, GetUserByIDAcrossTenants, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -632,12 +702,18 @@ func (q *Queries) GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTe
 const GetUserByIDForUpdate = `-- name: GetUserByIDForUpdate :one
 SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 FROM users
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
 FOR UPDATE
 `
 
-func (q *Queries) GetUserByIDForUpdate(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, GetUserByIDForUpdate, id)
+type GetUserByIDForUpdateParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) GetUserByIDForUpdate(ctx context.Context, arg GetUserByIDForUpdateParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, GetUserByIDForUpdate, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -660,7 +736,7 @@ func (q *Queries) GetUserByIDForUpdate(ctx context.Context, id uuid.UUID) (User,
 	return i, err
 }
 
-const GetUserByPublicID = `-- name: GetUserByPublicID :one
+const GetUserByPublicIDAcrossTenants = `-- name: GetUserByPublicIDAcrossTenants :one
 SELECT u.id,
     u.public_id,
     u.name,
@@ -673,7 +749,7 @@ WHERE u.public_id = $1
 LIMIT 1
 `
 
-type GetUserByPublicIDRow struct {
+type GetUserByPublicIDAcrossTenantsRow struct {
 	ID        uuid.UUID     `json:"id"`
 	PublicID  string        `json:"public_id"`
 	Name      string        `json:"name"`
@@ -683,9 +759,9 @@ type GetUserByPublicIDRow struct {
 	CreatedAt time.Time     `json:"created_at"`
 }
 
-func (q *Queries) GetUserByPublicID(ctx context.Context, publicID string) (GetUserByPublicIDRow, error) {
-	row := q.db.QueryRowContext(ctx, GetUserByPublicID, publicID)
-	var i GetUserByPublicIDRow
+func (q *Queries) GetUserByPublicIDAcrossTenants(ctx context.Context, publicID string) (GetUserByPublicIDAcrossTenantsRow, error) {
+	row := q.db.QueryRowContext(ctx, GetUserByPublicIDAcrossTenants, publicID)
+	var i GetUserByPublicIDAcrossTenantsRow
 	err := row.Scan(
 		&i.ID,
 		&i.PublicID,
@@ -781,7 +857,7 @@ func (q *Queries) GetUserNotificationSettings(ctx context.Context, arg GetUserNo
 	return i, err
 }
 
-const ListEndUsersAsc = `-- name: ListEndUsersAsc :many
+const ListEndUsersAscAcrossTenants = `-- name: ListEndUsersAscAcrossTenants :many
 SELECT u.id,
     u.public_id,
     u.name,
@@ -829,7 +905,7 @@ ORDER BY u.created_at ASC, u.id ASC
 LIMIT $10
 `
 
-type ListEndUsersAscParams struct {
+type ListEndUsersAscAcrossTenantsParams struct {
 	CreatedAfter    sql.NullTime   `json:"created_after"`
 	CreatedBefore   sql.NullTime   `json:"created_before"`
 	Status          sql.NullString `json:"status"`
@@ -842,7 +918,7 @@ type ListEndUsersAscParams struct {
 	Limit           int32          `json:"limit"`
 }
 
-type ListEndUsersAscRow struct {
+type ListEndUsersAscAcrossTenantsRow struct {
 	ID             uuid.UUID `json:"id"`
 	PublicID       string    `json:"public_id"`
 	Name           string    `json:"name"`
@@ -853,8 +929,8 @@ type ListEndUsersAscRow struct {
 	TenantName     string    `json:"tenant_name"`
 }
 
-func (q *Queries) ListEndUsersAsc(ctx context.Context, arg ListEndUsersAscParams) ([]ListEndUsersAscRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEndUsersAsc,
+func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndUsersAscAcrossTenantsParams) ([]ListEndUsersAscAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEndUsersAscAcrossTenants,
 		arg.CreatedAfter,
 		arg.CreatedBefore,
 		arg.Status,
@@ -870,9 +946,9 @@ func (q *Queries) ListEndUsersAsc(ctx context.Context, arg ListEndUsersAscParams
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEndUsersAscRow
+	var items []ListEndUsersAscAcrossTenantsRow
 	for rows.Next() {
-		var i ListEndUsersAscRow
+		var i ListEndUsersAscAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.PublicID,
@@ -896,7 +972,7 @@ func (q *Queries) ListEndUsersAsc(ctx context.Context, arg ListEndUsersAscParams
 	return items, nil
 }
 
-const ListEndUsersDesc = `-- name: ListEndUsersDesc :many
+const ListEndUsersDescAcrossTenants = `-- name: ListEndUsersDescAcrossTenants :many
 SELECT u.id,
     u.public_id,
     u.name,
@@ -944,7 +1020,7 @@ ORDER BY u.created_at DESC, u.id DESC
 LIMIT $10
 `
 
-type ListEndUsersDescParams struct {
+type ListEndUsersDescAcrossTenantsParams struct {
 	CreatedAfter    sql.NullTime   `json:"created_after"`
 	CreatedBefore   sql.NullTime   `json:"created_before"`
 	Status          sql.NullString `json:"status"`
@@ -957,7 +1033,7 @@ type ListEndUsersDescParams struct {
 	Limit           int32          `json:"limit"`
 }
 
-type ListEndUsersDescRow struct {
+type ListEndUsersDescAcrossTenantsRow struct {
 	ID             uuid.UUID `json:"id"`
 	PublicID       string    `json:"public_id"`
 	Name           string    `json:"name"`
@@ -975,8 +1051,8 @@ type ListEndUsersDescRow struct {
 // Forward uses the DESC query; backward uses ASC so the index can be scanned
 // in reverse. The handler flips ASC rows back into display order.
 // cursor rules: proto/README.md.
-func (q *Queries) ListEndUsersDesc(ctx context.Context, arg ListEndUsersDescParams) ([]ListEndUsersDescRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEndUsersDesc,
+func (q *Queries) ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEndUsersDescAcrossTenantsParams) ([]ListEndUsersDescAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListEndUsersDescAcrossTenants,
 		arg.CreatedAfter,
 		arg.CreatedBefore,
 		arg.Status,
@@ -992,9 +1068,9 @@ func (q *Queries) ListEndUsersDesc(ctx context.Context, arg ListEndUsersDescPara
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListEndUsersDescRow
+	var items []ListEndUsersDescAcrossTenantsRow
 	for rows.Next() {
-		var i ListEndUsersDescRow
+		var i ListEndUsersDescAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.PublicID,
@@ -1504,12 +1580,18 @@ func (q *Queries) ListTenantReadersDesc(ctx context.Context, arg ListTenantReade
 const ListTenantUserRoles = `-- name: ListTenantUserRoles :many
 SELECT role
 FROM tenant_user_roles
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 ORDER BY role
 `
 
-func (q *Queries) ListTenantUserRoles(ctx context.Context, userID uuid.UUID) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantUserRoles, userID)
+type ListTenantUserRolesParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) ListTenantUserRoles(ctx context.Context, arg ListTenantUserRolesParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantUserRoles, arg.TenantID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -1796,23 +1878,25 @@ func (q *Queries) MarkUserEmailUndeliverable(ctx context.Context, arg MarkUserEm
 
 const ResetUserPasswordHashByID = `-- name: ResetUserPasswordHashByID :one
 UPDATE users
-SET password_hash = $2,
+SET password_hash = $1,
     password_proven_at = NOW(),
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type ResetUserPasswordHashByIDParams struct {
-	ID           uuid.UUID      `json:"id"`
 	PasswordHash sql.NullString `json:"password_hash"`
+	TenantID     uuid.UUID      `json:"tenant_id"`
+	ID           uuid.UUID      `json:"id"`
 }
 
 // Replaces the password on the strength of a link mailed to the address, which
 // proves whoever set it holds the address, and that the address takes mail
 // again.
 func (q *Queries) ResetUserPasswordHashByID(ctx context.Context, arg ResetUserPasswordHashByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, ResetUserPasswordHashByID, arg.ID, arg.PasswordHash)
+	row := q.db.QueryRowContext(ctx, ResetUserPasswordHashByID, arg.PasswordHash, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -1913,15 +1997,17 @@ func (q *Queries) SetTenantReaderBirthDate(ctx context.Context, arg SetTenantRea
 
 const SetUserBirthDateByID = `-- name: SetUserBirthDateByID :one
 UPDATE users
-SET birth_date = $2
-WHERE id = $1
+SET birth_date = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
     AND birth_date IS NULL
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type SetUserBirthDateByIDParams struct {
-	ID        uuid.UUID    `json:"id"`
 	BirthDate sql.NullTime `json:"birth_date"`
+	TenantID  uuid.UUID    `json:"tenant_id"`
+	ID        uuid.UUID    `json:"id"`
 }
 
 // Written once. The IS NULL guard is what makes that true of two requests that
@@ -1929,7 +2015,7 @@ type SetUserBirthDateByIDParams struct {
 // comes back as no rows, which the caller reports as a refusal rather than as
 // a missing account.
 func (q *Queries) SetUserBirthDateByID(ctx context.Context, arg SetUserBirthDateByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, SetUserBirthDateByID, arg.ID, arg.BirthDate)
+	row := q.db.QueryRowContext(ctx, SetUserBirthDateByID, arg.BirthDate, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2080,16 +2166,22 @@ SET password_hash = NULL,
         ELSE status
     END,
     credentials_version = credentials_version + 1
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
     AND email_verified_at IS NULL
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
+type TakeOverUnverifiedUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // Confirms an address nobody had confirmed on the strength of a provider's
 // verified claim to it. The password goes: whoever set it never proved the
 // address was theirs, and could otherwise sign in beside its owner.
-func (q *Queries) TakeOverUnverifiedUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, TakeOverUnverifiedUserByID, id)
+func (q *Queries) TakeOverUnverifiedUserByID(ctx context.Context, arg TakeOverUnverifiedUserByIDParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, TakeOverUnverifiedUserByID, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2189,14 +2281,20 @@ func (q *Queries) UnsuspendTenantReader(ctx context.Context, arg UnsuspendTenant
 const UnsuspendUserByID = `-- name: UnsuspendUserByID :one
 UPDATE users
 SET status = CASE WHEN email_verified_at IS NULL THEN 'inactive' ELSE 'active' END
-WHERE id = $1
+WHERE tenant_id = $1::uuid
+    AND id = $2
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
+type UnsuspendUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
 // A user who never confirmed their address goes back to inactive, the state
 // VerifyUserEmail activates.
-func (q *Queries) UnsuspendUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, UnsuspendUserByID, id)
+func (q *Queries) UnsuspendUserByID(ctx context.Context, arg UnsuspendUserByIDParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, UnsuspendUserByID, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2221,16 +2319,18 @@ func (q *Queries) UnsuspendUserByID(ctx context.Context, id uuid.UUID) (User, er
 
 const UpdateUserEmailByID = `-- name: UpdateUserEmailByID :one
 UPDATE users
-SET email = $2,
+SET email = $1,
     password_proven_at = NULL,
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserEmailByIDParams struct {
-	ID    uuid.UUID `json:"id"`
-	Email string    `json:"email"`
+	Email    string    `json:"email"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 // Whoever set the password proved the address being replaced, not this one,
@@ -2238,7 +2338,7 @@ type UpdateUserEmailByIDParams struct {
 // says nothing about the new one, which the link that confirmed the change
 // reached.
 func (q *Queries) UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, UpdateUserEmailByID, arg.ID, arg.Email)
+	row := q.db.QueryRowContext(ctx, UpdateUserEmailByID, arg.Email, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2263,21 +2363,23 @@ func (q *Queries) UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailBy
 
 const UpdateUserEmailVerifiedAtByID = `-- name: UpdateUserEmailVerifiedAtByID :one
 UPDATE users
-SET email_verified_at = $2,
+SET email_verified_at = $1,
     email_undeliverable_at = NULL
-WHERE id = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserEmailVerifiedAtByIDParams struct {
-	ID              uuid.UUID    `json:"id"`
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
+	TenantID        uuid.UUID    `json:"tenant_id"`
+	ID              uuid.UUID    `json:"id"`
 }
 
 // Confirming the address proves it takes mail again, so a refusal recorded
 // for it no longer keeps notification mail from it.
 func (q *Queries) UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateUserEmailVerifiedAtByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, UpdateUserEmailVerifiedAtByID, arg.ID, arg.EmailVerifiedAt)
+	row := q.db.QueryRowContext(ctx, UpdateUserEmailVerifiedAtByID, arg.EmailVerifiedAt, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2302,18 +2404,20 @@ func (q *Queries) UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateU
 
 const UpdateUserNameByID = `-- name: UpdateUserNameByID :one
 UPDATE users
-SET name = $2
-WHERE id = $1
+SET name = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserNameByIDParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	Name     string    `json:"name"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateUserNameByID(ctx context.Context, arg UpdateUserNameByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, UpdateUserNameByID, arg.ID, arg.Name)
+	row := q.db.QueryRowContext(ctx, UpdateUserNameByID, arg.Name, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2338,20 +2442,22 @@ func (q *Queries) UpdateUserNameByID(ctx context.Context, arg UpdateUserNameByID
 
 const UpdateUserPasswordHashByID = `-- name: UpdateUserPasswordHashByID :one
 UPDATE users
-SET password_hash = $2
-WHERE id = $1
+SET password_hash = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserPasswordHashByIDParams struct {
-	ID           uuid.UUID      `json:"id"`
 	PasswordHash sql.NullString `json:"password_hash"`
+	TenantID     uuid.UUID      `json:"tenant_id"`
+	ID           uuid.UUID      `json:"id"`
 }
 
 // Replaces the password on the strength of the one it replaces, so the new
 // password is exactly as proven as the old one was.
 func (q *Queries) UpdateUserPasswordHashByID(ctx context.Context, arg UpdateUserPasswordHashByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, UpdateUserPasswordHashByID, arg.ID, arg.PasswordHash)
+	row := q.db.QueryRowContext(ctx, UpdateUserPasswordHashByID, arg.PasswordHash, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -2376,18 +2482,20 @@ func (q *Queries) UpdateUserPasswordHashByID(ctx context.Context, arg UpdateUser
 
 const UpdateUserStatusByID = `-- name: UpdateUserStatusByID :one
 UPDATE users
-SET status = $2
-WHERE id = $1
+SET status = $1
+WHERE tenant_id = $2::uuid
+    AND id = $3
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type UpdateUserStatusByIDParams struct {
-	ID     uuid.UUID `json:"id"`
-	Status string    `json:"status"`
+	Status   string    `json:"status"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateUserStatusByID(ctx context.Context, arg UpdateUserStatusByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, UpdateUserStatusByID, arg.ID, arg.Status)
+	row := q.db.QueryRowContext(ctx, UpdateUserStatusByID, arg.Status, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,

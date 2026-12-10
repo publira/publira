@@ -183,7 +183,7 @@ func (s *adminServer) seriesWithEyeCatchVariants(ctx context.Context, tenantID, 
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get series after eye catch aspect upload", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 	}
-	creatorsBySeriesID, err := s.seriesCreatorsBySeriesIDs(ctx, []uuid.UUID{row.ID})
+	creatorsBySeriesID, err := s.seriesCreatorsBySeriesIDs(ctx, tenantID, []uuid.UUID{row.ID})
 	if err != nil {
 		return nil, err
 	}

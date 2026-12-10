@@ -763,7 +763,7 @@ func TestCatalogSearchPublishedLabelsAttachesEyeCatchVariants(t *testing.T) {
 		WithArgs("web", tenantID, sqlmock.AnyArg()).
 		WillReturnRows(searchLabelColumns().AddRow(labelID, "LABELPUB001", "Jump", imageID, now, int32(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListLabelImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "label_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height"}).
 			AddRow(uuid.Must(uuid.NewV7()), imageID, "portrait", "portrait_1200w", "image/webp", int64(2048), int32(1200), int32(1600)))
 

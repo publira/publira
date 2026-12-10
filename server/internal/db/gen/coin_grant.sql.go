@@ -122,7 +122,7 @@ func (q *Queries) DrawCoinGrant(ctx context.Context, arg DrawCoinGrantParams) er
 	return err
 }
 
-const ExpireLapsedCoinGrants = `-- name: ExpireLapsedCoinGrants :many
+const ExpireLapsedCoinGrantsAcrossTenants = `-- name: ExpireLapsedCoinGrantsAcrossTenants :many
 WITH lapsed AS (
     SELECT id,
         tenant_id,
@@ -168,7 +168,7 @@ RETURNING tenant_id,
     coins
 `
 
-type ExpireLapsedCoinGrantsRow struct {
+type ExpireLapsedCoinGrantsAcrossTenantsRow struct {
 	TenantID uuid.UUID     `json:"tenant_id"`
 	GrantID  uuid.NullUUID `json:"grant_id"`
 	Coins    int32         `json:"coins"`
@@ -178,15 +178,15 @@ type ExpireLapsedCoinGrantsRow struct {
 // unspent, and zeroes what the grants have left so that the next pass does not
 // reach them again. Each expiry is dated when its grant expired. A grant a
 // spend holds is passed over and reached by a later pass.
-func (q *Queries) ExpireLapsedCoinGrants(ctx context.Context, batch int32) ([]ExpireLapsedCoinGrantsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ExpireLapsedCoinGrants, batch)
+func (q *Queries) ExpireLapsedCoinGrantsAcrossTenants(ctx context.Context, batch int32) ([]ExpireLapsedCoinGrantsAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ExpireLapsedCoinGrantsAcrossTenants, batch)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ExpireLapsedCoinGrantsRow
+	var items []ExpireLapsedCoinGrantsAcrossTenantsRow
 	for rows.Next() {
-		var i ExpireLapsedCoinGrantsRow
+		var i ExpireLapsedCoinGrantsAcrossTenantsRow
 		if err := rows.Scan(&i.TenantID, &i.GrantID, &i.Coins); err != nil {
 			return nil, err
 		}

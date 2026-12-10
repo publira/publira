@@ -14,7 +14,7 @@ const (
 	maxDashboardRecentEventsLimit     = int32(50)
 )
 
-func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsRow) *publirasplatformv1.DashboardRecentEvent {
+func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRow) *publirasplatformv1.DashboardRecentEvent {
 	actor := row.Actor
 	if actor == "" {
 		actor = "system"
@@ -49,7 +49,7 @@ func (s *platformServer) GetDashboardSummary(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count suspended tenants for dashboard", err)
 	}
-	pendingEndUsers, err := s.queriesFor(ctx).CountPendingEndUsers(ctx)
+	pendingEndUsers, err := s.queriesFor(ctx).CountPendingEndUsersAcrossTenants(ctx)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count pending end users for dashboard", err)
 	}
@@ -62,7 +62,7 @@ func (s *platformServer) GetDashboardSummary(
 		limit = maxDashboardRecentEventsLimit
 	}
 
-	recentEvents, err := s.queriesFor(ctx).ListRecentPlatformEvents(ctx, limit)
+	recentEvents, err := s.queriesFor(ctx).ListRecentPlatformEventsAcrossTenants(ctx, limit)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list recent platform events for dashboard", err)
 	}

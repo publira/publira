@@ -28,9 +28,9 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/campaignpri
 // Queries is the part of the generated querier this runner uses. The
 // connection behind it must bypass RLS: the listing spans every tenant.
 type Queries interface {
-	ListEpisodeCampaignPriceBoundariesDue(ctx context.Context) ([]dbmodels.ListEpisodeCampaignPriceBoundariesDueRow, error)
-	MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, id uuid.UUID) error
+	ListEpisodeCampaignPriceBoundariesDueAcrossTenants(ctx context.Context) ([]dbmodels.ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow, error)
+	MarkEpisodeCampaignPriceStartRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeCampaignPriceStartRevalidatedParams) error
+	MarkEpisodeCampaignPriceEndRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeCampaignPriceEndRevalidatedParams) error
 }
 
 // Revalidator records Next.js cache tags as owed. *revalidate.Requester
@@ -73,7 +73,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "campaignprices.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListEpisodeCampaignPriceBoundariesDue(ctx)
+	rows, err := r.queries.ListEpisodeCampaignPriceBoundariesDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list due campaign price boundaries", "error", err)
 		return
@@ -85,7 +85,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.campaign_prices.due", len(rows)))
 	r.logger.InfoContext(ctx, "found campaign price boundaries to apply", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListEpisodeCampaignPriceBoundariesDueRow)
+	byTenant := make(map[uuid.UUID][]dbmodels.ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow)
 	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		if _, seen := byTenant[row.TenantID]; !seen {
@@ -106,7 +106,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // answers for. The order matters: a boundary marked before the drop is owed
 // would never be retried, and the site would keep quoting the price of the
 // side of the boundary it has already left.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListEpisodeCampaignPriceBoundariesDueRow) {
+func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListEpisodeCampaignPriceBoundariesDueAcrossTenantsRow) {
 	if r.reval != nil {
 		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
 			r.logger.WarnContext(ctx, "failed to record a revalidation after a campaign price boundary",
@@ -120,7 +120,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 
 	for _, row := range rows {
 		if row.StartDue.Valid && row.StartDue.Bool {
-			if err := r.queries.MarkEpisodeCampaignPriceStartRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkEpisodeCampaignPriceStartRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceStartRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark campaign price start applied",
 					"tenant_id", tenantID.String(),
 					"campaign_price_id", row.ID.String(),
@@ -130,7 +130,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 			}
 		}
 		if row.EndDue.Valid && row.EndDue.Bool {
-			if err := r.queries.MarkEpisodeCampaignPriceEndRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkEpisodeCampaignPriceEndRevalidated(ctx, dbmodels.MarkEpisodeCampaignPriceEndRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark campaign price end applied",
 					"tenant_id", tenantID.String(),
 					"campaign_price_id", row.ID.String(),

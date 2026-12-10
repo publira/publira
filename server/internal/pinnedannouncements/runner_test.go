@@ -14,17 +14,18 @@ import (
 )
 
 type stubQueries struct {
-	due      []dbmodels.ListPinnedAnnouncementsDueRow
+	due      []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow
 	dueErr   error
 	cleared  []uuid.UUID
 	clearErr error
 }
 
-func (s *stubQueries) ListPinnedAnnouncementsDue(context.Context) ([]dbmodels.ListPinnedAnnouncementsDueRow, error) {
+func (s *stubQueries) ListPinnedAnnouncementsDueAcrossTenants(context.Context) ([]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow, error) {
 	return s.due, s.dueErr
 }
 
-func (s *stubQueries) ClearAnnouncementPin(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) ClearAnnouncementPin(_ context.Context, arg dbmodels.ClearAnnouncementPinParams) error {
+	id := arg.ID
 	if s.clearErr != nil {
 		return s.clearErr
 	}
@@ -55,7 +56,7 @@ func TestRunOnceDropsOneTagPerTenantAndClearsEveryPin(t *testing.T) {
 	second := uuid.Must(uuid.NewV7())
 	third := uuid.Must(uuid.NewV7())
 
-	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow{
 		{ID: first, TenantID: tenantA},
 		{ID: second, TenantID: tenantA},
 		{ID: third, TenantID: tenantB},
@@ -82,7 +83,7 @@ func TestRunOnceDropsOneTagPerTenantAndClearsEveryPin(t *testing.T) {
 // banner would stay above every page until the entry expired.
 func TestRunOnceLeavesThePinWhenTheCacheCannotBeDropped(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow{
 		{ID: uuid.Must(uuid.NewV7()), TenantID: tenantID},
 	}}
 
@@ -97,7 +98,7 @@ func TestRunOnceLeavesThePinWhenTheCacheCannotBeDropped(t *testing.T) {
 // collecting them.
 func TestRunOnceClearsPinsWithNoRevalidator(t *testing.T) {
 	announcementID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueRow{
+	queries := &stubQueries{due: []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow{
 		{ID: announcementID, TenantID: uuid.Must(uuid.NewV7())},
 	}}
 

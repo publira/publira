@@ -134,7 +134,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
 	// Only the requested ratio is cleared; the other three keep their rows.
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesImageVariantsByType)).
-		WithArgs(imageID, "landscape").
+		WithArgs(tenantID, imageID, "landscape").
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	// landscape is delivered at 800 / 1200 / 1600 px wide.
 	for range 3 {
@@ -142,7 +142,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			WillReturnRows(createdImageVariantRow("series_image_id", tenantID, imageID, "landscape", now))
 	}
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchSeriesImage)).
-		WithArgs(imageID).
+		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
@@ -152,12 +152,12 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
 			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
 	landscapeID := uuid.Must(uuid.NewV7())
 	portraitID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows(eyeCatchVariantColumns("series_image_id")).
 			AddRow(landscapeID, imageID, "landscape", "landscape_1600w", "image/jpeg", int64(4096), int32(1600), int32(900)).
 			AddRow(portraitID, imageID, "portrait", "portrait_1200w", "image/jpeg", int64(4096), int32(1200), int32(1600)))
@@ -305,14 +305,14 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
 			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesImageVariantsByType)).
-		WithArgs(imageID, "landscape").
+		WithArgs(tenantID, imageID, "landscape").
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	for range 3 {
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateSeriesImageVariant)).
 			WillReturnRows(createdImageVariantRow("series_image_id", tenantID, imageID, "landscape", now))
 	}
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchSeriesImage)).
-		WithArgs(imageID).
+		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
@@ -322,10 +322,10 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
 			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows(eyeCatchVariantColumns("series_image_id")).
 			AddRow(uuid.Must(uuid.NewV7()), imageID, "landscape", "landscape_1600w", "image/jpeg", int64(4096), int32(1600), int32(900)))
 
@@ -469,7 +469,7 @@ func TestUploadLabelEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(labelRowColumns()).
 			AddRow(labelID, tenantID, "LABEL001", "Weekly", now, imageID, now))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteLabelImageVariantsByType)).
-		WithArgs(imageID, "square").
+		WithArgs(tenantID, imageID, "square").
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	// square is delivered at 600 / 900 / 1200 px wide.
 	for range 3 {
@@ -477,7 +477,7 @@ func TestUploadLabelEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			WillReturnRows(createdImageVariantRow("label_image_id", tenantID, imageID, "square", now))
 	}
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchLabelImage)).
-		WithArgs(imageID).
+		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
@@ -488,7 +488,7 @@ func TestUploadLabelEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			AddRow(labelID, tenantID, "LABEL001", "Weekly", now, imageID, now))
 	squareID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListLabelImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows(eyeCatchVariantColumns("label_image_id")).
 			AddRow(squareID, imageID, "square", "square_1200w", "image/jpeg", int64(4096), int32(1200), int32(1200)))
 
@@ -576,7 +576,7 @@ func TestUploadGenreEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 		WithArgs(tenantID, genreID).
 		WillReturnRows(genreRow())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteGenreImageVariantsByType)).
-		WithArgs(imageID, "square").
+		WithArgs(tenantID, imageID, "square").
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	// square is delivered at 600 / 900 / 1200 px wide.
 	for range 3 {
@@ -584,7 +584,7 @@ func TestUploadGenreEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			WillReturnRows(createdImageVariantRow("genre_image_id", tenantID, imageID, "square", now))
 	}
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchGenreImage)).
-		WithArgs(imageID).
+		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
@@ -598,7 +598,7 @@ func TestUploadGenreEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), genreID, tenantID, "ja", "Fantasy", now, now))
 	squareID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreImageVariantsByImageIDs)).
-		WithArgs(sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows(eyeCatchVariantColumns("genre_image_id")).
 			AddRow(squareID, imageID, "square", "square_1200w", "image/jpeg", int64(4096), int32(1200), int32(1200)))
 

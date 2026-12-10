@@ -98,7 +98,7 @@ func (p *purgePass) bucket(ctx context.Context) (storage.Reclaimer, error) {
 // its row.
 func (p *purgePass) requests(ctx context.Context, result *PurgeResult) error {
 	for {
-		rows, err := p.queries.ListPurgeableUserDataExports(ctx, dbmodels.ListPurgeableUserDataExportsParams{
+		rows, err := p.queries.ListPurgeableUserDataExportsAcrossTenants(ctx, dbmodels.ListPurgeableUserDataExportsAcrossTenantsParams{
 			Now:   p.deps.now(),
 			Limit: purgeChunkSize,
 		})
@@ -130,7 +130,7 @@ func (p *purgePass) requests(ctx context.Context, result *PurgeResult) error {
 				return fmt.Errorf("delete data export archives: %w", err)
 			}
 		}
-		deleted, err := p.queries.DeleteUserDataExports(ctx, ids)
+		deleted, err := p.queries.DeleteUserDataExportsAcrossTenants(ctx, ids)
 		if err != nil {
 			return fmt.Errorf("delete data export requests: %w", err)
 		}
@@ -160,7 +160,7 @@ func (p *purgePass) sweep(ctx context.Context, bucket storage.Reclaimer, cutoff 
 			}
 		}
 		if len(candidates) > 0 {
-			referenced, err := p.queries.ListReferencedObjectKeys(ctx, candidates)
+			referenced, err := p.queries.ListReferencedObjectKeysAcrossTenants(ctx, candidates)
 			if err != nil {
 				return swept, fmt.Errorf("look up the stored data exports' rows: %w", err)
 			}

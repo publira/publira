@@ -2,9 +2,9 @@ import type { PlatformDashboardRecentEvent } from "#lib/dashboard";
 
 /**
  * The page a recent event's target opens. Each kind's `target` is the public
- * id of a different table in `ListRecentPlatformEvents` — a tenant, a
- * platform user, an end user — so each goes to the page that looks that table
- * up.
+ * id of a different table in `ListRecentPlatformEventsAcrossTenants` — a
+ * tenant, a platform user, an end user — so each goes to the page that looks
+ * that table up.
  */
 export const buildRecentEventHref = (
   event: Pick<PlatformDashboardRecentEvent, "eventType" | "target">

@@ -33,10 +33,11 @@ const recentEventsLimit = 6;
 const EVENTS_SKELETON_ROWS = recentEventsLimit;
 
 /**
- * What happened, in the operator's own language. `ListRecentPlatformEvents`
- * produces exactly these three kinds, each with a key written out here so it
- * stays a literal at the point it is rendered; anything the query grows later
- * falls back to the wording the row itself carries.
+ * What happened, in the operator's own language.
+ * `ListRecentPlatformEventsAcrossTenants` produces exactly these three kinds,
+ * each with a key written out here so it stays a literal at the point it is
+ * rendered; anything the query grows later falls back to the wording the row
+ * itself carries.
  */
 const RecentEventMessage = ({
   event,

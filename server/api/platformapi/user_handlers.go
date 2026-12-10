@@ -57,7 +57,7 @@ type endUserPageRow struct {
 	tenantName     string
 }
 
-func endUserPageFromDesc(row dbmodels.ListEndUsersDescRow) endUserPageRow {
+func endUserPageFromDesc(row dbmodels.ListEndUsersDescAcrossTenantsRow) endUserPageRow {
 	return endUserPageRow{
 		id:             row.ID,
 		publicID:       row.PublicID,
@@ -70,7 +70,7 @@ func endUserPageFromDesc(row dbmodels.ListEndUsersDescRow) endUserPageRow {
 	}
 }
 
-func endUserPageFromAsc(row dbmodels.ListEndUsersAscRow) endUserPageRow {
+func endUserPageFromAsc(row dbmodels.ListEndUsersAscAcrossTenantsRow) endUserPageRow {
 	return endUserPageRow{
 		id:             row.ID,
 		publicID:       row.PublicID,
@@ -88,7 +88,7 @@ func endUserFromListRow(u endUserPageRow) *publirasplatformv1.EndUser {
 }
 
 func (s *platformServer) endUserTenant(ctx context.Context, userID uuid.UUID) (publicID, name string, err error) {
-	tenant, err := s.queriesFor(ctx).GetTenantByUserID(ctx, userID)
+	tenant, err := s.queriesFor(ctx).GetTenantByUserIDAcrossTenants(ctx, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", "", nil
@@ -129,15 +129,20 @@ func parseEndUserID(raw string) (uuid.UUID, error) {
 // ensureManageableEndUser reads the user a request names, refusing a tenant
 // member, whom only the tenant manages.
 func (s *platformServer) ensureManageableEndUser(ctx context.Context, userID uuid.UUID) (dbmodels.User, error) {
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, userID)
+	user, err := s.queriesFor(ctx).GetUserByIDAcrossTenants(ctx, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return dbmodels.User{}, connect.NewError(connect.CodeNotFound, "user not found")
 		}
 		return dbmodels.User{}, s.internalDBError(ctx, "failed to get user", err, "user_id", userID.String())
 	}
+	// Every write that follows names the account's tenant, and no account is
+	// created without one.
+	if !user.TenantID.Valid {
+		return dbmodels.User{}, connect.NewError(connect.CodeNotFound, "user not found")
+	}
 
-	tenantRoles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, user.ID)
+	tenantRoles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: user.TenantID.UUID, UserID: user.ID})
 	if err != nil {
 		return dbmodels.User{}, s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", user.ID.String())
 	}
@@ -200,7 +205,7 @@ func (s *platformServer) endUserPage(
 ) ([]endUserPageRow, error) {
 	queries := s.queriesFor(ctx)
 	if direction == pagination.Backward {
-		rows, err := queries.ListEndUsersAsc(ctx, dbmodels.ListEndUsersAscParams{
+		rows, err := queries.ListEndUsersAscAcrossTenants(ctx, dbmodels.ListEndUsersAscAcrossTenantsParams{
 			CreatedAfter:    filters.createdAfter,
 			CreatedBefore:   filters.createdBefore,
 			Ids:             filters.userIDs,
@@ -219,7 +224,7 @@ func (s *platformServer) endUserPage(
 		return toPage(rows, endUserPageFromAsc), nil
 	}
 
-	rows, err := queries.ListEndUsersDesc(ctx, dbmodels.ListEndUsersDescParams{
+	rows, err := queries.ListEndUsersDescAcrossTenants(ctx, dbmodels.ListEndUsersDescAcrossTenantsParams{
 		CreatedAfter:    filters.createdAfter,
 		CreatedBefore:   filters.createdBefore,
 		Ids:             filters.userIDs,
@@ -350,7 +355,7 @@ func (s *platformServer) GetEndUser(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "public_id is required")
 	}
 
-	user, err := s.queriesFor(ctx).GetUserByPublicID(ctx, publicID)
+	user, err := s.queriesFor(ctx).GetUserByPublicIDAcrossTenants(ctx, publicID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -396,15 +401,16 @@ func (s *platformServer) SuspendEndUser(
 
 	// Update the status.
 	updated, err := txq.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
-		ID:     user.ID,
-		Status: userStatusSuspended,
+		TenantID: user.TenantID.UUID,
+		ID:       user.ID,
+		Status:   userStatusSuspended,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to suspend end user", err, "user_id", user.ID.String())
 	}
 
 	// Invalidate the existing sessions.
-	if _, err := txq.BumpUserCredentialsVersion(ctx, updated.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: user.TenantID.UUID, ID: updated.ID}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to bump end user credentials version", err, "user_id", updated.ID.String())
 	}
 
@@ -451,7 +457,7 @@ func (s *platformServer) UnsuspendEndUser(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	updated, err := txq.UnsuspendUserByID(ctx, user.ID)
+	updated, err := txq.UnsuspendUserByID(ctx, dbmodels.UnsuspendUserByIDParams{TenantID: user.TenantID.UUID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -502,15 +508,13 @@ func (s *platformServer) DeleteEndUser(
 	txq := dbmodels.New(tx)
 	// Queued before the delete takes the account's links, and the Apple tokens
 	// they hold, with it, and leaves its subscriptions naming no one.
-	if user.TenantID.Valid {
-		if err := outbox.QueueAppleSignInTokenRevocationsForUser(ctx, txq, user.TenantID.UUID, user.ID); err != nil {
-			return nil, s.internalDBError(ctx, "failed to queue the apple token revocations", err, "user_id", user.ID.String())
-		}
-		if err := outbox.QueueSubscriptionCancellationsForUser(ctx, txq, user.TenantID.UUID, user.ID); err != nil {
-			return nil, s.internalDBError(ctx, "failed to queue the subscription cancellations", err, "user_id", user.ID.String())
-		}
+	if err := outbox.QueueAppleSignInTokenRevocationsForUser(ctx, txq, user.TenantID.UUID, user.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to queue the apple token revocations", err, "user_id", user.ID.String())
 	}
-	if err := txq.DeleteUserByID(ctx, user.ID); err != nil {
+	if err := outbox.QueueSubscriptionCancellationsForUser(ctx, txq, user.TenantID.UUID, user.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to queue the subscription cancellations", err, "user_id", user.ID.String())
+	}
+	if err := txq.DeleteUserByID(ctx, dbmodels.DeleteUserByIDParams{TenantID: user.TenantID.UUID, ID: user.ID}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to delete end user", err, "user_id", user.ID.String())
 	}
 	if err := s.writeEndUserEntry(ctx, txq, actor, "user_deleted", user.TenantID.UUID, user.ID); err != nil {

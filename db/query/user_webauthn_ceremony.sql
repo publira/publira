@@ -25,7 +25,8 @@ WITH abandoned AS (
     WHERE user_webauthn_ceremonies.challenge IN (
             SELECT c.challenge
             FROM user_webauthn_ceremonies c
-            WHERE c.user_id = sqlc.arg('user_id')::uuid
+            WHERE c.tenant_id = sqlc.arg('tenant_id')
+                AND c.user_id = sqlc.arg('user_id')::uuid
                 AND c.relying_party = sqlc.arg('relying_party')
                 AND c.ceremony = sqlc.arg('ceremony')
             ORDER BY c.created_at DESC,
@@ -33,7 +34,8 @@ WITH abandoned AS (
             OFFSET sqlc.arg('max_open')::int - 1
         )
         OR (
-            user_webauthn_ceremonies.user_id = sqlc.arg('user_id')::uuid
+            user_webauthn_ceremonies.tenant_id = sqlc.arg('tenant_id')
+            AND user_webauthn_ceremonies.user_id = sqlc.arg('user_id')::uuid
             AND user_webauthn_ceremonies.relying_party = sqlc.arg('relying_party')
             AND user_webauthn_ceremonies.ceremony = sqlc.arg('ceremony')
             AND user_webauthn_ceremonies.expires_at < now()
@@ -64,7 +66,8 @@ VALUES (
 -- may verify against it. A ceremony is spent whatever the verification then
 -- answers, so a refused response cannot be retried against the same challenge.
 DELETE FROM user_webauthn_ceremonies
-WHERE challenge = sqlc.arg('challenge')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND challenge = sqlc.arg('challenge')
     AND user_id = sqlc.arg('user_id')::uuid
     AND relying_party = sqlc.arg('relying_party')
     AND ceremony = sqlc.arg('ceremony')
@@ -135,7 +138,8 @@ VALUES (
 -- The claim on a sign-in ceremony, as SpendUserWebauthnCeremony is on an
 -- account's: only the finish whose delete returns the row verifies against it.
 DELETE FROM user_webauthn_ceremonies
-WHERE challenge = sqlc.arg('challenge')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND challenge = sqlc.arg('challenge')
     AND user_id IS NULL
     AND relying_party = 'site'
     AND ceremony = 'authentication'
@@ -149,7 +153,8 @@ RETURNING *;
 -- on it.
 SELECT *
 FROM user_webauthn_ceremonies
-WHERE challenge = sqlc.arg('challenge')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND challenge = sqlc.arg('challenge')
     AND user_id = sqlc.arg('user_id')::uuid
     AND relying_party = sqlc.arg('relying_party')
     AND ceremony = sqlc.arg('ceremony');

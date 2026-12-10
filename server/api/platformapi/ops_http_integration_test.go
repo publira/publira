@@ -58,7 +58,7 @@ func TestListAuditLogs(t *testing.T) {
 	targetOperatorID := uuid.Must(uuid.NewV7())
 	expectIntegrationAuth(mock, tenantID, userID, integrationPlatformRole, now)
 
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}).
 			AddRow(uuid.Must(uuid.NewV7()), actorID1, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, "203.0.113.10", now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One").
@@ -89,7 +89,7 @@ func TestListAuditLogsWithFilters(t *testing.T) {
 	actorID := uuid.Must(uuid.NewV7())
 	expectIntegrationAuth(mock, tenantID, userID, integrationPlatformRole, now)
 
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{String: "PLATUSER001", Valid: true}, uuid.NullUUID{UUID: tenantID, Valid: true}, sql.NullString{String: "tenant_created", Valid: true}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(11)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}).
 			AddRow(uuid.Must(uuid.NewV7()), actorID, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, nil, now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One"))
@@ -117,7 +117,7 @@ func TestListAuditLogsOutOfRangeLimitFallsBackToDefault(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	expectIntegrationAuth(mock, tenantID, userID, integrationPlatformRole, now)
 
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}))
 
@@ -154,7 +154,7 @@ func TestListAuditLogsFirstPageReportsNextToken(t *testing.T) {
 			"Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One",
 		)
 	}
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
@@ -192,7 +192,7 @@ func TestListAuditLogsFollowsNextToken(t *testing.T) {
 	resultAt := now.Add(-2 * time.Minute)
 	expectIntegrationAuth(mock, tenantID, userID, integrationPlatformRole, now)
 
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(platformAuditLogColumns().AddRow(
 			resultID, actorID, "platform_operator", "tenant_created", "tenant", tenantID.String(),
@@ -294,8 +294,8 @@ func TestGetDashboardSummary(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountAllTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(50)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountActiveTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(42)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountSuspendedTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(8)))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsers)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(3)))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEvents)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsersAcrossTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(3)))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).
 		WithArgs(int32(10)).
 		WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "actor", "occurred_at"}).
 			AddRow("tenant_created", "Tenant Created", "TENANT001", "", now).
@@ -334,8 +334,8 @@ func TestGetDashboardSummaryClampLimit(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountAllTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountActiveTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountSuspendedTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsers)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEvents)).WithArgs(int32(50)).WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "actor", "occurred_at"}))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsersAcrossTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).WithArgs(int32(50)).WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "actor", "occurred_at"}))
 
 	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), issueTestPlatformToken("PLATUSER001", integrationPlatformRole)), &publirasplatformv1.GetDashboardSummaryRequest{RecentEventsLimit: 999})
@@ -391,7 +391,7 @@ func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	expectIntegrationAuth(mock, tenantID, userID, integrationPlatformRole, now)
 
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDesc)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
 		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnError(errors.New(`pq: relation "platform_audit_logs" does not exist`))
 

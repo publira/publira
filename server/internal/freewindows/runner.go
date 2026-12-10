@@ -33,9 +33,9 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/freewindows
 // connection behind it must bypass RLS: the listing spans every tenant.
 type Queries interface {
 	catalogindex.OutboxInserter
-	ListEpisodeFreeWindowBoundariesDue(ctx context.Context) ([]dbmodels.ListEpisodeFreeWindowBoundariesDueRow, error)
-	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, id uuid.UUID) error
-	MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, id uuid.UUID) error
+	ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx context.Context) ([]dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error)
+	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams) error
+	MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams) error
 }
 
 // Revalidator records Next.js cache tags as owed. *revalidate.Requester
@@ -82,7 +82,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "freewindows.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListEpisodeFreeWindowBoundariesDue(ctx)
+	rows, err := r.queries.ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list due free window boundaries", "error", err)
 		return
@@ -94,7 +94,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.free_windows.due", len(rows)))
 	r.logger.InfoContext(ctx, "found free window boundaries to apply", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListEpisodeFreeWindowBoundariesDueRow)
+	byTenant := make(map[uuid.UUID][]dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow)
 	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		if _, seen := byTenant[row.TenantID]; !seen {
@@ -116,7 +116,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // The order matters: a boundary marked before both are owed would never be
 // retried, and the site and the search would keep serving the side of the
 // window it has already left.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListEpisodeFreeWindowBoundariesDueRow) {
+func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow) {
 	if r.reval != nil {
 		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
 			r.logger.WarnContext(ctx, "failed to record a revalidation after a free window boundary",
@@ -142,7 +142,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 
 	for _, row := range rows {
 		if row.StartDue.Valid && row.StartDue.Bool {
-			if err := r.queries.MarkEpisodeFreeWindowStartRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkEpisodeFreeWindowStartRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark free window start applied",
 					"tenant_id", tenantID.String(),
 					"free_window_id", row.ID.String(),
@@ -152,7 +152,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 			}
 		}
 		if row.EndDue.Valid && row.EndDue.Bool {
-			if err := r.queries.MarkEpisodeFreeWindowEndRevalidated(ctx, row.ID); err != nil {
+			if err := r.queries.MarkEpisodeFreeWindowEndRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
 				r.logger.ErrorContext(ctx, "failed to mark free window end applied",
 					"tenant_id", tenantID.String(),
 					"free_window_id", row.ID.String(),

@@ -465,7 +465,8 @@ RETURNING *;
 -- name: GetContentEventByID :one
 SELECT *
 FROM content_events
-WHERE id = sqlc.arg('id');
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- Representative tenant timeline. EXPLAIN: idx_content_events_tenant_occurred_at.
 -- name: ListContentEventsByTenantOccurredAt :many

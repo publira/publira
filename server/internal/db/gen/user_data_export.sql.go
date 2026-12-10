@@ -15,7 +15,7 @@ import (
 	"github.com/lib/pq"
 )
 
-const ClaimUserDataExport = `-- name: ClaimUserDataExport :one
+const ClaimUserDataExportAcrossTenants = `-- name: ClaimUserDataExportAcrossTenants :one
 UPDATE user_data_exports
 SET claimed_at = $1,
     attempts = attempts + 1
@@ -37,7 +37,7 @@ WHERE id = (
 RETURNING id, tenant_id, user_id, requested_at, claimed_at, ready_at, failed_at, expires_at, object_key, size_bytes, attempts
 `
 
-type ClaimUserDataExportParams struct {
+type ClaimUserDataExportAcrossTenantsParams struct {
 	ClaimedAt   sql.NullTime `json:"claimed_at"`
 	StaleBefore time.Time    `json:"stale_before"`
 }
@@ -47,8 +47,8 @@ type ClaimUserDataExportParams struct {
 // mid-build left behind. A request whose account is gone is the purge's.
 // Each claim counts as one attempt, so the worker can tell a request it has
 // tried as often as it allows, however the attempts before ended.
-func (q *Queries) ClaimUserDataExport(ctx context.Context, arg ClaimUserDataExportParams) (UserDataExport, error) {
-	row := q.db.QueryRowContext(ctx, ClaimUserDataExport, arg.ClaimedAt, arg.StaleBefore)
+func (q *Queries) ClaimUserDataExportAcrossTenants(ctx context.Context, arg ClaimUserDataExportAcrossTenantsParams) (UserDataExport, error) {
+	row := q.db.QueryRowContext(ctx, ClaimUserDataExportAcrossTenants, arg.ClaimedAt, arg.StaleBefore)
 	var i UserDataExport
 	err := row.Scan(
 		&i.ID,
@@ -137,13 +137,13 @@ func (q *Queries) CreateUserDataExport(ctx context.Context, arg CreateUserDataEx
 	return i, err
 }
 
-const DeleteUserDataExports = `-- name: DeleteUserDataExports :execrows
+const DeleteUserDataExportsAcrossTenants = `-- name: DeleteUserDataExportsAcrossTenants :execrows
 DELETE FROM user_data_exports
 WHERE id = ANY($1::uuid[])
 `
 
-func (q *Queries) DeleteUserDataExports(ctx context.Context, ids []uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, DeleteUserDataExports, pq.Array(ids))
+func (q *Queries) DeleteUserDataExportsAcrossTenants(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteUserDataExportsAcrossTenants, pq.Array(ids))
 	if err != nil {
 		return 0, err
 	}
@@ -1657,7 +1657,7 @@ func (q *Queries) ListPurchasesForDataExport(ctx context.Context, arg ListPurcha
 	return items, nil
 }
 
-const ListPurgeableUserDataExports = `-- name: ListPurgeableUserDataExports :many
+const ListPurgeableUserDataExportsAcrossTenants = `-- name: ListPurgeableUserDataExportsAcrossTenants :many
 SELECT id,
     object_key
 FROM user_data_exports
@@ -1670,27 +1670,27 @@ ORDER BY id
 LIMIT $2
 `
 
-type ListPurgeableUserDataExportsParams struct {
+type ListPurgeableUserDataExportsAcrossTenantsParams struct {
 	Now   time.Time `json:"now"`
 	Limit int32     `json:"limit"`
 }
 
-type ListPurgeableUserDataExportsRow struct {
+type ListPurgeableUserDataExportsAcrossTenantsRow struct {
 	ID        uuid.UUID      `json:"id"`
 	ObjectKey sql.NullString `json:"object_key"`
 }
 
 // The requests the purge takes: those whose time is up, and those whose
 // account is gone, archive and all.
-func (q *Queries) ListPurgeableUserDataExports(ctx context.Context, arg ListPurgeableUserDataExportsParams) ([]ListPurgeableUserDataExportsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPurgeableUserDataExports, arg.Now, arg.Limit)
+func (q *Queries) ListPurgeableUserDataExportsAcrossTenants(ctx context.Context, arg ListPurgeableUserDataExportsAcrossTenantsParams) ([]ListPurgeableUserDataExportsAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPurgeableUserDataExportsAcrossTenants, arg.Now, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPurgeableUserDataExportsRow
+	var items []ListPurgeableUserDataExportsAcrossTenantsRow
 	for rows.Next() {
-		var i ListPurgeableUserDataExportsRow
+		var i ListPurgeableUserDataExportsAcrossTenantsRow
 		if err := rows.Scan(&i.ID, &i.ObjectKey); err != nil {
 			return nil, err
 		}

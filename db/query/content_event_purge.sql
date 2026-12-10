@@ -9,7 +9,7 @@ SET purged_before = EXCLUDED.purged_before,
     updated_at = now()
 WHERE content_event_purges.purged_before < EXCLUDED.purged_before;
 
--- name: ListContentEventPurges :many
+-- name: ListContentEventPurgesAcrossTenants :many
 SELECT tenant_id, purged_before
 FROM content_event_purges
 ORDER BY tenant_id;

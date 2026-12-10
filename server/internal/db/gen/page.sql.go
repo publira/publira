@@ -17,11 +17,17 @@ import (
 const CountPageTranslations = `-- name: CountPageTranslations :one
 SELECT count(*)::int AS translations
 FROM page_translations
-WHERE page_id = $1
+WHERE tenant_id = $1
+	AND page_id = $2
 `
 
-func (q *Queries) CountPageTranslations(ctx context.Context, pageID uuid.UUID) (int32, error) {
-	row := q.db.QueryRowContext(ctx, CountPageTranslations, pageID)
+type CountPageTranslationsParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	PageID   uuid.UUID `json:"page_id"`
+}
+
+func (q *Queries) CountPageTranslations(ctx context.Context, arg CountPageTranslationsParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountPageTranslations, arg.TenantID, arg.PageID)
 	var translations int32
 	err := row.Scan(&translations)
 	return translations, err
@@ -173,13 +179,19 @@ func (q *Queries) DeletePageTranslation(ctx context.Context, arg DeletePageTrans
 const GetMaxPageVersionNumberByTranslationID = `-- name: GetMaxPageVersionNumberByTranslationID :one
 SELECT COALESCE(MAX(version_number), 0)::int AS max_version
 FROM page_versions
-WHERE translation_id = $1
+WHERE tenant_id = $1
+	AND translation_id = $2
 `
+
+type GetMaxPageVersionNumberByTranslationIDParams struct {
+	TenantID      uuid.UUID `json:"tenant_id"`
+	TranslationID uuid.UUID `json:"translation_id"`
+}
 
 // The caller adds one to this to number the version it is about to create;
 // COALESCE makes the first version of a translation number 1.
-func (q *Queries) GetMaxPageVersionNumberByTranslationID(ctx context.Context, translationID uuid.UUID) (int32, error) {
-	row := q.db.QueryRowContext(ctx, GetMaxPageVersionNumberByTranslationID, translationID)
+func (q *Queries) GetMaxPageVersionNumberByTranslationID(ctx context.Context, arg GetMaxPageVersionNumberByTranslationIDParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, GetMaxPageVersionNumberByTranslationID, arg.TenantID, arg.TranslationID)
 	var max_version int32
 	err := row.Scan(&max_version)
 	return max_version, err
@@ -257,16 +269,19 @@ func (q *Queries) GetPagePublicationForTenant(ctx context.Context, arg GetPagePu
 
 const GetPageVersionByIDForTranslation = `-- name: GetPageVersionByIDForTranslation :one
 SELECT id, page_id, version_number, content_markdown, author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at FROM page_versions
-WHERE id = $1 AND translation_id = $2
+WHERE tenant_id = $1
+	AND id = $2
+	AND translation_id = $3
 `
 
 type GetPageVersionByIDForTranslationParams struct {
+	TenantID      uuid.UUID `json:"tenant_id"`
 	ID            uuid.UUID `json:"id"`
 	TranslationID uuid.UUID `json:"translation_id"`
 }
 
 func (q *Queries) GetPageVersionByIDForTranslation(ctx context.Context, arg GetPageVersionByIDForTranslationParams) (PageVersion, error) {
-	row := q.db.QueryRowContext(ctx, GetPageVersionByIDForTranslation, arg.ID, arg.TranslationID)
+	row := q.db.QueryRowContext(ctx, GetPageVersionByIDForTranslation, arg.TenantID, arg.ID, arg.TranslationID)
 	var i PageVersion
 	err := row.Scan(
 		&i.ID,
@@ -473,12 +488,18 @@ func (q *Queries) ListPageTranslationsForTenant(ctx context.Context, arg ListPag
 
 const ListPageVersionsByTranslationID = `-- name: ListPageVersionsByTranslationID :many
 SELECT id, page_id, version_number, content_markdown, author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at FROM page_versions
-WHERE translation_id = $1
+WHERE tenant_id = $1
+	AND translation_id = $2
 ORDER BY version_number DESC
 `
 
-func (q *Queries) ListPageVersionsByTranslationID(ctx context.Context, translationID uuid.UUID) ([]PageVersion, error) {
-	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationID, translationID)
+type ListPageVersionsByTranslationIDParams struct {
+	TenantID      uuid.UUID `json:"tenant_id"`
+	TranslationID uuid.UUID `json:"translation_id"`
+}
+
+func (q *Queries) ListPageVersionsByTranslationID(ctx context.Context, arg ListPageVersionsByTranslationIDParams) ([]PageVersion, error) {
+	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationID, arg.TenantID, arg.TranslationID)
 	if err != nil {
 		return nil, err
 	}
@@ -518,24 +539,26 @@ SELECT id, page_id, version_number,
 	CASE WHEN $1::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
 	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
 FROM page_versions
-WHERE translation_id = $2
+WHERE tenant_id = $2
+	AND translation_id = $3
 	AND (
-		$3::uuid IS NULL
+		$4::uuid IS NULL
 		OR (
-			$4::boolean
-			AND (version_number, id) >= ($5::int, $3::uuid)
+			$5::boolean
+			AND (version_number, id) >= ($6::int, $4::uuid)
 		)
 		OR (
-			NOT $4::boolean
-			AND (version_number, id) > ($5::int, $3::uuid)
+			NOT $5::boolean
+			AND (version_number, id) > ($6::int, $4::uuid)
 		)
 	)
 ORDER BY version_number ASC, id ASC
-LIMIT $6
+LIMIT $7
 `
 
 type ListPageVersionsByTranslationIDAscParams struct {
 	OmitContentMarkdown bool          `json:"omit_content_markdown"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
 	TranslationID       uuid.UUID     `json:"translation_id"`
 	CursorID            uuid.NullUUID `json:"cursor_id"`
 	CursorInclusive     bool          `json:"cursor_inclusive"`
@@ -562,6 +585,7 @@ type ListPageVersionsByTranslationIDAscRow struct {
 func (q *Queries) ListPageVersionsByTranslationIDAsc(ctx context.Context, arg ListPageVersionsByTranslationIDAscParams) ([]ListPageVersionsByTranslationIDAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationIDAsc,
 		arg.OmitContentMarkdown,
+		arg.TenantID,
 		arg.TranslationID,
 		arg.CursorID,
 		arg.CursorInclusive,
@@ -607,24 +631,26 @@ SELECT id, page_id, version_number,
 	CASE WHEN $1::boolean THEN '' ELSE content_markdown END::text AS content_markdown,
 	author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
 FROM page_versions
-WHERE translation_id = $2
+WHERE tenant_id = $2
+	AND translation_id = $3
 	AND (
-		$3::uuid IS NULL
+		$4::uuid IS NULL
 		OR (
-			$4::boolean
-			AND (version_number, id) <= ($5::int, $3::uuid)
+			$5::boolean
+			AND (version_number, id) <= ($6::int, $4::uuid)
 		)
 		OR (
-			NOT $4::boolean
-			AND (version_number, id) < ($5::int, $3::uuid)
+			NOT $5::boolean
+			AND (version_number, id) < ($6::int, $4::uuid)
 		)
 	)
 ORDER BY version_number DESC, id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListPageVersionsByTranslationIDDescParams struct {
 	OmitContentMarkdown bool          `json:"omit_content_markdown"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
 	TranslationID       uuid.UUID     `json:"translation_id"`
 	CursorID            uuid.NullUUID `json:"cursor_id"`
 	CursorInclusive     bool          `json:"cursor_inclusive"`
@@ -653,6 +679,7 @@ type ListPageVersionsByTranslationIDDescRow struct {
 func (q *Queries) ListPageVersionsByTranslationIDDesc(ctx context.Context, arg ListPageVersionsByTranslationIDDescParams) ([]ListPageVersionsByTranslationIDDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationIDDesc,
 		arg.OmitContentMarkdown,
+		arg.TenantID,
 		arg.TranslationID,
 		arg.CursorID,
 		arg.CursorInclusive,
@@ -981,12 +1008,15 @@ SET status = 'published',
 		WHEN $1::boolean THEN NOW()
 		ELSE agreement_required_at
 	END
-WHERE id = $2 AND translation_id = $3
+WHERE tenant_id = $2
+	AND id = $3
+	AND translation_id = $4
 RETURNING id, page_id, version_number, content_markdown, author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at
 `
 
 type PublishPageVersionParams struct {
 	RequireAgreement bool      `json:"require_agreement"`
+	TenantID         uuid.UUID `json:"tenant_id"`
 	ID               uuid.UUID `json:"id"`
 	TranslationID    uuid.UUID `json:"translation_id"`
 }
@@ -995,7 +1025,12 @@ type PublishPageVersionParams struct {
 // publication on; without it the version keeps whatever request an earlier
 // publication of it made, which is already older than this one.
 func (q *Queries) PublishPageVersion(ctx context.Context, arg PublishPageVersionParams) (PageVersion, error) {
-	row := q.db.QueryRowContext(ctx, PublishPageVersion, arg.RequireAgreement, arg.ID, arg.TranslationID)
+	row := q.db.QueryRowContext(ctx, PublishPageVersion,
+		arg.RequireAgreement,
+		arg.TenantID,
+		arg.ID,
+		arg.TranslationID,
+	)
 	var i PageVersion
 	err := row.Scan(
 		&i.ID,

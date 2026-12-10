@@ -438,7 +438,7 @@ func (q *Queries) ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLo
 	return items, nil
 }
 
-const ListPlatformAuditLogsAsc = `-- name: ListPlatformAuditLogsAsc :many
+const ListPlatformAuditLogsAscAcrossTenants = `-- name: ListPlatformAuditLogsAscAcrossTenants :many
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -499,7 +499,7 @@ ORDER BY a.created_at ASC, a.id ASC
 LIMIT $9
 `
 
-type ListPlatformAuditLogsAscParams struct {
+type ListPlatformAuditLogsAscAcrossTenantsParams struct {
 	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
 	FilterTenantID          uuid.NullUUID  `json:"filter_tenant_id"`
 	FilterAction            sql.NullString `json:"filter_action"`
@@ -511,7 +511,7 @@ type ListPlatformAuditLogsAscParams struct {
 	Limit                   int32          `json:"limit"`
 }
 
-type ListPlatformAuditLogsAscRow struct {
+type ListPlatformAuditLogsAscAcrossTenantsRow struct {
 	ID                  uuid.UUID      `json:"id"`
 	ActorPlatformUserID uuid.NullUUID  `json:"actor_platform_user_id"`
 	ActorRole           string         `json:"actor_role"`
@@ -532,8 +532,8 @@ type ListPlatformAuditLogsAscRow struct {
 	TargetName          string         `json:"target_name"`
 }
 
-func (q *Queries) ListPlatformAuditLogsAsc(ctx context.Context, arg ListPlatformAuditLogsAscParams) ([]ListPlatformAuditLogsAscRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsAsc,
+func (q *Queries) ListPlatformAuditLogsAscAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsAscAcrossTenantsParams) ([]ListPlatformAuditLogsAscAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsAscAcrossTenants,
 		arg.FilterActorUserPublicID,
 		arg.FilterTenantID,
 		arg.FilterAction,
@@ -548,9 +548,9 @@ func (q *Queries) ListPlatformAuditLogsAsc(ctx context.Context, arg ListPlatform
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPlatformAuditLogsAscRow
+	var items []ListPlatformAuditLogsAscAcrossTenantsRow
 	for rows.Next() {
-		var i ListPlatformAuditLogsAscRow
+		var i ListPlatformAuditLogsAscAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ActorPlatformUserID,
@@ -584,7 +584,7 @@ func (q *Queries) ListPlatformAuditLogsAsc(ctx context.Context, arg ListPlatform
 	return items, nil
 }
 
-const ListPlatformAuditLogsDesc = `-- name: ListPlatformAuditLogsDesc :many
+const ListPlatformAuditLogsDescAcrossTenants = `-- name: ListPlatformAuditLogsDescAcrossTenants :many
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -645,7 +645,7 @@ ORDER BY a.created_at DESC, a.id DESC
 LIMIT $9
 `
 
-type ListPlatformAuditLogsDescParams struct {
+type ListPlatformAuditLogsDescAcrossTenantsParams struct {
 	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
 	FilterTenantID          uuid.NullUUID  `json:"filter_tenant_id"`
 	FilterAction            sql.NullString `json:"filter_action"`
@@ -657,7 +657,7 @@ type ListPlatformAuditLogsDescParams struct {
 	Limit                   int32          `json:"limit"`
 }
 
-type ListPlatformAuditLogsDescRow struct {
+type ListPlatformAuditLogsDescAcrossTenantsRow struct {
 	ID                  uuid.UUID      `json:"id"`
 	ActorPlatformUserID uuid.NullUUID  `json:"actor_platform_user_id"`
 	ActorRole           string         `json:"actor_role"`
@@ -688,8 +688,8 @@ type ListPlatformAuditLogsDescRow struct {
 // named from what the entries of its deletion kept of it, and the domains are
 // read from those alone: every other entry reads the tenant through its row.
 // cursor rules: proto/README.md.
-func (q *Queries) ListPlatformAuditLogsDesc(ctx context.Context, arg ListPlatformAuditLogsDescParams) ([]ListPlatformAuditLogsDescRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsDesc,
+func (q *Queries) ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsDescAcrossTenants,
 		arg.FilterActorUserPublicID,
 		arg.FilterTenantID,
 		arg.FilterAction,
@@ -704,9 +704,9 @@ func (q *Queries) ListPlatformAuditLogsDesc(ctx context.Context, arg ListPlatfor
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPlatformAuditLogsDescRow
+	var items []ListPlatformAuditLogsDescAcrossTenantsRow
 	for rows.Next() {
-		var i ListPlatformAuditLogsDescRow
+		var i ListPlatformAuditLogsDescAcrossTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ActorPlatformUserID,

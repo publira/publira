@@ -276,7 +276,7 @@ func (s *apiServer) fillEpisodeReadEyeCatches(
 		seen[row.SeriesEyeCatchImageID.UUID] = struct{}{}
 		imageIDs = append(imageIDs, row.SeriesEyeCatchImageID.UUID)
 	}
-	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, images, imageIDs)
+	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
 	if err != nil {
 		slog.WarnContext(ctx, "eye catch variants unavailable", "error", err)
 	} else {

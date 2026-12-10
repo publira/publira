@@ -90,8 +90,9 @@ func (s *adminServer) adminRelyingParty(ctx context.Context, tenant dbmodels.Ten
 
 // passkeyUser is the account a ceremony is for, with the credentials it holds
 // for rp.
-func (s *adminServer) passkeyUser(ctx context.Context, rp *tenantwebauthn.RelyingParty, user dbmodels.User) (tenantwebauthn.User, error) {
+func (s *adminServer) passkeyUser(ctx context.Context, tenantID uuid.UUID, rp *tenantwebauthn.RelyingParty, user dbmodels.User) (tenantwebauthn.User, error) {
 	credentials, err := s.queriesFor(ctx).ListUserWebauthnCredentialsForRPID(ctx, dbmodels.ListUserWebauthnCredentialsForRPIDParams{
+		TenantID:     tenantID,
 		UserID:       user.ID,
 		RelyingParty: rp.Kind,
 		RpID:         rp.ID,
@@ -150,6 +151,7 @@ func (s *adminServer) startCeremony(ctx context.Context, actor mfaActor, kind st
 // spent.
 func (s *adminServer) spendCeremony(ctx context.Context, actor mfaActor, kind, challenge string) (ceremony tenantwebauthn.Ceremony, found bool, err error) {
 	row, err := s.queriesFor(ctx).SpendUserWebauthnCeremony(ctx, dbmodels.SpendUserWebauthnCeremonyParams{
+		TenantID:     actor.Tenant.ID,
 		Challenge:    challenge,
 		UserID:       actor.User.ID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
@@ -176,7 +178,7 @@ func (s *adminServer) BeginPasskeyRegistration(
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.passkeyUser(ctx, rp, actor.User)
+	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +231,7 @@ func (s *adminServer) FinishPasskeyRegistration(
 		s.recordMfaAudit(ctx, actor, auditActionMfaPasskeyRegistered, auditlog.OutcomeFailure, "ceremony_unknown")
 		return nil, passkeyRegistrationRefusedError()
 	}
-	user, err := s.passkeyUser(ctx, rp, actor.User)
+	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return nil, err
 	}
@@ -387,10 +389,10 @@ func (s *adminServer) storePasskey(
 	// An authenticator set up but not yet confirmed may have been started
 	// while the account held nothing to prove, so it is not left to be
 	// confirmed past this passkey without being asked for it.
-	if err := q.DeleteUnconfirmedUserMfaTotp(ctx, actor.User.ID); err != nil {
+	if err := q.DeleteUnconfirmedUserMfaTotp(ctx, dbmodels.DeleteUnconfirmedUserMfaTotpParams{TenantID: actor.Tenant.ID, UserID: actor.User.ID}); err != nil {
 		return dbmodels.UserWebauthnCredential{}, nil, s.internalDBError(ctx, "failed to delete an unconfirmed mfa totp", err, "user_id", userID)
 	}
-	unused, err := q.CountUnusedUserMfaRecoveryCodes(ctx, actor.User.ID)
+	unused, err := q.CountUnusedUserMfaRecoveryCodes(ctx, dbmodels.CountUnusedUserMfaRecoveryCodesParams{TenantID: actor.Tenant.ID, UserID: actor.User.ID})
 	if err != nil {
 		return dbmodels.UserWebauthnCredential{}, nil, s.internalDBError(ctx, "failed to count mfa recovery codes", err, "user_id", userID)
 	}
@@ -433,7 +435,7 @@ func (s *adminServer) BeginPasskeyVerification(
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.passkeyUser(ctx, rp, actor.User)
+	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return nil, err
 	}
@@ -474,7 +476,7 @@ func (s *adminServer) BeginPasskeyConfirmation(
 	if err != nil {
 		return nil, err
 	}
-	user, err := s.passkeyUser(ctx, rp, actor.User)
+	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return nil, err
 	}
@@ -556,7 +558,7 @@ func (s *adminServer) checkPasskeyAssertion(ctx context.Context, actor mfaActor,
 	if !found {
 		return dbmodels.UserWebauthnCredential{}, "ceremony_unknown", passkeyRefusedError()
 	}
-	user, err := s.passkeyUser(ctx, rp, actor.User)
+	user, err := s.passkeyUser(ctx, actor.Tenant.ID, rp, actor.User)
 	if err != nil {
 		return dbmodels.UserWebauthnCredential{}, "", err
 	}
@@ -580,6 +582,7 @@ func (s *adminServer) checkPasskeyAssertion(ctx context.Context, actor mfaActor,
 		}
 	}
 	claimed, err := s.queriesFor(ctx).MarkUserWebauthnCredentialUsed(ctx, dbmodels.MarkUserWebauthnCredentialUsedParams{
+		TenantID:  actor.Tenant.ID,
 		ID:        used.ID,
 		SignCount: int64(credential.Authenticator.SignCount),
 		BackedUp:  credential.Flags.BackupState,
@@ -625,6 +628,7 @@ func (s *adminServer) ListPasskeys(
 		return nil, err
 	}
 	rows, err := s.queriesFor(ctx).ListUserWebauthnCredentialsForRPID(ctx, dbmodels.ListUserWebauthnCredentialsForRPIDParams{
+		TenantID:     tenant.ID,
 		UserID:       user.ID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
 		RpID:         rpID,
@@ -652,6 +656,7 @@ func (s *adminServer) ownPasskey(ctx context.Context, tenant dbmodels.Tenant, us
 		return dbmodels.UserWebauthnCredential{}, "", err
 	}
 	row, err := s.queriesFor(ctx).GetUserWebauthnCredentialByPublicID(ctx, dbmodels.GetUserWebauthnCredentialByPublicIDParams{
+		TenantID:     tenant.ID,
 		UserID:       userID,
 		RelyingParty: tenantwebauthn.KindAdminConsole,
 		RpID:         rpID,
@@ -684,8 +689,9 @@ func (s *adminServer) RenamePasskey(
 		return nil, err
 	}
 	renamed, err := s.queriesFor(ctx).RenameUserWebauthnCredential(ctx, dbmodels.RenameUserWebauthnCredentialParams{
-		ID:   row.ID,
-		Name: name,
+		TenantID: tenant.ID,
+		ID:       row.ID,
+		Name:     name,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -753,19 +759,19 @@ func (s *adminServer) deletePasskey(ctx context.Context, tenantID, userID uuid.U
 	if err := s.lockMfaFactors(ctx, q, userID); err != nil {
 		return err
 	}
-	deleted, err := q.DeleteUserWebauthnCredential(ctx, id)
+	deleted, err := q.DeleteUserWebauthnCredential(ctx, dbmodels.DeleteUserWebauthnCredentialParams{TenantID: tenantID, ID: id})
 	if err != nil {
 		return s.internalDBError(ctx, "failed to delete passkey", err, "user_id", userID.String())
 	}
 	if deleted == 0 {
 		return sql.ErrNoRows
 	}
-	remaining, err := q.CountUserWebauthnCredentialsForRPID(ctx, dbmodels.CountUserWebauthnCredentialsForRPIDParams{UserID: userID, RelyingParty: tenantwebauthn.KindAdminConsole, RpID: rpID})
+	remaining, err := q.CountUserWebauthnCredentialsForRPID(ctx, dbmodels.CountUserWebauthnCredentialsForRPIDParams{TenantID: tenantID, UserID: userID, RelyingParty: tenantwebauthn.KindAdminConsole, RpID: rpID})
 	if err != nil {
 		return s.internalDBError(ctx, "failed to count passkeys", err, "user_id", userID.String())
 	}
 	if remaining == 0 {
-		totp, err := q.GetUserMfaTotpByUserID(ctx, userID)
+		totp, err := q.GetUserMfaTotpByUserID(ctx, dbmodels.GetUserMfaTotpByUserIDParams{TenantID: tenantID, UserID: userID})
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return s.internalDBError(ctx, "failed to get user mfa totp", err, "user_id", userID.String())
 		}
@@ -773,7 +779,7 @@ func (s *adminServer) deletePasskey(ctx context.Context, tenantID, userID uuid.U
 			if required {
 				return mfaflow.ErrLastRequiredFactor
 			}
-			if err := tenantmembers.DeleteRecoveryCodesWithTheLastFactor(ctx, q, userID); err != nil {
+			if err := tenantmembers.DeleteRecoveryCodesWithTheLastFactor(ctx, q, tenantID, userID); err != nil {
 				return s.internalDBError(ctx, "failed to delete mfa recovery codes", err, "user_id", userID.String())
 			}
 		}

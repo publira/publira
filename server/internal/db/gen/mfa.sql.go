@@ -16,12 +16,18 @@ import (
 const CountUnusedUserMfaRecoveryCodes = `-- name: CountUnusedUserMfaRecoveryCodes :one
 SELECT count(*)
 FROM user_mfa_recovery_codes
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
     AND used_at IS NULL
 `
 
-func (q *Queries) CountUnusedUserMfaRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error) {
-	row := q.db.QueryRowContext(ctx, CountUnusedUserMfaRecoveryCodes, userID)
+type CountUnusedUserMfaRecoveryCodesParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) CountUnusedUserMfaRecoveryCodes(ctx context.Context, arg CountUnusedUserMfaRecoveryCodesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountUnusedUserMfaRecoveryCodes, arg.TenantID, arg.UserID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -51,34 +57,52 @@ func (q *Queries) CreateUserMfaRecoveryCode(ctx context.Context, arg CreateUserM
 
 const DeleteUnconfirmedUserMfaTotp = `-- name: DeleteUnconfirmedUserMfaTotp :exec
 DELETE FROM user_mfa_totp
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
   AND enabled_at IS NULL
 `
 
+type DeleteUnconfirmedUserMfaTotpParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
 // A confirmed authenticator is a factor and stays; an unconfirmed one is only
 // an enrollment someone started.
-func (q *Queries) DeleteUnconfirmedUserMfaTotp(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUnconfirmedUserMfaTotp, userID)
+func (q *Queries) DeleteUnconfirmedUserMfaTotp(ctx context.Context, arg DeleteUnconfirmedUserMfaTotpParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUnconfirmedUserMfaTotp, arg.TenantID, arg.UserID)
 	return err
 }
 
 const DeleteUserMfaRecoveryCodesByUserID = `-- name: DeleteUserMfaRecoveryCodesByUserID :exec
 DELETE FROM user_mfa_recovery_codes
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
 
-func (q *Queries) DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserMfaRecoveryCodesByUserID, userID)
+type DeleteUserMfaRecoveryCodesByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, arg DeleteUserMfaRecoveryCodesByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserMfaRecoveryCodesByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
 const DeleteUserMfaTotpByUserID = `-- name: DeleteUserMfaTotpByUserID :exec
 DELETE FROM user_mfa_totp
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
 
-func (q *Queries) DeleteUserMfaTotpByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, DeleteUserMfaTotpByUserID, userID)
+type DeleteUserMfaTotpByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserMfaTotpByUserID(ctx context.Context, arg DeleteUserMfaTotpByUserIDParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserMfaTotpByUserID, arg.TenantID, arg.UserID)
 	return err
 }
 
@@ -86,9 +110,15 @@ const EnableUserMfaTotp = `-- name: EnableUserMfaTotp :execrows
 UPDATE user_mfa_totp
 SET enabled_at = now(),
     updated_at = now()
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
   AND enabled_at IS NULL
 `
+
+type EnableUserMfaTotpParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
 
 // last_verified_step is left alone: the code that confirmed the enrollment
 // was accepted through the same path a login code is, which stored it.
@@ -98,8 +128,8 @@ WHERE user_id = $1
 // Postgres re-evaluates this WHERE against the row the first one committed, so
 // the second updates nothing. Affecting no row is therefore an enrollment
 // another request has already confirmed.
-func (q *Queries) EnableUserMfaTotp(ctx context.Context, userID uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, EnableUserMfaTotp, userID)
+func (q *Queries) EnableUserMfaTotp(ctx context.Context, arg EnableUserMfaTotpParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, EnableUserMfaTotp, arg.TenantID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -109,11 +139,17 @@ func (q *Queries) EnableUserMfaTotp(ctx context.Context, userID uuid.UUID) (int6
 const GetUserMfaLockout = `-- name: GetUserMfaLockout :one
 SELECT user_id, tenant_id, failed_attempts, locked_until, updated_at
 FROM user_mfa_lockouts
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
 
-func (q *Queries) GetUserMfaLockout(ctx context.Context, userID uuid.UUID) (UserMfaLockout, error) {
-	row := q.db.QueryRowContext(ctx, GetUserMfaLockout, userID)
+type GetUserMfaLockoutParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) GetUserMfaLockout(ctx context.Context, arg GetUserMfaLockoutParams) (UserMfaLockout, error) {
+	row := q.db.QueryRowContext(ctx, GetUserMfaLockout, arg.TenantID, arg.UserID)
 	var i UserMfaLockout
 	err := row.Scan(
 		&i.UserID,
@@ -129,14 +165,20 @@ const GetUserMfaTotpByUserID = `-- name: GetUserMfaTotpByUserID :one
 
 SELECT user_id, tenant_id, secret_encrypted, enabled_at, last_verified_step, created_at, updated_at
 FROM user_mfa_totp
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
+
+type GetUserMfaTotpByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
 
 // Admin MFA. Every statement is keyed by user_id alone: the row-level
 // security policies on these tables already confine them to the tenant the
 // connection is scoped to.
-func (q *Queries) GetUserMfaTotpByUserID(ctx context.Context, userID uuid.UUID) (UserMfaTotp, error) {
-	row := q.db.QueryRowContext(ctx, GetUserMfaTotpByUserID, userID)
+func (q *Queries) GetUserMfaTotpByUserID(ctx context.Context, arg GetUserMfaTotpByUserIDParams) (UserMfaTotp, error) {
+	row := q.db.QueryRowContext(ctx, GetUserMfaTotpByUserID, arg.TenantID, arg.UserID)
 	var i UserMfaTotp
 	err := row.Scan(
 		&i.UserID,
@@ -153,18 +195,24 @@ func (q *Queries) GetUserMfaTotpByUserID(ctx context.Context, userID uuid.UUID) 
 const ListUnusedUserMfaRecoveryCodes = `-- name: ListUnusedUserMfaRecoveryCodes :many
 SELECT id, code_hash
 FROM user_mfa_recovery_codes
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
     AND used_at IS NULL
 ORDER BY created_at, id
 `
+
+type ListUnusedUserMfaRecoveryCodesParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
 
 type ListUnusedUserMfaRecoveryCodesRow struct {
 	ID       uuid.UUID `json:"id"`
 	CodeHash string    `json:"code_hash"`
 }
 
-func (q *Queries) ListUnusedUserMfaRecoveryCodes(ctx context.Context, userID uuid.UUID) ([]ListUnusedUserMfaRecoveryCodesRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListUnusedUserMfaRecoveryCodes, userID)
+func (q *Queries) ListUnusedUserMfaRecoveryCodes(ctx context.Context, arg ListUnusedUserMfaRecoveryCodesParams) ([]ListUnusedUserMfaRecoveryCodesRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListUnusedUserMfaRecoveryCodes, arg.TenantID, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -238,12 +286,18 @@ func (q *Queries) MarkUserMfaChallengeUsed(ctx context.Context, arg MarkUserMfaC
 const MarkUserMfaRecoveryCodeUsed = `-- name: MarkUserMfaRecoveryCodeUsed :execrows
 UPDATE user_mfa_recovery_codes
 SET used_at = now()
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
     AND used_at IS NULL
 `
 
-func (q *Queries) MarkUserMfaRecoveryCodeUsed(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkUserMfaRecoveryCodeUsed, id)
+type MarkUserMfaRecoveryCodeUsedParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkUserMfaRecoveryCodeUsed(ctx context.Context, arg MarkUserMfaRecoveryCodeUsedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, MarkUserMfaRecoveryCodeUsed, arg.TenantID, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -254,7 +308,8 @@ const MarkUserMfaTotpVerified = `-- name: MarkUserMfaTotpVerified :execrows
 UPDATE user_mfa_totp
 SET last_verified_step = $1,
     updated_at = now()
-WHERE user_id = $2
+WHERE tenant_id = $2
+    AND user_id = $3
     AND (
         last_verified_step IS NULL
         OR last_verified_step < $1
@@ -263,6 +318,7 @@ WHERE user_id = $2
 
 type MarkUserMfaTotpVerifiedParams struct {
 	LastVerifiedStep sql.NullInt64 `json:"last_verified_step"`
+	TenantID         uuid.UUID     `json:"tenant_id"`
 	UserID           uuid.UUID     `json:"user_id"`
 }
 
@@ -272,7 +328,7 @@ type MarkUserMfaTotpVerifiedParams struct {
 // one committed, so the second updates nothing and its caller refuses the
 // code. Affecting no row is therefore a reused code, not a missing account.
 func (q *Queries) MarkUserMfaTotpVerified(ctx context.Context, arg MarkUserMfaTotpVerifiedParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkUserMfaTotpVerified, arg.LastVerifiedStep, arg.UserID)
+	result, err := q.db.ExecContext(ctx, MarkUserMfaTotpVerified, arg.LastVerifiedStep, arg.TenantID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -398,13 +454,19 @@ func (q *Queries) ReserveUserMfaAttempt(ctx context.Context, arg ReserveUserMfaA
 
 const ResetUserMfaFailures = `-- name: ResetUserMfaFailures :exec
 DELETE FROM user_mfa_lockouts
-WHERE user_id = $1
+WHERE tenant_id = $1
+    AND user_id = $2
 `
+
+type ResetUserMfaFailuresParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
 
 // A second factor that checked out clears the count, and so does starting an
 // enrollment, so a stalled attempt never blocks the next one.
-func (q *Queries) ResetUserMfaFailures(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, ResetUserMfaFailures, userID)
+func (q *Queries) ResetUserMfaFailures(ctx context.Context, arg ResetUserMfaFailuresParams) error {
+	_, err := q.db.ExecContext(ctx, ResetUserMfaFailures, arg.TenantID, arg.UserID)
 	return err
 }
 

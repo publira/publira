@@ -94,7 +94,7 @@ func (s *adminServer) syncSeriesCredits(
 ) ([]*publirattypesv1.Creator, []*publiraadminv1.SeriesCreatorCredit, error) {
 	var indexed []catalogindex.Ref
 	if replace {
-		previous, err := s.queriesFor(ctx).DeleteSeriesCreatorsBySeriesID(ctx, seriesID)
+		previous, err := s.queriesFor(ctx).DeleteSeriesCreatorsBySeriesID(ctx, dbmodels.DeleteSeriesCreatorsBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID})
 		if err != nil {
 			return nil, nil, s.internalDBError(ctx, "failed to delete series creators", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 		}
@@ -147,9 +147,10 @@ func (s *adminServer) syncSeriesCredits(
 
 func (s *adminServer) seriesCreatorsBySeriesIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.Creator, error) {
-	rows, err := s.seriesCreatorRows(ctx, seriesIDs)
+	rows, err := s.seriesCreatorRows(ctx, tenantID, seriesIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -158,12 +159,13 @@ func (s *adminServer) seriesCreatorsBySeriesIDs(
 
 func (s *adminServer) seriesCreatorRows(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
 ) ([]dbmodels.ListSeriesCreatorsBySeriesIDsRow, error) {
 	if len(seriesIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := s.queriesFor(ctx).ListSeriesCreatorsBySeriesIDs(ctx, seriesIDs)
+	rows, err := s.queriesFor(ctx).ListSeriesCreatorsBySeriesIDs(ctx, dbmodels.ListSeriesCreatorsBySeriesIDsParams{TenantID: tenantID, SeriesIds: seriesIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series creators", err)
 	}
@@ -271,7 +273,7 @@ func (s *adminServer) syncSeriesGenres(
 	replace bool,
 ) ([]*publirattypesv1.Genre, error) {
 	if replace {
-		if err := s.queriesFor(ctx).DeleteSeriesGenresBySeriesID(ctx, seriesID); err != nil {
+		if err := s.queriesFor(ctx).DeleteSeriesGenresBySeriesID(ctx, dbmodels.DeleteSeriesGenresBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete series genres", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 		}
 	}
@@ -326,7 +328,7 @@ func (s *adminServer) syncSeriesTags(
 	replace bool,
 ) ([]*publirattypesv1.Tag, error) {
 	if replace {
-		if err := s.queriesFor(ctx).DeleteSeriesTagsBySeriesID(ctx, seriesID); err != nil {
+		if err := s.queriesFor(ctx).DeleteSeriesTagsBySeriesID(ctx, dbmodels.DeleteSeriesTagsBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete series tags", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 		}
 	}
@@ -378,7 +380,7 @@ func (s *adminServer) syncSeriesTags(
 	// answers with the names actually stored, in the order the next read will
 	// hand them back — the database sorts them, and only it knows its own
 	// collation.
-	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, []uuid.UUID{seriesID})
+	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, tenantID, []uuid.UUID{seriesID})
 	if err != nil {
 		return nil, err
 	}
@@ -391,12 +393,13 @@ func (s *adminServer) syncSeriesTags(
 
 func (s *adminServer) seriesGenresBySeriesIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.Genre, error) {
 	if len(seriesIDs) == 0 {
 		return map[uuid.UUID][]*publirattypesv1.Genre{}, nil
 	}
-	rows, err := s.queriesFor(ctx).ListSeriesGenresBySeriesIDs(ctx, seriesIDs)
+	rows, err := s.queriesFor(ctx).ListSeriesGenresBySeriesIDs(ctx, dbmodels.ListSeriesGenresBySeriesIDsParams{TenantID: tenantID, SeriesIds: seriesIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series genres", err)
 	}
@@ -414,12 +417,13 @@ func (s *adminServer) seriesGenresBySeriesIDs(
 
 func (s *adminServer) seriesTagsBySeriesIDs(
 	ctx context.Context,
+	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
 ) (map[uuid.UUID][]*publirattypesv1.Tag, error) {
 	if len(seriesIDs) == 0 {
 		return map[uuid.UUID][]*publirattypesv1.Tag{}, nil
 	}
-	rows, err := s.queriesFor(ctx).ListSeriesTagsBySeriesIDs(ctx, seriesIDs)
+	rows, err := s.queriesFor(ctx).ListSeriesTagsBySeriesIDs(ctx, dbmodels.ListSeriesTagsBySeriesIDsParams{TenantID: tenantID, SeriesIds: seriesIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series tags", err)
 	}
@@ -623,6 +627,7 @@ func (s *adminServer) CreateSeries(
 	// A series created public has no episode yet, so there is nothing for its
 	// publication to announce.
 	_, err = s.queriesFor(txCtx).UpdateSeriesPublication(txCtx, dbmodels.UpdateSeriesPublicationParams{
+		TenantID:    tenant.ID,
 		ID:          base.ID,
 		PublishedAt: publishedAt,
 	})
@@ -635,6 +640,7 @@ func (s *adminServer) CreateSeries(
 	}
 	if eyeCatchImageID.Valid {
 		if err := s.queriesFor(txCtx).UpdateSeriesEyeCatchImageID(txCtx, dbmodels.UpdateSeriesEyeCatchImageIDParams{
+			TenantID:        tenant.ID,
 			ID:              base.ID,
 			EyeCatchImageID: eyeCatchImageID,
 		}); err != nil {
@@ -849,7 +855,7 @@ func (s *adminServer) UpdateSeries(
 	defer tx.Rollback() //nolint:errcheck
 
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-	err = s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{ID: current.ID, LabelID: labelID, Availability: availability, PurchaseAvailability: purchaseAvailability})
+	err = s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{TenantID: tenant.ID, ID: current.ID, LabelID: labelID, Availability: availability, PurchaseAvailability: purchaseAvailability})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
@@ -857,7 +863,7 @@ func (s *adminServer) UpdateSeries(
 		// Read after UpdateSeriesBase, whose row lock on the series keeps
 		// another save from changing the shares between this read and the
 		// rewrite below.
-		storedCredits, err := s.seriesCreatorRows(txCtx, []uuid.UUID{current.ID})
+		storedCredits, err := s.seriesCreatorRows(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		if err != nil {
 			return nil, err
 		}
@@ -920,6 +926,7 @@ func (s *adminServer) UpdateSeries(
 	var publication dbmodels.UpdateSeriesPublicationRow
 	if writes.publication {
 		publication, err = s.queriesFor(txCtx).UpdateSeriesPublication(txCtx, dbmodels.UpdateSeriesPublicationParams{
+			TenantID:    tenant.ID,
 			ID:          current.ID,
 			PublishedAt: publishedAt,
 		})
@@ -977,6 +984,7 @@ func (s *adminServer) UpdateSeries(
 	}
 	if eyeCatchImageID != current.EyeCatchImageID {
 		if err := s.queriesFor(txCtx).UpdateSeriesEyeCatchImageID(txCtx, dbmodels.UpdateSeriesEyeCatchImageIDParams{
+			TenantID:        tenant.ID,
 			ID:              current.ID,
 			EyeCatchImageID: eyeCatchImageID,
 		}); err != nil {
@@ -993,7 +1001,7 @@ func (s *adminServer) UpdateSeries(
 		creators, creatorCredits, err = s.syncSeriesCredits(txCtx, tenant.ID, current.ID, creditsToLink, true)
 	} else {
 		var rows []dbmodels.ListSeriesCreatorsBySeriesIDsRow
-		rows, err = s.seriesCreatorRows(txCtx, []uuid.UUID{current.ID})
+		rows, err = s.seriesCreatorRows(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		creators, creatorCredits = seriesCreatorsFromRows(rows)[current.ID], seriesCreatorCreditsFromRows(rows)
 	}
 	if err != nil {
@@ -1003,7 +1011,7 @@ func (s *adminServer) UpdateSeries(
 		genres, err = s.syncSeriesGenres(txCtx, tenant.ID, current.ID, genresToLink, true)
 	} else {
 		var bySeriesID map[uuid.UUID][]*publirattypesv1.Genre
-		bySeriesID, err = s.seriesGenresBySeriesIDs(txCtx, []uuid.UUID{current.ID})
+		bySeriesID, err = s.seriesGenresBySeriesIDs(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		genres = bySeriesID[current.ID]
 	}
 	if err != nil {
@@ -1013,7 +1021,7 @@ func (s *adminServer) UpdateSeries(
 		tags, err = s.syncSeriesTags(txCtx, tenant.ID, current.ID, tagsToLink, true)
 	} else {
 		var bySeriesID map[uuid.UUID][]*publirattypesv1.Tag
-		bySeriesID, err = s.seriesTagsBySeriesIDs(txCtx, []uuid.UUID{current.ID})
+		bySeriesID, err = s.seriesTagsBySeriesIDs(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		tags = bySeriesID[current.ID]
 	}
 	if err != nil {
@@ -1365,7 +1373,7 @@ func (s *adminServer) ListSeries(
 		itemByID[row.id] = item
 		items = append(items, item)
 	}
-	creatorsBySeriesID, err := s.seriesCreatorsBySeriesIDs(ctx, seriesIDs)
+	creatorsBySeriesID, err := s.seriesCreatorsBySeriesIDs(ctx, tenant.ID, seriesIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -1374,7 +1382,7 @@ func (s *adminServer) ListSeries(
 			item.Creators = creators
 		}
 	}
-	genresBySeriesID, err := s.seriesGenresBySeriesIDs(ctx, seriesIDs)
+	genresBySeriesID, err := s.seriesGenresBySeriesIDs(ctx, tenant.ID, seriesIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -1383,7 +1391,7 @@ func (s *adminServer) ListSeries(
 			item.Genres = genres
 		}
 	}
-	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, seriesIDs)
+	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, tenant.ID, seriesIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -1446,15 +1454,15 @@ func (s *adminServer) GetSeries(
 		}
 		return nil, s.internalDBError(ctx, "failed to get series", err, "tenant_id", tenant.ID.String(), "series_public_id", req.PublicId)
 	}
-	creatorRows, err := s.seriesCreatorRows(ctx, []uuid.UUID{row.ID})
+	creatorRows, err := s.seriesCreatorRows(ctx, tenant.ID, []uuid.UUID{row.ID})
 	if err != nil {
 		return nil, err
 	}
-	genresBySeriesID, err := s.seriesGenresBySeriesIDs(ctx, []uuid.UUID{row.ID})
+	genresBySeriesID, err := s.seriesGenresBySeriesIDs(ctx, tenant.ID, []uuid.UUID{row.ID})
 	if err != nil {
 		return nil, err
 	}
-	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, []uuid.UUID{row.ID})
+	tagsBySeriesID, err := s.seriesTagsBySeriesIDs(ctx, tenant.ID, []uuid.UUID{row.ID})
 	if err != nil {
 		return nil, err
 	}

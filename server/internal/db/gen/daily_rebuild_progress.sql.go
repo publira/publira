@@ -63,13 +63,13 @@ func (q *Queries) AdvanceRecommendFeaturesThrough(ctx context.Context, arg Advan
 	return err
 }
 
-const ListDailyRebuildProgress = `-- name: ListDailyRebuildProgress :many
+const ListDailyRebuildProgressAcrossTenants = `-- name: ListDailyRebuildProgressAcrossTenants :many
 SELECT tenant_id, episode_reads_projected_at, content_stats_through, rankings_through, recommend_features_through
 FROM daily_rebuild_progress
 ORDER BY tenant_id
 `
 
-type ListDailyRebuildProgressRow struct {
+type ListDailyRebuildProgressAcrossTenantsRow struct {
 	TenantID                 uuid.UUID `json:"tenant_id"`
 	EpisodeReadsProjectedAt  time.Time `json:"episode_reads_projected_at"`
 	ContentStatsThrough      time.Time `json:"content_stats_through"`
@@ -77,15 +77,15 @@ type ListDailyRebuildProgressRow struct {
 	RecommendFeaturesThrough time.Time `json:"recommend_features_through"`
 }
 
-func (q *Queries) ListDailyRebuildProgress(ctx context.Context) ([]ListDailyRebuildProgressRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListDailyRebuildProgress)
+func (q *Queries) ListDailyRebuildProgressAcrossTenants(ctx context.Context) ([]ListDailyRebuildProgressAcrossTenantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListDailyRebuildProgressAcrossTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListDailyRebuildProgressRow
+	var items []ListDailyRebuildProgressAcrossTenantsRow
 	for rows.Next() {
-		var i ListDailyRebuildProgressRow
+		var i ListDailyRebuildProgressAcrossTenantsRow
 		if err := rows.Scan(
 			&i.TenantID,
 			&i.EpisodeReadsProjectedAt,

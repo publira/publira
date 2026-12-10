@@ -71,8 +71,8 @@ func (s *apiServer) mintAccessToken(
 	}, nil
 }
 
-func (s *apiServer) tenantRole(ctx context.Context, userID uuid.UUID) (string, error) {
-	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, userID)
+func (s *apiServer) tenantRole(ctx context.Context, tenantID, userID uuid.UUID) (string, error) {
+	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return "", s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", userID.String())
 	}
@@ -111,7 +111,7 @@ func (s *apiServer) verifyAccessToken(
 		return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 	}
 	if sessionID, _, ok := claims.SessionID(); ok {
-		signedOut, err := s.queriesFor(ctx).UserSessionSignedOut(ctx, sessionID)
+		signedOut, err := s.queriesFor(ctx).UserSessionSignedOut(ctx, dbmodels.UserSessionSignedOutParams{TenantID: tenant.ID, Jti: sessionID})
 		if err != nil {
 			return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to check whether the session signed out", err, "tenant_id", tenant.ID.String())
 		}
@@ -129,7 +129,7 @@ func (s *apiServer) verifyAccessToken(
 		}
 		return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to get user by public id", err, "tenant_id", tenant.ID.String(), "public_id", claims.Subject)
 	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, userRef.ID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
@@ -139,7 +139,7 @@ func (s *apiServer) verifyAccessToken(
 	if user.Status != "active" || user.CredentialsVersion != claims.CredentialsVersion {
 		return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 	}
-	role, err := s.tenantRole(ctx, user.ID)
+	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
 	if err != nil {
 		return rpcmiddleware.SessionContext{}, nil, err
 	}
@@ -251,7 +251,7 @@ func (s *apiServer) Login(
 		auth.AuditEvent(ctx, "login", "success", tenant.PublicID, user.PublicID, "mfa_challenge_issued")
 		return &publirav1.LoginResponse{MfaChallenge: challenge, Device: device}, nil
 	}
-	role, err := s.tenantRole(ctx, user.ID)
+	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -648,7 +648,7 @@ func (s *apiServer) VerifyUserEmail(
 	if verificationToken.ExpiresAt.Before(time.Now()) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "verification token expired")
 	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, verificationToken.UserID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: verificationToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -669,13 +669,13 @@ func (s *apiServer) VerifyUserEmail(
 
 	// The account row is locked before the link, in the order the worker takes
 	// them when it replaces a link and a deletion takes them when it cascades.
-	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); err != nil {
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
 		}
 		return nil, s.internalDBError(ctx, "failed to lock the account for email verification", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	claimed, err := txq.ClaimUserEmailVerificationToken(ctx, verificationToken.ID)
+	claimed, err := txq.ClaimUserEmailVerificationToken(ctx, dbmodels.ClaimUserEmailVerificationTokenParams{TenantID: tenant.ID, ID: verificationToken.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to claim email verification token", err, "tenant_id", tenant.ID.String(), "token_id", verificationToken.ID.String())
 	}
@@ -695,12 +695,13 @@ func (s *apiServer) VerifyUserEmail(
 		return &publirav1.VerifyUserEmailResponse{Verified: true}, nil
 	}
 	if _, err := txq.UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        tenant.ID,
 		ID:              user.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to mark email verified", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if err := txq.ActivateInactiveUserByID(ctx, user.ID); err != nil {
+	if err := txq.ActivateInactiveUserByID(ctx, dbmodels.ActivateInactiveUserByIDParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to activate user", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	if err := tx.Commit(); err != nil {
@@ -897,7 +898,7 @@ func (s *apiServer) RequestEmailChange(
 	// once each insert a token and leave two live links behind. Locking the
 	// account row orders them: the second one's statements then run on a
 	// snapshot that already holds the first one's token.
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			// The account was closed while this request waited, so the session
@@ -927,13 +928,13 @@ func (s *apiServer) RequestEmailChange(
 		}
 	}
 	if withPasskey {
-		if err := s.spendPasskeyConfirmation(ctx, txq, user.ID, confirmedPasskey); err != nil {
+		if err := s.spendPasskeyConfirmation(ctx, txq, tenant.ID, user.ID, confirmedPasskey); err != nil {
 			auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "invalid_passkey_confirmation")
 			return nil, err
 		}
 	}
 
-	if err := txq.DeleteUserEmailChangeTokensByUserID(ctx, user.ID); err != nil {
+	if err := txq.DeleteUserEmailChangeTokensByUserID(ctx, dbmodels.DeleteUserEmailChangeTokensByUserIDParams{TenantID: tenant.ID, UserID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "token_delete_failed")
 		return nil, s.internalDBError(ctx, "failed to delete email change tokens", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -1004,7 +1005,7 @@ func (s *apiServer) ConfirmEmailChange(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token expired")
 	}
 
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, changeToken.UserID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: changeToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, "", "user_not_found")
@@ -1028,12 +1029,12 @@ func (s *apiServer) ConfirmEmailChange(
 
 	matchedTarget := changeToken.MatchedTarget
 	if matchedTarget == "current_email" {
-		if err := txq.MarkUserEmailChangeCurrentEmailConfirmed(ctx, changeToken.ID); err != nil {
+		if err := txq.MarkUserEmailChangeCurrentEmailConfirmed(ctx, dbmodels.MarkUserEmailChangeCurrentEmailConfirmedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "current_email_confirm_failed")
 			return nil, s.internalDBError(ctx, "failed to confirm current email", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 		}
 	} else {
-		if err := txq.MarkUserEmailChangeNewEmailConfirmed(ctx, changeToken.ID); err != nil {
+		if err := txq.MarkUserEmailChangeNewEmailConfirmed(ctx, dbmodels.MarkUserEmailChangeNewEmailConfirmedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "new_email_confirm_failed")
 			return nil, s.internalDBError(ctx, "failed to confirm new email", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 		}
@@ -1082,8 +1083,9 @@ func (s *apiServer) ConfirmEmailChange(
 		return nil, connect.NewError(connect.CodeAlreadyExists, "email already exists")
 	}
 	if _, err := txq.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{
-		ID:    user.ID,
-		Email: changeToken.NewEmail,
+		TenantID: tenant.ID,
+		ID:       user.ID,
+		Email:    changeToken.NewEmail,
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_already_exists")
@@ -1092,7 +1094,7 @@ func (s *apiServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update user email", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if err := txq.MarkUserEmailChangeCompleted(ctx, changeToken.ID); err != nil {
+	if err := txq.MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "request_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to complete email change token", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
 	}
@@ -1187,7 +1189,7 @@ func (s *apiServer) ConfirmPasswordReset(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token expired")
 	}
 
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, resetToken.UserID)
+	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: resetToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, "", "user_not_found")
@@ -1219,7 +1221,7 @@ func (s *apiServer) ConfirmPasswordReset(
 	// them when it replaces a link and a deletion takes them when it cascades:
 	// claiming the link first would leave this transaction holding it while it
 	// waits for the account, and either of those waiting for the link.
-	if _, err := txq.GetUserByIDForUpdate(ctx, user.ID); err != nil {
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
 			return nil, connect.NewError(connect.CodeNotFound, "user not found")
@@ -1227,7 +1229,7 @@ func (s *apiServer) ConfirmPasswordReset(
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
 		return nil, s.internalDBError(ctx, "failed to lock the account for a password reset", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	claimed, err := txq.ClaimUserPasswordResetToken(ctx, resetToken.ID)
+	claimed, err := txq.ClaimUserPasswordResetToken(ctx, dbmodels.ClaimUserPasswordResetTokenParams{TenantID: tenant.ID, ID: resetToken.ID})
 	if err != nil {
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to claim password reset token", err, "tenant_id", tenant.ID.String(), "token_id", resetToken.ID.String())
@@ -1250,13 +1252,14 @@ func (s *apiServer) ConfirmPasswordReset(
 		return &publirav1.ConfirmPasswordResetResponse{Confirmed: true}, nil
 	}
 	if _, err := txq.ResetUserPasswordHashByID(ctx, dbmodels.ResetUserPasswordHashByIDParams{
+		TenantID:     tenant.ID,
 		ID:           user.ID,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 	}); err != nil {
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if _, err := txq.BumpUserCredentialsVersion(ctx, user.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -1326,7 +1329,7 @@ func (s *apiServer) ChangePassword(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			// The account was closed while this request waited. There is nothing
@@ -1354,13 +1357,14 @@ func (s *apiServer) ChangePassword(
 	}
 
 	if _, err := txq.UpdateUserPasswordHashByID(ctx, dbmodels.UpdateUserPasswordHashByIDParams{
+		TenantID:     tenant.ID,
 		ID:           user.ID,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 	}); err != nil {
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	bumped, err := txq.BumpUserCredentialsVersion(ctx, user.ID)
+	bumped, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
@@ -1520,8 +1524,9 @@ func (s *apiServer) UpdateMe(
 	txq := dbmodels.New(tx)
 
 	updated, err := txq.UpdateUserNameByID(ctx, dbmodels.UpdateUserNameByIDParams{
-		ID:   user.ID,
-		Name: name,
+		TenantID: tenant.ID,
+		ID:       user.ID,
+		Name:     name,
 	})
 	if err != nil {
 		auth.AuditEvent(ctx, "update_me", "failure", tenant.PublicID, user.PublicID, "update_failed")
@@ -1529,6 +1534,7 @@ func (s *apiServer) UpdateMe(
 	}
 	if birthDate.Valid {
 		stored, birthDateErr := txq.SetUserBirthDateByID(ctx, dbmodels.SetUserBirthDateByIDParams{
+			TenantID:  tenant.ID,
 			ID:        user.ID,
 			BirthDate: birthDate,
 		})
@@ -1642,7 +1648,7 @@ func (s *apiServer) DeleteMe(
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "last_admin_check_failed")
 		return nil, s.internalDBError(ctx, "failed to check the tenant's remaining administrators", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if _, err := txq.BumpUserCredentialsVersion(ctx, user.ID); err != nil {
+	if _, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
 		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -1656,7 +1662,7 @@ func (s *apiServer) DeleteMe(
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "subscription_cancel_enqueue_failed")
 		return nil, s.internalError(ctx, "failed to queue the subscription cancellations", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	if err := txq.DeleteUserByID(ctx, user.ID); err != nil {
+	if err := txq.DeleteUserByID(ctx, dbmodels.DeleteUserByIDParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
 		auth.AuditEvent(ctx, "delete_me", "failure", tenant.PublicID, user.PublicID, "delete_failed")
 		return nil, s.internalDBError(ctx, "failed to delete user", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}

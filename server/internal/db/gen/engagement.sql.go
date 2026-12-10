@@ -61,11 +61,17 @@ func (q *Queries) GetContentDailyStatsByEntity(ctx context.Context, arg GetConte
 const GetContentEventByID = `-- name: GetContentEventByID :one
 SELECT id, tenant_id, event_type, user_id, anonymous_id, actor_key, series_id, episode_id, debounce_bucket, rating_score, source_table, source_id, payload, occurred_at, created_at
 FROM content_events
-WHERE id = $1
+WHERE tenant_id = $1
+    AND id = $2
 `
 
-func (q *Queries) GetContentEventByID(ctx context.Context, id uuid.UUID) (ContentEvent, error) {
-	row := q.db.QueryRowContext(ctx, GetContentEventByID, id)
+type GetContentEventByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) GetContentEventByID(ctx context.Context, arg GetContentEventByIDParams) (ContentEvent, error) {
+	row := q.db.QueryRowContext(ctx, GetContentEventByID, arg.TenantID, arg.ID)
 	var i ContentEvent
 	err := row.Scan(
 		&i.ID,

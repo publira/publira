@@ -70,7 +70,7 @@ func TestDeliveriesNamingAReaderGoWithTheirAccount(t *testing.T) {
 		t.Fatalf("deliveries naming the reader = %d, want the sign-up and the purchase", named)
 	}
 
-	if err := queries.DeleteUserByID(ctx, reader.ID); err != nil {
+	if err := queries.DeleteUserByID(ctx, dbmodels.DeleteUserByIDParams{TenantID: tenant.ID, ID: reader.ID}); err != nil {
 		t.Fatalf("DeleteUserByID: %v", err)
 	}
 

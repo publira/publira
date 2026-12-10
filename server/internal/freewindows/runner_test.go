@@ -18,7 +18,7 @@ import (
 )
 
 type stubQueries struct {
-	due       []dbmodels.ListEpisodeFreeWindowBoundariesDueRow
+	due       []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow
 	dueErr    error
 	startMark []uuid.UUID
 	endMark   []uuid.UUID
@@ -48,11 +48,12 @@ func (s *stubQueries) InsertOutboxEvent(_ context.Context, arg dbmodels.InsertOu
 	return dbmodels.OutboxEvent{}, nil
 }
 
-func (s *stubQueries) ListEpisodeFreeWindowBoundariesDue(context.Context) ([]dbmodels.ListEpisodeFreeWindowBoundariesDueRow, error) {
+func (s *stubQueries) ListEpisodeFreeWindowBoundariesDueAcrossTenants(context.Context) ([]dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error) {
 	return s.due, s.dueErr
 }
 
-func (s *stubQueries) MarkEpisodeFreeWindowStartRevalidated(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) MarkEpisodeFreeWindowStartRevalidated(_ context.Context, arg dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams) error {
+	id := arg.ID
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -60,7 +61,8 @@ func (s *stubQueries) MarkEpisodeFreeWindowStartRevalidated(_ context.Context, i
 	return nil
 }
 
-func (s *stubQueries) MarkEpisodeFreeWindowEndRevalidated(_ context.Context, id uuid.UUID) error {
+func (s *stubQueries) MarkEpisodeFreeWindowEndRevalidated(_ context.Context, arg dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams) error {
+	id := arg.ID
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -97,7 +99,7 @@ func TestRunOnceRevalidatesOncePerTenantAndMarksEveryBoundary(t *testing.T) {
 	seriesA := uuid.Must(uuid.NewV7())
 	seriesB := uuid.Must(uuid.NewV7())
 
-	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow{
 		{ID: opened, TenantID: tenantA, SeriesID: seriesA, StartDue: yes(), EndDue: no()},
 		{ID: closed, TenantID: tenantA, SeriesID: seriesA, StartDue: no(), EndDue: yes()},
 		{ID: both, TenantID: tenantB, SeriesID: seriesB, StartDue: yes(), EndDue: yes()},
@@ -145,7 +147,7 @@ func TestRunOnceLeavesBoundariesUnmarkedWhenRevalidationFails(t *testing.T) {
 	healthy := uuid.Must(uuid.NewV7())
 	tenantA := uuid.Must(uuid.NewV7())
 
-	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow{
 		{ID: failing, TenantID: tenantA, StartDue: yes(), EndDue: no()},
 		{ID: healthy, TenantID: tenantA, StartDue: yes(), EndDue: no()},
 	}}
@@ -162,7 +164,7 @@ func TestRunOnceLeavesBoundariesUnmarkedWhenRevalidationFails(t *testing.T) {
 // leave the search answering from the side of the window it has left.
 func TestRunOnceLeavesBoundariesUnmarkedWhenTheSyncCannotBeQueued(t *testing.T) {
 	queries := &stubQueries{
-		due: []dbmodels.ListEpisodeFreeWindowBoundariesDueRow{
+		due: []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow{
 			{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), SeriesID: uuid.Must(uuid.NewV7()), StartDue: yes(), EndDue: no()},
 		},
 		syncErr: errors.New("connection reset"),
@@ -179,7 +181,7 @@ func TestRunOnceLeavesBoundariesUnmarkedWhenTheSyncCannotBeQueued(t *testing.T) 
 // pass that kept collecting the boundaries it crossed would grow without end.
 func TestRunOnceMarksBoundariesWithoutARevalidator(t *testing.T) {
 	windowID := uuid.Must(uuid.NewV7())
-	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueRow{
+	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow{
 		{ID: windowID, TenantID: uuid.Must(uuid.NewV7()), SeriesID: uuid.Must(uuid.NewV7()), StartDue: yes(), EndDue: no()},
 	}}
 

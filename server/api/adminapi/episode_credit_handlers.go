@@ -39,7 +39,7 @@ func (s *adminServer) ListEpisodeCredits(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, []uuid.UUID{episode.ID})
+	rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenant.ID, EpisodeIds: []uuid.UUID{episode.ID}})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits", err, "episode_id", episode.ID.String())
 	}
@@ -115,7 +115,7 @@ func (s *adminServer) ReplaceEpisodeCredits(
 	// where it came from. A separate statement from the lock, because READ
 	// COMMITTED freezes a statement's snapshot at its start and a read that
 	// waited inside the same one would answer from before the wait.
-	existing, err := s.queriesFor(txCtx).ListEpisodeCreatorsByEpisodeIDs(txCtx, []uuid.UUID{episode.ID})
+	existing, err := s.queriesFor(txCtx).ListEpisodeCreatorsByEpisodeIDs(txCtx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenant.ID, EpisodeIds: []uuid.UUID{episode.ID}})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits before replacing them", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
@@ -129,7 +129,7 @@ func (s *adminServer) ReplaceEpisodeCredits(
 		return nil, err
 	}
 
-	if err := s.queriesFor(txCtx).DeleteEpisodeCreatorsByEpisodeID(txCtx, episode.ID); err != nil {
+	if err := s.queriesFor(txCtx).DeleteEpisodeCreatorsByEpisodeID(txCtx, dbmodels.DeleteEpisodeCreatorsByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to delete episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
 	// display_order is the position in the request, which orders the creators
@@ -157,7 +157,7 @@ func (s *adminServer) ReplaceEpisodeCredits(
 			return nil, s.internalDBError(ctx, "failed to create episode credit", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "creator_id", credit.creator.ID.String())
 		}
 	}
-	written, err := s.queriesFor(txCtx).ListEpisodeCreatorsByEpisodeIDs(txCtx, []uuid.UUID{episode.ID})
+	written, err := s.queriesFor(txCtx).ListEpisodeCreatorsByEpisodeIDs(txCtx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenant.ID, EpisodeIds: []uuid.UUID{episode.ID}})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits after replacing them", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}

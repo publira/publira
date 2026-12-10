@@ -609,15 +609,15 @@ FROM webhook_deliveries d
 WHERE d.tenant_id = sqlc.arg('tenant_id')
     AND d.id = sqlc.arg('id');
 
--- name: CountSettledWebhookDeliveries :one
--- How many deliveries DeleteSettledWebhookDeliveries would take: those
+-- name: CountSettledWebhookDeliveriesAcrossTenants :one
+-- How many deliveries DeleteSettledWebhookDeliveriesAcrossTenants would take: those
 -- delivered or given up before the cutoff, across every tenant.
 SELECT count(*)::bigint AS count
 FROM webhook_deliveries
 WHERE status IN ('delivered', 'dead')
     AND updated_at < sqlc.arg('cutoff');
 
--- name: DeleteSettledWebhookDeliveries :execrows
+-- name: DeleteSettledWebhookDeliveriesAcrossTenants :execrows
 -- Deletes at most chunk_size of the deliveries delivered or given up before
 -- the cutoff, across every tenant, oldest first. The ordered subquery reads
 -- them from idx_webhook_deliveries_settled_updated_at rather than scanning the

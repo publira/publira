@@ -207,7 +207,7 @@ func (s *apiServer) LoginWithIdToken(
 		return &publirav1.LoginWithIdTokenResponse{MfaChallenge: challenge}, nil
 	}
 
-	roles, err := txq.ListTenantUserRoles(ctx, user.ID)
+	roles, err := txq.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenant.ID, UserID: user.ID})
 	if err != nil {
 		return fail(user.PublicID, "role_lookup_failed", s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", user.ID.String()))
 	}
@@ -273,7 +273,7 @@ func (s *apiServer) resolveSignIn(
 		Subject:  claims.Subject,
 	})
 	if err == nil {
-		user, err := txq.GetUserByIDForUpdate(ctx, identity.UserID)
+		user, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: identity.UserID})
 		if err != nil {
 			return signInResult{}, err
 		}
@@ -366,7 +366,7 @@ func (s *apiServer) resolveSignIn(
 // linkExistingAccount locks the account holding the vouched-for address and
 // makes it ready to take the link.
 func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queries, tenantID uuid.UUID, provider string, userID uuid.UUID) (dbmodels.User, error) {
-	user, err := txq.GetUserByIDForUpdate(ctx, userID)
+	user, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenantID, ID: userID})
 	if err != nil {
 		return dbmodels.User{}, err
 	}
@@ -385,7 +385,7 @@ func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queri
 		return user, nil
 	}
 	// Nobody confirmed the address, so whoever registered it may not own it.
-	return txq.TakeOverUnverifiedUserByID(ctx, user.ID)
+	return txq.TakeOverUnverifiedUserByID(ctx, dbmodels.TakeOverUnverifiedUserByIDParams{TenantID: tenantID, ID: user.ID})
 }
 
 // createAccountForIdentity creates the account a first sign-in stands for,
@@ -454,6 +454,7 @@ func (s *apiServer) createAccountForIdentity(
 		return dbmodels.User{}, err
 	}
 	user, err = txq.UpdateUserEmailVerifiedAtByID(ctx, dbmodels.UpdateUserEmailVerifiedAtByIDParams{
+		TenantID:        tenant.ID,
 		ID:              user.ID,
 		EmailVerifiedAt: sql.NullTime{Time: time.Now(), Valid: true},
 	})
@@ -550,7 +551,7 @@ func (s *apiServer) UnlinkIdentity(
 
 	// Locked so two unlinks at once cannot each see the other's link and
 	// leave the account with no way in.
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return fail("account_gone", invalidSessionError())
@@ -674,7 +675,7 @@ func (s *apiServer) LinkIdentity(
 
 	// Locked so a suspension committed since the session was checked is seen,
 	// and so the refusals below hold until the link is written.
-	locked, err := txq.GetUserByIDForUpdate(ctx, user.ID)
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return fail("account_gone", invalidSessionError())

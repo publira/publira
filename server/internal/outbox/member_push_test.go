@@ -561,7 +561,8 @@ func (s *stubPushDeviceQuerier) progressTokens(t *testing.T) []string {
 	return tokens
 }
 
-func (s *stubPushDeviceQuerier) DeleteUserPushDeviceByToken(_ context.Context, token string) (int64, error) {
+func (s *stubPushDeviceQuerier) DeleteUserPushDeviceByToken(_ context.Context, arg dbmodels.DeleteUserPushDeviceByTokenParams) (int64, error) {
+	token := arg.Token
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.deleted = append(s.deleted, token)

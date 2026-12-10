@@ -134,11 +134,11 @@ func TestListEpisodeFreeWindowBoundariesDue(t *testing.T) {
 	over := newEpisode("EPISODEOVR01", "Was Free")
 	overWindowID := pg.SeedEpisodeFreeWindow(t, tenant.ID, over.ID, now.Add(-2*time.Hour), now.Add(-time.Hour))
 
-	due, err := q.ListEpisodeFreeWindowBoundariesDue(ctx)
+	due, err := q.ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListEpisodeFreeWindowBoundariesDue: %v", err)
+		t.Fatalf("ListEpisodeFreeWindowBoundariesDueAcrossTenants: %v", err)
 	}
-	byID := make(map[uuid.UUID]dbmodels.ListEpisodeFreeWindowBoundariesDueRow, len(due))
+	byID := make(map[uuid.UUID]dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, len(due))
 	for _, row := range due {
 		byID[row.ID] = row
 	}
@@ -164,19 +164,19 @@ func TestListEpisodeFreeWindowBoundariesDue(t *testing.T) {
 		t.Errorf("closed window due flags = (start %v, end %v), want both true", overRow.StartDue.Bool, overRow.EndDue.Bool)
 	}
 
-	if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, openWindowID); err != nil {
+	if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams{TenantID: tenant.ID, ID: openWindowID}); err != nil {
 		t.Fatalf("MarkEpisodeFreeWindowStartRevalidated: %v", err)
 	}
-	if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, overWindowID); err != nil {
+	if err := q.MarkEpisodeFreeWindowStartRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams{TenantID: tenant.ID, ID: overWindowID}); err != nil {
 		t.Fatalf("MarkEpisodeFreeWindowStartRevalidated: %v", err)
 	}
-	if err := q.MarkEpisodeFreeWindowEndRevalidated(ctx, overWindowID); err != nil {
+	if err := q.MarkEpisodeFreeWindowEndRevalidated(ctx, dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams{TenantID: tenant.ID, ID: overWindowID}); err != nil {
 		t.Fatalf("MarkEpisodeFreeWindowEndRevalidated: %v", err)
 	}
 
-	remaining, err := q.ListEpisodeFreeWindowBoundariesDue(ctx)
+	remaining, err := q.ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx)
 	if err != nil {
-		t.Fatalf("ListEpisodeFreeWindowBoundariesDue after marking: %v", err)
+		t.Fatalf("ListEpisodeFreeWindowBoundariesDueAcrossTenants after marking: %v", err)
 	}
 	if len(remaining) != 0 {
 		t.Fatalf("due windows after marking = %d, want none until the open one ends", len(remaining))

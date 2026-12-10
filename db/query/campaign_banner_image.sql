@@ -46,7 +46,8 @@ SELECT id,
     width,
     height
 FROM campaign_banner_image_variants
-WHERE campaign_banner_image_id = ANY(@image_ids::uuid[])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND campaign_banner_image_id = ANY(@image_ids::uuid[])
 ORDER BY campaign_banner_image_id,
     variant_type,
     width;
@@ -55,10 +56,12 @@ ORDER BY campaign_banner_image_id,
 -- Records that the image changed after one of its ratios was replaced.
 UPDATE campaign_banner_images
 SET updated_at = NOW()
-WHERE id = $1;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: DeleteCampaignBannerImageVariantsByType :execrows
 -- Clears one aspect ratio of a banner image.
 DELETE FROM campaign_banner_image_variants
-WHERE campaign_banner_image_id = $1
-    AND variant_type = $2;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND campaign_banner_image_id = sqlc.arg('campaign_banner_image_id')
+    AND variant_type = sqlc.arg('variant_type');

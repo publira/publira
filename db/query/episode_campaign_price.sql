@@ -216,7 +216,7 @@ RETURNING cp.id,
     cp.ends_at,
     cp.end_revalidated_at;
 
--- name: ListEpisodeCampaignPriceBoundariesDue :many
+-- name: ListEpisodeCampaignPriceBoundariesDueAcrossTenants :many
 -- Every campaign with a boundary the apply-campaign-prices batch has not
 -- dropped the site caches for yet. A campaign whose start and end both passed
 -- while the batch was down comes back with both flags set, and one
@@ -250,11 +250,13 @@ ORDER BY cp.starts_at ASC,
 -- name: MarkEpisodeCampaignPriceStartRevalidated :exec
 UPDATE episode_campaign_prices
 SET start_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND start_revalidated_at IS NULL;
 
 -- name: MarkEpisodeCampaignPriceEndRevalidated :exec
 UPDATE episode_campaign_prices
 SET end_revalidated_at = NOW()
-WHERE id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
     AND end_revalidated_at IS NULL;

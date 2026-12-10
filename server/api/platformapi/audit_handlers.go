@@ -38,7 +38,7 @@ type platformAuditLogPageRow struct {
 	createdAt         time.Time
 }
 
-func platformAuditLogPageFromDesc(row dbmodels.ListPlatformAuditLogsDescRow) platformAuditLogPageRow {
+func platformAuditLogPageFromDesc(row dbmodels.ListPlatformAuditLogsDescAcrossTenantsRow) platformAuditLogPageRow {
 	return platformAuditLogPageRow{
 		id:                row.ID,
 		actorPublicID:     row.ActorPublicID,
@@ -60,7 +60,7 @@ func platformAuditLogPageFromDesc(row dbmodels.ListPlatformAuditLogsDescRow) pla
 	}
 }
 
-func platformAuditLogPageFromAsc(row dbmodels.ListPlatformAuditLogsAscRow) platformAuditLogPageRow {
+func platformAuditLogPageFromAsc(row dbmodels.ListPlatformAuditLogsAscAcrossTenantsRow) platformAuditLogPageRow {
 	return platformAuditLogPageRow{
 		id:                row.ID,
 		actorPublicID:     row.ActorPublicID,
@@ -169,7 +169,7 @@ func (s *platformServer) platformAuditLogPage(
 ) ([]platformAuditLogPageRow, error) {
 	queries := s.queriesFor(ctx)
 	if direction == pagination.Backward {
-		rows, err := queries.ListPlatformAuditLogsAsc(ctx, dbmodels.ListPlatformAuditLogsAscParams{
+		rows, err := queries.ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 			FilterTenantID:          filters.tenantID,
 			FilterActorUserPublicID: filters.actorUserPublicID,
 			FilterAction:            filters.action,
@@ -187,7 +187,7 @@ func (s *platformServer) platformAuditLogPage(
 		return toPage(rows, platformAuditLogPageFromAsc), nil
 	}
 
-	rows, err := queries.ListPlatformAuditLogsDesc(ctx, dbmodels.ListPlatformAuditLogsDescParams{
+	rows, err := queries.ListPlatformAuditLogsDescAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsDescAcrossTenantsParams{
 		FilterTenantID:          filters.tenantID,
 		FilterActorUserPublicID: filters.actorUserPublicID,
 		FilterAction:            filters.action,
