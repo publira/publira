@@ -37,7 +37,13 @@ import {
   SCENARIO_ROLE_CHANGE_OPERATOR,
   uniqueSuffix,
 } from "../src/scenarios/platform-tenants";
-import { fillLoginForm, LOGIN_FAILED_MESSAGE } from "../src/session";
+import {
+  expectSessionRevokedFlash,
+  fillLoginForm,
+  LOGIN_FAILED_MESSAGE,
+  PLATFORM_SESSION_COOKIE_NAME,
+  sessionCookieValue,
+} from "../src/session";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 const platformUrl = (pathname: string): string =>
@@ -364,47 +370,83 @@ test.describe("platform operator management", () => {
     await expect(listRow(page, email).getByText("Auditor")).toBeVisible();
   });
 
-  test("deactivating an operator keeps them out of the console", async ({
+  test("deactivating an operator ends their session and keeps them out of the console", async ({
+    browser,
     page,
   }) => {
     const detailPath = `/operators/${SCENARIO_DEACTIVATED_OPERATOR.publicId}`;
 
-    const deactivate = page.getByRole("button", {
-      exact: true,
-      name: "Deactivate",
-    });
+    // The operator's own browser, already signed in, as a leaver or a stolen
+    // account would be: that session, not only the next sign-in, is what
+    // deactivation has to end.
+    const operatorContext = await browser.newContext();
 
-    await openWhen(page, detailPath, async () => {
-      await page
-        .getByRole("heading", { level: 1 })
-        .waitFor({ state: "visible" });
+    try {
+      const operatorPage = await operatorContext.newPage();
+      await signInAsPlatformOperator(
+        operatorPage,
+        SCENARIO_DEACTIVATED_OPERATOR
+      );
+      await expect(
+        operatorPage.getByRole("heading", { level: 1, name: "Tenants" })
+      ).toBeVisible();
 
-      return (await deactivate.count()) > 0;
-    });
-    await confirmDangerAction(page, "Deactivate", "Deactivate");
-    await page.waitForURL((url) => url.pathname === "/operators");
-
-    await expect(
-      listRow(page, SCENARIO_DEACTIVATED_OPERATOR.email).getByText("Inactive", {
+      const deactivate = page.getByRole("button", {
         exact: true,
-      })
-    ).toBeVisible();
+        name: "Deactivate",
+      });
 
-    // Deactivation is a status change rather than a delete — the audit trail has
-    // to keep naming an account — so the row stays and the detail screen is what
-    // reports that there is nothing left to do with it.
-    await page.goto(platformUrl(detailPath));
-    await expect(page.getByText("Inactive", { exact: true })).toBeVisible();
-    await expect(page.getByText("Change role", { exact: true })).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { exact: true, name: "Deactivate" })
-    ).toHaveCount(0);
+      await openWhen(page, detailPath, async () => {
+        await page
+          .getByRole("heading", { level: 1 })
+          .waitFor({ state: "visible" });
 
-    await signOutPlatform(page);
-    await fillLoginForm(page, SCENARIO_DEACTIVATED_OPERATOR);
+        return (await deactivate.count()) > 0;
+      });
+      await confirmDangerAction(page, "Deactivate", "Deactivate");
+      await page.waitForURL((url) => url.pathname === "/operators");
 
-    await expect(formMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
-    await expect(page).toHaveURL(/\/login/u);
+      await expect(
+        listRow(page, SCENARIO_DEACTIVATED_OPERATOR.email).getByText(
+          "Inactive",
+          { exact: true }
+        )
+      ).toBeVisible();
+
+      // Deactivation is a status change rather than a delete — the audit trail
+      // has to keep naming an account — so the row stays and the detail screen
+      // is what reports that there is nothing left to do with it.
+      await page.goto(platformUrl(detailPath));
+      await expect(page.getByText("Inactive", { exact: true })).toBeVisible();
+      await expect(page.getByText("Change role", { exact: true })).toHaveCount(
+        0
+      );
+      await expect(
+        page.getByRole("button", { exact: true, name: "Deactivate" })
+      ).toHaveCount(0);
+
+      // The cookie still decrypts and is inside its own expiry, so only the API
+      // refusing it sends this browser back to sign in, and the console has to
+      // drop the cookie rather than keep offering it.
+      await operatorPage.goto(platformUrl("/tenants"));
+      await expectSessionRevokedFlash(operatorPage);
+      expect(
+        sessionCookieValue(
+          await operatorContext.cookies(),
+          PLATFORM_SESSION_COOKIE_NAME
+        )
+      ).toBeUndefined();
+
+      // Nor does the password open a new one. The sign-in-again notice stays
+      // on the form beside the refusal, so the refusal is found by its copy.
+      await fillLoginForm(operatorPage, SCENARIO_DEACTIVATED_OPERATOR);
+      await expect(
+        formMessage(operatorPage).filter({ hasText: LOGIN_FAILED_MESSAGE })
+      ).toBeVisible();
+      await expect(operatorPage).toHaveURL(/\/login/u);
+    } finally {
+      await operatorContext.close();
+    }
   });
 
   test("key operations are recorded in the audit log", async ({ page }) => {
