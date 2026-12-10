@@ -20,8 +20,9 @@ import (
 // can refuse the read here. The eye-catch reads are covered beside their ratio
 // tests.
 func TestImageVariantReadsForTenantRefuseAnotherTenantsImage(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
