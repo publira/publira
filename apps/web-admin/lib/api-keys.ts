@@ -17,6 +17,12 @@ import {
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
 import { settleCachedRead } from "./cached-read";
+import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
+import {
+  cursorPageRequest,
+  cursorPageTokens,
+  emptyCursorPageTokens,
+} from "./cursor-page";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -60,14 +66,16 @@ export interface ApiKeyItem {
   scopes: ApiKeyScopeValue[];
 }
 
-export type ListApiKeysResult =
-  | { apiKeys: ApiKeyItem[]; ok: true }
-  | {
-      apiKeys: ApiKeyItem[];
-      message: string;
-      ok: false;
-      requiresSignIn?: boolean;
-    };
+export type ListApiKeysResult = CursorPageTokens &
+  (
+    | { apiKeys: ApiKeyItem[]; ok: true }
+    | {
+        apiKeys: ApiKeyItem[];
+        message: string;
+        ok: false;
+        requiresSignIn?: boolean;
+      }
+  );
 
 export type CreateApiKeyResult =
   | { apiKey: ApiKeyItem; key: string; ok: true }
@@ -109,6 +117,7 @@ const toApiKeyItem = (key: RawApiKey): ApiKeyItem => ({
 const listApiKeysForSession = async (
   tenantId: string,
   locale: Locale,
+  options: CursorPageOptions,
   sessionId: string
 ): Promise<CachedRead<ListApiKeysResult>> => {
   "use cache: private";
@@ -120,6 +129,7 @@ const listApiKeysForSession = async (
     dropFailedCacheEntry();
 
     return {
+      ...emptyCursorPageTokens,
       apiKeys: [],
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -132,15 +142,23 @@ const listApiKeysForSession = async (
 
   try {
     const response = await apiClient.apiKeys.listApiKeys(
-      { tenant: { tenantId: normalizedTenantId } },
+      {
+        ...cursorPageRequest(options),
+        tenant: { tenantId: normalizedTenantId },
+      },
       withSessionHeaders(sessionId)
     );
 
-    return { apiKeys: response.apiKeys.map(toApiKeyItem), ok: true };
+    return {
+      ...cursorPageTokens(response),
+      apiKeys: response.apiKeys.map(toApiKeyItem),
+      ok: true,
+    };
   } catch (error) {
     dropFailedCacheEntry();
 
     return {
+      ...emptyCursorPageTokens,
       apiKeys: [],
       message: rpcErrorMessage(
         error,
@@ -154,13 +172,19 @@ const listApiKeysForSession = async (
   }
 };
 
-/** Every key of the tenant's, revoked ones included, newest first. */
+/** One page of the tenant's keys, revoked ones included, newest first. */
 export const listApiKeys = async (
   tenantId: string,
-  locale: Locale
+  locale: Locale,
+  options: CursorPageOptions = {}
 ): Promise<ListApiKeysResult> =>
   settleCachedRead(
-    await listApiKeysForSession(tenantId, locale, await getAccessToken())
+    await listApiKeysForSession(
+      tenantId,
+      locale,
+      options,
+      await getAccessToken()
+    )
   );
 
 export interface CreateApiKeyInput {

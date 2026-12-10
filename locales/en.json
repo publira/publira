@@ -4284,6 +4284,9 @@
         "load_failed": "Could not load the API keys. Please try again later.",
         "empty_title": "No API keys yet",
         "empty_description": "A key created below is listed here, with when it was last used.",
+        "pagination_description": "Shows up to {$count :integer} keys per page, newest first, revoked ones included.",
+        "pagination_aria": "API key pages",
+        "item_label": "API keys",
         "columns": {
           "name": "Name",
           "prefix": "Prefix",

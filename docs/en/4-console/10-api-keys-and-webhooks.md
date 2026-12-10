@@ -34,6 +34,8 @@ The key is shown once, under **Your new API key**, with a control that copies it
 
 The list then shows the key by its **Prefix**, `pbk_` and the twelve characters after it, which is the start of the key the system holds, and **Last used**, to the minute.
 
+The list shows the newest keys first, revoked ones included, 20 to a page; **Next** moves to older keys and **Previous** back to newer ones.
+
 ### Making a request
 
 A system sends the key as `Authorization: Bearer <key>` on the admin API, and names the tenant by the **Tenant ID** shown above the list, as in this request for the tenant's series:

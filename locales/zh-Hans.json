@@ -4284,6 +4284,9 @@
         "load_failed": "无法加载API密钥。请稍后重试。",
         "empty_title": "还没有API密钥",
         "empty_description": "在下方创建的密钥会显示在这里，并附有最后一次使用的时间。",
+        "pagination_description": "每页最多显示{$count :integer}个密钥（含已吊销的），按时间从新到旧排列。",
+        "pagination_aria": "API密钥分页",
+        "item_label": "API密钥",
         "columns": {
           "name": "名称",
           "prefix": "前缀",

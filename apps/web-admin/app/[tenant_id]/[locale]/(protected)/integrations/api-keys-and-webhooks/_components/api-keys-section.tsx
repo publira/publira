@@ -8,28 +8,37 @@ import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
+import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { Message } from "#components/message";
+import * as PaginationFooter from "#components/pagination-controls";
 import type { ApiKeyItem } from "#lib/api-keys";
+import type { CursorPageHrefs } from "#lib/cursor-page";
+import { hasCursorPageLinks } from "#lib/cursor-page";
+import { getMessagesFor } from "#lib/messages";
 
 import { ApiKeyCreateForm } from "./api-key-create-form";
 import { ApiKeyRevokeButton } from "./api-key-revoke-button";
 import { ApiKeyScopeLabel } from "./api-key-scope-label";
 import { TenantIdCopy } from "./tenant-id-copy";
 
-interface ApiKeysSectionProps {
+type ApiKeysSectionProps = CursorPageHrefs & {
   apiKeys: ApiKeyItem[];
   loadErrorMessage?: string;
   locale: Locale;
+  pageSize: number;
   tenantId: string;
   timeZone: string;
-}
+};
 
 const ApiKeyTable = ({
   apiKeys,
   locale,
   tenantId,
   timeZone,
-}: Omit<ApiKeysSectionProps, "loadErrorMessage">) => (
+}: Pick<
+  ApiKeysSectionProps,
+  "apiKeys" | "locale" | "tenantId" | "timeZone"
+>) => (
   <Table.Root>
     <Table.Header>
       <Table.Row>
@@ -130,83 +139,124 @@ const ApiKeyTable = ({
   </Table.Root>
 );
 
-/** The tenant's keys, with what they may read, and the form that creates one. */
-export const ApiKeysSection = ({
+/**
+ * One page of the tenant's keys, with what they may read, and the form that
+ * creates one.
+ */
+export const ApiKeysSection = async ({
   apiKeys,
   loadErrorMessage,
   locale,
+  nextHref,
+  pageSize,
+  previousHref,
   tenantId,
   timeZone,
-}: ApiKeysSectionProps) => (
-  <ConsoleSection.Root>
-    <ConsoleSection.Header>
-      <ConsoleSection.Heading>
-        <ConsoleSection.Title>
-          <Suspense fallback={<SkeletonLine className="h-6 w-24" />}>
-            <Message message="admin.settings.api_keys.title" />
-          </Suspense>
-        </ConsoleSection.Title>
-        <ConsoleSection.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
-            <Message message="admin.settings.api_keys.description" />
-          </Suspense>
-        </ConsoleSection.Description>
-      </ConsoleSection.Heading>
-    </ConsoleSection.Header>
+}: ApiKeysSectionProps) => {
+  const t = await getMessagesFor(locale);
+  const hasPageLinks = hasCursorPageLinks({ nextHref, previousHref });
 
-    <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
-      <dt className="text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-          <Message message="admin.settings.api_keys.tenant_id" />
-        </Suspense>
-      </dt>
-      <dd className="grid gap-1">
-        <TenantIdCopy tenantId={tenantId} />
-        <span className="text-xs text-muted-foreground">
-          <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
-            <Message message="admin.settings.api_keys.tenant_id_description" />
-          </Suspense>
-        </span>
-      </dd>
-    </dl>
+  const pagination = (
+    <PaginationFooter.Root>
+      <PaginationFooter.Description>
+        {t("admin.settings.api_keys.pagination_description", {
+          count: pageSize,
+        })}
+      </PaginationFooter.Description>
+      <PaginationFooter.Controls
+        aria-label={t("admin.settings.api_keys.pagination_aria")}
+        nextHref={nextHref}
+        previousHref={previousHref}
+      />
+    </PaginationFooter.Root>
+  );
 
-    {loadErrorMessage ? (
-      <FormMessage className="sm:max-w-3xl" variant="destructive">
-        {loadErrorMessage}
-      </FormMessage>
-    ) : null}
-
-    {!loadErrorMessage && apiKeys.length > 0 ? (
+  let list = (
+    <>
       <ApiKeyTable
         apiKeys={apiKeys}
         locale={locale}
         tenantId={tenantId}
         timeZone={timeZone}
       />
-    ) : null}
+      {pagination}
+    </>
+  );
 
-    {!loadErrorMessage && apiKeys.length === 0 ? (
-      <EmptyState.Root>
-        <EmptyState.Heading>
-          <EmptyState.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-              <Message message="admin.settings.api_keys.empty_title" />
-            </Suspense>
-          </EmptyState.Title>
-          <EmptyState.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.api_keys.empty_description" />
-            </Suspense>
-          </EmptyState.Description>
-        </EmptyState.Heading>
-      </EmptyState.Root>
-    ) : null}
+  if (loadErrorMessage) {
+    list = (
+      <FormMessage className="sm:max-w-3xl" variant="destructive">
+        {loadErrorMessage}
+      </FormMessage>
+    );
+  } else if (apiKeys.length === 0) {
+    list = (
+      <>
+        <CursorPageEmptyState
+          hasPageLinks={hasPageLinks}
+          itemLabel={t("admin.settings.api_keys.item_label")}
+        >
+          <EmptyState.Heading>
+            <EmptyState.Title>
+              <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                <Message message="admin.settings.api_keys.empty_title" />
+              </Suspense>
+            </EmptyState.Title>
+            <EmptyState.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.api_keys.empty_description" />
+              </Suspense>
+            </EmptyState.Description>
+          </EmptyState.Heading>
+        </CursorPageEmptyState>
+        {hasPageLinks ? pagination : null}
+      </>
+    );
+  }
 
-    <Suspense fallback={<SkeletonLine className="h-40 w-full sm:max-w-3xl" />}>
-      <ApiKeyCreateForm
-        disabled={Boolean(loadErrorMessage)}
-        tenantId={tenantId}
-      />
-    </Suspense>
-  </ConsoleSection.Root>
-);
+  return (
+    <ConsoleSection.Root>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-6 w-24" />}>
+              <Message message="admin.settings.api_keys.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
+              <Message message="admin.settings.api_keys.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
+
+      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <dt className="text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Message message="admin.settings.api_keys.tenant_id" />
+          </Suspense>
+        </dt>
+        <dd className="grid gap-1">
+          <TenantIdCopy tenantId={tenantId} />
+          <span className="text-xs text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
+              <Message message="admin.settings.api_keys.tenant_id_description" />
+            </Suspense>
+          </span>
+        </dd>
+      </dl>
+
+      {list}
+
+      <Suspense
+        fallback={<SkeletonLine className="h-40 w-full sm:max-w-3xl" />}
+      >
+        <ApiKeyCreateForm
+          disabled={Boolean(loadErrorMessage)}
+          tenantId={tenantId}
+        />
+      </Suspense>
+    </ConsoleSection.Root>
+  );
+};

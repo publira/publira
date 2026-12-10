@@ -4284,6 +4284,9 @@
         "load_failed": "API 키를 불러올 수 없습니다. 잠시 후 다시 시도하세요.",
         "empty_title": "아직 API 키가 없습니다",
         "empty_description": "아래에서 만든 키는 마지막으로 사용된 시각과 함께 여기에 표시됩니다.",
+        "pagination_description": "폐기된 키를 포함해 최신순으로 한 페이지에 최대 {$count :integer}개까지 표시합니다.",
+        "pagination_aria": "API 키 페이지 이동",
+        "item_label": "API 키",
         "columns": {
           "name": "이름",
           "prefix": "접두사",

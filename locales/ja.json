@@ -4284,6 +4284,9 @@
         "load_failed": "APIキーを読み込めませんでした。しばらくしてから再度お試しください。",
         "empty_title": "APIキーはまだありません",
         "empty_description": "下で作成したキーは、最後に使われた日時とともにここに表示されます。",
+        "pagination_description": "失効したものも含め、新しい順に1ページあたり{$count :integer}件まで表示します。",
+        "pagination_aria": "APIキーのページ送り",
+        "item_label": "APIキー",
         "columns": {
           "name": "名前",
           "prefix": "プレフィックス",
