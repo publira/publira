@@ -147,6 +147,54 @@ void main() {
     expect(find.text('Episodes', skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('a link to another series shows that series', (tester) async {
+    final other = fixtureSeries[1];
+    incoming.initialUri = Uri.parse('https://localhost/series/$seriesId');
+    await pumpApp(tester);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('series-detail-body')),
+    );
+
+    final body = find.byKey(const ValueKey('series-detail-body'));
+    incoming.deliver(Uri.parse('https://localhost/series/${other.id}'));
+    await pumpUntilFound(
+      tester,
+      find.descendant(of: body, matching: find.text(other.title)),
+    );
+
+    expect(router.state.uri.path, AppRoutes.seriesDetailPath(other.id));
+    expect(
+      find.descendant(of: body, matching: find.text(fixtureSeries.first.title)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a link to another episode shows that episode', (tester) async {
+    final otherEpisodeId = '$seriesId-ep-2';
+    incoming.initialUri = Uri.parse(
+      'https://localhost/series/$seriesId/episodes/$episodeId',
+    );
+    await pumpApp(tester);
+    await pumpUntilFound(tester, find.text('${fixtureSeries.first.title} #1'));
+
+    incoming.deliver(
+      Uri.parse('https://localhost/series/$seriesId/episodes/$otherEpisodeId'),
+    );
+    await pumpUntilFound(tester, find.text('${fixtureSeries.first.title} #2'));
+
+    expect(find.text('${fixtureSeries.first.title} #1'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('episode-share')));
+    await tester.pump();
+
+    expect(
+      share.url,
+      Uri.parse('https://localhost/series/$seriesId/episodes/$otherEpisodeId'),
+    );
+    expect(share.title, '${fixtureSeries.first.title} #2');
+  });
+
   testWidgets('a link that arrives on another tab opens on the home tab and '
       'leaves that tab as it was', (tester) async {
     await pumpApp(tester, initialLocation: AppRoutes.search);
