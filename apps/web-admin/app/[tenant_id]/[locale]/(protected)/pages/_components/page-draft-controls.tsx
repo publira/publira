@@ -236,6 +236,13 @@ const PageDraft = ({
       return requestsRef.current[reader];
     };
 
+    // Drops what `reader` is reading and the failure it last showed, once the
+    // version it was reading for is no longer the one it shows.
+    const resetReader = (reader: BodyReader) => {
+      nextRequest(reader);
+      setReadErrors((previous) => ({ ...previous, [reader]: undefined }));
+    };
+
     const readForComparison = (
       versionId: string,
       side: "compareFrom" | "compareTo"
@@ -262,15 +269,21 @@ const PageDraft = ({
             return;
           }
 
+          // The loaded version becomes Compare from, whose body is now read.
           setLoadedBody({ content, loads: request });
           setSelectedVersionId(versionId);
+          resetReader("compareFrom");
 
           if (compareVersionId === versionId) {
             setCompareVersionId("");
+            resetReader("compareTo");
           }
         })();
       },
+      // A save takes what the editor holds when it starts, so a load still on
+      // its way is dropped rather than replacing the content being saved.
       onSaveStart: () => {
+        resetReader("load");
         setSaving(true);
       },
       // A version is never compared with itself, so choosing the one on the
@@ -280,6 +293,7 @@ const PageDraft = ({
 
         if (compareVersionId === versionId) {
           setCompareVersionId("");
+          resetReader("compareTo");
         }
 
         readForComparison(versionId, "compareFrom");

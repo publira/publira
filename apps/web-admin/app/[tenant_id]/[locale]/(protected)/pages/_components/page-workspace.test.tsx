@@ -704,6 +704,65 @@ describe("PageWorkspace", () => {
     );
   });
 
+  it("clears a failure under Compare from once another version is loaded", async () => {
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      readVersionAction: () =>
+        Promise.resolve({ message: "Could not read v1.", ok: false }),
+    });
+
+    const [compareFrom] = screen.getAllByRole("combobox");
+
+    await chooseVersion(compareFrom, /^v1 /u);
+
+    expect(screen.getByText("Could not read v1.")).toBeDefined();
+
+    const [loadNewest] = screen.getAllByRole("button", {
+      name: "Load content",
+    });
+
+    await act(async () => {
+      fireEvent.click(loadNewest);
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText("Could not read v1.")).toBeNull();
+  });
+
+  it("keeps the content being saved when a load answers during the save", async () => {
+    const save = Promise.withResolvers<PageFormState>();
+    const olderRead = Promise.withResolvers<ReadPageVersionState>();
+
+    await renderWorkspace(() => save.promise, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      readVersionAction: () => olderRead.promise,
+    });
+
+    const [, loadOlder] = screen.getAllByRole("button", {
+      name: "Load content",
+    });
+
+    await act(async () => {
+      fireEvent.click(loadOlder);
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save page" }));
+    await act(async () => {
+      olderRead.resolve({ contentMarkdown: "# Older\n", ok: true });
+      await olderRead.promise;
+    });
+    await act(async () => {
+      save.resolve(null);
+      await save.promise;
+    });
+
+    expect(new FormData(editForm()).get("content_markdown")).toBe(
+      draft.contentMarkdown
+    );
+  });
+
   it("offers the newest version for comparison from an older page of the history", async () => {
     const older = { ...version, id: "VERSION000", versionNumber: 0 };
 
