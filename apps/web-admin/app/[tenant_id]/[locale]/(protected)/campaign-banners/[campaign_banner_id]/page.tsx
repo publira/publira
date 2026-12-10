@@ -24,7 +24,7 @@ import { parseEditTab } from "#lib/edit-tab-search-params";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { CampaignBannerForm } from "../_components/campaign-banner-form";
 import { CampaignBannerImageForm } from "../_components/campaign-banner-image-form";
@@ -144,7 +144,7 @@ const EditCampaignBannerFormData = async ({
       { publicId: parsedParams.campaign_banner_id, tenantId },
       locale
     ),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
 
   if (!result.ok) {

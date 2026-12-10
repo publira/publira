@@ -11,18 +11,25 @@ export type ScheduledPeriodResult =
  * The period a schedule form posted, as the two instants the API takes.
  *
  * Each field carries the instant the form resolved in the zone it was rendered
- * in; a leftover wall clock (no JS) is read in `timeZone`. The checks are the
+ * in; a leftover wall clock (no JS) is read in `timeZone`. A `timeZone` of
+ * `null`, a tenant read that failed, refuses the period rather than read it
+ * in a stand-in zone. The checks are the
  * server's own — an end after the start and still ahead — made here as well
  * so the editor is answered next to the form rather than by a refused RPC. A
  * start already passed is allowed: that is how a period is made to start now.
  */
 export const toScheduledPeriod = async (
   input: { startsAt: string; endsAt: string },
-  timeZone: string,
+  timeZone: string | null,
   locale: Locale,
   now: Temporal.Instant = Temporal.Now.instant()
 ): Promise<ScheduledPeriodResult> => {
   const t = await getMessagesFor(locale);
+
+  if (!timeZone) {
+    return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
+  }
+
   const startsAt = toInstantIsoString(input.startsAt, timeZone);
   const start = parseInstant(startsAt);
 

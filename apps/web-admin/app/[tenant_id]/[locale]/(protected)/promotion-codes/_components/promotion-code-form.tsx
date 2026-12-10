@@ -33,7 +33,8 @@ interface PromotionCodeFormProps {
   /** Why the series could not be read, beside the picker it empties. */
   seriesErrorMessage?: string;
   tenantId: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /**

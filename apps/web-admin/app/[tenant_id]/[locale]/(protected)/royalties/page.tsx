@@ -5,6 +5,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,6 +17,7 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
+import { TimeZoneFallbackNotice } from "#components/time-zone-unavailable";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -35,7 +37,7 @@ import {
 } from "#lib/royalty-period";
 import type { RoyaltyClosePolicy } from "#lib/royalty-period";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { OpenMonth } from "./_components/open-month";
 import { PeriodPicker } from "./_components/period-picker";
@@ -168,8 +170,8 @@ const OpenMonthContent = async ({
 
   const requested = parseOpenMonthSearchParams(sp).period;
 
-  const [timeZone, policyResult, latestResult] = await Promise.all([
-    getTenantDisplayTimeZone(tenantId),
+  const [tenantTimeZone, policyResult, latestResult] = await Promise.all([
+    readTenantTimeZone(tenantId),
     getRoyaltyClosePolicy(tenantId, locale),
     listRoyaltyStatements(tenantId, locale, { limit: 1 }),
   ]);
@@ -185,6 +187,9 @@ const OpenMonthContent = async ({
     return <LoadError message={latestResult.message} />;
   }
 
+  // Without the tenant's zone "this month" still has to be read somewhere; the
+  // notice below says where.
+  const timeZone = tenantTimeZone ?? DEFAULT_TIME_ZONE;
   const currentPeriod = currentRoyaltyPeriod(timeZone);
 
   const period =
@@ -200,6 +205,7 @@ const OpenMonthContent = async ({
 
   return (
     <ConsoleSection.Stack>
+      {tenantTimeZone ? null : <TimeZoneFallbackNotice />}
       <PeriodPicker maxPeriod={currentPeriod} period={period} />
       <PreviewContent
         locale={locale}

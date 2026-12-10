@@ -10,6 +10,7 @@ const {
   mockGetTenantCurrency,
   mockListAllEpisodesForTenant,
   mockListVolumes,
+  mockReadTenantTimeZone,
   mockRedirect,
   mockSetPromotionCodePaused,
   mockUpdatePromotionCode,
@@ -23,6 +24,7 @@ const {
   mockGetTenantCurrency: vi.fn(),
   mockListAllEpisodesForTenant: vi.fn(),
   mockListVolumes: vi.fn(),
+  mockReadTenantTimeZone: vi.fn(),
   // `redirect()` ends the Action by throwing, which the tests stand in for.
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`redirect:${url}`);
@@ -56,7 +58,7 @@ vi.mock("#lib/public-api", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: () => Promise.resolve("Asia/Tokyo"),
+  readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
 vi.mock("#lib/episode", () => ({
@@ -124,6 +126,7 @@ beforeEach(() => {
   // without a token every Action under test would redirect to /login.
   mockGetAccessToken.mockResolvedValue("session-token");
   mockGetTenantCurrency.mockResolvedValue("JPY");
+  mockReadTenantTimeZone.mockResolvedValue("Asia/Tokyo");
 });
 
 describe("createPromotionCodeAction", () => {
@@ -229,6 +232,24 @@ describe("createPromotionCodeAction", () => {
     }
   );
 
+  it("creates nothing while the tenant time zone cannot be read", async () => {
+    mockReadTenantTimeZone.mockResolvedValue(null);
+
+    const { createPromotionCodeAction } = await import("./actions");
+
+    const state = await createPromotionCodeAction(
+      null,
+      createFormData({ starts_at: "2026-11-01T09:00" })
+    );
+
+    expect(state).toEqual({
+      message:
+        "Could not load the time zone, so nothing was saved. Please try again later.",
+      ok: false,
+    });
+    expect(mockCreatePromotionCode).not.toHaveBeenCalled();
+  });
+
   it("answers what the API refused, on the field it named", async () => {
     mockCreatePromotionCode.mockResolvedValueOnce({
       fieldErrors: { code: "Another promotion code is already spelled so." },
@@ -283,6 +304,30 @@ describe("updatePromotionCodeAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+  });
+
+  it("saves nothing while the tenant time zone cannot be read", async () => {
+    mockReadTenantTimeZone.mockResolvedValue(null);
+
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("promotion_code_id", CODE_ID);
+    formData.set("list_token", "");
+    formData.set("starts_at", "");
+    formData.set("ends_at", "2027-01-01T09:00");
+    formData.set("max_redemptions", "");
+    formData.set("max_redemptions_per_reader", "");
+
+    const { updatePromotionCodeAction } = await import("./actions");
+
+    const state = await updatePromotionCodeAction(null, formData);
+
+    expect(state).toEqual({
+      message:
+        "Could not load the time zone, so nothing was saved. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdatePromotionCode).not.toHaveBeenCalled();
   });
 
   it("refuses an end that names no instant rather than dropping the end", async () => {

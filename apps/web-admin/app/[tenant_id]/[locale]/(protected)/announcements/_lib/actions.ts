@@ -33,7 +33,7 @@ import {
 import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type {
   AnnouncementAudienceCondition,
@@ -484,8 +484,18 @@ const parseAnnouncementForm = async (
 
   const timeZone =
     data.deliverAt || (data.pinned && data.pinnedUntil)
-      ? await getTenantDisplayTimeZone(data.tenantId)
+      ? await readTenantTimeZone(data.tenantId)
       : "";
+
+  if (timeZone === null) {
+    return {
+      ok: false,
+      state: {
+        message: t("admin.common.time_zone_unavailable.save"),
+        ok: false,
+      },
+    };
+  }
 
   const now = Temporal.Now.instant();
   const deliverAt = toFutureInstant(data.deliverAt, timeZone, now);

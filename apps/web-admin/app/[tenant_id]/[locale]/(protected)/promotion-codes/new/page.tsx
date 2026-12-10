@@ -18,7 +18,7 @@ import { listAllLabels } from "#lib/label";
 import { getTenantCurrency } from "#lib/public-api";
 import { listAllSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { PromotionCodeForm } from "../_components/promotion-code-form";
 import { createPromotionCodeAction } from "../_lib/actions";
@@ -61,7 +61,7 @@ const NewPromotionCodeFormData = async () => {
 
   const [currency, timeZone, labelsResult, seriesResult] = await Promise.all([
     getTenantCurrency(tenantId),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
     listAllLabels(),
     listAllSeries(),
   ]);

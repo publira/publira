@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import {
   CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH,
   CAMPAIGN_BANNER_LINK_MAX_LENGTH,
@@ -23,8 +24,8 @@ interface CampaignBannerFormProps {
   /** The banner being edited; absent, the form creates one. */
   initialBanner?: CampaignBannerListItem;
   tenantId: string;
-  /** The tenant's display zone, which the window is entered in. */
-  timeZone: string;
+  /** The tenant's zone, which the window is entered in; `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /**
@@ -160,14 +161,18 @@ export const CampaignBannerForm = async ({
             </Field.Content>
           </Field.Root>
         </div>
-        <p className="text-sm text-muted-foreground">
-          <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-            <Message
-              message="admin.campaign_banners.form.window_description"
-              values={{ time_zone: timeZone }}
-            />
-          </Suspense>
-        </p>
+        {timeZone ? (
+          <p className="text-sm text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+              <Message
+                message="admin.campaign_banners.form.window_description"
+                values={{ time_zone: timeZone }}
+              />
+            </Suspense>
+          </p>
+        ) : (
+          <TimeZoneUnavailableMessage />
+        )}
 
         <Field.Root>
           <div className="flex items-center gap-2">

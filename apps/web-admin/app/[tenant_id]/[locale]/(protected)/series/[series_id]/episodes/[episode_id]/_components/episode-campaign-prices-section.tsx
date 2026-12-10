@@ -5,11 +5,12 @@ import { StatusChip } from "@publira/ui-components/badge";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import type { EpisodeCampaignPriceItem } from "#lib/episode-campaign-price";
 import {
   formatTenantAmount,
@@ -43,7 +44,11 @@ interface EpisodeCampaignPricesSectionProps {
   now: Temporal.Instant;
   seriesPublicId: string;
   tenantId: string;
-  timeZone: string;
+  /**
+   * The tenant's zone, `null` when it could not be read: the list then shows
+   * the stored dates in the display fallback, and the form closes its dates.
+   */
+  timeZone: string | null;
 }
 
 const CampaignPriceStatus = ({ status }: { status: ScheduledPeriodStatus }) => {
@@ -142,11 +147,11 @@ export const EpisodeCampaignPricesSection = ({
                     values={{
                       ends_at: formatDateTime(campaign.endsAt, {
                         locale,
-                        timeZone,
+                        timeZone: timeZone ?? DEFAULT_TIME_ZONE,
                       }),
                       starts_at: formatDateTime(campaign.startsAt, {
                         locale,
-                        timeZone,
+                        timeZone: timeZone ?? DEFAULT_TIME_ZONE,
                       }),
                     }}
                   />
@@ -236,14 +241,18 @@ export const EpisodeCampaignPricesSection = ({
             </Field.Label>
             <Field.Content>
               <InstantInput name="ends_at" step={60} timeZone={timeZone} />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-                  <Message
-                    message="admin.series.episodes.campaign_prices.time_zone_description"
-                    values={{ time_zone: timeZone }}
-                  />
-                </Suspense>
-              </Field.Description>
+              {timeZone ? (
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+                    <Message
+                      message="admin.series.episodes.campaign_prices.time_zone_description"
+                      values={{ time_zone: timeZone }}
+                    />
+                  </Suspense>
+                </Field.Description>
+              ) : (
+                <TimeZoneUnavailableMessage />
+              )}
             </Field.Content>
           </Field.Root>
         </ActionForm.Fieldset>

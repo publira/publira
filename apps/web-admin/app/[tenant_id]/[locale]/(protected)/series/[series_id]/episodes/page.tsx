@@ -36,7 +36,10 @@ import { getTenantCurrency } from "#lib/public-api";
 import { getSeries } from "#lib/series";
 import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import {
+  getTenantDisplayTimeZone,
+  readTenantTimeZone,
+} from "#lib/tenant-timezone";
 
 import { SeriesImportDialog } from "../../_components/series-import-dialog";
 import { EpisodeCampaignPricesDialog } from "./_components/episode-campaign-prices-dialog";
@@ -108,7 +111,7 @@ const SeriesEpisodeBulkActions = async ({
 
   const [seriesResult, timeZone, currency, isTenantAdmin] = await Promise.all([
     getSeries({ publicId: series_id }),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
     getTenantCurrency(tenantId),
     isSignedInTenantAdmin(tenantId),
   ]);

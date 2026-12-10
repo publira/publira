@@ -51,7 +51,7 @@ describe("tenant-timezone", () => {
     expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
-  it("returns the default alongside the failure so the form stays usable", async () => {
+  it("returns no stand-in zone alongside the failure", async () => {
     mockGetTenantPublicInfo.mockResolvedValueOnce(null);
 
     const { getTenantTimezone } = await import("./tenant-timezone");
@@ -61,7 +61,6 @@ describe("tenant-timezone", () => {
     expect(result).toEqual({
       message: "Could not load the time zone. Please try again later.",
       ok: false,
-      timezone: "UTC",
     });
   });
 
@@ -73,7 +72,6 @@ describe("tenant-timezone", () => {
     const result = await getTenantTimezone("TENANT001", "en");
 
     expect(result.ok).toBe(false);
-    expect(result.timezone).toBe("UTC");
   });
 
   it("returns the saved time zone on a successful update", async () => {
@@ -151,6 +149,14 @@ describe("tenant-timezone", () => {
       "America/Los_Angeles"
     );
     expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("answers null rather than a stand-in for a zone that could not be read", async () => {
+    mockGetTenantPublicInfo.mockResolvedValueOnce(null);
+
+    const { readTenantTimeZone } = await import("./tenant-timezone");
+
+    await expect(readTenantTimeZone("TENANT001")).resolves.toBeNull();
   });
 
   it("still renders in the default time zone when the tenant cannot be read", async () => {

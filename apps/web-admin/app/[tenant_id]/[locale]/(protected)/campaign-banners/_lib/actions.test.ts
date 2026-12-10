@@ -46,7 +46,7 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: () => Promise.resolve("Asia/Tokyo"),
+  readTenantTimeZone: () => Promise.resolve("Asia/Tokyo"),
 }));
 
 vi.mock("#lib/campaign-banner", () => ({

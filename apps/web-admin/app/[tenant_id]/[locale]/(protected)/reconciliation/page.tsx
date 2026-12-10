@@ -3,6 +3,7 @@ import { Button } from "@publira/ui-components/button";
 import * as Drawer from "@publira/ui-components/drawer";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -14,6 +15,7 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
+import { TimeZoneFallbackNotice } from "#components/time-zone-unavailable";
 import { UrlDrawer } from "#components/url-drawer";
 import {
   isSignedInTenantAdmin,
@@ -28,7 +30,7 @@ import {
 } from "#lib/payment-reconciliation";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { ReconcileForm } from "./_components/reconcile-form";
 import { ReconciliationFindings } from "./_components/reconciliation-findings";
@@ -74,10 +76,14 @@ const ReconciliationContent = async ({
   const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
   const params = parseReconciliationSearchParams(sp);
 
-  const [locale, timeZone] = await Promise.all([
+  const [locale, tenantTimeZone] = await Promise.all([
     getLocale(),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
+
+  // Without the tenant's zone "today" still has to be read somewhere; the
+  // notice below says where.
+  const timeZone = tenantTimeZone ?? DEFAULT_TIME_ZONE;
 
   const [listResult, providersResult] = await Promise.all([
     listPaymentReconciliations(tenantId, locale, { token: params.token }),
@@ -102,6 +108,7 @@ const ReconciliationContent = async ({
 
   return (
     <div className="grid gap-6">
+      {tenantTimeZone ? null : <TimeZoneFallbackNotice />}
       <ReconcileForm
         defaultPeriod={previousMonth(today)}
         tenantId={tenantId}

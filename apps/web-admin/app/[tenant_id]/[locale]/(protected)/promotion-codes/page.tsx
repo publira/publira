@@ -3,6 +3,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Drawer from "@publira/ui-components/drawer";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,7 +26,7 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { listPromotionCodes } from "#lib/promotion-code";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { PromotionCodeDetail } from "./_components/promotion-code-detail";
 import { PromotionCodeList } from "./_components/promotion-code-list";
@@ -70,7 +71,7 @@ const PromotionCodesContent = async ({
 
   const [locale, timeZone] = await Promise.all([
     getLocale(),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
 
   const now = Temporal.Now.instant();
@@ -102,7 +103,7 @@ const PromotionCodesContent = async ({
             ? promotionCodeListQuery({ token: result.previousToken })
             : undefined
         }
-        timeZone={timeZone}
+        timeZone={timeZone ?? DEFAULT_TIME_ZONE}
       />
       {params.code ? (
         <UrlDrawer

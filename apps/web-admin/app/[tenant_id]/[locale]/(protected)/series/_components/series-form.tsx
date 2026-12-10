@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import * as SubmitGate from "#components/submit-gate";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import { MAX_INT32 } from "#lib/int32";
 import type { PurchaseAvailabilityOverride } from "#lib/purchase-availability";
 import {
@@ -104,7 +105,7 @@ interface SeriesFormProps {
   initialReadingLayout?: ReadingLayout;
   synopsisPlaceholder: string;
   tenantId: string;
-  timeZone: string;
+  timeZone: string | null;
   titlePlaceholder: string;
   /**
    * The language the title and synopsis are written in, on the edit screen.
@@ -239,6 +240,42 @@ const TranslationFields = ({
       </FormMessage>
     )}
   </>
+);
+
+/** When the series goes public, posted as `published_at`. */
+const PublishedAtField = ({
+  initialValue,
+  timeZone,
+}: {
+  initialValue: string;
+  timeZone: string | null;
+}) => (
+  <Field.Root>
+    <Field.Label>
+      <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Message message="admin.series.form.published_at" />
+      </Suspense>
+    </Field.Label>
+    <Field.Content>
+      <InstantInput
+        initialValue={initialValue}
+        name="published_at"
+        timeZone={timeZone}
+      />
+      {timeZone ? (
+        <Field.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <Message
+              message="admin.series.form.published_at_description"
+              values={{ time_zone: timeZone }}
+            />
+          </Suspense>
+        </Field.Description>
+      ) : (
+        <TimeZoneUnavailableMessage />
+      )}
+    </Field.Content>
+  </Field.Root>
 );
 
 /**
@@ -452,28 +489,10 @@ export const SeriesForm = ({
             labelsErrorMessage={labelsErrorMessage}
           />
 
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.published_at" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <InstantInput
-                initialValue={values.publishedAt}
-                name="published_at"
-                timeZone={timeZone}
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message
-                    message="admin.series.form.published_at_description"
-                    values={{ time_zone: timeZone }}
-                  />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
+          <PublishedAtField
+            initialValue={values.publishedAt}
+            timeZone={timeZone}
+          />
 
           <Field.Root>
             <Field.Label>

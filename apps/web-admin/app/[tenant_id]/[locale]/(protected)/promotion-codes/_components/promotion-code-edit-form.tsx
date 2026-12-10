@@ -17,7 +17,8 @@ interface PromotionCodeEditFormProps {
   /** The page of the list the drawer was opened from, which saving returns to. */
   listToken: string;
   tenantId: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /**

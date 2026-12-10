@@ -9,7 +9,7 @@ const {
   mockDeleteSeriesTranslation,
   mockGetAccessToken,
   mockGetSeriesForTenant,
-  mockGetTenantDisplayTimeZone,
+  mockReadTenantTimeZone,
   mockRedirect,
   mockUpdateSeries,
   mockUpdateSeriesFreeAfterSettings,
@@ -23,7 +23,7 @@ const {
   mockDeleteSeriesTranslation: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetSeriesForTenant: vi.fn(),
-  mockGetTenantDisplayTimeZone: vi.fn(),
+  mockReadTenantTimeZone: vi.fn(),
   mockRedirect: vi.fn(),
   mockUpdateSeries: vi.fn(),
   mockUpdateSeriesFreeAfterSettings: vi.fn(),
@@ -107,7 +107,7 @@ vi.mock("#lib/series-wait-free", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
+  readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
 // Evaluating the Actions' module graph for the first time takes far longer than
@@ -120,7 +120,7 @@ describe("series actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("Asia/Seoul");
+    mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -275,8 +275,40 @@ describe("series actions", () => {
     );
   });
 
+  it("updating the basics refuses a publication date while the tenant time zone cannot be read", async () => {
+    mockReadTenantTimeZone.mockResolvedValue(null);
+
+    const { updateSeriesAction } = await import("./actions");
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+    formData.set("title", "Series title");
+    formData.set("synopsis", "A synopsis");
+    formData.set("reading_period_hours", "24");
+    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+    formData.set("status", "ongoing");
+    formData.set("age_rating", "all");
+    formData.set("availability", "all");
+    formData.set("comment_mode", "");
+    formData.set("purchase_availability", "");
+    formData.set("reading_direction", "rtl");
+    formData.set("spread_start_page", "2");
+    formData.set("published_at", "2030-01-01T10:00");
+
+    const result = await updateSeriesAction(null, formData);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        message:
+          "Could not load the time zone, so nothing was saved. Please try again later.",
+        ok: false,
+      })
+    );
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
+  });
+
   it("updating the basics reads the datetime-local wall clock in the tenant time zone", async () => {
-    mockGetTenantDisplayTimeZone.mockResolvedValue("America/Los_Angeles");
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
       series: {
@@ -317,7 +349,7 @@ describe("series actions", () => {
       expect.objectContaining({ publishedAt: "2030-01-01T18:00:00Z" }),
       "en"
     );
-    expect(mockGetTenantDisplayTimeZone).toHaveBeenCalledWith("TENANT001");
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith("TENANT001");
     // The screen has no client-side refresh of its own, so clearing this tag is
     // what puts the saved series back on the page.
     expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
@@ -1408,7 +1440,7 @@ describe("a series' title and synopsis per language", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("Asia/Seoul");
+    mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
@@ -1737,7 +1769,7 @@ describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("Asia/Seoul");
+    mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

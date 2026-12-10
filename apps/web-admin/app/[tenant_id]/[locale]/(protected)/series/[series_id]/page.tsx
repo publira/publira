@@ -49,7 +49,7 @@ import { getTenantId } from "#lib/tenant-id";
 import { findTenantLocales } from "#lib/tenant-locales";
 import type { TenantLocales } from "#lib/tenant-locales";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 import {
   resolveTranslationToEdit,
   translationEditPath,
@@ -425,7 +425,7 @@ const EditSeriesFormData = async ({
     getTenantCommentSettings(tenantId, locale),
     // Likewise for the tenant's default place of sale.
     getTenantPurchaseSettings(tenantId, locale),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
     // The placeholders are attributes, which cannot stream in as nodes.
     getMessagesFor(locale),
     isSignedInTenantEditor(tenantId),

@@ -108,4 +108,52 @@ describe("InstantInput", () => {
 
     expect(posted(form, "publish_at")).toBe("");
   });
+
+  it("closes the wall clock and keeps the stored instant without the tenant zone", () => {
+    const { container } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone={null}
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    expect(wallClock(form)).toHaveProperty("value", "");
+    expect(wallClock(form)).toHaveProperty("disabled", true);
+    expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
+  });
+
+  // The series form is keyed by the series alone, so the same field sees the
+  // zone arrive in a later render of the screen.
+  it("opens on the stored instant once the tenant zone can be read again", () => {
+    const { container, rerender } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone={null}
+        />
+      </form>
+    );
+
+    rerender(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="America/Los_Angeles"
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    expect(wallClock(form)).toHaveProperty("value", "2099-06-01T10:00");
+    expect(wallClock(form)).toHaveProperty("disabled", false);
+    expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
+  });
 });

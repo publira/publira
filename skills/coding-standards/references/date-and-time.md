@@ -25,6 +25,7 @@ The zone must always be a decision, never an accident:
 - **Conversion helpers** (`toInstantIsoString`, `fromDateTimeLocalValue`, `toDateTimeLocalValue`, `startOfDayIsoString`, `endOfDayIsoString`) take `timeZone` as a **required parameter** — the signature forces the choice.
 - **Display helpers** (`formatDateTime`, `formatDate`) default to `DEFAULT_TIME_ZONE` only as a last-resort stand-in. Tenant-facing dates pass the resolved zone from `getTenantDisplayTimeZone`. Omitting `timeZone` on a tenant-facing call site is a bug.
 - `DEFAULT_TIME_ZONE` remains the fallback when the tenant read is unavailable, so the wall clock never depends on the host zone. Pass it explicitly and say in a comment which zone it stands in for ("unavailable tenant read", "non-tenant context").
+- That fallback is for **showing a stored instant** only. A value the operator enters, and a period or a "today" a screen works out on its own, read in a stand-in zone name a different instant than the one meant. In the tenant console they take the zone from `readTenantTimeZone`, which answers `null` for a failed read: an Action refuses the save, a date field closes, and a screen that derives a period says which zone it counted in.
 
 Never re-add a fixed `+09:00`.
 
@@ -57,8 +58,13 @@ import {
   toInstantIsoString,
 } from "@publira/utils";
 
-const timeZone = await getTenantDisplayTimeZone(tenantId);
+const timeZone = await readTenantTimeZone(tenantId);
 const t = await getMessagesFor(locale);
+
+// OK: an entered value is never read in a stand-in zone
+if (!timeZone) {
+  return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
+}
 
 // OK: wall clock resolved against the tenant's zone
 const iso = toInstantIsoString(raw, timeZone);

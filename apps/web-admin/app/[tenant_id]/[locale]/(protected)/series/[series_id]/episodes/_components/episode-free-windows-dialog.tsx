@@ -4,6 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
 import * as Toast from "@publira/ui-components/toast";
@@ -26,7 +27,8 @@ interface EpisodeFreeWindowsDialogProps {
     formData: FormData
   ) => Promise<ActionForm.State>;
   seriesId: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 const isFreeWindowTarget = (value: unknown): value is FreeWindowTarget =>
@@ -152,11 +154,20 @@ const EpisodeFreeWindowsForm = ({
             </Field.Label>
             <Field.Content>
               <InstantInput name="ends_at" step={60} timeZone={timeZone} />
-              <Field.Description>
-                {t("admin.series.episodes.free_windows.time_zone_description", {
-                  time_zone: timeZone,
-                })}
-              </Field.Description>
+              {timeZone ? (
+                <Field.Description>
+                  {t(
+                    "admin.series.episodes.free_windows.time_zone_description",
+                    {
+                      time_zone: timeZone,
+                    }
+                  )}
+                </Field.Description>
+              ) : (
+                <FormMessage variant="destructive">
+                  {t("admin.common.time_zone_unavailable.entry")}
+                </FormMessage>
+              )}
             </Field.Content>
           </Field.Root>
         </div>

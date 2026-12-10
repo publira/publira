@@ -52,7 +52,7 @@ vi.mock("#lib/auth-session", () => ({
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
+  readTenantTimeZone: () => Promise.resolve("UTC"),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));

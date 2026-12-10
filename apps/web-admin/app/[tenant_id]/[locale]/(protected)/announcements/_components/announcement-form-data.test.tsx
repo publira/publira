@@ -22,7 +22,7 @@ vi.mock("#lib/tenant-locales", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
+  readTenantTimeZone: () => Promise.resolve("UTC"),
 }));
 
 vi.mock("#lib/series", () => ({

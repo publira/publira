@@ -39,7 +39,11 @@ import { getTenantSiteVerification } from "#lib/tenant-site-verification";
 import type { TenantSiteVerificationResult } from "#lib/tenant-site-verification";
 import { getTenantTaxSettings } from "#lib/tenant-tax-settings";
 import type { TenantTaxSettingsResult } from "#lib/tenant-tax-settings";
-import { getTenantTimezone } from "#lib/tenant-timezone";
+import {
+  getTenantDisplayTimeZone,
+  getTenantTimezone,
+} from "#lib/tenant-timezone";
+import type { GetTenantTimezoneResult } from "#lib/tenant-timezone";
 
 import { SettingsTabNav } from "./_components/settings-tab-nav";
 import { SiteSettingsForm } from "./_components/site-settings-form";
@@ -227,6 +231,11 @@ const siteVerificationFormState = (
     : { loadErrorMessage: result?.message };
 
 /** The card's saved settings, or what it says about the read that failed. */
+const timezoneFormState = (result: GetTenantTimezoneResult) =>
+  result.ok
+    ? { initialTimezone: result.timezone }
+    : { loadErrorMessage: result.message };
+
 const taxSettingsFormState = (result: TenantTaxSettingsResult) =>
   result.ok
     ? { initialSettings: result.settings }
@@ -253,6 +262,7 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
     crawlerSettingsResult,
     siteVerificationResult,
     taxSettingsResult,
+    displayTimeZone,
   ] = await Promise.all([
     readSiteSettingsTabs({ locale, localesPromise, searchParams, tenantId }),
     getTenantTimezone(tenantId, locale),
@@ -269,6 +279,7 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
     getTenantCrawlerSettings(tenantId, locale),
     readSiteVerification(tenantId, locale, currentUserPromise),
     getTenantTaxSettings(tenantId, locale),
+    getTenantDisplayTimeZone(tenantId),
   ]);
 
   await redirectToLoginIfSessionRejected(
@@ -315,11 +326,8 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
 
       <TenantTimezoneForm
         canEdit={canEdit}
-        initialTimezone={timezoneResult.timezone}
-        loadErrorMessage={
-          timezoneResult.ok ? undefined : timezoneResult.message
-        }
         tenantId={tenantId}
+        {...timezoneFormState(timezoneResult)}
       />
 
       <TenantLocalesForm
@@ -441,7 +449,7 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
         canEdit={canEdit}
         locale={locale}
         tenantId={tenantId}
-        timeZone={timezoneResult.timezone}
+        timeZone={displayTimeZone}
         {...taxSettingsFormState(taxSettingsResult)}
       />
     </ConsoleSection.Stack>

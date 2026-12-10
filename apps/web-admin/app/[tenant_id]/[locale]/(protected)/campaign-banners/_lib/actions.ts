@@ -40,7 +40,7 @@ import {
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type { CampaignBannerReorderResult } from "../campaign-banner-types";
 
@@ -164,12 +164,15 @@ export const createCampaignBannerAction = async (
     };
   }
 
+  const timeZone = await readTenantTimeZone(tenantId);
+
+  if (!timeZone) {
+    return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
+  }
+
   const window = await toCampaignBannerWindow(
     parsed.data,
-    {
-      requireFutureEnd: true,
-      timeZone: await getTenantDisplayTimeZone(tenantId),
-    },
+    { requireFutureEnd: true, timeZone },
     locale
   );
 
@@ -267,12 +270,15 @@ const saveCampaignBanner = async (
     };
   }
 
+  const timeZone = await readTenantTimeZone(tenantId);
+
+  if (!timeZone) {
+    return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
+  }
+
   const window = await toCampaignBannerWindow(
     parsed.data,
-    {
-      requireFutureEnd: false,
-      timeZone: await getTenantDisplayTimeZone(tenantId),
-    },
+    { requireFutureEnd: false, timeZone },
     locale
   );
 

@@ -103,17 +103,51 @@ describe("TenantTimezoneForm", () => {
     ).toBeDefined();
   });
 
-  it("shows the reason beside the field when the fetch fails", () => {
+  it("blocks saving and shows no stand-in zone when the fetch fails", () => {
     render(
       <TenantTimezoneForm
         canEdit
-        initialTimezone="UTC"
         loadErrorMessage="Could not load the time zone."
         tenantId="TENANT001"
       />
     );
 
+    const input = screen.getByLabelText<HTMLInputElement>("Time zone");
+
+    expect(input.value).toBe("");
+    expect(input.matches(":disabled")).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Save the time zone",
+      }).disabled
+    ).toBe(true);
     expect(screen.getByText("Could not load the time zone.")).toBeDefined();
+    expect(
+      screen.getByText(/Saving now would overwrite the stored time zone/u)
+    ).toBeDefined();
+  });
+
+  it("starts over from the saved zone once the read recovers", () => {
+    const { rerender } = render(
+      <TenantTimezoneForm
+        canEdit
+        loadErrorMessage="Could not load the time zone."
+        tenantId="TENANT001"
+      />
+    );
+
+    rerender(
+      <TenantTimezoneForm
+        canEdit
+        initialTimezone="Europe/Paris"
+        tenantId="TENANT001"
+      />
+    );
+
+    const input = screen.getByLabelText<HTMLInputElement>("Time zone");
+
+    expect(input.value).toBe("Europe/Paris");
+    expect(input.matches(":disabled")).toBe(false);
   });
 
   // The Action carries the zone picked when the form was submitted, so a pick

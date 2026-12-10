@@ -53,7 +53,8 @@ const AnnouncementScheduleInput = ({
   timeZone,
 }: {
   initialDeliverAt: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }) => {
   const { setScheduled } = useAnnouncementSchedule();
 
