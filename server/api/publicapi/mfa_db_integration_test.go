@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -363,34 +364,115 @@ func seedConsoleAuthenticator(t *testing.T, env *mfaDBEnv, user testutil.TenantU
 	return enrollment.Secret
 }
 
+// Only a challenge this site issued to an account that is still as it was
+// then becomes a session: not another token, not one taken to another
+// tenant's site, not one that has expired, and not one whose account has
+// changed its password or been suspended since. Each case presents a token
+// for an account of its own, changed in one way only.
 func TestDBMfaChallengeRefusals(t *testing.T) {
-	t.Parallel()
+	// Not parallel: the refusal is recorded through the slog default, which
+	// the test replaces to read it.
+	audit := testutil.CaptureAuthAudit(t)
 
 	env := newMfaDBEnv(t)
-	secret, _ := env.enroll(t, env.reader)
-
-	t.Run("a console's challenge", func(t *testing.T) {
-		token, _, err := testutil.TokenManager().IssueMFAChallengeToken(env.reader.PublicID, auth.AudienceAdminMFAVerify, env.tenant.ID.String(), env.reader.CredentialsVersion, time.Now())
+	other := env.seedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
+	issue := func(t *testing.T, reader testutil.TenantUser, audience string, tenantID uuid.UUID, now time.Time) string {
+		t.Helper()
+		token, _, err := testutil.TokenManager().IssueMFAChallengeToken(reader.PublicID, audience, tenantID.String(), reader.CredentialsVersion, now)
 		if err != nil {
 			t.Fatalf("IssueMFAChallengeToken: %v", err)
 		}
-		if _, err := env.verify(token, mfaCode(t, secret, 1)); connect.CodeOf(err) != connect.CodeUnauthenticated {
-			t.Fatalf("VerifyMfa with the console's challenge = %v, want unauthenticated", err)
-		}
-	})
-	t.Run("a session", func(t *testing.T) {
-		if _, err := env.verify(tokenFor(t, env.tenant, env.reader), mfaCode(t, secret, 1)); connect.CodeOf(err) != connect.CodeUnauthenticated {
-			t.Fatalf("VerifyMfa with a session = %v, want unauthenticated", err)
-		}
-	})
-	t.Run("a password changed since", func(t *testing.T) {
-		login := env.login(t, env.reader)
-		challenge := challenged(t, login)
-		env.bumpCredentialsVersion(t, env.reader)
-		if _, err := env.verify(challenge, mfaCode(t, secret, 1)); connect.CodeOf(err) != connect.CodeUnauthenticated {
-			t.Fatalf("VerifyMfa after a password change = %v, want unauthenticated", err)
-		}
-	})
+		return token
+	}
+
+	for _, tc := range []struct {
+		name     string
+		publicID string
+		// refuse returns the token to present in place of the challenge the
+		// reader's sign-in earned, and the tenant to present it to.
+		refuse func(t *testing.T, reader testutil.TenantUser, challenge string) (string, testutil.Tenant)
+	}{
+		{
+			name:     "a console's challenge",
+			publicID: "MFAREADERA02",
+			refuse: func(t *testing.T, reader testutil.TenantUser, _ string) (string, testutil.Tenant) {
+				return issue(t, reader, auth.AudienceAdminMFAVerify, env.tenant.ID, time.Now()), env.tenant
+			},
+		},
+		{
+			name:     "a session",
+			publicID: "MFAREADERA03",
+			refuse: func(t *testing.T, reader testutil.TenantUser, _ string) (string, testutil.Tenant) {
+				return tokenFor(t, env.tenant, reader), env.tenant
+			},
+		},
+		{
+			name:     "another tenant's site",
+			publicID: "MFAREADERA04",
+			refuse: func(_ *testing.T, _ testutil.TenantUser, challenge string) (string, testutil.Tenant) {
+				return challenge, other
+			},
+		},
+		{
+			// The account belongs to the tenant it is presented to, so the
+			// tenant the token names is the only thing that refuses it.
+			name:     "a challenge signed for another tenant",
+			publicID: "MFAREADERA05",
+			refuse: func(t *testing.T, reader testutil.TenantUser, _ string) (string, testutil.Tenant) {
+				return issue(t, reader, auth.AudiencePublicMFAVerify, other.ID, time.Now()), env.tenant
+			},
+		},
+		{
+			name:     "an expired challenge",
+			publicID: "MFAREADERA06",
+			refuse: func(t *testing.T, reader testutil.TenantUser, _ string) (string, testutil.Tenant) {
+				issuedAt := time.Now().Add(-auth.MFAChallengeTTL - time.Minute)
+				return issue(t, reader, auth.AudiencePublicMFAVerify, env.tenant.ID, issuedAt), env.tenant
+			},
+		},
+		{
+			name:     "a password changed since",
+			publicID: "MFAREADERA07",
+			refuse: func(t *testing.T, reader testutil.TenantUser, challenge string) (string, testutil.Tenant) {
+				env.bumpCredentialsVersion(t, reader)
+				return challenge, env.tenant
+			},
+		},
+		{
+			name:     "a suspension",
+			publicID: "MFAREADERA08",
+			refuse: func(t *testing.T, reader testutil.TenantUser, challenge string) (string, testutil.Tenant) {
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				if _, err := env.PG.DB.ExecContext(ctx, "UPDATE users SET status = 'suspended' WHERE id = $1", reader.ID); err != nil {
+					t.Fatalf("suspend the reader: %v", err)
+				}
+				return challenge, env.tenant
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader := env.PG.SeedEndUser(t, env.tenant.ID, tc.publicID, tc.publicID+"@tenant-a.example.com", "Reader")
+			secret, _ := env.enroll(t, reader)
+			token, to := tc.refuse(t, reader, challenged(t, env.login(t, reader)))
+
+			refusals := audit.Count(mfaActions.Verified, "failure", "invalid_challenge")
+			resp, err := env.authClient().VerifyMfa(context.Background(), &publirav1.VerifyMfaRequest{
+				Tenant:         tenantContext(to),
+				ChallengeToken: token,
+				Code:           mfaCode(t, secret, 1),
+			})
+			if connect.CodeOf(err) != connect.CodeUnauthenticated {
+				t.Fatalf("VerifyMfa = %v, want unauthenticated", err)
+			}
+			if resp.GetAccessToken() != nil {
+				t.Fatal("VerifyMfa issued a session for a refused challenge")
+			}
+			if got := audit.Count(mfaActions.Verified, "failure", "invalid_challenge") - refusals; got != 1 {
+				t.Fatalf("invalid_challenge audit records = %d, want 1", got)
+			}
+		})
+	}
 }
 
 // The acceptance criterion: turning it off asks for the password and a code,
