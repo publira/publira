@@ -8,7 +8,12 @@ import {
   SEED_MEMBER_PUBLIC_ID,
   SEED_TENANT_ID,
 } from "../src/scenarios/auth";
-import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import {
+  BOUNDARY_READER,
+  MULTI_TENANT_SCENARIO,
+  OTHER_TENANT,
+  SEED_TENANT,
+} from "../src/scenarios/multi-tenant";
 import {
   bumpUserCredentialsVersion,
   expectLoginPage,
@@ -19,6 +24,7 @@ import {
   HOST_SESSION_COOKIE_NAME,
   plantExpiredAccessTokenCookie,
   plantExpiredSessionCookie,
+  plantSessionCookie,
   sessionCookieValue,
 } from "../src/session";
 import {
@@ -26,15 +32,25 @@ import {
   signInAsSeedMember,
   signOutStorefront,
 } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import {
+  storefrontPath,
+  WEB_STOREFRONT_BASE_URL,
+  WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
+} from "../src/urls";
 
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+const storefrontUrl = (
+  pathname: string,
+  baseUrl: string = WEB_STOREFRONT_BASE_URL
+): string => `${baseUrl}${storefrontPath(pathname)}`;
 
+/** The session cookie of the seed tenant's site, whatever other hosts hold. */
 const currentSession = async (
   page: Parameters<typeof signInAsSeedMember>[0]
 ): Promise<string | undefined> =>
-  sessionCookieValue(await page.context().cookies(), HOST_SESSION_COOKIE_NAME);
+  sessionCookieValue(
+    await page.context().cookies(WEB_STOREFRONT_BASE_URL),
+    HOST_SESSION_COOKIE_NAME
+  );
 
 /**
  * Login / logout / member-guard / session rejection for web-storefront.
@@ -222,6 +238,82 @@ test.describe("web-storefront auth", () => {
     await expect(
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
+  });
+});
+
+/**
+ * The Boundary Tenant's reader carried to the seed tenant's site. Each case
+ * first shows the credential opening the site it belongs to, so the refusal
+ * that follows is the tenant boundary's rather than a broken account's.
+ */
+test.describe("web-storefront auth across tenants", () => {
+  test.beforeAll(() => {
+    applyScenarioSql(MULTI_TENANT_SCENARIO);
+  });
+
+  test("another tenant's reader is refused like a wrong password", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      BOUNDARY_READER,
+      "/my",
+      WEB_STOREFRONT_OTHER_TENANT_BASE_URL
+    );
+    await expect(page).toHaveURL(/\/my\/?$/u);
+    await page.context().clearCookies();
+
+    await page.goto(storefrontUrl("/login?returnTo=%2Fmy"));
+    await fillLoginForm(page, BOUNDARY_READER);
+
+    await expectLoginPage(page);
+    await expect(page.getByRole("status")).toContainText(
+      HOST_LOGIN_FAILED_MESSAGE
+    );
+    expect(await currentSession(page)).toBeUndefined();
+  });
+
+  test("another tenant's session sends a member page to sign-in and shows none of the reader's data", async ({
+    page,
+  }) => {
+    const claims = {
+      audience: "public",
+      subject: BOUNDARY_READER.publicId,
+      tenantId: OTHER_TENANT.id,
+    } as const;
+
+    // `/settings` fills its form with the signed-in reader's name.
+    await plantSessionCookie(
+      page,
+      HOST_SESSION_COOKIE_NAME,
+      WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
+      claims
+    );
+
+    const own = await page.request.get(
+      storefrontUrl("/settings", WEB_STOREFRONT_OTHER_TENANT_BASE_URL)
+    );
+
+    expect(await own.text()).toContain(BOUNDARY_READER.name);
+
+    await plantSessionCookie(
+      page,
+      HOST_SESSION_COOKIE_NAME,
+      WEB_STOREFRONT_BASE_URL,
+      claims
+    );
+
+    // The document the site answers, redirects unfollowed, so a name streamed
+    // before a client-side redirect would still be caught.
+    const answer = await page.request.get(storefrontUrl("/settings"), {
+      maxRedirects: 0,
+    });
+
+    expect(await answer.text()).not.toContain(BOUNDARY_READER.name);
+
+    await page.goto(storefrontUrl("/settings"));
+    await expectLoginPage(page);
+    await expect(page.getByText(BOUNDARY_READER.name)).toHaveCount(0);
   });
 });
 

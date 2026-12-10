@@ -16,7 +16,6 @@ import { fillField } from "../src/forms";
 import { SEED_ADMIN, uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ADMIN_REPORTING_SCENARIO,
-  BOUNDARY_ADMIN,
   BOUNDARY_AUDIT,
   REPORTING_AUDIT,
   REPORTING_READ_THROUGH,
@@ -27,6 +26,7 @@ import {
   SEED_TENANT_TIME_ZONE,
 } from "../src/scenarios/auth";
 import {
+  BOUNDARY_ADMIN,
   MULTI_TENANT_SCENARIO,
   OTHER_TENANT,
   SEED_TENANT,

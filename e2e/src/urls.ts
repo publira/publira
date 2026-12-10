@@ -150,9 +150,8 @@ export const WEB_STOREFRONT_OTHER_TENANT_BASE_URL = envUrl(
 );
 
 /**
- * Admin console of the same second tenant. Its admin comes from
- * `db/seeds/scenarios/120_admin_reporting.sql`, the one scenario that signs in
- * there: the tenant boundary of the audit log is asserted from both sides.
+ * Admin console of the same second tenant, whose admin the same scenario
+ * seeds.
  */
 export const WEB_ADMIN_OTHER_TENANT_BASE_URL = envUrl(
   "PUBLIRA_E2E_WEB_ADMIN_OTHER_TENANT_BASE_URL",

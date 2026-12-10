@@ -1,8 +1,9 @@
 /**
  * Records created by `db/seeds/scenarios/120_admin_reporting.sql`.
  *
- * The file builds on `010_multi_tenant.sql`: the Boundary Tenant it gives an
- * admin and audit entries to comes from there, so apply that one first.
+ * The file builds on `010_multi_tenant.sql`: the Boundary Tenant it gives
+ * audit entries to, and the admin who made them, come from there, so apply
+ * that one first.
  */
 export const ADMIN_REPORTING_SCENARIO = "120_admin_reporting";
 
@@ -44,14 +45,6 @@ export const REPORTING_AUDIT = {
     "rpt-audit-026",
   ] as const,
   to: "2026-01-13",
-} as const;
-
-/** Tenant admin of the Boundary Tenant. Password hash is the same as `adminpass`. */
-export const BOUNDARY_ADMIN = {
-  email: "boundary-admin@example.com",
-  name: "Boundary Admin",
-  password: "adminpass",
-  publicId: "BndrADMNAAA1",
 } as const;
 
 /** The Boundary Tenant's audit entries, all on 2026-01-10. */
