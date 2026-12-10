@@ -464,7 +464,7 @@ func (s *adminServer) CreateCreator(
 
 	creatorID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a creator ID", err, "tenant_id", tenant.ID.String())
 	}
 	// The creator and its icon commit together, so a refused upload leaves no
 	// creator behind for the editor's retry to create a second time.
@@ -671,7 +671,7 @@ func (s *adminServer) CreateLabel(
 	}
 	labelID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a label ID", err, "tenant_id", tenant.ID.String())
 	}
 	// The label and its eye-catch commit together, so a refused upload leaves
 	// no label behind for the editor's retry to create a second time.

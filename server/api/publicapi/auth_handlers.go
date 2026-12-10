@@ -46,6 +46,7 @@ const (
 // credentials_version goes into the token, so a caller that has just bumped it
 // has to mint from the updated row rather than the one it read first.
 func (s *apiServer) mintAccessToken(
+	ctx context.Context,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	role string,
@@ -62,7 +63,7 @@ func (s *apiServer) mintAccessToken(
 		time.Now(),
 	)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue a reader session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	return &publirattypesv1.AccessToken{
 		Token:     token,
@@ -254,7 +255,7 @@ func (s *apiServer) Login(
 	if err != nil {
 		return nil, err
 	}
-	accessToken, err := s.mintAccessToken(tenant, user, role)
+	accessToken, err := s.mintAccessToken(ctx, tenant, user, role)
 	if err != nil {
 		auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, user.PublicID, "token_issue_failed")
 		return nil, err
@@ -476,12 +477,12 @@ func (s *apiServer) CreateUser(
 	passwordHash, err := auth.HashPassword(password)
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the password for sign-up", err, "tenant_id", tenant.ID.String())
 	}
 	userID, err := uuid.NewV7()
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "user_id_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a user ID for sign-up", err, "tenant_id", tenant.ID.String())
 	}
 	signup := outbox.ReaderSignupRequestPayload{
 		TenantID:     tenant.ID.String(),
@@ -869,19 +870,19 @@ func (s *apiServer) RequestEmailChange(
 	rawToken := make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the current address token for an email change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	currentEmailToken := hex.EncodeToString(rawToken)
 	rawToken = make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the new address token for an email change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	newEmailToken := hex.EncodeToString(rawToken)
 	tokenID, err := uuid.NewV7()
 	if err != nil {
 		auth.AuditEvent(ctx, "email_change_request", "failure", tenant.PublicID, user.PublicID, "token_id_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate an email change token ID", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -1199,7 +1200,7 @@ func (s *apiServer) ConfirmPasswordReset(
 	passwordHash, err := auth.HashPassword(newPassword)
 	if err != nil {
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the new password for password reset confirm", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	// The link is spent in the same transaction as the password it sets, so of
@@ -1349,7 +1350,7 @@ func (s *apiServer) ChangePassword(
 	passwordHash, err := auth.HashPassword(newPassword)
 	if err != nil {
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the new password for password change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	if _, err := txq.UpdateUserPasswordHashByID(ctx, dbmodels.UpdateUserPasswordHashByIDParams{
@@ -1371,7 +1372,7 @@ func (s *apiServer) ChangePassword(
 
 	// The replacement is minted before the commit so a caller is never left with
 	// a change that took effect and no session to see it through.
-	accessToken, err := s.mintAccessToken(tenant, bumped, role)
+	accessToken, err := s.mintAccessToken(ctx, tenant, bumped, role)
 	if err != nil {
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "token_issue_failed")
 		return nil, err

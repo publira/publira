@@ -143,7 +143,7 @@ func (s *adminServer) CreateCoinPack(
 	}
 	packID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a coin pack ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)

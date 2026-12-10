@@ -340,15 +340,15 @@ func (s *platformServer) CreateOperator(
 	if !existing {
 		password, err := createOperatorPassword()
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to create an initial operator password", err)
 		}
 		passwordHash, err := auth.HashPassword(password)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to hash an initial operator password", err)
 		}
 		userID, err := uuid.NewV7()
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to generate an operator ID", err)
 		}
 		user, err = publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.PlatformUser, error) {
 			return txq.CreatePlatformUser(ctx, dbmodels.CreatePlatformUserParams{

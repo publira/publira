@@ -333,7 +333,7 @@ func (s *adminServer) syncSeriesTags(
 	for _, tag := range tags {
 		tagID, err := uuid.NewV7()
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+			return nil, s.internalError(ctx, "failed to generate a series tag ID", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 		}
 		stored, err := s.queriesFor(ctx).UpsertTagForTenant(ctx, dbmodels.UpsertTagForTenantParams{
 			ID:       tagID,
@@ -582,7 +582,7 @@ func (s *adminServer) CreateSeries(
 	}
 	seriesID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a series ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)

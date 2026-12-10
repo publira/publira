@@ -217,7 +217,7 @@ func (s *adminServer) Login(
 		return nil, err
 	}
 	if challengeKind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
-		challenge, err := s.mfaChallengeFor(tenant, user, challengeKind, methods)
+		challenge, err := s.mfaChallengeFor(ctx, tenant, user, challengeKind, methods)
 		if err != nil {
 			auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "mfa_challenge_issue_failed")
 			return nil, err
@@ -229,7 +229,7 @@ func (s *adminServer) Login(
 	token, expiresAt, err := s.tokens.Issue(user.PublicID, auth.AudienceAdmin, tenant.ID.String(), role, user.CredentialsVersion, time.Now())
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "token_issue_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	resp := &publiraadminv1.AdminAuthServiceLoginResponse{
 		User:        &publirattypesv1.User{PublicId: user.PublicID, Name: user.Name, Role: role},
@@ -369,7 +369,7 @@ func (s *adminServer) ConfirmPasswordReset(
 	passwordHash, err := auth.HashPassword(newPassword)
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the new password for password reset confirm", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	// The link is spent in the same transaction as the password it sets, so of
@@ -621,7 +621,7 @@ func (s *adminServer) UpdateTenantConfig(
 		} else {
 			id, err := uuid.NewV7()
 			if err != nil {
-				return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+				return nil, s.internalError(ctx, "failed to generate a tenant site copy ID", err, "tenant_id", tenant.ID.String(), "locale", code)
 			}
 			if _, err := queries.UpsertTenantConfigTranslation(txCtx, dbmodels.UpsertTenantConfigTranslationParams{
 				ID:              id,
@@ -726,19 +726,19 @@ func (s *adminServer) RequestEmailChange(
 	rawToken := make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "admin_email_change_request", "failure", tenant.PublicID, user.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the current address token for an email change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	currentEmailToken := hex.EncodeToString(rawToken)
 	rawToken = make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "admin_email_change_request", "failure", tenant.PublicID, user.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the new address token for an email change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	newEmailToken := hex.EncodeToString(rawToken)
 	tokenID, err := uuid.NewV7()
 	if err != nil {
 		auth.AuditEvent(ctx, "admin_email_change_request", "failure", tenant.PublicID, user.PublicID, "token_id_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate an email change token ID", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)

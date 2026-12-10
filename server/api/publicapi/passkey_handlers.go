@@ -407,7 +407,7 @@ func (s *apiServer) FinishPasskeyLogin(
 	if err != nil {
 		return fail(account.PublicID, "role_lookup_failed", err)
 	}
-	accessToken, err := s.mintAccessToken(tenant, account, role)
+	accessToken, err := s.mintAccessToken(ctx, tenant, account, role)
 	if err != nil {
 		return fail(account.PublicID, "token_issue_failed", err)
 	}

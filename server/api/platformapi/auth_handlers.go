@@ -255,7 +255,7 @@ func (s *platformServer) Login(
 		return nil, err
 	}
 	if challengeKind != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
-		challenge, err := s.operatorMfaChallengeFor(platformUser, challengeKind)
+		challenge, err := s.operatorMfaChallengeFor(ctx, platformUser, challengeKind)
 		if err != nil {
 			auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_challenge_issue_failed")
 			return nil, err
@@ -267,7 +267,7 @@ func (s *platformServer) Login(
 	token, expiresAt, err := s.tokens.Issue(platformUser.PublicID, auth.AudiencePlatform, "", resolvedRole, platformUser.CredentialsVersion, time.Now())
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "token_issue_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue a platform session token", err, "platform_user_id", platformUser.ID.String())
 	}
 	resp := &publirasplatformv1.PlatformAuthServiceLoginResponse{
 		User:        &publirattypesv1.User{PublicId: platformUser.PublicID, Name: platformUser.Name, Role: resolvedRole},
@@ -409,7 +409,7 @@ func (s *platformServer) ConfirmPasswordReset(
 	passwordHash, err := auth.HashPassword(newPassword)
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the new password for platform password reset confirm", err, "platform_user_id", platformUser.ID.String())
 	}
 
 	// The link is spent in the same transaction as the password it sets, so of
@@ -548,19 +548,19 @@ func (s *platformServer) RequestEmailChange(
 	rawToken := make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the current address token for a platform email change", err, "platform_user_id", platformUser.ID.String())
 	}
 	currentEmailToken := hex.EncodeToString(rawToken)
 	rawToken = make([]byte, 32)
 	if _, err := rand.Read(rawToken); err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the new address token for a platform email change", err, "platform_user_id", platformUser.ID.String())
 	}
 	newEmailToken := hex.EncodeToString(rawToken)
 	tokenID, err := uuid.NewV7()
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_id_generation_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a platform email change token ID", err, "platform_user_id", platformUser.ID.String())
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)

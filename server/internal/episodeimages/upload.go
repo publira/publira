@@ -64,6 +64,10 @@ type Querier interface {
 	GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx context.Context, episodeID uuid.UUID) (int32, error)
 }
 
+// Service stores the pages of an episode. A failure the caller can act on — a
+// request it got wrong, an episode that is not there, a platform with no object
+// store saved — comes back as a *connect.Error. Any other comes back uncoded,
+// for the handler to log and answer without its text.
 type Service struct {
 	Queries  Querier
 	Storage  storage.Provider
@@ -87,14 +91,14 @@ type UploadRequest struct {
 	BeforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error
 }
 
+// storageUploadError answers a platform with no object store saved as a
+// precondition the Platform Console resolves, and returns any other storage
+// failure uncoded, like every other internal failure of a Service.
 func storageUploadError(err error) error {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return err
-	}
 	if errors.Is(err, storage.ErrNotConfigured) {
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, storage.ErrNotConfigured, rpcerrors.ReasonStorageNotConfigured)
 	}
-	return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+	return err
 }
 
 // Upload stores the pages after the episode's last one and answers with them
@@ -209,7 +213,7 @@ func (s Service) resolveEpisode(ctx context.Context, tenantID, seriesID, episode
 		if errors.Is(err, sql.ErrNoRows) {
 			return uuid.Nil, "", connect.NewError(connect.CodeNotFound, "episode not found")
 		}
-		return uuid.Nil, "", connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return uuid.Nil, "", fmt.Errorf("get episode: %w", err)
 	}
 	if seriesID != uuid.Nil && episode.SeriesID != seriesID {
 		return uuid.Nil, "", connect.NewError(connect.CodeNotFound, "episode not found")
@@ -227,7 +231,7 @@ func (s Service) storeImages(
 ) (items []*publirattypesv1.EpisodeImage, wrote bool, err error) {
 	maxDisplayOrder, err := s.Queries.GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx, episodeID)
 	if err != nil {
-		return nil, false, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, false, fmt.Errorf("get max episode image display order: %w", err)
 	}
 
 	items = make([]*publirattypesv1.EpisodeImage, 0, len(imageInputs))
@@ -255,7 +259,7 @@ func (s Service) storeImages(
 		displayOrder++
 		episodeImageID, idErr := uuid.NewV7()
 		if idErr != nil {
-			return nil, wrote, connect.NewError(connect.CodeInternal, idErr.Error()).WithCause(idErr)
+			return nil, wrote, fmt.Errorf("generate episode image id: %w", idErr)
 		}
 		createdImage, createErr := s.Queries.CreateEpisodeImage(ctx, dbmodels.CreateEpisodeImageParams{
 			ID:           episodeImageID,
@@ -264,7 +268,7 @@ func (s Service) storeImages(
 			DisplayOrder: displayOrder,
 		})
 		if createErr != nil {
-			return nil, wrote, connect.NewError(connect.CodeInternal, createErr.Error()).WithCause(createErr)
+			return nil, wrote, fmt.Errorf("create episode image: %w", createErr)
 		}
 		wrote = true
 

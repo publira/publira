@@ -353,6 +353,7 @@ func (s *platformServer) operatorMfaChallengeKindFor(
 // operatorMfaChallengeFor mints the half-finished session a correct password
 // earns.
 func (s *platformServer) operatorMfaChallengeFor(
+	ctx context.Context,
 	user dbmodels.PlatformUser,
 	kind publirasplatformv1.MfaChallengeKind,
 ) (*publirasplatformv1.PlatformAuthServiceMfaChallenge, error) {
@@ -365,7 +366,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 	}
 	token, expiresAt, err := s.tokens.IssueMFAChallengeToken(user.PublicID, audience, "", user.CredentialsVersion, time.Now())
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to issue an operator MFA challenge token", err, "platform_user_id", user.ID.String())
 	}
 	return &publirasplatformv1.PlatformAuthServiceMfaChallenge{
 		Token:     token,

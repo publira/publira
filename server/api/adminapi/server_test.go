@@ -88,6 +88,8 @@ func TestInternalDBErrorPreservesContextErrors(t *testing.T) {
 }
 
 func TestStorageUploadErrorPreservesContextErrors(t *testing.T) {
+	ctx := t.Context()
+	server := &adminServer{logger: slog.Default()}
 	for _, tc := range []struct {
 		name string
 		err  error
@@ -95,7 +97,7 @@ func TestStorageUploadErrorPreservesContextErrors(t *testing.T) {
 		{name: "canceled", err: context.Canceled},
 		{name: "deadline exceeded", err: context.DeadlineExceeded},
 	} {
-		got := storageUploadError(tc.err)
+		got := server.storageUploadError(ctx, "ignored", tc.err)
 		if !errors.Is(got, tc.err) {
 			t.Fatalf("%s error = %v, want %v", tc.name, got, tc.err)
 		}
@@ -104,9 +106,12 @@ func TestStorageUploadErrorPreservesContextErrors(t *testing.T) {
 		}
 	}
 
-	err := storageUploadError(errors.New("storage unavailable"))
+	err := server.storageUploadError(ctx, "failed to store an object", errors.New("dial tcp 10.0.0.5:9000: connection refused"))
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
+	}
+	if err.Error() != "internal: internal server error" {
+		t.Fatalf("error = %q, want storage details hidden", err)
 	}
 }
 
@@ -131,7 +136,8 @@ func assertRouteRegistered(t *testing.T, ts *httptest.Server, path string, wantR
 // A platform with no object store saved is a state the Platform Console
 // resolves, so an upload says which state it is rather than failing as internal.
 func TestStorageUploadErrorReportsMissingPlatformStorage(t *testing.T) {
-	err := storageUploadError(fmt.Errorf("variant persistence failed: %w", storage.ErrNotConfigured))
+	server := &adminServer{logger: slog.Default()}
+	err := server.storageUploadError(t.Context(), "ignored", fmt.Errorf("variant persistence failed: %w", storage.ErrNotConfigured))
 	var connectErr *connect.Error
 	if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeFailedPrecondition {
 		t.Fatalf("error = %v, want %v", err, connect.CodeFailedPrecondition)

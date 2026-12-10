@@ -305,11 +305,11 @@ func (s *adminServer) CreatePage(
 	}
 	pageID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a page ID", err, "tenant_id", tenant.ID.String())
 	}
 	translationID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a page translation ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -556,7 +556,7 @@ func (s *adminServer) CreateVersion(
 	}
 	versionID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a page version ID", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	params := dbmodels.CreatePageVersionParams{
 		ID:              versionID,
@@ -956,7 +956,7 @@ func (s *adminServer) RollbackToVersion(
 	}
 	newVersionID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a page version ID for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	params := dbmodels.CreatePageVersionParams{
 		ID:              newVersionID,
@@ -1015,7 +1015,7 @@ func (s *adminServer) CreatePageTranslation(
 	}
 	translationID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a page translation ID", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	translation, err := s.queriesFor(ctx).CreatePageTranslation(ctx, dbmodels.CreatePageTranslationParams{
 		ID:       translationID,

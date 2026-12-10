@@ -226,7 +226,7 @@ func (s *adminServer) CreateEpisodeFreeWindow(
 
 	windowID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a free window ID", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -352,7 +352,7 @@ func (s *adminServer) CreateSeriesFreeWindows(
 	for _, episode := range episodes {
 		windowID, idErr := uuid.NewV7()
 		if idErr != nil {
-			return nil, connect.NewError(connect.CodeInternal, idErr.Error()).WithCause(idErr)
+			return nil, s.internalError(ctx, "failed to generate a free window ID", idErr, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 		created, createErr := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.CreateEpisodeFreeWindowRow, error) {
 			return q.CreateEpisodeFreeWindow(ctx, dbmodels.CreateEpisodeFreeWindowParams{

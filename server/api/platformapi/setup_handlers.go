@@ -113,7 +113,7 @@ func (s *platformServer) CreateInitialUser(
 	passwordHash, err := auth.HashPassword(password)
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "password_hash_failed")
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to hash the initial operator password", err)
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -140,7 +140,7 @@ func (s *platformServer) CreateInitialUser(
 
 	userID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate the initial operator ID", err)
 	}
 	user, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.PlatformUser, error) {
 		return txq.CreatePlatformUser(ctx, dbmodels.CreatePlatformUserParams{

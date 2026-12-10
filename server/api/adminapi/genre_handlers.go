@@ -372,7 +372,7 @@ func (s *adminServer) CreateGenre(
 	}
 	genreID, err := uuid.NewV7()
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return nil, s.internalError(ctx, "failed to generate a genre ID", err, "tenant_id", tenant.ID.String())
 	}
 
 	// The genre and its eye-catch commit together. A genre left behind by a
@@ -745,7 +745,7 @@ func (s *adminServer) lockGenreByID(ctx context.Context, tenantID, id uuid.UUID)
 func (s *adminServer) upsertGenreTranslation(txCtx context.Context, tenantID, genreID uuid.UUID, code, name string) error {
 	id, err := uuid.NewV7()
 	if err != nil {
-		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
+		return s.internalError(txCtx, "failed to generate a genre translation ID", err, "tenant_id", tenantID.String(), "genre_id", genreID.String(), "locale", code)
 	}
 	if err := s.queriesFor(txCtx).UpsertGenreTranslation(txCtx, dbmodels.UpsertGenreTranslationParams{
 		ID:       id,
