@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 /**
@@ -74,3 +74,11 @@ export const attachFiles = async (
     await expect(received).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
 };
+
+/**
+ * The status messages `scope` is showing. An `ActionForm` keeps its live region
+ * on screen, empty, until its Action answers, so a bare `getByRole("status")`
+ * also matches every form on the screen that has said nothing yet.
+ */
+export const statusMessage = (scope: Locator | Page): Locator =>
+  scope.getByRole("status").filter({ hasText: /\S/u });

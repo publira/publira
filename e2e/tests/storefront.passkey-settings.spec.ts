@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
   PASSKEY_SETTINGS_READER,
@@ -43,7 +44,7 @@ const addPasskey = async (
   await dialog.getByLabel("Current password").fill(password);
   await dialog.getByRole("button", { name: "Add a passkey" }).click();
 
-  await expect(section.getByRole("status")).toContainText(
+  await expect(statusMessage(section)).toContainText(
     "The passkey has been added."
   );
 
@@ -140,7 +141,7 @@ test.describe("web-storefront passkey settings", () => {
       .getByLabel("Current password")
       .fill(PASSKEY_SETTINGS_READER.password);
     await removeDialog.getByRole("button", { name: "Remove" }).click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       "The passkey has been removed."
     );
     await expect(passkeysSection(page)).toContainText(
@@ -206,7 +207,7 @@ test.describe("web-storefront passkey settings", () => {
     await removeDialog
       .getByRole("button", { name: "Confirm with a passkey" })
       .click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       "The passkey has been removed."
     );
     await expect(
@@ -229,7 +230,7 @@ test.describe("web-storefront passkey settings", () => {
     await emailChange
       .getByRole("button", { name: "Confirm with a passkey" })
       .click();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       "We sent a confirmation email to both your current and your new address."
     );
 

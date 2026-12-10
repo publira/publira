@@ -27,7 +27,7 @@ import {
   deleteLabelsByPublicIds,
   deleteSeriesByPublicIds,
 } from "../src/db";
-import { attachFiles, fillField } from "../src/forms";
+import { attachFiles, fillField, statusMessage } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   SEED_CATALOG,
@@ -563,7 +563,7 @@ test.describe("admin catalog masters", () => {
     const row = genreRow(page, original);
     await fillField(genreNameField(page, original), taken);
     await row.getByRole("button", { exact: true, name: "Save" }).click();
-    await expect(row.getByRole("status")).toContainText(
+    await expect(statusMessage(row)).toContainText(
       "A genre with this name already exists."
     );
     // The field keeps the refused name to be corrected, beside the message
@@ -577,7 +577,7 @@ test.describe("admin catalog masters", () => {
     // The row is addressed by the saved name, so a successful rename is what
     // moves the message from the old row locator to the new one.
     await expect(genreNameField(page, renamed)).toBeVisible();
-    await expect(genreRow(page, renamed).getByRole("status")).toContainText(
+    await expect(statusMessage(genreRow(page, renamed))).toContainText(
       "Genre updated."
     );
   });
@@ -642,7 +642,7 @@ test.describe("admin catalog masters", () => {
       .getByRole("alertdialog")
       .getByRole("button", { exact: true, name: "Delete" })
       .click();
-    await expect(assignedRow.getByRole("status")).toContainText(
+    await expect(statusMessage(assignedRow)).toContainText(
       "Remove it from every series before deleting it."
     );
     await expect(genreNameField(page, assigned)).toBeVisible();

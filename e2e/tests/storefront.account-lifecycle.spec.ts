@@ -2,6 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import {
   clearMessagesTo,
   countArrivedMessagesTo,
@@ -571,7 +572,7 @@ test.describe("web-storefront reader account lifecycle", () => {
     await openWithToken(page, CONFIRM_PASSWORD_PATH, token);
     await submitNewPassword(page, ACCOUNT_LIFECYCLE_RESET_PASSWORD);
 
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       RESET_CONFIRM_FAILED_MESSAGE
     );
 
@@ -593,14 +594,12 @@ test.describe("web-storefront reader account lifecycle", () => {
     await submitNewPassword(page, ACCOUNT_LIFECYCLE_RESET_PASSWORD);
 
     await page.waitForURL(/\/login\?reset=done$/u);
-    await expect(page.getByRole("status")).toContainText(RESET_DONE_MESSAGE);
+    await expect(statusMessage(page)).toContainText(RESET_DONE_MESSAGE);
 
     await page.goto(storefrontUrl("/login?returnTo=%2Fmy"));
     await fillLoginForm(page, ACCOUNT_LIFECYCLE_MEMBER);
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(
-      HOST_LOGIN_FAILED_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
 
     await signInAsMember(
       page,
@@ -640,9 +639,7 @@ test.describe("web-storefront reader account lifecycle", () => {
       password: ACCOUNT_LIFECYCLE_REPLAY_PASSWORD,
     });
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(
-      HOST_LOGIN_FAILED_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
 
     await signInAsMember(
       page,

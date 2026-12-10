@@ -236,7 +236,7 @@ describe("PasskeySignIn in the autofill", () => {
       expect(startAuthentication).toHaveBeenCalledTimes(1);
     });
     expect(finishPasskeyLogin).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("asks for nothing where the browser has no passkey autofill", async () => {

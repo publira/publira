@@ -107,12 +107,12 @@ Each `ActionForm` holds the state of its own submissions, so a list that renders
 
 ### Render function mode
 
-Pass a function as `children` when you want to place the message yourself or read the state the Action returned. The state has the Action's own type, so an Action that returns more than `ok` and `message` hands the rest to the function too.
+Pass a function as `children` when you want to place the message yourself or read the state the Action returned. The state has the Action's own type, so an Action that returns more than `ok` and `message` hands the rest to the function too. Put the message in a `FormMessageRegion`, rendered whether or not there is a message, as the form does in node mode, so that a screen reader announces it.
 
 ```tsx
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
-import { FormMessage } from "@publira/ui-components/form-message";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 
 export default function Example() {
   return (
@@ -120,11 +120,9 @@ export default function Example() {
       {({ isPending, state }) => (
         <>
           <input name="email" type="email" />
-          {state ? (
-            <FormMessage variant={state.ok ? "success" : "destructive"}>
-              {state.message}
-            </FormMessage>
-          ) : null}
+          <FormMessageRegion variant={state?.ok ? "success" : "destructive"}>
+            {state?.message}
+          </FormMessageRegion>
           <Button disabled={isPending} type="submit">
             <ActionForm.Idle>Save</ActionForm.Idle>
             <ActionForm.Pending>Saving...</ActionForm.Pending>

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
   READER_MODERATION_DELETE,
@@ -49,9 +49,7 @@ const signInToSiteWithPassword = async (
 /** The site refused the password sign-in just submitted. */
 const expectSignInRefused = async (page: Page): Promise<void> => {
   await expectLoginPage(page);
-  await expect(page.getByRole("status")).toContainText(
-    HOST_LOGIN_FAILED_MESSAGE
-  );
+  await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
 };
 
 const OWN_ACCOUNT_REASON =

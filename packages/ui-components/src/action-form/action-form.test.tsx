@@ -461,7 +461,36 @@ describe("ActionForm", () => {
         false
       );
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("keeps the message's live region in the document before and across results", async () => {
+    let answer = fail;
+
+    render(
+      <ActionForm.Root action={() => answer()}>
+        <input name="role" />
+        <ActionForm.Submit>Save</ActionForm.Submit>
+      </ActionForm.Root>
+    );
+
+    const region = screen.getByRole("status");
+
+    expect(region.textContent).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(region.textContent).toContain("Could not save.");
+    });
+    expect(screen.getByRole("status")).toBe(region);
+
+    answer = succeed;
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(region.textContent).toContain("Role updated.");
+    });
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region.textContent).not.toContain("Could not save.");
   });
 
   it("shows a failure message when showSuccess is false", async () => {

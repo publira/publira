@@ -70,7 +70,7 @@ describe("FollowButton", () => {
 
     expect(button.getAttribute("aria-pressed")).toBe("false");
     expect(button.textContent).toBe("Follow");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("offers to unfollow while the reader follows", () => {

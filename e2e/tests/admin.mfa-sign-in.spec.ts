@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import {
   ADMIN_MFA_ADMIN,
@@ -49,9 +49,7 @@ const requireMfaOfTenantAdmins = async (
     .getByRole("checkbox", { exact: true, name: REQUIRE_MFA })
     .setChecked(required);
   await page.getByRole("button", { name: "Save security policy" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Security policy saved."
-  );
+  await expect(statusMessage(page)).toContainText("Security policy saved.");
 
   await context.close();
 };

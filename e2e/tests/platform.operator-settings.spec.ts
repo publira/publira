@@ -2,7 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   openPlatformUserMenu,
@@ -245,9 +245,7 @@ test.describe("web-platform operator settings", () => {
       "wrong-password"
     );
 
-    await expect(page.getByRole("status")).toContainText(
-      WRONG_PASSWORD_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(WRONG_PASSWORD_MESSAGE);
     expect(operatorEmail()).toBe(PLATFORM_OPERATOR_SETTINGS_OPERATOR.email);
     expect(emailChangeTokenCount()).toBe("0");
   });
@@ -260,7 +258,7 @@ test.describe("web-platform operator settings", () => {
       PLATFORM_OPERATOR_SETTINGS_OPERATOR.email,
       PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL
     );
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       EMAIL_CHANGE_REQUESTED_MESSAGE
     );
     await waitForEmailChangeToken(PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL);
@@ -296,7 +294,7 @@ test.describe("web-platform operator settings", () => {
       PLATFORM_OPERATOR_SETTINGS_OPERATOR.email,
       PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL
     );
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       EMAIL_CHANGE_REQUESTED_MESSAGE
     );
     await waitForEmailChangeToken(PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL);
@@ -330,7 +328,7 @@ test.describe("web-platform operator settings", () => {
     await fillLoginForm(page, PLATFORM_OPERATOR_SETTINGS_OPERATOR);
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
 
     await signInAsPlatformOperator(
       page,
@@ -371,7 +369,7 @@ test.describe("web-platform operator settings", () => {
     await fillField(replyTo, PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(page.getByRole("status")).toContainText(SMTP_SAVED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(SMTP_SAVED_MESSAGE);
     expect(smtpReplyTo()).toBe(PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
 
     await page.goto(platformUrl("/services/email"));
@@ -405,9 +403,7 @@ test.describe("web-platform operator settings", () => {
     await fillField(replyTo, CONFLICTING_REPLY_TO);
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(page.getByRole("status")).toContainText(
-      SMTP_SAVE_CONFLICT_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(SMTP_SAVE_CONFLICT_MESSAGE);
     expect(smtpReplyTo()).toBe(stored);
   });
 });

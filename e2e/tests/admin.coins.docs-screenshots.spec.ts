@@ -11,6 +11,7 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { statusMessage } from "../src/forms";
 import { PLATFORM_TENANT_COINS_SCENARIO } from "../src/scenarios/platform-tenant-coins";
 import {
   STOREFRONT_COINS_ADMIN,
@@ -116,7 +117,7 @@ for (const locale of DOCS_LOCALES) {
         .getByRole("button", { name: t("admin.coins.settings.submit") })
         .click();
       const switches = docsField(enabled);
-      await expect(switches.getByRole("status")).toBeVisible();
+      await expect(statusMessage(switches)).toBeVisible();
 
       await expectDocsScreenshot(page, {
         locale,

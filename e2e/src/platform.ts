@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import { fillField } from "./forms";
+import { fillField, statusMessage } from "./forms";
 import { recordIssuedSessionCookies } from "./known-secrets";
 import type { LocaleLabel } from "./locale";
 import {
@@ -145,7 +145,7 @@ export const createTenantViaUi = async (
   return await submitTenantForm(page, input);
 };
 
-export const formMessage = (page: Page): Locator => page.getByRole("status");
+export const formMessage = (page: Page): Locator => statusMessage(page);
 
 /** Label of the option to pick in an operator role selector. */
 export type OperatorRoleLabel = "Auditor" | "Operator" | "Super admin";

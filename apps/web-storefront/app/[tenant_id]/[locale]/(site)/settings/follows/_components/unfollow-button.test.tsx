@@ -62,7 +62,7 @@ describe("UnfollowButton", () => {
       screen.getByRole("button", { name: "Unfollow Published Series" })
         .textContent
     ).toBe("Unfollow");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
     expect(
       screen.queryByRole("button", { name: "Follow Published Series" })
     ).toBeNull();

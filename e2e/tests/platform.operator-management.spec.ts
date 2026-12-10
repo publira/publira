@@ -6,7 +6,7 @@ import {
   deletePlatformOperatorsByEmails,
   querySql,
 } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import { tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   confirmDangerAction,
@@ -183,7 +183,7 @@ const changeRoleTo = async (page: Page, roleLabel: string): Promise<void> => {
   await form.getByRole("combobox").click();
   await page.getByRole("option", { exact: true, name: roleLabel }).click();
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByRole("status")).toContainText("Role updated.");
+  await expect(statusMessage(form)).toContainText("Role updated.");
 };
 
 /**

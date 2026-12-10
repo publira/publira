@@ -2,6 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   EMAIL_CHANGE_EXPIRED_EMAIL,
@@ -190,9 +191,7 @@ test.describe("web-storefront email address change", () => {
     });
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(
-      HOST_LOGIN_FAILED_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
 
     await signInAsMember(
       page,
