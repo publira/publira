@@ -129,22 +129,22 @@ func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 
 		resetToken, err := queries.GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(payload.Token))
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load platform password reset token: %w", err)
 		}
 		if resetToken.ID != tokenID {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_id_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
 			return nil
 		}
 		if resetToken.CompletedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_completed")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
 			return nil
 		}
 		if !resetToken.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 
@@ -154,7 +154,8 @@ func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		operator, err := queries.GetPlatformUserByID(ctx, resetToken.PlatformUserID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("platform user %s no longer exists", resetToken.PlatformUserID))
+			logDroppedEvent(ctx, cfg.Logger, event, resetToken.PlatformUserID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load platform user: %w", err)
@@ -164,7 +165,7 @@ func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		// account is ready to use, which stops being true once it is suspended
 		// or deactivated.
 		if payload.Purpose == PlatformPasswordLinkOperatorAdded && operator.Status != platformUserStatusActive {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "operator_not_active")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "operator_not_active")
 			return nil
 		}
 		resetURL, err := cfg.platformConsoleURL("/confirm-password", payload.Token)
@@ -209,7 +210,8 @@ func NewPlatformOperatorRoleGrantedEmailHandler(cfg EmailHandlerConfig) Handler 
 
 		operator, err := queries.GetPlatformUserByID(ctx, userID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("platform user %s no longer exists", userID))
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load platform user: %w", err)
@@ -218,7 +220,7 @@ func NewPlatformOperatorRoleGrantedEmailHandler(cfg EmailHandlerConfig) Handler 
 		// never taken away, so the account's status is what can make that
 		// untrue between the grant and the delivery.
 		if operator.Status != platformUserStatusActive {
-			cfg.logDroppedAuthEmail(ctx, event, userID.String(), "operator_not_active")
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "operator_not_active")
 			return nil
 		}
 
@@ -258,22 +260,22 @@ func NewPlatformEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Hand
 
 		changeToken, err := queries.GetPlatformUserEmailChangeTokenByHash(ctx, auth.HashToken(payload.Token))
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load platform email change token: %w", err)
 		}
 		if changeToken.ID != tokenID {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_id_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
 			return nil
 		}
 		if changeToken.CompletedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_completed")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
 			return nil
 		}
 		if !changeToken.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, tokenID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 		recipient := changeToken.CurrentEmail
@@ -321,7 +323,8 @@ func NewPlatformEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 
 		changeToken, err := queries.GetPlatformUserEmailChangeTokenByID(ctx, tokenID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("platform email change request %s no longer exists", tokenID))
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load platform email change token: %w", err)
@@ -381,7 +384,7 @@ func NewPlatformMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 
 		operator, err := queries.GetPlatformUserByID(ctx, userID)
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, userID.String(), "user_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {

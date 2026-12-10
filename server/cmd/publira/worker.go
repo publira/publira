@@ -514,6 +514,7 @@ func workerConfig(
 	webhookAllowedAddresses []netip.Prefix,
 ) outbox.Config {
 	emailHandlers.Logger = logger
+	dataExportHandlers.Logger = logger
 	handlers := outbox.DefaultRegistry()
 	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(emailHandlers))
 	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(emailHandlers))

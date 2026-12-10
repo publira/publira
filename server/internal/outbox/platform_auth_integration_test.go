@@ -1,10 +1,8 @@
 package outbox_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"log/slog"
 	"net/url"
 	"strings"
 	"testing"
@@ -55,10 +53,18 @@ func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.Sec
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return pg, newPlatformEmailEnvOn(t, pg)
+}
+
+// newPlatformEmailEnvOn configures the platform's mail on pg, for a test that
+// runs on a database of its own.
+func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) emailsettings.SecretManager {
+	t.Helper()
+
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
 	seedPlatformConfig(t, pg, "UTC", "ja")
-	return pg, encryptor
+	return encryptor
 }
 
 func seedPlatformConfig(t *testing.T, pg *testutil.PostgresEnv, timezone, defaultLocale string) {
@@ -90,37 +96,6 @@ func newPlatformOutboxEvent(t *testing.T, eventType string, payload any, idempot
 		IdempotencyKey: idempotencyKey,
 		Status:         outbox.StatusPending,
 		AvailableAt:    time.Now(),
-	}
-}
-
-func newAuthEmailDropLogger(t *testing.T) (*slog.Logger, *bytes.Buffer) {
-	t.Helper()
-
-	var logs bytes.Buffer
-	return slog.New(slog.NewJSONHandler(&logs, nil)), &logs
-}
-
-func assertAuthEmailDropLog(t *testing.T, logs *bytes.Buffer, event dbmodels.OutboxEvent, tokenID, reason string) {
-	t.Helper()
-
-	var record map[string]any
-	if err := json.Unmarshal(bytes.TrimSpace(logs.Bytes()), &record); err != nil {
-		t.Fatalf("decode drop log %q: %v", logs.String(), err)
-	}
-	if got := record["msg"]; got != "dropped auth email event" {
-		t.Errorf("msg = %v, want dropped auth email event", got)
-	}
-	if got := record["event_id"]; got != event.ID.String() {
-		t.Errorf("event_id = %v, want %s", got, event.ID)
-	}
-	if got := record["event_type"]; got != event.EventType {
-		t.Errorf("event_type = %v, want %s", got, event.EventType)
-	}
-	if got := record["token_id"]; got != tokenID {
-		t.Errorf("token_id = %v, want %s", got, tokenID)
-	}
-	if got := record["reason"]; got != reason {
-		t.Errorf("reason = %v, want %s", got, reason)
 	}
 }
 
@@ -280,7 +255,7 @@ func TestPlatformPasswordResetEmailSkipsAnAddedOperatorWhoIsNoLongerActive(t *te
 
 			renderer := &recordingPlatformRenderer{}
 			mailer := &recordingPlatformMailer{}
-			logger, logs := newAuthEmailDropLogger(t)
+			logger, logs := newDropLogger(t)
 			handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 			})
@@ -298,7 +273,7 @@ func TestPlatformPasswordResetEmailSkipsAnAddedOperatorWhoIsNoLongerActive(t *te
 			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 			}
-			assertAuthEmailDropLog(t, logs, added, addedTokenID.String(), "operator_not_active")
+			assertDropLog(t, logs, added, addedTokenID.String(), "operator_not_active")
 
 			resetTokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
 			reset := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -383,7 +358,7 @@ func TestPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t *t
 
 			renderer := &recordingPlatformRenderer{}
 			mailer := &recordingPlatformMailer{}
-			logger, logs := newAuthEmailDropLogger(t)
+			logger, logs := newDropLogger(t)
 			handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.EmailHandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 			})
@@ -397,29 +372,36 @@ func TestPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t *t
 			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 			}
-			assertAuthEmailDropLog(t, logs, event, operator.ID.String(), "operator_not_active")
+			assertDropLog(t, logs, event, operator.ID.String(), "operator_not_active")
 		})
 	}
 }
 
-func TestPlatformOperatorRoleGrantedEmailFailsPermanentlyForAUserThatIsGone(t *testing.T) {
-	pg, encryptor := newPlatformEmailEnv(t)
+// An account deleted between the grant and the send has nobody left to tell,
+// and the event is done with a warning rather than dead.
+func TestPlatformOperatorRoleGrantedEmailSkipsAUserThatIsGone(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newPlatformEmailEnvOn(t, pg)
+	userID := uuid.Must(uuid.NewV7())
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.EmailHandlerConfig{
-		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformOperatorRoleGrantedEmail,
-		outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: uuid.Must(uuid.NewV7()).String()},
+		outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: userID.String()},
 		"platform_operator_role_granted_email:"+uuid.Must(uuid.NewV7()).String())
 
-	if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent failure", err)
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
 	}
+	assertDropLog(t, logs, event, userID.String(), "user_not_found")
 }
 
 // A second request deletes the pending rows, so the mail for the first one has
@@ -459,7 +441,7 @@ func TestPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	logger, logs := newAuthEmailDropLogger(t)
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
@@ -473,7 +455,7 @@ func TestPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
 	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
-	assertAuthEmailDropLog(t, logs, event, wantTokenID.String(), "token_id_mismatch")
+	assertDropLog(t, logs, event, wantTokenID.String(), "token_id_mismatch")
 }
 
 // A platform default locale no catalog covers will not start rendering after a

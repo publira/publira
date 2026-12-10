@@ -381,14 +381,46 @@ func TestTenantAdminInvitationEmailLogsAnExpiredInvitation(t *testing.T) {
 		t.Fatalf("expire invitation: %v", err)
 	}
 
-	logger, logs := newAuthEmailDropLogger(t)
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: &recordingInvitationMailer{}, Renderer: &recordingInvitationRenderer{},
 	})
 	if err := handler(context.Background(), event); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
-	assertAuthEmailDropLog(t, logs, event, payload.InvitationID, "token_expired")
+	assertDropLog(t, logs, event, payload.InvitationID, "token_expired")
+}
+
+// An invitation removed before the worker reached it has no link left to send,
+// and the event is done with a warning rather than dead.
+func TestTenantAdminInvitationEmailLogsAnInvitationThatIsGone(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant := pg.SeedTenant(t, "INVLOG000002", "outbox-gone.example.com", "Outbox Gone Tenant")
+	encryptor := newInvitationEncryptor(t)
+	seedPlatformSMTPConfig(t, pg, encryptor)
+	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-gone")
+
+	var payload outbox.TenantAdminInvitationPayload
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		t.Fatalf("decode invitation payload: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(context.Background(), `DELETE FROM tenant_admin_invitations WHERE id = $1`, payload.InvitationID); err != nil {
+		t.Fatalf("delete invitation: %v", err)
+	}
+
+	mailer := &recordingInvitationMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: &recordingInvitationRenderer{},
+	})
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if mailer.sent != 0 {
+		t.Fatalf("sent %d, want none", mailer.sent)
+	}
+	assertDropLog(t, logs, event, payload.InvitationID, "invitation_not_found")
 }
 
 // A tenant naming a locale no catalog covers will not start rendering after a

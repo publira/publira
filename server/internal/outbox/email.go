@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"strings"
 
-	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -45,27 +44,6 @@ func (cfg EmailHandlerConfig) require(kind string) error {
 	default:
 		return nil
 	}
-}
-
-// logDroppedAuthEmail records an event the handler intentionally completes
-// without delivering. A nil logger keeps direct handler tests and embedders
-// that do not own a worker compatible; the outbox worker always supplies its
-// configured logger.
-func (cfg EmailHandlerConfig) logDroppedAuthEmail(
-	ctx context.Context,
-	event dbmodels.OutboxEvent,
-	tokenID string,
-	reason string,
-) {
-	if cfg.Logger == nil {
-		return
-	}
-	cfg.Logger.WarnContext(ctx, "dropped auth email event",
-		"event_id", event.ID,
-		"event_type", event.EventType,
-		"token_id", tokenID,
-		"reason", reason,
-	)
 }
 
 // deliverEmail sends one mail. Its subject line and its plain-text alternative

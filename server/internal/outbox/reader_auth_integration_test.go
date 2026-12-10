@@ -310,7 +310,7 @@ func TestReaderEmailVerificationEmailSkipsASpentRequest(t *testing.T) {
 
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
-			logger, logs := newAuthEmailDropLogger(t)
+			logger, logs := newDropLogger(t)
 			handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 			})
@@ -328,7 +328,7 @@ func TestReaderEmailVerificationEmailSkipsASpentRequest(t *testing.T) {
 			if tc.markUsed {
 				reason = "token_used"
 			}
-			assertAuthEmailDropLog(t, logs, event, tokenID.String(), reason)
+			assertDropLog(t, logs, event, tokenID.String(), reason)
 		})
 	}
 }
@@ -663,6 +663,86 @@ func TestReaderPasswordChangedNoticeEmailRejectsAnAccountOfAnotherTenant(t *test
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
+	}
+}
+
+// A reader who deleted their account before the worker reached a notice about
+// it has nobody left to tell, and the change request an address change left
+// goes with the account. That is ordinary operation, so each event is done with
+// one warning rather than dead.
+func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
+	pg, tenant, encryptor := newReaderEmailEnv(t)
+	ctx := context.Background()
+	deleteReader := func(t *testing.T, readerID uuid.UUID) {
+		t.Helper()
+		if _, err := pg.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, readerID); err != nil {
+			t.Fatalf("delete the reader: %v", err)
+		}
+	}
+
+	cases := map[string]func(t *testing.T) (handler func(outbox.EmailHandlerConfig) outbox.Handler, event dbmodels.OutboxEvent, subjectID, reason string){
+		"password changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD01", "gone-password@example.com", "Reader")
+			deleteReader(t, reader.ID)
+			return outbox.NewReaderPasswordChangedNoticeEmailHandler,
+				newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderPasswordChangedNoticeEmail,
+					outbox.ReaderPasswordChangedNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: reader.ID.String()},
+					"reader_password_changed_notice_email:"+reader.ID.String()+":1"),
+				reader.ID.String(), "user_not_found"
+		},
+		"sign-in method changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD02", "gone-passkey@example.com", "Reader")
+			deleteReader(t, reader.ID)
+			return outbox.NewReaderSignInMethodChangedNoticeEmailHandler,
+				newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
+					outbox.ReaderSignInMethodChangedNoticeEmailPayload{
+						TenantID: tenant.ID.String(), UserID: reader.ID.String(), Change: outbox.SignInMethodPasskeyAdded,
+					},
+					"reader_sign_in_method_changed_notice_email:"+uuid.Must(uuid.NewV7()).String()),
+				reader.ID.String(), "user_not_found"
+		},
+		"signup attempt notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD03", "gone-signup@example.com", "Reader")
+			deleteReader(t, reader.ID)
+			return outbox.NewReaderSignupAttemptNoticeEmailHandler,
+				newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderSignupAttemptNoticeEmail,
+					outbox.ReaderSignupAttemptNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: reader.ID.String()},
+					"reader_signup_attempt_notice_email:"+uuid.Must(uuid.NewV7()).String()),
+				reader.ID.String(), "user_not_found"
+		},
+		"email changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD04", "gone-moved@example.com", "Reader")
+			tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
+				"gone-moved@example.com", "gone-new@example.com", "gone-current-token", "gone-new-token")
+			if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+				t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
+			}
+			deleteReader(t, reader.ID)
+			return outbox.NewReaderEmailChangedNoticeEmailHandler,
+				newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailChangedNoticeEmail,
+					outbox.ReaderEmailChangedNoticeEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String()},
+					"reader_email_changed_notice_email:"+tokenID.String()),
+				tokenID.String(), "token_not_found"
+		},
+	}
+	for name, arrange := range cases {
+		t.Run(name, func(t *testing.T) {
+			newHandler, event, subjectID, reason := arrange(t)
+			renderer := &recordingReaderRenderer{}
+			mailer := &recordingReaderMailer{}
+			logger, logs := newDropLogger(t)
+			handler := newHandler(outbox.EmailHandlerConfig{
+				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+			})
+
+			if err := handler(ctx, event); err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+			}
+			assertDropLog(t, logs, event, subjectID, reason)
+		})
 	}
 }
 

@@ -84,9 +84,11 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 		name      string
 		expiresAt time.Time
 		spend     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID) error
+		reason    string
 	}{
 		{
 			name:      "superseded",
+			reason:    "token_not_found",
 			expiresAt: time.Now().Add(time.Hour),
 			spend: func(ctx context.Context, q *dbmodels.Queries, userID, _ uuid.UUID) error {
 				return q.DeleteUserPasswordResetTokensByUserID(ctx, userID)
@@ -94,6 +96,7 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 		},
 		{
 			name:      "completed",
+			reason:    "token_completed",
 			expiresAt: time.Now().Add(time.Hour),
 			spend: func(ctx context.Context, q *dbmodels.Queries, _, tokenID uuid.UUID) error {
 				_, err := q.ClaimUserPasswordResetToken(ctx, tokenID)
@@ -102,6 +105,7 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 		},
 		{
 			name:      "expired",
+			reason:    "token_expired",
 			expiresAt: time.Now().Add(-time.Hour),
 			spend:     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID) error { return nil },
 		},
@@ -119,8 +123,9 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
+			logger, logs := newDropLogger(t)
 			handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
-				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
+				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
 				outbox.AdminPasswordResetEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "stale-token"},
@@ -132,6 +137,7 @@ func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
 			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 			}
+			assertDropLog(t, logs, event, tokenID.String(), tc.reason)
 		})
 	}
 }
@@ -294,8 +300,9 @@ func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) 
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewAdminEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
-		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangeConfirmationEmail,
 		outbox.AdminEmailChangeConfirmationEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "stale-current"},
@@ -307,6 +314,7 @@ func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) 
 	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
 }
 
 func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
@@ -348,6 +356,42 @@ func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 	if len(mailer.recipients) != 1 || mailer.recipients[0] != "admin@example.com" {
 		t.Fatalf("recipients = %v, want [admin@example.com]", mailer.recipients)
 	}
+}
+
+// An administrator whose account was deleted after the change takes the change
+// request with it, and there is nobody left to tell: the event is done with a
+// warning rather than dead.
+func TestAdminEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
+	pg, tenant, encryptor := newAdminEmailEnv(t)
+	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB010", "admin@example.com", "Admin")
+	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
+		"admin@example.com", "moved@example.com", "gone-current-token", "gone-new-token")
+
+	ctx := context.Background()
+	if err := dbmodels.New(pg.DB).MarkUserEmailChangeCompleted(ctx, tokenID); err != nil {
+		t.Fatalf("MarkUserEmailChangeCompleted: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, admin.ID); err != nil {
+		t.Fatalf("delete the administrator: %v", err)
+	}
+
+	renderer := &recordingReaderRenderer{}
+	mailer := &recordingReaderMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+	})
+	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangedNoticeEmail,
+		outbox.AdminEmailChangedNoticeEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String()},
+		"admin_email_changed_notice_email:"+tokenID.String())
+
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
 }
 
 // The notice is written in the transaction that completes the change, so a row
@@ -432,7 +476,7 @@ func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	logger, logs := newAuthEmailDropLogger(t)
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
@@ -451,7 +495,7 @@ func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
 	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
-	assertAuthEmailDropLog(t, logs, event, userID.String(), "user_not_found")
+	assertDropLog(t, logs, event, userID.String(), "user_not_found")
 }
 
 // A payload the server cannot have written will not become sendable on a

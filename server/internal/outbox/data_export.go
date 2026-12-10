@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -98,7 +99,8 @@ func QueueDataExportReadyNotification(ctx context.Context, q dataExportReadyQueu
 // DataExportReadyNotificationHandlerConfig is what the worker resolves once
 // at startup for the handler.
 type DataExportReadyNotificationHandlerConfig struct {
-	DB *sql.DB
+	DB     *sql.DB
+	Logger *slog.Logger
 }
 
 // NewDataExportReadyNotificationHandler writes the bell notification and
@@ -112,7 +114,7 @@ func NewDataExportReadyNotificationHandler(cfg DataExportReadyNotificationHandle
 			return Blocked(errors.New("data export notification handler database is not configured"))
 		}
 	}
-	return dataExportReadyNotificationHandler(dbmodels.New(cfg.DB))
+	return dataExportReadyNotificationHandler(dbmodels.New(cfg.DB), cfg.Logger)
 }
 
 // dataExportNotifier is the inserts the handler runs.
@@ -121,7 +123,7 @@ type dataExportNotifier interface {
 	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
 }
 
-func dataExportReadyNotificationHandler(queries dataExportNotifier) Handler {
+func dataExportReadyNotificationHandler(queries dataExportNotifier, logger *slog.Logger) Handler {
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		var n DataExportReadyNotification
 		if err := json.Unmarshal(event.Payload, &n); err != nil {
@@ -133,7 +135,7 @@ func dataExportReadyNotificationHandler(queries dataExportNotifier) Handler {
 		if err := n.validate(); err != nil {
 			return Permanent(err)
 		}
-		return notifyDataExportReady(ctx, queries, n)
+		return notifyDataExportReady(ctx, queries, logger, event, n)
 	}
 }
 
@@ -146,7 +148,13 @@ type dataExportNotificationBody struct {
 // mail that mirrors it. A reader whose account was deleted after the archive
 // was recorded is owed neither: the insert's foreign key refuses the row, and
 // the purge takes the archive.
-func notifyDataExportReady(ctx context.Context, queries dataExportNotifier, n DataExportReadyNotification) error {
+func notifyDataExportReady(
+	ctx context.Context,
+	queries dataExportNotifier,
+	logger *slog.Logger,
+	event dbmodels.OutboxEvent,
+	n DataExportReadyNotification,
+) error {
 	category, err := NotificationCategoryFor(NotificationTypeDataExportReady)
 	if err != nil {
 		return err
@@ -170,6 +178,7 @@ func notifyDataExportReady(ctx context.Context, queries dataExportNotifier, n Da
 		Category:         category,
 	}); err != nil {
 		if dberr.IsForeignKeyViolation(err) {
+			logDroppedEvent(ctx, logger, event, n.UserID.String(), "user_not_found")
 			return nil
 		}
 		return fmt.Errorf("insert data export notification: %w", err)

@@ -113,12 +113,22 @@ func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 			TokenHash: auth.HashToken(payload.Token),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load admin password reset token: %w", err)
 		}
-		if resetToken.ID != tokenID || resetToken.CompletedAt.Valid || !resetToken.ExpiresAt.After(time.Now()) {
+		if resetToken.ID != tokenID {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
+			return nil
+		}
+		if resetToken.CompletedAt.Valid {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
+			return nil
+		}
+		if !resetToken.ExpiresAt.After(time.Now()) {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 
@@ -128,7 +138,8 @@ func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		admin, err := queries.GetUserByID(ctx, resetToken.UserID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("admin user %s no longer exists", resetToken.UserID))
+			logDroppedEvent(ctx, cfg.Logger, event, resetToken.UserID.String(), "user_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load admin user: %w", err)
@@ -177,12 +188,22 @@ func NewAdminEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler
 			CurrentEmailTokenHash: auth.HashToken(payload.Token),
 		})
 		if errors.Is(err, sql.ErrNoRows) {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load admin email change token: %w", err)
 		}
-		if changeToken.ID != tokenID || changeToken.CompletedAt.Valid || !changeToken.ExpiresAt.After(time.Now()) {
+		if changeToken.ID != tokenID {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_id_mismatch")
+			return nil
+		}
+		if changeToken.CompletedAt.Valid {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_completed")
+			return nil
+		}
+		if !changeToken.ExpiresAt.After(time.Now()) {
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_expired")
 			return nil
 		}
 		recipient := changeToken.CurrentEmail
@@ -238,7 +259,8 @@ func NewAdminEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			ID:       tokenID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("admin email change request %s no longer exists", tokenID))
+			logDroppedEvent(ctx, cfg.Logger, event, tokenID.String(), "token_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load admin email change token: %w", err)
@@ -300,7 +322,7 @@ func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 
 		admin, err := queries.GetUserByID(ctx, userID)
 		if errors.Is(err, sql.ErrNoRows) {
-			cfg.logDroppedAuthEmail(ctx, event, userID.String(), "user_not_found")
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
 			return nil
 		}
 		if err != nil {

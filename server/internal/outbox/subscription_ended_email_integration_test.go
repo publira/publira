@@ -104,8 +104,9 @@ func TestSubscriptionEndedEmailDropsASubscriptionWhoseReaderIsGone(t *testing.T)
 	}
 
 	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
-		DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer,
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("subscription ended handler: %v", err)
@@ -113,17 +114,17 @@ func TestSubscriptionEndedEmailDropsASubscriptionWhoseReaderIsGone(t *testing.T)
 	if len(mailer.sent) != 0 {
 		t.Fatalf("sent %d mails, want none", len(mailer.sent))
 	}
+	assertDropLog(t, logs, event, subscriptionID.String(), "reader_not_found")
 }
 
-// An event that names no subscription, no end, or a subscription of another
-// tenant will not read differently on a retry.
+// An event that names no subscription or no end will not read differently on a
+// retry.
 func TestSubscriptionEndedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
-	other := env.pg.SeedTenant(t, "OUTBOXSE001", "other-subscription-ended.example.test", "Other Press")
 	event, _ := env.subscriptionEndedEvent(t, env.tenantID)
 	rewrite := func(t *testing.T, change func(payload map[string]any)) dbmodels.OutboxEvent {
 		t.Helper()
@@ -140,12 +141,10 @@ func TestSubscriptionEndedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 		rewritten.Payload = encoded
 		return rewritten
 	}
-	foreign, _ := env.subscriptionEndedEvent(t, other.ID)
 
 	for name, event := range map[string]dbmodels.OutboxEvent{
-		"no subscription":                  rewrite(t, func(payload map[string]any) { payload["subscription_id"] = "not-a-uuid" }),
-		"no end":                           rewrite(t, func(payload map[string]any) { delete(payload, "ended_at") }),
-		"a subscription of another tenant": foreign,
+		"no subscription": rewrite(t, func(payload map[string]any) { payload["subscription_id"] = "not-a-uuid" }),
+		"no end":          rewrite(t, func(payload map[string]any) { delete(payload, "ended_at") }),
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingMailer{}
@@ -160,4 +159,31 @@ func TestSubscriptionEndedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A subscription the event names that its tenant does not have is not mailed
+// about, and the event is done with a warning rather than dead: the worker
+// cannot tell it from a subscription that was deleted, and the tenant-scoped
+// read is what keeps the mail from going out under the wrong tenant.
+func TestSubscriptionEndedEmailDropsASubscriptionOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	other := env.pg.SeedTenant(t, "OUTBOXSE001", "other-subscription-ended.example.test", "Other Press")
+	event, subscriptionID := env.subscriptionEndedEvent(t, other.ID)
+
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("subscription ended handler: %v", err)
+	}
+	if len(mailer.sent) != 0 {
+		t.Fatalf("sent %d mails, want none", len(mailer.sent))
+	}
+	assertDropLog(t, logs, event, subscriptionID.String(), "subscription_not_found")
 }

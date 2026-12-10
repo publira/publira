@@ -251,9 +251,9 @@ func TestContactMessageReplyEmailRetriesAFailedSend(t *testing.T) {
 	}
 }
 
-// A message purged before the send takes its entries with it, and no retry
-// can bring the answer back.
-func TestContactMessageReplyEmailIsPermanentForAnAnswerThatIsGone(t *testing.T) {
+// A message purged before the send takes its entries with it, so the answer
+// is not mailed, and the event is done with a warning rather than dead.
+func TestContactMessageReplyEmailDropsAnAnswerThatIsGone(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -268,10 +268,19 @@ func TestContactMessageReplyEmailIsPermanentForAnAnswerThatIsGone(t *testing.T) 
 		t.Fatalf("delete the contact message: %v", err)
 	}
 
-	err := env.replyHandler(&recordingMailer{})(ctx, env.replyEvent(t, entry.ID))
-	if !outbox.IsPermanent(err) {
-		t.Fatalf("handler = %v, want a permanent error", err)
+	mailer := &recordingMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewContactMessageReplyEmailHandler(outbox.EmailHandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
+	})
+	event := env.replyEvent(t, entry.ID)
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("contact message reply handler: %v", err)
 	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+	assertDropLog(t, logs, event, entry.ID.String(), "contact_message_entry_not_found")
 }
 
 // flakyMailer refuses its first mail and takes every one after it, which is a

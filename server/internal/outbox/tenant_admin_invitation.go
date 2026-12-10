@@ -63,7 +63,8 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 			ID:       invitationID,
 		})
 		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("tenant admin invitation %s no longer exists", invitationID))
+			logDroppedEvent(ctx, cfg.Logger, event, invitationID.String(), "invitation_not_found")
+			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("load tenant admin invitation: %w", err)
@@ -72,19 +73,19 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 		// A resend changes the token hash. Never deliver a stale link if its
 		// earlier event has not been processed yet.
 		if invitation.AcceptedAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, invitationID.String(), "invitation_accepted")
+			logDroppedEvent(ctx, cfg.Logger, event, invitationID.String(), "invitation_accepted")
 			return nil
 		}
 		if invitation.CanceledAt.Valid {
-			cfg.logDroppedAuthEmail(ctx, event, invitationID.String(), "invitation_canceled")
+			logDroppedEvent(ctx, cfg.Logger, event, invitationID.String(), "invitation_canceled")
 			return nil
 		}
 		if !invitation.ExpiresAt.After(time.Now()) {
-			cfg.logDroppedAuthEmail(ctx, event, invitationID.String(), "token_expired")
+			logDroppedEvent(ctx, cfg.Logger, event, invitationID.String(), "token_expired")
 			return nil
 		}
 		if invitation.TokenHash != auth.HashToken(payload.Token) {
-			cfg.logDroppedAuthEmail(ctx, event, invitationID.String(), "token_mismatch")
+			logDroppedEvent(ctx, cfg.Logger, event, invitationID.String(), "token_mismatch")
 			return nil
 		}
 
