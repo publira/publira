@@ -8,6 +8,7 @@ const {
   mockGetPlatformCurrentOperator,
   mockGetPlatformLocale,
   mockRedirect,
+  mockRedirectToLoginIfSessionRejected,
   mockSuspendPlatformEndUser,
   mockUnsuspendPlatformEndUser,
   mockUpdateTag,
@@ -19,6 +20,12 @@ const {
   mockRedirect: vi.fn((path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
+  mockRedirectToLoginIfSessionRejected: vi.fn(
+    (...results: { ok: boolean; requiresSignIn?: boolean }[]): Promise<void> =>
+      results.some((result) => result.requiresSignIn)
+        ? Promise.reject(new Error("NEXT_REDIRECT:/login"))
+        : Promise.resolve()
+  ),
   mockSuspendPlatformEndUser: vi.fn(),
   mockUnsuspendPlatformEndUser: vi.fn(),
   mockUpdateTag: vi.fn<(tag: string) => void>(),
@@ -35,7 +42,7 @@ vi.mock("#lib/auth", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLoginIfSessionRejected: vi.fn(),
+  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
   withPlatformSessionReauth: <T>(operation: () => Promise<T>) => operation(),
 }));
 
@@ -76,6 +83,50 @@ const userForm = (userId: string): FormData => {
   formData.set("user_id", userId);
 
   return formData;
+};
+
+type Actions = typeof import("./actions");
+
+const actionRuns = [
+  {
+    action: "suspendEndUserAction",
+    run: async (actions: Actions) =>
+      await actions.suspendEndUserAction(null, userForm(endUserId)),
+  },
+  {
+    action: "unsuspendEndUserAction",
+    run: async (actions: Actions) =>
+      await actions.unsuspendEndUserAction(null, userForm(endUserId)),
+  },
+  {
+    action: "deleteEndUserAction",
+    run: async (actions: Actions) =>
+      await actions.deleteEndUserAction(null, userForm(endUserId)),
+  },
+];
+
+/** `GetMe` answers that name no operator who may manage end users. */
+const callersWhoMayNotManageEndUsers = [
+  {
+    caller: "a platform auditor",
+    me: {
+      ok: true,
+      operator: {
+        name: "Morgan Diaz",
+        publicId: "OPERATOR003",
+        role: "platform_auditor",
+      },
+    },
+  },
+  { caller: "a failed GetMe", me: { ok: false, requiresSignIn: false } },
+];
+
+const expectNoEndUserChange = () => {
+  expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
+  expect(mockUnsuspendPlatformEndUser).not.toHaveBeenCalled();
+  expect(mockDeletePlatformEndUser).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+  expect(mockRedirect).not.toHaveBeenCalled();
 };
 
 describe("end-user detail actions", () => {
@@ -146,28 +197,34 @@ describe("end-user detail actions", () => {
     }
   );
 
-  it("says an operator who may not manage end users may not suspend one", async () => {
-    mockGetPlatformCurrentOperator.mockResolvedValue({
-      ok: true,
-      operator: {
-        name: "Morgan Diaz",
-        publicId: "OPERATOR003",
-        role: "platform_auditor",
-      },
-    });
+  it.each(
+    actionRuns.flatMap((run) =>
+      callersWhoMayNotManageEndUsers.map((caller) => ({ ...run, ...caller }))
+    )
+  )("$action refuses $caller and changes nothing", async ({ me, run }) => {
+    mockGetPlatformCurrentOperator.mockResolvedValue(me);
 
-    const { suspendEndUserAction } = await import("./actions");
-
-    await expect(
-      suspendEndUserAction(null, userForm(endUserId))
-    ).resolves.toEqual({
+    await expect(run(await import("./actions"))).resolves.toEqual({
       message:
         "You do not have permission to perform this action. Go back or use an account that does.",
       ok: false,
     });
-    expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expectNoEndUserChange();
   });
+
+  it.each(actionRuns)(
+    "$action sends a rejected session to login before changing anything",
+    async ({ run }) => {
+      const me = { ok: false, requiresSignIn: true };
+      mockGetPlatformCurrentOperator.mockResolvedValue(me);
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "NEXT_REDIRECT:/login"
+      );
+      expect(mockRedirectToLoginIfSessionRejected).toHaveBeenCalledWith(me);
+      expectNoEndUserChange();
+    }
+  );
 
   it("sends no request for a user ID that is not a UUID", async () => {
     const { suspendEndUserAction } = await import("./actions");
@@ -178,33 +235,13 @@ describe("end-user detail actions", () => {
     expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
   });
 
-  it.each([
-    {
-      action: "suspendEndUserAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.suspendEndUserAction(null, userForm(endUserId)),
-    },
-    {
-      action: "unsuspendEndUserAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.unsuspendEndUserAction(null, userForm(endUserId)),
-    },
-    {
-      action: "deleteEndUserAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.deleteEndUserAction(null, userForm(endUserId)),
-    },
-  ])(
+  it.each(actionRuns)(
     "$action refuses a cross-origin submission before changing the end user",
     async ({ run }) => {
       mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
 
       await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
-      expect(mockSuspendPlatformEndUser).not.toHaveBeenCalled();
-      expect(mockUnsuspendPlatformEndUser).not.toHaveBeenCalled();
-      expect(mockDeletePlatformEndUser).not.toHaveBeenCalled();
-      expect(mockUpdateTag).not.toHaveBeenCalled();
-      expect(mockRedirect).not.toHaveBeenCalled();
+      expectNoEndUserChange();
     }
   );
 });
