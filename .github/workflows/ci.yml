@@ -5,16 +5,26 @@ env:
   TASK_VERSION: 3.55.0
   # renovate: datasource=github-releases depName=sqlc-dev/sqlc versioning=semver-coerced
   SQLC_VERSION: 1.31.1
+  # renovate: datasource=github-release-attachments depName=sqlc-dev/sqlc versioning=semver-coerced
+  SQLC_LINUX_AMD64: v1.31.1@sha256:497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
   # renovate: datasource=github-releases depName=bufbuild/buf versioning=semver-coerced
   BUF_VERSION: 1.76.0
   # renovate: datasource=github-releases depName=golang-migrate/migrate versioning=semver-coerced
   MIGRATE_VERSION: 4.20.1
+  # renovate: datasource=github-release-attachments depName=golang-migrate/migrate versioning=semver-coerced
+  MIGRATE_LINUX_AMD64: v4.20.1@sha256:b1e13121d4178b7804a9fb29dca62d57b732390f7e5ae33f2cd65e9b192e1bd4
   # renovate: datasource=github-releases depName=golangci/golangci-lint versioning=semver-coerced
   GOLANGCI_LINT_VERSION: 2.16.0
   # renovate: datasource=github-releases depName=wait4x/wait4x versioning=semver-coerced
   WAIT4X_VERSION: 3.7.3
-  # renovate: datasource=flutter-version depName=flutter
+  # renovate: datasource=github-release-attachments depName=wait4x/wait4x versioning=semver-coerced
+  WAIT4X_LINUX_AMD64: v3.7.3@sha256:8dbffa4c57269bb791de669c536d362d0628adf39e8c1c915de8900074b79a8b
+  # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
   FLUTTER_VERSION: 3.50.2
+  # The commit the tag names, which scripts/setup-flutter.sh checks the clone
+  # against.
+  # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
+  FLUTTER_COMMIT: 3.50.2@7ba05ddf9b7af365a5d690bd7c42718d74a17a75
 
 on:
   pull_request:

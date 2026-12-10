@@ -22,6 +22,8 @@ permissions: {}
 env:
   # renovate: datasource=github-releases depName=aquasecurity/trivy versioning=semver-coerced
   TRIVY_VERSION: 0.77.0
+  # renovate: datasource=github-release-attachments depName=aquasecurity/trivy versioning=semver-coerced
+  TRIVY_LINUX_AMD64: v0.77.0@sha256:c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
   REGISTRY: ghcr.io/publira
   SOURCE: ${{ github.server_url }}/${{ github.repository }}
   TAG: ${{ inputs.version }}
