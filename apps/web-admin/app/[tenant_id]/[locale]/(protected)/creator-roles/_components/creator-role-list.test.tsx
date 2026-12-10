@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,7 +96,9 @@ const creatorRoles: CreatorRoleListItem[] = [
 ];
 
 const EnglishConsole = ({ children }: { children: ReactNode }) => (
-  <AdminLocaleTestProvider locale="en">{children}</AdminLocaleTestProvider>
+  <AdminLocaleTestProvider locale="en">
+    <Toast.Provider>{children}</Toast.Provider>
+  </AdminLocaleTestProvider>
 );
 
 const renderList = async (ui: ReactNode) => {

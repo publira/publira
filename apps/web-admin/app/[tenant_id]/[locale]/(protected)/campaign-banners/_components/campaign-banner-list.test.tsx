@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -92,14 +93,16 @@ const banners: CampaignBannerListItem[] = [
 const renderList = (canEdit: boolean) =>
   render(
     <AdminLocaleTestProvider locale="en">
-      <CampaignBannerList
-        banners={banners}
-        canEdit={canEdit}
-        locale="en"
-        now={Temporal.Instant.from("2099-06-15T00:00:00Z")}
-        tenantId="TENANT001"
-        timeZone="Asia/Tokyo"
-      />
+      <Toast.Provider>
+        <CampaignBannerList
+          banners={banners}
+          canEdit={canEdit}
+          locale="en"
+          now={Temporal.Instant.from("2099-06-15T00:00:00Z")}
+          tenantId="TENANT001"
+          timeZone="Asia/Tokyo"
+        />
+      </Toast.Provider>
     </AdminLocaleTestProvider>
   );
 

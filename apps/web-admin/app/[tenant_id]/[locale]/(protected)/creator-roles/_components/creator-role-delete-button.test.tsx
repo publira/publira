@@ -5,6 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -51,11 +52,17 @@ const creatorRole = { id: "ROLE001", name: "Original Author" };
 const renderButton = async () => {
   await act(() => {
     render(
-      <CreatorRoleDeleteButton
-        id={creatorRole.id}
-        name={creatorRole.name}
-        tenantId="TENANT001"
-      />
+      <Toast.Provider>
+        <CreatorRoleDeleteButton
+          id={creatorRole.id}
+          name={creatorRole.name}
+          tenantId="TENANT001"
+        />
+        <Toast.Viewport />
+        <Toast.Stack>
+          <Toast.Close aria-label="Close" />
+        </Toast.Stack>
+      </Toast.Provider>
     );
   });
   await screen.findByRole("button", { name: "Delete" });
@@ -140,9 +147,9 @@ describe("CreatorRoleDeleteButton", () => {
     ).toBeDefined();
   });
 
-  // A delete that went through takes its row with it, so a success message
-  // would be attached to something that is no longer on screen.
-  it("says nothing when the delete goes through", async () => {
+  // A delete that went through takes its row with it, so the toast is the only
+  // place the result can still be read.
+  it("raises the success message as a toast", async () => {
     remove.mockResolvedValue({
       message: "Role deleted.",
       ok: true,
@@ -151,6 +158,6 @@ describe("CreatorRoleDeleteButton", () => {
     await renderButton();
     await confirmDelete();
 
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(await screen.findByText("Role deleted.")).toBeDefined();
   });
 });

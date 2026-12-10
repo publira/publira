@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -77,7 +78,9 @@ const genres: GenreListItem[] = [
 const renderList = (canEdit: boolean) =>
   render(
     <AdminLocaleTestProvider locale="en">
-      <GenreList canEdit={canEdit} genres={genres} tenantId="TENANT001" />
+      <Toast.Provider>
+        <GenreList canEdit={canEdit} genres={genres} tenantId="TENANT001" />
+      </Toast.Provider>
     </AdminLocaleTestProvider>
   );
 

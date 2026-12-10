@@ -4,12 +4,23 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import * as Toast from "@publira/ui-components/toast";
+import {
+  cleanup,
+  render as renderBase,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SubscriptionPlanItem } from "#lib/subscription-plan-shared";
 
 import { SubscriptionPlanList } from "./subscription-plan-list";
+
+// Each row's delete raises its result as a toast, so the rows need the
+// toast manager above them.
+const render = (ui: ReactNode) => renderBase(ui, { wrapper: Toast.Provider });
 
 const translate = bindMessages(sharedCatalog("en"), "en");
 
