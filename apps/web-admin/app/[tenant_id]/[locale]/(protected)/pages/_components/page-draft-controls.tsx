@@ -13,11 +13,9 @@ import {
   useOptimistic,
   useRef,
   useState,
-  useTransition,
 } from "react";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import type { PageVersionItem } from "#lib/page";
 
@@ -67,6 +65,23 @@ const usePageDraft = () => {
   }
 
   return context;
+};
+
+const oneMore = (count: number) => count + 1;
+const oneFewer = (count: number) => count - 1;
+
+/** Counts `read` in `setPending` for as long as it has not settled. */
+const countWhileReading = async <T,>(
+  read: Promise<T>,
+  setPending: Dispatch<SetStateAction<number>>
+): Promise<T> => {
+  setPending(oneMore);
+
+  try {
+    return await read;
+  } finally {
+    setPending(oneFewer);
+  }
 };
 
 /**
@@ -122,8 +137,6 @@ const PageDraft = ({
   /** The page of history shown, newest first, as the API lists them. */
   versions: PageVersionListItem[];
 }) => {
-  const locale = useAdminLocale();
-
   const [bodies, setBodies] = useState<Readonly<Record<string, string>>>(() =>
     latestVersion ? { [latestVersion.id]: latestVersion.contentMarkdown } : {}
   );
@@ -149,18 +162,28 @@ const PageDraft = ({
     Partial<Record<BodyReader, string>>
   >({});
 
-  const [reading, startReading] = useTransition();
+  // How many bodies are being read, for the comparison to show it is waiting.
+  // The reads stay outside a transition, which would hold back the choice
+  // that started them until they answer.
+  const [pendingReads, setPendingReads] = useState(0);
 
+  // Each read is numbered per reader, so only the last one asked for counts.
   const loadRequestRef = useRef(0);
+  const compareRequestRef = useRef(0);
 
   // Only true inside the save's own transition, so it falls back on its own
   // however the save ends, including the redirect a successful one ends in.
   const [saving, setSaving] = useOptimistic(false);
 
   const value = useMemo<PageDraftContextValue>(() => {
+    const requestRefs = { compare: compareRequestRef, load: loadRequestRef };
+
+    // `request` is the read's number among those `reader` made: a failure of
+    // one the operator has since replaced is not shown.
     const readBody = async (
       versionId: string,
-      reader: BodyReader
+      reader: BodyReader,
+      request: number
     ): Promise<string | undefined> => {
       setReadErrors((previous) => ({ ...previous, [reader]: undefined }));
 
@@ -168,16 +191,18 @@ const PageDraft = ({
         return bodies[versionId];
       }
 
-      const result = await readVersionAction(
-        { pageId, tenantId, translationLocale, versionId },
-        locale
+      const result = await countWhileReading(
+        readVersionAction({ pageId, tenantId, translationLocale, versionId }),
+        setPendingReads
       );
 
       if (!result.ok) {
-        setReadErrors((previous) => ({
-          ...previous,
-          [reader]: result.message,
-        }));
+        if (request === requestRefs[reader].current) {
+          setReadErrors((previous) => ({
+            ...previous,
+            [reader]: result.message,
+          }));
+        }
 
         return;
       }
@@ -201,10 +226,11 @@ const PageDraft = ({
     };
 
     const readForComparison = (versionId: string) => {
+      const request = compareRequestRef.current + 1;
+      compareRequestRef.current = request;
       choose(versionId);
-      startReading(async () => {
-        await readBody(versionId, "compare");
-      });
+
+      void readBody(versionId, "compare", request);
     };
 
     return {
@@ -219,8 +245,8 @@ const PageDraft = ({
         loadRequestRef.current = request;
         choose(versionId);
 
-        startReading(async () => {
-          const content = await readBody(versionId, "load");
+        void (async () => {
+          const content = await readBody(versionId, "load", request);
 
           if (content === undefined || request !== loadRequestRef.current) {
             return;
@@ -232,7 +258,7 @@ const PageDraft = ({
           if (compareVersionId === versionId) {
             setCompareVersionId("");
           }
-        });
+        })();
       },
       onSaveStart: () => {
         setSaving(true);
@@ -248,13 +274,13 @@ const PageDraft = ({
 
         readForComparison(versionId);
       },
+      reading: pendingReads > 0,
       versions: comparableVersions(latestVersion, chosen, versions),
       bodies,
       compareVersionId,
       loadedBody,
       publishedVersionId,
       readErrors,
-      reading,
       saving,
       selectedVersionId,
     };
@@ -264,12 +290,11 @@ const PageDraft = ({
     compareVersionId,
     latestVersion,
     loadedBody,
-    locale,
     pageId,
     publishedVersionId,
     readErrors,
+    pendingReads,
     readVersionAction,
-    reading,
     saving,
     selectedVersionId,
     setSaving,

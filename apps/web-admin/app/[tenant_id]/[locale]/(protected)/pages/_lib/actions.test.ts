@@ -9,6 +9,7 @@ const {
   mockDeletePageTranslation,
   mockFindTenantLocales,
   mockGetPage,
+  mockGetAdminLocale,
   mockGetPageVersion,
   mockListPageTranslations,
   mockPublishPageVersion,
@@ -27,6 +28,7 @@ const {
   mockDeletePageTranslation: vi.fn(),
   mockFindTenantLocales: vi.fn(),
   mockGetPage: vi.fn(),
+  mockGetAdminLocale: vi.fn(() => Promise.resolve("en")),
   mockGetPageVersion: vi.fn(),
   mockListPageTranslations: vi.fn(),
   mockPublishPageVersion: vi.fn(),
@@ -43,6 +45,8 @@ vi.mock("#lib/action-messages", () => ({
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("#lib/locale", () => ({ getAdminLocale: mockGetAdminLocale }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -804,7 +808,7 @@ describe("readPageVersionAction", () => {
 
     const { readPageVersionAction } = await import("./actions");
 
-    await expect(readPageVersionAction(input, "en")).resolves.toEqual({
+    await expect(readPageVersionAction(input)).resolves.toEqual({
       contentMarkdown: "# Privacy\n",
       ok: true,
     });
@@ -819,7 +823,7 @@ describe("readPageVersionAction", () => {
 
     const { readPageVersionAction } = await import("./actions");
 
-    await expect(readPageVersionAction(input, "en")).resolves.toEqual({
+    await expect(readPageVersionAction(input)).resolves.toEqual({
       message: "The page or version could not be found. Reload the page.",
       ok: false,
     });
@@ -828,10 +832,7 @@ describe("readPageVersionAction", () => {
   it("refuses a request that names no version without reading anything", async () => {
     const { readPageVersionAction } = await import("./actions");
 
-    const result = await readPageVersionAction(
-      { ...input, versionId: " " },
-      "en"
-    );
+    const result = await readPageVersionAction({ ...input, versionId: " " });
 
     expect(result.ok).toBe(false);
     expect(mockGetPageVersion).not.toHaveBeenCalled();
@@ -840,12 +841,42 @@ describe("readPageVersionAction", () => {
   it("refuses a translation in a locale this build does not serve", async () => {
     const { readPageVersionAction } = await import("./actions");
 
-    const result = await readPageVersionAction(
-      { ...input, translationLocale: "xx" },
-      "en"
-    );
+    const result = await readPageVersionAction({
+      ...input,
+      translationLocale: "xx",
+    });
 
     expect(result.ok).toBe(false);
+    expect(mockGetPageVersion).not.toHaveBeenCalled();
+  });
+
+  // The language of the answer is the operator's, read on the server; a
+  // request has no say in it.
+  it("words the answer in the language resolved for the tenant", async () => {
+    mockGetPageVersion.mockResolvedValueOnce({
+      ok: true,
+      version: { contentMarkdown: "# Privacy\n", id: "VERSION001" },
+    });
+
+    const { readPageVersionAction } = await import("./actions");
+
+    await readPageVersionAction(input);
+
+    expect(mockGetAdminLocale).toHaveBeenCalledWith(TENANT_ID);
+    expect(mockGetPageVersion).toHaveBeenCalledWith(input, "en");
+  });
+
+  it("refuses a request that names no tenant before reading anything", async () => {
+    const { readPageVersionAction } = await import("./actions");
+
+    const { tenantId: _tenantId, ...withoutTenant } = input;
+
+    await expect(
+      // SAFETY: a request made outside the console can leave out any field the
+      // Action's type names; this one leaves out the tenant.
+      readPageVersionAction(withoutTenant as typeof input)
+    ).rejects.toThrow(TypeError);
+    expect(mockGetAdminLocale).not.toHaveBeenCalled();
     expect(mockGetPageVersion).not.toHaveBeenCalled();
   });
 });

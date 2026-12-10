@@ -16,6 +16,7 @@ import {
   optionalTrimmedString,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import {
@@ -496,20 +497,30 @@ const readVersionSchema = (t: AdminMessageAccessor) =>
     ),
   });
 
+const readVersionTenantSchema = z.object({ tenantId: z.string() });
+
 /**
  * The body of one version, for the editor to load or the comparison to show:
  * the history lists versions without theirs. This Server Action only reads;
  * the same-origin check applies to mutations.
+ *
+ * The answer is worded in the operator's language, resolved here from the
+ * tenant the way {@link getActionLocale} resolves it for a form, rather than
+ * taken from the caller.
  */
-export const readPageVersionAction = async (
-  input: {
-    pageId: string;
-    tenantId: string;
-    translationLocale: string;
-    versionId: string;
-  },
-  locale: Locale
-): Promise<ReadPageVersionState> => {
+export const readPageVersionAction = async (input: {
+  pageId: string;
+  tenantId: string;
+  translationLocale: string;
+  versionId: string;
+}): Promise<ReadPageVersionState> => {
+  const tenant = readVersionTenantSchema.safeParse(input);
+
+  if (!tenant.success) {
+    throw new TypeError("tenantId is missing from the request");
+  }
+
+  const locale = await getAdminLocale(tenant.data.tenantId);
   const t = await getMessagesFor(locale);
   const parsed = readVersionSchema(t).safeParse(input);
 

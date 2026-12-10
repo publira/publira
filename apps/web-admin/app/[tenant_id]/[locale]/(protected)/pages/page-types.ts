@@ -80,15 +80,12 @@ export type ReadPageVersionState =
   | { ok: true; contentMarkdown: string }
   | { ok: false; message: string };
 
-export type ReadPageVersionAction = (
-  input: {
-    pageId: string;
-    tenantId: string;
-    translationLocale: string;
-    versionId: string;
-  },
-  locale: Locale
-) => Promise<ReadPageVersionState>;
+export type ReadPageVersionAction = (input: {
+  pageId: string;
+  tenantId: string;
+  translationLocale: string;
+  versionId: string;
+}) => Promise<ReadPageVersionState>;
 
 /** The id of the history's heading, which its page links scroll back to. */
 export const PAGE_VERSIONS_TITLE_ID = "page-versions";

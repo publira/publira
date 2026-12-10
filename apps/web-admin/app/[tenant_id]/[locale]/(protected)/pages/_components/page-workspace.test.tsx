@@ -24,6 +24,7 @@ import type {
   PageListItem,
   PageVersionListItem,
   ReadPageVersionAction,
+  ReadPageVersionState,
 } from "../page-types";
 import { PageWorkspace } from "./page-workspace";
 
@@ -546,15 +547,12 @@ describe("PageWorkspace", () => {
         version.contentMarkdown
       );
     });
-    expect(readVersionAction).toHaveBeenCalledExactlyOnceWith(
-      {
-        pageId: page.id,
-        tenantId: "TENANT001",
-        translationLocale: "en",
-        versionId: version.id,
-      },
-      "en"
-    );
+    expect(readVersionAction).toHaveBeenCalledExactlyOnceWith({
+      pageId: page.id,
+      tenantId: "TENANT001",
+      translationLocale: "en",
+      versionId: version.id,
+    });
 
     await act(async () => {
       fireEvent.click(loadOlder);
@@ -617,8 +615,40 @@ describe("PageWorkspace", () => {
     expect(await screen.findByText("Added 1")).toBeDefined();
     expect(screen.getByText("Removed 1")).toBeDefined();
     expect(readVersionAction).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ versionId: version.id }),
-      "en"
+      expect.objectContaining({ versionId: version.id })
+    );
+  });
+
+  it("does not show the failure of a read the operator has since replaced", async () => {
+    const olderRead = Promise.withResolvers<ReadPageVersionState>();
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version],
+      // v1's read stays in flight until v2 has been loaded instead.
+      readVersionAction: () => olderRead.promise,
+    });
+
+    const [loadNewest, loadOlder] = screen.getAllByRole("button", {
+      name: "Load content",
+    });
+
+    await act(async () => {
+      fireEvent.click(loadOlder);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.click(loadNewest);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      olderRead.resolve({ message: "Could not read v1.", ok: false });
+      await olderRead.promise;
+    });
+
+    expect(screen.queryByText("Could not read v1.")).toBeNull();
+    expect(new FormData(editForm()).get("content_markdown")).toBe(
+      draft.contentMarkdown
     );
   });
 
