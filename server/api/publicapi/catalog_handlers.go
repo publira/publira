@@ -1105,27 +1105,25 @@ func (s *apiServer) GetEpisodeDetail(
 		return nil, s.internalDBError(ctx, "failed to get episode detail", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
 
-	// How old this series makes a reader be, decided before anything about the
-	// reader in front of it is known. It is 0 for every series the tenant's
-	// rule does not cover, which is the ordinary read and costs no extra query.
-	requiredMinimumAge, err := s.requiredMinimumAgeForSeries(ctx, tenant.ID, row.SeriesAgeRating)
+	// What decides who may open the body, settled before anything about the
+	// reader in front of it is known. A priced episode whose free window is
+	// open is as public as one that costs nothing: published_free_episodes
+	// answers both, so the body, the token, and the access state below follow
+	// one condition. The age is 0 for every series the tenant's rule does not
+	// cover, which is the ordinary read and costs no extra query.
+	bodyRule, err := s.episodeBodyRuleFor(ctx, tenant.ID, row.ID, row.SeriesAgeRating, row.IsFree)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to resolve the tenant age rule for a series", err, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
+		return nil, err
 	}
 
-	access := publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED
 	entitlementSource := publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED
 	includeImages := false
 	mediaToken := ""
-	// A priced episode whose free window is open is as public as one that costs
-	// nothing: published_free_episodes answers both, so the body, the token,
-	// and the access state below follow one condition.
-	freeToEveryone := row.IsFree
 
 	// The session is resolved before any of that is acted on, because the age
 	// rule reads the birth date off it even for a body that costs nothing.
 	var reader dbmodels.User
-	hasReader := false
+	var signedIn *dbmodels.User
 	if _, hasBearer := auth.BearerTokenFromHeader(rpcmiddleware.RequestHeader(ctx)); hasBearer {
 		// Optional auth: an invalid session reads as a guest. The RPC fails on
 		// Internal only where the session is what gates the body — a paid
@@ -1133,7 +1131,7 @@ func (s *apiServer) GetEpisodeDetail(
 		// free and unrated must stay readable when attribution breaks.
 		session, authErr := s.authenticateAccessToken(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 		if authErr != nil {
-			if (!freeToEveryone || requiredMinimumAge > 0) && connect.CodeOf(authErr) == connect.CodeInternal {
+			if (!bodyRule.freeToEveryone || bodyRule.minimumAge > 0) && connect.CodeOf(authErr) == connect.CodeInternal {
 				return nil, authErr
 			}
 			// A gated body stays closed and the view stays anonymous; log for operational tracing.
@@ -1144,27 +1142,18 @@ func (s *apiServer) GetEpisodeDetail(
 			)
 		} else {
 			reader = session.User
-			hasReader = true
+			signedIn = &reader
 		}
 	}
 
-	// The age rule outranks the price. A reader it stops is stopped whether the
-	// body is free, priced, or already bought, so it is answered first and the
-	// three states below are never reached.
-	clearsAgeGate, err := s.readerClearsMinimumAge(ctx, tenant, requiredMinimumAge, reader.BirthDate)
+	access, grantKind, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, signedIn)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
+		return nil, err
 	}
-
-	switch {
-	case !clearsAgeGate:
-		// Withheld the way a locked body is: no images, and no token to fetch
-		// them with.
-		access = publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED
-	case freeToEveryone:
-		access = publirav1.EpisodeAccess_EPISODE_ACCESS_FREE
+	switch access {
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_FREE:
 		includeImages = true
-		token, tokenErr := s.freeBodyMediaToken(tenant, row.ID, requiredMinimumAge, reader)
+		token, tokenErr := s.freeBodyMediaToken(tenant, row.ID, bodyRule.minimumAge, reader)
 		if tokenErr != nil {
 			s.logger.ErrorContext(ctx, "failed to issue free episode media token",
 				"tenant_id", tenant.ID.String(),
@@ -1174,44 +1163,36 @@ func (s *apiServer) GetEpisodeDetail(
 			return nil, connect.NewError(connect.CodeInternal, "internal server error")
 		}
 		mediaToken = token
-	case hasReader:
-		grantKind, grantErr := s.queriesFor(ctx).GetEpisodeEntitlementSource(ctx, dbmodels.GetEpisodeEntitlementSourceParams{
-			TenantID:  tenant.ID,
-			UserID:    reader.ID,
-			EpisodeID: row.ID,
-		})
-		if grantErr != nil && !errors.Is(grantErr, sql.ErrNoRows) {
-			return nil, s.internalDBError(ctx, "failed to check episode content access", grantErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED:
+		source, sourceErr := episodeEntitlementSourceFromGrantKind(grantKind)
+		if sourceErr != nil {
+			return nil, s.internalError(ctx, "episode grant holds a kind this build does not know", sourceErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
-		if grantErr == nil {
-			source, sourceErr := episodeEntitlementSourceFromGrantKind(grantKind)
-			if sourceErr != nil {
-				return nil, s.internalError(ctx, "episode grant holds a kind this build does not know", sourceErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
-			}
-			access = publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED
-			entitlementSource = source
-			includeImages = true
-			// The reader fetches these images from image-server with an
-			// <img>, which cannot carry the bearer this RPC was called
-			// with. The token below is what makes that request identify
-			// the same reader; image-server still checks the grant.
-			token, _, tokenErr := s.tokens.IssueMediaToken(
-				reader.PublicID,
-				tenant.ID.String(),
-				row.ID.String(),
-				reader.CredentialsVersion,
-				time.Now(),
+		entitlementSource = source
+		includeImages = true
+		// The reader fetches these images from image-server with an <img>,
+		// which cannot carry the bearer this RPC was called with. The token
+		// below is what makes that request identify the same reader;
+		// image-server still checks the grant.
+		token, _, tokenErr := s.tokens.IssueMediaToken(
+			reader.PublicID,
+			tenant.ID.String(),
+			row.ID.String(),
+			reader.CredentialsVersion,
+			time.Now(),
+		)
+		if tokenErr != nil {
+			s.logger.ErrorContext(ctx, "failed to issue episode media token",
+				"tenant_id", tenant.ID.String(),
+				"episode_public_id", req.PublicId,
+				"error", tokenErr,
 			)
-			if tokenErr != nil {
-				s.logger.ErrorContext(ctx, "failed to issue episode media token",
-					"tenant_id", tenant.ID.String(),
-					"episode_public_id", req.PublicId,
-					"error", tokenErr,
-				)
-				return nil, connect.NewError(connect.CodeInternal, "internal server error")
-			}
-			mediaToken = token
+			return nil, connect.NewError(connect.CodeInternal, "internal server error")
 		}
+		mediaToken = token
+	default:
+		// A body the age rule stops is withheld the way a locked body is: no
+		// images, and no token to fetch them with.
 	}
 
 	series, err := protomapper.SeriesFromGetPublishedEpisodeForTenantRow(row)
@@ -1328,7 +1309,7 @@ func (s *apiServer) GetEpisodeDetail(
 			return nil, s.internalDBError(ctx, "failed to list episode preview pages", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
 		if len(pages) > 0 {
-			token, tokenErr := s.freeBodyMediaToken(tenant, row.ID, requiredMinimumAge, reader)
+			token, tokenErr := s.freeBodyMediaToken(tenant, row.ID, bodyRule.minimumAge, reader)
 			if tokenErr != nil {
 				return nil, s.internalError(ctx, "failed to issue episode preview media token", tokenErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 			}

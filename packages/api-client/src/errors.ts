@@ -16,6 +16,7 @@ export {
 export const RPC_ERROR_REASON = {
   accountSuspended: "ACCOUNT_SUSPENDED",
   accountUnconfirmed: "ACCOUNT_UNCONFIRMED",
+  ageRestricted: "AGE_RESTRICTED",
   appStoreSubscriptionsOutstanding: "APP_STORE_SUBSCRIPTIONS_OUTSTANDING",
   archiveInvalidEPUB: "ARCHIVE_INVALID_EPUB",
   archiveInvalidEPUBSpine: "ARCHIVE_INVALID_EPUB_SPINE",

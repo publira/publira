@@ -83,28 +83,43 @@ func (s *apiServer) resolveRatingEpisode(
 // the publisher's, are not a reader's opinion, free episode or not.
 func (s *apiServer) requireReaderMayRateEpisode(
 	ctx context.Context,
-	tenantID, userID uuid.UUID,
+	tenant dbmodels.Tenant,
+	user dbmodels.User,
 	row dbmodels.GetPublishedEpisodeForTenantRow,
 ) error {
-	kind, err := s.episodeGrantKind(ctx, tenantID, userID, row.ID)
+	bodyRule, err := s.episodeBodyRuleFor(ctx, tenant.ID, row.ID, row.SeriesAgeRating, row.IsFree)
 	if err != nil {
 		return err
+	}
+	access, kind, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, &user)
+	if err != nil {
+		return err
+	}
+	switch access {
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED:
+		return ageRestrictedError()
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED:
+		// The answer an unpublished or foreign episode gets, so this RPC cannot
+		// be used to tell the episodes a reader has no access to apart from the
+		// ones that are not there. MarkEpisodeAsRead answers the same way.
+		return connect.NewError(connect.CodeNotFound, "episode not found")
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_FREE:
+		// A free body is decided without the reader's grant, and the credit
+		// below refuses a rating whether the body is free or not.
+		kind, err = s.episodeGrantKind(ctx, tenant.ID, user.ID, row.ID)
+		if err != nil {
+			return err
+		}
 	}
 	if kind == episodeGrantKindCreator {
 		return readerCreditedOnEpisodeError()
 	}
-	isStaff, err := s.readerIsTenantStaff(ctx, tenantID, userID, row.ID)
+	isStaff, err := s.readerIsTenantStaff(ctx, tenant.ID, user.ID, row.ID)
 	if err != nil {
 		return err
 	}
 	if isStaff {
 		return readerIsTenantStaffError()
-	}
-	if !row.IsFree && kind == "" {
-		// The answer an unpublished or foreign episode gets, so this RPC cannot
-		// be used to tell the episodes a reader has no access to apart from the
-		// ones that are not there. MarkEpisodeAsRead answers the same way.
-		return connect.NewError(connect.CodeNotFound, "episode not found")
 	}
 	return nil
 }
@@ -290,7 +305,7 @@ func (s *apiServer) RateEpisode(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireReaderMayRateEpisode(ctx, tenant.ID, user.ID, row); err != nil {
+	if err := s.requireReaderMayRateEpisode(ctx, tenant, user, row); err != nil {
 		return nil, err
 	}
 	mode, err := s.episodeRatingMode(ctx, tenant.ID, row.ID)

@@ -110,18 +110,3 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 	}
 	return noStorePrivateResponse(ctx, res), nil
 }
-
-// episodeAccessFor is the order GetEpisodeDetail decides a body's access in:
-// the age rule outranks the price, and a free body outranks a grant.
-func episodeAccessFor(clearsAgeGate, freeToEveryone, hasGrant bool) publirav1.EpisodeAccess {
-	switch {
-	case !clearsAgeGate:
-		return publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED
-	case freeToEveryone:
-		return publirav1.EpisodeAccess_EPISODE_ACCESS_FREE
-	case hasGrant:
-		return publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED
-	default:
-		return publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED
-	}
-}

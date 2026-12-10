@@ -86,28 +86,6 @@ func validateCommentBody(body string) (string, error) {
 	return trimmed, nil
 }
 
-// readerCanReadEpisodeBody applies the rule GetEpisodeDetail reports as
-// EPISODE_ACCESS_FREE or EPISODE_ACCESS_ENTITLED. A reader who cannot open the
-// body has not read what they would be commenting on.
-func (s *apiServer) readerCanReadEpisodeBody(
-	ctx context.Context,
-	tenantID, userID uuid.UUID,
-	episode dbmodels.GetPublishedEpisodeForTenantRow,
-) (bool, error) {
-	if episode.IsFree {
-		return true, nil
-	}
-	access, err := s.queriesFor(ctx).UserHasEpisodeContentAccess(ctx, dbmodels.UserHasEpisodeContentAccessParams{
-		TenantID:  tenantID,
-		UserID:    userID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil {
-		return false, s.internalDBError(ctx, "failed to check episode content access for comment", err, "tenant_id", tenantID.String(), "user_id", userID.String())
-	}
-	return access, nil
-}
-
 // commentCursor decodes the (created_at, id) keyset token of one episode's
 // comment list.
 func commentCursor(token string, listKey pagination.ListKey) (pagination.Cursor, pagination.TimeUUIDKeys, error) {
@@ -613,11 +591,20 @@ func (s *apiServer) PostEpisodeComment(
 		return nil, s.internalError(ctx, "comment mode is not a supported mode", fmt.Errorf("unsupported comment mode %q", mode), "tenant_id", tenant.ID.String(), "series_id", episode.SeriesID.String())
 	}
 
-	canRead, err := s.readerCanReadEpisodeBody(ctx, tenant.ID, user.ID, episode)
+	// A reader who cannot open the body has not read what they would be
+	// commenting on.
+	bodyRule, err := s.episodeBodyRuleFor(ctx, tenant.ID, episode.ID, episode.SeriesAgeRating, episode.IsFree)
 	if err != nil {
 		return nil, err
 	}
-	if !canRead {
+	access, _, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, &user)
+	if err != nil {
+		return nil, err
+	}
+	switch access {
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED:
+		return nil, ageRestrictedError()
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED:
 		return nil, connect.NewError(connect.CodePermissionDenied, "episode body is not readable")
 	}
 	// Read before anything is written, so a failure here leaves no comment

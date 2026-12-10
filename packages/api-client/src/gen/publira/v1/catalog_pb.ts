@@ -6362,7 +6362,10 @@ export const RatingService: GenService<{
    * rating is given to something read. A locked episode is NotFound rather than
    * permission_denied, matching MarkEpisodeAsRead: publication, tenant, and
    * entitlement failures share one answer so this RPC cannot be used to probe
-   * for content the reader may not have.
+   * for content the reader may not have. A reader the tenant's age rule stops
+   * from opening the body, which GetEpisodeDetail reports as
+   * EPISODE_ACCESS_AGE_RESTRICTED, is permission_denied with the ErrorInfo
+   * reason AGE_RESTRICTED instead, on a free episode or a bought one alike.
    *
    * An episode that credits a creator the reader's account is linked to is
    * permission_denied with the ErrorInfo reason READER_CREDITED_ON_EPISODE,
@@ -6613,8 +6616,8 @@ export const WaitFreeService: GenService<{
    * - failed_precondition with ErrorInfo reason WAIT_FREE_NOT_RECHARGED while
    *   the next ticket is not ready; its metadata next_available_at is the
    *   RFC3339 instant it will be.
-   * - permission_denied when the tenant's age rule stops this reader from
-   *   opening the series.
+   * - permission_denied with ErrorInfo reason AGE_RESTRICTED when the
+   *   tenant's age rule stops this reader from opening the series.
    *
    * Every request, refused or not, spends the reader's allowance in the
    * platform policy's wait_free_ticket_use first, and one past it is

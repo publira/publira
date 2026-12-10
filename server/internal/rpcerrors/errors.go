@@ -27,6 +27,12 @@ const (
 	ReasonAccountSuspended   = "ACCOUNT_SUSPENDED"
 	ReasonAccountUnconfirmed = "ACCOUNT_UNCONFIRMED"
 
+	// ReasonAgeRestricted refuses what only a reader who may open an episode's
+	// body may do — comment on it, rate it, spend a ticket on it — to one the
+	// tenant's age rule stops. It is the refusal GetEpisodeDetail reports as
+	// EPISODE_ACCESS_AGE_RESTRICTED, under the same name.
+	ReasonAgeRestricted = "AGE_RESTRICTED"
+
 	// The refusals of removing the key of the App Store or of Google Play
 	// while that store goes on billing any of the tenant's subscriptions,
 	// which are followed through it.

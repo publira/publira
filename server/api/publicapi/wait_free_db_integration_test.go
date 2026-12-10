@@ -437,7 +437,7 @@ func TestDBUseTicketRefusesAReaderTheAgeRuleStops(t *testing.T) {
 	setSeriesWaitFree(t, f.env, f.tenant.ID, rated.ID, true, 23, 72, 0)
 
 	_, err := f.useTicket(episode.ID)
-	assertWaitFreeRefusal(t, err, connect.CodePermissionDenied, "")
+	assertWaitFreeRefusal(t, err, connect.CodePermissionDenied, rpcerrors.ReasonAgeRestricted)
 	if got := countWaitFreeTickets(t, f.env, f.reader.ID, episode.ID); got != 0 {
 		t.Fatalf("wait-free tickets = %d, want none", got)
 	}
