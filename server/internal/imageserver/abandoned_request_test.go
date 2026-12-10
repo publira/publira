@@ -5,12 +5,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"testing/iotest"
 
 	"github.com/google/uuid"
 
@@ -200,4 +204,70 @@ func newTestServerWithLogger(t *testing.T, resolver ResolverQuerier, factory Ten
 		}
 	})
 	return srv
+}
+
+// streamStore answers every fetch with a body whose read fails with err once
+// data has been read.
+type streamStore struct {
+	data []byte
+	err  error
+}
+
+func (s streamStore) GetObject(context.Context, string) (ObjectResult, error) {
+	body := io.MultiReader(bytes.NewReader(s.data), iotest.ErrReader(s.err))
+	return ObjectResult{Body: io.NopCloser(body), ContentType: "image/jpeg"}, nil
+}
+
+// hungUpWriter is a response whose peer has gone: every write fails.
+type hungUpWriter struct{ header http.Header }
+
+func (w *hungUpWriter) Header() http.Header { return w.header }
+func (w *hungUpWriter) WriteHeader(int)     {}
+func (w *hungUpWriter) Write([]byte) (int, error) {
+	return 0, &net.OpError{Op: "write", Net: "tcp", Err: syscall.EPIPE}
+}
+
+// The origin streams an object to Manael. A copy that fails because Manael
+// hung up is not a failure of the server, even when it returns before the
+// request's context has been canceled; a copy that fails because the object
+// could not be read is.
+func TestOriginLogsOnlyAStreamTheObjectFailed(t *testing.T) {
+	tests := []struct {
+		name      string
+		readErr   error
+		w         http.ResponseWriter
+		wantError bool
+	}{
+		{
+			name:    "a peer that hung up while the request is still live",
+			readErr: io.EOF,
+			w:       &hungUpWriter{header: http.Header{}},
+		},
+		{
+			name:      "an object whose read fails",
+			readErr:   &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET},
+			w:         httptest.NewRecorder(),
+			wantError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logs := &syncBuffer{}
+			h := &Handler{
+				public: SiteDB{Objects: streamStore{data: testJPEG(), err: tt.readErr}},
+				logger: slog.New(slog.NewTextHandler(logs, nil)),
+			}
+			req := httptest.NewRequest(http.MethodGet, "/objects/"+originSitePublic+"/images/source.jpg", nil)
+			req.SetPathValue("site", originSitePublic)
+			req.SetPathValue("key", "images/source.jpg")
+			h.serveOrigin(tt.w, req)
+
+			got := logs.String()
+			logged := strings.Contains(got, `level=ERROR msg="origin failed to stream object"`)
+			if logged != tt.wantError {
+				t.Fatalf("logged = %v, want %v:\n%s", logged, tt.wantError, got)
+			}
+		})
+	}
 }
