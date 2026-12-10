@@ -1123,3 +1123,80 @@ describe("a request from another origin", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
+
+describe("an operator the tenant turns away", () => {
+  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
+  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
+  const loginRedirect = new Error("NEXT_REDIRECT");
+
+  /** The fields the series-wide free window and campaign price forms post. */
+  const campaignFormData = (): FormData => {
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+    formData.set("starts_at", startsAt);
+    formData.set("ends_at", endsAt);
+    formData.set("price", "300");
+    formData.set("price_currency", "JPY");
+    formData.set("target", "selected");
+    formData.set(
+      "episode_ids",
+      JSON.stringify([campaignEpisodeId(1), campaignEpisodeId(2)])
+    );
+
+    return formData;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    // The describe before this one makes every same-origin check reject.
+    mockAssertSameOrigin.mockResolvedValue(undefined);
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+  });
+
+  // The tenant is the one the client sent, and every list below is read with
+  // the service credential, which answers for any tenant.
+  it.each([
+    [
+      "listEpisodeCreditRangeOptionsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.listEpisodeCreditRangeOptionsAction(
+          "TENANT001",
+          "018f0e6a-2000-7000-8000-000000000001",
+          "en"
+        ),
+    ],
+    [
+      "bulkEditEpisodeCreditsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.bulkEditEpisodeCreditsAction(null, bulkCreditFormData()),
+    ],
+    [
+      "createSeriesFreeWindowsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createSeriesFreeWindowsAction(null, campaignFormData()),
+    ],
+    [
+      "createSeriesCampaignPricesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createSeriesCampaignPricesAction(
+          null,
+          campaignFormData()
+        ),
+    ],
+  ])("%s reads and writes nothing for the tenant", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockListAllEpisodes).not.toHaveBeenCalled();
+    expect(mockListAllCreators).not.toHaveBeenCalled();
+    expect(mockListCreatorRoles).not.toHaveBeenCalled();
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+    expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+    expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

@@ -1,19 +1,30 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as AuthSessionModule from "#lib/auth-session";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
   mockIssueAccessTicket,
+  mockListAllEpisodesForTenant,
   mockRedirect,
   mockRevokeAccessTicket,
   mockUpdateTag,
+  mockVerifyAdminSession,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockIssueAccessTicket: vi.fn(),
+  mockListAllEpisodesForTenant: vi.fn(),
   mockRedirect: vi.fn(),
   mockRevokeAccessTicket: vi.fn(),
   mockUpdateTag: vi.fn(),
+  mockVerifyAdminSession: vi.fn(),
+}));
+
+vi.mock("#lib/auth-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthSessionModule>()),
+  verifyAdminSession: mockVerifyAdminSession,
 }));
 
 vi.mock("#lib/action-messages", () => ({
@@ -41,7 +52,7 @@ vi.mock("#lib/access-ticket", () => ({
 }));
 
 vi.mock("#lib/episode", () => ({
-  listAllEpisodesForTenant: vi.fn(),
+  listAllEpisodesForTenant: mockListAllEpisodesForTenant,
 }));
 
 const issueFormData = (): FormData => {
@@ -258,6 +269,99 @@ describe("revokeAccessTicketAction", () => {
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("listEpisodeOptionsAction", () => {
+  const SERIES_ID = "018f0e6a-5000-7000-8000-000000000010";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("offers the series' episodes for the tenant the session is confirmed for", async () => {
+    mockListAllEpisodesForTenant.mockResolvedValueOnce({
+      episodes: [
+        {
+          id: "018f0e6a-5000-7000-8000-000000000002",
+          publicId: "EPISODE001",
+          title: "Episode 1",
+        },
+      ],
+      ok: true,
+    });
+
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    await expect(
+      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
+    ).resolves.toEqual({
+      episodes: [
+        {
+          id: "018f0e6a-5000-7000-8000-000000000002",
+          publicId: "EPISODE001",
+          title: "Episode 1",
+        },
+      ],
+      ok: true,
+    });
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockListAllEpisodesForTenant).toHaveBeenCalledWith(
+      { seriesId: SERIES_ID, tenantId: "TENANT001" },
+      "en"
+    );
+  });
+
+  it("passes the API's refusal through with no episodes", async () => {
+    mockListAllEpisodesForTenant.mockResolvedValueOnce({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    await expect(
+      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
+    ).resolves.toEqual({
+      episodes: [],
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+  });
+
+  it("reads nothing for a series ID that is not one", async () => {
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    const result = await listEpisodeOptionsAction(
+      "TENANT001",
+      "SERIES001",
+      "en"
+    );
+
+    expect(result).toMatchObject({ episodes: [], ok: false });
+    expect(mockVerifyAdminSession).not.toHaveBeenCalled();
+    expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
+  });
+
+  // The tenant comes from the client, and the episodes are read with the
+  // service credential, which answers for any tenant.
+  it("reads no episode for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    await expect(
+      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
+    ).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
   });
 });
 

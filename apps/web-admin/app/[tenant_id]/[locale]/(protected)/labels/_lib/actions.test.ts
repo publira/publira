@@ -286,6 +286,22 @@ describe("deleteLabelAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
   });
+
+  it("reads and deletes nothing for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+    const { deleteLabelAction } = await import("./actions");
+
+    await expect(
+      deleteLabelAction(null, deleteLabelForm("Harbor Press"))
+    ).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockGetLabelForTenant).not.toHaveBeenCalled();
+    expect(mockDeleteLabel).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("a request from another origin", () => {

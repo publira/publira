@@ -1170,6 +1170,19 @@ describe("deletePageAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
     expect(mockRedirect).toHaveBeenCalledWith("/pages?deleted=1");
   });
+
+  it("reads and deletes nothing for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+    await expect(deletePage(deleteForm("/about"))).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
+    expect(mockGetPage).not.toHaveBeenCalled();
+    expect(mockListPageTranslations).not.toHaveBeenCalled();
+    expect(mockDeletePage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("a request from another origin", () => {

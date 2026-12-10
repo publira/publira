@@ -449,7 +449,32 @@ describe("listPromotionCodeTargetOptionsAction", () => {
       ok: true,
       options: [{ id: "EPISODE-UUID", label: "Episode 1 (EPISODE001)" }],
     });
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
   });
+
+  // The tenant comes from the client, and both lists are read with the service
+  // credential, which answers for any tenant.
+  it.each(["episode", "volume"])(
+    "reads no %s for an operator the tenant turns away",
+    async (kind) => {
+      const loginRedirect = new Error("NEXT_REDIRECT");
+      mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+      const { listPromotionCodeTargetOptionsAction } =
+        await import("./actions");
+
+      await expect(
+        listPromotionCodeTargetOptionsAction(
+          { kind, seriesId: SERIES_ID, tenantId: "TENANT001" },
+          "en"
+        )
+      ).rejects.toBe(loginRedirect);
+
+      expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+      expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
+      expect(mockListVolumes).not.toHaveBeenCalled();
+    }
+  );
 });
 
 /** The fields a row's controls post: the code they act on, and the list page. */

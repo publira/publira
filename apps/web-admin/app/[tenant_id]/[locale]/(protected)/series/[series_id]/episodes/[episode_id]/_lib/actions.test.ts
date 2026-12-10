@@ -2103,7 +2103,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
     vi.resetModules();
   });
 
-  it("checks the session against the tenant before reading the URLs", async () => {
+  it("reads the URLs for the tenant the session is confirmed for", async () => {
     mockRenewEpisodeImageUrls.mockResolvedValueOnce({
       IMG001: "/images/episodes/IMG001?t=fresh",
     });
@@ -2120,6 +2120,21 @@ describe("renewEpisodePreviewUrlsAction", () => {
       episodeId: "018f0e6a-4000-7000-8000-000000000001",
       tenantId: "TENANT001",
     });
+  });
+
+  it("reads no URL for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+    const { renewEpisodePreviewUrlsAction } = await import("./actions");
+
+    await expect(
+      renewEpisodePreviewUrlsAction(
+        "TENANT001",
+        "018f0e6a-4000-7000-8000-000000000001"
+      )
+    ).rejects.toBe(loginRedirect);
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });
 
   it("answers no URL for an episode ID that is not one", async () => {
@@ -2327,6 +2342,84 @@ describe("a request from another origin", () => {
       mockRedirect,
     ]) {
       expect(write).not.toHaveBeenCalled();
+    }
+  });
+});
+
+/** Every field the tenant-checked episode Actions read, each one valid. */
+const tenantCheckedFormData = () => {
+  const formData = everyFieldFormData();
+
+  formData.set("availability", "");
+  formData.set("creator_credits", "[]");
+  formData.set("preview_page_count", "0");
+  formData.set("publish_at", startsAt());
+  formData.set("purchase_availability", "");
+  formData.set("reading_direction", "");
+  formData.set("reading_period_hours", "24");
+  formData.set("spread_start_source", "series");
+
+  return formData;
+};
+
+describe("an operator the tenant turns away", () => {
+  const loginRedirect = new Error("NEXT_REDIRECT");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    // The describe before this one makes every same-origin check reject.
+    mockAssertSameOrigin.mockResolvedValue(undefined);
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+  });
+
+  // The tenant is the one the form posted, and the episode it names is read
+  // with the service credential, which answers for any tenant.
+  it.each([
+    "updateEpisodeScheduleAction",
+    "submitEpisodeForReviewAction",
+    "decideEpisodeReviewAction",
+    "updateEpisodeTitleAction",
+    "deleteEpisodeTranslationAction",
+    "deleteEpisodeAction",
+    "updateEpisodePricingAction",
+    "updateEpisodeAvailabilityAction",
+    "updateEpisodePurchaseAvailabilityAction",
+    "updateEpisodeLayoutAction",
+    "replaceEpisodeCreditsAction",
+    "createEpisodeFreeWindowAction",
+    "createEpisodeCampaignPriceAction",
+  ] as const)("%s reads and writes nothing for the tenant", async (name) => {
+    const actions = await import("./actions");
+
+    await expect(actions[name](null, tenantCheckedFormData())).rejects.toBe(
+      loginRedirect
+    );
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+
+    for (const call of [
+      mockGetEpisode,
+      mockUpdateEpisodePublishSchedule,
+      mockSubmitEpisodeForReview,
+      mockApproveEpisode,
+      mockReturnEpisode,
+      mockUpdateEpisodeTitle,
+      mockDeleteEpisodeTranslation,
+      mockDeleteEpisode,
+      mockUpdateEpisodePricing,
+      mockUpdateEpisodeAvailability,
+      mockUpdateEpisodePurchaseAvailability,
+      mockUpdateEpisodeLayout,
+      mockReplaceEpisodeCredits,
+      mockCreateEpisodeFreeWindow,
+      mockCreateEpisodeCampaignPrice,
+      mockUpdateTag,
+      mockRedirect,
+    ]) {
+      expect(call).not.toHaveBeenCalled();
     }
   });
 });

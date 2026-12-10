@@ -1596,6 +1596,22 @@ describe("a series' title and synopsis per language", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+
+  it("reads the series and deletes no translation for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+    const { deleteSeriesTranslationAction } = await import("./actions");
+
+    await expect(
+      deleteSeriesTranslationAction(null, deleteForm("en"))
+    ).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockGetSeriesForTenant).not.toHaveBeenCalled();
+    expect(mockDeleteSeriesTranslation).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("deleteSeriesAction", () => {
@@ -1715,6 +1731,7 @@ describe("deleteSeriesAction", () => {
       deleteSeriesForm("Sea Breeze and Letterpress")
     );
 
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
     expect(mockDeleteSeries).toHaveBeenCalledWith(
       { id: SERIES_ID, tenantId: "TENANT001" },
       "en"
@@ -1729,6 +1746,22 @@ describe("deleteSeriesAction", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith("/series?deleted=1");
+  });
+
+  it("reads and deletes nothing for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+
+    const { deleteSeriesAction } = await import("./actions");
+
+    await expect(
+      deleteSeriesAction(null, deleteSeriesForm("Sea Breeze and Letterpress"))
+    ).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockGetSeriesForTenant).not.toHaveBeenCalled();
+    expect(mockDeleteSeries).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 

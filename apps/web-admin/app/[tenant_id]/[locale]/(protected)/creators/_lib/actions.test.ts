@@ -272,6 +272,21 @@ describe("deleteCreatorAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });
+
+  it("reads and deletes nothing for an operator the tenant turns away", async () => {
+    const loginRedirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
+    const { deleteCreatorAction } = await import("./actions");
+
+    await expect(
+      deleteCreatorAction(null, deleteForm("Mina Sato"))
+    ).rejects.toBe(loginRedirect);
+
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockGetCreator).not.toHaveBeenCalled();
+    expect(mockDeleteCreator).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("a request from another origin", () => {
