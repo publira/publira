@@ -89,6 +89,30 @@ afterEach(() => {
 });
 
 describe("EmailSettingsForm", () => {
+  // Without the stored settings there is no revision to save against, so a
+  // form filled in from blank stand-ins could only be refused as a conflict.
+  it("closes the save and the connection test while the settings could not be read", () => {
+    render(
+      <EmailSettingsForm
+        loadErrorMessage="Could not load the email settings."
+        saveAction={idleSaveAction}
+        testAction={idleTestAction}
+      />
+    );
+
+    expect(screen.getByText("Could not load the email settings.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(document.querySelector('input[name="revision"]')).toBeNull();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled
+    ).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Test connection",
+      }).disabled
+    ).toBe(true);
+  });
+
   // The test runs against what the form holds, saved or not, so an operator
   // who tests an edit and then saves it has to find the edit still there.
   it("keeps the typed settings once the connection test settles", async () => {

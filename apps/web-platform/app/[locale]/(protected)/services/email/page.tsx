@@ -6,7 +6,6 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { getPlatformEmailSettings } from "#lib/email-settings";
-import type { PlatformSmtpSettings } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
 
 import { EmailSettingsForm } from "./_components/email-settings-form";
@@ -19,17 +18,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
   return { title: t("platform.settings.email_title") };
-};
-
-const emptySettings: PlatformSmtpSettings = {
-  encryption: "starttls",
-  fromAddress: "",
-  hasPassword: false,
-  host: "",
-  port: 587,
-  replyTo: "",
-  revision: 0n,
-  username: "",
 };
 
 const EmailSettingsFormSkeleton = () => (
@@ -45,18 +33,11 @@ const EmailSettingsFormSkeleton = () => (
 const EmailSettingsSection = async () => {
   const settingsResult = await getPlatformEmailSettings();
 
-  const initialSettings = settingsResult.ok
-    ? settingsResult.settings
-    : emptySettings;
-
-  const loadErrorMessage = settingsResult.ok
-    ? undefined
-    : settingsResult.message;
-
   return (
     <EmailSettingsForm
-      initialSettings={initialSettings}
-      loadErrorMessage={loadErrorMessage}
+      {...(settingsResult.ok
+        ? { initialSettings: settingsResult.settings }
+        : { loadErrorMessage: settingsResult.message })}
       saveAction={updatePlatformEmailSettingsAction}
       testAction={sendPlatformSmtpTestEmailAction}
     />
