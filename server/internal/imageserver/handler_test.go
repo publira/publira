@@ -88,6 +88,7 @@ type stubTenantQueries struct {
 	userErr          error
 	userAccess       dbmodels.GetEpisodeImageAccessByIDForUserRow
 	userAccessErr    error
+	userAccessParams *dbmodels.GetEpisodeImageAccessByIDForUserParams
 	adminImage       dbmodels.GetEpisodeImageByIDForTenantRow
 	adminImageErr    error
 	adminImageTenant uuid.UUID
@@ -244,7 +245,10 @@ func (s stubTenantQueries) GetSeriesImageVariantByTypeAndWidthForTenant(context.
 	return s.series, nil
 }
 
-func (s stubTenantQueries) GetEpisodeImageAccessByIDForUser(context.Context, dbmodels.GetEpisodeImageAccessByIDForUserParams) (dbmodels.GetEpisodeImageAccessByIDForUserRow, error) {
+func (s stubTenantQueries) GetEpisodeImageAccessByIDForUser(_ context.Context, arg dbmodels.GetEpisodeImageAccessByIDForUserParams) (dbmodels.GetEpisodeImageAccessByIDForUserRow, error) {
+	if s.userAccessParams != nil {
+		*s.userAccessParams = arg
+	}
 	return s.userAccess, s.userAccessErr
 }
 
@@ -555,14 +559,12 @@ func TestEpisodeImageMediaToken(t *testing.T) {
 	userID := uuid.MustParse("77777777-7777-7777-7777-777777777777")
 	tokens := auth.NewTokenManager([]byte(testMediaJWTSecret))
 
-	serve := func(t *testing.T, queries stubTenantQueries, token string) *httptest.ResponseRecorder {
+	serveFrom := func(t *testing.T, queries stubTenantQueries, store *countingStore, token string) *httptest.ResponseRecorder {
 		t.Helper()
 		srv := newTestServerWithTokens(t,
 			stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
 			stubFactory{q: queries},
-			&countingStore{objects: map[string]storedObject{
-				"episodes/page.jpg": {data: testJPEG(), contentType: "image/jpeg"},
-			}},
+			store,
 			tokens,
 		)
 		target := "/images/episodes/" + mediaID.String() +
@@ -574,6 +576,28 @@ func TestEpisodeImageMediaToken(t *testing.T) {
 		srv.ServeHTTP(rec, req)
 		return rec
 	}
+	pageStore := func() *countingStore {
+		return &countingStore{objects: map[string]storedObject{
+			"episodes/page.jpg": {data: testJPEG(), contentType: "image/jpeg"},
+		}}
+	}
+	serve := func(t *testing.T, queries stubTenantQueries, token string) *httptest.ResponseRecorder {
+		t.Helper()
+		return serveFrom(t, queries, pageStore(), token)
+	}
+	// A refusal has to leave the origin untouched as well as answer 403: a body
+	// read and then thrown away is one a later change could start sending.
+	requireRefused := func(t *testing.T, queries stubTenantQueries, token string) {
+		t.Helper()
+		store := pageStore()
+		rec := serveFrom(t, queries, store, token)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusForbidden)
+		}
+		if got := store.getCount(); got != 0 {
+			t.Errorf("origin gets = %d, want 0", got)
+		}
+	}
 
 	issue := func(t *testing.T, scopedEpisodeID uuid.UUID, credentialsVersion int32, issuedAt time.Time) string {
 		t.Helper()
@@ -584,10 +608,21 @@ func TestEpisodeImageMediaToken(t *testing.T) {
 		return token
 	}
 
+	// What the access query is asked about is the image on this tenant for the
+	// reader the token names. A stub that answered whatever it was asked would
+	// let a lookup keyed on the wrong reader or tenant pass unnoticed.
+	readerAccess := dbmodels.GetEpisodeImageAccessByIDForUserParams{ID: mediaID, TenantID: tenantID, UserID: userID}
+
 	t.Run("serves the body that a purchase or ticket unlocked", func(t *testing.T) {
-		rec := serve(t, paidEpisodeQueries(mediaID, episodeID, userID, 4), issue(t, episodeID, 4, time.Now()))
+		var asked dbmodels.GetEpisodeImageAccessByIDForUserParams
+		queries := paidEpisodeQueries(mediaID, episodeID, userID, 4)
+		queries.userAccessParams = &asked
+		rec := serve(t, queries, issue(t, episodeID, 4, time.Now()))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
+		}
+		if asked != readerAccess {
+			t.Errorf("access asked for %+v, want %+v", asked, readerAccess)
 		}
 		if got := rec.Header().Get("Cache-Control"); got != "private, max-age=60" {
 			t.Errorf("Cache-Control = %q, want %q", got, "private, max-age=60")
@@ -602,6 +637,57 @@ func TestEpisodeImageMediaToken(t *testing.T) {
 		rec := serve(t, paidEpisodeQueries(mediaID, episodeID, userID, 4), issue(t, otherEpisodeID, 4, time.Now()))
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status = %d, want %d", rec.Code, http.StatusForbidden)
+		}
+	})
+
+	// The tenant the request resolved to is the only one a media token is good
+	// for, so a token another tenant's API issued unlocks nothing here even
+	// when a reader with the same public id holds the episode on this one.
+	t.Run("a token issued for another tenant does not unlock the body", func(t *testing.T) {
+		otherTenantID := uuid.MustParse("99999999-9999-9999-9999-999999999999")
+		token, _, err := tokens.IssueMediaToken("reader-public-id", otherTenantID.String(), episodeID.String(), 4, time.Now())
+		if err != nil {
+			t.Fatalf("IssueMediaToken() error = %v", err)
+		}
+		var asked dbmodels.GetEpisodeImageAccessByIDForUserParams
+		queries := paidEpisodeQueries(mediaID, episodeID, userID, 4)
+		queries.userAccessParams = &asked
+		requireRefused(t, queries, token)
+		if asked != (dbmodels.GetEpisodeImageAccessByIDForUserParams{}) {
+			t.Errorf("access asked for %+v, want no lookup for another tenant's token", asked)
+		}
+	})
+
+	// The account is read again on every request rather than trusted from the
+	// token, and its status is a refusal of its own: a token whose credentials
+	// version still matches the row unlocks nothing for an account that is not
+	// active.
+	for _, status := range []string{"suspended", "inactive"} {
+		t.Run("a token for an account that is "+status+" does not unlock the body", func(t *testing.T) {
+			var asked dbmodels.GetEpisodeImageAccessByIDForUserParams
+			queries := paidEpisodeQueries(mediaID, episodeID, userID, 4)
+			queries.userRef.Status = status
+			queries.user.Status = status
+			queries.userAccessParams = &asked
+			requireRefused(t, queries, issue(t, episodeID, 4, time.Now()))
+			if asked != (dbmodels.GetEpisodeImageAccessByIDForUserParams{}) {
+				t.Errorf("access asked for %+v, want no lookup for a %s account", asked, status)
+			}
+		})
+	}
+
+	// A refund or an expired ticket takes the grant away while the episode
+	// stays published, and the token issued before it is still valid: the
+	// grant read on this request is what has to stop the body.
+	t.Run("a token for a reader without a purchase or ticket does not unlock a published episode", func(t *testing.T) {
+		var asked dbmodels.GetEpisodeImageAccessByIDForUserParams
+		queries := paidEpisodeQueries(mediaID, episodeID, userID, 4)
+		queries.userAccess.IsPublished = true
+		queries.userAccess.HasAccess = false
+		queries.userAccessParams = &asked
+		requireRefused(t, queries, issue(t, episodeID, 4, time.Now()))
+		if asked != readerAccess {
+			t.Errorf("access asked for %+v, want %+v", asked, readerAccess)
 		}
 	})
 
