@@ -36,8 +36,12 @@ interface LoadedBody {
   loads: number;
 }
 
-/** Where a body was asked for, so a failure to read it is shown there. */
-type BodyReader = "compare" | "load";
+/**
+ * Where a body was asked for, so a failure to read it is shown there: the
+ * editor, or one side of the comparison. Each side has its own, since both of
+ * its bodies are needed at once.
+ */
+type BodyReader = "compareFrom" | "compareTo" | "load";
 
 interface PageDraftContextValue {
   bodies: Readonly<Record<string, string>>;
@@ -168,16 +172,17 @@ const PageDraft = ({
   const [pendingReads, setPendingReads] = useState(0);
 
   // Each read is numbered per reader, so only the last one asked for counts.
-  const loadRequestRef = useRef(0);
-  const compareRequestRef = useRef(0);
+  const requestsRef = useRef<Record<BodyReader, number>>({
+    compareFrom: 0,
+    compareTo: 0,
+    load: 0,
+  });
 
   // Only true inside the save's own transition, so it falls back on its own
   // however the save ends, including the redirect a successful one ends in.
   const [saving, setSaving] = useOptimistic(false);
 
   const value = useMemo<PageDraftContextValue>(() => {
-    const requestRefs = { compare: compareRequestRef, load: loadRequestRef };
-
     // `request` is the read's number among those `reader` made: a failure of
     // one the operator has since replaced is not shown.
     const readBody = async (
@@ -197,7 +202,7 @@ const PageDraft = ({
       );
 
       if (!result.ok) {
-        if (request === requestRefs[reader].current) {
+        if (request === requestsRef.current[reader]) {
           setReadErrors((previous) => ({
             ...previous,
             [reader]: result.message,
@@ -225,30 +230,35 @@ const PageDraft = ({
       }
     };
 
-    const readForComparison = (versionId: string) => {
-      const request = compareRequestRef.current + 1;
-      compareRequestRef.current = request;
-      choose(versionId);
+    const nextRequest = (reader: BodyReader) => {
+      requestsRef.current[reader] += 1;
 
-      void readBody(versionId, "compare", request);
+      return requestsRef.current[reader];
+    };
+
+    const readForComparison = (
+      versionId: string,
+      side: "compareFrom" | "compareTo"
+    ) => {
+      choose(versionId);
+      void readBody(versionId, side, nextRequest(side));
     };
 
     return {
       onCompareVersionChange: (versionId) => {
         setCompareVersionId(versionId);
-        readForComparison(versionId);
+        readForComparison(versionId, "compareTo");
       },
       // Each load is numbered, and the number keys the editor: only the last
       // one asked for reaches it, whichever answers last.
       onLoadVersion: (versionId) => {
-        const request = loadRequestRef.current + 1;
-        loadRequestRef.current = request;
+        const request = nextRequest("load");
         choose(versionId);
 
         void (async () => {
           const content = await readBody(versionId, "load", request);
 
-          if (content === undefined || request !== loadRequestRef.current) {
+          if (content === undefined || request !== requestsRef.current.load) {
             return;
           }
 
@@ -272,7 +282,7 @@ const PageDraft = ({
           setCompareVersionId("");
         }
 
-        readForComparison(versionId);
+        readForComparison(versionId, "compareFrom");
       },
       reading: pendingReads > 0,
       versions: comparableVersions(latestVersion, chosen, versions),
@@ -470,10 +480,10 @@ const PageDraftVersionDiff = () => {
   const { bodies, compareVersionId, readErrors, reading, selectedVersionId } =
     usePageDraft();
 
-  if (readErrors.compare) {
-    return (
-      <FormMessage variant="destructive">{readErrors.compare}</FormMessage>
-    );
+  const readError = readErrors.compareFrom ?? readErrors.compareTo;
+
+  if (readError) {
+    return <FormMessage variant="destructive">{readError}</FormMessage>;
   }
 
   if (!(selectedVersionId && compareVersionId)) {

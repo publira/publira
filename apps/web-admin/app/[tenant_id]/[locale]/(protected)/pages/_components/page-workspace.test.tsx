@@ -187,6 +187,32 @@ const bodyIsEditable = () =>
     .getByRole("textbox", { name: "Content" })
     .getAttribute("contenteditable") === "true";
 
+/**
+ * Chooses a version in `combobox` the way a pointer does: Base UI takes a
+ * click without a press only on the highlighted option, which is the chosen
+ * one once the select has a value. The popup of a select chosen in before
+ * stays in the document, so the option is the last one of its name.
+ */
+const chooseVersion = async (combobox: HTMLElement, name: RegExp) => {
+  await act(async () => {
+    fireEvent.click(combobox);
+    await Promise.resolve();
+  });
+
+  const options = await screen.findAllByRole("option", { name });
+  const option = options.at(-1);
+
+  if (!option) {
+    throw new Error(`no option named ${name}`);
+  }
+
+  await act(async () => {
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+    await Promise.resolve();
+  });
+};
+
 describe("PageWorkspace", () => {
   it("keeps every form on the translation it shows", async () => {
     await renderWorkspace();
@@ -617,6 +643,32 @@ describe("PageWorkspace", () => {
     expect(readVersionAction).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ versionId: version.id })
     );
+  });
+
+  it("shows a side of the comparison that failed to read once the other side is chosen", async () => {
+    const older = { ...version, id: "VERSION000", versionNumber: 0 };
+    const fromRead = Promise.withResolvers<ReadPageVersionState>();
+
+    await renderWorkspace(noopSaveAction, page, {
+      latestVersion: draft,
+      versions: [draft, version, older],
+      // v1's read, under Compare from, stays in flight until v0 is chosen.
+      readVersionAction: (input) =>
+        input.versionId === version.id
+          ? fromRead.promise
+          : readStoredVersion(input),
+    });
+
+    const [compareFrom, compareTo] = screen.getAllByRole("combobox");
+
+    await chooseVersion(compareFrom, /^v1 /u);
+    await chooseVersion(compareTo, /^v0 /u);
+    await act(async () => {
+      fromRead.resolve({ message: "Could not read v1.", ok: false });
+      await fromRead.promise;
+    });
+
+    expect(screen.getByText("Could not read v1.")).toBeDefined();
   });
 
   it("does not show the failure of a read the operator has since replaced", async () => {
