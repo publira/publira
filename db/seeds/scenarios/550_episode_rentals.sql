@@ -9,7 +9,9 @@
 -- series form, and a fifth buys episode 4 at the campaign price open on it.
 -- The admin then issues a promotion code from the console, which a sixth
 -- reader applies at episode 1's gate and buys it with, and a seventh enters a
--- code the tenant does not hold. Episode 1 credits an Author, so the open
+-- code the tenant does not hold, then the code a neighbouring tenant holds.
+-- Before any of it, one more reader leaves episode 1's checkout page with
+-- nothing bought. Episode 1 credits an Author, so the open
 -- month's royalties show what the code's sale is paid on. Another reader, who
 -- already holds episode 1 and tipped its Author, tips again. Last, the admin
 -- adds PAY.JP beside Stripe, and one more reader chooses Stripe at episode 2's
@@ -35,7 +37,7 @@
 --            RntlMMBRAAA8 (Volume Code Buyer),
 --            RntlMMBRAAA9 (Rental Tipper), who holds episode 1 and gave a tip
 --            of 300 yen on it, RntlMMBRAABA (Provider Chooser),
---            RntlMMBRAABB (Refused Buyer)
+--            RntlMMBRAABB (Refused Buyer), RntlMMBRAABC (Checkout Leaver)
 --   creator  RntlCRTRAAA1 (Mina Ito), credited on episode 1
 --   label    RntlLABLAAA1, which the series form needs to save the series
 --   series   RntlSERSAAA1, 10% off the rest of it in one checkout
@@ -44,9 +46,17 @@
 --            150 until 2036-03-30T15:00:00Z (campaign RntlCMPNAAA1)
 --   volume   RntlVOLMAAA1, episodes 2 and 3 for 350 yen
 --   tips     on, in amounts of 100, 300, and 1,000 yen
+--   neighbour RntlTNNTAAA2 (Rentals Neighbour Tenant), which holds the code
+--            NEIGHBOUR50, 50% off its whole catalog, and nothing else
 
 DELETE FROM promotion_code_redemptions
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+
+DELETE FROM promotion_codes
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA2');
+
+DELETE FROM tenants
+WHERE public_id = 'RntlTNNTAAA2';
 
 DELETE FROM purchases
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
@@ -220,6 +230,13 @@ CROSS JOIN (
             'refused-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Refused Buyer'
+        ),
+        (
+            '018f1100-0002-7000-8000-00000000000d'::uuid,
+            'RntlMMBRAABC',
+            'checkout-leaver@example.com',
+            '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
+            'Checkout Leaver'
         )
 ) AS u(id, public_id, email, password_hash, name)
 WHERE t.public_id = 'RntlTNNTAAA1';
@@ -512,3 +529,45 @@ CROSS JOIN (
         )
 ) AS p(id, kind, price, purchased_at)
 WHERE e.public_id = 'RntlEPSDAAA1';
+
+-- A neighbouring tenant that holds a code of its own, which a reader of this
+-- one enters at its gate: a code is the tenant's that issued it, so the gate
+-- refuses it as it refuses one nobody issued. Nobody visits the neighbour, so
+-- it has no host an alias routes, and nothing but the code.
+INSERT INTO tenants (
+    id,
+    public_id,
+    domain,
+    admin_domain,
+    name,
+    status,
+    default_locale,
+    supported_locales
+)
+VALUES (
+    '018f1100-0001-7000-8000-000000000002'::uuid,
+    'RntlTNNTAAA2',
+    'neighbour.rentals.localhost:' || :'tenant_port',
+    'admin.neighbour.rentals.localhost:' || :'tenant_port',
+    'Rentals Neighbour Tenant',
+    'active',
+    'en',
+    ARRAY['en']
+);
+
+INSERT INTO promotion_codes (
+    id,
+    tenant_id,
+    code,
+    discount_kind,
+    discount_value,
+    target_kind
+)
+VALUES (
+    '018f1100-0010-7000-8000-000000000001'::uuid,
+    '018f1100-0001-7000-8000-000000000002'::uuid,
+    'NEIGHBOUR50',
+    'percent',
+    50,
+    'catalog'
+);

@@ -1,6 +1,7 @@
 {
   "extends": "@publira/tsconfig/base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
     "noEmit": true,

@@ -239,7 +239,9 @@ services:
         notify.localhost
         other.localhost
         paidy.localhost
+        payjp.localhost
         payment.localhost
+        paypay.localhost
         plans.localhost
         policy.localhost
         promo.localhost
@@ -252,6 +254,7 @@ services:
         sign-in.localhost
         social-consent.localhost
         social.localhost
+        stores.localhost
         subs.localhost
         tag-docs.localhost
         targeted.localhost
@@ -288,7 +291,9 @@ services:
         admin.notify.localhost
         admin.other.localhost
         admin.paidy.localhost
+        admin.payjp.localhost
         admin.payment.localhost
+        admin.paypay.localhost
         admin.plans.localhost
         admin.policy.localhost
         admin.promo.localhost
@@ -301,6 +306,7 @@ services:
         admin.sign-in.localhost
         admin.social-consent.localhost
         admin.social.localhost
+        admin.stores.localhost
         admin.subs.localhost
         admin.tag-docs.localhost
         admin.tax.localhost

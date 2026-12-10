@@ -81,6 +81,7 @@ start_server() {
     --network host \
     --user "$(id -u):$(id -g)" \
     --volume "${bin}:/usr/local/bin/publira:ro" \
+    --volume "${PUBLIRA_E2E_STORES_DIR}:${PUBLIRA_E2E_STORES_DIR}:ro" \
     "${env_args[@]}" \
     "${PUBLIRA_E2E_SERVER_IMAGE}" server
 }

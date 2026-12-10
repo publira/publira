@@ -15,6 +15,12 @@ export const EPISODE_RENTALS_TENANT = {
   publicId: "RntlTNNTAAA1",
 } as const;
 
+/**
+ * The code a neighbouring tenant, `Rentals Neighbour Tenant`, issued: 50% off
+ * its whole catalog, and nothing a reader of this tenant can apply.
+ */
+export const EPISODE_RENTALS_NEIGHBOUR_CODE = "NEIGHBOUR50";
+
 /** Tenant admin who takes the tenant's payments. Password hash is `adminpass`. */
 export const EPISODE_RENTALS_ADMIN = {
   email: "rentals-admin@example.com",
@@ -86,13 +92,25 @@ export const EPISODE_RENTALS_READERS = {
     password: "memberpass",
     publicId: "RntlMMBRAAA5",
   },
+  /**
+   * Starts buying episode 1 at its gate and leaves the checkout page with
+   * **Cancel**, before anything is paid.
+   */
+  checkoutLeaver: {
+    email: "checkout-leaver@example.com",
+    password: "memberpass",
+    publicId: "RntlMMBRAABC",
+  },
   /** Applies the admin's promotion code at episode 1's gate and buys it. */
   codeBuyer: {
     email: "code-buyer@example.com",
     password: "memberpass",
     publicId: "RntlMMBRAAA6",
   },
-  /** Enters a promotion code the tenant does not hold. */
+  /**
+   * Enters a promotion code nobody issued, then the one a neighbouring tenant
+   * did, and is refused both.
+   */
   codeMistyper: {
     email: "code-mistyper@example.com",
     password: "memberpass",

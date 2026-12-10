@@ -40,6 +40,9 @@ stack_env() {
     -u PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT \
     -u PUBLIRA_E2E_STRIPE_PORT \
     -u PUBLIRA_E2E_PAIDY_PORT \
+    -u PUBLIRA_E2E_PAYJP_PORT \
+    -u PUBLIRA_E2E_PAYPAY_PORT \
+    -u PUBLIRA_E2E_STORES_PORT \
     -u PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT \
     -u PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT \
     -u PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT \
@@ -144,6 +147,33 @@ elif [[ "${paidy_override_dir}" != *"-pd8810-"* ]]; then
   fail "PUBLIRA_E2E_PAIDY_PORT override dir ${paidy_override_dir} does not encode pd8810"
 else
   pass "PUBLIRA_E2E_PAIDY_PORT override isolates RUN_DIR"
+fi
+
+payjp_override_dir="$(compute_run_dir PUBLIRA_E2E_PAYJP_PORT=8901)"
+if [[ "${payjp_override_dir}" == "${default_run_dir}" ]]; then
+  fail "PUBLIRA_E2E_PAYJP_PORT override still uses ${payjp_override_dir}"
+elif [[ "${payjp_override_dir}" != *"-pj8901-"* ]]; then
+  fail "PUBLIRA_E2E_PAYJP_PORT override dir ${payjp_override_dir} does not encode pj8901"
+else
+  pass "PUBLIRA_E2E_PAYJP_PORT override isolates RUN_DIR"
+fi
+
+paypay_override_dir="$(compute_run_dir PUBLIRA_E2E_PAYPAY_PORT=8911)"
+if [[ "${paypay_override_dir}" == "${default_run_dir}" ]]; then
+  fail "PUBLIRA_E2E_PAYPAY_PORT override still uses ${paypay_override_dir}"
+elif [[ "${paypay_override_dir}" != *"-pp8911-"* ]]; then
+  fail "PUBLIRA_E2E_PAYPAY_PORT override dir ${paypay_override_dir} does not encode pp8911"
+else
+  pass "PUBLIRA_E2E_PAYPAY_PORT override isolates RUN_DIR"
+fi
+
+stores_override_dir="$(compute_run_dir PUBLIRA_E2E_STORES_PORT=8921)"
+if [[ "${stores_override_dir}" == "${default_run_dir}" ]]; then
+  fail "PUBLIRA_E2E_STORES_PORT override still uses ${stores_override_dir}"
+elif [[ "${stores_override_dir}" != *"-sr8921-"* ]]; then
+  fail "PUBLIRA_E2E_STORES_PORT override dir ${stores_override_dir} does not encode sr8921"
+else
+  pass "PUBLIRA_E2E_STORES_PORT override isolates RUN_DIR"
 fi
 
 google_tag_gateway_override_dir="$(compute_run_dir PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8610)"
