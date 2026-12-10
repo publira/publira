@@ -2,7 +2,7 @@
 title: Audit log
 description: Find out who on the staff changed what in the tenant, and when, from the record the console keeps of its staff's actions.
 published: 2026-10-07
-updated: 2026-11-09
+updated: 2026-12-10
 ---
 
 **Audit logs**, under **Administration**, is the tenant's record of what its staff did in the console: who changed what, when, and whether it worked. It answers questions such as who suspended a reader, who changed the payment settings, or when a member was given a role. Only a Tenant admin sees it.
@@ -32,18 +32,21 @@ The columns, and how the file is encoded so that a spreadsheet opens it as text,
 
 | Area | Recorded |
 | --- | --- |
-| Catalog | Series, episodes, volumes, Authors, Author roles, labels, and genres created and changed, volumes put on sale, taken off sale, and reordered, the titles of series and episodes deleted in a language, Author roles and genres deleted, their images uploaded, and free reading periods and Free if you wait changed |
-| Site | Pages created and changed, their versions created, published, and rolled back, their translations added and deleted, pages unpublished, announcements created and their banners taken down, and campaign banners created, changed, reordered, and deleted, with their images uploaded |
+| Catalog | Series, episodes, Authors, Author roles, labels, and genres created, changed, and deleted, and the title of a series or an episode, or the name of a genre, deleted in one language; volumes created, changed, put on sale, taken off sale, and reordered, and their bookstore links changed; Author roles and genres reordered; the cover images of series, episodes, labels, and genres, and the pages of episodes, uploaded; the Authors credited on an episode changed, on the episode or across several episodes at once; reader accounts linked to and unlinked from an Author; free reading periods and campaign prices added to and deleted from an episode, or added across a series; and Free if you wait and Free after publication changed |
+| Review | Episodes submitted for review, approved, and returned for changes |
+| Site | Pages created, changed, and deleted, their versions created, published, and rolled back, their translations added and deleted, and pages unpublished; announcements created, changed, and deleted, and their banners taken down; and campaign banners created, changed, reordered, and deleted, with their images uploaded |
 | Comments | Comments approved, removed, restored, and purged, removals made automatically after reports, and reports upheld or dismissed |
-| Readers | Readers suspended, restored, and deleted, their dates of birth changed or cleared, their icons removed, access tickets issued and revoked, and refunds of their purchases requested and made. Contact messages handled, reopened, assigned, annotated, and answered |
+| Readers | Readers suspended, restored, and deleted, their dates of birth changed or cleared, their icons removed, their two-step verification removed, and access tickets issued and revoked. Contact messages handled, reopened, assigned, unassigned, annotated, and answered |
+| Payments | On **Payment methods**, the payment providers' settings, **Where episodes are sold**, and the tip settings; promotion codes created, changed, paused, resumed, and deleted; subscription plans created, changed, and deleted; the coin settings changed, and coin packs created, changed, and retired; refunds of purchases requested and made, and the purchases downloaded as CSV; and reconciliations started |
 | Royalties | Closing settings changed, months closed, and statements downloaded as CSV |
 | Analytics | Reports downloaded as CSV from **Revenue**, **Audience**, and **Drop-off** |
 | Audit log | The log downloaded as CSV, with the period it covered |
-| Staff | Members invited, invitations resent, canceled, and accepted, roles changed, and members removed |
-| Branding | The theme changed, and the logo, the icon, the image beside the sign-in form, and the brand marks uploaded and removed |
-| Settings | On the **General** tab, the public site display, the time zone, the default language, reader comments, age verification, the terms of service and privacy policy, and refused email addresses; on **Limits and retention**, community limits and retention periods; and what readers may show as an icon, with the preset icons added and deleted |
-| Integrations | The mail settings and their tests, the payment provider's settings, **Where episodes are sold**, the mobile push credentials, the apps named under **App links**, the sign-in providers, and the Google tag |
-| Two-step verification | Staff setting it up, turning it off, regenerating recovery codes, and signing in with it or with a recovery code |
+| Staff | Members invited and added, invitations resent, canceled, and accepted, roles changed, and members removed |
+| Branding | The theme and the dark palette changed, the dark palette removed, and the logo, the icon, the image beside the sign-in form, and the brand marks uploaded and removed |
+| Settings | On the **General** tab, the public site display, the time zone, the languages, reader comments, review before publishing, Author pages, age verification, the terms of service and privacy policy, reader sign-up, refused email addresses, crawler exclusions, search engine verification, and tax and invoices; on **Limits and retention**, community limits and retention periods; and on **Reader icons**, what readers may show as an icon, with the preset icons added and deleted |
+| Integrations | The mail settings and their tests, receiving readers' replies by email, the mobile push credentials, the apps named under **App links**, the sign-in providers, and the Google tag |
+| API keys and webhooks | API keys created and revoked, webhook endpoints created, changed, and deleted, their signing secrets rotated, and their deliveries resent |
+| Your account | Staff setting up two-step verification and turning it off, adding, renaming, and removing passkeys, regenerating recovery codes, signing in with a code, a passkey, or a recovery code, and confirming it's them before a change |
 
 A member changing their own email address leaves no entry, and neither does anything readers do on the site.
 
