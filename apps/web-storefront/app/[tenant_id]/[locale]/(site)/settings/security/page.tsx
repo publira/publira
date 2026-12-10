@@ -75,7 +75,9 @@ const PASSWORD_CHANGE_HEADING_ID = "password-change-heading";
 
 /**
  * The reader's providers and whether the account has a password, read once for
- * every section that asks.
+ * every section that asks. A failure nothing classifies throws in each of them,
+ * so every section sits in a `SectionErrorBoundary` of its own: without one,
+ * whichever section settled first would take the whole page down.
  */
 const readMyIdentities = cache((tenantId: string, locale: Locale) =>
   withPublicSessionReauth(
@@ -992,12 +994,28 @@ const PasskeysSection = async () => {
 
 const SecuritySettingsPage = () => (
   <div className="space-y-6">
-    <Suspense fallback={<EmailChangeSectionFallback />}>
-      <EmailChangeSection />
-    </Suspense>
-    <Suspense fallback={<PasswordChangeSectionFallback />}>
-      <PasswordChangeSection />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.email_change_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<EmailChangeSectionFallback />}>
+        <EmailChangeSection />
+      </Suspense>
+    </SectionErrorBoundary>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.password_change_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<PasswordChangeSectionFallback />}>
+        <PasswordChangeSection />
+      </Suspense>
+    </SectionErrorBoundary>
     <SectionErrorBoundary
       title={
         <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
@@ -1009,12 +1027,28 @@ const SecuritySettingsPage = () => (
         <MfaSection readMyIdentities={readMyIdentities} />
       </Suspense>
     </SectionErrorBoundary>
-    <Suspense fallback={null}>
-      <PasskeysSection />
-    </Suspense>
-    <Suspense fallback={null}>
-      <LinkedAccountsSection />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.passkeys_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={null}>
+        <PasskeysSection />
+      </Suspense>
+    </SectionErrorBoundary>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.linked_accounts_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={null}>
+        <LinkedAccountsSection />
+      </Suspense>
+    </SectionErrorBoundary>
   </div>
 );
 

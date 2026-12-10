@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   getMyAccount,
   getNotificationSettings,
@@ -108,12 +109,28 @@ const NotificationsSectionFallback = () => (
 
 const NotificationsSettingsPage = () => (
   <div className="space-y-6">
-    <Suspense fallback={<NotificationsSectionFallback />}>
-      <NotificationsSection />
-    </Suspense>
-    <Suspense fallback={<NotificationsSectionFallback />}>
-      <BrowserNotificationsSection />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.notification_preferences_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<NotificationsSectionFallback />}>
+        <NotificationsSection />
+      </Suspense>
+    </SectionErrorBoundary>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="storefront.settings.browser_notifications_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<NotificationsSectionFallback />}>
+        <BrowserNotificationsSection />
+      </Suspense>
+    </SectionErrorBoundary>
   </div>
 );
 

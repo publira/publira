@@ -22,6 +22,7 @@ import {
   creatorPageHref,
 } from "#lib/creator-page-paths";
 import { listMyCreatorComments, listMyCreators } from "#lib/creator-pages";
+import type { CreatorPageReadOptions } from "#lib/creator-pages";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -67,11 +68,15 @@ const resolveRequest = async ({
 
 /**
  * The Author the path names, out of those the account is linked to; any other
- * Author is not found. The heading and the back link both read it.
+ * Author is not found. The heading and the back link both read it; the back
+ * link sits outside every boundary, so it reads quietly.
  */
-const readCreator = async (props: CreatorCommentsPageProps) => {
+const readCreator = async (
+  props: CreatorCommentsPageProps,
+  options?: CreatorPageReadOptions
+) => {
   const { creatorId, locale, tenantId, token } = await resolveRequest(props);
-  const result = await listMyCreators(tenantId, locale);
+  const result = await listMyCreators(tenantId, locale, options);
 
   if (!result.ok && result.missing) {
     notFound();
@@ -124,7 +129,7 @@ const CreatorCommentsAuthor = async (props: CreatorCommentsPageProps) => {
 };
 
 const CreatorCommentsBackLink = async (props: CreatorCommentsPageProps) => {
-  const creator = await readCreator(props);
+  const creator = await readCreator(props, { quiet: true });
 
   if (!creator.ok) {
     return null;
@@ -305,9 +310,17 @@ const CreatorCommentList = async (props: CreatorCommentsPageProps) => {
 const CreatorCommentsPage = (props: CreatorCommentsPageProps) => (
   <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <section className="grid gap-4 border border-border bg-card p-6">
-      <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
-        <CreatorCommentsAuthor {...props} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="storefront.my_creator.load_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
+          <CreatorCommentsAuthor {...props} />
+        </Suspense>
+      </SectionErrorBoundary>
       <div className="grid gap-1">
         <h1 className="text-xl font-semibold">
           <Suspense fallback={<SkeletonLine className="h-6 w-32" />}>

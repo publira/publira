@@ -351,19 +351,35 @@ const DeleteSection = () => (
         <Message message="storefront.settings.delete_description" />
       </Suspense>
     </p>
-    <div className="flex justify-end">
-      <Suspense fallback={<SkeletonLine className="h-9 w-36" />}>
-        <DeleteAccountControl />
-      </Suspense>
-    </div>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+          <Message message="storefront.settings.delete_error" />
+        </Suspense>
+      }
+    >
+      <div className="flex justify-end">
+        <Suspense fallback={<SkeletonLine className="h-9 w-36" />}>
+          <DeleteAccountControl />
+        </Suspense>
+      </div>
+    </SectionErrorBoundary>
   </section>
 );
 
 const BasicSettingsPage = () => (
   <div className="space-y-6">
-    <Suspense fallback={<ProfileSectionFallback />}>
-      <ProfileSection />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+          <Message message="storefront.settings.profile_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<ProfileSectionFallback />}>
+        <ProfileSection />
+      </Suspense>
+    </SectionErrorBoundary>
     <DataExportSection />
     <DeleteSection />
   </div>

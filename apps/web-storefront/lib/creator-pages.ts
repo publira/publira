@@ -214,13 +214,24 @@ const readFailure = async (
   };
 };
 
+export interface CreatorPageReadOptions {
+  /**
+   * Hands an error nothing classifies back as a failed read instead of
+   * throwing it. For a part of the page outside every `SectionErrorBoundary`
+   * — a date, a link — that shows a piece of a read some section inside a
+   * boundary reports: a throw there would replace the whole page.
+   */
+  quiet?: boolean;
+}
+
 /** Throws what the cached read could not, and hands the rest to the page. */
 const settle = async <TValue>(
-  read: Promise<CachedCreatorPageRead<TValue>>
+  read: Promise<CachedCreatorPageRead<TValue>>,
+  { quiet = false }: CreatorPageReadOptions = {}
 ): Promise<CreatorPageRead<TValue>> => {
   const { unexpected, ...result } = await read;
 
-  if (unexpected && !result.ok && !result.missing) {
+  if (unexpected && !quiet && !result.ok && !result.missing) {
     throw new Error(result.message);
   }
 
@@ -405,9 +416,10 @@ const readMyCreators = async (
  */
 export const listMyCreators = async (
   tenantId: string,
-  locale: Locale
+  locale: Locale,
+  options?: CreatorPageReadOptions
 ): Promise<CreatorPageRead<MyCreators>> =>
-  settle(readMyCreators(tenantId, locale, await resolveAccessToken()));
+  settle(readMyCreators(tenantId, locale, await resolveAccessToken()), options);
 
 const readMyCreatorStats = async (
   tenantId: string,
@@ -573,9 +585,13 @@ const readMyCreatorStatement = async (
  */
 export const getMyCreatorStatement = async (
   tenantId: string,
-  input: { creatorId: string; locale: Locale; period: string; token: string }
+  input: { creatorId: string; locale: Locale; period: string; token: string },
+  options?: CreatorPageReadOptions
 ): Promise<CreatorPageRead<MyCreatorStatementDetail>> =>
-  settle(readMyCreatorStatement(tenantId, input, await resolveAccessToken()));
+  settle(
+    readMyCreatorStatement(tenantId, input, await resolveAccessToken()),
+    options
+  );
 
 const readMyCreatorComments = async (
   tenantId: string,
