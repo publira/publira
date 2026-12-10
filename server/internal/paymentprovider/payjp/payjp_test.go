@@ -221,12 +221,17 @@ func TestStartCheckoutNeedsASecretKey(t *testing.T) {
 	}
 }
 
-func completedCheckout(t *testing.T, api *payjptest.API, purchase paymentprovider.Purchase) (paymentprovider.Event, error) {
+// completedCheckout delivers the notification of the Checkout Session
+// cs_provider, which the payment flow pfw_provider paid for purchase under
+// secretKey.
+func completedCheckout(t *testing.T, api *payjptest.API, secretKey string, purchase paymentprovider.Purchase) (paymentprovider.Event, error) {
 	t.Helper()
+	metadata := payjptest.PurchaseMetadata(purchase)
+	api.CompleteCheckoutSession(secretKey, "cs_provider", "pfw_provider", metadata, false)
 	payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
 		"id":              "cs_provider",
 		"payment_flow_id": "pfw_provider",
-		"metadata":        payjptest.PurchaseMetadata(purchase),
+		"metadata":        metadata,
 	})
 	return payjp.New(payjp.WithBaseURL(api.URL())).ParseNotification(t.Context(), payload, headers, testCredentials)
 }
@@ -249,7 +254,7 @@ func TestACompletedCheckoutWaitsForItsPaymentToSettle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			api := payjptest.NewAPI(t)
 			api.SetPaymentFlow(testSecretKey, "pfw_provider", tt.status, tt.amount)
-			event, err := completedCheckout(t, api, purchase)
+			event, err := completedCheckout(t, api, testSecretKey, purchase)
 			switch tt.want {
 			case "retried":
 				if err == nil || errors.Is(err, paymentprovider.ErrMalformedNotification) {
@@ -287,17 +292,82 @@ func TestACompletedCheckoutWaitsForItsPaymentToSettle(t *testing.T) {
 func TestACompletedCheckoutOfAnotherAccountIsRefused(t *testing.T) {
 	api := payjptest.NewAPI(t)
 	api.SetPaymentFlow("sk_test_AnotherAccount", "pfw_provider", "succeeded", 500)
-	if _, err := completedCheckout(t, api, testPurchase()); !errors.Is(err, paymentprovider.ErrMalformedNotification) {
+	if _, err := completedCheckout(t, api, "sk_test_AnotherAccount", testPurchase()); !errors.Is(err, paymentprovider.ErrMalformedNotification) {
 		t.Fatalf("ParseNotification error = %v, want ErrMalformedNotification", err)
+	}
+}
+
+// The notification is trusted for the id of the session it reports alone: the
+// purchase, and the payment flow that paid for it, are the session's as the
+// API answers it.
+func TestACompletedCheckoutIsTheSessionTheAPIAnswers(t *testing.T) {
+	api := payjptest.NewAPI(t)
+	purchase := testPurchase()
+	api.SetPaymentFlow(testSecretKey, "pfw_provider", "succeeded", 500)
+	api.CompleteCheckoutSession(testSecretKey, "cs_provider", "pfw_provider", payjptest.PurchaseMetadata(purchase), false)
+	api.SetPaymentFlow(testSecretKey, "pfw_other", "succeeded", 500)
+	other := purchase
+	other.ReaderID = uuid.New()
+	other.EpisodeID = uuid.Nil
+	other.CoinPackID = uuid.New()
+	other.Coins = 5000
+	other.BonusCoins = 0
+	other.CoinExpiryDays = 180
+	other.Kind = paymentprovider.KindPurchase
+	other.ReadingPeriodHours = 0
+	payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
+		"id":              "cs_provider",
+		"payment_flow_id": "pfw_other",
+		"metadata":        payjptest.PurchaseMetadata(other),
+	})
+	event, err := payjp.New(payjp.WithBaseURL(api.URL())).ParseNotification(t.Context(), payload, headers, testCredentials)
+	if err != nil {
+		t.Fatalf("ParseNotification: %v", err)
+	}
+	completed, ok := event.(paymentprovider.PurchaseCompleted)
+	if !ok {
+		t.Fatalf("event = %T, want PurchaseCompleted", event)
+	}
+	if completed.CheckoutID != "cs_provider" || completed.PaymentID != "pfw_provider" || completed.Purchase != purchase {
+		t.Fatalf("event = %+v, want the session's purchase paid by its own payment flow", completed)
+	}
+}
+
+// A session the API does not answer under the tenant's key, or answers with
+// no payment flow, completes nothing.
+func TestACompletedCheckoutTheAPIDoesNotConfirmIsRefused(t *testing.T) {
+	tests := map[string]func(api *payjptest.API){
+		"a session the API does not have": func(*payjptest.API) {},
+		"a session nothing has paid for": func(api *payjptest.API) {
+			api.CompleteCheckoutSession(testSecretKey, "cs_provider", "", payjptest.PurchaseMetadata(testPurchase()), false)
+		},
+	}
+	for name, arrange := range tests {
+		t.Run(name, func(t *testing.T) {
+			api := payjptest.NewAPI(t)
+			api.SetPaymentFlow(testSecretKey, "pfw_provider", "succeeded", 500)
+			arrange(api)
+			payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
+				"id":              "cs_provider",
+				"payment_flow_id": "pfw_provider",
+				"metadata":        payjptest.PurchaseMetadata(testPurchase()),
+			})
+			_, err := payjp.New(payjp.WithBaseURL(api.URL())).ParseNotification(t.Context(), payload, headers, testCredentials)
+			if !errors.Is(err, paymentprovider.ErrMalformedNotification) {
+				t.Fatalf("ParseNotification error = %v, want ErrMalformedNotification", err)
+			}
+		})
 	}
 }
 
 func TestACompletedCheckoutThisIntegrationDidNotStartIsIgnored(t *testing.T) {
 	api := payjptest.NewAPI(t)
+	metadata := map[string]any{"order": "tenant-own"}
+	api.CompleteCheckoutSession(testSecretKey, "cs_provider", "pfw_provider", metadata, false)
 	payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
 		"id":              "cs_provider",
 		"payment_flow_id": "pfw_provider",
-		"metadata":        map[string]any{"order": "tenant-own"},
+		"metadata":        metadata,
 	})
 	event, err := payjp.New(payjp.WithBaseURL(api.URL())).ParseNotification(t.Context(), payload, headers, testCredentials)
 	if err != nil {
@@ -387,7 +457,9 @@ func TestParseNotificationRejectsMalformedMetadata(t *testing.T) {
 				}
 				metadata[key] = value
 			}
+			api.CompleteCheckoutSession(testSecretKey, "cs_provider", "pfw_provider", metadata, false)
 			payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
+				"id":              "cs_provider",
 				"payment_flow_id": "pfw_provider",
 				"metadata":        metadata,
 			})

@@ -38,7 +38,10 @@ type API struct {
 	mu       sync.Mutex
 	flows    map[string]map[string]*paymentFlow
 	sessions []CheckoutSession
-	refunds  int
+	// checkouts are the Checkout Sessions each secret key can read back, by
+	// id.
+	checkouts map[string]map[string]*checkoutSession
+	refunds   int
 	// idempotent holds the refund each idempotency key created, by secret key.
 	idempotent map[string]map[string]refund
 	// revoked are the secret keys the fake refuses, as PAY.JP refuses a key
@@ -56,6 +59,16 @@ type paymentFlow struct {
 	refunds   []refund
 	// failNext makes the next refund created on the flow a failed one.
 	failNext bool
+}
+
+// checkoutSession is a Checkout Session as the fake answers it.
+type checkoutSession struct {
+	status   string
+	livemode bool
+	metadata map[string]any
+	// paymentFlowID is the flow that paid for the session, and empty until
+	// it is paid.
+	paymentFlowID string
 }
 
 type refund struct {
@@ -87,9 +100,10 @@ type CheckoutSession struct {
 // NewAPI answers a fake that serves until t ends.
 func NewAPI(t testing.TB) *API {
 	t.Helper()
-	api := &API{flows: map[string]map[string]*paymentFlow{}, idempotent: map[string]map[string]refund{}, revoked: map[string]bool{}}
+	api := &API{flows: map[string]map[string]*paymentFlow{}, checkouts: map[string]map[string]*checkoutSession{}, idempotent: map[string]map[string]refund{}, revoked: map[string]bool{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v2/checkout/sessions", api.createCheckoutSession)
+	mux.HandleFunc("GET /v2/checkout/sessions/{id}", api.getCheckoutSession)
 	mux.HandleFunc("GET /v2/payment_flows", api.listPaymentFlows)
 	mux.HandleFunc("GET /v2/payment_flows/{id}", api.getPaymentFlow)
 	mux.HandleFunc("GET /v2/payment_refunds", api.listAllRefunds)
@@ -136,6 +150,19 @@ func (a *API) SetPaymentFlow(secretKey, id, status string, amountReceived int) {
 	flow := a.flow(secretKey, id)
 	flow.status = status
 	flow.amountReceived = amountReceived
+}
+
+// CompleteCheckoutSession makes the Checkout Session id, under secretKey, one
+// carrying metadata that the payment flow paymentFlowID paid for. The session
+// is in live mode when livemode says so.
+func (a *API) CompleteCheckoutSession(secretKey, id, paymentFlowID string, metadata map[string]any, livemode bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	session := a.checkout(secretKey, id)
+	session.status = "complete"
+	session.paymentFlowID = paymentFlowID
+	session.metadata = metadata
+	session.livemode = livemode
 }
 
 // SetLivemode makes the payment flow id, under secretKey, one made in live
@@ -235,6 +262,22 @@ func (a *API) flow(secretKey, id string) *paymentFlow {
 	return flow
 }
 
+// checkout answers the Checkout Session id under secretKey, making a new open
+// one when there is none. It needs a.mu held.
+func (a *API) checkout(secretKey, id string) *checkoutSession {
+	checkouts, ok := a.checkouts[secretKey]
+	if !ok {
+		checkouts = map[string]*checkoutSession{}
+		a.checkouts[secretKey] = checkouts
+	}
+	session, ok := checkouts[id]
+	if !ok {
+		session = &checkoutSession{status: "open"}
+		checkouts[id] = session
+	}
+	return session
+}
+
 func secretKey(r *http.Request) string {
 	return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 }
@@ -252,6 +295,8 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		Body:           body,
 	})
 	id := fmt.Sprintf("cs_fake%04d", len(a.sessions))
+	metadata, _ := body["metadata"].(map[string]any)
+	a.checkout(secretKey(r), id).metadata = metadata
 	a.mu.Unlock()
 	writeJSON(w, map[string]any{
 		"object":      "checkout.session",
@@ -267,6 +312,47 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		"metadata":    body["metadata"],
 		"created_at":  timestamp,
 		"updated_at":  timestamp,
+	})
+}
+
+// getCheckoutSession answers a Checkout Session the request's secret key can
+// read.
+func (a *API) getCheckoutSession(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	a.mu.Lock()
+	found, ok := a.checkouts[secretKey(r)][id]
+	var session checkoutSession
+	if ok {
+		session = *found
+	}
+	a.mu.Unlock()
+	if !ok {
+		writeError(w, http.StatusNotFound, "No such checkout session: "+id)
+		return
+	}
+	var paymentFlowID any
+	if session.paymentFlowID != "" {
+		paymentFlowID = session.paymentFlowID
+	}
+	metadata := session.metadata
+	if metadata == nil {
+		metadata = map[string]any{}
+	}
+	writeJSON(w, map[string]any{
+		"object":           "checkout.session",
+		"id":               id,
+		"mode":             "payment",
+		"status":           session.status,
+		"ui_mode":          "hosted",
+		"submit_type":      "auto",
+		"currency":         "jpy",
+		"locale":           "auto",
+		"livemode":         session.livemode,
+		"metadata":         metadata,
+		"payment_flow_id":  paymentFlowID,
+		"redirect_options": map[string]any{},
+		"created_at":       timestamp,
+		"updated_at":       timestamp,
 	})
 }
 
@@ -694,13 +780,15 @@ func (f *Fixture) CheckoutCompleted(t testing.TB, credentials paymentprovider.Cr
 	secretKey := credentials[payjp.FieldSecretKey]
 	f.API.SetPaymentFlow(secretKey, checkout.PaymentID, "succeeded", int(checkout.Purchase.Price))
 	f.API.SetLivemode(secretKey, checkout.PaymentID, !checkout.Test)
+	metadata := PurchaseMetadata(checkout.Purchase)
+	f.API.CompleteCheckoutSession(secretKey, checkout.CheckoutID, checkout.PaymentID, metadata, !checkout.Test)
 	return Event(t, credentials[payjp.FieldWebhookToken], "checkout.session.completed.json", map[string]any{
 		"id":              checkout.CheckoutID,
 		"livemode":        !checkout.Test,
 		"amount_subtotal": checkout.Purchase.Price,
 		"amount_total":    checkout.Purchase.Price,
 		"payment_flow_id": checkout.PaymentID,
-		"metadata":        PurchaseMetadata(checkout.Purchase),
+		"metadata":        metadata,
 	})
 }
 
@@ -712,13 +800,15 @@ func (f *Fixture) ForeignCheckoutCompleted(t testing.TB, credentials paymentprov
 	secretKey := credentials[payjp.FieldSecretKey]
 	f.API.SetPaymentFlow(secretKey, checkout.PaymentID, "succeeded", int(checkout.Purchase.Price))
 	f.API.SetLivemode(secretKey, checkout.PaymentID, !checkout.Test)
+	metadata := map[string]any{"order": "foreign"}
+	f.API.CompleteCheckoutSession(secretKey, checkout.CheckoutID, checkout.PaymentID, metadata, !checkout.Test)
 	return Event(t, credentials[payjp.FieldWebhookToken], "checkout.session.completed.json", map[string]any{
 		"id":              checkout.CheckoutID,
 		"livemode":        !checkout.Test,
 		"amount_subtotal": checkout.Purchase.Price,
 		"amount_total":    checkout.Purchase.Price,
 		"payment_flow_id": checkout.PaymentID,
-		"metadata":        map[string]any{"order": "foreign"},
+		"metadata":        metadata,
 	})
 }
 
