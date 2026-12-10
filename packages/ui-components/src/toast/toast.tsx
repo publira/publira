@@ -89,20 +89,28 @@ export const ToastClose = ({
   </BaseToast.Close>
 );
 
+interface ToastStackProps {
+  /**
+   * Names the region the toasts are announced in. Base UI's own name is
+   * English, and the copy is the app's, in the reader's language.
+   */
+  "aria-label": string;
+  children: ReactNode;
+}
+
 /**
  * The toasts the manager holds, in the bottom-right corner. Its children are
  * drawn in every toast beside the title and the description: the close
  * control, which the app writes so that it can name it.
  */
 export const ToastStack = ({
+  "aria-label": ariaLabel,
   children,
-}: {
-  children: ReactNode;
-}): JSX.Element => {
+}: ToastStackProps): JSX.Element => {
   const { toasts } = useToastManager();
 
   return (
-    <ToastViewport>
+    <ToastViewport aria-label={ariaLabel}>
       {toasts.map((toast) => (
         <ToastRoot key={toast.id} toast={toast}>
           {children}

@@ -48,7 +48,7 @@ vi.mock("#components/message", () => ({
 const Toasts = ({ children }: { children: ReactNode }) => (
   <Toast.Provider>
     {children}
-    <Toast.Stack>
+    <Toast.Stack aria-label="Action results">
       <Toast.Close aria-label="Close" />
     </Toast.Stack>
   </Toast.Provider>
