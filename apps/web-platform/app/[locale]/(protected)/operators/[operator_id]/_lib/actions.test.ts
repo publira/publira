@@ -8,6 +8,7 @@ const {
   mockGetPlatformCurrentOperator,
   mockGetPlatformLocale,
   mockRedirect,
+  mockRedirectToLoginIfSessionRejected,
   mockSuspendPlatformOperator,
   mockUnsuspendPlatformOperator,
   mockUpdatePlatformOperatorRole,
@@ -20,6 +21,12 @@ const {
   mockRedirect: vi.fn((path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
+  mockRedirectToLoginIfSessionRejected: vi.fn(
+    (...results: { ok: boolean; requiresSignIn?: boolean }[]): Promise<void> =>
+      results.some((result) => result.requiresSignIn)
+        ? Promise.reject(new Error("NEXT_REDIRECT:/login"))
+        : Promise.resolve()
+  ),
   mockSuspendPlatformOperator: vi.fn(),
   mockUnsuspendPlatformOperator: vi.fn(),
   mockUpdatePlatformOperatorRole: vi.fn(),
@@ -37,7 +44,7 @@ vi.mock("#lib/auth", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLoginIfSessionRejected: vi.fn(),
+  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
   withPlatformSessionReauth: <T>(operation: () => Promise<T>) => operation(),
 }));
 
@@ -84,6 +91,75 @@ const self = {
   publicId: "OPERATOR001",
 };
 
+const roleForm = (target: { id: string; publicId: string }): FormData => {
+  const formData = targetForm(target);
+  formData.set("operator_role", "platform_auditor");
+
+  return formData;
+};
+
+type Actions = typeof import("./actions");
+
+/** Each Action, submitted against another operator. */
+const actionRuns = [
+  {
+    action: "updateOperatorRoleAction",
+    run: async (actions: Actions) =>
+      await actions.updateOperatorRoleAction(null, roleForm(otherOperator)),
+  },
+  {
+    action: "suspendOperatorAction",
+    run: async (actions: Actions) =>
+      await actions.suspendOperatorAction(null, targetForm(otherOperator)),
+  },
+  {
+    action: "unsuspendOperatorAction",
+    run: async (actions: Actions) =>
+      await actions.unsuspendOperatorAction(null, targetForm(otherOperator)),
+  },
+  {
+    action: "deactivateOperatorAction",
+    run: async (actions: Actions) =>
+      await actions.deactivateOperatorAction(null, targetForm(otherOperator)),
+  },
+];
+
+/** `GetMe` answers that name no super admin. */
+const callersWithoutSuperAdmin = [
+  {
+    caller: "a platform operator",
+    me: {
+      ok: true,
+      operator: {
+        name: "Morgan Diaz",
+        publicId: "OPERATOR003",
+        role: "platform_operator",
+      },
+    },
+  },
+  {
+    caller: "a platform auditor",
+    me: {
+      ok: true,
+      operator: {
+        name: "Jordan Lee",
+        publicId: "OPERATOR004",
+        role: "platform_auditor",
+      },
+    },
+  },
+  { caller: "a failed GetMe", me: { ok: false, requiresSignIn: false } },
+];
+
+const expectNoOperatorChange = () => {
+  expect(mockUpdatePlatformOperatorRole).not.toHaveBeenCalled();
+  expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
+  expect(mockUnsuspendPlatformOperator).not.toHaveBeenCalled();
+  expect(mockDeactivatePlatformOperator).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+  expect(mockRedirect).not.toHaveBeenCalled();
+};
+
 describe("operator detail actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -104,9 +180,7 @@ describe("operator detail actions", () => {
 
     const { updateOperatorRoleAction } = await import("./actions");
 
-    const formData = targetForm(otherOperator);
-    formData.set("operator_role", "platform_auditor");
-    await updateOperatorRoleAction(null, formData);
+    await updateOperatorRoleAction(null, roleForm(otherOperator));
 
     expect(mockUpdatePlatformOperatorRole).toHaveBeenCalledWith({
       locale: "en",
@@ -189,57 +263,64 @@ describe("operator detail actions", () => {
     }
   );
 
-  it.each([
-    ["suspendOperatorAction", mockSuspendPlatformOperator],
-    ["unsuspendOperatorAction", mockUnsuspendPlatformOperator],
-    ["deactivateOperatorAction", mockDeactivatePlatformOperator],
-  ] as const)(
-    "%s says an operator who is not a super admin may not make the change",
-    async (name, mockChange) => {
-      mockGetPlatformCurrentOperator.mockResolvedValue({
-        ok: true,
-        operator: {
-          name: "Morgan Diaz",
-          publicId: "OPERATOR003",
-          role: "platform_operator",
-        },
-      });
+  it.each(
+    actionRuns.flatMap((run) =>
+      callersWithoutSuperAdmin.map((caller) => ({ ...run, ...caller }))
+    )
+  )("$action refuses $caller and changes nothing", async ({ me, run }) => {
+    mockGetPlatformCurrentOperator.mockResolvedValue(me);
 
-      const actions = await import("./actions");
+    await expect(run(await import("./actions"))).resolves.toEqual({
+      message:
+        "You do not have permission to perform this action. Go back or use an account that does.",
+      ok: false,
+    });
+    expectNoOperatorChange();
+  });
 
-      await expect(
-        actions[name](null, targetForm(otherOperator))
-      ).resolves.toEqual({
-        message:
-          "You do not have permission to perform this action. Go back or use an account that does.",
-        ok: false,
-      });
-      expect(mockChange).not.toHaveBeenCalled();
-      expect(mockUpdateTag).not.toHaveBeenCalled();
+  it.each(actionRuns)(
+    "$action sends a rejected session to login before changing anything",
+    async ({ run }) => {
+      const me = { ok: false, requiresSignIn: true };
+      mockGetPlatformCurrentOperator.mockResolvedValue(me);
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "NEXT_REDIRECT:/login"
+      );
+      expect(mockRedirectToLoginIfSessionRejected).toHaveBeenCalledWith(me);
+      expectNoOperatorChange();
     }
   );
 
-  it("says an operator cannot suspend or deactivate their own account", async () => {
-    const { deactivateOperatorAction, suspendOperatorAction } =
-      await import("./actions");
-
-    await expect(
-      suspendOperatorAction(null, targetForm(self))
-    ).resolves.toEqual({
+  it.each([
+    {
+      action: "updateOperatorRoleAction",
+      message: "You cannot change your own role.",
+      run: async (actions: Actions) =>
+        await actions.updateOperatorRoleAction(null, roleForm(self)),
+    },
+    {
+      action: "suspendOperatorAction",
       message: "You cannot suspend your own account.",
-      ok: false,
-    });
-    await expect(
-      deactivateOperatorAction(null, targetForm(self))
-    ).resolves.toEqual({
+      run: async (actions: Actions) =>
+        await actions.suspendOperatorAction(null, targetForm(self)),
+    },
+    {
+      action: "deactivateOperatorAction",
       message: "You cannot deactivate your own account.",
-      ok: false,
-    });
-
-    expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
-    expect(mockDeactivatePlatformOperator).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+      run: async (actions: Actions) =>
+        await actions.deactivateOperatorAction(null, targetForm(self)),
+    },
+  ])(
+    "$action refuses a super admin acting on their own account",
+    async ({ message, run }) => {
+      await expect(run(await import("./actions"))).resolves.toEqual({
+        message,
+        ok: false,
+      });
+      expectNoOperatorChange();
+    }
+  );
 
   it("sends no request for an operator ID that is not a UUID", async () => {
     const { suspendOperatorAction } = await import("./actions");
@@ -253,43 +334,13 @@ describe("operator detail actions", () => {
     expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
   });
 
-  it.each([
-    {
-      action: "updateOperatorRoleAction",
-      run: async (actions: typeof import("./actions")) => {
-        const formData = targetForm(otherOperator);
-        formData.set("operator_role", "platform_auditor");
-
-        return await actions.updateOperatorRoleAction(null, formData);
-      },
-    },
-    {
-      action: "suspendOperatorAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.suspendOperatorAction(null, targetForm(otherOperator)),
-    },
-    {
-      action: "unsuspendOperatorAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.unsuspendOperatorAction(null, targetForm(otherOperator)),
-    },
-    {
-      action: "deactivateOperatorAction",
-      run: async (actions: typeof import("./actions")) =>
-        await actions.deactivateOperatorAction(null, targetForm(otherOperator)),
-    },
-  ])(
+  it.each(actionRuns)(
     "$action refuses a cross-origin submission before changing the operator",
     async ({ run }) => {
       mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
 
       await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
-      expect(mockUpdatePlatformOperatorRole).not.toHaveBeenCalled();
-      expect(mockSuspendPlatformOperator).not.toHaveBeenCalled();
-      expect(mockUnsuspendPlatformOperator).not.toHaveBeenCalled();
-      expect(mockDeactivatePlatformOperator).not.toHaveBeenCalled();
-      expect(mockUpdateTag).not.toHaveBeenCalled();
-      expect(mockRedirect).not.toHaveBeenCalled();
+      expectNoOperatorChange();
     }
   );
 });
