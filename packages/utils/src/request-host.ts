@@ -37,6 +37,33 @@ export const getRequestHost = (headers: HeadersLike): string | null =>
   forwardedHostHeader(headers) ??
   (headers.get("host")?.trim() || null);
 
+/** The rightmost `proto=` in `Forwarded`, read as {@link forwardedHost} reads `host=`. */
+const forwardedProto = (headers: HeadersLike): string | undefined =>
+  forwardedParameters(headers.get("forwarded") ?? "", "proto").findLast(
+    (proto) => proto.length > 0
+  );
+
+/** The rightmost of `X-Forwarded-Proto`'s values, the one the nearest hop wrote. */
+const forwardedProtoHeader = (headers: HeadersLike): string | undefined =>
+  headers
+    .get("x-forwarded-proto")
+    ?.split(",")
+    .map((entry) => entry.trim())
+    .findLast((entry) => entry.length > 0);
+
+/**
+ * The scheme the browser used, lower-cased, read from the headers
+ * {@link getRequestHost} reads the host from and in the same order: the
+ * `proto=` of `Forwarded` unless {@link FORWARDED_HEADER_ENABLED_ENV} is
+ * `false`, then `X-Forwarded-Proto`. `null` for a request no edge described,
+ * which reached the app as it was sent.
+ */
+export const getRequestScheme = (headers: HeadersLike): string | null =>
+  (
+    (isForwardedHeaderEnabled() ? forwardedProto(headers) : undefined) ??
+    forwardedProtoHeader(headers)
+  )?.toLowerCase() ?? null;
+
 const normalizeRequestHost = (value: string): string => {
   let host = value.trim().toLowerCase();
   const scheme = host.indexOf("://");

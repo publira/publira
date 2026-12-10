@@ -7,6 +7,7 @@ import {
 import { isHealthProbePath } from "@publira/utils/health";
 import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
+import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
 import {
   suspendedTenantLocale,
   suspendedTenantResponse,
@@ -363,7 +364,7 @@ const rewriteTo = (request: NextRequest, pathname: string): NextResponse => {
   return NextResponse.rewrite(url);
 };
 
-export const proxy = async (request: NextRequest): Promise<NextResponse> => {
+const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
   const { pathname } = request.nextUrl;
 
   const answered = answerBeforeTenant(request);
@@ -490,6 +491,9 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 
   return withResolvedLocale(response);
 };
+
+export const proxy = async (request: NextRequest) =>
+  applyStrictTransportSecurity(request, await routeRequest(request));
 
 export const config = {
   matcher: [

@@ -80,7 +80,7 @@ Every certificate a public certificate authority issues is published in the Cert
 
 Send plain HTTP to HTTPS with a redirect, so a reader who types the bare host name still arrives. Behind the hop that terminates TLS, the edge may reach the processes over plain HTTP: `PUBLIRA_TENANT_URL_SCHEME` stays `https`, since it describes the address readers open, not how the edge reaches the processes.
 
-The web apps tell the browser to keep to HTTPS for the host they answer on, with a `Strict-Transport-Security` header that lasts a year and leaves out `includeSubDomains`, on every response to a request that reached the edge over HTTPS. They learn the scheme from `X-Forwarded-Proto`, so the edge sets that header to the scheme the reader used, replacing any value the caller sent. Once a browser has seen the header, it opens the host over HTTPS alone until the year is up, so serve a host over plain HTTP again only after it has gone that long without HTTPS.
+The web apps tell the browser to keep to HTTPS for the host they answer on for a year, with a `Strict-Transport-Security` header on the responses to a request that reached the edge over HTTPS. They read the scheme from the headers they read the host from, as [The host the request was sent to](#the-host-the-request-was-sent-to) describes: the `proto=` of `Forwarded`, unless `PUBLIRA_FORWARDED_HEADER_ENABLED` is `false`, then `X-Forwarded-Proto`. The edge sets the one it uses to the scheme the reader used, replacing any value the caller sent. Once a browser has seen the header, it opens the host over HTTPS alone until the year is up, so serve a host over plain HTTP again only after it has gone that long without HTTPS.
 
 ### Adding a tenant
 

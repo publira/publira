@@ -44,18 +44,6 @@ const nextConfig: NextConfig = {
       ],
       source: "/:path*",
     },
-    // Keeps the browser to HTTPS for the host. The edge terminates TLS and
-    // reaches this app over plain HTTP, so the scheme the browser used is the
-    // `X-Forwarded-Proto` the edge sets on every request. includeSubDomains is
-    // left off: a tenant's domain can have names that no install of Publira
-    // serves.
-    {
-      has: [{ key: "x-forwarded-proto", type: "header", value: "https" }],
-      headers: [
-        { key: "Strict-Transport-Security", value: "max-age=31536000" },
-      ],
-      source: "/:path*",
-    },
     // The pages a reader opens from a mail carry its token in the URL, so
     // nothing they load or link to from another origin learns where they came
     // from. The rest of the site keeps the browser's default, which tells the

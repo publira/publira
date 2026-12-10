@@ -47,27 +47,34 @@ test.describe("storefront security headers", () => {
     });
   }
 
-  // The suite's edge serves plain HTTP and says so in `X-Forwarded-Proto`, so
-  // HTTPS is the header an edge that terminates TLS sends, given on the app's
-  // own address.
-  test("Strict-Transport-Security follows the scheme the edge names", async ({
-    request,
-  }) => {
-    const overHttp = await request.get(storefrontPath("/"), {
+  test("no Strict-Transport-Security over plain HTTP", async ({ request }) => {
+    const response = await request.get(storefrontPath("/"), {
       maxRedirects: 0,
     });
 
-    expect(overHttp.headers()["strict-transport-security"]).toBeUndefined();
-
-    const overHttps = await request.get(
-      `${WEB_STOREFRONT_INTERNAL_URL}/livez`,
-      {
-        headers: { "X-Forwarded-Proto": "https" },
-      }
-    );
-
-    expect(overHttps.headers()["strict-transport-security"]).toBe(
-      "max-age=31536000"
-    );
+    expect(response.headers()["strict-transport-security"]).toBeUndefined();
   });
+
+  // The suite's edge serves plain HTTP and says so, so the scheme an edge that
+  // terminates TLS names is given on the app's own address, in either header
+  // the app reads it from.
+  for (const [name, value] of [
+    ["Forwarded", "for=192.0.2.1;proto=https"],
+    ["X-Forwarded-Proto", "https"],
+  ] as const) {
+    test(`Strict-Transport-Security when ${name} names HTTPS`, async ({
+      request,
+    }) => {
+      const response = await request.get(
+        `${WEB_STOREFRONT_INTERNAL_URL}/livez`,
+        {
+          headers: { [name]: value },
+        }
+      );
+
+      expect(response.headers()["strict-transport-security"]).toBe(
+        "max-age=31536000"
+      );
+    });
+  }
 });

@@ -81,7 +81,7 @@ redirect_from:
 
 用重定向将纯HTTP发送到HTTPS，这样只输入主机名的读者也能到达。在终止TLS的那一跳之后，边缘可以通过纯HTTP访问各进程：`PUBLIRA_TENANT_URL_SCHEME`保持为`https`，因为它描述的是读者打开的地址，而不是边缘如何访问进程。
 
-对于经HTTPS到达边缘的请求，Web应用会在每个响应中附加`Strict-Transport-Security`响应头，让浏览器只通过HTTPS打开该主机。该响应头的有效期为一年，不包含`includeSubDomains`。Web应用通过`X-Forwarded-Proto`得知请求的协议，因此边缘要将该请求头设置为读者所用的协议，并替换调用方发送的任何值。浏览器收到该响应头后，在一年期满之前只会通过HTTPS打开该主机，因此只有在主机停止提供HTTPS满一年后，才能再次通过纯HTTP提供它。
+对于经HTTPS到达边缘的请求，Web应用会在响应中附加`Strict-Transport-Security`响应头，让浏览器在一年内只通过HTTPS打开该主机。Web应用从读取主机的同一组请求头中读取请求的协议，如[请求所发往的主机](#请求所发往的主机)所述：除非`PUBLIRA_FORWARDED_HEADER_ENABLED`为`false`，先读取`Forwarded`的`proto=`，然后读取`X-Forwarded-Proto`。边缘要将其使用的请求头设置为读者所用的协议，并替换调用方发送的任何值。浏览器收到该响应头后，在一年期满之前只会通过HTTPS打开该主机，因此只有在主机停止提供HTTPS满一年后，才能再次通过纯HTTP提供它。
 
 ### 添加租户
 

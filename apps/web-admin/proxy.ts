@@ -7,6 +7,7 @@ import {
 import { isHealthProbePath } from "@publira/utils/health";
 import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
+import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
 import {
   suspendedTenantLocale,
   suspendedTenantResponse,
@@ -80,7 +81,7 @@ const isRouteHandlerPath = (pathname: string): boolean =>
   pathname === "/theme.css" ||
   pathname.startsWith("/api/");
 
-export const proxy = async (request: NextRequest) => {
+const routeRequest = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
 
   // Probes must not depend on tenant resolution or backend availability.
@@ -208,6 +209,9 @@ export const proxy = async (request: NextRequest) => {
 
   return withLocale(response);
 };
+
+export const proxy = async (request: NextRequest) =>
+  applyStrictTransportSecurity(request, await routeRequest(request));
 
 export const config = {
   // The page upload (`lib/episode-pages-upload.ts`) and the import from a ZIP

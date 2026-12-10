@@ -81,7 +81,7 @@ redirect_from:
 
 請以重新導向將純HTTP導向HTTPS，讓只輸入主機名稱的讀者也能抵達。在終止TLS的轉送節點之後，邊緣可以透過純HTTP存取處理程序：`PUBLIRA_TENANT_URL_SCHEME`仍維持`https`，因為它描述的是讀者開啟的位址，而非邊緣存取處理程序的方式。
 
-對於經HTTPS抵達邊緣的請求，Web應用程式會在每個回應中附加`Strict-Transport-Security`標頭，讓瀏覽器只透過HTTPS開啟該主機。此標頭的有效期為一年，不包含`includeSubDomains`。Web應用程式透過`X-Forwarded-Proto`得知請求的協定，因此邊緣要將此標頭設定為讀者所用的協定，並取代呼叫端送出的任何值。瀏覽器收到此標頭後，在一年期滿之前只會透過HTTPS開啟該主機，因此請在主機停止提供HTTPS滿一年後，才再次以純HTTP提供它。
+對於經HTTPS抵達邊緣的請求，Web應用程式會在回應中附加`Strict-Transport-Security`標頭，讓瀏覽器在一年內只透過HTTPS開啟該主機。Web應用程式從讀取主機的同一組標頭中讀取請求的協定，如[請求所送往的主機](#請求所送往的主機)所述：除非`PUBLIRA_FORWARDED_HEADER_ENABLED`為`false`，先讀取`Forwarded`的`proto=`，接著讀取`X-Forwarded-Proto`。邊緣要將其使用的標頭設定為讀者所用的協定，並取代呼叫端送出的任何值。瀏覽器收到此標頭後，在一年期滿之前只會透過HTTPS開啟該主機，因此請在主機停止提供HTTPS滿一年後，才再次以純HTTP提供它。
 
 ### 新增租戶
 

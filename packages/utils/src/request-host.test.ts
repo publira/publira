@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getRequestHost,
+  getRequestScheme,
   getTenantDomainCandidates,
   FORWARDED_HEADER_ENABLED_ENV,
 } from "./request-host";
@@ -102,6 +103,51 @@ describe("getRequestHost", () => {
 
   it("returns null when no header names a host", () => {
     expect(getRequestHost(new Headers())).toBeNull();
+  });
+});
+
+describe("getRequestScheme", () => {
+  const schemes = new Headers({
+    Forwarded: "for=192.0.2.1;proto=https",
+    "X-Forwarded-Proto": "http",
+  });
+
+  it("takes the proto= of Forwarded ahead of X-Forwarded-Proto", () => {
+    expect(getRequestScheme(schemes)).toBe("https");
+  });
+
+  it("takes X-Forwarded-Proto and ignores Forwarded when the variable is false", () => {
+    vi.stubEnv(FORWARDED_HEADER_ENABLED_ENV, "false");
+
+    expect(getRequestScheme(schemes)).toBe("http");
+  });
+
+  it("falls back to X-Forwarded-Proto when Forwarded names no proto=", () => {
+    expect(
+      getRequestScheme(
+        new Headers({
+          Forwarded: "for=192.0.2.1",
+          "X-Forwarded-Proto": "HTTPS",
+        })
+      )
+    ).toBe("https");
+  });
+
+  it("takes the rightmost value of either header", () => {
+    expect(
+      getRequestScheme(
+        new Headers({ Forwarded: "proto=http, for=192.0.2.1;proto=https" })
+      )
+    ).toBe("https");
+    expect(
+      getRequestScheme(new Headers({ "X-Forwarded-Proto": "https, http" }))
+    ).toBe("http");
+  });
+
+  it("is null for a request no edge described", () => {
+    expect(
+      getRequestScheme(new Headers({ Host: "localhost:3000" }))
+    ).toBeNull();
   });
 });
 
