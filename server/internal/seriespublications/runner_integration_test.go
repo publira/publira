@@ -5,7 +5,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -435,4 +437,64 @@ func episodePublishedDeliveries(t *testing.T, ctx context.Context, pg *testutil.
 		t.Fatalf("list the deliveries: %v", err)
 	}
 	return got
+}
+
+// A tenant deleted after the listing read its publications, before the pass
+// queued their work, is stopped for without a failure in the log: its series
+// went before it, and the sync the pass queues for it next fails on the
+// tenant's foreign key.
+func TestRunOnceLogsNoErrorForATenantDeletedDuringThePass(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	tenant := pg.SeedTenant(t, "TENANTGONE01", "gone.example.com", "Deleted Tenant")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESGONE01", Title: "Deleted With Its Tenant"})
+	pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
+		PublicID: "EPISODEGONE1", Title: "Published", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-24 * time.Hour),
+	})
+	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = true, published_at = $2 WHERE id = $1", series.ID, now.Add(-time.Minute)); err != nil {
+		t.Fatalf("publish series: %v", err)
+	}
+
+	var logs bytes.Buffer
+	ticker := pg.OpenTickerDB(t)
+	runner := New(ticker, dbmodels.New(ticker), nil, slog.New(slog.NewTextHandler(&logs, nil)))
+	runner.queries = deleteTenantAfterListing{Queries: dbmodels.New(ticker), delete: func() {
+		// A series restricts the delete of its tenant, so the catalog goes
+		// first, as the seeds that start a tenant over delete it.
+		for _, statement := range []string{
+			"DELETE FROM episodes WHERE tenant_id = $1",
+			"DELETE FROM series WHERE tenant_id = $1",
+			"DELETE FROM tenants WHERE id = $1",
+		} {
+			if _, err := pg.DB.ExecContext(ctx, statement, tenant.ID); err != nil {
+				t.Fatalf("delete tenant: %v", err)
+			}
+		}
+	}}
+	runner.RunOnce(ctx)
+
+	if !strings.Contains(logs.String(), "found series publications to apply") {
+		t.Fatalf("log = %q, want the pass to have listed the series", logs.String())
+	}
+	if strings.Contains(logs.String(), "level=ERROR") {
+		t.Errorf("log = %q, want no error for a tenant deleted during the pass", logs.String())
+	}
+}
+
+// deleteTenantAfterListing deletes a tenant once the pass has listed its
+// publications, as a deletion landing between the listing and the work does.
+type deleteTenantAfterListing struct {
+	*dbmodels.Queries
+	delete func()
+}
+
+func (q deleteTenantAfterListing) ListSeriesPublicationsDue(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueRow, error) {
+	rows, err := q.Queries.ListSeriesPublicationsDue(ctx)
+	q.delete()
+	return rows, err
 }
