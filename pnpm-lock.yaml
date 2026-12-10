@@ -187,11 +187,11 @@ catalogs:
       specifier: 1.9.0
       version: 1.9.0
     '@next/playwright':
-      specifier: 16.5.0
-      version: 16.5.0
+      specifier: 16.5.1
+      version: 16.5.1
     '@next/third-parties':
-      specifier: 16.5.0
-      version: 16.5.0
+      specifier: 16.5.1
+      version: 16.5.1
     '@opentelemetry/api':
       specifier: 1.10.0
       version: 1.10.0
@@ -625,7 +625,7 @@ importers:
         version: 5.3.2
       '@next/third-parties':
         specifier: 'catalog:'
-        version: 16.5.0(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 16.5.1(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -746,7 +746,7 @@ importers:
     devDependencies:
       '@next/playwright':
         specifier: 'catalog:'
-        version: 16.5.0(@playwright/test@1.65.2)
+        version: 16.5.1(@playwright/test@1.65.2)
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -1940,8 +1940,8 @@ packages:
   '@next/env@16.5.0':
     resolution: {integrity: sha512-OjJ76ZNpTqioAHu8DI2MEx5J0hmHwaRHq/rN7KHb0HkjNiryFwvcQ+6hg3WrrFaIBrA7CyyeYm0Sbsy2FQw5uA==}
 
-  '@next/playwright@16.5.0':
-    resolution: {integrity: sha512-FVOdS1gAyaQwzxdKQ+3a93hSQEbRsrffurVm7JOFoAoSdy9bD0AHVTsx17UopkGVH61gmkogH70z6GqC0azJ+A==}
+  '@next/playwright@16.5.1':
+    resolution: {integrity: sha512-kWAeKdrTYBRuNPKCfSla4zi6yvAg3peZRkmr6r6ehLRkkQndWwpfuk93BoxBSMRCguINNUqB91ipqHfPe3PIsA==}
     peerDependencies:
       '@playwright/test': '>=1.0.0'
     peerDependenciesMeta:
@@ -2067,8 +2067,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@next/third-parties@16.5.0':
-    resolution: {integrity: sha512-fsERr1LOcKoXM8DlwzHKPq0r7Vm6xFNetRnp+bF0Yqw2rdgk/zBWdS7K22mZt/QIm8JHKcM8VRUWntQQfEkeEw==}
+  '@next/third-parties@16.5.1':
+    resolution: {integrity: sha512-MlYPfm/jst9nNMOQ/KVEbH76L1Z/RCQ4AYStvdUX+1U1PEtJDbEz82mrsuk28k3VrkdwPU/0sFgzkiDtzGAjfg==}
     peerDependencies:
       next: ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
       react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
@@ -6650,7 +6650,7 @@ snapshots:
 
   '@next/env@16.5.0': {}
 
-  '@next/playwright@16.5.0(@playwright/test@1.65.2)':
+  '@next/playwright@16.5.1(@playwright/test@1.65.2)':
     optionalDependencies:
       '@playwright/test': 1.65.2
 
@@ -6725,7 +6725,7 @@ snapshots:
   '@next/swc-win32-x64-msvc@16.5.0':
     optional: true
 
-  '@next/third-parties@16.5.0(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@next/third-parties@16.5.1(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       next: 16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
