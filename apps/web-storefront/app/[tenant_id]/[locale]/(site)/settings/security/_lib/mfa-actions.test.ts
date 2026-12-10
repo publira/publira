@@ -138,6 +138,20 @@ describe("two-step verification under Security", () => {
     });
   });
 
+  it("says turning it on failed for any other refusal to start", async () => {
+    const { startMfaEnrollmentAction } = await actions();
+    const t = await getMessagesFor("en");
+    mockStartMyMfaEnrollment.mockResolvedValueOnce({
+      error: new ConnectError("refused", Code.FailedPrecondition),
+      ok: false,
+    });
+
+    await expect(startMfaEnrollmentAction(null, form({}))).resolves.toEqual({
+      message: t("storefront.settings.mfa_enable_failed"),
+      ok: false,
+    });
+  });
+
   it("turns it on with a code and answers the recovery codes once", async () => {
     const { confirmMfaEnrollmentAction } = await actions();
     const t = await getMessagesFor("en");
@@ -193,6 +207,28 @@ describe("two-step verification under Security", () => {
       ok: true,
       recoveryCodes: ["ccccc-33333"],
     });
+  });
+
+  it("keeps the recovery codes on a wrong code from the authenticator", async () => {
+    const { regenerateMfaRecoveryCodesAction } = await actions();
+    const t = await getMessagesFor("en");
+    mockRegenerateMyMfaRecoveryCodes.mockResolvedValueOnce({
+      code: "invalid_code",
+      ok: false,
+    });
+
+    await expect(
+      regenerateMfaRecoveryCodesAction(null, form({ code: "000000" }))
+    ).resolves.toEqual({
+      message: t("storefront.auth.two_step.errors.invalid_code"),
+      ok: false,
+    });
+    expect(mockRegenerateMyMfaRecoveryCodes).toHaveBeenCalledWith(
+      tenantId,
+      "000000",
+      accessToken
+    );
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 
   it("turns it off with the password and a code, back on Security", async () => {
@@ -275,6 +311,26 @@ describe("two-step verification under Security", () => {
     );
   });
 
+  it("sends a provider confirmation to the provider with the code to turn it off", async () => {
+    const { disableMfaWithProviderAction } = await actions();
+
+    await disableMfaWithProviderAction(
+      form({ code: " abcde-12345 ", provider: "google" })
+    );
+
+    expect(mockSendToProvider).toHaveBeenCalledWith({
+      accessToken,
+      tenantId,
+      intent: "mfa_disable",
+      locale: "en",
+      mfaCode: "abcde-12345",
+      provider: "google",
+      returnTo: "/settings/security",
+    });
+    expect(mockDisableMyMfa).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("turns away a provider confirmation that names no tenant, without looking one up", async () => {
     const { disableMfaWithProviderAction } = await actions();
 
@@ -285,6 +341,7 @@ describe("two-step verification under Security", () => {
     ).resolves.toBeUndefined();
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockSendToProvider).not.toHaveBeenCalled();
   });
 
   it("returns a provider confirmation without a code to Security", async () => {
@@ -300,6 +357,7 @@ describe("two-step verification under Security", () => {
       status: "error",
     });
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockSendToProvider).not.toHaveBeenCalled();
   });
 
   it("asks for another passkey confirmation after a wrong code", async () => {
