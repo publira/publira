@@ -342,6 +342,47 @@ describe("enrollment actions", () => {
     expect(mockStartAdminMfaEnrollment).not.toHaveBeenCalled();
   });
 
+  it("keeps a refused start on the form instead of ending the enrollment", async () => {
+    mockStartAdminMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "Two-step verification could not be set up.",
+      ok: false,
+    });
+
+    const { startMfaEnrollmentAction } = await import("./actions");
+
+    const result = await startMfaEnrollmentAction(
+      null,
+      formData({ tenant_id: TENANT_ID })
+    );
+
+    expect(result).toEqual({
+      message: "Two-step verification could not be set up.",
+      ok: false,
+    });
+    expect(mockToQrCodePath).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("drops a challenge the API no longer honours before minting a secret", async () => {
+    mockStartAdminMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: true,
+      message: "This sign-in has expired.",
+      ok: false,
+    });
+
+    const { startMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      startMfaEnrollmentAction(null, formData({ tenant_id: TENANT_ID }))
+    ).rejects.toThrow(
+      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+    );
+
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+    expect(mockToQrCodePath).not.toHaveBeenCalled();
+  });
+
   it("keeps the recovery codes and signs the operator in", async () => {
     mockConfirmAdminMfaEnrollment.mockResolvedValueOnce({
       ok: true,
@@ -397,6 +438,124 @@ describe("enrollment actions", () => {
       signedIn: false,
     });
     expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it("still shows the recovery codes when the session could not be stored", async () => {
+    mockConfirmAdminMfaEnrollment.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      session,
+    });
+    mockWriteAdminSessionCookie.mockRejectedValueOnce(new Error("no secret"));
+
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+
+    const result = await confirmMfaEnrollmentAction(
+      null,
+      formData({ code: "123456", tenant_id: TENANT_ID })
+    );
+
+    // The codes are answered only this once, so a session that could not be
+    // written must not take them with it: the screen shows them and sends the
+    // operator back to sign in instead.
+    expect(result).toEqual({
+      message: "",
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      signedIn: false,
+    });
+    expect(mockWriteAdminSessionCookie).toHaveBeenCalledWith(
+      TENANT_ID,
+      session
+    );
+    expect(mockFinishMfaChallenge).toHaveBeenCalledOnce();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("keeps a refused code on the form instead of ending the enrollment", async () => {
+    mockConfirmAdminMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "The code is incorrect.",
+      ok: false,
+    });
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+
+    const result = await confirmMfaEnrollmentAction(
+      null,
+      formData({ code: "000000", tenant_id: TENANT_ID })
+    );
+
+    expect(result).toEqual({
+      message: "The code is incorrect.",
+      ok: false,
+    });
+    expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("drops a challenge the API no longer honours and asks for the password again", async () => {
+    mockConfirmAdminMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: true,
+      message: "This sign-in has expired.",
+      ok: false,
+    });
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      confirmMfaEnrollmentAction(
+        null,
+        formData({ code: "123456", tenant_id: TENANT_ID })
+      )
+    ).rejects.toThrow(
+      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+    );
+
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty code without calling the API", async () => {
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+
+    const result = await confirmMfaEnrollmentAction(
+      null,
+      formData({ code: "  ", tenant_id: TENANT_ID })
+    );
+
+    expect(result).toEqual({
+      message: "Enter the code.",
+      ok: false,
+    });
+    expect(mockConfirmAdminMfaEnrollment).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form naming a tenant the challenge was not issued for", async () => {
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      confirmMfaEnrollmentAction(
+        null,
+        formData({
+          code: "123456",
+          tenant_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        })
+      )
+    ).rejects.toThrow(
+      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+    );
+
+    expect(mockConfirmAdminMfaEnrollment).not.toHaveBeenCalled();
+    expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
   });
 });
 
@@ -613,6 +772,29 @@ describe("passkey enrollment actions", () => {
       ok: false,
     });
     expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("drops a challenge the API no longer honours and asks for the password again", async () => {
+    mockFinishAdminPasskeyRegistration.mockResolvedValueOnce({
+      challengeExpired: true,
+      message: "This sign-in has expired.",
+      ok: false,
+    });
+
+    const { finishPasskeyRegistrationAction } = await import("./actions");
+    await expect(
+      finishPasskeyRegistrationAction(
+        formData({ credential: CREDENTIAL, tenant_id: TENANT_ID })
+      )
+    ).rejects.toThrow(
+      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+    );
+
+    expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
   });
 });
 
