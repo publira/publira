@@ -3,6 +3,7 @@ package dbtest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -69,6 +70,19 @@ func TestDeleteSeriesImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 	}
 	if variant.ObjectKey != objectKeyFor("landscape", 1600) {
 		t.Fatalf("object_key = %q, want the replacement", variant.ObjectKey)
+	}
+
+	// The image routes pass the tenant they resolved from the request's host,
+	// so the same image ID asked for under another tenant reads nothing.
+	otherTenantID := mustInsertTenant(t, ctx, db, "TENANTVAR101", "var101.example.com", "admin-var101.example.com", "Other Variant Tenant")
+	_, err = q.GetSeriesImageVariantByTypeAndWidthForTenant(ctx, dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams{
+		SeriesImageID: imageID,
+		TenantID:      otherTenantID,
+		VariantType:   "landscape",
+		Width:         1600,
+	})
+	if !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("GetSeriesImageVariantByTypeAndWidthForTenant with another tenant: err = %v, want sql.ErrNoRows", err)
 	}
 }
 
@@ -160,6 +174,19 @@ func TestDeleteGenreImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 	}
 	if variant.ObjectKey != objectKeyFor("landscape", 1600) {
 		t.Fatalf("object_key = %q, want the replacement", variant.ObjectKey)
+	}
+
+	// The image routes pass the tenant they resolved from the request's host,
+	// so the same image ID asked for under another tenant reads nothing.
+	otherTenantID := mustInsertTenant(t, ctx, db, "TENANTVAR103", "var103.example.com", "admin-var103.example.com", "Other Variant Tenant")
+	_, err = q.GetGenreImageVariantByTypeAndWidthForTenant(ctx, dbmodels.GetGenreImageVariantByTypeAndWidthForTenantParams{
+		GenreImageID: imageID,
+		TenantID:     otherTenantID,
+		VariantType:  "landscape",
+		Width:        1600,
+	})
+	if !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("GetGenreImageVariantByTypeAndWidthForTenant with another tenant: err = %v, want sql.ErrNoRows", err)
 	}
 }
 
@@ -351,6 +378,19 @@ func TestDeleteEpisodeEyeCatchImageVariantsByTypeLeavesTheOtherRatios(t *testing
 	}
 	if variant.ObjectKey != objectKeyFor("landscape", 1600) {
 		t.Fatalf("object_key = %q, want the replacement", variant.ObjectKey)
+	}
+
+	// The image routes pass the tenant they resolved from the request's host,
+	// so the same image ID asked for under another tenant reads nothing.
+	otherTenantID := mustInsertTenant(t, ctx, db, "TENANTVAR105", "var105.example.com", "admin-var105.example.com", "Other Variant Tenant")
+	_, err = q.GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant(ctx, dbmodels.GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantParams{
+		EpisodeEyeCatchImageID: imageID,
+		TenantID:               otherTenantID,
+		VariantType:            "landscape",
+		Width:                  1600,
+	})
+	if !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant with another tenant: err = %v, want sql.ErrNoRows", err)
 	}
 }
 
