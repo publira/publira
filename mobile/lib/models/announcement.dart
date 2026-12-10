@@ -1,12 +1,13 @@
 import 'dart:ui';
 
 import 'package:publira/l10n/locale_negotiation.dart';
+import 'package:publira/models/read_marks.dart';
 
 /// One tenant announcement, as `publira.v1.AnnouncementItem` describes it.
 ///
 /// A reader with no session is answered the tenant-wide rows with no read
 /// state, so [isRead] means something only for a signed-in reader.
-class Announcement {
+class Announcement implements ReadMarkable<Announcement> {
   const Announcement({
     required this.id,
     required this.title,
@@ -18,6 +19,7 @@ class Announcement {
     this.locale = '',
   });
 
+  @override
   final String id;
   final String title;
   final String body;
@@ -25,6 +27,7 @@ class Announcement {
   /// Where the operator pointed the announcement, as they wrote it: a path on
   /// the tenant site or an absolute URL. Empty when they wrote none.
   final String linkUrl;
+  @override
   final bool isRead;
 
   /// When it was posted, and `null` when the API sent a timestamp this build
@@ -55,6 +58,7 @@ class Announcement {
     return until == null || now.isBefore(until);
   }
 
+  @override
   Announcement markedRead() => Announcement(
     id: id,
     title: title,

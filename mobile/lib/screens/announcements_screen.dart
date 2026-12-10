@@ -9,6 +9,7 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/announcement.dart';
+import 'package:publira/models/read_marks.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/screens/announcement_screen.dart';
@@ -59,10 +60,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   /// landed can be asked for again.
   var _readingToken = '';
 
-  /// What this reader marked read here. A page asked for before a mark landed
-  /// still carries the row unread, and read state never goes back, so every
-  /// page is laid over it.
-  final _markedIds = <String>{};
+  /// What this reader marked read here, laid over every page that arrives.
+  final _marks = ReadMarks<Announcement>();
 
   /// Counts the reads this screen has started, so an answer meant for the
   /// reader before this one cannot land on the list.
@@ -90,7 +89,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     _started = true;
     _accessToken = accessToken;
     _locale = locale;
-    _markedIds.clear();
+    _marks.clear();
     _readFirstPage();
   }
 
@@ -165,8 +164,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       }
       _announcements = [
         if (!isFirstPage) ...?_announcements,
-        for (final row in page.announcements)
-          _markedIds.contains(row.id) ? row.markedRead() : row,
+        ..._marks.over(page.announcements),
       ];
       _nextToken = page.nextToken;
     });
@@ -207,17 +205,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     if (!mounted || accessToken != _accessToken) {
       return;
     }
-    _markedIds.add(announcement.id);
-    final announcements = _announcements;
-    // A first page still in flight lays the mark over its rows when it lands.
-    if (announcements == null) {
-      return;
-    }
     setState(() {
-      _announcements = [
-        for (final row in announcements)
-          row.id == announcement.id ? row.markedRead() : row,
-      ];
+      _announcements = _marks.markOne(_announcements, announcement.id);
     });
   }
 
@@ -243,12 +232,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     if (!mounted || accessToken != _accessToken) {
       return;
     }
-    final announcements = _announcements;
     setState(() {
       _markingAll = false;
-      if (failure == null && announcements != null) {
-        _markedIds.addAll([for (final row in announcements) row.id]);
-        _announcements = [for (final row in announcements) row.markedRead()];
+      if (failure == null) {
+        _announcements = _marks.markAll(_announcements);
       }
     });
     // A page asked for before the mark landed holds rows it does not cover,

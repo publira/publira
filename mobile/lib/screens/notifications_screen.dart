@@ -8,6 +8,7 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/inbox_notification.dart';
+import 'package:publira/models/read_marks.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/notifications/notification_copy.dart';
 import 'package:publira/notifications/notification_failure.dart';
@@ -57,6 +58,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// it builds.
   var _reading = false;
 
+  /// The token of the page in flight, so a page asked for before a mark-all
+  /// landed can be asked for again.
+  var _readingToken = '';
+
+  /// What this reader marked read here, laid over every page that arrives.
+  final _marks = ReadMarks<InboxNotification>();
+
   /// Counts the reads this screen has started, so an answer meant for the
   /// reader before this one cannot land on the list.
   var _reads = 0;
@@ -79,6 +87,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     _started = true;
     _accessToken = accessToken;
+    _marks.clear();
     _readFirstPage();
   }
 
@@ -96,6 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _failure = null;
       _moreFailure = null;
       _reading = _accessToken.isNotEmpty;
+      _readingToken = '';
     });
     _reads++;
     if (_accessToken.isEmpty) {
@@ -122,6 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return;
     }
     _reading = true;
+    _readingToken = _nextToken;
     unawaited(_read(++_reads, _nextToken));
   }
 
@@ -157,7 +168,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
       _notifications = [
         if (!isFirstPage) ...?_notifications,
-        ...page.notifications,
+        ..._marks.over(page.notifications),
       ];
       _nextToken = page.nextToken;
     });
@@ -199,10 +210,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return;
     }
     setState(() {
-      _notifications = [
-        for (final row in _notifications ?? const <InboxNotification>[])
-          row.id == notification.id ? row.markedRead() : row,
-      ];
+      _notifications = _marks.markOne(_notifications, notification.id);
     });
   }
 
@@ -231,12 +239,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _markingAll = false;
       if (failure == null) {
-        _notifications = [
-          for (final row in _notifications ?? const <InboxNotification>[])
-            row.markedRead(),
-        ];
+        _notifications = _marks.markAll(_notifications);
       }
     });
+    // A page asked for before the mark landed holds rows it does not cover,
+    // unread as they were, so that page is asked for again.
+    if (failure == null && _reading) {
+      unawaited(_read(++_reads, _readingToken));
+    }
     if (failure != null) {
       messenger.showSnackBar(
         SnackBar(
