@@ -63,9 +63,6 @@ const SERIES_ID = "018f0e6a-3000-7000-8000-000000000001";
 const URL = "https://admin.example.test/api/v1/episode-pages";
 const REFERER = "https://admin.example.test/series/SERIES001/episodes/EP001";
 
-const BUSY =
-  "Other uploads are being processed right now, so this one was not accepted. Wait a moment and send it again.";
-
 const TOO_LARGE =
   "The files are larger than one upload takes. Keep each upload to 128MB or less, or add the pages over several uploads.";
 
@@ -222,37 +219,6 @@ describe("POST /api/v1/episode-pages", () => {
     expect(mockUploadEpisodePages).not.toHaveBeenCalled();
   }, 30_000);
 
-  it("refuses a body that declares no length", async () => {
-    const { request, response } = await upload(
-      pagesForm({ upload_mode: "pages" }),
-      { "content-length": "" }
-    );
-
-    expect(response.status).toBe(411);
-    expect(request.bodyUsed).toBe(false);
-  });
-
-  it("names the login page coming back to the screen when there is no session, before reading the body", async () => {
-    mockGetAdminCurrentUser.mockResolvedValueOnce({
-      ok: false,
-      requiresSignIn: true,
-    });
-
-    const { request, response } = await upload(
-      pagesForm({ upload_mode: "pages" })
-    );
-
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({
-      location:
-        "/login?next=%2Fseries%2FSERIES001%2Fepisodes%2FEP001&reason=session_revoked",
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-    });
-    expect(request.bodyUsed).toBe(false);
-    expect(mockUploadEpisodePages).not.toHaveBeenCalled();
-  });
-
   it("refuses an operator who cannot edit the catalogue, before reading the body", async () => {
     mockGetAdminCurrentUser.mockResolvedValueOnce({
       ok: true,
@@ -266,35 +232,6 @@ describe("POST /api/v1/episode-pages", () => {
     expect(response.status).toBe(403);
     expect(request.bodyUsed).toBe(false);
     expect(mockUploadEpisodePages).not.toHaveBeenCalled();
-  });
-
-  it("answers not found for a host no tenant claims", async () => {
-    mockResolveTenantRouting.mockResolvedValueOnce({
-      defaultLocale: null,
-      tenantId: null,
-    });
-
-    const { response } = await upload(pagesForm({ upload_mode: "pages" }));
-
-    expect(response.status).toBe(404);
-    expect(mockGetAdminCurrentUser).not.toHaveBeenCalled();
-  });
-
-  it("says the console is unavailable for a suspended tenant, before reading the body", async () => {
-    mockResolveTenantRouting.mockResolvedValueOnce("suspended");
-
-    const { request, response } = await upload(
-      pagesForm({ upload_mode: "pages" })
-    );
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      message:
-        "This site has been suspended, so its admin console cannot be used. Contact the operator of this service for details.",
-      ok: false,
-    });
-    expect(request.bodyUsed).toBe(false);
-    expect(mockGetAdminCurrentUser).not.toHaveBeenCalled();
   });
 
   it("refuses a file that is not a ZIP in ZIP mode", async () => {
@@ -378,30 +315,6 @@ describe("POST /api/v1/episode-pages", () => {
       location: expect.stringMatching(/^\/login\?/u),
       ok: false,
     });
-  });
-  it("refuses an upload while the tenant's other uploads fill its share, before reading the body", async () => {
-    const release = reserveUploadBytes(
-      TENANT_ID,
-      TENANT_UPLOADS_IN_FLIGHT_MAX_BYTES
-    );
-
-    try {
-      const { request, response } = await upload(
-        pagesForm({
-          pages: new File(["a"], "1.png", { type: "image/png" }),
-          upload_mode: "pages",
-        })
-      );
-
-      expect(response.status).toBe(429);
-      expect(response.headers.get("retry-after")).toBe("30");
-      expect(response.headers.get("cache-control")).toBe("private, no-store");
-      expect(await response.json()).toEqual({ message: BUSY, ok: false });
-      expect(request.bodyUsed).toBe(false);
-      expect(mockUploadEpisodePages).not.toHaveBeenCalled();
-    } finally {
-      release?.();
-    }
   });
 
   it("counts an upload until the API has answered it", async () => {

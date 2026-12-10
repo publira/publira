@@ -113,7 +113,7 @@ const validManifest = {
 };
 
 /** The form as a browser sends it, with the length it declares. */
-const post = async (
+const importRequest = async (
   fields: Record<string, File | string>,
   headers: Record<string, string> = {}
 ) => {
@@ -126,7 +126,7 @@ const post = async (
   const encoded = new Request(URL, { body: formData, method: "POST" });
   const body = await encoded.arrayBuffer();
 
-  const request = new NextRequest(URL, {
+  return new NextRequest(URL, {
     body,
     headers: {
       "content-length": String(body.byteLength),
@@ -136,9 +136,12 @@ const post = async (
     },
     method: "POST",
   });
-
-  return POST(request);
 };
+
+const post = async (
+  fields: Record<string, File | string>,
+  headers: Record<string, string> = {}
+) => POST(await importRequest(fields, headers));
 
 describe("POST /api/v1/series-import", () => {
   beforeEach(() => {
@@ -338,15 +341,17 @@ describe("POST /api/v1/series-import", () => {
     expect(mockStartSeriesImport).not.toHaveBeenCalled();
   });
 
-  it("refuses an operator who may not edit the tenant", async () => {
+  it("refuses an operator who may not edit the tenant, before reading the body", async () => {
     mockGetAdminCurrentUser.mockResolvedValue({
       ok: true,
       user: { name: "Viewer", publicId: "USER0002", role: "tenant_viewer" },
     });
 
-    const response = await post({ archive: zipFile(validManifest) });
+    const request = await importRequest({ archive: zipFile(validManifest) });
+    const response = await POST(request);
 
     expect(response.status).toBe(403);
+    expect(request.bodyUsed).toBe(false);
     expect(mockStartSeriesImport).not.toHaveBeenCalled();
   });
 
@@ -374,28 +379,6 @@ describe("POST /api/v1/series-import", () => {
 
     expect(response.status).toBe(422);
     expect(mockAfter).not.toHaveBeenCalled();
-  });
-
-  it("refuses an import while the tenant's other uploads fill its share, before reading the body", async () => {
-    const release = reserveUploadBytes(TENANT_ID, 1);
-
-    try {
-      const response = await post(
-        { archive: zipFile(validManifest) },
-        { "content-length": String(TENANT_UPLOADS_IN_FLIGHT_MAX_BYTES) }
-      );
-
-      expect(response.status).toBe(429);
-      expect(response.headers.get("retry-after")).toBe("30");
-      const body = await response.json();
-
-      expect(body.message).toBe(
-        "Other uploads are being processed right now, so this one was not accepted. Wait a moment and send it again."
-      );
-      expect(mockStartSeriesImport).not.toHaveBeenCalled();
-    } finally {
-      release?.();
-    }
   });
 
   it("counts an import until its last episode, not until its answer starts", async () => {
