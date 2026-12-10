@@ -33,6 +33,39 @@ const nextConfig: NextConfig = {
     // Retries Next-managed navigation, prefetch, and Server Actions; not direct client requests.
     useOffline: true,
   },
+  headers: () => [
+    // Sent with every response the site gives, the ones `proxy.ts` answers
+    // itself included. The site offers no page to be shown inside another one,
+    // so a reader only ever acts on a page of the site they can see whole.
+    {
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+      source: "/:path*",
+    },
+    // Keeps the browser to HTTPS for the host. The edge terminates TLS and
+    // reaches this app over plain HTTP, so the scheme the browser used is the
+    // `X-Forwarded-Proto` the edge sets on every request. includeSubDomains is
+    // left off: a tenant's domain can have names that no install of Publira
+    // serves.
+    {
+      has: [{ key: "x-forwarded-proto", type: "header", value: "https" }],
+      headers: [
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      ],
+      source: "/:path*",
+    },
+    // The pages a reader opens from a mail carry its token in the URL, so
+    // nothing they load or link to from another origin learns where they came
+    // from. The rest of the site keeps the browser's default, which tells the
+    // sites it links to that the reader came from this one.
+    {
+      headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      source:
+        "/:locale([a-z]{2}(?:-[A-Za-z]{4})?)?/:page(confirm-email|confirm-password|verify)",
+    },
+  ],
   images: {
     // image-server converts and resizes through Manael, so `next/image` asks it
     // for the width it needs instead of re-encoding through `/_next/image`.

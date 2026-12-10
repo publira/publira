@@ -2,8 +2,8 @@
 title: 엣지
 description: 설치 환경 앞에 놓이는 로드 밸런서, 프록시, CDN이 해야 하는 일을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-10
+source_updated: 2026-12-10
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -80,6 +80,8 @@ redirect_from:
 공개 인증 기관이 발급하는 모든 인증서는 Certificate Transparency 로그에 게시되며, 누구나 도메인으로 검색할 수 있습니다. 따라서 테넌트의 도메인 아래에 있는 콘솔 호스트는 사이트의 도메인으로 찾아낼 수 있습니다. [별도 도메인의 콘솔 호스트](../../3-operations/2-tenants.md#별도-도메인의-콘솔-호스트)에서 권장하는 대로 콘솔 호스트를 별도 도메인에 두는 경우, 분리된 상태를 유지하려면 전용 인증서가 필요합니다. 사이트의 호스트도 함께 담은 인증서는 둘을 다시 연결합니다.
 
 일반 HTTP는 리디렉션으로 HTTPS로 보내, 호스트 이름만 입력한 독자도 사이트에 도착하게 하세요. TLS를 종단하는 홉 뒤에서는 엣지가 일반 HTTP로 프로세스에 접속해도 됩니다. `PUBLIRA_TENANT_URL_SCHEME`은 엣지가 프로세스에 접속하는 방식이 아니라 독자가 여는 주소를 나타내므로 `https`로 둡니다.
+
+웹 앱은 엣지에 HTTPS로 도착한 요청에 대한 모든 응답에 `Strict-Transport-Security` 헤더를 붙여, 브라우저가 해당 호스트를 HTTPS로만 열도록 합니다. 이 헤더의 유효 기간은 1년이며 `includeSubDomains`는 붙이지 않습니다. 웹 앱은 요청의 스킴을 `X-Forwarded-Proto`로 판단하므로, 엣지는 이 헤더를 독자가 사용한 스킴으로 설정하고 호출자가 보낸 값을 대체합니다. 헤더를 한 번 받은 브라우저는 1년이 지날 때까지 그 호스트를 HTTPS로만 열기 때문에, 호스트를 다시 일반 HTTP로 제공하는 것은 HTTPS 없이 그만큼의 기간이 지난 뒤에만 하세요.
 
 ### 테넌트 추가
 

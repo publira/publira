@@ -124,10 +124,14 @@ The edge **adds** what a backend reads back:
 | --- | --- |
 | `Host`, unrewritten | Tenant resolution in every app |
 | `X-Forwarded-Host` | Tenant resolution, and the CSRF origin check when the public host differs from `Host` |
-| `X-Forwarded-Proto` | The CSRF origin check |
+| `X-Forwarded-Proto` | The CSRF origin check, and whether a response carries `Strict-Transport-Security` |
 | `X-Forwarded-For` (Traefik) or `Forwarded` (nginx, Caddy) | The client IP in access tokens and audit log entries, and, through the `host=` of `Forwarded` ahead of `X-Forwarded-Host`, tenant resolution and the CSRF origin check |
 
 Each of them is **set**, never appended to. The client is outside the trust boundary, so no value it sent reaches a backend: the apps read `X-Forwarded-Host` and `X-Forwarded-Proto` as they arrive, and `publira server`, which reads the client address header from the right past the proxies its `PUBLIRA_TRUSTED_PROXIES` names and the host from those proxies alone, then finds the one address and the one host the edge wrote. `Forwarded` carries it as `for=` and the address, quoted and in brackets when it is an IPv6 address.
+
+### Response headers
+
+The apps set the headers that protect a response, and the edge passes them on as they are: `Content-Security-Policy: frame-ancestors 'none'` and `X-Content-Type-Options: nosniff` on every response, `Referrer-Policy: same-origin` on every response of the consoles and on the pages of `web-storefront` a mail links to with a token, and `Strict-Transport-Security`. The last is the apps' too, though only the part that terminates TLS knows the scheme a browser used: an app sends it for a request whose `X-Forwarded-Proto` is `https`, the header the edge sets above, so an edge that terminates TLS needs nothing more for it. An edge that sends a `Strict-Transport-Security` of its own as well leaves the browser reading the first one.
 
 ### A trusted hop in front
 
