@@ -361,6 +361,72 @@ describe("MfaSettingsCard", { timeout: caseTimeout }, () => {
     expect(screen.getByText("CCCCC-DDDDD")).toBeDefined();
   });
 
+  // The secret exists only in this render, so a refused code must leave it and
+  // the field on screen for the operator to try again rather than start over.
+  it("keeps the secret and the code on screen when the confirmation is refused", async () => {
+    start.mockResolvedValue({
+      message: "",
+      ok: true,
+      qr: { path: "M0 0h1v1H0z", size: 21 },
+      secret: "JBSWY3DPEHPK3PXP",
+    });
+    confirm.mockResolvedValue({
+      message: "The code is incorrect.",
+      ok: false,
+    });
+
+    renderCard(disabled);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Set up" }, onScreen)
+    );
+    expect(
+      await screen.findByText("JBSWY3DPEHPK3PXP", {}, onScreen)
+    ).toBeDefined();
+
+    await submitCode("Turn on two-step verification", "000000");
+    expect(
+      await screen.findByText("The code is incorrect.", {}, onScreen)
+    ).toBeDefined();
+    await settled("Turn on two-step verification");
+
+    const form = await formOf("Turn on two-step verification");
+    expect(form.getByText("The code is incorrect.")).toBeDefined();
+    expect(form.getByText("JBSWY3DPEHPK3PXP")).toBeDefined();
+    expect(
+      form.getByLabelText<HTMLInputElement>("Verification code").value
+    ).toBe("000000");
+    expect(screen.queryByRole("button", { name: "Set up" })).toBeNull();
+    expect(screen.queryByText("Recovery codes")).toBeNull();
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the factor's forms and the code on screen when turning it off is refused", async () => {
+    disable.mockResolvedValue({
+      message: "The code is incorrect.",
+      ok: false,
+    });
+
+    renderCard(enabled);
+
+    await submitCode("Turn off", "000000");
+    expect(
+      await screen.findByText("The code is incorrect.", {}, onScreen)
+    ).toBeDefined();
+    await settled("Turn off");
+
+    const form = await formOf("Turn off");
+    expect(form.getByText("The code is incorrect.")).toBeDefined();
+    expect(
+      form.getByLabelText<HTMLInputElement>("Verification code").value
+    ).toBe("000000");
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeDefined();
+    expect(
+      screen.queryByText("Two-step verification has been turned off.")
+    ).toBeNull();
+    expect(disable.mock.calls[0]?.[1].get("tenant_id")).toBe("TENANT001");
+  });
+
   it("keeps the codes a regeneration issued when a later one is refused", async () => {
     regenerate
       .mockResolvedValueOnce({
