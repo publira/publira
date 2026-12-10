@@ -1236,7 +1236,12 @@
         "dropped": "{$name}已放在第{$position}位。",
         "cancelled": "已取消移动。{$name}回到第{$position}位。"
       },
-      "view_action": "查看"
+      "view_action": "查看",
+      "time_zone_unavailable": {
+        "entry": "无法加载时区，暂时无法输入日期时间。请稍后重新加载页面。",
+        "period": "无法加载时区，此页面的日期暂时按{$time_zone}计算。请稍后重新加载页面。",
+        "save": "无法加载时区，因此未保存。请稍后再试。"
+      }
     },
     "contact_messages": {
       "title": "咨询",
@@ -3405,6 +3410,7 @@
         "field_description": "以IANA时区名称保存（例如Asia/Shanghai）。输入地区或城市即可缩小候选范围。",
         "submit": "保存时区",
         "saved": "时区已保存。",
+        "load_error_hint": "此时保存会覆盖已保存的时区，请先重新加载页面，然后再修改。",
         "load_failed": "无法加载时区。请稍后再试。",
         "save_failed": "无法保存时区。请稍后再试。",
         "validation": {

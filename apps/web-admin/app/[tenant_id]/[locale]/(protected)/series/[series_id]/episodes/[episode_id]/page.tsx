@@ -56,7 +56,10 @@ import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-setti
 import { getTenantId } from "#lib/tenant-id";
 import { findTenantLocales } from "#lib/tenant-locales";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import {
+  getTenantDisplayTimeZone,
+  readTenantTimeZone,
+} from "#lib/tenant-timezone";
 import {
   resolveTranslationToEdit,
   translationEditPath,
@@ -445,7 +448,7 @@ const EpisodeScheduleSection = async ({ params }: EditEpisodeSectionProps) => {
 
   const [episodeResult, timeZone, reviewRequired] = await Promise.all([
     loadEpisode(context),
-    getTenantDisplayTimeZone(context.tenantId),
+    readTenantTimeZone(context.tenantId),
     readReviewRequired(context),
   ]);
 
@@ -655,7 +658,7 @@ const EpisodeFreeWindowsSectionData = async ({
 
   const [episodeResult, timeZone] = await Promise.all([
     loadEpisode(context),
-    getTenantDisplayTimeZone(context.tenantId),
+    readTenantTimeZone(context.tenantId),
   ]);
 
   if (!episodeResult.ok) {
@@ -710,7 +713,7 @@ const EpisodeCampaignPricesSectionData = async ({
   const [episodeResult, currency, timeZone] = await Promise.all([
     loadEpisode(context),
     getTenantCurrency(context.tenantId),
-    getTenantDisplayTimeZone(context.tenantId),
+    readTenantTimeZone(context.tenantId),
   ]);
 
   if (!episodeResult.ok) {

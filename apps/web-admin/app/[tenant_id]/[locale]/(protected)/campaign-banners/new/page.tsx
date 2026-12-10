@@ -14,7 +14,7 @@ import {
 import { isSignedInTenantEditor } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { CampaignBannerForm } from "../_components/campaign-banner-form";
 import { createCampaignBannerAction } from "../_lib/actions";
@@ -47,7 +47,7 @@ const NewCampaignBannerFormSkeleton = () => (
 
 const NewCampaignBannerFormData = async () => {
   const tenantId = await getTenantId();
-  const timeZone = await getTenantDisplayTimeZone(tenantId);
+  const timeZone = await readTenantTimeZone(tenantId);
 
   return (
     <CampaignBannerForm

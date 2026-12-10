@@ -7,7 +7,7 @@ import { getLocale } from "#lib/locale";
 import { listAllSeries } from "#lib/series";
 import { listSubscriptionPlanNames } from "#lib/subscription-plan";
 import { findTenantLocales } from "#lib/tenant-locales";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type {
   AnnouncementItem,
@@ -50,7 +50,7 @@ export const AnnouncementFormData = async ({
   const [tenantLocales, timeZone, seriesResult, plansResult] =
     await Promise.all([
       findTenantLocales(tenantId),
-      getTenantDisplayTimeZone(tenantId),
+      readTenantTimeZone(tenantId),
       listAllSeries(),
       readAudiencePlans(tenantId),
     ]);

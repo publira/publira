@@ -1236,7 +1236,12 @@
         "dropped": "{$name} dropped at position {$position}.",
         "cancelled": "Move cancelled. {$name} returned to position {$position}."
       },
-      "view_action": "View"
+      "view_action": "View",
+      "time_zone_unavailable": {
+        "entry": "Could not load the time zone, so dates cannot be entered right now. Reload the page later.",
+        "period": "Could not load the time zone, so the days on this screen are counted in {$time_zone} for now. Reload the page later.",
+        "save": "Could not load the time zone, so nothing was saved. Please try again later."
+      }
     },
     "contact_messages": {
       "title": "Contact messages",
@@ -3405,6 +3410,7 @@
         "field_description": "Stored as an IANA time zone name (for example America/New_York). Type a region or a city to narrow the list.",
         "submit": "Save the time zone",
         "saved": "The time zone was saved.",
+        "load_error_hint": "Saving now would overwrite the stored time zone, so reload the page before changing it.",
         "load_failed": "Could not load the time zone. Please try again later.",
         "save_failed": "Could not save the time zone. Please try again later.",
         "validation": {

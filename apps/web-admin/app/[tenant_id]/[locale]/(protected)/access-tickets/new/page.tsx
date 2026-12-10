@@ -17,7 +17,7 @@ import { isSignedInTenantAdmin } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { listAllSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const tenantId = await getTenantId();
@@ -50,7 +50,7 @@ const NewAccessTicketFormData = async () => {
   const tenantId = await getTenantId();
 
   const [timeZone, seriesResult] = await Promise.all([
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
     listAllSeries(),
   ]);
 

@@ -15,7 +15,7 @@ const {
   mockDeleteEpisodeTranslation,
   mockGetAccessToken,
   mockGetEpisode,
-  mockGetTenantDisplayTimeZone,
+  mockReadTenantTimeZone,
   mockRedirect,
   mockRenewEpisodeImageUrls,
   mockReorderEpisodeImages,
@@ -45,7 +45,7 @@ const {
   mockDeleteEpisodeTranslation: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetEpisode: vi.fn(),
-  mockGetTenantDisplayTimeZone: vi.fn(),
+  mockReadTenantTimeZone: vi.fn(),
   mockRedirect: vi.fn(),
   mockRenewEpisodeImageUrls: vi.fn(),
   mockReorderEpisodeImages: vi.fn(),
@@ -162,7 +162,7 @@ vi.mock("#lib/episode-free-window", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
+  readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
 const layoutFormData = (fields: Record<string, string>) => {
@@ -226,7 +226,7 @@ describe("episode actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -637,7 +637,7 @@ describe("episode actions", () => {
   });
 
   it("updating the publish schedule reads the datetime-local wall clock in the tenant time zone", async () => {
-    mockGetTenantDisplayTimeZone.mockResolvedValue("America/Los_Angeles");
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
 
     const { updateEpisodeScheduleAction } = await import("./actions");
@@ -660,7 +660,7 @@ describe("episode actions", () => {
       },
       "en"
     );
-    expect(mockGetTenantDisplayTimeZone).toHaveBeenCalledWith("TENANT001");
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith("TENANT001");
   });
 
   // The API publishes a draft at once with a time that has passed, and leaves
@@ -2265,7 +2265,7 @@ describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

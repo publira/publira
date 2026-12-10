@@ -27,7 +27,7 @@ import { resolvePurchaseAvailability } from "#lib/purchase-availability";
 import { getSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { EpisodeForm } from "../_components/episode-form";
 import { createEpisodeAction } from "../_lib/actions";
@@ -102,7 +102,7 @@ const NewEpisodeFormData = async ({
 
   const [timeZone, seriesResult, purchaseSettingsResult, currency] =
     await Promise.all([
-      getTenantDisplayTimeZone(tenantId),
+      readTenantTimeZone(tenantId),
       getSeries({ publicId: seriesId }),
       getTenantPurchaseSettings(tenantId, locale),
       getTenantCurrency(tenantId),

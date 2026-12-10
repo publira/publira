@@ -9,7 +9,7 @@ const {
   mockCreateSeriesCampaignPrices,
   mockCreateSeriesFreeWindows,
   mockGetAccessToken,
-  mockGetTenantDisplayTimeZone,
+  mockReadTenantTimeZone,
   mockListAllCreators,
   mockListAllEpisodes,
   mockListCreatorRoles,
@@ -24,7 +24,7 @@ const {
   mockCreateSeriesCampaignPrices: vi.fn(),
   mockCreateSeriesFreeWindows: vi.fn(),
   mockGetAccessToken: vi.fn(),
-  mockGetTenantDisplayTimeZone: vi.fn(),
+  mockReadTenantTimeZone: vi.fn(),
   mockListAllCreators: vi.fn(),
   mockListAllEpisodes: vi.fn(),
   mockListCreatorRoles: vi.fn(),
@@ -101,7 +101,7 @@ vi.mock("#lib/episode-free-window", () => ({
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
+  readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
 const createEpisodeFormData = (): FormData => {
@@ -129,7 +129,7 @@ describe("episode create actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -739,7 +739,7 @@ describe("createSeriesFreeWindowsAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
     mockListAllEpisodes.mockResolvedValue({
       episodes: [1, 2, 3].map((n) => ({ id: campaignEpisodeId(n) })),
@@ -916,7 +916,7 @@ describe("createSeriesCampaignPricesAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
     mockListAllEpisodes.mockResolvedValue({
       episodes: [1, 2, 3].map((n) => ({ id: campaignEpisodeId(n) })),
@@ -1074,7 +1074,7 @@ describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

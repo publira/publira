@@ -5,13 +5,18 @@ import type { ReactNode } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 
 interface PublishAtInputProps {
-  /** What a value means on this form; the create form and the schedule differ. */
+  /**
+   * What a value means on this form; the create form and the schedule differ.
+   * Shown only while the tenant's zone is known.
+   */
   children: ReactNode;
   /** The stored publication instant, empty while there is none. */
   initialValue?: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /** When the episode is published, posted as `publish_at`. */
@@ -33,7 +38,11 @@ export const PublishAtInput = ({
         step={60}
         timeZone={timeZone}
       />
-      <Field.Description>{children}</Field.Description>
+      {timeZone ? (
+        <Field.Description>{children}</Field.Description>
+      ) : (
+        <TimeZoneUnavailableMessage />
+      )}
     </Field.Content>
   </Field.Root>
 );

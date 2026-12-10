@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import { MAX_INT32 } from "#lib/int32";
 import type { PromotionCodeItem } from "#lib/promotion-code-shared";
 
@@ -15,7 +16,7 @@ interface PromotionCodeLimitsFieldsProps {
     PromotionCodeItem,
     "endsAt" | "maxRedemptions" | "maxRedemptionsPerReader" | "startsAt"
   >;
-  timeZone: string;
+  timeZone: string | null;
 }
 
 /**
@@ -64,14 +65,18 @@ export const PromotionCodeLimitsFields = ({
             timeZone={timeZone}
           />
           <ActionForm.FieldError name="ends_at" />
-          <Field.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-              <Message
-                message="admin.promotion_codes.form.ends_at_description"
-                values={{ time_zone: timeZone }}
-              />
-            </Suspense>
-          </Field.Description>
+          {timeZone ? (
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                <Message
+                  message="admin.promotion_codes.form.ends_at_description"
+                  values={{ time_zone: timeZone }}
+                />
+              </Suspense>
+            </Field.Description>
+          ) : (
+            <TimeZoneUnavailableMessage />
+          )}
         </Field.Content>
       </Field.Root>
     </div>

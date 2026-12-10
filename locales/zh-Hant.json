@@ -1236,7 +1236,12 @@
         "dropped": "{$name}已放在第{$position}位。",
         "cancelled": "已取消移動。{$name}回到第{$position}位。"
       },
-      "view_action": "檢視"
+      "view_action": "檢視",
+      "time_zone_unavailable": {
+        "entry": "無法載入時區，暫時無法輸入日期時間。請稍後重新載入頁面。",
+        "period": "無法載入時區，此頁面的日期暫時按{$time_zone}計算。請稍後重新載入頁面。",
+        "save": "無法載入時區，因此未儲存。請稍後再試。"
+      }
     },
     "contact_messages": {
       "title": "諮詢",
@@ -3405,6 +3410,7 @@
         "field_description": "以IANA時區名稱儲存（例如Asia/Taipei）。輸入地區或城市即可縮小候選範圍。",
         "submit": "儲存時區",
         "saved": "時區已儲存。",
+        "load_error_hint": "此時儲存會覆蓋已儲存的時區，請先重新載入頁面，再進行修改。",
         "load_failed": "無法載入時區。請稍後再試。",
         "save_failed": "無法儲存時區。請稍後再試。",
         "validation": {

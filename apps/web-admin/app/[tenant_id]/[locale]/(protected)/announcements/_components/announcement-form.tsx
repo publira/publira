@@ -9,6 +9,7 @@ import { Suspense } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import { getMessages } from "#lib/get-messages";
 import type { TenantLocales } from "#lib/tenant-locales";
 
@@ -47,8 +48,11 @@ interface AnnouncementFormProps {
    * read: the form then takes the announcement in the default language alone.
    */
   tenantLocales: TenantLocales | null;
-  /** The tenant's display zone, which the delivery and banner times are written in. */
-  timeZone: string;
+  /**
+   * The tenant's zone, which the delivery and banner times are written in;
+   * `null` when it could not be read.
+   */
+  timeZone: string | null;
 }
 
 /** The fields' placeholders, which are attributes rather than nodes. */
@@ -352,16 +356,20 @@ export const AnnouncementForm = async ({
                       step={60}
                       timeZone={timeZone}
                     />
-                    <Field.Description>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-3/4" />}
-                      >
-                        <Message
-                          message="admin.announcements.form.pinned_until_description"
-                          values={{ time_zone: timeZone }}
-                        />
-                      </Suspense>
-                    </Field.Description>
+                    {timeZone ? (
+                      <Field.Description>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-3/4" />}
+                        >
+                          <Message
+                            message="admin.announcements.form.pinned_until_description"
+                            values={{ time_zone: timeZone }}
+                          />
+                        </Suspense>
+                      </Field.Description>
+                    ) : (
+                      <TimeZoneUnavailableMessage />
+                    )}
                   </Field.Content>
                 </Field.Root>
               </AnnouncementPinned.While>
@@ -378,14 +386,18 @@ export const AnnouncementForm = async ({
                   initialDeliverAt={initialDeliverAt}
                   timeZone={timeZone}
                 />
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                    <Message
-                      message="admin.announcements.form.deliver_at_description"
-                      values={{ time_zone: timeZone }}
-                    />
-                  </Suspense>
-                </Field.Description>
+                {timeZone ? (
+                  <Field.Description>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                      <Message
+                        message="admin.announcements.form.deliver_at_description"
+                        values={{ time_zone: timeZone }}
+                      />
+                    </Suspense>
+                  </Field.Description>
+                ) : (
+                  <TimeZoneUnavailableMessage />
+                )}
                 <ActionForm.FieldError name="deliverAt" />
               </Field.Content>
             </Field.Root>

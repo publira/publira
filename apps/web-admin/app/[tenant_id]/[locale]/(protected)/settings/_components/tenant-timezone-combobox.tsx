@@ -18,10 +18,11 @@ export const TenantTimezoneCombobox = ({
 }: {
   children: ReactNode;
   disabled: boolean;
-  initialTimezone: string;
+  /** The saved zone, absent when the read failed: the field then starts empty. */
+  initialTimezone?: string;
 }) => {
   const t = useClientMessages();
-  const [timezone, setTimezone] = useState(initialTimezone);
+  const [timezone, setTimezone] = useState(initialTimezone ?? "");
 
   const items = useMemo<Combobox.Item[]>(() => {
     const zones = listSupportedTimeZones();

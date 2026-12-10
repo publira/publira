@@ -52,7 +52,7 @@ import {
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type {
   BulkEditEpisodeCreditsActionState,
@@ -152,11 +152,15 @@ const toScheduledAt = async (
 
   // The form posts an absolute instant resolved against the zone it was
   // rendered in. A leftover `datetime-local` wall clock (no JS) is still
-  // accepted and read in the tenant's current display zone.
+  // accepted and read in the tenant's current zone.
   const [t, timeZone] = await Promise.all([
     getMessagesFor(locale),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
+
+  if (!timeZone) {
+    return toCreateFailure(t("admin.common.time_zone_unavailable.save"));
+  }
 
   const value = toInstantIsoString(publishAtRaw, timeZone);
   const parsed = parseInstant(value);
@@ -745,7 +749,7 @@ export const createSeriesFreeWindowsAction = async (
 
   const period = await toScheduledPeriod(
     parsed.data,
-    await getTenantDisplayTimeZone(tenantId),
+    await readTenantTimeZone(tenantId),
     locale
   );
 
@@ -873,7 +877,7 @@ export const createSeriesCampaignPricesAction = async (
 
   const period = await toScheduledPeriod(
     parsed.data,
-    await getTenantDisplayTimeZone(tenantId),
+    await readTenantTimeZone(tenantId),
     locale
   );
 

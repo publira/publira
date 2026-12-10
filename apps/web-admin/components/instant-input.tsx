@@ -14,7 +14,8 @@ interface InstantInputProps {
   /** Whether the wall clock has to be filled in before the form submits. */
   required?: boolean;
   step?: number;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /**
@@ -27,6 +28,10 @@ interface InstantInputProps {
  * the one the wall clock names: `datetime-local` holds minutes, so resolving
  * an untouched field again would drop the seconds of an instant the API wrote
  * and move a value the operator never edited.
+ *
+ * Without the tenant's zone the wall clock stays empty and closed, and the
+ * stored instant is posted as it was: a wall clock read in a stand-in zone
+ * would save a different instant than the one the operator typed.
  */
 export const InstantInput = ({
   initialValue = "",
@@ -36,8 +41,26 @@ export const InstantInput = ({
   step,
   timeZone,
 }: InstantInputProps) => {
-  const initialLocalValue = toDateTimeLocalValue(initialValue, timeZone);
+  const initialLocalValue = timeZone
+    ? toDateTimeLocalValue(initialValue, timeZone)
+    : "";
+
   const [localValue, setLocalValue] = useState(initialLocalValue);
+
+  if (!timeZone) {
+    return (
+      <>
+        <input name={name} type="hidden" value={initialValue} />
+        <Input
+          disabled
+          name={`${name}_local`}
+          step={step}
+          type="datetime-local"
+          value=""
+        />
+      </>
+    );
+  }
 
   return (
     <>

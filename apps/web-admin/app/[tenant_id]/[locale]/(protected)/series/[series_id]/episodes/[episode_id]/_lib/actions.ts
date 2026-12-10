@@ -80,7 +80,7 @@ import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { READING_DIRECTIONS } from "#lib/reading-layout";
 import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { translationEditPath } from "#lib/translation-locales";
 import { volumesCacheTag } from "#lib/volume";
 
@@ -288,11 +288,15 @@ const parsePublishAtToRFC3339 = async (
 
   // The form posts an absolute instant resolved against the zone it was
   // rendered in. A leftover `datetime-local` wall clock (no JS) is still
-  // accepted and read in the tenant's current display zone.
+  // accepted and read in the tenant's current zone.
   const [t, timeZone] = await Promise.all([
     getMessagesFor(locale),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
+
+  if (!timeZone) {
+    return toFailure(t("admin.common.time_zone_unavailable.save"));
+  }
 
   const iso = toInstantIsoString(value, timeZone);
   const parsed = parseInstant(iso);
@@ -1474,7 +1478,7 @@ export const createEpisodeFreeWindowAction = async (
 
   const period = await toScheduledPeriod(
     parsed.data,
-    await getTenantDisplayTimeZone(tenantId),
+    await readTenantTimeZone(tenantId),
     locale
   );
 
@@ -1578,7 +1582,7 @@ export const createEpisodeCampaignPriceAction = async (
 
   const period = await toScheduledPeriod(
     parsed.data,
-    await getTenantDisplayTimeZone(tenantId),
+    await readTenantTimeZone(tenantId),
     locale
   );
 

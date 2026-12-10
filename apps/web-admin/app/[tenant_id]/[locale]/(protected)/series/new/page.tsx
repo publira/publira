@@ -26,7 +26,7 @@ import { listTagSuggestions } from "#lib/tag";
 import { getTenantCommentSettings } from "#lib/tenant-comment-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { SeriesForm } from "../_components/series-form";
 import { createSeriesAction } from "../_lib/actions";
@@ -85,7 +85,7 @@ const NewSeriesFormData = async () => {
     getTenantCommentSettings(tenantId, locale),
     // Likewise for the tenant's default place of sale.
     getTenantPurchaseSettings(tenantId, locale),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
     // The placeholders are attributes, which cannot stream in as nodes.
     getMessagesFor(locale),
     isSignedInTenantEditorButNotAdmin(tenantId),

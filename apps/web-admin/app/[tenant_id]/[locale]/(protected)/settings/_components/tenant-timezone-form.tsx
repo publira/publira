@@ -13,7 +13,8 @@ import { TenantTimezoneCombobox } from "./tenant-timezone-combobox";
 
 interface TenantTimezoneFormProps {
   canEdit: boolean;
-  initialTimezone: string;
+  /** The saved zone, absent when the read failed. */
+  initialTimezone?: string;
   loadErrorMessage?: string;
   tenantId: string;
 }
@@ -23,82 +24,98 @@ export const TenantTimezoneForm = ({
   initialTimezone,
   loadErrorMessage,
   tenantId,
-}: TenantTimezoneFormProps) => (
-  <ConsoleSection.Root>
-    <ConsoleSection.Header>
-      <ConsoleSection.Heading>
-        <ConsoleSection.Title>
-          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-            <Message message="admin.settings.timezone.title" />
-          </Suspense>
-        </ConsoleSection.Title>
-        <ConsoleSection.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.settings.timezone.description" />
-          </Suspense>
-        </ConsoleSection.Description>
-      </ConsoleSection.Heading>
-    </ConsoleSection.Header>
-    <ActionForm.Root
-      action={updateTenantTimezoneAction}
-      className="grid gap-4 sm:max-w-lg"
-    >
-      <input name="tenant_id" type="hidden" value={tenantId} />
+}: TenantTimezoneFormProps) => {
+  // A failed read would save a stand-in over the real zone, so editing stays
+  // closed until the read succeeds.
+  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
 
-      <ActionForm.Fieldset>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <Message message="admin.settings.timezone.label" />
+  return (
+    <ConsoleSection.Root>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+              <Message message="admin.settings.timezone.title" />
             </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <TenantTimezoneCombobox
-              disabled={!canEdit}
-              initialTimezone={initialTimezone}
-            >
-              <Combobox.Popup>
-                <Combobox.Empty>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    <Message message="admin.settings.timezone.empty" />
-                  </Suspense>
-                </Combobox.Empty>
-                <Combobox.Items />
-              </Combobox.Popup>
-            </TenantTimezoneCombobox>
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.timezone.field_description" />
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.settings.timezone.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
+      <ActionForm.Root
+        action={updateTenantTimezoneAction}
+        className="grid gap-4 sm:max-w-lg"
+      >
+        <input name="tenant_id" type="hidden" value={tenantId} />
+
+        <ActionForm.Fieldset>
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Message message="admin.settings.timezone.label" />
               </Suspense>
-            </Field.Description>
-          </Field.Content>
-        </Field.Root>
-      </ActionForm.Fieldset>
+            </Field.Label>
+            <Field.Content>
+              <TenantTimezoneCombobox
+                disabled={fieldsDisabled}
+                initialTimezone={initialTimezone}
+                // The pick starts from the saved zone, so a read that recovers
+                // has to start it over.
+                key={initialTimezone}
+              >
+                <Combobox.Popup>
+                  <Combobox.Empty>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <Message message="admin.settings.timezone.empty" />
+                    </Suspense>
+                  </Combobox.Empty>
+                  <Combobox.Items />
+                </Combobox.Popup>
+              </TenantTimezoneCombobox>
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.timezone.field_description" />
+                </Suspense>
+              </Field.Description>
+            </Field.Content>
+          </Field.Root>
+        </ActionForm.Fieldset>
 
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
+        {canEdit ? null : (
+          <FormMessage variant="destructive">
+            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+              <Message message="admin.settings.admin_only" />
+            </Suspense>
+          </FormMessage>
+        )}
 
-      {loadErrorMessage ? (
-        <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
-      ) : null}
+        {loadErrorMessage ? (
+          <FormMessage variant="destructive">
+            <span className="block">{loadErrorMessage}</span>
+            <span className="block">
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.timezone.load_error_hint" />
+              </Suspense>
+            </span>
+          </FormMessage>
+        ) : null}
 
-      <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit disabled={!canEdit}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-            <ActionForm.Idle>
-              <Message message="admin.settings.timezone.submit" />
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Message message="admin.settings.saving" />
-            </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
-      </div>
-    </ActionForm.Root>
-  </ConsoleSection.Root>
-);
+        <div className="mt-2 flex justify-end gap-2">
+          <ActionForm.Submit disabled={fieldsDisabled}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <ActionForm.Idle>
+                <Message message="admin.settings.timezone.submit" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <Message message="admin.settings.saving" />
+              </ActionForm.Pending>
+            </Suspense>
+          </ActionForm.Submit>
+        </div>
+      </ActionForm.Root>
+    </ConsoleSection.Root>
+  );
+};

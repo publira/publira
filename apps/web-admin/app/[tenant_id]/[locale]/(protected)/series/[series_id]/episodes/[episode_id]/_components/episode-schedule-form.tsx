@@ -26,7 +26,8 @@ interface EpisodeScheduleFormProps {
     formData: FormData
   ) => Promise<EpisodeEditActionState>;
   tenantId: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 export const EpisodeScheduleForm = ({
@@ -70,12 +71,14 @@ export const EpisodeScheduleForm = ({
 
       <ActionForm.Fieldset>
         <PublishAtInput initialValue={scheduledAt} timeZone={timeZone}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-            <Message
-              message="admin.series.episodes.schedule_publish_at_description"
-              values={{ time_zone: timeZone }}
-            />
-          </Suspense>
+          {timeZone ? (
+            <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+              <Message
+                message="admin.series.episodes.schedule_publish_at_description"
+                values={{ time_zone: timeZone }}
+              />
+            </Suspense>
+          ) : null}
         </PublishAtInput>
       </ActionForm.Fieldset>
 

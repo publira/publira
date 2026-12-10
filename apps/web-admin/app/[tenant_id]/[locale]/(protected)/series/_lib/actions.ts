@@ -74,7 +74,7 @@ import {
   MAX_WAIT_FREE_HOURS,
 } from "#lib/series-wait-free-shared";
 import { SURFACE_AVAILABILITIES } from "#lib/surface-availability";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { translationEditPath } from "#lib/translation-locales";
 
 import type {
@@ -330,8 +330,12 @@ const resolvePublishedAt = async (
 
   const [t, timeZone] = await Promise.all([
     getMessagesFor(locale),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
+
+  if (!timeZone) {
+    return toFailure(t("admin.common.time_zone_unavailable.save"), mode);
+  }
 
   const publishedAt = toInstantIsoString(publishedAtRaw, timeZone);
 

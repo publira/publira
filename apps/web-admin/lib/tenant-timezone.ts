@@ -14,7 +14,7 @@ import { getAccessToken } from "./session";
 
 export type GetTenantTimezoneResult =
   | { ok: true; timezone: string }
-  | { ok: false; message: string; timezone: string };
+  | { ok: false; message: string };
 
 export type UpdateTenantTimezoneResult =
   | { ok: true; timezone: string }
@@ -57,32 +57,41 @@ export const getTenantTimezone = async (
 
   const t = await getMessagesFor(locale);
 
-  return {
-    message: t("admin.settings.timezone.load_failed"),
-    ok: false,
-    timezone: DEFAULT_TIME_ZONE,
-  };
+  return { message: t("admin.settings.timezone.load_failed"), ok: false };
 };
 
 /**
- * Display / conversion zone for every date the admin console shows or accepts.
- * One entry point, so a screen never falls back to the fixed
+ * The tenant's zone, or `null` when the tenant read failed.
+ *
+ * For a date the operator enters, and for a period a screen derives on its
+ * own: either one read in a stand-in zone stores or shows a different instant
+ * than the one meant, so the caller has to refuse the entry or say the zone is
+ * missing rather than go on in {@link DEFAULT_TIME_ZONE}.
+ */
+export const readTenantTimeZone = async (
+  tenantId: string
+): Promise<string | null> => {
+  const info = await getTenantPublicInfo(tenantId);
+
+  return info?.timezone ?? null;
+};
+
+/**
+ * Display zone for every stored date the admin console shows. One entry point, so a screen never falls back to the fixed
  * `DEFAULT_TIME_ZONE` by omission and the console agrees with the public site
  * about what the tenant's wall clock is.
  *
  * An unavailable tenant read degrades to {@link DEFAULT_TIME_ZONE} rather than
  * to the host's zone, so the rendered wall clock never depends on where the
- * container runs. The read is the public `GetTenant`, tagged
+ * container runs. That is only good enough to format a stored instant: a date
+ * the operator enters or a period a screen derives reads
+ * {@link readTenantTimeZone} instead. The read is the public `GetTenant`, tagged
  * `tenant:<id>:site`, which saving the zone clears, so a change reaches every
  * screen.
  */
 export const getTenantDisplayTimeZone = async (
   tenantId: string
-): Promise<string> => {
-  const info = await getTenantPublicInfo(tenantId);
-
-  return info?.timezone ?? DEFAULT_TIME_ZONE;
-};
+): Promise<string> => (await readTenantTimeZone(tenantId)) ?? DEFAULT_TIME_ZONE;
 
 export const updateTenantTimezone = async (
   input: {

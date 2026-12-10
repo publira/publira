@@ -49,7 +49,8 @@ interface EpisodeFormProps {
   /** The series' rental period, which the episode's field starts at. */
   seriesRentalPeriodHours: number;
   tenantId: string;
-  timeZone: string;
+  /** The tenant's zone, `null` when it could not be read. */
+  timeZone: string | null;
 }
 
 /** Awaits the catalog for the title's placeholder, which is an attribute rather than a node. */
@@ -156,12 +157,14 @@ export const EpisodeForm = async ({
         </EpisodePrice.Root>
 
         <PublishAtInput timeZone={timeZone}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-            <Message
-              message="admin.series.episodes.form.publish_at_description"
-              values={{ time_zone: timeZone }}
-            />
-          </Suspense>
+          {timeZone ? (
+            <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+              <Message
+                message="admin.series.episodes.form.publish_at_description"
+                values={{ time_zone: timeZone }}
+              />
+            </Suspense>
+          ) : null}
         </PublishAtInput>
 
         <EpisodeAvailabilityField

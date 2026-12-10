@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import * as SubmitGate from "#components/submit-gate";
+import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import type {
   IssueAccessTicketActionState,
   TicketSeriesOption,
@@ -36,7 +37,7 @@ interface TicketFormProps {
   series: TicketSeriesOption[];
   seriesErrorMessage?: string;
   tenantId: string;
-  timeZone: string;
+  timeZone: string | null;
 }
 
 /**
@@ -187,14 +188,18 @@ export const TicketForm = async ({
             </Field.Label>
             <Field.Content>
               <InstantInput name="expires_at" timeZone={timeZone} />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message
-                    message="admin.access_tickets.form.expires_at_description"
-                    values={{ time_zone: timeZone }}
-                  />
-                </Suspense>
-              </Field.Description>
+              {timeZone ? (
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message
+                      message="admin.access_tickets.form.expires_at_description"
+                      values={{ time_zone: timeZone }}
+                    />
+                  </Suspense>
+                </Field.Description>
+              ) : (
+                <TimeZoneUnavailableMessage />
+              )}
             </Field.Content>
           </Field.Root>
 

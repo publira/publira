@@ -3,6 +3,7 @@ import { Button } from "@publira/ui-components/button";
 import * as Drawer from "@publira/ui-components/drawer";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -13,6 +14,7 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
+import { TimeZoneFallbackNotice } from "#components/time-zone-unavailable";
 import { UrlDrawer } from "#components/url-drawer";
 import {
   isSignedInTenantAdmin,
@@ -27,7 +29,7 @@ import { listPaymentProviders } from "#lib/payment-settings";
 import { listPurchases } from "#lib/purchase";
 import type { ListPurchasesResult } from "#lib/purchase";
 import { getTenantId } from "#lib/tenant-id";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { PurchaseDetail } from "./_components/purchase-detail";
 import { PurchaseFilterForm } from "./_components/purchase-filter-form";
@@ -69,10 +71,14 @@ const PurchasesContent = async ({
   const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
   const filters = parsePurchaseFilters(sp);
 
-  const [locale, timeZone] = await Promise.all([
+  const [locale, tenantTimeZone] = await Promise.all([
     getLocale(),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
+
+  // Without the tenant's zone the days still have to be cut somewhere; the
+  // notice below says where.
+  const timeZone = tenantTimeZone ?? DEFAULT_TIME_ZONE;
 
   const period = purchasePeriod(filters, timeZone);
   const now = Temporal.Now.instant();
@@ -118,6 +124,7 @@ const PurchasesContent = async ({
 
   return (
     <div className="grid gap-6">
+      {tenantTimeZone ? null : <TimeZoneFallbackNotice />}
       <PurchaseFilterForm
         exportPeriod={resolveExportPeriod(filters, timeZone)}
         filters={filters}

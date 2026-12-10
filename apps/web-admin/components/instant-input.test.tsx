@@ -108,4 +108,22 @@ describe("InstantInput", () => {
 
     expect(posted(form, "publish_at")).toBe("");
   });
+
+  it("closes the wall clock and keeps the stored instant without the tenant zone", () => {
+    const { container } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone={null}
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    expect(wallClock(form)).toHaveProperty("value", "");
+    expect(wallClock(form)).toHaveProperty("disabled", true);
+    expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
+  });
 });

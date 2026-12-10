@@ -20,6 +20,21 @@ describe("toScheduledPeriod", () => {
     });
   });
 
+  it("refuses the period rather than read it in a stand-in zone when the tenant's cannot be read", async () => {
+    expect(
+      await toScheduledPeriod(
+        { endsAt: "2026-10-05T09:00", startsAt: "2026-10-04T15:00:00Z" },
+        null,
+        "en",
+        now
+      )
+    ).toEqual({
+      message:
+        "Could not load the time zone, so nothing was saved. Please try again later.",
+      ok: false,
+    });
+  });
+
   it("allows a start that has already passed", async () => {
     expect(
       await toScheduledPeriod(

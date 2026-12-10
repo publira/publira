@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -32,7 +32,11 @@ interface PromotionCodeDetailProps {
   now: Temporal.Instant;
   params: PromotionCodeParams;
   tenantId: string;
-  timeZone: string;
+  /**
+   * The tenant's zone, `null` when it could not be read: the terms are then
+   * shown in the display fallback, and the edit form closes its dates.
+   */
+  timeZone: string | null;
 }
 
 const labelClassName = "text-sm text-muted-foreground";
@@ -102,6 +106,8 @@ export const PromotionCodeDetail = async ({
     );
   }
 
+  const displayTimeZone = timeZone ?? DEFAULT_TIME_ZONE;
+
   const displayCode = code.code.toUpperCase();
   const ended = promotionCodeStatus(code, now) === "ended";
 
@@ -138,7 +144,10 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            {promotionCodeWindowLabel(code, t, { locale, timeZone })}
+            {promotionCodeWindowLabel(code, t, {
+              locale,
+              timeZone: displayTimeZone,
+            })}
           </dd>
 
           <dt className={labelClassName}>
@@ -175,7 +184,10 @@ export const PromotionCodeDetail = async ({
                 </Suspense>
               </dt>
               <dd className={`${valueClassName} tabular-nums`}>
-                {formatDateTime(code.pausedAt, { locale, timeZone })}
+                {formatDateTime(code.pausedAt, {
+                  locale,
+                  timeZone: displayTimeZone,
+                })}
               </dd>
             </>
           ) : null}
@@ -186,7 +198,10 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            {formatDateTime(code.createdAt, { locale, timeZone })}
+            {formatDateTime(code.createdAt, {
+              locale,
+              timeZone: displayTimeZone,
+            })}
           </dd>
         </dl>
 
@@ -231,7 +246,7 @@ export const PromotionCodeDetail = async ({
         locale={locale}
         params={params}
         tenantId={tenantId}
-        timeZone={timeZone}
+        timeZone={displayTimeZone}
       />
     </div>
   );

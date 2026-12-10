@@ -36,7 +36,7 @@ import {
   PROMOTION_CODE_TARGET_KINDS,
 } from "#lib/promotion-code-shared";
 import type { ListPromotionCodeTargetOptionsResult } from "#lib/promotion-code-shared";
-import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
+import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { listVolumes } from "#lib/volume";
 
 import { promotionCodeListQuery } from "./search-params";
@@ -301,11 +301,15 @@ export const createPromotionCodeAction = async (
 
   const [discount, timeZone] = await Promise.all([
     toDiscountValue(parsed.data, locale, t),
-    getTenantDisplayTimeZone(tenantId),
+    readTenantTimeZone(tenantId),
   ]);
 
   if (!discount.ok) {
     return discount;
+  }
+
+  if (!timeZone) {
+    return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
   }
 
   const window = toWindow(parsed.data, timeZone, t);
@@ -391,11 +395,13 @@ export const updatePromotionCodeAction = async (
 
   const { id, listToken, tenantId } = parsed.data;
 
-  const window = toWindow(
-    parsed.data,
-    await getTenantDisplayTimeZone(tenantId),
-    t
-  );
+  const timeZone = await readTenantTimeZone(tenantId);
+
+  if (!timeZone) {
+    return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
+  }
+
+  const window = toWindow(parsed.data, timeZone, t);
 
   if (!window.ok) {
     return {
