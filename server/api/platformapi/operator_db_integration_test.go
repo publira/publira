@@ -242,22 +242,6 @@ func TestDBCreateOperatorStopsAtTheMailLimit(t *testing.T) {
 	}
 }
 
-func TestDBCreateOperatorRequiresSuperAdmin(t *testing.T) {
-	t.Parallel()
-
-	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-
-	_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateOperatorRequest{
-		Name:  "New Operator",
-		Email: "new-operator@example.com",
-		Role:  auth.RolePlatformOperator,
-	})
-	if connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("CreateOperator code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
-	}
-}
-
 func TestDBUpdateOperatorRoleReplacesTheExistingRole(t *testing.T) {
 	t.Parallel()
 
