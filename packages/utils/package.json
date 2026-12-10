@@ -106,6 +106,7 @@
   "devDependencies": {
     "@publira/brand": "workspace:*",
     "@publira/tsconfig": "workspace:*",
+    "@publira/tsdown-config": "workspace:*",
     "@types/node": "catalog:",
     "next": "catalog:",
     "postcss": "8.5.34",

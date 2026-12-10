@@ -1,3 +1,4 @@
+import { requireEntryDeclarations } from "@publira/tsdown-config/require-entry-declarations";
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
@@ -26,4 +27,5 @@ export default defineConfig({
     "src/theme-contrast.ts",
   ],
   format: "esm",
+  plugins: [requireEntryDeclarations()],
 });

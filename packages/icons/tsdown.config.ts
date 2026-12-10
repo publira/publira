@@ -1,3 +1,4 @@
+import { requireEntryDeclarations } from "@publira/tsdown-config/require-entry-declarations";
 import { defineConfig } from "tsdown";
 import type { UserConfig } from "tsdown";
 
@@ -81,6 +82,7 @@ const config: UserConfig = defineConfig({
     "src/wifi-off-icon.tsx",
   ],
   format: "esm",
+  plugins: [requireEntryDeclarations()],
 });
 
 export default config;
