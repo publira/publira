@@ -114,6 +114,15 @@ func (a *API) Provider() *paypay.Provider {
 	return paypay.New(paypay.WithBaseURLs(a.production.URL, a.sandbox.URL))
 }
 
+// URL is the origin of the fake's API for environment, empty for production
+// and [paypay.EnvironmentSandbox] for the sandbox.
+func (a *API) URL(environment string) string {
+	if environment == paypay.EnvironmentSandbox {
+		return a.sandbox.URL
+	}
+	return a.production.URL
+}
+
 // Register makes the fake take requests under credentials, for the merchant
 // they name.
 func (a *API) Register(credentials paymentprovider.Credentials) {

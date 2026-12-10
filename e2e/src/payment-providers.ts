@@ -14,10 +14,11 @@ import { revalidateStorefrontTags, tenantSiteTag } from "./revalidate";
  * among the tenant's providers, which is the one a checkout starts on until
  * the reader chooses another.
  *
- * The stack has no stand-in for PAY.JP, so its keys are made up: they make it
- * a provider the site offers, and no checkout is ever started through it. It
- * is put first so that a checkout that reaches the other provider's page is
- * one the reader chose, not the one the site starts on.
+ * Its keys are made up and registered with no webhook at the stack's PAY.JP
+ * stand-in: they make it a provider the site offers, and no checkout is ever
+ * started through it. It is put first so that a checkout that reaches the
+ * other provider's page is one the reader chose, not the one the site starts
+ * on.
  *
  * Nothing on a screen changes the order the providers were added in, so the
  * order is written to Postgres, and the storefront's read of the tenant, which

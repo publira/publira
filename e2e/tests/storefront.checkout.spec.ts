@@ -14,6 +14,7 @@ import {
   EPISODE_RENTALS_CREATOR,
   EPISODE_RENTALS_EPISODE,
   EPISODE_RENTALS_LATER_EPISODES,
+  EPISODE_RENTALS_NEIGHBOUR_CODE,
   EPISODE_RENTALS_READERS,
   EPISODE_RENTALS_SCENARIO,
   EPISODE_RENTALS_SERIES,
@@ -53,7 +54,10 @@ import {
  * applies it at episode 1's gate, pays the discounted price on a checkout page
  * that offers no code of its own, and finds what they paid in the library,
  * while the open month's royalties credit the sale at the price before the
- * code; a seventh enters a code the tenant does not hold and is told so.
+ * code; a seventh enters a code the tenant does not hold and is told so, and
+ * is told the same of the code a neighbouring tenant issued. Before any of
+ * it, a reader leaves the checkout page without paying and comes back to the
+ * gate with nothing bought.
  *
  * Then the admin adds PAY.JP beside Stripe, and one more reader chooses
  * Stripe at an episode's gate and is sent to its checkout page.
@@ -356,6 +360,41 @@ test.describe("web-storefront checkout", () => {
     await expect(
       card.getByText(/^(?:47 hr \d+ min|48 hr) left$/u)
     ).toBeVisible();
+  });
+
+  test("a reader who leaves the checkout page comes back to the gate with nothing bought", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      EPISODE_RENTALS_READERS.checkoutLeaver,
+      episodeRentalPath,
+      WEB_STOREFRONT_RENTALS_BASE_URL
+    );
+
+    await page.getByRole("button", { name: "Buy for ¥300" }).click();
+    await page.waitForURL(`${STRIPE_BASE_URL}/checkout/**`);
+    await expect(
+      page.getByRole("heading", { name: EPISODE_RENTALS_EPISODE.title })
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Cancel" }).click();
+
+    await page.waitForURL(
+      (url) =>
+        url.origin === new URL(WEB_STOREFRONT_RENTALS_BASE_URL).origin &&
+        url.pathname.endsWith(episodeRentalPath) &&
+        url.searchParams.get("checkout") === "cancelled"
+    );
+    await expect(
+      page.getByText("The purchase was cancelled. You have not been charged.")
+    ).toBeVisible();
+    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Buy for ¥300" })
+    ).toBeVisible();
+    expect(purchaseCount(EPISODE_RENTALS_READERS.checkoutLeaver.publicId)).toBe(
+      0
+    );
   });
 
   test("a reader buys the permanent copy at the gate, reads it, and finds it in the library", async ({
@@ -809,6 +848,24 @@ test.describe("web-storefront checkout", () => {
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Rent for 48 hours (¥100)" })
+      ).toBeVisible();
+      await expect(page).not.toHaveURL(/[?&]promotion_code=/u);
+    });
+
+    test("a reader who enters the code a neighbouring tenant issued is told it isn't valid, and the prices stay", async ({
+      page,
+    }) => {
+      await signInAsMember(
+        page,
+        EPISODE_RENTALS_READERS.codeMistyper,
+        episodeRentalPath,
+        WEB_STOREFRONT_RENTALS_BASE_URL
+      );
+
+      await applyCode(page, EPISODE_RENTALS_NEIGHBOUR_CODE);
+      await expect(page.getByText("This code isn't valid.")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Buy for ¥300" })
       ).toBeVisible();
       await expect(page).not.toHaveURL(/[?&]promotion_code=/u);
     });

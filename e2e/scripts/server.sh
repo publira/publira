@@ -32,6 +32,7 @@ server_is_ready() {
 
 start_server() {
   ensure_run_dirs
+  ensure_store_keys
 
   # Idempotent: the outage scenario may restore the server before its afterAll.
   if server_is_ready; then
@@ -81,6 +82,7 @@ start_server() {
     --network host \
     --user "$(id -u):$(id -g)" \
     --volume "${bin}:/usr/local/bin/publira:ro" \
+    --volume "${PUBLIRA_E2E_STORES_DIR}:${PUBLIRA_E2E_STORES_DIR}:ro" \
     "${env_args[@]}" \
     "${PUBLIRA_E2E_SERVER_IMAGE}" server
 }

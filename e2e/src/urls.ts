@@ -452,6 +452,51 @@ export const WEB_STOREFRONT_PAIDY_BASE_URL = envUrl(
 );
 
 /**
+ * Admin console of the PAY.JP tenant from
+ * `db/seeds/scenarios/880_payjp_checkout.sql`. Its suite takes the tenant's
+ * payments through PAY.JP, which is what lets the storefront sell the episode,
+ * so it needs a console of its own.
+ */
+export const WEB_ADMIN_PAYJP_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_ADMIN_PAYJP_BASE_URL",
+  withHostname(WEB_ADMIN_BASE_URL, "admin.payjp.localhost")
+);
+
+/** Public site of the same PAY.JP tenant, which the stand-in's webhook reaches. */
+export const WEB_STOREFRONT_PAYJP_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_STOREFRONT_PAYJP_BASE_URL",
+  withHostname(WEB_STOREFRONT_BASE_URL, "payjp.localhost")
+);
+
+/**
+ * Admin console of the PayPay tenant from
+ * `db/seeds/scenarios/890_paypay_checkout.sql`. Its suite takes the tenant's
+ * payments through PayPay, which is what lets the storefront sell the episode,
+ * so it needs a console of its own.
+ */
+export const WEB_ADMIN_PAYPAY_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_ADMIN_PAYPAY_BASE_URL",
+  withHostname(WEB_ADMIN_BASE_URL, "admin.paypay.localhost")
+);
+
+/** Public site of the same PayPay tenant, which the stand-in notifies. */
+export const WEB_STOREFRONT_PAYPAY_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_STOREFRONT_PAYPAY_BASE_URL",
+  withHostname(WEB_STOREFRONT_BASE_URL, "paypay.localhost")
+);
+
+/**
+ * Admin console of the tenant from `db/seeds/scenarios/900_store_purchases.sql`,
+ * whose app sells through the stores. Its suite stores the tenant's store keys
+ * and changes the route the app sells through, so it needs a console of its
+ * own.
+ */
+export const WEB_ADMIN_STORES_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_ADMIN_STORES_BASE_URL",
+  withHostname(WEB_ADMIN_BASE_URL, "admin.stores.localhost")
+);
+
+/**
  * Admin console of the subscriptions tenant from
  * `db/seeds/scenarios/670_storefront_subscriptions.sql`. Its suite takes the
  * tenant's payments through Stripe, which is what lets the public site sell
@@ -702,6 +747,34 @@ export const STRIPE_BASE_URL = envUrl(
 export const PAIDY_BASE_URL = envUrl(
   "PUBLIRA_E2E_PAIDY_BASE_URL",
   "http://127.0.0.1:8800"
+);
+
+/**
+ * The stand-in for PAY.JP (`scripts/payjp.ts`), whose API publira server calls
+ * and on whose checkout page a spec pays.
+ */
+export const PAYJP_BASE_URL = envUrl(
+  "PUBLIRA_E2E_PAYJP_BASE_URL",
+  "http://127.0.0.1:8900"
+);
+
+/**
+ * The stand-in for PayPay (`scripts/paypay.ts`), whose API publira server calls
+ * and on whose payment page a spec pays.
+ */
+export const PAYPAY_BASE_URL = envUrl(
+  "PUBLIRA_E2E_PAYPAY_BASE_URL",
+  "http://127.0.0.1:8910"
+);
+
+/**
+ * The stand-in for the App Store and Google Play (`scripts/stores.ts`), which
+ * issues a tenant's store keys, makes what a store hands the app once a reader
+ * has paid, and sends a store's notifications.
+ */
+export const STORES_BASE_URL = envUrl(
+  "PUBLIRA_E2E_STORES_BASE_URL",
+  "http://127.0.0.1:8920"
 );
 
 /**

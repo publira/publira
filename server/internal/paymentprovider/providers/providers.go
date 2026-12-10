@@ -20,24 +20,33 @@ type Config struct {
 	// StripeAPIURL replaces the origin of Stripe's API, which is how the E2E
 	// stack has the server call its fake of Stripe.
 	StripeAPIURL string
-	// PaidyAPIURL replaces the origin of Paidy's API, as StripeAPIURL does
-	// Stripe's.
-	PaidyAPIURL string
+	// PaidyAPIURL, PayjpAPIURL, and PaypayAPIURL replace the origins of
+	// Paidy's, PAY.JP's, and PayPay's APIs, as StripeAPIURL does Stripe's.
+	// PayPay's replaces both its production and its sandbox origin, since the
+	// stand-in that takes their place is one server.
+	PaidyAPIURL  string
+	PayjpAPIURL  string
+	PaypayAPIURL string
 }
 
-// ConfigFromEnv reads PUBLIRA_STRIPE_API_URL and PUBLIRA_PAIDY_API_URL. An
-// unset variable keeps the provider's own API, which is what every deployment
-// calls.
+// ConfigFromEnv reads PUBLIRA_STRIPE_API_URL, PUBLIRA_PAIDY_API_URL,
+// PUBLIRA_PAYJP_API_URL, and PUBLIRA_PAYPAY_API_URL. An unset variable keeps
+// the provider's own API, which is what every deployment calls.
 func ConfigFromEnv() (Config, error) {
-	stripeAPIURL, err := apiURLFromEnv("PUBLIRA_STRIPE_API_URL")
-	if err != nil {
-		return Config{}, err
+	var cfg Config
+	for name, field := range map[string]*string{
+		"PUBLIRA_STRIPE_API_URL": &cfg.StripeAPIURL,
+		"PUBLIRA_PAIDY_API_URL":  &cfg.PaidyAPIURL,
+		"PUBLIRA_PAYJP_API_URL":  &cfg.PayjpAPIURL,
+		"PUBLIRA_PAYPAY_API_URL": &cfg.PaypayAPIURL,
+	} {
+		value, err := apiURLFromEnv(name)
+		if err != nil {
+			return Config{}, err
+		}
+		*field = value
 	}
-	paidyAPIURL, err := apiURLFromEnv("PUBLIRA_PAIDY_API_URL")
-	if err != nil {
-		return Config{}, err
-	}
-	return Config{StripeAPIURL: stripeAPIURL, PaidyAPIURL: paidyAPIURL}, nil
+	return cfg, nil
 }
 
 // apiURLFromEnv reads the origin the variable name holds, which is empty when
@@ -65,10 +74,18 @@ func New(cfg Config) *paymentprovider.Registry {
 	if cfg.PaidyAPIURL != "" {
 		paidyOptions = append(paidyOptions, paidy.WithAPIURL(cfg.PaidyAPIURL))
 	}
+	var payjpOptions []payjp.Option
+	if cfg.PayjpAPIURL != "" {
+		payjpOptions = append(payjpOptions, payjp.WithBaseURL(cfg.PayjpAPIURL))
+	}
+	var paypayOptions []paypay.Option
+	if cfg.PaypayAPIURL != "" {
+		paypayOptions = append(paypayOptions, paypay.WithBaseURLs(cfg.PaypayAPIURL, cfg.PaypayAPIURL))
+	}
 	return paymentprovider.NewRegistry(
 		paidy.New(paidyOptions...),
-		payjp.New(),
-		paypay.New(),
+		payjp.New(payjpOptions...),
+		paypay.New(paypayOptions...),
 		stripe.New(stripeOptions...),
 	)
 }

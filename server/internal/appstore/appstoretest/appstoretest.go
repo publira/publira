@@ -87,6 +87,12 @@ func (s *Signer) Verifier() *appstore.Verifier {
 	return appstore.NewVerifierWithRoots(roots, time.Now)
 }
 
+// RootPEM answers this signer's root as a PEM certificate, as a file that
+// names the roots to trust holds it.
+func (s *Signer) RootPEM() []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.root.Raw})
+}
+
 // Sign answers payload as a compact JWS carrying this signer's chain.
 func (s *Signer) Sign(t testing.TB, payload any) string {
 	t.Helper()

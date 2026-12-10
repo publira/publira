@@ -85,6 +85,18 @@ wait_http "paidy/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"
 
+wait_http "payjp/readyz" \
+  "http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}/readyz" \
+  --expect-body-regex "${JSON_OK_REGEX}"
+
+wait_http "paypay/readyz" \
+  "http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}/readyz" \
+  --expect-body-regex "${JSON_OK_REGEX}"
+
+wait_http "stores/readyz" \
+  "http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}/readyz" \
+  --expect-body-regex "${JSON_OK_REGEX}"
+
 wait_http "google-tag-gateway/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"

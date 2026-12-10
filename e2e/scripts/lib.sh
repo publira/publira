@@ -30,6 +30,9 @@ export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}
 export PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT="${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT:-8400}"
 export PUBLIRA_E2E_STRIPE_PORT="${PUBLIRA_E2E_STRIPE_PORT:-8500}"
 export PUBLIRA_E2E_PAIDY_PORT="${PUBLIRA_E2E_PAIDY_PORT:-8800}"
+export PUBLIRA_E2E_PAYJP_PORT="${PUBLIRA_E2E_PAYJP_PORT:-8900}"
+export PUBLIRA_E2E_PAYPAY_PORT="${PUBLIRA_E2E_PAYPAY_PORT:-8910}"
+export PUBLIRA_E2E_STORES_PORT="${PUBLIRA_E2E_STORES_PORT:-8920}"
 export PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT="${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-8600}"
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT:-8700}"
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT:-8701}"
@@ -90,6 +93,13 @@ export PUBLIRA_E2E_STRIPE_BASE_URL="${PUBLIRA_E2E_STRIPE_BASE_URL:-http://127.0.
 # The Paidy stand-in, which serves the fake of Paidy Checkout a spec routes the
 # storefront's request for the script to.
 export PUBLIRA_E2E_PAIDY_BASE_URL="${PUBLIRA_E2E_PAIDY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}}"
+# The PAY.JP and PayPay stand-ins, which a spec registers the storefront's
+# webhook URL with.
+export PUBLIRA_E2E_PAYJP_BASE_URL="${PUBLIRA_E2E_PAYJP_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}}"
+export PUBLIRA_E2E_PAYPAY_BASE_URL="${PUBLIRA_E2E_PAYPAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}}"
+# The stand-in for the stores, which a spec asks for the keys a tenant stores
+# and for what a store hands the app once a reader has paid.
+export PUBLIRA_E2E_STORES_BASE_URL="${PUBLIRA_E2E_STORES_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}}"
 # The stand-in for Google's tag gateway, which a spec reads what the storefront
 # forwarded from.
 export PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL="${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}}"
@@ -236,6 +246,23 @@ export PUBLIRA_STRIPE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_STRIPE_PORT}"
 # port, never inherited.
 export PUBLIRA_PAIDY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}"
 
+# Where publira server and publira worker call PAY.JP's and PayPay's APIs: the
+# stand-ins scripts/payjp.ts and scripts/paypay.ts serve, so a checkout is paid
+# on their pages and reported by their notifications. Always built from the E2E
+# ports, never inherited.
+export PUBLIRA_PAYJP_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}"
+export PUBLIRA_PAYPAY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}"
+
+# Where publira server and publira worker call the App Store Server API, the
+# Google Play Developer API and its token endpoint, and read the key set a
+# Google Play notification's token is signed with: the stand-in
+# scripts/stores.ts serves all four. Always built from the E2E port, never
+# inherited.
+export PUBLIRA_APP_STORE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}"
+export PUBLIRA_GOOGLE_PLAY_API_URL="${PUBLIRA_APP_STORE_API_URL}"
+export PUBLIRA_GOOGLE_PLAY_TOKEN_URL="${PUBLIRA_APP_STORE_API_URL}/token"
+export PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL="${PUBLIRA_APP_STORE_API_URL}/google-play/certs"
+
 # Where web-storefront forwards a tenant's Google tag gateway path in place of
 # `https://<tag ID>.fps.goog`: the stand-in scripts/google-tag-gateway.ts
 # serves, so no reader's request reaches Google. Always built from the E2E
@@ -286,6 +313,9 @@ else
     [[ "${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}" != "8400" ]] ||
     [[ "${PUBLIRA_E2E_STRIPE_PORT}" != "8500" ]] ||
     [[ "${PUBLIRA_E2E_PAIDY_PORT}" != "8800" ]] ||
+    [[ "${PUBLIRA_E2E_PAYJP_PORT}" != "8900" ]] ||
+    [[ "${PUBLIRA_E2E_PAYPAY_PORT}" != "8910" ]] ||
+    [[ "${PUBLIRA_E2E_STORES_PORT}" != "8920" ]] ||
     [[ "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}" != "8600" ]] ||
     [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}" != "8700" ]] ||
     [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}" != "8701" ]] ||
@@ -300,7 +330,7 @@ else
   else
     # Directory name encodes the override set so start/stop/wait in one session
     # share state, while a different port set gets its own directory.
-    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-sp${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}-st${PUBLIRA_E2E_STRIPE_PORT}-pd${PUBLIRA_E2E_PAIDY_PORT}-gt${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
+    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-sp${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}-st${PUBLIRA_E2E_STRIPE_PORT}-pd${PUBLIRA_E2E_PAIDY_PORT}-pj${PUBLIRA_E2E_PAYJP_PORT}-pp${PUBLIRA_E2E_PAYPAY_PORT}-sr${PUBLIRA_E2E_STORES_PORT}-gt${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
   fi
   unset _e2e_uses_default_stack
 fi
@@ -308,6 +338,12 @@ unset _E2E_RUN_DIR_FROM_ENV
 
 RUN_DIR="${PUBLIRA_E2E_RUN_DIR}"
 LOG_DIR="${RUN_DIR}/logs"
+
+# Where scripts/stores.sh keeps the certificate chain the stores stand-in signs
+# App Store payloads with, whose root publira server and publira worker trust
+# in place of Apple's. Kept with the run, since the server reads the root once.
+export PUBLIRA_E2E_STORES_DIR="${RUN_DIR}/stores"
+export PUBLIRA_APP_STORE_ROOT_CERT_FILE="${PUBLIRA_E2E_STORES_DIR}/root.pem"
 PID_DIR="${RUN_DIR}/pids"
 # Traefik reads its routers from a watched directory. The backend ports are
 # overridable and the request-rate allowances raised, so the two files are
@@ -782,4 +818,62 @@ stop_pid_file() {
     fi
   fi
   rm -f "${file}"
+}
+
+# The chain the stand-in signs App Store payloads with, of the shape Apple's
+# is: a root, an intermediate carrying the marker extension of Apple's
+# Worldwide Developer Relations CA - G6, and a leaf carrying the receipt
+# signer's. Beside it, the RSA key a Pub/Sub push's token is signed with.
+# publira server and publira worker read the root when they start, so the
+# files are written once for the run directory and kept, by whichever of them
+# or the stores stand-in starts first: a stack that runs no stand-in for the
+# stores, as the mobile app's does, still has a root to read, and a restarted
+# stand-in signs with the chain the running server trusts.
+ensure_store_keys() {
+  local dir="${PUBLIRA_E2E_STORES_DIR}"
+  if [[ -s "${dir}/root.pem" && -s "${dir}/push-key.pem" ]]; then
+    return 0
+  fi
+
+  mkdir -p "${dir}"
+  local work
+  work="$(mktemp -d)"
+  local ec=(genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
+
+  openssl "${ec[@]}" -out "${work}/root-key.pem" 2> /dev/null
+  openssl req -x509 -new -key "${work}/root-key.pem" -days 3650 \
+    -subj "/CN=Publira E2E App Store Root CA" \
+    -addext "basicConstraints=critical,CA:TRUE" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -out "${dir}/root.pem" 2> /dev/null
+
+  openssl "${ec[@]}" -out "${work}/intermediate-key.pem" 2> /dev/null
+  openssl req -new -key "${work}/intermediate-key.pem" \
+    -subj "/CN=Publira E2E App Store Intermediate CA" \
+    -out "${work}/intermediate.csr" 2> /dev/null
+  printf '%s\n' \
+    "basicConstraints=critical,CA:TRUE" \
+    "keyUsage=critical,keyCertSign,cRLSign" \
+    "1.2.840.113635.100.6.2.1=DER:05:00" > "${work}/intermediate.ext"
+  openssl x509 -req -in "${work}/intermediate.csr" -days 3650 \
+    -CA "${dir}/root.pem" -CAkey "${work}/root-key.pem" -set_serial 2 \
+    -extfile "${work}/intermediate.ext" \
+    -out "${dir}/intermediate.pem" 2> /dev/null
+
+  openssl "${ec[@]}" -out "${dir}/leaf-key.pem" 2> /dev/null
+  openssl req -new -key "${dir}/leaf-key.pem" \
+    -subj "/CN=Publira E2E App Store Receipt Signer" \
+    -out "${work}/leaf.csr" 2> /dev/null
+  printf '%s\n' \
+    "keyUsage=critical,digitalSignature" \
+    "1.2.840.113635.100.6.11.1=DER:05:00" > "${work}/leaf.ext"
+  openssl x509 -req -in "${work}/leaf.csr" -days 3650 \
+    -CA "${dir}/intermediate.pem" -CAkey "${work}/intermediate-key.pem" \
+    -set_serial 3 -extfile "${work}/leaf.ext" \
+    -out "${dir}/leaf.pem" 2> /dev/null
+
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+    -out "${dir}/push-key.pem" 2> /dev/null
+
+  rm -rf "${work}"
 }
