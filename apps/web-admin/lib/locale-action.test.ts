@@ -74,6 +74,19 @@ describe("setAdminLocaleAction", () => {
     }
   );
 
+  it("writes no cookie for a request from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    const { setAdminLocaleAction } = await importAction();
+
+    await expect(
+      setAdminLocaleAction(formData({ locale: "en" }))
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockSet).not.toHaveBeenCalled();
+  });
+
   it("ignores a submission with no locale field", async () => {
     const { setAdminLocaleAction } = await importAction();
 

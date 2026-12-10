@@ -9,6 +9,7 @@ const {
   mockGetTenantCurrency,
   mockReadCoinPacksForWrite,
   mockReorderCoinPacks,
+  mockRetireCoinPack,
   mockUpdateCoinPack,
   mockUpdateCoinSettings,
   mockUpdateTag,
@@ -19,6 +20,7 @@ const {
   mockGetTenantCurrency: vi.fn(),
   mockReadCoinPacksForWrite: vi.fn(),
   mockReorderCoinPacks: vi.fn(),
+  mockRetireCoinPack: vi.fn(),
   mockUpdateCoinPack: vi.fn(),
   mockUpdateCoinSettings: vi.fn(),
   mockUpdateTag: vi.fn(),
@@ -51,6 +53,7 @@ vi.mock("#lib/coins", async (importOriginal) => ({
   createCoinPack: mockCreateCoinPack,
   readCoinPacksForWrite: mockReadCoinPacksForWrite,
   reorderCoinPacks: mockReorderCoinPacks,
+  retireCoinPack: mockRetireCoinPack,
   updateCoinPack: mockUpdateCoinPack,
   updateCoinSettings: mockUpdateCoinSettings,
 }));
@@ -354,5 +357,82 @@ describe("coin settings actions", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
+  });
+});
+
+/** What a pack form posts for a pack of 100 coins on sale at 1,000 yen. */
+const packForm = (fields: Record<string, string> = {}) =>
+  formData({
+    coin_name: "Points",
+    coins: "100",
+    on_sale: "on",
+    price: "1000",
+    price_currency: "JPY",
+    ...fields,
+  });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetTenantCurrency.mockResolvedValue("JPY");
+    mockFindTenantLocales.mockResolvedValue({
+      defaultLocale: "en",
+      supportedLocales: ["en", "ja"],
+    });
+    mockReadCoinPacksForWrite.mockResolvedValue({
+      ok: true,
+      packs: [storedPack(PACK_ONE, 0), storedPack(PACK_TWO, 4)],
+    });
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "updateCoinSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateCoinSettingsAction(null, settingsForm()),
+    ],
+    [
+      "createCoinPackAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createCoinPackAction(null, packForm()),
+    ],
+    [
+      "updateCoinPackAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateCoinPackAction(
+          null,
+          packForm({ coin_pack_id: PACK_ONE })
+        ),
+    ],
+    [
+      "retireCoinPackAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.retireCoinPackAction(
+          null,
+          formData({ coin_pack_id: PACK_ONE })
+        ),
+    ],
+    [
+      "reorderCoinPacksAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.reorderCoinPacksAction(
+          formData({
+            coin_pack_ids: JSON.stringify([PACK_TWO, PACK_ONE]),
+            expected_coin_pack_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
+          })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockUpdateCoinSettings).not.toHaveBeenCalled();
+    expect(mockCreateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateCoinPack).not.toHaveBeenCalled();
+    expect(mockRetireCoinPack).not.toHaveBeenCalled();
+    expect(mockReorderCoinPacks).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

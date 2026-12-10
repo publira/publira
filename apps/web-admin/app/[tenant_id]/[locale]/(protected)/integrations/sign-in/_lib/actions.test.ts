@@ -301,3 +301,28 @@ describe("updateTenantSignInSettingsAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses updateTenantSignInSettingsAction before anything is sent", async () => {
+    const { updateTenantSignInSettingsAction } = await import("./actions");
+
+    await expect(
+      updateTenantSignInSettingsAction(
+        null,
+        signInFormData({
+          google_enabled: "on",
+          google_web_client_id: WEB_CLIENT_ID,
+        })
+      )
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

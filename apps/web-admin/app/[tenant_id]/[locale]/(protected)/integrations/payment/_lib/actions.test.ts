@@ -1202,3 +1202,96 @@ describe("updateTenantStorePaymentSettingsAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+/** What a provider card posts to save Stripe with both secrets replaced. */
+const providerFormData = () =>
+  textFormData({
+    credential_secret_key: "sk_test_51NEW",
+    credential_secret_key_mode: "replace",
+    credential_webhook_secret: "whsec_NEW",
+    credential_webhook_secret_mode: "replace",
+    enabled: "on",
+    provider: "stripe",
+    tenant_id: "TENANT001",
+  });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockGetPaymentProvider.mockImplementation(findProvider);
+    mockGetTenantCurrency.mockResolvedValue("JPY");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "updateTenantPaymentSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantPaymentSettingsAction(
+          null,
+          providerFormData()
+        ),
+    ],
+    [
+      "addTenantPaymentProviderAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.addTenantPaymentProviderAction(null, providerFormData()),
+    ],
+    [
+      "saveTenantPaymentProviderAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.saveTenantPaymentProviderAction(null, providerFormData()),
+    ],
+    [
+      "removeTenantPaymentProviderAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.removeTenantPaymentProviderAction(
+          null,
+          textFormData({ provider: "stripe", tenant_id: "TENANT001" })
+        ),
+    ],
+    [
+      "updateTenantPurchaseSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantPurchaseSettingsAction(
+          null,
+          textFormData({
+            app_store_url: "https://apps.apple.com/app/id123",
+            google_play_url: "",
+            purchase_availability: "app",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantTipSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantTipSettingsAction(
+          null,
+          tipFormData(["100", "300"])
+        ),
+    ],
+    [
+      "updateTenantStorePaymentSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantStorePaymentSettingsAction(
+          null,
+          storeFormData({})
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
+    expect(mockRemoveTenantPaymentProvider).not.toHaveBeenCalled();
+    expect(mockUpdateTenantPurchaseSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTenantTipSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTenantStorePaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

@@ -2,16 +2,20 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockCancelInvitation,
   mockCreateInvitation,
   mockGetAccessToken,
   mockRemoveMember,
+  mockResendInvitation,
   mockUpdateRole,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockCancelInvitation: vi.fn(),
   mockCreateInvitation: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockRemoveMember: vi.fn(),
+  mockResendInvitation: vi.fn(),
   mockUpdateRole: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
@@ -29,10 +33,10 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/tenant-members", () => ({
-  cancelTenantAdminInvitation: vi.fn(),
+  cancelTenantAdminInvitation: mockCancelInvitation,
   createTenantAdminInvitation: mockCreateInvitation,
   removeTenantMember: mockRemoveMember,
-  resendTenantAdminInvitation: vi.fn(),
+  resendTenantAdminInvitation: mockResendInvitation,
   tenantAdminInvitationsCacheTag: (tenantId: string) =>
     `tenant-admin-invitations-${tenantId}`,
   tenantMembersCacheTag: (tenantId: string) => `tenant-members-${tenantId}`,
@@ -229,5 +233,175 @@ describe("removeTenantMemberAction", () => {
 
     expect(result?.ok).toBe(false);
     expect(mockRemoveMember).not.toHaveBeenCalled();
+  });
+});
+
+const invitationId = "018f0e6a-4000-7000-8000-000000000001";
+
+describe("resendTenantAdminInvitationAction", () => {
+  it("sends the invitation again and drops the invitation list", async () => {
+    mockResendInvitation.mockResolvedValueOnce({ ok: true });
+    const { resendTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await resendTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: invitationId })
+    );
+
+    expect(result).toEqual({
+      message: "The invitation was sent again.",
+      ok: true,
+    });
+    expect(mockResendInvitation).toHaveBeenCalledWith(
+      { invitationId, tenantId: "TENANT001" },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant-admin-invitations-TENANT001"
+    );
+  });
+
+  it("sends no request for a form that names no invitation", async () => {
+    const { resendTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await resendTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: " " })
+    );
+
+    expect(result).toEqual({
+      message: "The invitation could not be identified. Reload the page.",
+      ok: false,
+    });
+    expect(mockResendInvitation).not.toHaveBeenCalled();
+  });
+
+  it("passes the API's refusal through and drops nothing", async () => {
+    const refusal = "This invitation has expired.";
+
+    mockResendInvitation.mockResolvedValueOnce({ message: refusal, ok: false });
+    const { resendTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await resendTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: invitationId })
+    );
+
+    expect(result).toEqual({ message: refusal, ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelTenantAdminInvitationAction", () => {
+  it("cancels the invitation and drops the invitation list", async () => {
+    mockCancelInvitation.mockResolvedValueOnce({ ok: true });
+    const { cancelTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await cancelTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: invitationId })
+    );
+
+    expect(result).toEqual({ message: "Invitation canceled.", ok: true });
+    expect(mockCancelInvitation).toHaveBeenCalledWith(
+      { invitationId, tenantId: "TENANT001" },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant-admin-invitations-TENANT001"
+    );
+  });
+
+  it("sends no request for a form that names no invitation", async () => {
+    const { cancelTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await cancelTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: "" })
+    );
+
+    expect(result).toEqual({
+      message: "The invitation could not be identified. Reload the page.",
+      ok: false,
+    });
+    expect(mockCancelInvitation).not.toHaveBeenCalled();
+  });
+
+  it("passes the API's refusal through and drops nothing", async () => {
+    const refusal = "This invitation was already accepted.";
+
+    mockCancelInvitation.mockResolvedValueOnce({ message: refusal, ok: false });
+    const { cancelTenantAdminInvitationAction } = await import("./actions");
+
+    const result = await cancelTenantAdminInvitationAction(
+      null,
+      formData({ invitation_id: invitationId })
+    );
+
+    expect(result).toEqual({ message: refusal, ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  it.each([
+    [
+      "updateTenantMemberRoleAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantMemberRoleAction(
+          null,
+          formData({
+            role: "tenant_editor",
+            user_id: "018f0e6a-3000-7000-8000-000000000001",
+          })
+        ),
+    ],
+    [
+      "removeTenantMemberAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.removeTenantMemberAction(
+          null,
+          formData({ user_id: "018f0e6a-3000-7000-8000-000000000001" })
+        ),
+    ],
+    [
+      "createTenantAdminInvitationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createTenantAdminInvitationAction(
+          null,
+          formData({ email: "new-editor@example.com", role: "tenant_editor" })
+        ),
+    ],
+    [
+      "resendTenantAdminInvitationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.resendTenantAdminInvitationAction(
+          null,
+          formData({ invitation_id: invitationId })
+        ),
+    ],
+    [
+      "cancelTenantAdminInvitationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.cancelTenantAdminInvitationAction(
+          null,
+          formData({ invitation_id: invitationId })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockUpdateRole).not.toHaveBeenCalled();
+    expect(mockRemoveMember).not.toHaveBeenCalled();
+    expect(mockCreateInvitation).not.toHaveBeenCalled();
+    expect(mockResendInvitation).not.toHaveBeenCalled();
+    expect(mockCancelInvitation).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

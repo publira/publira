@@ -1699,3 +1699,73 @@ describe("deleteSeriesAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/series?deleted=1");
   });
 });
+
+describe("a request from another origin", () => {
+  const SERIES_ID = "018f0e6a-2000-7000-8000-000000000001";
+
+  /** A form carrying every field any of the series Actions reads. */
+  const seriesForm = (): FormData => {
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("series_id", SERIES_ID);
+    formData.set("series_public_id", "SERIES001");
+    formData.set("id", SERIES_ID);
+    formData.set("title", "Sea Breeze and Letterpress");
+    formData.set("title_confirmation", "Sea Breeze and Letterpress");
+    formData.set("synopsis", "A print shop by the sea.");
+    formData.set("reading_period_hours", "24");
+    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+    formData.set("status", "ongoing");
+    formData.set("age_rating", "all");
+    formData.set("availability", "all");
+    formData.set("comment_mode", "");
+    formData.set("purchase_availability", "");
+    formData.set("reading_direction", "rtl");
+    formData.set("spread_start_page", "2");
+    formData.set("clear_eye_catch_image", "1");
+    formData.set("translation_locale", "en");
+    formData.set("variant_type", "square");
+    formData.set("enabled", "on");
+    formData.set("recharge_hours", "23");
+    formData.set("access_hours", "72");
+    formData.set("days_after_publication", "30");
+    formData.set("excluded_latest_count", "1");
+
+    return formData;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetTenantDisplayTimeZone.mockResolvedValue("Asia/Seoul");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    "createSeriesAction",
+    "updateSeriesAction",
+    "updateSeriesEyeCatchAction",
+    "deleteSeriesTranslationAction",
+    "deleteSeriesAction",
+    "uploadSeriesEyeCatchAspectImageAction",
+    "updateSeriesWaitFreeSettingsAction",
+    "updateSeriesFreeAfterSettingsAction",
+  ] as const)("%s is refused before anything is sent", async (name) => {
+    const actions = await import("./actions");
+
+    await expect(actions[name](null, seriesForm())).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockGetSeriesForTenant).not.toHaveBeenCalled();
+    expect(mockCreateSeries).not.toHaveBeenCalled();
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
+    expect(mockDeleteSeries).not.toHaveBeenCalled();
+    expect(mockDeleteSeriesTranslation).not.toHaveBeenCalled();
+    expect(mockUpdateSeriesWaitFreeSettings).not.toHaveBeenCalled();
+    expect(mockUpdateSeriesFreeAfterSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

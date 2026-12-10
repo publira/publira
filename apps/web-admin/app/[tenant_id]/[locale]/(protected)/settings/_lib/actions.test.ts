@@ -3,7 +3,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
+  mockRequestAdminEmailChange,
   mockUpdateTag,
+  mockUpdateTenantAgeVerification,
+  mockUpdateTenantCommentSettings,
   mockUpdateTenantCrawlerSettings,
   mockUpdateTenantCreatorPageSettings,
   mockUpdateTenantEmailRejectionSettings,
@@ -19,7 +22,10 @@ const {
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockRequestAdminEmailChange: vi.fn(),
   mockUpdateTag: vi.fn(),
+  mockUpdateTenantAgeVerification: vi.fn(),
+  mockUpdateTenantCommentSettings: vi.fn(),
   mockUpdateTenantCrawlerSettings: vi.fn(),
   mockUpdateTenantCreatorPageSettings: vi.fn(),
   mockUpdateTenantEmailRejectionSettings: vi.fn(),
@@ -72,7 +78,7 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/admin-auth", () => ({
-  requestAdminEmailChange: vi.fn(),
+  requestAdminEmailChange: mockRequestAdminEmailChange,
 }));
 
 vi.mock("#lib/genre", () => ({
@@ -95,6 +101,18 @@ vi.mock("#lib/tenant", () => ({
 
 vi.mock("#lib/tenant-locales", () => ({
   updateTenantLocales: mockUpdateTenantLocales,
+}));
+
+vi.mock("#lib/tenant-age-verification", () => ({
+  tenantAgeVerificationCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:age-verification`,
+  updateTenantAgeVerification: mockUpdateTenantAgeVerification,
+}));
+
+vi.mock("#lib/tenant-comment-settings", () => ({
+  tenantCommentSettingsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:comment-settings`,
+  updateTenantCommentSettings: mockUpdateTenantCommentSettings,
 }));
 
 vi.mock("#lib/tenant-crawler-settings", () => ({
@@ -1672,6 +1690,186 @@ describe("updateTenantTaxSettingsAction", () => {
       message: "Refused.",
       ok: false,
     });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    [
+      "updateSiteSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateSiteSettingsAction(
+          null,
+          textFormData({
+            copyright_text: "Copyright 2026 Acme Inc.",
+            site_description: "A description",
+            site_tagline: "A tagline",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantTimezoneAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantTimezoneAction(
+          null,
+          textFormData({
+            tenant_id: "TENANT001",
+            timezone: "America/Los_Angeles",
+          })
+        ),
+    ],
+    [
+      "updateTenantLocalesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantLocalesAction(
+          null,
+          localesFormData({
+            defaultLocale: "en",
+            supportedLocales: ["ja", "en"],
+            tenantId: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantCommentSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantCommentSettingsAction(
+          null,
+          textFormData({
+            auto_hide_report_threshold: "3",
+            comment_mode: "immediate",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantEpisodeReviewSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantEpisodeReviewSettingsAction(
+          null,
+          episodeReviewFormData("on")
+        ),
+    ],
+    [
+      "updateTenantCreatorPageSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantCreatorPageSettingsAction(
+          null,
+          creatorPageFormData({ sales: "on" })
+        ),
+    ],
+    [
+      "updateTenantAgeVerificationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantAgeVerificationAction(
+          null,
+          textFormData({ age_verification: "r18", tenant_id: "TENANT001" })
+        ),
+    ],
+    [
+      "updateTenantLegalPagesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantLegalPagesAction(
+          null,
+          textFormData({
+            privacy_page_id: "",
+            tenant_id: "TENANT001",
+            terms_page_id: "0194d3c6-6c3e-7a4a-8d2e-2f6a1b0c9d01",
+          })
+        ),
+    ],
+    [
+      "updateTenantEmailRejectionAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantEmailRejectionAction(
+          null,
+          emailRejectionFormData(["refused.example"], "on")
+        ),
+    ],
+    [
+      "updateTenantCrawlerSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantCrawlerSettingsAction(
+          null,
+          crawlerFormData(["GPTBot"], ["/drafts"])
+        ),
+    ],
+    [
+      "updateTenantSiteVerificationAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantSiteVerificationAction(
+          null,
+          siteVerificationFormData("abc-DEF_123", "0123ABCD")
+        ),
+    ],
+    [
+      "updateTenantSignUpSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantSignUpSettingsAction(
+          null,
+          textFormData({
+            closed_message: "We open again in spring.",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+    [
+      "updateTenantTaxSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantTaxSettingsAction(
+          null,
+          taxFormData({ tax_rate: "10", withholding_rate: "10.21" })
+        ),
+    ],
+    [
+      "requestEmailChangeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.requestEmailChangeAction(
+          null,
+          textFormData({
+            current_email: "owner@example.com",
+            current_password: "current-password",
+            new_email: "new-owner@example.com",
+            tenant_id: "TENANT001",
+          })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    for (const write of [
+      mockUpdateTenantSiteSettings,
+      mockUpdateTenantTimezone,
+      mockUpdateTenantLocales,
+      mockUpdateTenantCommentSettings,
+      mockUpdateTenantEpisodeReviewSettings,
+      mockUpdateTenantCreatorPageSettings,
+      mockUpdateTenantAgeVerification,
+      mockUpdateTenantLegalPages,
+      mockUpdateTenantEmailRejectionSettings,
+      mockUpdateTenantCrawlerSettings,
+      mockUpdateTenantSiteVerification,
+      mockUpdateTenantSignUpSettings,
+      mockUpdateTenantTaxSettings,
+      mockRequestAdminEmailChange,
+      mockForgetTenantRouting,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

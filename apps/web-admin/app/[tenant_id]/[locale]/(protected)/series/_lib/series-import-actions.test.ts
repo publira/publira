@@ -67,4 +67,19 @@ describe("refreshAfterSeriesImportAction", () => {
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("is refused before the session is read for a request from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(
+      refreshAfterSeriesImportAction({
+        seriesPublicId: "SERIES001",
+        tenantId: TENANT_ID,
+      })
+    ).rejects.toThrow("cross-origin request");
+    expect(mockVerifyAdminSession).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });

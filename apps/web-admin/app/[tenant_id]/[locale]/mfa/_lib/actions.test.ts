@@ -615,3 +615,94 @@ describe("passkey enrollment actions", () => {
     expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "verifyMfaAction",
+      "verify",
+      async (actions: typeof import("./actions")) =>
+        await actions.verifyMfaAction(
+          null,
+          formData({ code: "123456", tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "beginPasskeyVerificationAction",
+      "verify",
+      async (actions: typeof import("./actions")) =>
+        await actions.beginPasskeyVerificationAction(
+          formData({ tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "finishPasskeyVerificationAction",
+      "verify",
+      async (actions: typeof import("./actions")) =>
+        await actions.finishPasskeyVerificationAction(
+          formData({ credential: CREDENTIAL, tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "startMfaEnrollmentAction",
+      "enroll",
+      async (actions: typeof import("./actions")) =>
+        await actions.startMfaEnrollmentAction(
+          null,
+          formData({ tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "confirmMfaEnrollmentAction",
+      "enroll",
+      async (actions: typeof import("./actions")) =>
+        await actions.confirmMfaEnrollmentAction(
+          null,
+          formData({ code: "123456", tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "beginPasskeyRegistrationAction",
+      "enroll",
+      async (actions: typeof import("./actions")) =>
+        await actions.beginPasskeyRegistrationAction(
+          formData({ tenant_id: TENANT_ID })
+        ),
+    ],
+    [
+      "finishPasskeyRegistrationAction",
+      "enroll",
+      async (actions: typeof import("./actions")) =>
+        await actions.finishPasskeyRegistrationAction(
+          formData({ credential: CREDENTIAL, tenant_id: TENANT_ID })
+        ),
+    ],
+  ] as const)(
+    "%s is refused before the challenge is read or anything is sent",
+    async (_name, kind, run) => {
+      mockReadMfaChallenge.mockResolvedValue(challenge(kind));
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expect(mockReadMfaChallenge).not.toHaveBeenCalled();
+      expect(mockVerifyAdminMfa).not.toHaveBeenCalled();
+      expect(mockBeginAdminPasskeyVerification).not.toHaveBeenCalled();
+      expect(mockFinishAdminPasskeyVerification).not.toHaveBeenCalled();
+      expect(mockStartAdminMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockConfirmAdminMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockBeginAdminPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockFinishAdminPasskeyRegistration).not.toHaveBeenCalled();
+      expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+      expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+      expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    }
+  );
+});

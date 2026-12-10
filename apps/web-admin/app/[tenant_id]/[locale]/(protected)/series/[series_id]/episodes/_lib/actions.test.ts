@@ -1048,3 +1048,78 @@ describe("createSeriesCampaignPricesAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
+  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
+
+  /** The fields the series-wide free window and campaign price forms post. */
+  const campaignFormData = (): FormData => {
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+    formData.set("starts_at", startsAt);
+    formData.set("ends_at", endsAt);
+    formData.set("price", "300");
+    formData.set("price_currency", "JPY");
+    formData.set("first_count", "1");
+    formData.set(
+      "episode_ids",
+      JSON.stringify([campaignEpisodeId(1), campaignEpisodeId(2)])
+    );
+
+    return formData;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "createEpisodeAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createEpisodeAction(null, createEpisodeFormData()),
+    ],
+    [
+      "reorderEpisodesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.reorderEpisodesAction(reorderFormData()),
+    ],
+    [
+      "bulkEditEpisodeCreditsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.bulkEditEpisodeCreditsAction(null, bulkCreditFormData()),
+    ],
+    [
+      "createSeriesFreeWindowsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createSeriesFreeWindowsAction(null, campaignFormData()),
+    ],
+    [
+      "createSeriesCampaignPricesAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.createSeriesCampaignPricesAction(
+          null,
+          campaignFormData()
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockListAllEpisodes).not.toHaveBeenCalled();
+    expect(mockCreateEpisode).not.toHaveBeenCalled();
+    expect(mockReorderEpisodePage).not.toHaveBeenCalled();
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+    expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+    expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

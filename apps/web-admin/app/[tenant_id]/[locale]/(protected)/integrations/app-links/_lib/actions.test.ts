@@ -191,3 +191,22 @@ describe("updateAppLinksAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses updateAppLinksAction before anything is sent", async () => {
+    const { updateAppLinksAction } = await import("./actions");
+
+    await expect(
+      updateAppLinksAction(null, formData({ ...android, ...ios }))
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockUpdateAssociation).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

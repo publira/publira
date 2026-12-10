@@ -224,3 +224,36 @@ describe("deleteFcmCredentialsAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:fcm-settings");
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    [
+      "saveFcmCredentialsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.saveFcmCredentialsAction(
+          null,
+          saveFormData("example-app", serviceAccountKey())
+        ),
+    ],
+    [
+      "deleteFcmCredentialsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteFcmCredentialsAction(null, saveFormData("")),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    await expect(run(await import("./actions"))).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
+    expect(mockDeleteTenantFcmCredentials).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

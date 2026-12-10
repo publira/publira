@@ -238,3 +238,30 @@ describe("refundPurchaseAction", () => {
     });
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it.each([
+    ["a refund in full", () => refundFormData("Bought twice by mistake.")],
+    ["a refund in part", () => amountFormData("250")],
+  ])(
+    "refuses refundPurchaseAction for %s before anything is sent",
+    async (_label, formData) => {
+      const { refundPurchaseAction } = await import("./actions");
+
+      await expect(refundPurchaseAction(null, formData())).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expect(mockRefundPurchase).not.toHaveBeenCalled();
+      expect(mockRefundPurchaseInPart).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});

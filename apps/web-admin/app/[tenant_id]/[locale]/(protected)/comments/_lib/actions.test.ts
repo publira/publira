@@ -1,0 +1,293 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  mockAssertSameOrigin,
+  mockModerateComment,
+  mockRefresh,
+  mockResolveCommentReport,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockModerateComment: vi.fn(),
+  mockRefresh: vi.fn(),
+  mockResolveCommentReport: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ refresh: mockRefresh }));
+
+vi.mock("#lib/action-messages", () => ({
+  getActionLocale: () => Promise.resolve("en"),
+}));
+
+vi.mock("#lib/messages", async () => {
+  const { bindMessages } = await import("@publira/i18n");
+  const { sharedCatalog } = await import("@publira/i18n/catalog");
+
+  return {
+    getMessagesFor: () =>
+      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
+  };
+});
+
+vi.mock("#lib/auth-session", () => ({
+  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+}));
+
+vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/comment", () => ({
+  moderateComment: mockModerateComment,
+  resolveCommentReport: mockResolveCommentReport,
+}));
+
+const commentId = "018f0e6a-7000-7000-8000-000000000001";
+const reportId = "018f0e6a-7100-7000-8000-000000000001";
+
+const moderationFormData = (fields: Record<string, string> = {}): FormData => {
+  const data = new FormData();
+  data.set("tenant_id", "TENANT001");
+  data.set("comment_id", commentId);
+
+  for (const [name, value] of Object.entries(fields)) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+const reportFormData = (fields: Record<string, string> = {}): FormData => {
+  const data = new FormData();
+  data.set("tenant_id", "TENANT001");
+  data.set("report_id", reportId);
+  data.set("resolution", "resolved");
+
+  for (const [name, value] of Object.entries(fields)) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+// Evaluating the Actions' module graph for the first time takes far longer than
+// any test's own work, so it is paid here rather than inside one test's timeout.
+beforeAll(async () => {
+  await import("./actions");
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("the moderation Actions", () => {
+  it.each([
+    ["approveCommentAction", "approve", "The comment was published."],
+    ["hideCommentAction", "hide", "The comment was removed."],
+    ["restoreCommentAction", "restore", "The comment was restored."],
+  ] as const)(
+    "%s sends the %s decision and re-renders the route",
+    async (name, action, message) => {
+      mockModerateComment.mockResolvedValueOnce({ ok: true });
+      const actions = await import("./actions");
+
+      const result = await actions[name](null, moderationFormData());
+
+      expect(result).toEqual({ message, ok: true });
+      expect(mockModerateComment).toHaveBeenCalledWith(
+        { action, commentId, reason: "", tenantId: "TENANT001" },
+        "en"
+      );
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("passes the reason a moderator wrote along with the decision", async () => {
+    mockModerateComment.mockResolvedValueOnce({ ok: true });
+    const { hideCommentAction } = await import("./actions");
+
+    await hideCommentAction(
+      null,
+      moderationFormData({ reason: "  Spoils the ending.  " })
+    );
+
+    expect(mockModerateComment).toHaveBeenCalledWith(
+      {
+        commentId,
+        action: "hide",
+        reason: "Spoils the ending.",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+  });
+
+  it("refuses a submission that names no comment before anything is sent", async () => {
+    const { approveCommentAction } = await import("./actions");
+
+    const result = await approveCommentAction(
+      null,
+      moderationFormData({ comment_id: "" })
+    );
+
+    expect(result).toEqual({
+      message:
+        "Could not tell which comment this applies to. Reload the list and try again.",
+      ok: false,
+    });
+    expect(mockModerateComment).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("passes on what the API refused and re-renders nothing", async () => {
+    mockModerateComment.mockResolvedValueOnce({
+      message: "The comment no longer exists.",
+      ok: false,
+    });
+    const { restoreCommentAction } = await import("./actions");
+
+    const result = await restoreCommentAction(null, moderationFormData());
+
+    expect(result).toEqual({
+      message: "The comment no longer exists.",
+      ok: false,
+    });
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("purgeCommentAction", () => {
+  it("purges the comment with the reason it was given", async () => {
+    mockModerateComment.mockResolvedValueOnce({ ok: true });
+    const { purgeCommentAction } = await import("./actions");
+
+    const result = await purgeCommentAction(
+      null,
+      moderationFormData({ reason: "Personal information." })
+    );
+
+    expect(result).toEqual({ message: "The comment was purged.", ok: true });
+    expect(mockModerateComment).toHaveBeenCalledWith(
+      {
+        commentId,
+        action: "purge",
+        reason: "Personal information.",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["no reason", {}],
+    ["a reason of only spaces", { reason: "   " }],
+  ])(
+    "asks why the comment is being purged when given %s",
+    async (_label, fields) => {
+      const { purgeCommentAction } = await import("./actions");
+
+      const result = await purgeCommentAction(null, moderationFormData(fields));
+
+      expect(result).toEqual({
+        message:
+          "Write why the comment is being purged. It is the only record left once the row is gone.",
+        ok: false,
+      });
+      expect(mockModerateComment).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe("resolveCommentReportAction", () => {
+  it.each([
+    ["resolved", "The report was upheld."],
+    ["rejected", "The report was dismissed."],
+  ])(
+    "sends the %s decision and re-renders the route",
+    async (resolution, message) => {
+      mockResolveCommentReport.mockResolvedValueOnce({ ok: true });
+      const { resolveCommentReportAction } = await import("./actions");
+
+      const result = await resolveCommentReportAction(
+        null,
+        reportFormData({ reason: "Checked.", resolution })
+      );
+
+      expect(result).toEqual({ message, ok: true });
+      expect(mockResolveCommentReport).toHaveBeenCalledWith(
+        { reportId, resolution, reason: "Checked.", tenantId: "TENANT001" },
+        "en"
+      );
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each([
+    ["names no report", { report_id: "" }],
+    ["names a decision the API does not know", { resolution: "ignored" }],
+  ])(
+    "refuses a submission that %s before anything is sent",
+    async (_label, fields) => {
+      const { resolveCommentReportAction } = await import("./actions");
+
+      const result = await resolveCommentReportAction(
+        null,
+        reportFormData(fields)
+      );
+
+      expect(result).toMatchObject({ ok: false });
+      expect(mockResolveCommentReport).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+    }
+  );
+
+  it("passes on what the API refused and re-renders nothing", async () => {
+    mockResolveCommentReport.mockResolvedValueOnce({
+      message: "The report was already decided.",
+      ok: false,
+    });
+    const { resolveCommentReportAction } = await import("./actions");
+
+    const result = await resolveCommentReportAction(null, reportFormData());
+
+    expect(result).toEqual({
+      message: "The report was already decided.",
+      ok: false,
+    });
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+  });
+
+  it.each([
+    "approveCommentAction",
+    "hideCommentAction",
+    "restoreCommentAction",
+    "purgeCommentAction",
+  ] as const)("%s is refused before anything is sent", async (name) => {
+    const actions = await import("./actions");
+
+    await expect(
+      actions[name](null, moderationFormData({ reason: "Spam." }))
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockModerateComment).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("resolveCommentReportAction is refused before anything is sent", async () => {
+    const { resolveCommentReportAction } = await import("./actions");
+
+    await expect(
+      resolveCommentReportAction(null, reportFormData())
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockResolveCommentReport).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+});

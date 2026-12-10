@@ -6,6 +6,7 @@ const {
   mockRedirect,
   mockRemoveReaderIcon,
   mockResetReaderMfa,
+  mockSetReaderBirthDate,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -13,6 +14,7 @@ const {
   mockRedirect: vi.fn(),
   mockRemoveReaderIcon: vi.fn(),
   mockResetReaderMfa: vi.fn(),
+  mockSetReaderBirthDate: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -34,7 +36,7 @@ vi.mock("#lib/reader", () => ({
   moderateReader: mockModerateReader,
   removeReaderIcon: mockRemoveReaderIcon,
   resetReaderMfa: mockResetReaderMfa,
-  setReaderBirthDate: vi.fn(),
+  setReaderBirthDate: mockSetReaderBirthDate,
 }));
 
 vi.mock("#lib/tenant-members", () => ({
@@ -193,5 +195,101 @@ describe("resetReaderMfaAction", () => {
 
     expect(result?.ok).toBe(false);
     expect(mockResetReaderMfa).not.toHaveBeenCalled();
+  });
+});
+
+const birthDateForm = (birthDate: string): FormData => {
+  const data = readerForm();
+
+  data.set("birth_date", birthDate);
+
+  return data;
+};
+
+describe("setReaderBirthDateAction", () => {
+  it("saves the date and returns to the reader's page with its toast", async () => {
+    mockSetReaderBirthDate.mockResolvedValueOnce({ ok: true });
+    const { setReaderBirthDateAction } = await import("./actions");
+
+    await setReaderBirthDateAction(null, birthDateForm(" 2001-04-02 "));
+
+    expect(mockSetReaderBirthDate).toHaveBeenCalledWith(
+      { birthDate: "2001-04-02", readerId: READER_ID, tenantId: "TENANT001" },
+      "en"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/readers/READER00001?birth_date_updated=1"
+    );
+  });
+
+  it("sends an empty date, which clears the stored one", async () => {
+    mockSetReaderBirthDate.mockResolvedValueOnce({ ok: true });
+    const { setReaderBirthDateAction } = await import("./actions");
+
+    await setReaderBirthDateAction(null, birthDateForm(""));
+
+    expect(mockSetReaderBirthDate).toHaveBeenCalledWith(
+      { birthDate: "", readerId: READER_ID, tenantId: "TENANT001" },
+      "en"
+    );
+  });
+
+  it("shows the refusal beside the field and stays on the page", async () => {
+    mockSetReaderBirthDate.mockResolvedValueOnce({
+      message: "Enter a date in the past.",
+      ok: false,
+    });
+    const { setReaderBirthDateAction } = await import("./actions");
+
+    const result = await setReaderBirthDateAction(
+      null,
+      birthDateForm("2999-01-01")
+    );
+
+    expect(result).toEqual({ message: "Enter a date in the past.", ok: false });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("calls nothing for a form that names no reader", async () => {
+    const data = birthDateForm("2001-04-02");
+
+    data.delete("reader_id");
+    const { setReaderBirthDateAction } = await import("./actions");
+
+    const result = await setReaderBirthDateAction(null, data);
+
+    expect(result?.ok).toBe(false);
+    expect(mockSetReaderBirthDate).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  it.each([
+    "suspendReaderAction",
+    "unsuspendReaderAction",
+    "setReaderBirthDateAction",
+    "removeReaderIconAction",
+    "resetReaderMfaAction",
+    "deleteReaderAction",
+  ] as const)("%s is refused before anything is sent", async (name) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    const actions = await import("./actions");
+    const data = readerForm();
+
+    data.set("birth_date", "2001-04-02");
+
+    await expect(actions[name](null, data)).rejects.toThrow(
+      "cross-origin request"
+    );
+
+    expect(mockModerateReader).not.toHaveBeenCalled();
+    expect(mockSetReaderBirthDate).not.toHaveBeenCalled();
+    expect(mockRemoveReaderIcon).not.toHaveBeenCalled();
+    expect(mockResetReaderMfa).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

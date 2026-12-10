@@ -205,3 +205,25 @@ describe("closeRoyaltyStatementAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+  });
+
+  it("refuses closeRoyaltyStatementAction before the month is read or closed", async () => {
+    mockPreview.mockResolvedValue(previewPaying(2500n));
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    await expect(
+      closeRoyaltyStatementAction(null, formData({ payout: "2500" }))
+    ).rejects.toThrow("cross-origin request");
+
+    expect(mockPreview).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

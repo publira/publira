@@ -124,4 +124,19 @@ describe("acceptInviteAction", () => {
     ).resolves.toEqual({ message: "This invitation has expired.", ok: false });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("is refused before anything is sent when the request comes from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    const { acceptInviteAction } = await import("./actions");
+
+    await expect(
+      acceptInviteAction(null, acceptFormData("correct horse"))
+    ).rejects.toThrow("cross-origin request");
+    expect(mockAcceptInvitation).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });

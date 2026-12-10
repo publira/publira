@@ -139,4 +139,21 @@ describe("loginAction", () => {
     expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
     expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
   });
+
+  it("is refused before the credentials are sent when the request comes from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    const { loginAction } = await import("./actions");
+
+    await expect(loginAction(null, loginFormData())).rejects.toThrow(
+      "cross-origin request"
+    );
+    expect(mockLoginAdmin).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+    expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
+    expect(mockWriteMfaChallenge).not.toHaveBeenCalled();
+  });
 });
