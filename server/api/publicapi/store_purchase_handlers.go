@@ -21,6 +21,7 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/storeproduct"
 	"github.com/publira/publira/server/internal/storepurchase"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
@@ -53,12 +54,14 @@ type storeClients struct {
 	googlePlayPush   googlePlayPushVerifier
 }
 
-func defaultStoreClients() storeClients {
+// newStoreClients answers the clients cfg configures, which reach the stores
+// themselves for the zero Config.
+func newStoreClients(cfg storeclients.Config) storeClients {
 	return storeClients{
-		appStoreVerifier: appstore.NewVerifier(),
-		appStore:         appstore.NewClient(appstore.Config{}),
-		googlePlay:       googleplay.NewClient(googleplay.Config{}),
-		googlePlayPush:   googleplay.NewPushVerifier(googleplay.PushConfig{}),
+		appStoreVerifier: cfg.AppStoreVerifier(),
+		appStore:         appstore.NewClient(cfg.AppStore),
+		googlePlay:       googleplay.NewClient(cfg.GooglePlay),
+		googlePlayPush:   googleplay.NewPushVerifier(cfg.GooglePlayPush),
 	}
 }
 

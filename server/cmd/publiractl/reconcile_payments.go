@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/storeclients"
 )
 
 func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -28,6 +29,11 @@ func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.
 		logger.Error("failed to load config", "error", err)
 		return err
 	}
+	stores, err := storeclients.ConfigFromEnv()
+	if err != nil {
+		logger.Error("failed to load config", "error", err)
+		return err
+	}
 
 	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
@@ -40,9 +46,9 @@ func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.
 		DB:               db,
 		Secrets:          secrets,
 		Payments:         providers.New(paymentsConfig),
-		AppStore:         appstore.NewClient(appstore.Config{}),
-		AppStoreVerifier: appstore.NewVerifier(),
-		GooglePlay:       googleplay.NewClient(googleplay.Config{}),
+		AppStore:         appstore.NewClient(stores.AppStore),
+		AppStoreVerifier: stores.AppStoreVerifier(),
+		GooglePlay:       googleplay.NewClient(stores.GooglePlay),
 		Logger:           logger,
 	})
 }

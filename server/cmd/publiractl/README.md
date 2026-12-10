@@ -925,6 +925,7 @@ Environment variables:
 
 - `PUBLIRA_CONTENT_STATS_DB_URL`: dedicated connection URL, of a role that reaches every tenant. Falls back to `PUBLIRA_DB_URL`.
 - `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: decrypt the service account key each tenant saved.
+- `PUBLIRA_GOOGLE_PLAY_API_URL` / `PUBLIRA_GOOGLE_PLAY_TOKEN_URL`: replace the origin of the Google Play Developer API and the token endpoint, as in `publira server`. Unset in every deployment.
 
 The structured log records each tenant that failed, then how many tenants the run went through, how many voided purchases it read, how many of them had no purchase yet, and the elapsed time. One tenant's failure does not stop the others: the run finishes the remaining tenants and then exits non-zero.
 
@@ -957,6 +958,8 @@ Environment variables:
 - `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: decrypt each tenant's payment provider and store credentials.
 - `PUBLIRA_STRIPE_API_URL`: replaces the origin of Stripe's API, as in `publira server`. Unset in every deployment.
 - `PUBLIRA_PAIDY_API_URL`: replaces the origin of Paidy's API, as in `publira server`. Unset in every deployment.
+- `PUBLIRA_PAYJP_API_URL` / `PUBLIRA_PAYPAY_API_URL`: replace the origin of PAY.JP's and of PayPay's API, as in `publira server`. Unset in every deployment.
+- `PUBLIRA_APP_STORE_API_URL` / `PUBLIRA_GOOGLE_PLAY_API_URL` / `PUBLIRA_GOOGLE_PLAY_TOKEN_URL` / `PUBLIRA_APP_STORE_ROOT_CERT_FILE`: replace where the stores are reached, and the root what the App Store signs is trusted to, as in `publira server`. Unset in every deployment.
 
 A run the source refuses, or cannot be reached for, is recorded as failed on its row and logged with the tenant and the reason; the job goes on to the next and exits zero. It exits non-zero only when it cannot record the runs at all.
 

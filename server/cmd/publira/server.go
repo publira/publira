@@ -38,6 +38,7 @@ import (
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
+	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
@@ -146,6 +147,7 @@ type assembledServer struct {
 type serverConfig struct {
 	idTokens  signin.VerifierConfig
 	payments  *paymentprovider.Registry
+	stores    storeclients.Config
 	clientIPs *clientip.Resolver
 	tokens    *auth.TokenManager
 	// smtpAllowed is where a tenant's SMTP server may be reached besides a
@@ -183,6 +185,15 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 			return serverConfig{}, failed("failed to load config", err)
 		}
 		cfg.idTokens = idTokens
+	}
+	// A purchase in the app is confirmed, and a store's notification read, by
+	// the public API alone.
+	if roles.storefront {
+		stores, err := storeclients.ConfigFromEnv()
+		if err != nil {
+			return serverConfig{}, failed("failed to load config", err)
+		}
+		cfg.stores = stores
 	}
 	// The disposable-domain list is read by the public API alone, at reader
 	// sign-up and email change.
@@ -288,7 +299,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		}, platformstorage.NewStorage)}
 		// The revalidate client is shared by the two namespaces whose writes
 		// leave a cache entry stale.
-		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, login, mail, reads, cfg.disposableAllowed)
+		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize public api handler", err)
 		}

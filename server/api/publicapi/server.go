@@ -40,6 +40,7 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenantconn"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/tracing"
@@ -216,7 +217,8 @@ type API struct {
 // reader signs in with are checked against. storageProvider stores the icons
 // readers upload, and objects reads the readers' archives back. payments are
 // the providers a tenant's payment settings may name; a nil one is
-// [providers.Registry].
+// [providers.Registry]. stores says where the App Store and Google Play are
+// reached, and which root what the App Store signs is trusted to.
 //
 // login is the sign-in limit and mail the limit on the mail a form may cause,
 // which the process hands every namespace it serves: the storefront and the
@@ -229,7 +231,7 @@ type API struct {
 //
 // disposableAllowed is where the disposable-domain list may be read from
 // besides a public address.
-func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
+func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
 	logger := slog.Default()
 	policy := platformpolicy.NewResolver(dbmodels.New(db), platformpolicy.CacheTTL, logger)
 	guards := newReaderGuards(policy, logger)
@@ -247,6 +249,7 @@ func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider,
 	}
 	server.readGuard = reads
 	server.idTokens = signin.NewVerifier(idTokens)
+	server.stores = newStoreClients(stores)
 	if payments != nil {
 		server.paymentProviders = payments
 	}
@@ -305,7 +308,7 @@ func newAPIServer(
 		webPushKeys:      webpushsettings.NewPublicKeys(dbmodels.New(db), webpushsettings.CacheTTL, logger),
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
-		stores:           defaultStoreClients(),
+		stores:           newStoreClients(storeclients.Config{}),
 		search:           search,
 		idTokens:         signin.NewVerifier(signin.VerifierConfig{}),
 		disposable:       disposabledomains.New(guards.policy, nil, logger),

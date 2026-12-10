@@ -9,6 +9,7 @@ import (
 	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/storeclients"
 )
 
 func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
@@ -22,6 +23,12 @@ func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, 
 		secrets = manager
 	}
 
+	stores, err := storeclients.ConfigFromEnv()
+	if err != nil {
+		logger.Error("failed to load config", "error", err)
+		return err
+	}
+
 	db, err := openDBURL(resolveContentStatsDBURL())
 	if err != nil {
 		logger.Error("failed to connect to database", "error", err)
@@ -32,7 +39,7 @@ func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, 
 	return maintenance.GooglePlayVoidedPurchaseSync{}.Run(ctx, maintenance.Deps{
 		DB:         db,
 		Secrets:    secrets,
-		GooglePlay: googleplay.NewClient(googleplay.Config{}),
+		GooglePlay: googleplay.NewClient(stores.GooglePlay),
 		Logger:     logger,
 	})
 }

@@ -35,6 +35,7 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
+	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenanterasure"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
@@ -183,6 +184,16 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		}
 		payments = providers.New(paymentsConfig)
 	}
+	// The Outbox drain consumes what Google Play sold, the maintenance jobs
+	// read its voided purchases, and the payment reconciliations list both
+	// stores' sales, so each reaches the stores where the server does.
+	var stores storeclients.Config
+	if queues.outbox || queues.maintenance || queues.paymentReconciliation {
+		stores, err = storeclients.ConfigFromEnv()
+		if err != nil {
+			return half{}, failed("failed to load config", err)
+		}
+	}
 
 	var webhookAllowedAddresses, smtpAllowedAddresses []netip.Prefix
 	var platformAppURL *url.URL
@@ -294,12 +305,12 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 			Replica:    pools.contentStatsReplica,
 			Storage:    reclaimers,
 			Secrets:    encryptor,
-			GooglePlay: googleplay.NewClient(googleplay.Config{}),
+			GooglePlay: googleplay.NewClient(stores.GooglePlay),
 			Payments:   payments,
-			AppStore:   appstore.NewClient(appstore.Config{}),
+			AppStore:   appstore.NewClient(stores.AppStore),
 			Logger:     logger,
 
-			AppStoreVerifier: appstore.NewVerifier(),
+			AppStoreVerifier: stores.AppStoreVerifier(),
 			DataExports:      platformstorage.Provider{Resolver: bucket},
 			DataExportBucket: reclaimers,
 			TenantCache:      tenantCache,
@@ -382,7 +393,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.CommentApprovedNotificationHandlerConfig{DB: db},
 		outbox.DataExportReadyNotificationHandlerConfig{DB: db},
-		outbox.GooglePlayHandlerConfig{DB: db, Encryptor: encryptor, Purchases: googleplay.NewClient(googleplay.Config{})},
+		outbox.GooglePlayHandlerConfig{DB: db, Encryptor: encryptor, Purchases: googleplay.NewClient(stores.GooglePlay)},
 		outbox.AppleSignInHandlerConfig{DB: db, Encryptor: encryptor, Tokens: signin.NewAppleClient(signin.AppleClientConfig{})},
 		outbox.SubscriptionCancelHandlerConfig{DB: db, Encryptor: encryptor, Providers: payments},
 		invalidator, catalogIndexer, searchCacheRecorder, webhookAllowedAddresses)
