@@ -21,6 +21,8 @@ import { SettingsTabNav } from "../_components/settings-tab-nav";
 import { TenantCommunityLimitsForm } from "./_components/tenant-community-limits-form";
 import { TenantRetentionSettingsForm } from "./_components/tenant-retention-settings-form";
 
+const NO_REVISION = 0n;
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
@@ -101,7 +103,7 @@ const PolicyForms = async () => {
             ? communityResult.platformDefaults
             : unreadableCommunityLimits
         }
-        revision={communityResult.ok ? communityResult.revision : 0n}
+        revision={communityResult.ok ? communityResult.revision : NO_REVISION}
         tenantId={tenantId}
       />
 
@@ -116,7 +118,7 @@ const PolicyForms = async () => {
             ? retentionResult.platformDefaults
             : unreadableRetentionPeriods
         }
-        revision={retentionResult.ok ? retentionResult.revision : 0n}
+        revision={retentionResult.ok ? retentionResult.revision : NO_REVISION}
         tenantId={tenantId}
       />
     </ConsoleSection.Stack>

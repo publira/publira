@@ -296,6 +296,8 @@ A value that is not a generated message in the first place — an already-mapped
 
 One shape for one value: an `int64` is a `bigint` from the mapper through the screen, and the arithmetic on it stays in `bigint` (`count + 1n`, `amount > 0n`). `Number(bigint)` silently rounds past 2^53-1, and a decimal string beside it gives the same value two shapes.
 
+Inside a component or a hook, a `bigint` literal is a module-level constant instead (`const ZERO = 0n;` above the component, then `amount > ZERO`): React Compiler leaves a function that holds a `BigInt` literal uncompiled. `BigInt(0)` is no way around it, because `unicorn/prefer-bigint-literals` refuses it.
+
 The formatting helpers take a `bigint` as it is, so a screen needs no conversion to show one: `formatPrice` (`@publira/utils`, exact for any amount), `Intl.NumberFormat#format`, `toLocaleString`, the apps' `formatCount`, the message values of `@publira/i18n`, and the `values` / `series` of `@publira/ui-components`' `Chart`. React Flight carries a `bigint` across Server Component → Client Component props, Server Action arguments and results, and `"use cache"`.
 
 Convert only where the value leaves for something that cannot hold a `bigint`, and only there:

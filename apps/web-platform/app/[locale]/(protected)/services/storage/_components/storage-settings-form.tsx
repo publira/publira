@@ -17,6 +17,8 @@ import {
 import { StorageConnectionTest } from "./storage-connection-test";
 import { StorageCredentialFields } from "./storage-credential-fields";
 
+const NO_REVISION = 0n;
+
 interface StorageSettingsFormProps {
   loadErrorMessage?: string;
   settings: PlatformStorageSettings;
@@ -26,7 +28,7 @@ export const StorageSettingsForm = ({
   loadErrorMessage,
   settings,
 }: StorageSettingsFormProps) => {
-  const isUnconfigured = !loadErrorMessage && settings.revision === 0n;
+  const isUnconfigured = !loadErrorMessage && settings.revision === NO_REVISION;
 
   return (
     <ConsoleSection.Root>

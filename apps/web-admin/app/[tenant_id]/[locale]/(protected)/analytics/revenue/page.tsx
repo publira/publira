@@ -52,6 +52,8 @@ import {
 } from "../_lib/sort";
 import type { SortColumns, SortState, SortValue } from "../_lib/sort";
 
+const ZERO = 0n;
+
 type RevenuePageProps = PageProps<"/[tenant_id]/[locale]/analytics/revenue">;
 
 const PATH = "/analytics/revenue";
@@ -545,7 +547,7 @@ const RevenueContent = async ({
             </FigureLine.Label>
             <FigureLine.Value>{amount(netOf(daily.totals))}</FigureLine.Value>
           </FigureLine.Figure>
-          {tax === 0n ? null : (
+          {tax === ZERO ? null : (
             <FigureLine.Figure>
               <FigureLine.Label>
                 <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
@@ -614,7 +616,7 @@ const RevenueContent = async ({
             </Suspense>
           </p>
         ) : null}
-        {tax === 0n ? null : (
+        {tax === ZERO ? null : (
           <p className="max-w-3xl text-xs text-muted-foreground">
             <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
               <Message message="admin.analytics.revenue.tax_definition" />

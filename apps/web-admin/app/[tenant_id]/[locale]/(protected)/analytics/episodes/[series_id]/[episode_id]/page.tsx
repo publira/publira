@@ -50,6 +50,8 @@ import type { SortColumns, SortValue } from "../../../_lib/sort";
 import { toDropOffRows } from "./_lib/drop-off-rows";
 import type { DropOffRow } from "./_lib/drop-off-rows";
 
+const ZERO = 0n;
+
 type DropOffPageProps =
   PageProps<"/[tenant_id]/[locale]/analytics/episodes/[series_id]/[episode_id]">;
 
@@ -134,7 +136,7 @@ const ReaderShare = ({
   locale: Locale;
   readers: bigint;
 }) =>
-  first > 0n ? (
+  first > ZERO ? (
     formatPercent(Number(readers) / Number(first), { locale })
   ) : (
     <Message message="admin.analytics.drop_off.share_unavailable" />
@@ -250,7 +252,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
   }
 
   const rows = toDropOffRows(result.pages);
-  const firstReaders = result.pages[0]?.readerCount ?? 0n;
+  const firstReaders = result.pages[0]?.readerCount ?? ZERO;
 
   const lastPage =
     result.pageCount > 0

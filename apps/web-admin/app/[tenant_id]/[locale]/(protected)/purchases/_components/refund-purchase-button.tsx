@@ -15,6 +15,8 @@ import { refundPurchaseAction } from "../_lib/actions";
 import * as RefundDraft from "./refund-draft";
 import type { RefundAmountBounds } from "./refund-draft";
 
+const ZERO = 0n;
+
 interface RefundPurchaseButtonProps {
   /**
    * What can be refunded, for a purchase a refund in part is possible on.
@@ -122,7 +124,7 @@ export const RefundPurchaseButton = ({
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-56" />}
                         >
-                          {bounds.requested > 0n ? (
+                          {bounds.requested > ZERO ? (
                             <Message
                               message="admin.purchases.refund_amount_waiting_description"
                               values={{

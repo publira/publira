@@ -39,6 +39,8 @@ import {
 import { RETENTION_WEEKS, cohortCells, cohortShade } from "./_lib/cohorts";
 import type { CohortCell } from "./_lib/cohorts";
 
+const ZERO = 0n;
+
 type CohortsPageProps = PageProps<"/[tenant_id]/[locale]/analytics/cohorts">;
 
 const PATH = "/analytics/cohorts";
@@ -213,7 +215,7 @@ const FunnelStep = ({
     <Table.Cell className="font-medium">{children}</Table.Cell>
     <Table.Cell>{formatCount(count, locale)}</Table.Cell>
     <Table.Cell>
-      {signedUp > 0n ? (
+      {signedUp > ZERO ? (
         formatPercent(Number(count) / Number(signedUp), { locale })
       ) : (
         <Suspense fallback={<SkeletonLine className="h-4 w-4" />}>

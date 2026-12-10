@@ -11,6 +11,8 @@ import type { PlatformCommunityLimits } from "#lib/platform-policy";
 
 import { CommunityLimitsForm } from "./_components/community-limits-form";
 
+const NO_REVISION = 0n;
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
@@ -42,7 +44,7 @@ const Content = async () => {
   return (
     <CommunityLimitsForm
       loadErrorMessage={result.ok ? undefined : result.message}
-      revision={result.ok ? result.revision : 0n}
+      revision={result.ok ? result.revision : NO_REVISION}
       values={result.ok ? result.values.community : emptyValues}
     />
   );

@@ -12,6 +12,8 @@ import type { PlatformSecurityPolicy } from "#lib/platform-policy";
 import { MIN_ANONYMOUS_READS } from "../_lib/form-schemas";
 import { SecurityPolicyForm } from "./_components/security-policy-form";
 
+const NO_REVISION = 0n;
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
@@ -61,7 +63,7 @@ const Content = async () => {
   return (
     <SecurityPolicyForm
       loadErrorMessage={result.ok ? undefined : result.message}
-      revision={result.ok ? result.revision : 0n}
+      revision={result.ok ? result.revision : NO_REVISION}
       values={result.ok ? result.values.security : emptyValues}
     />
   );

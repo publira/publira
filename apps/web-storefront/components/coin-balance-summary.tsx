@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import type { CoinBalanceItem } from "#lib/coins";
 
+const ZERO = 0n;
+
 /**
  * The reader's coins at a glance: how many they can spend, when the first of
  * them expire, and what a refunded pack left them owing, each in the tenant's
@@ -37,7 +39,7 @@ export const CoinBalanceSummary = ({
           />
         </Suspense>
       </p>
-      {expiresOn && balance.nearestExpiryCoins > 0n ? (
+      {expiresOn && balance.nearestExpiryCoins > ZERO ? (
         <p className="text-sm text-muted-foreground tabular-nums">
           <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
             <Message
@@ -51,7 +53,7 @@ export const CoinBalanceSummary = ({
           </Suspense>
         </p>
       ) : null}
-      {balance.owedCoins > 0n ? (
+      {balance.owedCoins > ZERO ? (
         <p className="text-sm text-muted-foreground tabular-nums">
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message

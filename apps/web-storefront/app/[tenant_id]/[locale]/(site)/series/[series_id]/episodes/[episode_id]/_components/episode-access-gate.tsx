@@ -48,6 +48,8 @@ import { episodePath } from "../_lib/episode-path";
 import type { WaitFreeOffer } from "../_lib/wait-free-offer";
 import { WaitFreeCountdown } from "./wait-free-countdown";
 
+const ZERO = 0n;
+
 /**
  * The store listings the gate links to: only those whose app sells, since a
  * listing whose app offers no purchase would send the reader on to nothing.
@@ -598,7 +600,7 @@ const CoinSection = ({
     <div className="grid justify-items-center gap-3">
       <p className="text-sm tabular-nums">
         <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-          {offer.needed > 0n ? (
+          {offer.needed > ZERO ? (
             <Message
               message="storefront.episode.gate.coin_short"
               values={{
@@ -617,7 +619,7 @@ const CoinSection = ({
         </Suspense>
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        {offer.needed === 0n ? (
+        {offer.needed === ZERO ? (
           <CoinPaymentForm
             {...formProps}
             coins={offer.price}
@@ -637,7 +639,7 @@ const CoinSection = ({
             {...formProps}
             coins={offer.rentalPrice}
             kind="rental"
-            variant={offer.needed === 0n ? "outline" : payVariant}
+            variant={offer.needed === ZERO ? "outline" : payVariant}
           >
             <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
               <Message
@@ -682,7 +684,7 @@ const CoinSection = ({
             </Suspense>
           </CoinPackCheckoutForm>
         ) : null}
-        {offer.needed > 0n && !pack && offer.packsOnSale ? (
+        {offer.needed > ZERO && !pack && offer.packsOnSale ? (
           <LinkButton
             render={<LocaleLink href="/my/coins" />}
             size="lg"
