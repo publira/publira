@@ -2,7 +2,7 @@
 title: Web Push
 description: Turn on the browser notifications readers can receive from every tenant's site, and the key pair they are signed with.
 published: 2026-10-06
-updated: 2026-11-03
+updated: 2026-12-10
 ---
 
 A reader can let a tenant's site send notifications to their browser, so they hear of a new episode, or of an announcement the tenant posts, without opening the site. The install sends them through the push service of each reader's browser, and signs each one with a VAPID key pair that belongs to the install. Web Push is optional and off until you turn it on; an install that never does sends no browser notifications and fails nothing.
@@ -17,6 +17,8 @@ Two things, both kept in the install's settings rather than in any process's env
 - **The subject**, a contact the push services can reach you at if something is wrong with what the install sends: an email address as `mailto:push@example.com`, or the `https://` URL of a contact page.
 
 Web Push stays off until a subject is saved. Until then the storefront does not offer browser notifications, and the worker sends none.
+
+The worker sends each notification from inside your network to the push service the reader's browser named, so it connects only where that service's host resolves to a public address, as [Webhooks to your own network](./12-security/index.md#webhooks-to-your-own-network) defines one, and follows no redirect. Unlike a webhook's, no address can be allowed. On a network that reaches IPv4 only through NAT64, a push service with no IPv6 address is therefore not reached, so give the worker IPv4 access of its own for every reader's browser to receive notifications.
 
 ## Turning it on
 
