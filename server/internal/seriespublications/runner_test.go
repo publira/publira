@@ -1,6 +1,7 @@
 package seriespublications
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,10 +10,12 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
@@ -35,6 +38,12 @@ type stubQueries struct {
 	redated   map[uuid.UUID][]dbmodels.RedateEpisodesForSeriesPublicationRow
 	redateErr error
 	outbox    []dbmodels.InsertOutboxEventParams
+	// insertErr answers InsertOutboxEvent per event type.
+	insertErr map[string]error
+	// deleted names the tenants deleted since the listing read their
+	// publications: an event queued for one fails on the tenant's foreign key,
+	// and GetTenantByID finds none.
+	deleted map[uuid.UUID]bool
 	// calls is every statement in the order the runner ran it.
 	calls []string
 }
@@ -54,8 +63,22 @@ func (s *stubQueries) ClearEpisodeAnnouncementsOwed(context.Context, dbmodels.Cl
 
 func (s *stubQueries) InsertOutboxEvent(_ context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error) {
 	s.calls = append(s.calls, arg.EventType)
+	if s.deleted[arg.TenantID.UUID] {
+		return dbmodels.OutboxEvent{}, &pgconn.PgError{Code: "23503", ConstraintName: "outbox_events_tenant_id_fkey"}
+	}
+	if err := s.insertErr[arg.EventType]; err != nil {
+		return dbmodels.OutboxEvent{}, err
+	}
 	s.outbox = append(s.outbox, arg)
 	return dbmodels.OutboxEvent{}, nil
+}
+
+func (s *stubQueries) GetTenantByID(_ context.Context, id uuid.UUID) (dbmodels.Tenant, error) {
+	s.calls = append(s.calls, "tenant")
+	if s.deleted[id] {
+		return dbmodels.Tenant{}, sql.ErrNoRows
+	}
+	return dbmodels.Tenant{ID: id}, nil
 }
 
 func (s *stubQueries) LockSeriesPublicationDue(_ context.Context, arg dbmodels.LockSeriesPublicationDueParams) (uuid.UUID, error) {
@@ -101,6 +124,10 @@ func (s *stubRevalidator) RevalidateTags(_ context.Context, tenantID uuid.UUID, 
 // newStubRunner is a runner over queries whose transactions run on queries
 // too, logged among its statements.
 func newStubRunner(queries *stubQueries, reval Revalidator) *Runner {
+	return newStubRunnerLogging(queries, reval, quietLogger())
+}
+
+func newStubRunnerLogging(queries *stubQueries, reval Revalidator, logger *slog.Logger) *Runner {
 	return newRunner(queries, func(_ context.Context, fn func(WebhookQueries) error) error {
 		queries.calls = append(queries.calls, "begin")
 		if err := fn(queries); err != nil {
@@ -109,7 +136,7 @@ func newStubRunner(queries *stubQueries, reval Revalidator) *Runner {
 		}
 		queries.calls = append(queries.calls, "commit")
 		return nil
-	}, reval, quietLogger())
+	}, reval, logger)
 }
 
 func quietLogger() *slog.Logger {
@@ -257,6 +284,69 @@ func TestRunOnceLeavesSeriesUnmarkedWhenItsEpisodesCannotBeAnnounced(t *testing.
 	}
 	if len(reval.calls) != 0 {
 		t.Fatalf("revalidations = %d, want none for a tenant with nothing applied", len(reval.calls))
+	}
+}
+
+// A tenant deleted after the listing read its publications fails the next
+// write the pass queues for it, on the tenant's foreign key. The pass stops
+// for that tenant without reporting a failure, since nothing is left to do for
+// it, and goes on to the next tenant.
+func TestRunOnceStopsQuietlyForATenantDeletedDuringThePass(t *testing.T) {
+	deleted := uuid.Must(uuid.NewV7())
+	other := uuid.Must(uuid.NewV7())
+	otherSeries := uuid.Must(uuid.NewV7())
+	queries := &stubQueries{
+		due: []dbmodels.ListSeriesPublicationsDueRow{
+			{ID: uuid.Must(uuid.NewV7()), TenantID: deleted, PublicID: "SERIESGONE02"},
+			{ID: uuid.Must(uuid.NewV7()), TenantID: deleted, PublicID: "SERIESGONE03"},
+			{ID: otherSeries, TenantID: other, PublicID: "SERIESKEPT01"},
+		},
+		deleted: map[uuid.UUID]bool{deleted: true},
+	}
+	reval := &stubRevalidator{}
+	var logs bytes.Buffer
+
+	newStubRunnerLogging(queries, reval, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(context.Background())
+
+	if strings.Contains(logs.String(), "level=ERROR") {
+		t.Errorf("log = %q, want no error for a tenant deleted during the pass", logs.String())
+	}
+	if got := strings.Count(logs.String(), "msg=\"stopped applying the series publications of a tenant deleted during the pass\""); got != 1 {
+		t.Errorf("log = %q, want the deleted tenant's pass stopped once", logs.String())
+	}
+	if got := strings.Count(strings.Join(queries.calls, " "), "redate"); got != 2 {
+		t.Errorf("statements = %v, want the deleted tenant's second series left alone and the other tenant's applied", queries.calls)
+	}
+	if !slices.Equal(reval.tenants, []uuid.UUID{other}) {
+		t.Errorf("revalidated tenants = %v, want only %v", reval.tenants, other)
+	}
+	if want := []uuid.UUID{otherSeries}; !slices.Equal(queries.marked, want) {
+		t.Errorf("series marked = %v, want %v", queries.marked, want)
+	}
+}
+
+// A write the pass queues that fails while its tenant still exists is a
+// failure an operator has to see, and leaves the publication owed.
+func TestRunOnceReportsAFailedWriteForATenantThatStillExists(t *testing.T) {
+	queries := &stubQueries{
+		due: []dbmodels.ListSeriesPublicationsDueRow{
+			{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESFAIL04"},
+		},
+		insertErr: map[string]error{outbox.EventTypeCatalogIndexSync: errors.New("connection reset")},
+	}
+	reval := &stubRevalidator{}
+	var logs bytes.Buffer
+
+	newStubRunnerLogging(queries, reval, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(context.Background())
+
+	if !strings.Contains(logs.String(), "level=ERROR msg=\"failed to announce the episodes of a series publication\"") {
+		t.Errorf("log = %q, want the failed write reported as an error", logs.String())
+	}
+	if len(queries.marked) != 0 {
+		t.Errorf("series marked = %v, want none while its sync is owed", queries.marked)
+	}
+	if len(reval.calls) != 0 {
+		t.Errorf("revalidations = %d, want none", len(reval.calls))
 	}
 }
 

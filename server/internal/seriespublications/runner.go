@@ -59,6 +59,7 @@ type Queries interface {
 	outbox.SeriesPublicationQuerier
 	ListSeriesPublicationsDue(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueRow, error)
 	MarkSeriesPublicationRevalidated(ctx context.Context, id uuid.UUID) error
+	GetTenantByID(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error)
 }
 
 // WebhookQueries is what the transaction that owes a publication's webhooks
@@ -172,10 +173,21 @@ func (r *Runner) RunOnce(ctx context.Context) {
 // retried, and the site would keep leaving the series out; a drop recorded
 // before the new dates are written could be sent while the old ones still
 // stand.
+//
+// A tenant deleted after the listing read its publications fails whichever
+// write the pass queues for it next, on the tenant's foreign key. Nothing is
+// left to do for it, and the next pass lists none of its publications, so the
+// pass stops there for that tenant instead of reporting the write as failed.
 func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListSeriesPublicationsDueRow) {
 	announced := make([]dbmodels.ListSeriesPublicationsDueRow, 0, len(rows))
 	for _, row := range rows {
 		if err := r.announceEpisodes(ctx, tenantID, row); err != nil {
+			if r.tenantDeleted(ctx, tenantID) {
+				r.logger.InfoContext(ctx, "stopped applying the series publications of a tenant deleted during the pass",
+					"tenant_id", tenantID.String(),
+				)
+				return
+			}
 			// Left unmarked, so the next pass dates and queues what this one
 			// could not.
 			r.logger.ErrorContext(ctx, "failed to announce the episodes of a series publication",
@@ -222,6 +234,14 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 			"series_title", row.Title,
 		)
 	}
+}
+
+// tenantDeleted reports whether tenantID no longer exists. A tenant that
+// cannot be read for any other reason is taken to exist, so the failure that
+// led here is still reported.
+func (r *Runner) tenantDeleted(ctx context.Context, tenantID uuid.UUID) bool {
+	_, err := r.queries.GetTenantByID(ctx, tenantID)
+	return errors.Is(err, sql.ErrNoRows)
 }
 
 // announceEpisodes dates the episodes published while the series was not
