@@ -2,8 +2,8 @@
 title: 边缘
 description: 安装实例前面的负载均衡器、代理或CDN必须做什么。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-10
+source_updated: 2026-12-10
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -80,6 +80,8 @@ redirect_from:
 公共证书颁发机构签发的每张证书都会发布在证书透明度日志中，任何人都可以按域名搜索，因此位于租户域名下的控制台主机可以从网站的域名被找到。按照[使用专属域名的控制台主机](../../3-operations/2-tenants.md#使用专属域名的控制台主机)的建议使用独立域名的控制台主机，需要自己的证书才能保持分离：一张同时列出网站主机的证书会再次将两者关联起来。
 
 用重定向将纯HTTP发送到HTTPS，这样只输入主机名的读者也能到达。在终止TLS的那一跳之后，边缘可以通过纯HTTP访问各进程：`PUBLIRA_TENANT_URL_SCHEME`保持为`https`，因为它描述的是读者打开的地址，而不是边缘如何访问进程。
+
+对于经HTTPS到达边缘的请求，Web应用会在响应中附加`Strict-Transport-Security`响应头，让浏览器在一年内只通过HTTPS打开该主机。Web应用从读取主机的同一组请求头中读取请求的协议，如[请求所发往的主机](#请求所发往的主机)所述：除非`PUBLIRA_FORWARDED_HEADER_ENABLED`为`false`，先读取`Forwarded`的`proto=`，然后读取`X-Forwarded-Proto`。边缘要将其使用的请求头设置为读者所用的协议，并替换调用方发送的任何值。浏览器收到该响应头后，在一年期满之前只会通过HTTPS打开该主机，因此只有在主机停止提供HTTPS满一年后，才能再次通过纯HTTP提供它。
 
 ### 添加租户
 

@@ -5,6 +5,7 @@ import {
 } from "@publira/locale/console-locale";
 import { isHealthProbePath } from "@publira/utils/health";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
+import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -48,7 +49,7 @@ const PUBLIC_PATHS = new Set([
 const isRouteHandlerPath = (pathname: string): boolean =>
   pathname === CHANGE_PASSWORD_PATH || pathname.startsWith("/api/");
 
-export const proxy = async (request: NextRequest) => {
+const routeRequest = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
 
   // Probes must not depend on setup state or backend availability.
@@ -166,6 +167,9 @@ export const proxy = async (request: NextRequest) => {
 
   return withLocale(response);
 };
+
+export const proxy = async (request: NextRequest) =>
+  applyStrictTransportSecurity(request, await routeRequest(request));
 
 export const config = {
   matcher: ["/((?!api/v1/revalidate(?:/|$)|_next/static|_next/image).*)"],

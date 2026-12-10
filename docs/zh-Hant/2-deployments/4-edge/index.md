@@ -2,8 +2,8 @@
 title: 邊緣
 description: 安裝實例前方的負載平衡器、代理伺服器或CDN必須做的事。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-10
+source_updated: 2026-12-10
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -80,6 +80,8 @@ redirect_from:
 公開憑證授權單位簽發的每張憑證都會公布在憑證透明度（Certificate Transparency）日誌中，任何人都能依網域搜尋，因此位於租戶網域之下的主控台主機，可以從網站的網域找到。如[使用專屬網域的主控台主機](../../3-operations/2-tenants.md#使用專屬網域的主控台主機)所建議，使用自有網域的主控台主機需要專屬的憑證才能保持分離：若憑證中同時列出網站的主機，兩者又會被連結在一起。
 
 請以重新導向將純HTTP導向HTTPS，讓只輸入主機名稱的讀者也能抵達。在終止TLS的轉送節點之後，邊緣可以透過純HTTP存取處理程序：`PUBLIRA_TENANT_URL_SCHEME`仍維持`https`，因為它描述的是讀者開啟的位址，而非邊緣存取處理程序的方式。
+
+對於經HTTPS抵達邊緣的請求，Web應用程式會在回應中附加`Strict-Transport-Security`標頭，讓瀏覽器在一年內只透過HTTPS開啟該主機。Web應用程式從讀取主機的同一組標頭中讀取請求的協定，如[請求所送往的主機](#請求所送往的主機)所述：除非`PUBLIRA_FORWARDED_HEADER_ENABLED`為`false`，先讀取`Forwarded`的`proto=`，接著讀取`X-Forwarded-Proto`。邊緣要將其使用的標頭設定為讀者所用的協定，並取代呼叫端送出的任何值。瀏覽器收到此標頭後，在一年期滿之前只會透過HTTPS開啟該主機，因此請在主機停止提供HTTPS滿一年後，才再次以純HTTP提供它。
 
 ### 新增租戶
 

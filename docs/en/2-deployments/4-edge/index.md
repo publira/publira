@@ -2,7 +2,7 @@
 title: Edge
 description: What the load balancer, proxy, or CDN in front of an install has to do.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-10
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -79,6 +79,8 @@ A wildcard certificate for `*.comics.example.com` covers the console host but no
 Every certificate a public certificate authority issues is published in the Certificate Transparency logs, where anyone can search them by domain, so a console host under a tenant's domain can be found from the site's domain. A console host on a domain of its own, as [A console host on a domain of its own](../../3-operations/2-tenants.md#a-console-host-on-a-domain-of-its-own) recommends, needs a certificate of its own to stay apart: one that also names the site's hosts links the two again.
 
 Send plain HTTP to HTTPS with a redirect, so a reader who types the bare host name still arrives. Behind the hop that terminates TLS, the edge may reach the processes over plain HTTP: `PUBLIRA_TENANT_URL_SCHEME` stays `https`, since it describes the address readers open, not how the edge reaches the processes.
+
+The web apps tell the browser to keep to HTTPS for the host they answer on for a year, with a `Strict-Transport-Security` header on the responses to a request that reached the edge over HTTPS. They read the scheme from the headers they read the host from, as [The host the request was sent to](#the-host-the-request-was-sent-to) describes: the `proto=` of `Forwarded`, unless `PUBLIRA_FORWARDED_HEADER_ENABLED` is `false`, then `X-Forwarded-Proto`. The edge sets the one it uses to the scheme the reader used, replacing any value the caller sent. Once a browser has seen the header, it opens the host over HTTPS alone until the year is up, so serve a host over plain HTTP again only after it has gone that long without HTTPS.
 
 ### Adding a tenant
 

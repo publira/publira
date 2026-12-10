@@ -39,6 +39,21 @@ const nextConfig: NextConfig = {
     // Retries Next-managed navigation, prefetch, and Server Actions; not direct client requests.
     useOffline: true,
   },
+  // Sent with every response the console gives, the ones `proxy.ts` answers
+  // itself included. No page of a console is meant to be shown inside another
+  // page, whatever host that page is on. A link out of a console names neither
+  // the page nor the console's origin, so a token in the URL of a confirmation
+  // or an invitation page stays on this host.
+  headers: () => [
+    {
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "Referrer-Policy", value: "same-origin" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+      source: "/:path*",
+    },
+  ],
   images: {
     // image-server converts and resizes through Manael, so `next/image` asks
     // it for the width it needs instead of re-encoding through

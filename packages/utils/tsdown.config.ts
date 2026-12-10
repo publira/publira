@@ -19,6 +19,7 @@ export default defineConfig({
     "src/route-params.ts",
     "src/search-params.ts",
     "src/static-param-placeholder.ts",
+    "src/strict-transport-security.ts",
     "src/suspended-tenant.ts",
     "src/tenant-origin.ts",
     "src/theme-css-variables.ts",
