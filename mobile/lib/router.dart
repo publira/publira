@@ -310,6 +310,11 @@ String _child(String path) => path.substring(1);
 /// stack, and so are the sign-in forms any screen can send a guest to.
 ///
 /// Built afresh for each tab: a route belongs to one place in the tree.
+///
+/// A screen that takes an id is keyed by it. A link or a notification opens
+/// its screen with `go`, whose page key is the route's pattern, so a second
+/// link over the same route would otherwise hand the new id to the screen the
+/// first one built, which loads its content once.
 List<RouteBase> _tabRoutes() => [
   GoRoute(
     path: _child(AppRoutes.signIn),
@@ -359,16 +364,22 @@ List<RouteBase> _tabRoutes() => [
     routes: [
       GoRoute(
         path: AppRoutes.announcementDetail,
-        builder: (context, state) => AnnouncementScreen(
-          announcementId: state.pathParameters['announcementId']!,
-        ),
+        builder: (context, state) {
+          final announcementId = state.pathParameters['announcementId']!;
+          return AnnouncementScreen(
+            key: ValueKey(announcementId),
+            announcementId: announcementId,
+          );
+        },
       ),
     ],
   ),
   GoRoute(
     path: AppRoutes.publishedPage,
-    builder: (context, state) =>
-        PublishedPageScreen(slug: '/${state.pathParameters['pageSlug']!}'),
+    builder: (context, state) {
+      final slug = '/${state.pathParameters['pageSlug']!}';
+      return PublishedPageScreen(key: ValueKey(slug), slug: slug);
+    },
   ),
   GoRoute(
     path: AppRoutes.coins,
@@ -380,8 +391,10 @@ List<RouteBase> _tabRoutes() => [
   ),
   GoRoute(
     path: AppRoutes.creatorDetail,
-    builder: (context, state) =>
-        CreatorScreen(creatorId: state.pathParameters['creatorId']!),
+    builder: (context, state) {
+      final creatorId = state.pathParameters['creatorId']!;
+      return CreatorScreen(key: ValueKey(creatorId), creatorId: creatorId);
+    },
   ),
   GoRoute(
     path: AppRoutes.labels,
@@ -389,8 +402,10 @@ List<RouteBase> _tabRoutes() => [
   ),
   GoRoute(
     path: AppRoutes.labelDetail,
-    builder: (context, state) =>
-        LabelScreen(labelId: state.pathParameters['labelId']!),
+    builder: (context, state) {
+      final labelId = state.pathParameters['labelId']!;
+      return LabelScreen(key: ValueKey(labelId), labelId: labelId);
+    },
   ),
   GoRoute(
     path: AppRoutes.genres,
@@ -398,13 +413,17 @@ List<RouteBase> _tabRoutes() => [
   ),
   GoRoute(
     path: AppRoutes.genreDetail,
-    builder: (context, state) =>
-        GenreScreen(genreId: state.pathParameters['genreId']!),
+    builder: (context, state) {
+      final genreId = state.pathParameters['genreId']!;
+      return GenreScreen(key: ValueKey(genreId), genreId: genreId);
+    },
   ),
   GoRoute(
     path: AppRoutes.tagDetail,
-    builder: (context, state) =>
-        TagScreen(tagSlug: state.pathParameters['tagSlug']!),
+    builder: (context, state) {
+      final tagSlug = state.pathParameters['tagSlug']!;
+      return TagScreen(key: ValueKey(tagSlug), tagSlug: tagSlug);
+    },
   ),
   GoRoute(
     path: AppRoutes.ranking,
@@ -425,6 +444,9 @@ List<RouteBase> _tabRoutes() => [
     builder: (context, state) {
       final seriesId = state.pathParameters['seriesId']!;
       return SeriesDetailScreen(
+        // By the id alone, so a return link that differs only in its query
+        // keeps the screen it lands on.
+        key: ValueKey(seriesId),
         seriesId: seriesId,
         // The query is the whole location's, so an episode's checkout opened
         // over the series is the viewer's to tell, not this screen's.
@@ -440,14 +462,19 @@ List<RouteBase> _tabRoutes() => [
         path: AppRoutes.episodeViewer,
         // The page takes the whole screen.
         metadata: const {_showsTabBar: false},
-        builder: (context, state) => EpisodeViewerScreen(
-          seriesId: state.pathParameters['seriesId']!,
-          episodeId: state.pathParameters['episodeId']!,
-          checkout: CheckoutOutcome.fromWire(
-            state.uri.queryParameters['checkout'],
-          ),
-          tip: CheckoutOutcome.fromWire(state.uri.queryParameters['tip']),
-        ),
+        builder: (context, state) {
+          final seriesId = state.pathParameters['seriesId']!;
+          final episodeId = state.pathParameters['episodeId']!;
+          return EpisodeViewerScreen(
+            key: ValueKey((seriesId, episodeId)),
+            seriesId: seriesId,
+            episodeId: episodeId,
+            checkout: CheckoutOutcome.fromWire(
+              state.uri.queryParameters['checkout'],
+            ),
+            tip: CheckoutOutcome.fromWire(state.uri.queryParameters['tip']),
+          );
+        },
         // Nested for the same reason the viewer is nested under its
         // series: the comments are read once the episode has been, and
         // going back from them lands on the episode rather than out.
@@ -455,10 +482,15 @@ List<RouteBase> _tabRoutes() => [
           GoRoute(
             path: AppRoutes.episodeComments,
             metadata: const {_showsTabBar: true},
-            builder: (context, state) => EpisodeCommentsScreen(
-              seriesId: state.pathParameters['seriesId']!,
-              episodeId: state.pathParameters['episodeId']!,
-            ),
+            builder: (context, state) {
+              final seriesId = state.pathParameters['seriesId']!;
+              final episodeId = state.pathParameters['episodeId']!;
+              return EpisodeCommentsScreen(
+                key: ValueKey((seriesId, episodeId)),
+                seriesId: seriesId,
+                episodeId: episodeId,
+              );
+            },
           ),
         ],
       ),
@@ -572,9 +604,10 @@ GoRouter createAppRouter({String? initialLocation}) {
         routes: [
           GoRoute(
             path: AppRoutes.publishedPage,
-            builder: (context, state) => PublishedPageScreen(
-              slug: '/${state.pathParameters['pageSlug']!}',
-            ),
+            builder: (context, state) {
+              final slug = '/${state.pathParameters['pageSlug']!}';
+              return PublishedPageScreen(key: ValueKey(slug), slug: slug);
+            },
           ),
           GoRoute(
             path: AppRoutes.delete,
@@ -734,28 +767,43 @@ GoRouter createAppRouter({String? initialLocation}) {
                     routes: [
                       GoRoute(
                         path: AppRoutes.creatorPage,
-                        builder: (context, state) => ReaderKeyed(
-                          child: CreatorPagesScreen(
-                            creatorId: state.pathParameters['creatorId']!,
-                          ),
-                        ),
+                        builder: (context, state) {
+                          final creatorId = state.pathParameters['creatorId']!;
+                          return ReaderKeyed(
+                            child: CreatorPagesScreen(
+                              key: ValueKey(creatorId),
+                              creatorId: creatorId,
+                            ),
+                          );
+                        },
                         routes: [
                           GoRoute(
                             path: AppRoutes.creatorStatement,
-                            builder: (context, state) => ReaderKeyed(
-                              child: CreatorStatementScreen(
-                                creatorId: state.pathParameters['creatorId']!,
-                                period: state.pathParameters['period']!,
-                              ),
-                            ),
+                            builder: (context, state) {
+                              final creatorId =
+                                  state.pathParameters['creatorId']!;
+                              final period = state.pathParameters['period']!;
+                              return ReaderKeyed(
+                                child: CreatorStatementScreen(
+                                  key: ValueKey((creatorId, period)),
+                                  creatorId: creatorId,
+                                  period: period,
+                                ),
+                              );
+                            },
                           ),
                           GoRoute(
                             path: AppRoutes.creatorComments,
-                            builder: (context, state) => ReaderKeyed(
-                              child: CreatorCommentsScreen(
-                                creatorId: state.pathParameters['creatorId']!,
-                              ),
-                            ),
+                            builder: (context, state) {
+                              final creatorId =
+                                  state.pathParameters['creatorId']!;
+                              return ReaderKeyed(
+                                child: CreatorCommentsScreen(
+                                  key: ValueKey(creatorId),
+                                  creatorId: creatorId,
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
