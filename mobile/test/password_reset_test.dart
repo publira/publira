@@ -223,6 +223,30 @@ void main() {
     );
   });
 
+  testWidgets('a refusal for too many attempts says to wait', (tester) async {
+    repository.confirmResetFailure = const AuthFailure(
+      AuthFailureKind.rateLimited,
+    );
+    await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+
+    await fillNewPassword(tester);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('confirm-password-error')),
+    );
+
+    expect(
+      find.text(
+        'Too many requests in a short time. Please wait a moment and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('confirm-password-submit')),
+      findsOneWidget,
+    );
+  });
+
   group('a session the device already holds', () {
     setUp(() {
       store = InMemorySessionStore(session: fakeSession);

@@ -302,6 +302,28 @@ void main() {
       );
       expect(auth.isSignedIn, isFalse);
     });
+
+    testWidgets('a refusal for too many attempts says to wait', (tester) async {
+      repository.providerSignInFailures.add(
+        const AuthFailure(AuthFailureKind.rateLimited),
+      );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, googleButton);
+
+      await tapVisible(tester, googleButton);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('provider-sign-in-error')),
+      );
+
+      expect(
+        find.text(
+          'Too many requests in a short time. Please wait a moment and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(auth.isSignedIn, isFalse);
+    });
   });
 
   group('a first sign-in the tenant asks consent for', () {
@@ -422,6 +444,35 @@ void main() {
           'memberpass',
         ),
       );
+    });
+
+    testWidgets('an unlink refused for too many attempts says to wait', (
+      tester,
+    ) async {
+      repository
+        ..identities = [google]
+        ..unlinkFailure = const AuthFailure(AuthFailureKind.rateLimited);
+      await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('linked-account-unlink-google')),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('linked-account-unlink-google')),
+      );
+      final password = find.byKey(const ValueKey('step-confirmation-password'));
+      await pumpUntilFound(tester, password);
+      await tester.enterText(password, 'memberpass');
+      await tester.tap(find.byKey(const ValueKey('step-confirmation-submit')));
+      await pumpUntilFound(
+        tester,
+        find.text(
+          'Too many requests in a short time. Please wait a moment and try again.',
+        ),
+      );
+
+      expect(repository.identities, [google]);
     });
 
     testWidgets('offers to link each provider the device offers that the '

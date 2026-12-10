@@ -207,6 +207,7 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
       AuthFailureKind.network => messages.errorsRpcUnavailable,
+      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
       _ => messages.confirmPasswordFailed,
     };
   }

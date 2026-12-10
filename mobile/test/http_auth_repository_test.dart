@@ -70,6 +70,24 @@ void main() {
     );
   });
 
+  test('signIn maps a refusal for too many attempts to rateLimited', () async {
+    server.loginLimited = true;
+
+    await expectLater(
+      auth.signIn(
+        email: ConnectFixtureServer.memberEmail,
+        password: ConnectFixtureServer.memberPassword,
+      ),
+      throwsA(
+        isA<AuthFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          AuthFailureKind.rateLimited,
+        ),
+      ),
+    );
+  });
+
   test('signIn maps an unreachable API to network', () async {
     final closedBaseUrl = server.baseUrl;
     await server.close();

@@ -138,6 +138,7 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
         failure = switch (error.kind) {
           AuthFailureKind.providerRefused => _Failure.refused,
           AuthFailureKind.network => _Failure.network,
+          AuthFailureKind.rateLimited => _Failure.rateLimited,
           _ => _Failure.failed,
         };
       }
