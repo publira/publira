@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:publira/models/read_marks.dart';
+
 /// The `notification_type` values the inbox has copy for.
 enum InboxNotificationKind {
   episodePublished('episode_published'),
@@ -133,7 +135,7 @@ class InboxNotificationPayload {
 
 /// One row of the signed-in reader's inbox, as `publira.v1.NotificationItem`
 /// describes it.
-class InboxNotification {
+class InboxNotification implements ReadMarkable<InboxNotification> {
   const InboxNotification({
     required this.id,
     required this.kind,
@@ -142,15 +144,18 @@ class InboxNotification {
     this.createdAt,
   });
 
+  @override
   final String id;
   final InboxNotificationKind kind;
   final InboxNotificationPayload payload;
+  @override
   final bool isRead;
 
   /// When the notification was made, and `null` when the API sent a timestamp
   /// this build could not read.
   final DateTime? createdAt;
 
+  @override
   InboxNotification markedRead() => InboxNotification(
     id: id,
     kind: kind,

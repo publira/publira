@@ -31,6 +31,11 @@ class FakeNotificationRepository implements NotificationRepository {
   NotificationFailure? countFailure;
   NotificationFailure? markFailure;
 
+  /// Holds [list] until a test completes it, so a test can land a mark while
+  /// a page is in flight. The page is taken when the request is made, as the
+  /// API answers from the rows it held then.
+  Completer<void>? listGate;
+
   /// Holds [markRead] and [markAllRead] until a test completes it, so a test
   /// can change what happens while a mark is in flight.
   Completer<void>? markGate;
@@ -54,15 +59,19 @@ class FakeNotificationRepository implements NotificationRepository {
     if (more != null && token.isNotEmpty) {
       throw more;
     }
+    final InboxNotificationPage page;
     if (pageSize <= 0) {
-      return InboxNotificationPage(notifications: List.of(notifications));
+      page = InboxNotificationPage(notifications: List.of(notifications));
+    } else {
+      final start = token.isEmpty ? 0 : int.parse(token);
+      final end = (start + pageSize).clamp(0, notifications.length);
+      page = InboxNotificationPage(
+        notifications: notifications.sublist(start, end),
+        nextToken: end < notifications.length ? '$end' : '',
+      );
     }
-    final start = token.isEmpty ? 0 : int.parse(token);
-    final end = (start + pageSize).clamp(0, notifications.length);
-    return InboxNotificationPage(
-      notifications: notifications.sublist(start, end),
-      nextToken: end < notifications.length ? '$end' : '',
-    );
+    await listGate?.future;
+    return page;
   }
 
   @override

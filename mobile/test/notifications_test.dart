@@ -313,6 +313,119 @@ void main() {
       );
     });
 
+    testWidgets('a mark landing while the inbox is read again stays marked', (
+      tester,
+    ) async {
+      await openInbox(tester);
+      final mark = repository.markGate = Completer<void>();
+      await tester.tap(
+        find.byKey(const ValueKey('notification-mark-read-n-2')),
+      );
+      await tester.pump();
+
+      // The page is taken while n-2 is still unread on the API.
+      final page = repository.listGate = Completer<void>();
+      await tester.fling(
+        find.byKey(const ValueKey('notifications-list')),
+        const Offset(0, 400),
+        1000,
+      );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('notifications-loading')),
+      );
+      mark.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('notifications-loading')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('notifications-empty')), findsNothing);
+
+      page.complete();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('notification-n-2')),
+      );
+      expect(unreadDot('n-2'), findsNothing);
+      expect(unreadDot('n-1'), findsOneWidget);
+    });
+
+    testWidgets('marking everything read before the first page arrives', (
+      tester,
+    ) async {
+      final page = repository.listGate = Completer<void>();
+      await pumpApp(tester, initialLocation: AppRoutes.notifications);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('notifications-loading')),
+      );
+      // The button follows the badge, which is read beside the list.
+      await pumpUntilTrue(tester, () => inbox.unreadCount == 2);
+
+      await tester.tap(
+        find.byKey(const ValueKey('notifications-mark-all-read')),
+      );
+      await pumpUntilTrue(tester, () => repository.listTokens.length == 2);
+
+      expect(repository.markAllCalls, 1);
+      expect(
+        find.byKey(const ValueKey('notifications-loading')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('notifications-empty')), findsNothing);
+
+      page.complete();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('notification-n-1')),
+      );
+      expect(repository.listTokens, ['', '']);
+      expect(unreadDot('n-1'), findsNothing);
+      expect(unreadDot('n-2'), findsNothing);
+    });
+
+    testWidgets('marking everything read covers a page still in flight', (
+      tester,
+    ) async {
+      repository
+        ..notifications = [
+          for (var index = 0; index < 25; index++) episodePublished('p-$index'),
+        ]
+        ..pageSize = 20;
+      await openInbox(tester);
+      final scrollable = find.descendant(
+        of: find.byKey(const ValueKey('notifications-list')),
+        matching: find.byType(Scrollable),
+      );
+
+      final page = repository.listGate = Completer<void>();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('notification-p-19')),
+        300,
+        scrollable: scrollable,
+      );
+      await pumpUntilTrue(tester, () => repository.listTokens.length == 2);
+
+      await tester.tap(
+        find.byKey(const ValueKey('notifications-mark-all-read')),
+      );
+      await pumpUntilTrue(tester, () => repository.listTokens.length == 3);
+      repository.listGate = null;
+      page.complete();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('notification-p-24')),
+        300,
+        scrollable: scrollable,
+      );
+
+      expect(repository.listTokens, ['', '20', '20']);
+      expect(unreadDot('p-24'), findsNothing);
+      expect(unreadDot('p-0'), findsNothing);
+    });
+
     group('leaves the next reader alone when a mark answers late', () {
       const nextReader = AuthSession(
         accessToken: 'next-access-token',
