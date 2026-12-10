@@ -11,6 +11,8 @@ import type { PlatformRetentionDefaults } from "#lib/platform-policy";
 
 import { RetentionDefaultsForm } from "./_components/retention-defaults-form";
 
+const NO_REVISION = 0n;
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
@@ -38,7 +40,7 @@ const Content = async () => {
   return (
     <RetentionDefaultsForm
       loadErrorMessage={result.ok ? undefined : result.message}
-      revision={result.ok ? result.revision : 0n}
+      revision={result.ok ? result.revision : NO_REVISION}
       values={result.ok ? result.values : emptyValues}
     />
   );

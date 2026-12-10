@@ -14,6 +14,8 @@ import {
   toPriceInputValue,
 } from "#lib/price";
 
+const ZERO = 0n;
+
 /** The longest reason the refund Action accepts. */
 const MAX_REASON_LENGTH = 1000;
 
@@ -59,11 +61,11 @@ const readAmount = (
 ): bigint | null => {
   const value = parseAmountInput(amount, bounds.currency);
 
-  if (value === null || value <= 0n || value > bounds.left) {
+  if (value === null || value <= ZERO || value > bounds.left) {
     return null;
   }
 
-  if (bounds.requested > 0n && value !== bounds.requested) {
+  if (bounds.requested > ZERO && value !== bounds.requested) {
     return null;
   }
 
@@ -143,7 +145,7 @@ const RefundAmountInput = ({ formId }: { formId: string }) => {
       min={step}
       name="amount"
       onChange={(event) => setAmount(event.currentTarget.value)}
-      readOnly={bounds.requested > 0n}
+      readOnly={bounds.requested > ZERO}
       required
       step={step}
       type="number"

@@ -20,6 +20,8 @@ import { getMessagesFor } from "#lib/messages";
 
 import { formatCount, formatReadThroughRate } from "../../_lib/figures";
 
+const ZERO = 0n;
+
 /**
  * Its heading names the section, which is what turns the `<section>` into a
  * landmark a reader can jump to and a test can scope to.
@@ -86,10 +88,10 @@ const EpisodeRow = ({
     {salesCurrency === null ? null : (
       <>
         <Table.Cell className="text-right">
-          {formatCount(episode.purchaseCount ?? 0n, locale)}
+          {formatCount(episode.purchaseCount ?? ZERO, locale)}
         </Table.Cell>
         <Table.Cell className="text-right">
-          {formatPrice(episode.netAmount ?? 0n, {
+          {formatPrice(episode.netAmount ?? ZERO, {
             currency: salesCurrency,
             locale,
           })}

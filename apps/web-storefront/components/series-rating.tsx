@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { getMySeriesRating } from "#lib/series-rating";
 
+const ZERO = 0n;
+
 const formatAverage = (average: number, locale: Locale) =>
   average.toLocaleString(toIntlLocale(locale), {
     maximumFractionDigits: 1,
@@ -46,7 +48,7 @@ export const SeriesRating = ({
 }) => (
   <div className="grid gap-1 text-sm text-muted-foreground">
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      {count > 0n && (
+      {count > ZERO && (
         <span className="tabular-nums">
           <Suspense fallback={null}>
             <Message
