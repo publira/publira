@@ -6,7 +6,10 @@ import { BlockList, isIP } from "node:net";
  * loopback, private, shared (carrier-grade NAT), link-local, multicast,
  * reserved, and broadcast. They are where Publira's own network lives, and
  * where `publira server` refuses to send a Web Push for the same reason.
- * An IPv4-mapped IPv6 address is checked as the IPv4 address it maps.
+ * An IPv4-mapped IPv6 address is checked as the IPv4 address it maps. The
+ * NAT64 prefixes (RFC 6052, RFC 8215) and 6to4 (RFC 3056) are refused whole:
+ * each embeds an IPv4 address, private ones included, that a translator or a
+ * relay on the storefront's network would deliver to.
  */
 const RESTRICTED = new BlockList();
 
@@ -27,6 +30,9 @@ for (const [address, prefix] of [
 for (const [address, prefix] of [
   ["::", 128],
   ["::1", 128],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["2002::", 16],
   ["fc00::", 7],
   ["fe80::", 10],
   ["ff00::", 8],
