@@ -11,7 +11,7 @@ Only a Tenant admin sees **API keys and webhooks**, and every change on it is re
 
 ## API keys
 
-![The API keys part: Tenant ID with its copy control, a table of three keys with their prefix, scopes, when each was created and last used, and whether it is active or revoked, a Revoke button beside each active one, and the Create API key form with Name and the Catalog, Purchases, and Catalog changes scopes.](./api-keys-and-webhooks-api-keys.png)
+![The API keys part: Tenant ID with its copy control, a table of three keys with their prefix, scopes, when each was created and last used, and whether it is active or revoked, a Revoke button beside each active one, the note that the list shows up to 20 keys a page with Previous and Next, and the Create API key form with Name and the Catalog, Purchases, and Catalog changes scopes.](./api-keys-and-webhooks-api-keys.png)
 
 A key calls the admin API for this tenant with nobody signed in. It reads and changes only what its scopes name, and only a key with **Catalog changes** changes anything.
 
@@ -33,6 +33,8 @@ A key calls the admin API for this tenant with nobody signed in. It reads and ch
 The key is shown once, under **Your new API key**, with a control that copies it. Copy it now and store it where the system that uses it can read it: only a hash of it is kept, so it cannot be shown again, and leaving or reloading the page takes it off the screen. A key that was not copied is revoked and replaced with a new one.
 
 The list then shows the key by its **Prefix**, `pbk_` and the twelve characters after it, which is the start of the key the system holds, and **Last used**, to the minute.
+
+The list shows the newest keys first, revoked ones included, 20 to a page; **Next** moves to older keys and **Previous** back to newer ones.
 
 ### Making a request
 

@@ -16,7 +16,7 @@ import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 import type { WebhookDeliveryItem } from "#lib/webhooks";
 
-import type { DeliveryFilters } from "../_lib/search-params";
+import type { ApiKeysAndWebhooksSearchParams } from "../_lib/search-params";
 import { deliveryListQuery } from "../_lib/search-params";
 import { WebhookDeliveryResendButton } from "./webhook-delivery-resend-button";
 import { WebhookDeliveryStatusChip } from "./webhook-delivery-status";
@@ -24,10 +24,12 @@ import { WebhookEventLabel } from "./webhook-event-label";
 
 type WebhookDeliveriesSectionProps = CursorPageHrefs & {
   deliveries: WebhookDeliveryItem[];
+  /** The page of the key list above, which the status filter leaves alone. */
+  keysToken: string;
   listErrorMessage?: string;
   locale: Locale;
   pageSize: number;
-  status: DeliveryFilters["status"];
+  status: ApiKeysAndWebhooksSearchParams["status"];
   tenantId: string;
   timeZone: string;
 };
@@ -63,6 +65,7 @@ const LastResponseCell = ({ delivery }: { delivery: WebhookDeliveryItem }) => (
 /** The recent deliveries, narrowed to the failed or the dead ones on request. */
 export const WebhookDeliveriesSection = async ({
   deliveries,
+  keysToken,
   listErrorMessage,
   locale,
   nextHref,
@@ -79,14 +82,17 @@ export const WebhookDeliveriesSection = async ({
     <GroupNav.Root
       aria-label={t("admin.settings.webhooks.deliveries.filter_aria")}
     >
-      <GroupNav.Link current={status === ""} href={deliveryListQuery("")}>
+      <GroupNav.Link
+        current={status === ""}
+        href={deliveryListQuery({ keysToken }, "")}
+      >
         <Suspense fallback={<SkeletonLine className="h-4 w-8" />}>
           <Message message="admin.settings.webhooks.deliveries.filter_all" />
         </Suspense>
       </GroupNav.Link>
       <GroupNav.Link
         current={status === "failed"}
-        href={deliveryListQuery("failed")}
+        href={deliveryListQuery({ keysToken }, "failed")}
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
           <Message message="admin.settings.webhooks.deliveries.filter_failed" />
@@ -94,7 +100,7 @@ export const WebhookDeliveriesSection = async ({
       </GroupNav.Link>
       <GroupNav.Link
         current={status === "dead"}
-        href={deliveryListQuery("dead")}
+        href={deliveryListQuery({ keysToken }, "dead")}
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
           <Message message="admin.settings.webhooks.deliveries.filter_dead" />

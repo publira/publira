@@ -27,7 +27,11 @@ import { listWebhookDeliveries, listWebhookEndpoints } from "#lib/webhooks";
 import { ApiKeysSection } from "./_components/api-keys-section";
 import { WebhookDeliveriesSection } from "./_components/webhook-deliveries-section";
 import { WebhookEndpointsSection } from "./_components/webhook-endpoints-section";
-import { deliveryListQuery, parseDeliveryFilters } from "./_lib/search-params";
+import {
+  apiKeyPageHrefs,
+  deliveryPageHrefs,
+  parseApiKeysAndWebhooksSearchParams,
+} from "./_lib/search-params";
 
 type ApiKeysAndWebhooksPageProps =
   PageProps<"/[tenant_id]/[locale]/integrations/api-keys-and-webhooks">;
@@ -58,22 +62,30 @@ const SectionSkeleton = () => (
   </div>
 );
 
-const ApiKeysContent = async () => {
-  const tenantId = await getTenantId();
+const ApiKeysContent = async ({
+  searchParams,
+}: Pick<ApiKeysAndWebhooksPageProps, "searchParams">) => {
+  const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
+  const params = parseApiKeysAndWebhooksSearchParams(sp);
 
   const [locale, timeZone] = await Promise.all([
     getLocale(),
     getTenantDisplayTimeZone(tenantId),
   ]);
 
-  const result = await listApiKeys(tenantId, locale);
+  const result = await listApiKeys(tenantId, locale, {
+    token: params.keysToken,
+  });
+
   await redirectToLoginIfSessionRejected(result);
 
   return (
     <ApiKeysSection
+      {...apiKeyPageHrefs(params, result)}
       apiKeys={result.apiKeys}
       loadErrorMessage={result.ok ? undefined : result.message}
       locale={locale}
+      pageSize={DEFAULT_PAGE_SIZE}
       tenantId={tenantId}
       timeZone={timeZone}
     />
@@ -106,7 +118,7 @@ const WebhookDeliveriesContent = async ({
   searchParams,
 }: Pick<ApiKeysAndWebhooksPageProps, "searchParams">) => {
   const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
-  const filters = parseDeliveryFilters(sp);
+  const params = parseApiKeysAndWebhooksSearchParams(sp);
 
   const [locale, timeZone] = await Promise.all([
     getLocale(),
@@ -114,29 +126,21 @@ const WebhookDeliveriesContent = async ({
   ]);
 
   const result = await listWebhookDeliveries(tenantId, locale, {
-    status: filters.status || undefined,
-    token: filters.token,
+    status: params.status || undefined,
+    token: params.token,
   });
 
   await redirectToLoginIfSessionRejected(result);
 
   return (
     <WebhookDeliveriesSection
+      {...deliveryPageHrefs(params, result)}
       deliveries={result.deliveries}
+      keysToken={params.keysToken}
       listErrorMessage={result.ok ? undefined : result.message}
       locale={locale}
-      nextHref={
-        result.nextToken
-          ? deliveryListQuery(filters.status, result.nextToken)
-          : undefined
-      }
       pageSize={DEFAULT_PAGE_SIZE}
-      previousHref={
-        result.previousToken
-          ? deliveryListQuery(filters.status, result.previousToken)
-          : undefined
-      }
-      status={filters.status}
+      status={params.status}
       tenantId={tenantId}
       timeZone={timeZone}
     />
@@ -173,7 +177,7 @@ const ApiKeysAndWebhooksPage = ({
               }
             >
               <Suspense fallback={<SectionSkeleton />}>
-                <ApiKeysContent />
+                <ApiKeysContent searchParams={searchParams} />
               </Suspense>
             </SectionErrorBoundary>
             <SectionErrorBoundary

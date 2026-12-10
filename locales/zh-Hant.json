@@ -4285,6 +4285,9 @@
         "load_failed": "無法載入API金鑰。請稍後再試。",
         "empty_title": "尚無API金鑰",
         "empty_description": "在下方建立的金鑰會顯示在這裡，並附上最後一次使用的時間。",
+        "pagination_description": "每頁最多顯示{$count :integer}個金鑰（含已撤銷者），由新到舊排列。",
+        "pagination_aria": "API金鑰分頁",
+        "item_label": "API金鑰",
         "columns": {
           "name": "名稱",
           "prefix": "前綴",

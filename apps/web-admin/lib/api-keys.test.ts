@@ -79,8 +79,12 @@ describe("api-keys", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("lists the keys under the tenant's tag, refetched by the minute", async () => {
-    mockListApi.mockResolvedValueOnce({ apiKeys: [storedKey] });
+  it("lists the first page of keys under the tenant's tag, refetched by the minute", async () => {
+    mockListApi.mockResolvedValueOnce({
+      apiKeys: [storedKey],
+      nextToken: "next-page",
+      previousToken: "",
+    });
     const { listApiKeys } = await import("./api-keys");
 
     const result = await listApiKeys("TENANT001", "en");
@@ -97,14 +101,37 @@ describe("api-keys", () => {
           scopes: ["catalog", "purchases", "catalog_write"],
         },
       ],
+      nextToken: "next-page",
       ok: true,
+      previousToken: "",
     });
     expect(mockListApi).toHaveBeenCalledWith(
-      { tenant: { tenantId: "TENANT001" } },
+      { limit: 20, tenant: { tenantId: "TENANT001" }, token: "" },
       SESSION_HEADERS
     );
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:api-keys");
     expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+  });
+
+  it("asks for the page a token names", async () => {
+    mockListApi.mockResolvedValueOnce({
+      apiKeys: [storedKey],
+      previousToken: "previous-page",
+    });
+    const { listApiKeys } = await import("./api-keys");
+
+    const result = await listApiKeys("TENANT001", "en", {
+      token: "second-page",
+    });
+
+    expect(mockListApi).toHaveBeenCalledWith(
+      { limit: 20, tenant: { tenantId: "TENANT001" }, token: "second-page" },
+      SESSION_HEADERS
+    );
+    expect(result).toMatchObject({
+      nextToken: "",
+      previousToken: "previous-page",
+    });
   });
 
   it("leaves off a scope this console has no word for", async () => {
@@ -126,7 +153,12 @@ describe("api-keys", () => {
 
     const result = await listApiKeys("TENANT001", "en");
 
-    expect(result).toMatchObject({ apiKeys: [], ok: false });
+    expect(result).toMatchObject({
+      apiKeys: [],
+      nextToken: "",
+      ok: false,
+      previousToken: "",
+    });
   });
 
   it("sends the scopes the form chose and answers the key once", async () => {

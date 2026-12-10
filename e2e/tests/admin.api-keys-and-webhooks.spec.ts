@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { uniqueCommentBody } from "../src/comments";
-import { applyScenarioSql } from "../src/db";
+import { applyScenarioSql, runSql } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   nudgeScheduledEpisodeReady,
@@ -32,9 +32,10 @@ import {
  * A tenant administrator handing the tenant's own systems an API key and a
  * webhook endpoint: the key and the signing secret are shown once and only
  * their start afterwards, a revoked key and one naming another tenant are
- * refused, a key that writes the catalog is named in the audit log by its own
- * name, an `http` URL is refused on the form, a test event that is given up
- * can be resent, one sent to a receiver arrives signed, an episode the key
+ * refused, a key past the first page of the list is reached through its
+ * pager and revoked there, a key that writes the catalog is named in the audit
+ * log by its own name, an `http` URL is refused on the form, a test event that
+ * is given up can be resent, one sent to a receiver arrives signed, an episode the key
  * publishes, at once or once its time passes, is announced to a receiver that
  * subscribed to it, and so is an episode the key takes off the site, by itself
  * or by hiding its series, a reader's comment once it appears, at once or once
@@ -62,6 +63,9 @@ const adminUrl = (pathname: string): string =>
   new URL(pathname, WEB_ADMIN_WEBHOOKS_BASE_URL).toString();
 
 const KEY_PATTERN = /^pbk_[a-z2-7]{12}_\S+$/u;
+
+/** More keys than the console asks for in one page. */
+const OLDER_KEY_COUNT = 21;
 const SECRET_PATTERN = /^whsec_[a-z2-7]+$/u;
 
 const openPage = async (page: Page): Promise<void> => {
@@ -993,6 +997,55 @@ test.describe("API keys and webhooks", () => {
           timeout: 3000,
         });
       }).toPass({ timeout: 60_000 });
+    });
+
+    test("pages through more keys than one page holds, and revokes one on a later page", async ({
+      page,
+    }) => {
+      // Older than every key the tests above create, so the oldest of them is
+      // past the first page whatever those left behind.
+      runSql(`
+        INSERT INTO tenant_api_keys (
+            id, tenant_id, name, prefix, key_hash, scopes, created_at
+        )
+        SELECT
+            gen_random_uuid(),
+            t.id,
+            'Older key ' || lpad(n::text, 2, '0'),
+            'olderkeyaaa' || chr(96 + n),
+            sha256(convert_to('olderkeyaaa' || chr(96 + n), 'UTF8')),
+            ARRAY['catalog:read'],
+            timestamptz '2026-01-01 00:00:00+00' + make_interval(days => n)
+        FROM tenants t, generate_series(1, ${OLDER_KEY_COUNT}) AS n
+        WHERE t.public_id = 'WhokTNNTAAA1'
+      `);
+
+      await openPage(page);
+      const keys = section(page, "API keys");
+      const pager = keys.getByRole("navigation", { name: "API key pages" });
+      const oldest = keys.getByRole("row").filter({ hasText: "Older key 01" });
+
+      // The first page: a header and twenty keys, the oldest not among them.
+      await expect(keys.getByRole("row")).toHaveCount(21);
+      await expect(oldest).toHaveCount(0);
+
+      await pager.getByRole("link", { name: "Next" }).click();
+      await expect(page).toHaveURL(/[?&]keys_token=/u);
+      await expect(oldest).toContainText("Active");
+
+      await oldest.getByRole("button", { name: "Revoke Older key 01" }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Revoke the key" })
+        .click();
+
+      // The key is revoked where it was listed, on the page it was found on.
+      await expect(oldest).toContainText("Revoked");
+      await expect(page).toHaveURL(/[?&]keys_token=/u);
+
+      await pager.getByRole("link", { name: "Previous" }).click();
+      await expect(oldest).toHaveCount(0);
+      await expect(keys.getByRole("row")).toHaveCount(21);
     });
   });
 });
