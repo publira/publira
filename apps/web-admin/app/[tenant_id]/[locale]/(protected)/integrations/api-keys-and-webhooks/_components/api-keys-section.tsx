@@ -14,7 +14,7 @@ import * as PaginationFooter from "#components/pagination-controls";
 import type { ApiKeyItem } from "#lib/api-keys";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
-import { getMessagesFor } from "#lib/messages";
+import { getMessages } from "#lib/get-messages";
 
 import { ApiKeyCreateForm } from "./api-key-create-form";
 import { ApiKeyRevokeButton } from "./api-key-revoke-button";
@@ -140,10 +140,62 @@ const ApiKeyTable = ({
 );
 
 /**
+ * The pager under the key list. Its accessible name is an attribute rather
+ * than a node, so the control resolves the catalog itself, behind a boundary
+ * the size of the control.
+ */
+const ApiKeyPageControls = async ({
+  nextHref,
+  previousHref,
+}: CursorPageHrefs) => {
+  const t = await getMessages();
+
+  return (
+    <PaginationFooter.Controls
+      aria-label={t("admin.settings.api_keys.pagination_aria")}
+      nextHref={nextHref}
+      previousHref={previousHref}
+    />
+  );
+};
+
+/**
+ * The empty key list. The wording of a page that lost its rows names the list
+ * inside a message, so it is resolved as a string here.
+ */
+const ApiKeyEmptyState = async ({
+  hasPageLinks,
+}: {
+  hasPageLinks: boolean;
+}) => {
+  const t = await getMessages();
+
+  return (
+    <CursorPageEmptyState
+      hasPageLinks={hasPageLinks}
+      itemLabel={t("admin.settings.api_keys.item_label")}
+    >
+      <EmptyState.Heading>
+        <EmptyState.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+            <Message message="admin.settings.api_keys.empty_title" />
+          </Suspense>
+        </EmptyState.Title>
+        <EmptyState.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.api_keys.empty_description" />
+          </Suspense>
+        </EmptyState.Description>
+      </EmptyState.Heading>
+    </CursorPageEmptyState>
+  );
+};
+
+/**
  * One page of the tenant's keys, with what they may read, and the form that
  * creates one.
  */
-export const ApiKeysSection = async ({
+export const ApiKeysSection = ({
   apiKeys,
   loadErrorMessage,
   locale,
@@ -153,21 +205,21 @@ export const ApiKeysSection = async ({
   tenantId,
   timeZone,
 }: ApiKeysSectionProps) => {
-  const t = await getMessagesFor(locale);
   const hasPageLinks = hasCursorPageLinks({ nextHref, previousHref });
 
   const pagination = (
     <PaginationFooter.Root>
       <PaginationFooter.Description>
-        {t("admin.settings.api_keys.pagination_description", {
-          count: pageSize,
-        })}
+        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+          <Message
+            message="admin.settings.api_keys.pagination_description"
+            values={{ count: pageSize }}
+          />
+        </Suspense>
       </PaginationFooter.Description>
-      <PaginationFooter.Controls
-        aria-label={t("admin.settings.api_keys.pagination_aria")}
-        nextHref={nextHref}
-        previousHref={previousHref}
-      />
+      <Suspense fallback={<SkeletonLine className="h-8 w-44" />}>
+        <ApiKeyPageControls nextHref={nextHref} previousHref={previousHref} />
+      </Suspense>
     </PaginationFooter.Root>
   );
 
@@ -192,23 +244,9 @@ export const ApiKeysSection = async ({
   } else if (apiKeys.length === 0) {
     list = (
       <>
-        <CursorPageEmptyState
-          hasPageLinks={hasPageLinks}
-          itemLabel={t("admin.settings.api_keys.item_label")}
-        >
-          <EmptyState.Heading>
-            <EmptyState.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                <Message message="admin.settings.api_keys.empty_title" />
-              </Suspense>
-            </EmptyState.Title>
-            <EmptyState.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.api_keys.empty_description" />
-              </Suspense>
-            </EmptyState.Description>
-          </EmptyState.Heading>
-        </CursorPageEmptyState>
+        <Suspense fallback={<SkeletonLine className="h-24 w-full" />}>
+          <ApiKeyEmptyState hasPageLinks={hasPageLinks} />
+        </Suspense>
         {hasPageLinks ? pagination : null}
       </>
     );
