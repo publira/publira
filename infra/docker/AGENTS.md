@@ -87,12 +87,16 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
    - Exceptions, for publishers that offer nothing more to name: distroless publishes no versioned tags, so its image name carries the Debian release (`nodejs24-debian13`, `static-debian13`, never the unsuffixed `static` alias) and the digest is the only further identifier; caddy publishes no Alpine-versioned tags, so `caddy:<version>-alpine` keeps a bare `-alpine`; OpenSearch (`opensearchproject/opensearch:3.9.0`) and Elasticsearch (`elasticsearch:9.1.5`) tag their images with the version alone, naming no OS.
    - The last `FROM` of a Dockerfile `release-images.yml` builds names that image itself, never an earlier stage: the build annotates the image with it as its base, and the release scan reads the annotation to tell the base image's layers from the ones the Dockerfile adds. A critical finding in the latter holds the release; how to handle one, and when `trivy-ignore.json` accepts it, is under **Image scan** in [`.github/workflows/README.md`](../../.github/workflows/README.md#image-scan).
    - Moving to a new OS release (Alpine 3.24 → 3.25, Debian 13 → 14) is an edit by hand. Renovate's Docker versioning treats the part of the tag after the version as a compatibility marker and never changes it, so its pull requests move the version and the digest within the OS release the tag names. An image staying on an older OS release after a newer one has shipped is that behaviour, not a missed update.
-3. **Tool versions** (`pnpm`, `turbo`, …) as `ARG *_VERSION` with a Renovate comment, as `web/Dockerfile` does:
+3. **Pin every file a build fetches to its content**, not only to its version: a release asset or a registry tarball can be replaced after its version was chosen, and a checksum downloaded from the same place as the file proves nothing about it. Renovate has to be able to move the version and the content pin together.
+   - An npm package (`pnpm`, `turbo`) goes into [`build-tools/package.json`](./build-tools/package.json) and is installed with `npm ci`, which checks every tarball against the `integrity` its `package-lock.json` records, the platform binaries included. Renovate's npm manager raises it on the same branch as the root `package.json`.
+   - Any other download, such as the libvips release tarball in `server/Dockerfile`, keeps its SHA-256 in an `ARG` beside its version `ARG`, checks the file with `sha256sum -c`, and gets a custom manager in [`.github/renovate.json5`](../../.github/renovate.json5) that moves the two together:
 
-   ```dockerfile
-   # renovate: datasource=npm depName=turbo versioning=semver
-   ARG TURBO_VERSION=2.10.8
-   ```
+     ```dockerfile
+     ARG LIBVIPS_VERSION=8.19.0
+     ARG LIBVIPS_SHA256=<SHA-256 of vips-8.19.0.tar.xz>
+     ```
+
+   - Nothing is piped from an installer URL into a shell.
 
 4. **No Docker `HEALTHCHECK`** in any runner: which port to ask is the container's choice — `server`, `worker`, and `server --with-worker` answer on different ones, and `PORT` can be overridden — not the image's. Orchestrator probes for server / Web:
    - liveness `GET /livez`
@@ -127,7 +131,7 @@ Host CI as a whole (jobs, path filters, triage): [`.github/workflows/README.md`]
 
 - [ ] For a new role, added `infra/docker/<role>/Dockerfile`, added it to the README's layout table and build examples, and added its branch to the decision flow above
 - [ ] For a new target, updated the README's build examples, [`Taskfile.yaml`](./Taskfile.yaml) `verify:full`, the Docker full matrix in [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), and the image matrix in [`release-images.yml`](../../.github/workflows/release-images.yml) together
-- [ ] Pinned base-image digests under tags that name the full version and the OS release, and made tool-version `ARG`s trackable by Renovate
+- [ ] Pinned base-image digests under tags that name the full version and the OS release, and pinned every tool the build fetches to its content in a form Renovate moves
 - [ ] Built from the repository root through `task docker:build:*`, the same entrypoint CI uses, and passed `task docker:verify` (and `task docker:verify:full` after a large Dockerfile change); the commands are in the README's [Local verification](./README.md#local-verification)
 - [ ] The `infra/docker/` entry in the repository layout of the root [CONTRIBUTING.md](../../CONTRIBUTING.md#repository-layout) still describes this directory
 

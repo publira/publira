@@ -6,8 +6,12 @@
 # of the same tag already at FLUTTER_ROOT, such as one a CI cache restored, is
 # bootstrapped where it is instead of cloned again.
 #
+# A tag can be moved to another commit, so the checkout is used only when it is
+# the commit FLUTTER_COMMIT records beside the tag.
+#
 # Inputs (env):
 #   FLUTTER_VERSION           Tag to check out (required)
+#   FLUTTER_COMMIT            Commit the tag names (required)
 #   FLUTTER_ROOT              Destination directory
 #                             (default: ${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter)
 #   PUBLIRA_FLUTTER_PRECACHE  Platforms whose engine artifacts to download too,
@@ -18,6 +22,7 @@
 set -euo pipefail
 
 flutter_version="${FLUTTER_VERSION:?FLUTTER_VERSION is required}"
+flutter_commit="${FLUTTER_COMMIT:?FLUTTER_COMMIT is required}"
 flutter_root="${FLUTTER_ROOT:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter}"
 read -r -a precache_platforms <<< "${PUBLIRA_FLUTTER_PRECACHE:-}"
 
@@ -87,9 +92,22 @@ if [[ -e "${flutter_root}" ]]; then
     echo "${flutter_root} already exists and is not a checkout of ${flutter_version}. Remove it or point FLUTTER_ROOT elsewhere." >&2
     exit 1
   fi
+  if [[ "${head}" != "${flutter_commit}" ]]; then
+    echo "${flutter_root} is a checkout of ${flutter_version} at ${head}, not at ${flutter_commit}. Remove it or point FLUTTER_ROOT elsewhere." >&2
+    exit 1
+  fi
   echo "Using the Flutter SDK (${flutter_version}) already at ${flutter_root}."
 else
   retry "clone the Flutter SDK (${flutter_version})" clone
+  # Not retried: a tag that names another commit names it on every attempt.
+  # The clone is removed, so that the next run clones again rather than taking
+  # it for a checkout of this tag.
+  head="$(git -C "${flutter_root}" rev-parse HEAD)"
+  if [[ "${head}" != "${flutter_commit}" ]]; then
+    rm -rf "${flutter_root}"
+    echo "The Flutter tag ${flutter_version} names ${head}, not ${flutter_commit}." >&2
+    exit 1
+  fi
 fi
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then

@@ -21,29 +21,19 @@
 # -----------------------------------------------------------------------------
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
 
-# renovate: datasource=npm depName=pnpm versioning=semver
-ARG PNPM_VERSION=12.27.0
+# pnpm and turbo are installed from infra/docker/build-tools, whose
+# package-lock.json records the checksum of every tarball the install fetches,
+# the platform binaries of both included: npm ci refuses a tarball that does
+# not match it. Renovate raises them there together with the root package.json.
+COPY infra/docker/build-tools/package.json infra/docker/build-tools/package-lock.json /opt/build-tools/
+RUN npm ci --prefix /opt/build-tools --no-audit --no-fund
 
-ENV PNPM_HOME=/pnpm
-ENV PATH="${PNPM_HOME}/bin:${PATH}"
-
-# openssl lets the pnpm installer verify the npm registry signature.
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl openssl \
-  && rm -rf /var/lib/apt/lists/* \
-  && curl -fsSL https://get.pnpm.io/install.sh -o /tmp/pnpm-install.sh \
-  && PNPM_VERSION="${PNPM_VERSION}" sh /tmp/pnpm-install.sh \
-  && rm /tmp/pnpm-install.sh
+ENV PATH="/opt/build-tools/node_modules/.bin:${PATH}"
 
 WORKDIR /app
 
 # -----------------------------------------------------------------------------
 FROM base AS prepare
-
-# renovate: datasource=npm depName=turbo versioning=semver
-ARG TURBO_VERSION=2.11.14
-
-RUN npm install --global "turbo@${TURBO_VERSION}"
 
 COPY . .
 

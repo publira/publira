@@ -11,7 +11,7 @@ The end-user mobile app for iOS and Android, built with Flutter.
 
 ## Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install), at the version `FLUTTER_VERSION` in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) pins; [`scripts/setup-flutter.sh`](../scripts/setup-flutter.sh) installs it
+- [Flutter SDK](https://docs.flutter.dev/get-started/install), at the version `FLUTTER_VERSION` in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) pins; [`scripts/setup-flutter.sh`](../scripts/setup-flutter.sh) installs it, given that and the `FLUTTER_COMMIT` beside it
 - Xcode (for iOS builds)
 - Android Studio or the Android SDK (for Android builds)
 

@@ -1,5 +1,5 @@
 name: Install a release tool
-description: Install migrate, wait4x, sqlc, trivy, or osv-scanner from its GitHub release, from the cache when that version has been installed on this architecture before.
+description: Install migrate, wait4x, sqlc, trivy, or osv-scanner from its GitHub release, checked against the SHA-256 recorded in sha256sums.txt, from the cache when that version has been installed on this architecture before.
 
 inputs:
   tool:
@@ -45,10 +45,6 @@ runs:
               amd64) asset="trivy_${version}_Linux-64bit.tar.gz" ;;
               arm64) asset="trivy_${version}_Linux-ARM64.tar.gz" ;;
             esac
-            # The aquasecurity organization has an IP allow list, which GitHub
-            # applies to the job's token and which refuses a GitHub-hosted
-            # runner, so its releases are not read through the API.
-            checksums="trivy_${version}_checksums.txt"
             ;;
           osv-scanner)
             version="${OSV_SCANNER_VERSION:?OSV_SCANNER_VERSION is not set}"
@@ -57,26 +53,32 @@ runs:
             ;;
           *) echo "::error::Unknown tool: ${TOOL}"; exit 1 ;;
         esac
+        sha256="$(
+          awk -v repo="${repo}" -v version="${version}" -v arch="${arch}" \
+            '$1 == repo && $2 == version && $4 == arch { print $3 }' \
+            "${GITHUB_ACTION_PATH}/sha256sums.txt"
+        )"
+        if [[ ! "${sha256}" =~ ^[0-9a-f]{64}$ ]]; then
+          echo "::error::sha256sums.txt records no SHA-256 for ${repo} ${version} on ${arch}"
+          exit 1
+        fi
         {
           echo "version=${version}"
           echo "repo=${repo}"
           echo "asset=${asset}"
-          echo "checksums=${checksums:-}"
+          echo "sha256=${sha256}"
         } >> "${GITHUB_OUTPUT}"
 
     # Exact key only: an entry holds one released binary and never changes.
+    # The key carries the recorded SHA-256, so an entry is only ever restored
+    # for the asset it was verified against when it was saved.
     - name: Cache / Restore
       id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/publira-tools/${{ inputs.tool }}
-        key: tool-${{ inputs.tool }}-${{ steps.tool.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+        key: tool-${{ inputs.tool }}-${{ steps.tool.outputs.version }}-${{ steps.tool.outputs.sha256 }}-${{ runner.os }}-${{ runner.arch }}
 
-    # The checksum is the digest GitHub records for the release asset, which
-    # every one of these releases has, where an upstream checksum file is not:
-    # sqlc publishes none. A tool whose release cannot be read through the API
-    # names the checksum file its release carries instead.
-    #
     # Without `--retry-delay`, curl backs off exponentially from one second,
     # so eight retries span about four minutes and `--retry-max-time` ends the
     # last of them at five. A fixed delay keeps every wait at that delay, which
@@ -91,35 +93,14 @@ runs:
         VERSION: ${{ steps.tool.outputs.version }}
         REPO: ${{ steps.tool.outputs.repo }}
         ASSET: ${{ steps.tool.outputs.asset }}
-        CHECKSUMS: ${{ steps.tool.outputs.checksums }}
+        SHA256: ${{ steps.tool.outputs.sha256 }}
         DEST: ${{ runner.temp }}/publira-tools/${{ inputs.tool }}
-        GITHUB_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         retry=(--retry 8 --retry-max-time 300 --connect-timeout 20 --retry-all-errors)
-        download="${GITHUB_SERVER_URL}/${REPO}/releases/download/v${VERSION}"
-        if [[ -n "${CHECKSUMS}" ]]; then
-          sha256="$(
-            curl -fsSL "${retry[@]}" "${download}/${CHECKSUMS}" |
-              awk -v asset="${ASSET}" '$2 == asset { print $1 }'
-          )"
-        else
-          digest="$(
-            curl -fsSL "${retry[@]}" \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              "${GITHUB_API_URL}/repos/${REPO}/releases/tags/v${VERSION}" |
-              jq -r --arg asset "${ASSET}" '.assets[] | select(.name == $asset) | .digest // empty'
-          )"
-          sha256="${digest#sha256:}"
-        fi
-        if [[ ! "${sha256}" =~ ^[0-9a-f]{64}$ ]]; then
-          echo "::error::No SHA-256 checksum for ${ASSET} in ${REPO} v${VERSION}"
-          exit 1
-        fi
         archive="${RUNNER_TEMP}/${ASSET}"
-        curl -fsSL "${retry[@]}" "${download}/${ASSET}" -o "${archive}"
-        echo "${sha256}  ${archive}" | sha256sum -c -
+        curl -fsSL "${retry[@]}" "${GITHUB_SERVER_URL}/${REPO}/releases/download/v${VERSION}/${ASSET}" -o "${archive}"
+        echo "${SHA256}  ${archive}" | sha256sum -c -
         mkdir -p "${DEST}"
         # osv-scanner publishes the binary itself rather than an archive.
         if [[ "${ASSET}" == *.tar.gz ]]; then

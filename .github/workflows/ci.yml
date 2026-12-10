@@ -13,8 +13,11 @@ env:
   GOLANGCI_LINT_VERSION: 2.16.0
   # renovate: datasource=github-releases depName=wait4x/wait4x versioning=semver-coerced
   WAIT4X_VERSION: 3.7.3
-  # renovate: datasource=flutter-version depName=flutter
+  # The tag and the commit it names, which scripts/setup-flutter.sh checks the
+  # clone against. The `flutter/flutter` custom manager in
+  # .github/renovate.json5 moves the two together.
   FLUTTER_VERSION: 3.50.2
+  FLUTTER_COMMIT: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
 
 on:
   pull_request:
@@ -506,6 +509,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.jsonc'
               - 'infra/docker/web/**'
+              - 'infra/docker/build-tools/**'
               - 'infra/docker/Taskfile.yaml'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
@@ -538,6 +542,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.jsonc'
               - 'infra/docker/node/**'
+              - 'infra/docker/build-tools/**'
               - 'infra/docker/Taskfile.yaml'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
@@ -548,6 +553,7 @@ jobs:
               - 'infra/docker/server/**'
               - 'infra/docker/publiractl/**'
               - 'infra/docker/node/**'
+              - 'infra/docker/build-tools/**'
               - 'infra/docker/Taskfile.yaml'
               - '.dockerignore'
               - '.github/workflows/ci.yml'

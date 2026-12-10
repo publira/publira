@@ -1,0 +1,13 @@
+{
+  "name": "publira-docker-build-tools",
+  "version": "0.7.6",
+  "private": true,
+  "description": "pnpm and turbo for the web and node images' build stages, installed with npm ci so that every tarball is checked against package-lock.json",
+  "devDependencies": {
+    "pnpm": "12.27.0",
+    "turbo": "2.11.14"
+  },
+  "allowScripts": {
+    "pnpm": true
+  }
+}
