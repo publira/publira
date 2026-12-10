@@ -206,3 +206,45 @@ describe("toggleFollowAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockRequirePublicSession.mockResolvedValue("session-token");
+  });
+
+  it.each(["follow", "unfollow"])(
+    "refuses to %s before anything is sent",
+    async (intent) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      mockFollowTarget.mockResolvedValueOnce({ isFollowing: true, ok: true });
+      mockUnfollowTarget.mockResolvedValueOnce({
+        isFollowing: false,
+        ok: true,
+      });
+
+      const { toggleFollowAction } = await import("./follow-actions");
+
+      await expect(
+        toggleFollowAction(
+          null,
+          formData({
+            intent,
+            tenantId,
+            locale: "en",
+            returnTo: "/series/SERIES01",
+            targetId: "5e000000-0000-4000-8000-000000000001",
+            targetKind: "series",
+          })
+        )
+      ).rejects.toThrow("cross-origin request");
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockFollowTarget).not.toHaveBeenCalled();
+      expect(mockUnfollowTarget).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});

@@ -96,4 +96,22 @@ describe("confirmPasswordAction", () => {
 
     expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
   });
+
+  describe("a request from another origin", () => {
+    it("is refused before the reset is sent", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const { confirmPasswordAction } = await import("./actions");
+
+      await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
+      expect(mockIsSessionRejected).not.toHaveBeenCalled();
+      expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -817,3 +817,85 @@ describe("applyEpisodePromotionCodeAction", () => {
     );
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
+    mockRequirePublicSession.mockResolvedValue("session-token");
+    mockStartEpisodeCheckout.mockResolvedValue({
+      checkoutUrl: "https://checkout.stripe.test/session",
+    });
+    mockStartTipCheckout.mockResolvedValue({
+      checkoutUrl: "https://checkout.stripe.test/tip",
+    });
+    mockUseTicket.mockResolvedValue({});
+    mockPayEpisodeWithCoins.mockResolvedValue({});
+    mockPreviewPromotionCode.mockResolvedValue({
+      quotes: [quoted({ listPrice: 300, price: 240 })],
+    });
+  });
+
+  it.each([
+    [
+      "startEpisodeCheckoutAction",
+      async () => {
+        const form = checkoutForm();
+        form.set("promotionCode", "SPRING10");
+        const { startEpisodeCheckoutAction } = await import("./actions");
+
+        return startEpisodeCheckoutAction(form);
+      },
+    ],
+    [
+      "applyEpisodePromotionCodeAction",
+      async () => {
+        const { applyEpisodePromotionCodeAction } = await import("./actions");
+
+        return applyEpisodePromotionCodeAction(
+          { kind: "none" },
+          promotionCodeForm("SPRING10")
+        );
+      },
+    ],
+    [
+      "startTipCheckoutAction",
+      async () => {
+        const { startTipCheckoutAction } = await import("./actions");
+
+        return startTipCheckoutAction(tipForm());
+      },
+    ],
+    [
+      "openWithWaitFreeTicketAction",
+      async () => {
+        const { openWithWaitFreeTicketAction } = await import("./actions");
+
+        return openWithWaitFreeTicketAction(checkoutForm());
+      },
+    ],
+    [
+      "payEpisodeWithCoinsAction",
+      async () => {
+        const { payEpisodeWithCoinsAction } = await import("./actions");
+
+        return payEpisodeWithCoinsAction(coinPaymentForm());
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockGetTenantSiteInfo).not.toHaveBeenCalled();
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
+    expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
+    expect(mockStartTipCheckout).not.toHaveBeenCalled();
+    expect(mockUseTicket).not.toHaveBeenCalled();
+    expect(mockPayEpisodeWithCoins).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

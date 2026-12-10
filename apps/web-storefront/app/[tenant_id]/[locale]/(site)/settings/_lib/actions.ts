@@ -25,7 +25,7 @@ import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
-import { buildSettingsPath } from "./settings-form";
+import { buildSettingsPath, parseDeleteAccountForm } from "./settings-form";
 
 const SETTINGS_RETURN_TO = "/settings";
 
@@ -120,6 +120,78 @@ export const updateProfileAction = async (
   );
 
   redirect(successPath);
+};
+
+/**
+ * Delete the account of a reader who confirms with their password. A refusal
+ * returns to the settings screen with the reason; a deletion signs them out
+ * and ends on the sign-in page.
+ */
+export const deleteAccountAction = async (
+  formData: FormData
+): Promise<void> => {
+  await assertSameOrigin();
+  // The locale field falls back rather than failing, so a rejected submission
+  // is still worded in the reader's language.
+  const submittedLocale = requireFormLocale(formData.get("locale"));
+
+  const [t, parsed] = await Promise.all([
+    getMessagesFor(submittedLocale),
+    parseDeleteAccountForm(submittedLocale, formData),
+  ]);
+
+  if (!parsed.success) {
+    const errorPath = await buildSettingsPath(
+      submittedLocale,
+      String(formData.get("tenantId") ?? ""),
+      "error",
+      toFormErrorMessage(parsed.error, { locale: submittedLocale })
+    );
+
+    redirect(errorPath);
+  }
+
+  const { locale, password, tenantId } = parsed.data;
+
+  const accessToken = await requirePublicSession(
+    locale,
+    SETTINGS_RETURN_TO,
+    tenantId
+  );
+
+  // A wrong `password` is `invalid_argument` with a field violation, not
+  // `unauthenticated`, so it stays a form error instead of ending the session.
+  const outcome = await withPublicSessionReauth(
+    locale,
+    SETTINGS_RETURN_TO,
+    () => deleteMe(tenantId, { password }, accessToken),
+    tenantId
+  );
+
+  if (outcome !== "deleted") {
+    const errorPath = await buildSettingsPath(
+      locale,
+      tenantId,
+      "error",
+      t(
+        outcome === "last_tenant_admin"
+          ? "storefront.settings.delete_last_tenant_admin"
+          : "storefront.settings.delete_failed"
+      )
+    );
+
+    redirect(errorPath);
+  }
+
+  await clearPublicSessionCookie();
+
+  const params = new URLSearchParams({
+    message: t("storefront.settings.deleted"),
+    status: "success",
+  });
+
+  const loginPath = await tenantLocalePath(tenantId, locale, "/login");
+  redirect(`${loginPath}?${params.toString()}`);
 };
 
 const deleteAccountWithPasskeyFormSchema = z.object({

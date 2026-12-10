@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PushDeviceResult } from "./push";
+
 const {
   mockAssertSameOrigin,
   mockRegisterWebPushDevice,
@@ -142,6 +144,42 @@ describe("unregisterBrowserPushAction", () => {
     });
 
     expect(result.ok).toBe(false);
+    expect(mockUnregisterWebPushDevice).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  it.each<[string, () => Promise<PushDeviceResult>]>([
+    [
+      "registerBrowserPushAction",
+      async () => {
+        const { registerBrowserPushAction } = await import("./push-actions");
+
+        return registerBrowserPushAction(subscriptionInput);
+      },
+    ],
+    [
+      "unregisterBrowserPushAction",
+      async () => {
+        const { unregisterBrowserPushAction } = await import("./push-actions");
+
+        return unregisterBrowserPushAction({
+          endpoint,
+          tenantId,
+          locale: "en",
+        });
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    mockRegisterWebPushDevice.mockResolvedValue({ ok: true });
+    mockUnregisterWebPushDevice.mockResolvedValue({ ok: true });
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockRegisterWebPushDevice).not.toHaveBeenCalled();
     expect(mockUnregisterWebPushDevice).not.toHaveBeenCalled();
   });
 });

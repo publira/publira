@@ -120,4 +120,20 @@ describe("completeBrowserCheckoutAction", () => {
       "boom"
     );
   });
+
+  describe("a request from another origin", () => {
+    it("is refused before the payment is sent", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const { completeBrowserCheckoutAction } = await import("./actions");
+
+      await expect(completeBrowserCheckoutAction(formData())).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expect(mockCompleteBrowserCheckout).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+  });
 });

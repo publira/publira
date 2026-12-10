@@ -109,6 +109,8 @@ const lastFlash = (): Flash => {
 
 const importActions = () => import("./actions");
 
+type ActionsModule = Awaited<ReturnType<typeof importActions>>;
+
 describe("changePasswordAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -594,5 +596,84 @@ describe("requestEmailChangeWithPasskeyAction", () => {
     expect(state?.ok).toBe(false);
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockRequestPublicEmailChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request from another origin", () => {
+  const passkeyCredential = '{"id":"credential","type":"public-key"}';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequirePublicSession.mockResolvedValue(accessToken);
+    mockChangePublicPassword.mockResolvedValue(REPLACEMENT_SESSION);
+    mockRequestPublicEmailChange.mockResolvedValue({ ok: true });
+    mockUnlinkMyIdentity.mockResolvedValue({ ok: true });
+  });
+
+  it.each([
+    [
+      "requestEmailChangeAction",
+      (loaded: ActionsModule) =>
+        loaded.requestEmailChangeAction(emailChangeForm({ currentPassword })),
+    ],
+    [
+      "confirmEmailChangeWithProviderAction",
+      (loaded: ActionsModule) =>
+        loaded.confirmEmailChangeWithProviderAction(
+          emailChangeForm({ provider: "google" })
+        ),
+    ],
+    [
+      "requestEmailChangeWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.requestEmailChangeWithPasskeyAction(
+          emailChangeForm({ passkeyCredential })
+        ),
+    ],
+    [
+      "changePasswordAction",
+      (loaded: ActionsModule) =>
+        loaded.changePasswordAction(changePasswordForm()),
+    ],
+    [
+      "linkIdentityAction",
+      (loaded: ActionsModule) => loaded.linkIdentityAction(providerForm()),
+    ],
+    [
+      "unlinkIdentityAction",
+      (loaded: ActionsModule) =>
+        loaded.unlinkIdentityAction(
+          null,
+          unlinkForm({ password: currentPassword })
+        ),
+    ],
+    [
+      "unlinkIdentityWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.unlinkIdentityWithPasskeyAction(
+          unlinkForm({ passkeyCredential })
+        ),
+    ],
+    [
+      "unlinkIdentityWithProviderAction",
+      (loaded: ActionsModule) =>
+        loaded.unlinkIdentityWithProviderAction(
+          unlinkForm({ confirmationProvider: "apple" })
+        ),
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    const loaded = await importActions();
+
+    await expect(run(loaded)).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockChangePublicPassword).not.toHaveBeenCalled();
+    expect(mockRequestPublicEmailChange).not.toHaveBeenCalled();
+    expect(mockUnlinkMyIdentity).not.toHaveBeenCalled();
+    expect(mockSendToProvider).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

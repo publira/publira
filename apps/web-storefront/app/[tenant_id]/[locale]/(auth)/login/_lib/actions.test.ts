@@ -302,3 +302,49 @@ describe("finishPasskeyLoginAction", () => {
     expect(mockFinishPasskeyLoginPublic).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([
+    [
+      "loginAction",
+      async () => {
+        const { loginAction } = await import("./actions");
+        await loginAction(loginFormData());
+      },
+    ],
+    [
+      "beginPasskeyLoginAction",
+      async () => {
+        const { beginPasskeyLoginAction } = await import("./actions");
+        await beginPasskeyLoginAction(passkeyFormData(""));
+      },
+    ],
+    [
+      "finishPasskeyLoginAction",
+      async () => {
+        const { finishPasskeyLoginAction } = await import("./actions");
+        await finishPasskeyLoginAction(passkeyFormData());
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+
+    expect(mockLoginPublic).not.toHaveBeenCalled();
+    expect(mockReadLoginDeviceToken).not.toHaveBeenCalled();
+    expect(mockBeginPasskeyLoginPublic).not.toHaveBeenCalled();
+    expect(mockFinishPasskeyLoginPublic).not.toHaveBeenCalled();
+    expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+    expect(mockWriteMfaChallenge).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

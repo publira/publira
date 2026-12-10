@@ -153,3 +153,51 @@ describe("notification actions", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockRequirePublicSession.mockResolvedValue("session-token");
+    mockMarkNotificationAsRead.mockResolvedValue({ ok: true });
+    mockMarkAllNotificationsAsRead.mockResolvedValue({
+      markedCount: 2,
+      ok: true,
+    });
+  });
+
+  it.each([
+    [
+      "markNotificationAsReadAction",
+      async () => {
+        const { markNotificationAsReadAction } = await import("./actions");
+
+        return markNotificationAsReadAction(
+          null,
+          formData({ locale: "en", notificationId, tenantId })
+        );
+      },
+    ],
+    [
+      "markAllNotificationsAsReadAction",
+      async () => {
+        const { markAllNotificationsAsReadAction } = await import("./actions");
+
+        return markAllNotificationsAsReadAction(
+          null,
+          formData({ locale: "en", tenantId })
+        );
+      },
+    ],
+  ])("%s is refused before anything is sent", async (_name, run) => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    await expect(run()).rejects.toThrow("cross-origin request");
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockMarkNotificationAsRead).not.toHaveBeenCalled();
+    expect(mockMarkAllNotificationsAsRead).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});

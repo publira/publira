@@ -151,4 +151,19 @@ describe("requestDataExportAction", () => {
       expect(mockRequestMyDataExport).not.toHaveBeenCalled();
     }
   );
+
+  describe("a request from another origin", () => {
+    it("is refused before anything is sent", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(requestDataExportAction(form())).rejects.toThrow(
+        "cross-origin request"
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockRequestMyDataExport).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

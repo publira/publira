@@ -89,3 +89,28 @@ describe("logoutAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/en/login");
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockResolveAccessToken.mockResolvedValue("tok_abc");
+  });
+
+  it("refuses to sign out before anything is sent", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+
+    const { logoutAction } = await import("./logout-action");
+
+    await expect(logoutAction("TENANT001", "en")).rejects.toThrow(
+      "cross-origin request"
+    );
+    expect(mockResolveAccessToken).not.toHaveBeenCalled();
+    expect(mockLogoutPublic).not.toHaveBeenCalled();
+    expect(mockDeleteCookie).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

@@ -305,4 +305,23 @@ describe("signupAction", () => {
       expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
+
+  describe("a request from another origin", () => {
+    it("is refused before the account is created", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const { signupAction } = await import("./actions");
+
+      await expect(
+        signupAction({ message: "", ok: false }, formData(validSignupFields))
+      ).rejects.toThrow("cross-origin request");
+
+      expect(mockReadConsentPageVersionIds).not.toHaveBeenCalled();
+      expect(mockSignupPublic).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

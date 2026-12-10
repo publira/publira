@@ -129,3 +129,23 @@ describe("openBillingPortalAction", () => {
     );
   });
 });
+
+describe("a request from another origin", () => {
+  it("refuses to open the billing portal before anything is sent", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    mockCreateBillingPortalSession.mockResolvedValueOnce({
+      url: "https://billing.stripe.test/session",
+    });
+
+    const { openBillingPortalAction } = await import("./actions");
+
+    await expect(openBillingPortalAction(billingForm())).rejects.toThrow(
+      "cross-origin request"
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockCreateBillingPortalSession).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});

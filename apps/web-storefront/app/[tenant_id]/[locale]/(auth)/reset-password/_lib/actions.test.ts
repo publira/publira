@@ -88,4 +88,24 @@ describe("requestPasswordResetAction", () => {
     expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+
+  describe("a request from another origin", () => {
+    it("is refused before the reset email is requested", async () => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const { requestPasswordResetAction } = await import("./actions");
+
+      await expect(
+        requestPasswordResetAction(
+          { message: "", ok: false },
+          formData({ email, tenantId, locale: "en" })
+        )
+      ).rejects.toThrow("cross-origin request");
+
+      expect(mockRequestPublicPasswordReset).not.toHaveBeenCalled();
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
 });

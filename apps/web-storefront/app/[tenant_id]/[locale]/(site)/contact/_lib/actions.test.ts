@@ -136,3 +136,25 @@ describe("submitContactMessageAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
+
+describe("a request from another origin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("refuses to send the message before anything is sent", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
+    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true });
+
+    const { submitContactMessageAction } = await import("./actions");
+
+    await expect(
+      submitContactMessageAction(null, formData({}))
+    ).rejects.toThrow("cross-origin request");
+    expect(mockSubmitContactMessage).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
