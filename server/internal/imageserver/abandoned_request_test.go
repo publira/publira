@@ -271,3 +271,103 @@ func TestOriginLogsOnlyAStreamTheObjectFailed(t *testing.T) {
 		})
 	}
 }
+
+// stallingStore answers every fetch with head, and then holds the rest of an
+// object twice its length back until the fetch's request has ended.
+type stallingStore struct{ head []byte }
+
+func (s stallingStore) GetObject(ctx context.Context, _ string) (ObjectResult, error) {
+	rest := readerFunc(func([]byte) (int, error) {
+		<-ctx.Done()
+		return 0, ctx.Err()
+	})
+	return ObjectResult{
+		Body:          io.NopCloser(io.MultiReader(bytes.NewReader(s.head), rest)),
+		ContentType:   "image/jpeg",
+		ContentLength: int64(2 * len(s.head)),
+	}, nil
+}
+
+type readerFunc func([]byte) (int, error)
+
+func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
+
+// responseSignal passes requests on to next, and closes received once a
+// response's headers have come back.
+type responseSignal struct {
+	next     http.RoundTripper
+	received chan struct{}
+	once     sync.Once
+}
+
+func (s *responseSignal) RoundTrip(r *http.Request) (*http.Response, error) {
+	res, err := s.next.RoundTrip(r)
+	if err == nil {
+		s.once.Do(func() { close(s.received) })
+	}
+	return res, err
+}
+
+// Manael converts what the origin streams it, and logs a conversion that
+// fails. One that fails because the request it serves was abandoned while the
+// original was still being read is not a failure of the server; one that fails
+// on a request still waiting for it is.
+func TestConversionLogsOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
+	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	const objectKey = "images/source.jpg"
+	tenant := dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}
+	queries := stubTenantQueries{
+		creator: dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+	}
+
+	serve := func(t *testing.T, ctx context.Context, store ObjectStore) string {
+		t.Helper()
+		logs := &syncBuffer{}
+		logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		srv := newTestServerWithLogger(t, stubResolver{tenant: tenant}, stubFactory{q: queries}, store, logger)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/creators/"+mediaID.String(), nil)
+		req.Host = "example.test"
+		req.Header.Set("Accept", "image/webp,image/*,*/*;q=0.8")
+		srv.ServeHTTP(httptest.NewRecorder(), req)
+		return logs.String()
+	}
+
+	t.Run("a request canceled while the original is read", func(t *testing.T) {
+		// Manael fetches the original through http.DefaultTransport. The
+		// request is canceled once the origin's response has reached it, so
+		// that what fails is the read of the body the conversion is waiting
+		// for, not the fetch.
+		signal := &responseSignal{next: http.DefaultTransport, received: make(chan struct{})}
+		http.DefaultTransport = signal
+		t.Cleanup(func() { http.DefaultTransport = signal.next })
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go func() {
+			<-signal.received
+			cancel()
+		}()
+
+		// The origin sends its headers once it has more than 512 bytes of the
+		// body to send.
+		got := serve(t, ctx, stallingStore{head: make([]byte, 4096)})
+		if strings.Contains(got, "level=ERROR") {
+			t.Fatalf("an abandoned conversion was logged as an error:\n%s", got)
+		}
+		if !strings.Contains(got, `level=DEBUG msg="failed to convert image" error="context canceled"`) {
+			t.Fatalf("the conversion was not cut off while reading the original:\n%s", got)
+		}
+	})
+
+	t.Run("a conversion that fails on a request still waiting", func(t *testing.T) {
+		store := &countingStore{objects: map[string]storedObject{
+			objectKey: {data: []byte("not a JPEG"), contentType: "image/jpeg"},
+		}}
+
+		got := serve(t, t.Context(), store)
+		if !strings.Contains(got, `level=ERROR msg="failed to convert image"`) {
+			t.Fatalf("the failed conversion was not logged as an error:\n%s", got)
+		}
+	})
+}

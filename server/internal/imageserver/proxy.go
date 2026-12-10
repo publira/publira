@@ -107,6 +107,7 @@ func startOriginAndProxy(h *Handler) (*http.Server, http.Handler, error) {
 		manael.WithResizeEnabled(true),
 		manael.WithMaxResizeWidth(maxResizeDimension),
 		manael.WithMaxResizeHeight(maxResizeDimension),
+		manael.WithLogger(h.logger),
 	)
 	return origin, proxy, nil
 }

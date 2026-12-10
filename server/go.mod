@@ -49,7 +49,7 @@ require (
 	golang.org/x/text v0.45.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb
 	google.golang.org/protobuf v1.36.12
-	manael.org/x/manael/v3 v3.2.3
+	manael.org/x/manael/v3 v3.3.0
 )
 
 require (
