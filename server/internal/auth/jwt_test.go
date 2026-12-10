@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -721,4 +722,133 @@ func TestStepUpToken(t *testing.T) {
 			t.Error("IssueStepUpToken() without a session = nil, want an error")
 		}
 	})
+}
+
+// TestVerifyRefusesForgedTokens hands Verify tokens it did not issue, each
+// differing from one it would accept in a single respect, and names the guard
+// in Verify that refuses each one.
+func TestVerifyRefusesForgedTokens(t *testing.T) {
+	manager := NewTokenManager([]byte(testSecret))
+	now := time.Now()
+
+	claims := func() AccessTokenClaims {
+		return AccessTokenClaims{
+			TenantID:           "tenant-id",
+			CredentialsVersion: 1,
+			RegisteredClaims: jwt.RegisteredClaims{
+				ID:        uuid.NewString(),
+				Issuer:    JWTIssuer,
+				Subject:   "user-public-id",
+				Audience:  jwt.ClaimStrings{AudiencePublic},
+				IssuedAt:  jwt.NewNumericDate(now),
+				ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
+			},
+		}
+	}
+	forge := func(t *testing.T, method jwt.SigningMethod, key any, claims AccessTokenClaims) string {
+		t.Helper()
+		token, err := jwt.NewWithClaims(method, claims).SignedString(key)
+		if err != nil {
+			t.Fatalf("SignedString() error = %v", err)
+		}
+		return token
+	}
+
+	// The cases below are built the same way, so a refusal says something
+	// about the respect they differ in only if this one is admitted.
+	t.Run("admits a token built the same way with nothing changed", func(t *testing.T) {
+		if _, err := manager.Verify(forge(t, jwt.SigningMethodHS256, []byte(testSecret), claims()), AudiencePublic); err != nil {
+			t.Fatalf("Verify() error = %v, want the token admitted", err)
+		}
+	})
+
+	tests := []struct {
+		name string
+		// guard names what in Verify refuses the token, so that a case that
+		// starts passing says which guard was loosened.
+		guard string
+		token func(t *testing.T) string
+	}{
+		{
+			name:  "signed with another secret",
+			guard: "the HMAC check against the manager's secret",
+			token: func(t *testing.T) string {
+				return forge(t, jwt.SigningMethodHS256, []byte("another-unit-test-auth-jwt-secret-32b!"), claims())
+			},
+		},
+		{
+			name:  "one character of the signature changed",
+			guard: "the HMAC check against the manager's secret",
+			token: func(t *testing.T) string {
+				token := forge(t, jwt.SigningMethodHS256, []byte(testSecret), claims())
+				// The first character of the signature, not the last: the
+				// last carries two padding bits a lenient decoder ignores,
+				// so changing it can leave the decoded signature unchanged.
+				i := strings.LastIndex(token, ".") + 1
+				replacement := "A"
+				if token[i] == 'A' {
+					replacement = "B"
+				}
+				return token[:i] + replacement + token[i+1:]
+			},
+		},
+		{
+			name: "alg none",
+			guard: "jwt.WithValidMethods and the key function's method check, either of which refuses it alone; " +
+				"golang-jwt also refuses none unless the key function returns jwt.UnsafeAllowNoneSignatureType",
+			token: func(t *testing.T) string {
+				return forge(t, jwt.SigningMethodNone, jwt.UnsafeAllowNoneSignatureType, claims())
+			},
+		},
+		{
+			name:  "HS512 with the right secret",
+			guard: "jwt.WithValidMethods and the key function's method check, either of which refuses it alone",
+			token: func(t *testing.T) string {
+				return forge(t, jwt.SigningMethodHS512, []byte(testSecret), claims())
+			},
+		},
+		{
+			name:  "another issuer",
+			guard: "jwt.WithIssuer(JWTIssuer)",
+			token: func(t *testing.T) string {
+				c := claims()
+				c.Issuer = "another-issuer"
+				return forge(t, jwt.SigningMethodHS256, []byte(testSecret), c)
+			},
+		},
+		{
+			name:  "no issuer",
+			guard: "jwt.WithIssuer(JWTIssuer)",
+			token: func(t *testing.T) string {
+				c := claims()
+				c.Issuer = ""
+				return forge(t, jwt.SigningMethodHS256, []byte(testSecret), c)
+			},
+		},
+		{
+			name:  "an empty subject",
+			guard: "the check that the subject is not blank",
+			token: func(t *testing.T) string {
+				c := claims()
+				c.Subject = ""
+				return forge(t, jwt.SigningMethodHS256, []byte(testSecret), c)
+			},
+		},
+		{
+			name:  "a subject of only spaces",
+			guard: "the check that the subject is not blank",
+			token: func(t *testing.T) string {
+				c := claims()
+				c.Subject = "   "
+				return forge(t, jwt.SigningMethodHS256, []byte(testSecret), c)
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if claims, err := manager.Verify(tt.token(t), AudiencePublic); err == nil {
+				t.Fatalf("Verify() = %+v, want a refusal from %s", claims, tt.guard)
+			}
+		})
+	}
 }
