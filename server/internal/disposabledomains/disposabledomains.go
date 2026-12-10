@@ -8,6 +8,11 @@
 // (https://github.com/disposable-email-domains/disposable-email-domains). No
 // copy ships with the server, so a platform that names no URL, or one whose
 // read has never succeeded, has no domain disposable.
+//
+// The list is read from inside the operator's network, so it is read only from
+// a public address or one the operator allowed, and a redirect is not
+// followed: the URL a platform operator saves must not become a way to reach
+// what the install never exposed.
 package disposabledomains
 
 import (
@@ -18,7 +23,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -26,6 +33,7 @@ import (
 	"golang.org/x/net/idna"
 
 	"github.com/publira/publira/server/internal/platformpolicy"
+	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/ttlcache"
 )
 
@@ -36,8 +44,8 @@ const (
 	// interval is kept to an hour; a list of a few hundred kilobytes read
 	// hourly costs nothing worth trading that gap for.
 	refreshInterval = time.Hour
-	// fetchTimeout bounds one read of the list. Every lookup behind the read
-	// waits for it, so it is bounded whatever client the List was given.
+	// fetchTimeout bounds one read of the list, from resolving its host to the
+	// last byte of the body. Every lookup behind the read waits for it.
 	fetchTimeout = 10 * time.Second
 	// maxListBytes bounds what a list may weigh. The maintained lists run to a
 	// few megabytes at the most, so a body past this is not one.
@@ -66,13 +74,32 @@ type List struct {
 }
 
 // New returns a List that reads the URL from policy on every lookup, so a
-// saved change reaches it as soon as policy answers it. A nil httpClient reads
-// with http.DefaultClient.
-func New(policy platformpolicy.Source, httpClient *http.Client, logger *slog.Logger) *List {
-	if httpClient == nil {
-		httpClient = http.DefaultClient
+// saved change reaches it as soon as policy answers it. The list is read only
+// from a public address or one in allowed, the operator's
+// PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES.
+func New(policy platformpolicy.Source, allowed []netip.Prefix, logger *slog.Logger) *List {
+	return &List{policy: policy, httpClient: newHTTPClient(allowed), logger: logger, fetchTimeout: fetchTimeout, Now: time.Now}
+}
+
+// newHTTPClient is the client the list is read with. It dials through
+// [publicaddr.Dial] with allowed, takes no proxy from the environment, since a
+// proxy would make the address checked the proxy's rather than the list's, and
+// follows no redirect, which would take the read somewhere the operator did
+// not save: a list that has moved is named again at its new URL.
+func newHTTPClient(allowed []netip.Prefix) *http.Client {
+	dialer := &net.Dialer{}
+	return &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+		Transport: &http.Transport{
+			Proxy: nil,
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				return publicaddr.Dial(ctx, dialer, network, address, allowed)
+			},
+			IdleConnTimeout: 90 * time.Second,
+		},
 	}
-	return &List{policy: policy, httpClient: httpClient, logger: logger, fetchTimeout: fetchTimeout, Now: time.Now}
 }
 
 // IsDisposable reports whether domain, or a domain it is a subdomain of, is on
@@ -152,6 +179,9 @@ func fetch(ctx context.Context, httpClient *http.Client, listURL string) (domain
 		return nil, err
 	}
 	defer resp.Body.Close() //nolint:errcheck
+	if location := resp.Header.Get("Location"); location != "" && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		return nil, fmt.Errorf("status %d redirecting to %q, which is not followed: name the URL the list is at", resp.StatusCode, location)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("status %d", resp.StatusCode)
 	}

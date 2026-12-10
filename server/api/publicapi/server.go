@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -225,7 +226,10 @@ type API struct {
 //
 // reads bounds how fast one client may call the public API, and is the guard
 // the process hands image delivery as well. A nil one counts on its own.
-func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard) (*API, error) {
+//
+// disposableAllowed is where the disposable-domain list may be read from
+// besides a public address.
+func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
 	logger := slog.Default()
 	policy := platformpolicy.NewResolver(dbmodels.New(db), platformpolicy.CacheTTL, logger)
 	guards := newReaderGuards(policy, logger)
@@ -233,6 +237,7 @@ func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider,
 		mail = mailguard.NewShared(policy, logger)
 	}
 	server := newAPIServer(db, queries, encryptor, tokens, reval, logger, guards, mail, search)
+	server.disposable = disposabledomains.New(guards.policy, disposableAllowed, logger)
 	if login == nil {
 		login = loginguard.NewShared(policy, tokens, logger)
 	}
