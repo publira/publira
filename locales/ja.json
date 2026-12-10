@@ -1228,6 +1228,7 @@
       "cancel": "キャンセル",
       "close": "閉じる",
       "show_password": "パスワードを表示",
+      "toast_region": "操作結果",
       "sortable": {
         "instructions": "行を持ち上げるにはSpaceキーまたはEnterキーを押します。矢印キーで移動し、もう一度SpaceキーまたはEnterキーを押すと新しい位置に置きます。Escapeキーで取り消します。",
         "role_description": "ドラッグ可能",

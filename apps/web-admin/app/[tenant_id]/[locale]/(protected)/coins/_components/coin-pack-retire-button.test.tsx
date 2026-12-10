@@ -55,7 +55,7 @@ const confirmRetire = async () => {
           title="100 Coins"
         />
         <Toast.Viewport />
-        <Toast.Stack>
+        <Toast.Stack aria-label="Action results">
           <Toast.Close aria-label="Close" />
         </Toast.Stack>
       </Toast.Provider>

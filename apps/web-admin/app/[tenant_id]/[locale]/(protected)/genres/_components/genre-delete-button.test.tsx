@@ -51,7 +51,7 @@ const confirmDelete = async () => {
       <Toast.Provider>
         <GenreDeleteButton id="GENRE001" name="Fantasy" tenantId="TENANT001" />
         <Toast.Viewport />
-        <Toast.Stack>
+        <Toast.Stack aria-label="Action results">
           <Toast.Close aria-label="Close" />
         </Toast.Stack>
       </Toast.Provider>

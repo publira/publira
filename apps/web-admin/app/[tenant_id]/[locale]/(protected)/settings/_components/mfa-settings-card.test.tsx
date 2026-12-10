@@ -217,7 +217,7 @@ const Providers = ({ children }: { children: ReactNode }) => (
   <AdminLocaleTestProvider locale="en">
     <Toast.Provider>
       {children}
-      <Toast.Stack>
+      <Toast.Stack aria-label="Action results">
         <Toast.Close aria-label="Close" />
       </Toast.Stack>
     </Toast.Provider>
