@@ -896,6 +896,10 @@ class ConnectFixtureServer {
   /// replaces for [passwordResetToken] and `ChangePassword` replaces too.
   String memberCurrentPassword = memberPassword;
 
+  /// Whether `Login` refuses every attempt before checking it, as the API does
+  /// once too many have failed for the address or the network.
+  bool loginLimited = false;
+
   /// The member's name as `GetMe` reports it, which `UpdateMe` replaces.
   String memberCurrentName = memberName;
 
@@ -4171,6 +4175,16 @@ class ConnectFixtureServer {
   /// because that is what tells the reader to open their mail rather than to
   /// check their password.
   Future<void> _writeLogin(HttpRequest request, pb.LoginRequest body) async {
+    if (loginLimited) {
+      request.response.headers.set(HttpHeaders.retryAfterHeader, '60');
+      await _writeError(
+        request,
+        HttpStatus.tooManyRequests,
+        'resource_exhausted',
+        'too many login attempts',
+      );
+      return;
+    }
     final email = body.email.trim();
     final password = body.password.trim();
     if (!memberDeleted &&

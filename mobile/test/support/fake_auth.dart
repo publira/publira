@@ -365,6 +365,10 @@ class FakeAuthRepository implements AuthRepository {
   /// Thrown by [readLinkedIdentities].
   AuthFailure? identitiesFailure;
 
+  /// Thrown by [unlinkIdentity] once the confirmation is taken, in place of
+  /// unlinking.
+  AuthFailure? unlinkFailure;
+
   /// Held open by a test that needs to act while [readLinkedIdentities] is in
   /// flight.
   Completer<void>? identitiesGate;
@@ -700,6 +704,10 @@ class FakeAuthRepository implements AuthRepository {
     StepConfirmation confirmation,
   ) async {
     _confirm(confirmation);
+    final failure = unlinkFailure;
+    if (failure != null) {
+      throw failure;
+    }
     if (!hasPassword && passkeys.isEmpty && identities.length == 1) {
       throw const AuthFailure(AuthFailureKind.lastSignInMethod);
     }

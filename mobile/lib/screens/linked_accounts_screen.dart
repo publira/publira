@@ -143,6 +143,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
         _ when refused != null => refused,
         AuthFailureKind.passkeyNotFound => messages.passkeysConfirmNone,
         AuthFailureKind.lastSignInMethod => messages.linkedAccountsLast,
+        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
         AuthFailureKind.network => messages.errorsRpcUnavailable,
         _ => messages.linkedAccountsUnlinkFailed,
       };

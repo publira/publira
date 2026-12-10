@@ -1218,7 +1218,7 @@ class HttpAuthRepository implements AuthRepository {
           AuthFailureKind.birthDateAlreadySet,
           message: error.message,
         ),
-        _ => _toFailure(error),
+        _ => _toAccountFailure(error),
       };
     }
   }
@@ -1977,6 +1977,10 @@ class HttpAuthRepository implements AuthRepository {
       ),
       'failed_precondition' => AuthFailure(
         AuthFailureKind.emailNotVerified,
+        message: error.message,
+      ),
+      'resource_exhausted' => AuthFailure(
+        AuthFailureKind.rateLimited,
         message: error.message,
       ),
       _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
