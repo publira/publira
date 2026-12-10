@@ -284,6 +284,108 @@ func TestAdminMfaVerifyChallengeCannotStartAnEnrollment(t *testing.T) {
 	}
 }
 
+// A pending challenge ends with whatever ends a session, so a password that
+// leaked before a password change, a suspension, or the loss of the member's
+// role cannot still be turned into a session, and neither can a challenge
+// taken to another tenant's console. Each case changes one thing about an
+// account of its own and leaves the rest as the challenge found it.
+func TestAdminMfaChallengeRefusals(t *testing.T) {
+	// Not parallel: the refusal is recorded through the slog default, which
+	// the test replaces to read it.
+	audit := testutil.CaptureAuthAudit(t)
+
+	env := newAdminDBEnv(t)
+	tenant := seedMfaTenant(t, env)
+	other := env.seedTenantWithAdmin(t, "TENANT002", "other.example.com", "Other", "TENANTUSER09", "admin@other.example.com")
+	change := func(t *testing.T, query string, args ...any) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := env.PG.DB.ExecContext(ctx, query, args...); err != nil {
+			t.Fatalf("change the member: %v", err)
+		}
+	}
+
+	for _, tc := range []struct {
+		name     string
+		publicID string
+		// refuse makes the change the case is about and returns the challenge
+		// to present with the tenant it is presented to.
+		refuse func(t *testing.T, member adminDBTenant, challenge string) (string, adminDBTenant)
+	}{
+		{
+			name:     "another tenant's console",
+			publicID: "MFAMEMBER001",
+			refuse: func(_ *testing.T, _ adminDBTenant, challenge string) (string, adminDBTenant) {
+				return challenge, other
+			},
+		},
+		{
+			// The account belongs to the tenant it is presented to, so the
+			// tenant the token names is the only thing that refuses it.
+			name:     "a challenge signed for another tenant",
+			publicID: "MFAMEMBER002",
+			refuse: func(t *testing.T, member adminDBTenant, _ string) (string, adminDBTenant) {
+				token, _, err := testutil.TokenManager().IssueMFAChallengeToken(member.User.PublicID, auth.AudienceAdminMFAVerify, other.Tenant.ID.String(), member.User.CredentialsVersion, time.Now())
+				if err != nil {
+					t.Fatalf("IssueMFAChallengeToken: %v", err)
+				}
+				return token, member
+			},
+		},
+		{
+			name:     "a password changed since",
+			publicID: "MFAMEMBER003",
+			refuse: func(t *testing.T, member adminDBTenant, challenge string) (string, adminDBTenant) {
+				change(t, "UPDATE users SET credentials_version = credentials_version + 1 WHERE id = $1", member.User.ID)
+				return challenge, member
+			},
+		},
+		{
+			name:     "a suspension",
+			publicID: "MFAMEMBER004",
+			refuse: func(t *testing.T, member adminDBTenant, challenge string) (string, adminDBTenant) {
+				change(t, "UPDATE users SET status = 'suspended' WHERE id = $1", member.User.ID)
+				return challenge, member
+			},
+		},
+		{
+			name:     "a removed tenant role",
+			publicID: "MFAMEMBER005",
+			refuse: func(t *testing.T, member adminDBTenant, challenge string) (string, adminDBTenant) {
+				change(t, "DELETE FROM tenant_user_roles WHERE tenant_id = $1 AND user_id = $2", member.Tenant.ID, member.User.ID)
+				return challenge, member
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			member := tenant.as(env.PG.SeedTenantAdmin(t, tenant.Tenant.ID, tc.publicID, tc.publicID+"@example.com", "Member"))
+			secret, _ := enrollMfa(t, env, member)
+			challenge := mfaLogin(t, env, member).MfaChallenge.GetToken()
+			if challenge == "" {
+				t.Fatal("Login returned no mfa challenge")
+			}
+			token, to := tc.refuse(t, member, challenge)
+
+			refusals := audit.Count("admin_mfa_verify", "failure", "invalid_challenge")
+			resp, err := env.authClient().VerifyMfa(context.Background(), &publiraadminv1.AdminAuthServiceVerifyMfaRequest{
+				Tenant:         to.tenantContext(),
+				ChallengeToken: token,
+				Code:           mfaNextCode(t, secret),
+			})
+			if connect.CodeOf(err) != connect.CodeUnauthenticated || errorInfoReason(t, err) != "" {
+				t.Fatalf("VerifyMfa = %v, want unauthenticated with no MFA reason", err)
+			}
+			if resp.GetAccessToken() != nil {
+				t.Fatal("VerifyMfa issued a session for a refused challenge")
+			}
+			if got := audit.Count("admin_mfa_verify", "failure", "invalid_challenge") - refusals; got != 1 {
+				t.Fatalf("invalid_challenge audit records = %d, want 1", got)
+			}
+		})
+	}
+}
+
 func TestAdminMfaVerifySpendsARecoveryCodeOnce(t *testing.T) {
 	t.Parallel()
 

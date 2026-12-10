@@ -751,22 +751,54 @@ func TestDBOperatorMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
 	}
 }
 
-// A password change ends a pending challenge, as it ends a session.
-func TestDBOperatorMfaChallengeEndsWithTheCredentialsVersion(t *testing.T) {
-	t.Parallel()
+// A pending challenge ends with whatever ends a session: a password change, a
+// suspension, and a lost platform role each refuse it, so a password that
+// leaked before any of them cannot still be turned into a session. Each
+// change is made on its own, so the suspension keeps the credentials version
+// the challenge was signed with and the operator stays active when the role
+// goes.
+func TestDBOperatorMfaChallengeRefusals(t *testing.T) {
+	// Not parallel: the refusal is recorded through the slog default, which
+	// the test replaces to read it.
+	audit := testutil.CaptureAuthAudit(t)
 
-	env := newOperatorMfaEnv(t)
-	secret, _ := env.enroll(t)
-	login := env.login(t, env.operator)
+	for _, tc := range []struct {
+		name   string
+		change string
+	}{
+		{"a password changed since", "UPDATE platform_users SET credentials_version = credentials_version + 1 WHERE id = $1"},
+		{"a suspension", "UPDATE platform_users SET status = 'suspended' WHERE id = $1"},
+		{"a removed platform role", "DELETE FROM platform_user_roles WHERE platform_user_id = $1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := newOperatorMfaEnv(t)
+			secret, _ := env.enroll(t)
+			challenge := env.login(t, env.operator).MfaChallenge.GetToken()
+			if challenge == "" {
+				t.Fatal("Login returned no mfa challenge")
+			}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if _, err := env.pg.DB.ExecContext(ctx, "UPDATE platform_users SET credentials_version = credentials_version + 1 WHERE id = $1", env.operator.ID); err != nil {
-		t.Fatalf("bump credentials version: %v", err)
-	}
-	_, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: operatorMfaCode(t, secret, 1)})
-	if connect.CodeOf(err) != connect.CodeUnauthenticated || mfaErrorReason(t, err) != "" {
-		t.Fatalf("VerifyMfa after a password change = %v, want unauthenticated with no MFA reason", err)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if _, err := env.pg.DB.ExecContext(ctx, tc.change, env.operator.ID); err != nil {
+				t.Fatalf("change the operator: %v", err)
+			}
+
+			refusals := audit.Count("platform_mfa_verify", "failure", "invalid_challenge")
+			resp, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+				ChallengeToken: challenge,
+				Code:           operatorMfaCode(t, secret, 1),
+			})
+			if connect.CodeOf(err) != connect.CodeUnauthenticated || mfaErrorReason(t, err) != "" {
+				t.Fatalf("VerifyMfa = %v, want unauthenticated with no MFA reason", err)
+			}
+			if resp.GetAccessToken() != nil {
+				t.Fatal("VerifyMfa issued a session for a refused challenge")
+			}
+			if got := audit.Count("platform_mfa_verify", "failure", "invalid_challenge") - refusals; got != 1 {
+				t.Fatalf("invalid_challenge audit records = %d, want 1", got)
+			}
+		})
 	}
 }
 
