@@ -14,7 +14,6 @@ Each Dockerfile builds one runtime role, and build `ARG`s select the target. The
 | [`node/Dockerfile`](./node/Dockerfile) | Long-running Node.js services in `apps/*` that are not Next.js: package `@publira/${APP_NAME}`, path `apps/${APP_NAME}`, entry `dist/index.mjs` | `APP_NAME` (for example, `email-renderer`); `PORT` (default: `8080`) |
 | [`opensearch/Dockerfile`](./opensearch/Dockerfile) | OpenSearch with the `analysis-kuromoji`, `analysis-icu`, `analysis-nori`, and `analysis-smartcn` plugins, run by the `search` profile of the root `compose.yaml` and of `e2e/compose.yaml`, and by the Go integration tests | none |
 | [`elasticsearch/Dockerfile`](./elasticsearch/Dockerfile) | Elasticsearch as its official image ships it, with no plugin, run by the Go integration tests | none |
-| [`build-tools/`](./build-tools/package.json) | Not an image: the pnpm and turbo that the web and node Dockerfiles install with `npm ci`, pinned with the checksum of every tarball in its `package-lock.json` | — |
 | [`Taskfile.yaml`](./Taskfile.yaml) | The `task docker:build:*`, `docker:verify`, `docker:verify:full`, and `docker:smoke:*` tasks, included from the root Taskfile | — |
 
 A deployment runs the long-running images and nothing on a timer: the worker (the server image with `worker` as its container argument) schedules every recurring job, the maintenance jobs included. The publiractl image is what a deployment runs once per release to apply the migrations and the role grants it carries (`db migrate`, then `db roles`), and what an operator runs one of those jobs with by hand — a backfill of a named date, a recovery, a dry-run purge — so it is not something a deployment has to schedule.
@@ -163,7 +162,7 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 | Trigger | Mode | Build target |
 | --- | --- | --- |
 | `pull_request` / `push` (main) with related paths | **verify** | Representatives of changed roles only (table below) |
-| Dockerfile, `build-tools/`, Taskfile, `.dockerignore`, or `ci.yml` changes | **full** | Every target |
+| Dockerfile, Taskfile, `.dockerignore`, or `ci.yml` changes | **full** | Every target |
 | `schedule` (daily at 03:00 UTC) | **full** | Every target (host CI is skipped) |
 | `workflow_dispatch` | verify or full | Manual selection via the `docker_mode` input |
 
@@ -171,10 +170,10 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 
 | Role | Representative target | Watched paths (summary) |
 | --- | --- | --- |
-| web | `web-storefront` | `apps/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/web/**`, `infra/docker/build-tools/**` |
+| web | `web-storefront` | `apps/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/web/**` |
 | server | `publira` | `server/**`, `infra/docker/server/**` |
 | publiractl | `publiractl` | `server/**`, `infra/docker/publiractl/**` |
-| node | `email-renderer` | `apps/email-renderer/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/node/**`, `infra/docker/build-tools/**` |
+| node | `email-renderer` | `apps/email-renderer/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/node/**` |
 
 Changes under `server/**` build the server and publiractl representatives because they share modules. `locales/**` is used by web and node because `@publira/i18n/catalog` and `@publira/email-templates` bundle repository-root message catalogs through relative imports.
 

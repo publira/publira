@@ -17,13 +17,23 @@
       enabled: false,
     },
     // The org preset groups the golang-migrate Go module with the CLI's
-    // version pin. The checksums the tool-install action keeps for the CLI
-    // come from another datasource, and have to land on the same branch as
-    // that pin, or each of the two pull requests fails the install.
+    // version pin. The pin of the CLI's release asset comes from another
+    // datasource, and has to land on the same branch as that version, or the
+    // tool-install action refuses the pair in each of the two pull requests.
     {
       groupName: "golang-migrate",
       matchDatasources: ["github-release-attachments"],
       matchPackageNames: ["golang-migrate/migrate"],
+      matchUpdateTypes: ["digest", "patch", "minor", "major"],
+    },
+    // The web and node images pin pnpm's standalone executable, published as
+    // one package per platform, beside the `pnpm` package whose dist/ tree it
+    // runs. All of them have to move with the root package.json's pnpm, which
+    // the image build would otherwise download as the pnpm it pins.
+    {
+      groupName: "pnpm",
+      matchDatasources: ["npm"],
+      matchPackageNames: ["pnpm", "@pnpm/exe.*"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
   ],
@@ -69,60 +79,25 @@
       depNameTemplate: "buf.build/bufbuild/es",
       datasourceTemplate: "custom.buf-plugin",
     },
-    // A file fetched during a build or a CI job is checked against a value
-    // recorded here, beside its version, rather than against a checksum
-    // published in the same place as the file. These managers move that value
-    // with the version, so the two never fall apart, and a pull request shows
-    // the new value for review.
-    //
-    // github-release-attachments looks a release up by its tag, so the
-    // version, which the files record without the tag's `v`, gets it back
-    // here, and the replacement takes it off again. It finds the asset the
-    // current checksum belongs to in the current release and returns the
-    // checksum of the asset of the same name in the new one.
+    // A release whose content is pinned with its version is written under the
+    // same `# renovate:` annotation as a plain `*_VERSION` pin, as one
+    // `<version>@<digest>` value, so that one dependency moves both: a pin of
+    // the SHA-256 of a release asset (github-release-attachments), the commit
+    // a tag names (github-tags), or the integrity of an npm tarball (npm). The
+    // variable's name does not end in `_VERSION`, which keeps the org preset's
+    // managers, which would move the version alone, off the line. The version
+    // carries the tag's `v` where the datasource looks the release up by tag.
     {
       customType: "regex",
-      description: "Version and SHA-256 of the libvips release tarball the server image builds.",
-      managerFilePatterns: ["infra/docker/server/Dockerfile"],
-      matchStrings: [
-        "ARG LIBVIPS_VERSION=(?<version>\\S+)\\s+ARG LIBVIPS_SHA256=(?<currentDigest>[0-9a-f]{64})",
+      description: "Update `<version>@<digest>` pins annotated with `# renovate:` in Dockerfiles and workflows.",
+      managerFilePatterns: [
+        "infra/docker/*/Dockerfile",
+        ".github/workflows/*.yml",
       ],
-      depNameTemplate: "libvips/libvips",
-      datasourceTemplate: "github-release-attachments",
-      versioningTemplate: "semver-coerced",
-      currentValueTemplate: "v{{{version}}}",
-      autoReplaceStringTemplate: "ARG LIBVIPS_VERSION={{{replace '^v' '' newValue}}}\nARG LIBVIPS_SHA256={{{newDigest}}}",
-    },
-    // One line per architecture, each with its own copy of the version: a
-    // dependency's replacement covers the text it matched, and two
-    // dependencies sharing a version line would leave the second unreplaced.
-    // The workflow's `<TOOL>_VERSION` pin is a dependency of its own, under
-    // the same name, so it moves on the same branch.
-    {
-      customType: "regex",
-      description: "Version and SHA-256 of each release asset the tool-install action installs.",
-      managerFilePatterns: [".github/actions/tool-install/sha256sums.txt"],
       matchStrings: [
-        "(?<depName>[\\w.-]+/[\\w.-]+) (?<version>\\d\\S*) (?<currentDigest>[0-9a-f]{64})",
+        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z.-]+)\\s+depName=(?<depName>\\S+?)(?:\\s+versioning=(?<versioning>\\S+?))?\\s+(?:ARG\\s+)?[A-Z][A-Z0-9_]*\\s*[=:]\\s*(?<currentValue>[^@\\s]+)@(?:sha256:)?(?<currentDigest>[0-9a-f]{40}|[0-9a-f]{64}|sha512-[A-Za-z0-9+/]+=*)\\s",
       ],
-      datasourceTemplate: "github-release-attachments",
-      versioningTemplate: "semver-coerced",
-      currentValueTemplate: "v{{{version}}}",
-      autoReplaceStringTemplate: "{{{depName}}} {{{replace '^v' '' newValue}}} {{{newDigest}}}",
-    },
-    // github-tags returns the commit each tag names with the tag. Flutter's
-    // stable releases are the tags without a prerelease part, which is what
-    // semver versioning takes; its beta tags are `x.y.z-n.m.pre`.
-    {
-      customType: "regex",
-      description: "Flutter tag and the commit it names, which scripts/setup-flutter.sh checks the clone against.",
-      managerFilePatterns: [".github/workflows/ci.yml"],
-      matchStrings: [
-        "FLUTTER_VERSION: (?<currentValue>\\S+)\\s+FLUTTER_COMMIT: (?<currentDigest>[0-9a-f]{40})",
-      ],
-      depNameTemplate: "flutter/flutter",
-      datasourceTemplate: "github-tags",
-      versioningTemplate: "semver",
+      versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}",
     },
     // No manager reads a Go string constant, and a test container that runs
     // the image a compose file pins has to move with that pin. The image

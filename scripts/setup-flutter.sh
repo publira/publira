@@ -7,11 +7,12 @@
 # bootstrapped where it is instead of cloned again.
 #
 # A tag can be moved to another commit, so the checkout is used only when it is
-# the commit FLUTTER_COMMIT records beside the tag.
+# the commit FLUTTER_COMMIT records for the tag.
 #
 # Inputs (env):
 #   FLUTTER_VERSION           Tag to check out (required)
-#   FLUTTER_COMMIT            Commit the tag names (required)
+#   FLUTTER_COMMIT            `<tag>@<commit>`: the commit the tag names
+#                             (required)
 #   FLUTTER_ROOT              Destination directory
 #                             (default: ${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter)
 #   PUBLIRA_FLUTTER_PRECACHE  Platforms whose engine artifacts to download too,
@@ -23,6 +24,11 @@ set -euo pipefail
 
 flutter_version="${FLUTTER_VERSION:?FLUTTER_VERSION is required}"
 flutter_commit="${FLUTTER_COMMIT:?FLUTTER_COMMIT is required}"
+if [[ "${flutter_commit%@*}" != "${flutter_version}" || ! "${flutter_commit#*@}" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "FLUTTER_COMMIT (${flutter_commit}) is not ${flutter_version}@<commit>." >&2
+  exit 1
+fi
+flutter_commit="${flutter_commit#*@}"
 flutter_root="${FLUTTER_ROOT:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter}"
 read -r -a precache_platforms <<< "${PUBLIRA_FLUTTER_PRECACHE:-}"
 

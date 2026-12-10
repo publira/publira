@@ -33,6 +33,8 @@ permissions: {}
 env:
   # renovate: datasource=github-releases depName=google/osv-scanner versioning=semver-coerced
   OSV_SCANNER_VERSION: 2.7.1
+  # renovate: datasource=github-release-attachments depName=google/osv-scanner versioning=semver-coerced
+  OSV_SCANNER_LINUX_AMD64: v2.7.1@sha256:fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
 
 jobs:
   go:

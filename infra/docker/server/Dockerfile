@@ -35,12 +35,10 @@ FROM golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1
 # colour profile, and highway is libvips' SIMD backend. bimg includes
 # vips/vips7compat.h, which libvips installs only with its deprecated
 # components, off by default since 8.19. The tarball is checked against the
-# SHA-256 recorded here rather than against the checksum file published beside
-# it, which would come from the same place as the tarball. The
-# `libvips/libvips` custom manager in .github/renovate.json5 moves the version
-# and the checksum together.
-ARG LIBVIPS_VERSION=8.19.0
-ARG LIBVIPS_SHA256=a2eb91459bd12bbe25c5a76e186efb410f56291bec4b8939a40f80228c153464
+# SHA-256 recorded with its release tag, not against the checksum file the
+# release publishes beside it, which comes from the same place as the tarball.
+# renovate: datasource=github-release-attachments depName=libvips/libvips versioning=semver-coerced
+ARG LIBVIPS=v8.19.0@sha256:a2eb91459bd12bbe25c5a76e186efb410f56291bec4b8939a40f80228c153464
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -50,10 +48,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 RUN cd /tmp \
- && curl -fsSL --retry 5 -O "https://github.com/libvips/libvips/releases/download/v${LIBVIPS_VERSION}/vips-${LIBVIPS_VERSION}.tar.xz" \
- && echo "${LIBVIPS_SHA256}  vips-${LIBVIPS_VERSION}.tar.xz" | sha256sum -c - \
+ && tag="${LIBVIPS%%@*}" \
+ && tarball="vips-${tag#v}.tar.xz" \
+ && curl -fsSL --retry 5 -O "https://github.com/libvips/libvips/releases/download/${tag}/${tarball}" \
+ && echo "${LIBVIPS#*@sha256:}  ${tarball}" | sha256sum -c - \
  && mkdir /tmp/vips \
- && tar -xJf "vips-${LIBVIPS_VERSION}.tar.xz" -C /tmp/vips --strip-components=1 \
+ && tar -xJf "${tarball}" -C /tmp/vips --strip-components=1 \
  && meson setup /tmp/vips/build /tmp/vips \
       --prefix=/usr/local --libdir=lib --buildtype=release \
       --auto-features=disabled \
