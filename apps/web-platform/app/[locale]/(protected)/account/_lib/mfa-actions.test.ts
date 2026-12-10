@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import type * as LocaleModule from "#lib/locale";
+import { getMessagesFor } from "#lib/messages";
 
 const {
   mockAssertSameOrigin,
@@ -9,6 +10,7 @@ const {
   mockDisablePlatformMfa,
   mockRegeneratePlatformMfaRecoveryCodes,
   mockStartPlatformMfaEnrollment,
+  mockToQrCodePath,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -16,6 +18,7 @@ const {
   mockDisablePlatformMfa: vi.fn(),
   mockRegeneratePlatformMfaRecoveryCodes: vi.fn(),
   mockStartPlatformMfaEnrollment: vi.fn(),
+  mockToQrCodePath: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -39,6 +42,10 @@ vi.mock("#lib/platform-mfa", () => ({
   disablePlatformMfa: mockDisablePlatformMfa,
   regeneratePlatformMfaRecoveryCodes: mockRegeneratePlatformMfaRecoveryCodes,
   startPlatformMfaEnrollment: mockStartPlatformMfaEnrollment,
+}));
+
+vi.mock("@publira/ui-components/qr-code", () => ({
+  toQrCodePath: mockToQrCodePath,
 }));
 
 const codeForm = (code: string): FormData => {
@@ -167,4 +174,108 @@ describe("account MFA Actions", () => {
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );
+});
+
+/**
+ * The operator is already signed in, so these hand the lib the code they
+ * typed and no challenge token, and show what the API answered rather than
+ * anything of their own.
+ */
+describe("what the account MFA Actions send and show", () => {
+  it("starts an enrollment with no challenge token and draws its QR code", async () => {
+    mockStartPlatformMfaEnrollment.mockResolvedValueOnce({
+      ok: true,
+      otpauthUri: "otpauth://totp/x",
+      secret: "SECRET",
+    });
+    mockToQrCodePath.mockReturnValueOnce({ path: "M0 0", size: 21 });
+
+    const { startAccountMfaEnrollmentAction } = await import("./mfa-actions");
+    await expect(
+      startAccountMfaEnrollmentAction(null, new FormData())
+    ).resolves.toEqual({
+      message: "",
+      ok: true,
+      qr: { path: "M0 0", size: 21 },
+      secret: "SECRET",
+    });
+    expect(mockStartPlatformMfaEnrollment).toHaveBeenCalledWith("", "en");
+    expect(mockToQrCodePath).toHaveBeenCalledWith("otpauth://totp/x");
+  });
+
+  it("keeps a refused start on the screen without drawing a QR code", async () => {
+    mockStartPlatformMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "Could not start.",
+      ok: false,
+    });
+
+    const { startAccountMfaEnrollmentAction } = await import("./mfa-actions");
+    await expect(
+      startAccountMfaEnrollmentAction(null, new FormData())
+    ).resolves.toEqual({ message: "Could not start.", ok: false });
+    expect(mockToQrCodePath).not.toHaveBeenCalled();
+  });
+
+  it("confirms the enrollment with the typed code and shows the API's recovery codes", async () => {
+    mockConfirmPlatformMfaEnrollment.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodes: ["code-1", "code-2"],
+      session: null,
+    });
+    const t = await getMessagesFor("en");
+
+    const { confirmAccountMfaEnrollmentAction } = await import("./mfa-actions");
+
+    await expect(
+      confirmAccountMfaEnrollmentAction(null, codeForm("123456"))
+    ).resolves.toEqual({
+      message: t("platform.settings.mfa.enabled_done"),
+      ok: true,
+      recoveryCodes: ["code-1", "code-2"],
+      signedIn: true,
+    });
+    expect(mockConfirmPlatformMfaEnrollment).toHaveBeenCalledWith(
+      "",
+      "123456",
+      "en"
+    );
+  });
+
+  it("regenerates with the typed code and shows the API's recovery codes", async () => {
+    mockRegeneratePlatformMfaRecoveryCodes.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodes: ["code-3", "code-4"],
+    });
+    const t = await getMessagesFor("en");
+
+    const { regenerateAccountMfaRecoveryCodesAction } =
+      await import("./mfa-actions");
+
+    await expect(
+      regenerateAccountMfaRecoveryCodesAction(null, codeForm("654321"))
+    ).resolves.toEqual({
+      message: t("platform.settings.mfa.regenerate_done"),
+      ok: true,
+      recoveryCodes: ["code-3", "code-4"],
+    });
+    expect(mockRegeneratePlatformMfaRecoveryCodes).toHaveBeenCalledWith(
+      "654321",
+      "en"
+    );
+  });
+
+  it("turns the authenticator off with the typed code", async () => {
+    mockDisablePlatformMfa.mockResolvedValueOnce({ ok: true });
+    const t = await getMessagesFor("en");
+
+    const { disableAccountMfaAction } = await import("./mfa-actions");
+    await expect(
+      disableAccountMfaAction(null, codeForm("abcd-efgh"))
+    ).resolves.toEqual({
+      message: t("platform.settings.mfa.disable_done"),
+      ok: true,
+    });
+    expect(mockDisablePlatformMfa).toHaveBeenCalledWith("abcd-efgh", "en");
+  });
 });

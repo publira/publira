@@ -196,6 +196,32 @@ describe("verifyMfaAction", () => {
     expect(mockVerifyPlatformMfa).not.toHaveBeenCalled();
   });
 
+  it("reports a session cookie it could not write and keeps the challenge", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
+      // Asserted below.
+    });
+
+    mockVerifyPlatformMfa.mockResolvedValueOnce({
+      ok: true,
+      recoveryCodeUsed: false,
+      remainingRecoveryCodes: 10,
+      session,
+    });
+    mockWritePlatformSessionCookie.mockRejectedValueOnce(new Error("seal"));
+    const t = await getMessagesFor("en");
+
+    const { verifyMfaAction } = await import("./actions");
+    await expect(verifyMfaAction(null, codeForm("123456"))).resolves.toEqual({
+      message: t("platform.auth.login.processing_failed"),
+      ok: false,
+    });
+    expect(consoleError).toHaveBeenCalledOnce();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("sends a submission with no challenge behind it back to sign-in", async () => {
     mockReadMfaChallenge.mockResolvedValue(null);
 
@@ -287,6 +313,124 @@ describe("enrollment Actions", () => {
     ).resolves.toMatchObject({ ok: true, signedIn: false });
     expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
   });
+
+  it("keeps a refused start on the screen without drawing a QR code", async () => {
+    mockStartPlatformMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "Could not start.",
+      ok: false,
+    });
+
+    const { startMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      startMfaEnrollmentAction(null, new FormData())
+    ).resolves.toEqual({ message: "Could not start.", ok: false });
+    expect(mockToQrCodePath).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("keeps a wrong code on the form without spending the challenge", async () => {
+    mockConfirmPlatformMfaEnrollment.mockResolvedValueOnce({
+      challengeExpired: false,
+      message: "The code is incorrect.",
+      ok: false,
+    });
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      confirmMfaEnrollmentAction(null, codeForm("000000"))
+    ).resolves.toEqual({ message: "The code is incorrect.", ok: false });
+    expect(mockConfirmPlatformMfaEnrollment).toHaveBeenCalledWith(
+      "challenge-token",
+      "000000",
+      "en"
+    );
+    expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
+    expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    // A refused code is recorded in the audit log as well.
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+  });
+
+  it("refuses an empty code before calling the API", async () => {
+    const t = await getMessagesFor("en");
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+    await expect(
+      confirmMfaEnrollmentAction(null, codeForm("  "))
+    ).resolves.toEqual({
+      message: t("platform.auth.mfa.code_required"),
+      ok: false,
+    });
+    expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      action: "startMfaEnrollmentAction",
+      refuse: () =>
+        mockStartPlatformMfaEnrollment.mockResolvedValueOnce({
+          challengeExpired: true,
+          message: "expired",
+          ok: false,
+        }),
+      run: async (actions: typeof import("./actions")) =>
+        await actions.startMfaEnrollmentAction(null, new FormData()),
+    },
+    {
+      action: "confirmMfaEnrollmentAction",
+      refuse: () =>
+        mockConfirmPlatformMfaEnrollment.mockResolvedValueOnce({
+          challengeExpired: true,
+          message: "expired",
+          ok: false,
+        }),
+      run: async (actions: typeof import("./actions")) =>
+        await actions.confirmMfaEnrollmentAction(null, codeForm("123456")),
+    },
+  ])(
+    "$action clears a challenge that has run out and asks for the password again",
+    async ({ refuse, run }) => {
+      refuse();
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        redirectsTo("/login?next=%2Ftenants&reason=session_revoked")
+      );
+      expect(mockClearMfaChallenge).toHaveBeenCalledOnce();
+      expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+      expect(mockToQrCodePath).not.toHaveBeenCalled();
+      expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    {
+      action: "startMfaEnrollmentAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.startMfaEnrollmentAction(null, new FormData()),
+    },
+    {
+      action: "confirmMfaEnrollmentAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.confirmMfaEnrollmentAction(null, codeForm("123456")),
+    },
+  ])(
+    "$action does not spend a verify challenge on an enrollment",
+    async ({ run }) => {
+      mockReadMfaChallenge.mockResolvedValue(challenge("verify"));
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        redirectsTo("/login?next=%2Ftenants&reason=session_revoked")
+      );
+      expect(mockStartPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();
+      expect(mockClearMfaChallenge).not.toHaveBeenCalled();
+      expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("the same-origin check", () => {
