@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import { deleteGenreAction } from "../_lib/actions";
 
@@ -19,8 +20,8 @@ interface GenreDeleteButtonProps {
  *
  * A refusal is the interesting outcome rather than the exception: a genre a
  * series still carries cannot be deleted, and the message saying so is what
- * sends the editor to the series form. Success needs no message — the row it
- * was attached to is gone.
+ * sends the editor to the series form. The row leaves the list with the
+ * button in it, so success is a toast.
  */
 export const GenreDeleteButton = ({
   id,
@@ -38,6 +39,7 @@ export const GenreDeleteButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="genre_id" type="hidden" value={id} />
+      <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger

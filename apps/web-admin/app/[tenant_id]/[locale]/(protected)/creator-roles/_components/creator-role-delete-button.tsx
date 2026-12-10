@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import { deleteCreatorRoleAction } from "../_lib/actions";
 
@@ -19,8 +20,8 @@ interface CreatorRoleDeleteButtonProps {
  *
  * A refusal is the interesting outcome rather than the exception: a role that
  * a series or an episode is still credited in cannot be deleted, and the
- * message saying so is what sends the editor to re-credit them. Success needs
- * no message — the row it was attached to is gone.
+ * message saying so is what sends the editor to re-credit them. The row
+ * leaves the list with the button in it, so success is a toast.
  */
 export const CreatorRoleDeleteButton = ({
   id,
@@ -38,6 +39,7 @@ export const CreatorRoleDeleteButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="creator_role_id" type="hidden" value={id} />
+      <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger

@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import { deleteSubscriptionPlanAction } from "../_lib/actions";
 
@@ -16,10 +17,10 @@ interface SubscriptionPlanDeleteButtonProps {
 }
 
 /**
- * Removes one plan, once the operator has confirmed it. Success needs no
- * message — the row it was attached to is gone. A plan anyone has subscribed
- * to is refused by the API, and the message beside the button says to
- * unpublish it instead.
+ * Removes one plan, once the operator has confirmed it. The row leaves the
+ * list with the button in it, so success is a toast. A plan anyone has
+ * subscribed to is refused by the API, and the message beside the button says
+ * to unpublish it instead.
  */
 export const SubscriptionPlanDeleteButton = ({
   id,
@@ -37,6 +38,7 @@ export const SubscriptionPlanDeleteButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="subscription_plan_id" type="hidden" value={id} />
+      <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger

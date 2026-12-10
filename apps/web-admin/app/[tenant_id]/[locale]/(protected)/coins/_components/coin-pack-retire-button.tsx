@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import { retireCoinPackAction } from "../_lib/actions";
 
@@ -18,7 +19,7 @@ interface CoinPackRetireButtonProps {
 
 /**
  * Takes a pack off sale for good, once the administrator has confirmed it.
- * Success needs no message: the row it was attached to is gone.
+ * The row leaves the list with the button in it, so success is a toast.
  */
 export const CoinPackRetireButton = ({
   coinName,
@@ -37,6 +38,7 @@ export const CoinPackRetireButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="coin_pack_id" type="hidden" value={id} />
+      <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger

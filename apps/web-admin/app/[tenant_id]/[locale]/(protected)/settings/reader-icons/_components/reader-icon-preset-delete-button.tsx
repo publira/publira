@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SettledToast } from "#components/settled-toast";
 
 import { deleteReaderIconPresetAction } from "../_lib/actions";
 
@@ -18,8 +19,8 @@ interface ReaderIconPresetDeleteButtonProps {
 /**
  * Removes one preset once staff confirm it. The API does not say how many
  * readers picked it, so the confirmation always warns that whoever did is left
- * without an icon. Success needs no message — the tile it was attached to is
- * gone.
+ * without an icon. The tile leaves the gallery with the button in it, so
+ * success is a toast.
  */
 export const ReaderIconPresetDeleteButton = ({
   position,
@@ -37,6 +38,7 @@ export const ReaderIconPresetDeleteButton = ({
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="preset_id" type="hidden" value={presetId} />
+      <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
           <ConfirmDialog.Trigger
