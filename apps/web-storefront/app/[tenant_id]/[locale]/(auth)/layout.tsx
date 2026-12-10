@@ -11,6 +11,8 @@ import { getLocale } from "#lib/locale";
 import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
+import { UntaggedPage } from "../_components/untagged-page";
+
 const AuthFooter = ({ copyrightText }: { copyrightText?: string }) => {
   if (!copyrightText) {
     return null;
@@ -67,14 +69,19 @@ export const generateMetadata = async (): Promise<Metadata> => {
 /**
  * Awaits nothing, so every route under `(auth)` keeps its static shell; the
  * providers hand their reads down unresolved.
+ *
+ * Every page here is one the Google tag leaves out, so `<UntaggedPage>` keeps
+ * them all out of a document that has started it.
  */
 const AuthLayout = ({ children }: LayoutProps<"/[tenant_id]/[locale]">) => (
-  <LocaleProvider>
-    <DocumentLocale />
-    <TenantLocalesProvider>
-      <AuthShell>{children}</AuthShell>
-    </TenantLocalesProvider>
-  </LocaleProvider>
+  <UntaggedPage>
+    <LocaleProvider>
+      <DocumentLocale />
+      <TenantLocalesProvider>
+        <AuthShell>{children}</AuthShell>
+      </TenantLocalesProvider>
+    </LocaleProvider>
+  </UntaggedPage>
 );
 
 export default AuthLayout;

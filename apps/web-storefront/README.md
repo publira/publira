@@ -111,7 +111,7 @@ The documents a crawler reads. `robots.txt` (`lib/robots.ts`) opens the catalogu
 
 ### Google tag
 
-Every page but sign-in, sign-up, the account flows a mail leads through, and `/settings` loads the GA4 and Tag Manager IDs the tenant enters under **Integrations** › **Google tag**, read from `TenantService.GetTenantAnalyticsSettings` under the `tenant:<id>:analytics-settings` tag. The loaders come from `https://www.googletagmanager.com`, from the tenant's server container, or from `/<gateway path>/` on the site's own origin, by the serving mode. A tenant that has set neither ID loads nothing.
+Every page but sign-in, sign-up, the account flows a mail leads through, `/settings`, and `/pay` loads the GA4 and Tag Manager IDs the tenant enters under **Integrations** › **Google tag**, read from `TenantService.GetTenantAnalyticsSettings` under the `tenant:<id>:analytics-settings` tag. The loaders come from `https://www.googletagmanager.com`, from the tenant's server container, or from `/<gateway path>/` on the site's own origin, by the serving mode. A tenant that has set neither ID loads nothing.
 
 The tenant's consent mode decides when the loaders run. `NOT_REQUIRED` runs them at once. `EXTERNAL` puts Consent Mode v2 defaults of `denied` in front of them for the consent tool inside the tenant's container to update. `OPT_IN` does the same, shows a banner at the end of the `(site)` chrome, and runs the loaders only after the reader accepts; the answer is kept in the `publira_web_storefront_analytics_consent` cookie (`lib/analytics-consent.ts`), and a signed-out reader's view beacon waits for it too. A browser that sends Global Privacy Control is taken as having declined.
 
