@@ -43,7 +43,7 @@ export const AdminToastProvider = ({ children }: { children: ReactNode }) => (
 );
 ```
 
-The component carries no copy of its own. Without `aria-label`, Base UI would name the region in English, and the close control's content is an icon, which a screen reader does not announce: each `aria-label` is the only name its element has. The stack is drawn before any toast is raised, so the read of its label waits under a boundary of its own instead of holding back the screens beside it.
+The component carries no copy of its own. Without `aria-label`, Base UI would name the region in English, and the close control's content is an icon, which a screen reader does not announce: each `aria-label` is the only name its element has.
 
 Raise a toast from an event handler with the manager's `add`:
 
