@@ -333,10 +333,11 @@ func TestPurchaseReceiptEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) {
 // from a purchase that was deleted, and the tenant-scoped read is what keeps the
 // receipt from going out under the wrong tenant.
 func TestPurchaseReceiptEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnv(t, ctx)
+	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
 	other := env.pg.SeedTenant(t, "OUTBOXPR002", "other.example.test", "Other Press")
 	purchase := env.purchase(t, ctx, "cs_receipt_other", time.Now(), sql.NullTime{})
 

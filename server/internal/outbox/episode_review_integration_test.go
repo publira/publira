@@ -31,6 +31,14 @@ func newEpisodeReviewReturnedEnv(t *testing.T, ctx context.Context, prefix strin
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return newEpisodeReviewReturnedEnvOn(t, ctx, pg, prefix, submitterRole)
+}
+
+// newEpisodeReviewReturnedEnvOn seeds the same tenant on pg, for a test that
+// runs on a database of its own.
+func newEpisodeReviewReturnedEnvOn(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, prefix string, submitterRole string) (episodeReviewReturnedEnv, testutil.TenantUser) {
+	t.Helper()
+
 	tenant := pg.SeedTenant(t, prefix+"T1", strings.ToLower(prefix)+".example.com", "Aoto Press")
 	queries := dbmodels.New(pg.DB)
 
@@ -170,10 +178,11 @@ func TestEpisodeReviewReturnedNotificationSkipsASubmitterWhoLeftTheStaff(t *test
 // An episode deleted before the worker reached the notice takes its rounds with
 // it, and the event is done with a warning rather than dead.
 func TestEpisodeReviewReturnedNotificationSkipsAnEpisodeThatIsGone(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env, submitter := newEpisodeReviewReturnedEnv(t, ctx, "OBRGON", "tenant_editor")
+	env, submitter := newEpisodeReviewReturnedEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OBRGON", "tenant_editor")
 	if _, err := env.pg.DB.ExecContext(ctx,
 		`DELETE FROM episodes WHERE id = (SELECT episode_id FROM episode_reviews WHERE id = $1)`, env.reviewID); err != nil {
 		t.Fatalf("delete the episode: %v", err)

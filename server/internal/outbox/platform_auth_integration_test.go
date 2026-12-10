@@ -53,10 +53,18 @@ func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.Sec
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return pg, newPlatformEmailEnvOn(t, pg)
+}
+
+// newPlatformEmailEnvOn configures the platform's mail on pg, for a test that
+// runs on a database of its own.
+func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) emailsettings.SecretManager {
+	t.Helper()
+
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
 	seedPlatformConfig(t, pg, "UTC", "ja")
-	return pg, encryptor
+	return encryptor
 }
 
 func seedPlatformConfig(t *testing.T, pg *testutil.PostgresEnv, timezone, defaultLocale string) {
@@ -372,7 +380,9 @@ func TestPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t *t
 // An account deleted between the grant and the send has nobody left to tell,
 // and the event is done with a warning rather than dead.
 func TestPlatformOperatorRoleGrantedEmailSkipsAUserThatIsGone(t *testing.T) {
-	pg, encryptor := newPlatformEmailEnv(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newPlatformEmailEnvOn(t, pg)
 	userID := uuid.Must(uuid.NewV7())
 
 	renderer := &recordingPlatformRenderer{}

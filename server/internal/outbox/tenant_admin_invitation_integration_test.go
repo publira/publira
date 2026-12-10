@@ -394,8 +394,8 @@ func TestTenantAdminInvitationEmailLogsAnExpiredInvitation(t *testing.T) {
 // An invitation removed before the worker reached it has no link left to send,
 // and the event is done with a warning rather than dead.
 func TestTenantAdminInvitationEmailLogsAnInvitationThatIsGone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "INVLOG000002", "outbox-gone.example.com", "Outbox Gone Tenant")
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)

@@ -17,11 +17,11 @@ import (
 // neither the bell's row nor the mail, and the event is done with a warning
 // rather than dead.
 func TestDataExportReadyNotificationSkipsAReaderWhoIsGone(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXDX001", "outbox-export.example.com", "Outbox Export Tenant")
 	reader := pg.SeedEndUser(t, tenant.ID, "OUTBOXDXR01", "reader@example.com", "Reader")
 	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, reader.ID); err != nil {
