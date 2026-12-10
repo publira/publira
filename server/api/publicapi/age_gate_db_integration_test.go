@@ -12,6 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -542,5 +543,76 @@ func TestDBGetSeriesDetailReportsTheRequiredMinimumAge(t *testing.T) {
 				t.Fatalf("required_minimum_age = %d, want %d", resp.RequiredMinimumAge, tt.want)
 			}
 		})
+	}
+}
+
+// Commenting on an episode and rating it are what a reader does with a body
+// they have read, so the age rule that withholds the body withholds both, and
+// says so with the same reason: on a free episode, where nothing but the rule
+// stands in the way, and on one the reader bought, where the purchase would
+// otherwise open it.
+func TestDBCommentingAndRatingFollowTheTenantAgeRule(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnvAt(t, ageGateNow)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	setTenantAgeVerification(t, env, tenant.ID, ageverification.R18)
+	env.setCommentMode(t, tenant.ID, "immediate")
+	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:  "SERIESA00001",
+		Title:     "Rated Series",
+		Published: true,
+		AgeRating: ageverification.RatingR18,
+	})
+	free := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
+		PublicID: "EPISODEFRE01",
+		Title:    "Free Episode",
+		Status:   testutil.EpisodeStatusPublished,
+	})
+	bought := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
+		PublicID: "EPISODEBUY01",
+		Title:    "Bought Episode",
+		Status:   testutil.EpisodeStatusPublished,
+		Price:    500,
+	})
+
+	noBirthDate := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERNOB01", "no-birth-date@tenant-a.example.com", "No Birth Date")
+	dayShort := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERSHT01", "day-short@tenant-a.example.com", "Day Short")
+	setBirthDate(t, env, dayShort.ID, birthDateForAge(t, tenant, ageGateNow, 18, true))
+	for _, reader := range []testutil.TenantUser{noBirthDate, dayShort} {
+		env.PG.SeedPurchase(t, tenant.ID, reader.ID, bought.ID, 500)
+	}
+
+	for _, reader := range []testutil.TenantUser{noBirthDate, dayShort} {
+		for _, episode := range []testutil.Episode{free, bought} {
+			detail, err := env.catalogClient().GetEpisodeDetail(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.GetEpisodeDetailRequest{Tenant: tenantContext(tenant), PublicId: episode.PublicID})
+			if err != nil {
+				t.Fatalf("GetEpisodeDetail %s by %s: %v", episode.PublicID, reader.PublicID, err)
+			}
+			if detail.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED {
+				t.Fatalf("GetEpisodeDetail %s by %s access = %v, want age restricted", episode.PublicID, reader.PublicID, detail.Access)
+			}
+
+			_, err = env.postComment(t, tenant, reader, episode.ID.String(), "Too young to have read this.")
+			assertPermissionDeniedReason(t, err, rpcerrors.ReasonAgeRestricted)
+			_, err = env.ratingClient().RateEpisode(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), rateEpisodeRequest(tenant, episode.ID.String(), 1))
+			assertPermissionDeniedReason(t, err, rpcerrors.ReasonAgeRestricted)
+		}
+	}
+	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_comments WHERE tenant_id = $1", tenant.ID); got != 0 {
+		t.Fatalf("episode_comments = %d rows, want a refused post to write nothing", got)
+	}
+	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_ratings WHERE tenant_id = $1", tenant.ID); got != 0 {
+		t.Fatalf("episode_ratings = %d rows, want a refused rating to write nothing", got)
+	}
+
+	// The reader a day short turns eighteen, and both episodes take their
+	// comment and their rating as they take any reader's.
+	setBirthDate(t, env, dayShort.ID, birthDateForAge(t, tenant, ageGateNow, 18, false))
+	for _, episode := range []testutil.Episode{free, bought} {
+		env.mustPostComment(t, tenant, dayShort, episode.ID.String(), "Read it on my birthday.")
+		if _, err := env.ratingClient().RateEpisode(testutil.WithBearer(context.Background(), tokenFor(t, tenant, dayShort)), rateEpisodeRequest(tenant, episode.ID.String(), 1)); err != nil {
+			t.Fatalf("RateEpisode %s after the birthday: %v", episode.PublicID, err)
+		}
 	}
 }

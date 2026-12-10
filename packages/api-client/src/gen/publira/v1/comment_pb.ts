@@ -572,7 +572,10 @@ export const CommentService: GenService<{
    * The tenant's comment mode decides the outcome: failed_precondition while
    * commenting is disabled, an approved comment under immediate, and one
    * awaiting approval under approval_required. A reader who cannot read the
-   * episode body gets permission_denied.
+   * episode body gets permission_denied: with the ErrorInfo reason
+   * AGE_RESTRICTED when the tenant's age rule is what stops them, which
+   * GetEpisodeDetail reports as EPISODE_ACCESS_AGE_RESTRICTED, free episode or
+   * not.
    *
    * @generated from rpc publira.v1.CommentService.PostEpisodeComment
    */

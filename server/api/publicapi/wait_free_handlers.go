@@ -171,30 +171,27 @@ func (s *apiServer) UseTicket(
 		return nil, waitFreeNotOfferedError()
 	}
 
-	// The age rule outranks every grant, so a ticket spent by a reader it stops
-	// would open nothing.
-	requiredMinimumAge, err := s.requiredMinimumAgeForSeries(ctx, tenant.ID, episode.AgeRating)
+	// The body is decided the way the episode itself decides it. The age rule
+	// outranks every grant, so a ticket spent by a reader it stops would open
+	// nothing. A reader who can already open the episode is told so before
+	// anything about the wait-free rule: whatever else holds, a ticket would
+	// add nothing. This is also what answers a repeated call once the first
+	// has committed.
+	bodyRule, err := s.episodeBodyRuleFor(ctx, tenant.ID, episode.ID, episode.AgeRating, episode.FreeToEveryone)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to resolve the tenant age rule for a series", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
-	clearsAgeGate, err := s.readerClearsMinimumAge(ctx, tenant, requiredMinimumAge, user.BirthDate)
+	access, _, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, &user)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
-	if !clearsAgeGate {
-		return nil, connect.NewError(connect.CodePermissionDenied, "the tenant's age rule stops this reader from opening the series")
-	}
-
-	if episode.FreeToEveryone {
+	switch access {
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED:
+		return nil, ageRestrictedError()
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_FREE:
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
 			errors.New("the episode is free to everyone"), rpcerrors.ReasonWaitFreeEpisodeFree)
-	}
-	// A reader who can already open the episode is told so before anything
-	// about the rule: whatever else holds, a ticket would add nothing. This is
-	// also what answers a repeated call once the first has committed.
-	if kind, err := s.episodeGrantKind(ctx, tenant.ID, user.ID, episode.ID); err != nil {
-		return nil, err
-	} else if kind != "" {
+	case publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED:
 		return nil, waitFreeEpisodeOpenError()
 	}
 	if episode.LaterEpisodeCount < rule.ExcludedLatestCount {
