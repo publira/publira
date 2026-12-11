@@ -212,10 +212,10 @@ type PlatformAuthServiceClient interface {
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
 	// Exchanges the signed-in operator's password, or a code from their
 	// authenticator, for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a token that is expired or was
-	// issued beside another session with permission_denied and the ErrorInfo
-	// reason REAUTHENTICATION_REQUIRED, which the console answers by asking the
-	// operator for this proof and sending the request again.
+	// re-authentication" ask for. Those refuse a request without a valid one
+	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
+	// which the console answers by asking the operator for this proof and
+	// sending the request again.
 	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 
@@ -252,10 +252,10 @@ type PlatformAuthServiceHandler interface {
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
 	// Exchanges the signed-in operator's password, or a code from their
 	// authenticator, for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a token that is expired or was
-	// issued beside another session with permission_denied and the ErrorInfo
-	// reason REAUTHENTICATION_REQUIRED, which the console answers by asking the
-	// operator for this proof and sending the request again.
+	// re-authentication" ask for. Those refuse a request without a valid one
+	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
+	// which the console answers by asking the operator for this proof and
+	// sending the request again.
 	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 

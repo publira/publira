@@ -12,7 +12,7 @@ import (
 )
 
 func TestPlatformHandlerExposesOnlyPlatformRoutes(t *testing.T) {
-	ts := httptest.NewServer(newTestHandler(nil, nil))
+	ts := newPlatformTestServer(newTestHandler(nil, nil))
 	t.Cleanup(ts.Close)
 
 	assertPlatformRouteRegistered(t, ts, "/publira.platform.v1.PlatformTenantService/ListTenants", true)

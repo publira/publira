@@ -186,7 +186,7 @@ func newIntegrationTestServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) 
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	server := httptest.NewServer(newTestHandler(db, dbmodels.New(db)))
+	server := newPlatformTestServer(newTestHandler(db, dbmodels.New(db)))
 	t.Cleanup(server.Close)
 	return server, mock
 }

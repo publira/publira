@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -34,7 +33,7 @@ func TestConnectHandlerContinuesTheCallersTrace(t *testing.T) {
 
 	// NewHandler builds the interceptor, so it has to run after the
 	// globals above are in place.
-	ts := httptest.NewServer(newTestHandler(nil, nil))
+	ts := newPlatformTestServer(newTestHandler(nil, nil))
 	t.Cleanup(ts.Close)
 
 	const procedure = "/publira.platform.v1.PlatformTenantService/ListTenants"

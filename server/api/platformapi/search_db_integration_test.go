@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"log/slog"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -54,7 +53,7 @@ func newSearchClient(t *testing.T, probe *recordingProbe) (
 
 	api := newAPI(db, dbmodels.New(db), slog.Default(), storageTestEncryptor(t), nil, testutil.TokenManager(), nil, openMailGuard(), nil)
 	api.server.searchProbe = probe.Probe
-	ts := httptest.NewServer(handlerFromServer(api.server))
+	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")

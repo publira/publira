@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"log/slog"
-	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -79,7 +78,7 @@ func newStorageClient(t *testing.T, tester storagesettings.Tester) (
 	db := pg.OpenPlatformDB(t)
 
 	api := newAPI(db, dbmodels.New(db), slog.Default(), storageTestEncryptor(t), nil, testutil.TokenManager(), nil, openMailGuard(), tester)
-	ts := httptest.NewServer(handlerFromServer(api.server))
+	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
@@ -342,7 +341,7 @@ func TestDBUpdatePlatformStorageSettingsAuditsInTheSameTransaction(t *testing.T)
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), storageTestEncryptor(t), nil, testutil.TokenManager(), droppingRecorder{}, openMailGuard(), &recordingTester{checks: passingChecks()})
-	ts := httptest.NewServer(handlerFromServer(api.server))
+	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	client := publirasplatformv1connect.NewPlatformStorageSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
