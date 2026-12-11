@@ -4,7 +4,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import { Input } from "@publira/ui-components/input";
 import {
+  DEFAULT_TENANT_THEME,
   DEFAULT_TENANT_THEME_COLORS,
+  DEFAULT_TENANT_THEME_FONT_FAMILIES,
+  isTenantThemeColor,
+  isTenantThemeFontFamily,
   toPubliraThemeCssVariables,
 } from "@publira/utils/theme-css-variables";
 import type {
@@ -12,7 +16,17 @@ import type {
   TenantThemeColors,
   TenantThemeFontFamilies,
 } from "@publira/utils/theme-css-variables";
-import { createContext, use, useId, useMemo, useState } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ChangeEvent, ReactNode } from "react";
 
 import { useClientMessages } from "#components/client-message";
@@ -28,13 +42,8 @@ type ThemeKey = keyof TenantTheme;
 
 interface ThemeSettingsContextValue {
   theme: TenantTheme;
-  setTheme: (update: (theme: TenantTheme) => TenantTheme) => void;
-  /**
-   * Whether an edit repaints the console itself. Only the light palette does:
-   * the console is drawn in light colors, so the dark palette is seen in its
-   * preview alone.
-   */
-  paintsDocument: boolean;
+  /** Replaces the palette with `next`, the one an edit made of it. */
+  setTheme: (next: TenantTheme) => void;
 }
 
 /** The palette the fields below it edit: the light one, or the dark one inside `DarkScope`. */
@@ -44,14 +53,17 @@ const ThemeSettingsContext = createContext<ThemeSettingsContextValue | null>(
 
 interface DarkThemeContextValue {
   darkTheme: TenantThemeColors;
-  setDarkTheme: (
-    update: (darkTheme: TenantThemeColors) => TenantThemeColors
-  ) => void;
+  setDarkTheme: (darkTheme: TenantThemeColors) => void;
   /** The light palette the form holds, which the dark one is derived from. */
   lightTheme: TenantTheme;
 }
 
 const DarkThemeContext = createContext<DarkThemeContextValue | null>(null);
+
+/** Adopts the light palette a save stored. */
+const StoredThemeContext = createContext<
+  ((stored: TenantTheme) => void) | null
+>(null);
 
 const useThemeSettings = () => {
   const context = use(ThemeSettingsContext);
@@ -73,28 +85,118 @@ const useDarkTheme = () => {
   return context;
 };
 
+const useStoredTheme = () => {
+  const adoptStoredTheme = use(StoredThemeContext);
+
+  if (!adoptStoredTheme) {
+    throw new Error("ThemeSettingsScope is required.");
+  }
+
+  return adoptStoredTheme;
+};
+
+// SAFETY: `DEFAULT_TENANT_THEME_COLORS` is a `TenantThemeColors`, so its keys
+// are that type's keys and no others.
+const THEME_COLOR_KEYS = Object.keys(
+  DEFAULT_TENANT_THEME_COLORS
+) as (keyof TenantThemeColors)[];
+
+const THEME_TYPEFACE_KEYS = [
+  "sansFontFamily",
+  "serifFontFamily",
+] as const satisfies (keyof TenantThemeFontFamilies)[];
+
 /** The colors of a theme, without the typefaces the dark palette has none of. */
 const pickThemeColors = (theme: TenantThemeColors): TenantThemeColors => {
   const colors = { ...DEFAULT_TENANT_THEME_COLORS };
 
-  // SAFETY: `DEFAULT_TENANT_THEME_COLORS` is a `TenantThemeColors`, so its
-  // keys are that type's keys and no others.
-  for (const key of Object.keys(
-    DEFAULT_TENANT_THEME_COLORS
-  ) as (keyof TenantThemeColors)[]) {
+  for (const key of THEME_COLOR_KEYS) {
     colors[key] = theme[key];
   }
 
   return colors;
 };
 
-const applyThemePreview = (theme: TenantTheme) => {
-  const vars = toPubliraThemeCssVariables(theme);
-  const root = document.documentElement;
+/**
+ * `theme` with an empty typeface stack spelled out as the brand default it
+ * stands for: `toPubliraThemeCssVariables` writes nothing for an empty stack,
+ * which on the document would leave the typeface painted before it in place.
+ */
+const withDefaultTypefaces = (theme: TenantTheme): TenantTheme => ({
+  ...theme,
+  sansFontFamily:
+    theme.sansFontFamily.trim() ||
+    DEFAULT_TENANT_THEME_FONT_FAMILIES.sansFontFamily,
+  serifFontFamily:
+    theme.serifFontFamily.trim() ||
+    DEFAULT_TENANT_THEME_FONT_FAMILIES.serifFontFamily,
+});
+
+/** Every property `paintDocument` writes on the document. */
+const DOCUMENT_THEME_PROPERTIES = Object.keys(
+  toPubliraThemeCssVariables(withDefaultTypefaces(DEFAULT_TENANT_THEME))
+);
+
+/** Paints the console in `theme`, over the colors `/theme.css` gives it. */
+const paintDocument = (theme: TenantTheme) => {
+  const { style } = document.documentElement;
+  const vars = toPubliraThemeCssVariables(withDefaultTypefaces(theme));
 
   for (const [property, value] of Object.entries(vars)) {
-    root.style.setProperty(property, value);
+    style.setProperty(property, value);
   }
+};
+
+/** The theme properties the document carries itself, over `/theme.css`. */
+const readDocumentPaint = (): [string, string][] => {
+  const { style } = document.documentElement;
+
+  return DOCUMENT_THEME_PROPERTIES.flatMap((property): [string, string][] => {
+    const value = style.getPropertyValue(property);
+
+    return value ? [[property, value]] : [];
+  });
+};
+
+/** Hands the console back to `/theme.css`, under the properties of `paint`. */
+const restoreDocumentPaint = (paint: [string, string][]) => {
+  const { style } = document.documentElement;
+
+  for (const property of DOCUMENT_THEME_PROPERTIES) {
+    style.removeProperty(property);
+  }
+
+  for (const [property, value] of paint) {
+    style.setProperty(property, value);
+  }
+};
+
+/**
+ * `next`, with each value the console cannot be painted in yet — a color short
+ * of a whole `#RRGGBB`, a typeface stack the stylesheet would refuse — kept at
+ * what `painted` holds. `toPubliraThemeCssVariables` replaces such a value with
+ * the brand default, so painting it as typed would flash the console in the
+ * default while a code is half typed.
+ */
+const paintableTheme = (
+  painted: TenantTheme,
+  next: TenantTheme
+): TenantTheme => {
+  const theme = { ...painted };
+
+  for (const key of THEME_COLOR_KEYS) {
+    if (isTenantThemeColor(next[key].trim())) {
+      theme[key] = next[key];
+    }
+  }
+
+  for (const key of THEME_TYPEFACE_KEYS) {
+    if (isTenantThemeFontFamily(next[key])) {
+      theme[key] = next[key];
+    }
+  }
+
+  return theme;
 };
 
 /**
@@ -104,6 +206,16 @@ const applyThemePreview = (theme: TenantTheme) => {
  *
  * A tenant with no dark palette starts from one derived from its light
  * palette, so the dark fields always have colors to edit.
+ *
+ * An edit to the light palette also paints the console itself, so the staff
+ * member sees the screen they work in wearing it; the dark palette is seen in
+ * its preview alone, since the console is drawn in light colors. Leaving the
+ * screen takes back what was not saved, and puts back what the document
+ * carried when the screen opened: a save on an earlier visit left its palette
+ * there. A palette a save stored stays painted instead, because the document's
+ * `/theme.css` was read before that save. A screen the router hid rather than
+ * unmounted is left the same way, and paints the console again when it is
+ * shown, since its fields still hold what was typed.
  */
 const ThemeSettingsScope = ({
   children,
@@ -120,10 +232,56 @@ const ThemeSettingsScope = ({
     () => initialDarkTheme ?? deriveDarkPalette(initialTheme)
   );
 
+  /** What the edits painted the console in, or `null` before the first one. */
+  const paintedTheme = useRef<TenantTheme | null>(null);
+
+  /** The palette a save made on this screen stored, if one did. */
+  const [storedTheme, setStoredTheme] = useState<TenantTheme | null>(null);
+
+  const restoreDocument = useEffectEvent((paint: [string, string][]) => {
+    if (storedTheme) {
+      paintDocument(storedTheme);
+    } else {
+      restoreDocumentPaint(paint);
+    }
+  });
+
+  const repaintDocument = useEffectEvent(() => {
+    if (paintedTheme.current) {
+      paintDocument(paintedTheme.current);
+    }
+  });
+
+  useEffect(() => {
+    const paint = readDocumentPaint();
+    repaintDocument();
+
+    return () => {
+      restoreDocument(paint);
+    };
+  }, []);
+
   const context = useMemo(
-    () => ({ paintsDocument: true, setTheme, theme }),
-    [theme]
+    () => ({
+      setTheme: (next: TenantTheme) => {
+        setTheme(next);
+        paintedTheme.current = paintableTheme(
+          paintedTheme.current ?? initialTheme,
+          next
+        );
+        paintDocument(paintedTheme.current);
+      },
+      theme,
+    }),
+    [initialTheme, theme]
   );
+
+  const adoptStoredTheme = useCallback((stored: TenantTheme) => {
+    setTheme(stored);
+    setStoredTheme(stored);
+    paintedTheme.current = stored;
+    paintDocument(stored);
+  }, []);
 
   const darkContext = useMemo(
     () => ({ darkTheme, setDarkTheme, lightTheme: theme }),
@@ -132,11 +290,13 @@ const ThemeSettingsScope = ({
 
   return (
     <ThemeSettingsContext value={context}>
-      <DarkThemeContext value={darkContext}>
-        <ThemePreviewThemeContext value={theme}>
-          {children}
-        </ThemePreviewThemeContext>
-      </DarkThemeContext>
+      <StoredThemeContext value={adoptStoredTheme}>
+        <DarkThemeContext value={darkContext}>
+          <ThemePreviewThemeContext value={theme}>
+            {children}
+          </ThemePreviewThemeContext>
+        </DarkThemeContext>
+      </StoredThemeContext>
     </ThemeSettingsContext>
   );
 };
@@ -150,23 +310,15 @@ const DarkThemeScope = ({ children }: { children: ReactNode }) => {
   const { darkTheme, lightTheme, setDarkTheme } = useDarkTheme();
   const { sansFontFamily, serifFontFamily } = lightTheme;
 
-  const context = useMemo(() => {
-    const withTypefaces = (colors: TenantThemeColors): TenantTheme => ({
-      ...colors,
-      sansFontFamily,
-      serifFontFamily,
-    });
-
-    return {
-      paintsDocument: false,
-      setTheme: (update: (theme: TenantTheme) => TenantTheme) => {
-        setDarkTheme((previous) =>
-          pickThemeColors(update(withTypefaces(previous)))
-        );
+  const context = useMemo(
+    () => ({
+      setTheme: (next: TenantTheme) => {
+        setDarkTheme(pickThemeColors(next));
       },
-      theme: withTypefaces(darkTheme),
-    };
-  }, [darkTheme, sansFontFamily, serifFontFamily, setDarkTheme]);
+      theme: { ...darkTheme, sansFontFamily, serifFontFamily },
+    }),
+    [darkTheme, sansFontFamily, serifFontFamily, setDarkTheme]
+  );
 
   return (
     <ThemeSettingsContext value={context}>
@@ -179,10 +331,10 @@ const DarkThemeScope = ({ children }: { children: ReactNode }) => {
 
 /** Adopts the palette a save stored, normalization included, so the fields show what a reload would. */
 const ThemeSettingsSaved = () => {
-  const { setTheme } = useThemeSettings();
+  const adoptStoredTheme = useStoredTheme();
   ActionForm.useSettled<NonNullable<ThemeSettingsActionState>>((state) => {
     if (state?.ok) {
-      setTheme(() => state.theme);
+      adoptStoredTheme(state.theme);
     }
   });
 
@@ -197,7 +349,7 @@ const DarkThemeSettingsSaved = () => {
   const { lightTheme, setDarkTheme } = useDarkTheme();
   ActionForm.useSettled<NonNullable<DarkThemeSettingsActionState>>((state) => {
     if (state?.ok) {
-      setDarkTheme(() => state.darkTheme ?? deriveDarkPalette(lightTheme));
+      setDarkTheme(state.darkTheme ?? deriveDarkPalette(lightTheme));
     }
   });
 
@@ -211,7 +363,7 @@ const DeriveDarkThemeFromLight = ({ children }: { children: ReactNode }) => {
   return (
     <Button
       onClick={() => {
-        setDarkTheme(() => deriveDarkPalette(lightTheme));
+        setDarkTheme(deriveDarkPalette(lightTheme));
       }}
       type="button"
       variant="outline"
@@ -222,19 +374,10 @@ const DeriveDarkThemeFromLight = ({ children }: { children: ReactNode }) => {
 };
 
 const useThemeField = (field: ThemeKey) => {
-  const { paintsDocument, setTheme, theme } = useThemeSettings();
+  const { setTheme, theme } = useThemeSettings();
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextValue = event.target.value;
-    setTheme((previous) => {
-      const next = { ...previous, [field]: nextValue };
-
-      if (paintsDocument) {
-        applyThemePreview(next);
-      }
-
-      return next;
-    });
+    setTheme({ ...theme, [field]: event.target.value });
   };
 
   return { onChange, value: theme[field] };

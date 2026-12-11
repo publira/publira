@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TENANT_THEME,
   DEFAULT_TENANT_THEME_COLORS,
+  isTenantThemeColor,
   isTenantThemeFontFamily,
   resolveTenantThemeColors,
   resolveTenantThemePalette,
@@ -142,6 +143,22 @@ describe("theme-css-variables", () => {
 
     expect(vars["--publira-font-serif"]).toBe('"Noto Serif KR", serif');
     expect(vars["--publira-font-sans"]).toBeUndefined();
+  });
+
+  it("only accepts a whole #RRGGBB code as a color", () => {
+    expect(isTenantThemeColor("#2b4C8c")).toBe(true);
+
+    for (const value of [
+      "",
+      "#",
+      "#12",
+      "#12345",
+      "#1234567",
+      "2b4c8c",
+      "red",
+    ]) {
+      expect(isTenantThemeColor(value)).toBe(false);
+    }
   });
 
   it("only accepts a safe CSS font-family list", () => {

@@ -13,6 +13,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Activity } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -125,6 +126,17 @@ const renderForm = async (
   return container;
 };
 
+/** The form inside an `<Activity>`, which hides it the way the router hides a page it left. */
+const hideableForm = (mode: "hidden" | "visible") => (
+  <Activity mode={mode}>
+    <ThemeSettingsForm
+      darkTheme={{ darkTheme: null, ok: true }}
+      initialTheme={DEFAULT_TENANT_THEME}
+      tenantId="TENANT001"
+    />
+  </Activity>
+);
+
 const openTab = async (name: string): Promise<void> => {
   await act(() => {
     fireEvent.click(screen.getByRole("tab", { name }));
@@ -147,6 +159,15 @@ const previewFrame = (container: HTMLElement, index = 0): HTMLElement => {
 const colorField = (name: RegExp): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>("textbox", { name });
 
+/** The theme properties written on the document itself, over `/theme.css`. */
+const documentThemeProperties = (): string[] =>
+  [...document.documentElement.style].filter((property) =>
+    property.startsWith("--publira-")
+  );
+
+const documentColor = (property: string): string =>
+  document.documentElement.style.getPropertyValue(property);
+
 /**
  * How long a case waits for what the form renders after "Save the theme": the
  * fields closing while the Action is in flight, or what the mocked Action
@@ -164,6 +185,7 @@ const caseTimeout = 2 * onScreen.timeout;
 
 afterEach(() => {
   cleanup();
+  document.documentElement.removeAttribute("style");
 });
 
 describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
@@ -345,6 +367,143 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(
       document.documentElement.style.getPropertyValue("--publira-color-primary")
     ).toBe(before);
+  });
+
+  it("takes the unsaved light palette off the console when the screen is left", async () => {
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+
+    expect(documentColor("--publira-color-background")).toBe("#000000");
+
+    cleanup();
+
+    expect(documentThemeProperties()).toStrictEqual([]);
+  });
+
+  it("keeps the console in the last whole color while a code is half typed", async () => {
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#12" },
+      });
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    expect(colorField(/^Background color/u).value).toBe("#12");
+    expect(documentColor("--publira-color-background")).toBe("#000000");
+    expect(documentColor("--publira-color-primary")).toBe("#ff0000");
+  });
+
+  // The document's `/theme.css` was read before the save, so handing the
+  // console back to it would show the palette the save replaced.
+  it("leaves the console in the stored palette when the screen is left after a save", async () => {
+    await renderForm(() =>
+      Promise.resolve({
+        message: "The theme was saved.",
+        ok: true,
+        theme: { ...DEFAULT_TENANT_THEME, primaryColor: "#aabbcc" },
+      })
+    );
+
+    fireEvent.change(colorField(/^Primary color/u), {
+      target: { value: "#AABBCC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the theme" }));
+
+    await waitFor(() => {
+      expect(colorField(/^Primary color/u).value).toBe("#aabbcc");
+    }, onScreen);
+
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    cleanup();
+
+    expect(documentColor("--publira-color-primary")).toBe("#aabbcc");
+  });
+
+  it("leaves the palette an earlier visit saved on the console when the screen is left again", async () => {
+    await renderForm(() =>
+      Promise.resolve({
+        message: "The theme was saved.",
+        ok: true,
+        theme: { ...DEFAULT_TENANT_THEME, primaryColor: "#aabbcc" },
+      })
+    );
+
+    fireEvent.change(colorField(/^Primary color/u), {
+      target: { value: "#AABBCC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the theme" }));
+
+    await waitFor(() => {
+      expect(colorField(/^Primary color/u).value).toBe("#aabbcc");
+    }, onScreen);
+
+    cleanup();
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    cleanup();
+
+    expect(documentColor("--publira-color-primary")).toBe("#aabbcc");
+    expect(documentColor("--publira-color-background")).toBe(
+      DEFAULT_TENANT_THEME.backgroundColor
+    );
+  });
+
+  // With Cache Components the router keeps a page it navigates away from in a
+  // hidden `<Activity>`, which runs the Effects' cleanup without unmounting it.
+  it("takes the unsaved palette off a hidden screen and paints it again when the screen is shown", async () => {
+    save.action = () => Promise.resolve(null);
+    saveDark.action = () => Promise.resolve(null);
+
+    let rerender: ((ui: ReactNode) => void) | undefined;
+
+    await act(() => {
+      ({ rerender } = render(hideableForm("visible")));
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+
+    await act(() => {
+      rerender?.(hideableForm("hidden"));
+    });
+
+    expect(documentThemeProperties()).toStrictEqual([]);
+
+    await act(() => {
+      rerender?.(hideableForm("visible"));
+    });
+
+    expect(colorField(/^Background color/u).value).toBe("#000000");
+    expect(documentColor("--publira-color-background")).toBe("#000000");
   });
 
   it("derives the dark palette again from the light palette the form holds", async () => {
