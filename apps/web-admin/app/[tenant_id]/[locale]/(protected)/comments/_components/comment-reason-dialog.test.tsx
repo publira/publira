@@ -4,7 +4,6 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import type * as ActionForm from "@publira/ui-components/action-form";
 import * as Toast from "@publira/ui-components/toast";
 import {
   cleanup,
@@ -16,21 +15,24 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { CommentModerationState } from "../comment-types";
 import { CommentReasonDialog } from "./comment-reason-dialog";
 
 const hide =
   vi.fn<
     (
-      previousState: ActionForm.State,
+      previousState: CommentModerationState | null,
       formData: FormData
-    ) => Promise<ActionForm.State>
+    ) => Promise<CommentModerationState>
   >();
 
 // The Actions are `"use server"`, so the module they live in cannot be
 // evaluated here at all.
 vi.mock("../_lib/actions", () => ({
-  hideCommentAction: (previousState: ActionForm.State, formData: FormData) =>
-    hide(previousState, formData),
+  hideCommentAction: (
+    previousState: CommentModerationState | null,
+    formData: FormData
+  ) => hide(previousState, formData),
   purgeCommentAction: vi.fn(),
 }));
 
@@ -159,6 +161,29 @@ describe("CommentReasonDialog", () => {
         "This comment can no longer be removed."
       )
     ).toBeNull();
+    expect(
+      screen.getAllByText("This comment can no longer be removed.")
+    ).toHaveLength(1);
+  });
+
+  // The Action re-renders the route on this refusal, and the row comes back
+  // without this form, so the message under it would never be read.
+  it("announces a refusal in a toast when another moderator moved the comment first", async () => {
+    const message =
+      "Another moderator already handled this comment. The list now shows its current state.";
+
+    hide.mockResolvedValue({ message, moved: true, ok: false });
+    renderRows();
+
+    await removeWithReason("first", "Spam");
+
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByText(message)
+          .filter((element) => !screen.getByTestId("first").contains(element))
+      ).toHaveLength(1);
+    });
   });
 
   it("keeps the same comment in the queue and the list apart", async () => {

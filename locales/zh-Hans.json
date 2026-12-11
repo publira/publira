@@ -991,7 +991,7 @@
       "reason_optional": "理由（可选）",
       "reason_required": "理由",
       "reason_placeholder": "例如：正文中含有个人信息",
-      "already_moved": "其他审核人员已处理这条评论。请重新加载列表查看当前状态。",
+      "already_moved": "其他审核人员已处理这条评论。列表已更新为当前状态。",
       "list_failed": "无法加载评论。请稍后再试。",
       "count_failed": "无法统计等待审核的评论数量。请稍后再试。",
       "approve_failed": "无法通过该评论。请稍后再试。",
@@ -1037,7 +1037,7 @@
         "rejecting": "正在驳回…",
         "rejected": "该举报已驳回。",
         "resolve_failed": "无法记录处理结果。请稍后再试。",
-        "already_decided": "其他审核人员已处理这条举报。请重新加载队列查看。"
+        "already_decided": "其他审核人员已处理这条举报。队列已更新为当前状态。"
       },
       "columns": {
         "status": "状态",

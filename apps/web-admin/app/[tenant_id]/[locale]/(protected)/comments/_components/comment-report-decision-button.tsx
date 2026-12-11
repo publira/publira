@@ -7,6 +7,7 @@ import { SettledToast } from "#components/settled-toast";
 
 import { resolveCommentReportAction } from "../_lib/actions";
 import type { CommentReportResolution } from "../comment-types";
+import { CommentMovedToast } from "./comment-moved-toast";
 
 interface CommentReportDecisionButtonProps {
   reportId: string;
@@ -36,6 +37,7 @@ export const CommentReportDecisionButton = ({
     <input name="report_id" type="hidden" value={reportId} />
     <input name="resolution" type="hidden" value={resolution} />
     <SettledToast />
+    <CommentMovedToast />
     <ActionForm.Submit
       size="sm"
       variant={resolution === "resolved" ? "default" : "outline"}

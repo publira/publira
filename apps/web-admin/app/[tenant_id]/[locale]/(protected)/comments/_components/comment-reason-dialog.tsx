@@ -9,6 +9,7 @@ import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
 
 import { hideCommentAction, purgeCommentAction } from "../_lib/actions";
+import { CommentMovedToast } from "./comment-moved-toast";
 import { CommentReasonInput } from "./comment-reason-input";
 
 /**
@@ -49,6 +50,7 @@ export const CommentReasonDialog = ({
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="comment_id" type="hidden" value={commentId} />
       <SettledToast />
+      <CommentMovedToast />
       <ActionForm.Fieldset className="grid">
         <Dialog.Root>
           <Dialog.Trigger

@@ -2,7 +2,7 @@
 title: Comments
 description: Approve, remove, restore, and purge readers' comments, and work through the comments readers report.
 published: 2026-10-21
-updated: 2026-11-02
+updated: 2026-12-11
 ---
 
 Readers can comment on an episode only when comments are turned on, under **Settings** › **Reader comments** for the whole tenant, or on a series' form for that series. [Reader comments](../3-setup/1-settings.md#reader-comments) explains the three choices, **Do not accept comments**, **Publish straight away**, and **Publish after approval**, and the number of reports that removes a comment on its own.
@@ -33,7 +33,7 @@ Only signed-in readers comment, up to 1000 characters each. A comment belongs to
 
 A removed comment's commenter is never told, whether a moderator or readers' reports removed it. They keep seeing the comment as they posted it, so someone posting to disrupt the comments gets nothing that prompts them to post again.
 
-If another moderator acted on the same comment after you loaded the list, your action is refused with "Another moderator already handled this comment. Reload the list to see its current state."
+If another moderator acted on the same comment after you loaded the list, your action is refused with "Another moderator already handled this comment. The list now shows its current state.", and the list is brought up to date without a reload.
 
 ## Working the approval queue
 
@@ -55,6 +55,8 @@ When the reports waiting on a comment reach **Reports that remove a comment**, i
 
 - **Uphold** records that the report was right. It leaves the comment where it is: to take a published comment down, choose **Remove** as well.
 - **Dismiss** records that the report was wrong. It does not put back a comment that was removed automatically: choose **Restore** for that.
+
+If another moderator decided the same report after you loaded the list, your decision is refused with "Another moderator already decided this report. The queue now shows its current state.", and the queue is brought up to date without a reload.
 
 ![Reported comments: the Every state, Waiting, Upheld, and Dismissed filters, and a report waiting on a published comment, with its reason and note, Uphold and Dismiss for the report, and Remove and Purge for the comment.](./comments-reports.png)
 

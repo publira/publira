@@ -138,7 +138,8 @@ describe("the moderation Actions", () => {
 
   it("passes on what the API refused and re-renders nothing", async () => {
     mockModerateComment.mockResolvedValueOnce({
-      message: "The comment no longer exists.",
+      message: "The request was refused.",
+      moved: false,
       ok: false,
     });
     const { restoreCommentAction } = await import("./actions");
@@ -146,11 +147,39 @@ describe("the moderation Actions", () => {
     const result = await restoreCommentAction(null, moderationFormData());
 
     expect(result).toEqual({
-      message: "The comment no longer exists.",
+      message: "The request was refused.",
+      moved: false,
       ok: false,
     });
     expect(mockRefresh).not.toHaveBeenCalled();
   });
+
+  it.each([
+    "approveCommentAction",
+    "hideCommentAction",
+    "restoreCommentAction",
+  ] as const)(
+    "%s re-renders the route when another moderator moved the comment first",
+    async (name) => {
+      mockModerateComment.mockResolvedValueOnce({
+        message:
+          "Another moderator already handled this comment. The list now shows its current state.",
+        moved: true,
+        ok: false,
+      });
+      const actions = await import("./actions");
+
+      const result = await actions[name](null, moderationFormData());
+
+      expect(result).toEqual({
+        message:
+          "Another moderator already handled this comment. The list now shows its current state.",
+        moved: true,
+        ok: false,
+      });
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    }
+  );
 });
 
 describe("purgeCommentAction", () => {
@@ -173,6 +202,27 @@ describe("purgeCommentAction", () => {
       },
       "en"
     );
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-renders the route when the comment was purged by someone else first", async () => {
+    mockModerateComment.mockResolvedValueOnce({
+      message: "The comment was not found.",
+      moved: true,
+      ok: false,
+    });
+    const { purgeCommentAction } = await import("./actions");
+
+    const result = await purgeCommentAction(
+      null,
+      moderationFormData({ reason: "Personal information." })
+    );
+
+    expect(result).toEqual({
+      message: "The comment was not found.",
+      moved: true,
+      ok: false,
+    });
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
@@ -242,7 +292,8 @@ describe("resolveCommentReportAction", () => {
 
   it("passes on what the API refused and re-renders nothing", async () => {
     mockResolveCommentReport.mockResolvedValueOnce({
-      message: "The report was already decided.",
+      message: "The request was refused.",
+      moved: false,
       ok: false,
     });
     const { resolveCommentReportAction } = await import("./actions");
@@ -250,10 +301,31 @@ describe("resolveCommentReportAction", () => {
     const result = await resolveCommentReportAction(null, reportFormData());
 
     expect(result).toEqual({
-      message: "The report was already decided.",
+      message: "The request was refused.",
+      moved: false,
       ok: false,
     });
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("re-renders the route when another moderator decided the report first", async () => {
+    mockResolveCommentReport.mockResolvedValueOnce({
+      message:
+        "Another moderator already decided this report. The queue now shows its current state.",
+      moved: true,
+      ok: false,
+    });
+    const { resolveCommentReportAction } = await import("./actions");
+
+    const result = await resolveCommentReportAction(null, reportFormData());
+
+    expect(result).toEqual({
+      message:
+        "Another moderator already decided this report. The queue now shows its current state.",
+      moved: true,
+      ok: false,
+    });
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 });
 

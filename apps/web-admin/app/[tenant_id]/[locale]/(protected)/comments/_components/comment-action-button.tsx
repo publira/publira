@@ -6,6 +6,7 @@ import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
 
 import { approveCommentAction, restoreCommentAction } from "../_lib/actions";
+import { CommentMovedToast } from "./comment-moved-toast";
 
 /**
  * The two moderation actions that need nothing from the operator but the
@@ -43,6 +44,7 @@ export const CommentActionButton = ({
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="comment_id" type="hidden" value={commentId} />
     <SettledToast />
+    <CommentMovedToast />
     <ActionForm.Submit
       size="sm"
       variant={action === "approve" ? "default" : "outline"}

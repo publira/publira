@@ -991,7 +991,7 @@
       "reason_optional": "理由（選填）",
       "reason_required": "理由",
       "reason_placeholder": "例如：正文中含有個人資訊",
-      "already_moved": "其他審核人員已處理這則留言。請重新載入列表查看目前狀態。",
+      "already_moved": "其他審核人員已處理這則留言。列表已更新為目前狀態。",
       "list_failed": "無法載入留言。請稍後再試。",
       "count_failed": "無法統計等待審核的留言數量。請稍後再試。",
       "approve_failed": "無法通過該留言。請稍後再試。",
@@ -1037,7 +1037,7 @@
         "rejecting": "正在駁回…",
         "rejected": "該檢舉已駁回。",
         "resolve_failed": "無法記錄處理結果。請稍後再試。",
-        "already_decided": "其他審核人員已處理這則檢舉。請重新載入佇列查看。"
+        "already_decided": "其他審核人員已處理這則檢舉。佇列已更新為目前狀態。"
       },
       "columns": {
         "status": "狀態",

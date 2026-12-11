@@ -283,9 +283,50 @@ describe("comment lib", () => {
 
     expect(result).toEqual({
       message:
-        "Another moderator already handled this comment. Reload the list to see its current state.",
+        "Another moderator already handled this comment. The list now shows its current state.",
+      moved: true,
       ok: false,
     });
+  });
+
+  it("marks a comment purged since the list was rendered as moved", async () => {
+    mockRestoreComment.mockRejectedValue(
+      new ConnectError("comment not found", Code.NotFound)
+    );
+
+    const { moderateComment } = await import("./comment");
+
+    const result = await moderateComment(
+      {
+        action: "restore",
+        commentId: "018f0f80-0002-7000-8000-000000000001",
+        reason: "",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toMatchObject({ moved: true, ok: false });
+  });
+
+  it("does not mark a refusal for anything else as moved", async () => {
+    mockHideComment.mockRejectedValue(
+      new ConnectError("reason too long", Code.InvalidArgument)
+    );
+
+    const { moderateComment } = await import("./comment");
+
+    const result = await moderateComment(
+      {
+        action: "hide",
+        commentId: "018f0f80-0002-7000-8000-000000000001",
+        reason: "",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toMatchObject({ moved: false, ok: false });
   });
 
   it("lets a rejected session leave as a throw so the Action can re-authenticate", async () => {
@@ -410,7 +451,8 @@ describe("comment lib", () => {
 
     expect(result).toEqual({
       message:
-        "Another moderator already decided this report. Reload the queue to see it.",
+        "Another moderator already decided this report. The queue now shows its current state.",
+      moved: true,
       ok: false,
     });
   });
