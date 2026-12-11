@@ -1,15 +1,21 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 
+import { platformAuditLogsCacheTag } from "./audit-logs";
 import { mfaCodeFormSchema } from "./auth-input";
 import { withPlatformSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getPlatformLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { PLATFORM_MFA_STATUS_CACHE_TAG } from "./platform-mfa";
 import { reauthenticatePlatform } from "./reauthentication";
-import type { ReauthenticatePlatformInput } from "./reauthentication";
+import type {
+  ReauthenticatePlatformInput,
+  ReauthenticatePlatformResult,
+} from "./reauthentication";
 
 const passwordFieldSchema = z.string().max(1024).catch("");
 
@@ -52,9 +58,19 @@ export const reauthenticateAction = async (
     };
   }
 
-  const result = await withPlatformSessionReauth(() =>
-    reauthenticatePlatform(proof, locale)
-  );
+  let result: ReauthenticatePlatformResult;
+
+  try {
+    result = await withPlatformSessionReauth(() =>
+      reauthenticatePlatform(proof, locale)
+    );
+  } finally {
+    // The API records every proof it is sent, a refused one included, and a
+    // recovery code it takes is spent, so both reads are stale whatever the
+    // call came to.
+    updateTag(platformAuditLogsCacheTag);
+    updateTag(PLATFORM_MFA_STATUS_CACHE_TAG);
+  }
 
   if (!result.ok) {
     return {
