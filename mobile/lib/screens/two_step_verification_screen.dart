@@ -17,6 +17,7 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/qr_code_image.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/links/link_scope.dart';
+import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/screens/two_step_sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -114,6 +115,11 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The tab stays mounted while another is on screen, which shows nothing
+    // of what was copied here.
+    if (!AppTabScope.isActive(context)) {
+      unawaited(_clipboard.clear());
+    }
     if (!_started) {
       _started = true;
       unawaited(_load());

@@ -351,6 +351,26 @@ void main() {
       expect(find.text('10 recovery codes left'), findsOneWidget);
     });
 
+    testWidgets('takes a copied setup key off the clipboard when the reader '
+        'switches to another tab', (tester) async {
+      recordClipboard(tester);
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.accountTwoStepVerification,
+      );
+      await pumpUntilFound(tester, status);
+      await tapKey(tester, 'two-step-verification-enable');
+      await tapKey(tester, 'two-step-verification-secret-copy');
+      expect(copied, FakeAuthRepository.mfaSecret);
+
+      await tapKey(tester, 'tab-home');
+
+      expect(copied, isNull);
+      // The screen is still there, set up and waiting for the code.
+      await tapKey(tester, 'tab-account');
+      expect(find.text(FakeAuthRepository.mfaSecret), findsOneWidget);
+    });
+
     testWidgets('regenerates the recovery codes for a code from the '
         'authenticator', (tester) async {
       await pumpApp(

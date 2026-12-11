@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,32 @@ void main() {
         'text': 'JBSWY3DPEHPK3PXP',
         'lifetimeMillis': 60000,
       });
+    }, variant: native);
+
+    testWidgets('a clear asked for while the copy is on its way to the '
+        'platform takes off what that copy puts there', (tester) async {
+      final reply = Completer<void>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'copy') {
+          await reply.future;
+        }
+        return null;
+      });
+      final clipboard = SensitiveClipboard(channel: channel);
+
+      final copying = clipboard.copy('JBSWY3DPEHPK3PXP');
+      final clearing = clipboard.clear();
+      await tester.pump();
+      expect(calls.map((call) => call.method), ['copy']);
+
+      reply.complete();
+      await copying;
+      await clearing;
+      // At once, rather than when the lifetime has passed.
+      expect(calls.map((call) => call.method), ['copy', 'clear']);
+      await tester.pump(const Duration(minutes: 2));
+      expect(calls.map((call) => call.method), ['copy', 'clear']);
     }, variant: native);
 
     testWidgets('asks for the clear once the lifetime has passed', (

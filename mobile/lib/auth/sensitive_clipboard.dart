@@ -18,7 +18,9 @@ const _nativeChannel = MethodChannel('dev.publira.app/sensitive_clipboard');
 /// [clear] takes the value back off the clipboard while it is still the one
 /// [copy] put there, and leaves whatever the reader copied since. [copy] asks
 /// for it once [lifetime] has passed; a screen asks for it too when it stops
-/// showing the value.
+/// showing the value. Each call waits for the ones before it, so a [clear]
+/// asked for while a [copy] is still on its way to the platform takes off
+/// what that copy puts there.
 class SensitiveClipboard {
   SensitiveClipboard({
     this.lifetime = const Duration(minutes: 1),
@@ -35,12 +37,26 @@ class SensitiveClipboard {
   /// The value of the last [copy], until [clear] has taken it off.
   String? _held;
 
+  /// The last call, which the next one waits for.
+  Future<void> _queue = Future.value();
+
   static bool get _native =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> copy(String text) async {
+  Future<void> copy(String text) => _enqueue(() => _copy(text));
+
+  Future<void> clear() => _enqueue(_clear);
+
+  Future<void> _enqueue(Future<void> Function() call) {
+    final done = _queue.then((_) => call());
+    // A call that failed still lets the next one run.
+    _queue = done.then((_) {}, onError: (Object _) {});
+    return done;
+  }
+
+  Future<void> _copy(String text) async {
     _expiry?.cancel();
     if (_native) {
       await _channel.invokeMethod<void>('copy', {
@@ -54,7 +70,7 @@ class SensitiveClipboard {
     _expiry = Timer(lifetime, () => unawaited(clear()));
   }
 
-  Future<void> clear() async {
+  Future<void> _clear() async {
     _expiry?.cancel();
     _expiry = null;
     final held = _held;
