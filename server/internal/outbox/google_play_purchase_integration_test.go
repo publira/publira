@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -44,6 +45,37 @@ func consumeEvent(t *testing.T, tenantID uuid.UUID) dbmodels.OutboxEvent {
 		EventType: outbox.EventTypeGooglePlayPurchaseConsume,
 		Payload:   payload,
 		CreatedAt: time.Now(),
+	}
+}
+
+// rewriteConsumePayload changes the payload of event as edit does.
+func rewriteConsumePayload(t *testing.T, event *dbmodels.OutboxEvent, edit func(*outbox.GooglePlayPurchaseConsumePayload)) {
+	t.Helper()
+	var payload outbox.GooglePlayPurchaseConsumePayload
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	edit(&payload)
+	body, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("encode payload: %v", err)
+	}
+	event.Payload = body
+}
+
+// seedOtherTenant saves a tenant with no store of its own, whose event may not
+// settle a purchase of another tenant through that tenant's key.
+func seedOtherTenant(t *testing.T, pg *testutil.PostgresEnv) uuid.UUID {
+	t.Helper()
+	return pg.SeedTenant(t, "PLAYOTHR0001", "play-other.example.com", "Play Other").ID
+}
+
+// assertRetryable fails the test unless err is an ordinary failure, one the
+// worker retries and spends an attempt on.
+func assertRetryable(t *testing.T, err error) {
+	t.Helper()
+	if err == nil || outbox.IsPermanent(err) || outbox.IsBlocked(err) {
+		t.Fatalf("handler error = %v, want a retryable error", err)
 	}
 }
 
@@ -216,5 +248,120 @@ func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGooglePlayDoesNotKnow(t *
 	})
 	if err := handler(context.Background(), consumeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)
+	}
+}
+
+// The tenant check keeps one tenant's service-account key away from another
+// tenant's purchase: an event of one tenant whose payload names another is
+// refused before any credentials are read.
+func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	otherTenantID := seedOtherTenant(t, pg)
+	play := googleplaytest.NewServer(t)
+	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
+
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	for name, eventTenant := range map[string]uuid.NullUUID{
+		"event of another tenant": {UUID: otherTenantID, Valid: true},
+		"event of no tenant":      {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			event := consumeEvent(t, tenantID)
+			event.TenantID = eventTenant
+			if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want a permanent error", err)
+			}
+		})
+	}
+	if got := play.Consumes(consumePackageName, consumeProductID, consumeToken); got != 0 {
+		t.Fatalf("consume requests = %d, want 0", got)
+	}
+}
+
+// A payload that names no purchase will not name one on a retry, so it is
+// refused without asking Google Play. The store is down throughout: a request
+// that reached it would come back retryable.
+func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadNamingNoPurchase(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	play := googleplaytest.NewServer(t)
+	play.FailReads(http.StatusServiceUnavailable)
+	play.FailSettlements(http.StatusServiceUnavailable)
+
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	for name, edit := range map[string]func(*outbox.GooglePlayPurchaseConsumePayload){
+		"no product": func(p *outbox.GooglePlayPurchaseConsumePayload) { p.ProductID = "" },
+		"no token":   func(p *outbox.GooglePlayPurchaseConsumePayload) { p.PurchaseToken = "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			event := consumeEvent(t, tenantID)
+			rewriteConsumePayload(t, &event, edit)
+			if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want a permanent error", err)
+			}
+		})
+	}
+}
+
+// An outage of the Developer API is waited out on the event's budget, which
+// lasts until Google Play would refund the purchase.
+func TestGooglePlayPurchaseConsumeHandlerRetriesThroughAnOutage(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	play := googleplaytest.NewServer(t)
+	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
+	play.FailReads(http.StatusServiceUnavailable)
+
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	assertRetryable(t, handler(context.Background(), consumeEvent(t, tenantID)))
+	if got := play.Consumes(consumePackageName, consumeProductID, consumeToken); got != 0 {
+		t.Fatalf("consume requests = %d, want 0", got)
+	}
+}
+
+// A purchase Google Play read but then answers the consume of as unknown is
+// gone, and no retry brings it back.
+func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGoneBeforeTheConsume(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	play := googleplaytest.NewServer(t)
+	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
+	play.FailSettlements(http.StatusNotFound)
+
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	if err := handler(context.Background(), consumeEvent(t, tenantID)); !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent error", err)
+	}
+	if got := play.Consumes(consumePackageName, consumeProductID, consumeToken); got != 0 {
+		t.Fatalf("consume requests = %d, want 0", got)
 	}
 }

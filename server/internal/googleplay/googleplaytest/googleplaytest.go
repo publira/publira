@@ -67,6 +67,10 @@ type Server struct {
 	// anyProduct answers purchases.products.get by the token alone, whatever
 	// product the path names.
 	anyProduct bool
+	// readStatus and settleStatus, when set, are what every read of a purchase
+	// or a subscription, and every consume or acknowledge, is answered with.
+	readStatus   int
+	settleStatus int
 }
 
 // NewServer starts a server that answers the OAuth token exchange and the
@@ -112,6 +116,26 @@ func (s *Server) AnswerAnyProduct() {
 	s.anyProduct = true
 }
 
+// FailReads makes every purchases.products.get, purchases.productsv2.get, and
+// purchases.subscriptionsv2.get request from now on answered with status and
+// the error body Google APIs answer it with, as through an outage of the
+// Developer API.
+func (s *Server) FailReads(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.readStatus = status
+}
+
+// FailSettlements makes every consume and acknowledge request from now on
+// answered with status and the error body Google APIs answer it with, and
+// counted as neither: a 404 is what Google Play answers for a purchase that
+// went between the read and the consume.
+func (s *Server) FailSettlements(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.settleStatus = status
+}
+
 // PutSubscription stores the response named fixture as the subscription token
 // was bought as in packageName: productID, paid for until expiry, carrying
 // accountID as the account the app set.
@@ -134,6 +158,15 @@ func (s *Server) LinkSubscription(packageName, token, linkedToken string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.subscriptions[packageName+"/"+token]["linkedPurchaseToken"] = linkedToken
+}
+
+// AcknowledgeInApp marks the subscription token acknowledged, as the app does
+// when it acknowledges a purchase itself, without counting a request to the
+// server.
+func (s *Server) AcknowledgeInApp(packageName, token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.subscriptions[packageName+"/"+token]["acknowledgementState"] = googleplay.AcknowledgementStateAcknowledged
 }
 
 // Acknowledgments counts the acknowledge requests the subscription token
@@ -265,11 +298,17 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	// /androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}
 	if len(parts) == 5 && parts[1] == "purchases" && parts[2] == "productsv2" && parts[3] == "tokens" {
+		if s.failed(w, false) {
+			return
+		}
 		s.serveProductV2(w, parts[0], parts[4])
 		return
 	}
 	// /androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}
 	if len(parts) == 5 && parts[1] == "purchases" && parts[2] == "subscriptionsv2" && parts[3] == "tokens" {
+		if s.failed(w, false) {
+			return
+		}
 		s.serveSubscription(w, parts[0], parts[4], "", false)
 		return
 	}
@@ -277,6 +316,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	if len(parts) == 6 && parts[1] == "purchases" && parts[2] == "subscriptions" && parts[4] == "tokens" && r.Method == http.MethodPost {
 		token, acknowledge := strings.CutSuffix(parts[5], ":acknowledge")
 		if acknowledge {
+			if s.failed(w, true) {
+				return
+			}
 			s.serveSubscription(w, parts[0], token, parts[3], true)
 			return
 		}
@@ -287,6 +329,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token, consume := strings.CutSuffix(parts[5], ":consume")
+	if s.failed(w, consume) {
+		return
+	}
 	k := key(parts[0], parts[3], token)
 
 	s.mu.Lock()
@@ -308,6 +353,26 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(purchase)
+}
+
+// failed answers the request with the status [Server.FailReads] or
+// [Server.FailSettlements] set for its kind, and reports whether it did.
+func (s *Server) failed(w http.ResponseWriter, settle bool) bool {
+	s.mu.Lock()
+	status := s.readStatus
+	if settle {
+		status = s.settleStatus
+	}
+	s.mu.Unlock()
+	if status == 0 {
+		return false
+	}
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{
+		"code":    status,
+		"message": http.StatusText(status),
+	}})
+	return true
 }
 
 // purchaseByToken finds the one-time purchase token names in packageName,
