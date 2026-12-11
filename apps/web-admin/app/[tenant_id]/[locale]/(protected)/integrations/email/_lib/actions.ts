@@ -15,9 +15,6 @@ import {
   updateTenantEmailSettings,
 } from "#lib/email-settings";
 import {
-  SECRET_UPDATE_MODE_CLEAR,
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
   TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
   TEST_EMAIL_RECIPIENT_TYPE_SELF,
 } from "#lib/email-settings-shared";
@@ -39,28 +36,17 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "#lib/secret-update";
 
 import type {
   TenantEmailSettingsFormState,
   TenantInboundEmailSettingsFormState,
   TenantSmtpTestFormState,
 } from "../email-types";
-
-/**
- * A mode the form does not post keeps the stored password, so a malformed
- * value can never remove it.
- */
-const secretUpdateModeFormSchema = z.preprocess((value) => {
-  const raw = isFormText(value) ? value.trim() : "";
-
-  if (raw === String(SECRET_UPDATE_MODE_REPLACE)) {
-    return SECRET_UPDATE_MODE_REPLACE;
-  }
-
-  return raw === String(SECRET_UPDATE_MODE_CLEAR)
-    ? SECRET_UPDATE_MODE_CLEAR
-    : SECRET_UPDATE_MODE_UNCHANGED;
-}, z.number());
 
 const recipientTypeFormSchema = z.preprocess((value) => {
   const raw = isFormText(value) ? value.trim() : "";
@@ -73,36 +59,51 @@ const recipientTypeFormSchema = z.preprocess((value) => {
 /**
  * The SMTP form, which a save and the connection test both post. The fields
  * are closed, and so not posted, while the override is off; whether they hold
- * settings that can send is the API's to say.
+ * settings that can send is the API's to say. The password is sent only when
+ * it replaces the stored one.
  */
 const tenantSmtpFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  return z.object({
-    encryption: z.preprocess(
-      (value) => (isFormText(value) ? value.trim().toLowerCase() : ""),
-      z.string()
-    ),
-    fromAddress: optionalTrimmedString(),
-    fromName: optionalTrimmedString(),
-    host: optionalTrimmedString(),
-    password: z.preprocess(
-      (value) => (isFormText(value) ? value : ""),
-      z.string()
-    ),
-    passwordUpdateMode: secretUpdateModeFormSchema,
-    // Absent is 0, which the API reads as no port given.
-    port: optionalBoundedIntFormSchema(t("admin.settings.email.port_invalid"), {
-      max: 65_535,
-      min: 1,
-    }).transform((port) => port ?? 0),
-    recipientEmail: optionalTrimmedString(),
-    recipientType: recipientTypeFormSchema,
-    replyTo: optionalTrimmedString(),
-    smtpOverrideEnabled: checkboxOnFormSchema,
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-    username: optionalTrimmedString(),
-  });
+  return z
+    .object({
+      encryption: z.preprocess(
+        (value) => (isFormText(value) ? value.trim().toLowerCase() : ""),
+        z.string()
+      ),
+      fromAddress: optionalTrimmedString(),
+      fromName: optionalTrimmedString(),
+      host: optionalTrimmedString(),
+      password: z.preprocess(
+        (value) => (isFormText(value) ? value : ""),
+        z.string()
+      ),
+      passwordMode: secretFormModeSchema,
+      // Absent is 0, which the API reads as no port given.
+      port: optionalBoundedIntFormSchema(
+        t("admin.settings.email.port_invalid"),
+        {
+          max: 65_535,
+          min: 1,
+        }
+      ).transform((port) => port ?? 0),
+      recipientEmail: optionalTrimmedString(),
+      recipientType: recipientTypeFormSchema,
+      replyTo: optionalTrimmedString(),
+      smtpOverrideEnabled: checkboxOnFormSchema,
+      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
+      username: optionalTrimmedString(),
+    })
+    .transform(({ password, passwordMode, ...fields }) => {
+      const passwordUpdateMode = toSecretUpdateMode(passwordMode, password);
+
+      return {
+        ...fields,
+        password:
+          passwordUpdateMode === SECRET_UPDATE_MODE_REPLACE ? password : "",
+        passwordUpdateMode,
+      };
+    });
 };
 
 const tenantSmtpFormFields = {
@@ -111,7 +112,7 @@ const tenantSmtpFormFields = {
   fromName: { kind: "value", name: "from_name" },
   host: "value",
   password: "value",
-  passwordUpdateMode: { kind: "value", name: "password_update_mode" },
+  passwordMode: { kind: "value", name: "password_mode" },
   port: "value",
   recipientEmail: { kind: "value", name: "recipient_email" },
   recipientType: { kind: "value", name: "recipient_type" },

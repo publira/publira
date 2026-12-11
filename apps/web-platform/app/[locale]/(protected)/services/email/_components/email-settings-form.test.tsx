@@ -8,17 +8,20 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import type { MessageProps } from "#components/message";
 import type { PlatformSmtpSettings } from "#lib/email-settings-shared";
+import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
+import { getMessagesFor } from "#lib/messages";
+import type { PlatformMessageAccessor } from "#lib/messages";
 import {
   SECRET_UPDATE_MODE_CLEAR,
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-  TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
-} from "#lib/email-settings-shared";
-import { getMessagesFor } from "#lib/messages";
-import type { PlatformMessageAccessor } from "#lib/messages";
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "#lib/secret-update";
 
 import type {
   PlatformEmailSettingsFormState,
@@ -50,6 +53,13 @@ const storedSettings: PlatformSmtpSettings = {
   revision: 1n,
   username: "platform-user",
 };
+
+/** What the Action asks the API to do with the stored password, from a post. */
+const passwordUpdateMode = (formData: FormData | undefined) =>
+  toSecretUpdateMode(
+    secretFormModeSchema.parse(formData?.get("password_mode")),
+    z.string().catch("").parse(formData?.get("password"))
+  );
 
 const idleSaveAction = () =>
   Promise.resolve<PlatformEmailSettingsFormState>(null);
@@ -200,9 +210,8 @@ describe("EmailSettingsForm", () => {
 
     await screen.findByText("Could not save.");
     const formData = saveAction.mock.calls[0]?.[1];
-    expect(formData?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_UNCHANGED)
-    );
+    expect(formData?.get("password_mode")).toBe("keep");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
     expect(formData?.has("password")).toBe(false);
     expect(formData?.get("revision")).toBe("1");
   });
@@ -227,9 +236,7 @@ describe("EmailSettingsForm", () => {
     const blank = saveAction.mock.calls[0]?.[1];
     expect(blank?.get("username")).toBe("");
     expect(blank?.get("password")).toBe("");
-    expect(blank?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_CLEAR)
-    );
+    expect(passwordUpdateMode(blank)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
 
     const password = container.querySelector<HTMLInputElement>(
       'input[name="password"]'
@@ -245,14 +252,37 @@ describe("EmailSettingsForm", () => {
     await waitFor(() => {
       expect(saveAction).toHaveBeenCalledTimes(2);
     });
-    expect(saveAction.mock.calls[1]?.[1].get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_REPLACE)
+    expect(passwordUpdateMode(saveAction.mock.calls[1]?.[1])).toBe(
+      SECRET_UPDATE_MODE_REPLACE
     );
+  });
+
+  // An empty box means the same here as for every other stored secret, so an
+  // operator who opens it and saves without typing loses nothing.
+  it("keeps the stored password when its box is opened and left empty", async () => {
+    const saveAction = vi.fn(
+      (_previousState: PlatformEmailSettingsFormState, _formData: FormData) =>
+        Promise.resolve<PlatformEmailSettingsFormState>({
+          message: "Could not save.",
+          ok: false,
+        })
+    );
+
+    renderForm({ saveAction });
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("Could not save.");
+    const formData = saveAction.mock.calls[0]?.[1];
+    expect(formData?.get("password")).toBe("");
+    expect(formData?.get("password_mode")).toBe("replace");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
   });
 
   // Moving saved credentials to a relay that takes none has to be able to drop
   // the stored password, which a blank username would otherwise be refused beside.
-  it("removes the stored password when its box is opened and left empty", async () => {
+  it("removes the stored password through its remove control", async () => {
     const saveAction = vi.fn(
       (_previousState: PlatformEmailSettingsFormState, _formData: FormData) =>
         Promise.resolve<PlatformEmailSettingsFormState>({
@@ -266,16 +296,19 @@ describe("EmailSettingsForm", () => {
     fireEvent.change(screen.getByLabelText(/Username/u), {
       target: { value: "" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByText("Removed when you save.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByText("Removed when you save.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await screen.findByText("Could not save.");
     const formData = saveAction.mock.calls[0]?.[1];
     expect(formData?.get("username")).toBe("");
-    expect(formData?.get("password")).toBe("");
-    expect(formData?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_CLEAR)
-    );
+    expect(formData?.has("password")).toBe(false);
+    expect(formData?.get("password_mode")).toBe("clear");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_CLEAR);
   });
 
   it("explains under the username what leaving it blank means", () => {
@@ -291,7 +324,9 @@ describe("EmailSettingsForm", () => {
   });
 
   it("says what an empty box does only while the stored password is open", () => {
-    const note = "Saving with this box empty removes the stored password.";
+    const note =
+      "Saving with this box empty keeps the stored password. To remove it, undo the change and choose Remove.";
+
     const { unmount } = renderForm({});
 
     expect(screen.queryByText(note)).toBeNull();
@@ -395,7 +430,7 @@ describe("EmailSettingsForm", () => {
     const message = await screen.findByText(refusal);
     const sent = saveAction.mock.calls[0]?.[1];
     expect(sent?.get("host")).toBe("smtp.elsewhere.example");
-    expect(sent?.get("password_update_mode")).toBe("1");
+    expect(sent?.get("password_mode")).toBe("keep");
     const change = screen.getByRole("button", { name: "Change" });
     expect(change.parentElement?.parentElement?.contains(message)).toBe(true);
   });
@@ -428,9 +463,7 @@ describe("EmailSettingsForm", () => {
     await screen.findByText("Email settings saved.");
     const saved = saveAction.mock.calls[0]?.[1];
     expect(saved?.get("password")).toBe("new-secret");
-    expect(saved?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_REPLACE)
-    );
+    expect(passwordUpdateMode(saved)).toBe(SECRET_UPDATE_MODE_REPLACE);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Change" })).toBeTruthy();
     });
@@ -442,9 +475,7 @@ describe("EmailSettingsForm", () => {
     });
     const next = saveAction.mock.calls[1]?.[1];
     expect(next?.get("revision")).toBe("2");
-    expect(next?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_UNCHANGED)
-    );
+    expect(passwordUpdateMode(next)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
   });
 
   // A save refreshes the page with the settings it wrote, which reach the

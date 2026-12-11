@@ -3787,7 +3787,10 @@
         "password": "密码",
         "password_change": "变更",
         "password_change_cancel": "取消变更",
-        "password_clear_description": "保持留空并保存将删除已保存的密码。",
+        "password_remove": "删除",
+        "password_removed": "保存后将被删除。",
+        "password_remove_cancel": "取消删除",
+        "password_replace_description": "保持留空并保存时，已保存的密码保持不变。要删除它，请取消变更后选择“删除”。",
         "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
         "encryption": "加密方式",
         "encryption_none": "无",
@@ -4269,12 +4272,14 @@
         "validation": {
           "project_id_required": "请输入Firebase项目ID。",
           "file_required": "请选择服务账户密钥文件。",
-          "file_too_large": "该文件太大，不是服务账户密钥。请选择从Firebase下载的JSON文件。",
-          "not_json": "该文件不是JSON。请选择从Firebase下载的服务账户密钥文件。",
-          "not_service_account": "该文件不是服务账户密钥。请在Firebase控制台的“项目设置”→“服务账户”中下载。",
           "project_mismatch": "该密钥属于Firebase项目“{$key}”，而不是“{$entered}”。请上传构建移动应用所用项目的密钥，或更正项目ID。",
           "key_invalid": "无法使用该服务账户密钥。请在Firebase控制台的“项目设置”→“服务账户”中生成新的私钥并上传。"
         }
+      },
+      "service_account_key": {
+        "too_large": "内容太大，不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。",
+        "not_json": "内容不是JSON。请使用为该服务账户下载的JSON密钥文件。",
+        "not_service_account": "内容不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。"
       },
       "api_keys": {
         "title": "API密钥",
@@ -8883,8 +8888,11 @@
       },
       "password": "密码",
       "password_change": "变更",
-      "password_clear_help": "保持留空并保存将删除已保存的密码。",
+      "password_replace_help": "保持留空并保存时，已保存的密码保持不变。要删除它，请撤销变更后选择“删除”。",
       "password_undo": "撤销变更",
+      "password_remove": "删除",
+      "password_removed": "保存后将被删除。",
+      "password_remove_cancel": "取消删除",
       "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
       "port": "端口",
       "port_invalid": "请输入1到65535之间的整数端口号。",
@@ -9185,6 +9193,7 @@
         "secret_stored": "已保存（隐藏）",
         "secret_stored_help": "保存其他更改时，已保存的秘密会保持不变。要使用其他密钥，请同时替换访问密钥ID和秘密。",
         "secret_help": "请输入与此访问密钥ID对应的秘密。",
+        "secret_replace_help": "已保存的秘密只能与已保存的访问密钥ID一起使用，因此替换访问密钥会同时替换两者，秘密不能留空。要继续使用已保存的访问密钥，请选择“保留已保存的访问密钥”。",
         "replace": "替换访问密钥",
         "keep": "保留已保存的访问密钥"
       },
@@ -9275,6 +9284,7 @@
         "password_stored_help": "URL不变时保存其他更改，已保存的密码会保持不变。要改用其他URL或以其他账户登录，请同时替换用户名和密码。",
         "password_url_changed": "已保存的密码只在URL仍是保存时的URL时才会保留。要保存其他URL，请选择“替换凭证”并重新输入用户名和密码。",
         "password_help": "请输入此用户名的密码。",
+        "password_replace_help": "已保存的密码只能与已保存的用户名一起使用，因此替换凭证会同时替换两者，密码不能留空。要继续使用已保存的凭证，请选择“保留已保存的凭证”。",
         "replace": "替换凭证",
         "keep": "保留已保存的凭证"
       },

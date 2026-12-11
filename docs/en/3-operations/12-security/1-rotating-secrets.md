@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -68,7 +68,7 @@ A value whose key is gone cannot be opened: with `k1` removed while a Tenant adm
 
 When a key has leaked, sealing again is not enough. Whoever holds the old key and any database backup taken before the rotation can open every value in that backup, so replace the credentials themselves where they were issued — a new SMTP password, a new access key for the bucket, new payment provider keys — and save the new ones. In the Platform Console, a new SMTP password is entered with **Change** beside **Password** under **Email**, and a new access key with **Replace access key** under **Storage**, as [Email](../6-email.md#changing-it) and [Object storage](../5-object-storage.md#rotating-the-access-key) describe.
 
-![The SMTP Password with a password saved: the password is hidden, with Change under it.](./rotating-secrets-smtp-password.png)
+![The SMTP Password with a password saved: the password is hidden, with Change and Remove under it.](./rotating-secrets-smtp-password.png)
 
 ![Storage's Credentials with an access key saved: the Access key ID, and the secret shown as Saved (hidden) with Replace access key.](./rotating-secrets-replace-access-key.png)
 

@@ -138,25 +138,68 @@ export const EmailSettingsForm = ({
                 </Suspense>
               </Field.Label>
               <Field.Content>
-                <SmtpPassword.Stored>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                    <Message message="platform.settings.password_change" />
-                  </Suspense>
-                </SmtpPassword.Stored>
-                <SmtpPassword.Editor>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                    <Message message="platform.settings.password_undo" />
-                  </Suspense>
-                </SmtpPassword.Editor>
+                <SmtpPassword.While mode="keep">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <SmtpPassword.Masked />
+                    <SmtpPassword.ModeButton mode="replace">
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-16" />}
+                      >
+                        <Message message="platform.settings.password_change" />
+                      </Suspense>
+                    </SmtpPassword.ModeButton>
+                    <SmtpPassword.ModeButton mode="clear">
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-16" />}
+                      >
+                        <Message message="platform.settings.password_remove" />
+                      </Suspense>
+                    </SmtpPassword.ModeButton>
+                  </div>
+                </SmtpPassword.While>
+                <SmtpPassword.While mode="replace">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <SmtpPassword.Input />
+                    <SmtpPassword.Stored>
+                      <SmtpPassword.ModeButton mode="keep">
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-16" />}
+                        >
+                          <Message message="platform.settings.password_undo" />
+                        </Suspense>
+                      </SmtpPassword.ModeButton>
+                    </SmtpPassword.Stored>
+                  </div>
+                </SmtpPassword.While>
+                <SmtpPassword.While mode="clear">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-40" />}
+                      >
+                        <Message message="platform.settings.password_removed" />
+                      </Suspense>
+                    </p>
+                    <SmtpPassword.ModeButton mode="keep">
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-24" />}
+                      >
+                        <Message message="platform.settings.password_remove_cancel" />
+                      </Suspense>
+                    </SmtpPassword.ModeButton>
+                  </div>
+                </SmtpPassword.While>
                 <ActionForm.FieldError name="password" />
               </Field.Content>
-              <SmtpPassword.Replacing>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
-                    <Message message="platform.settings.password_clear_help" />
-                  </Suspense>
-                </Field.Description>
-              </SmtpPassword.Replacing>
+              <SmtpPassword.Stored>
+                <SmtpPassword.While mode="replace">
+                  <Field.Description>
+                    <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                      <Message message="platform.settings.password_replace_help" />
+                    </Suspense>
+                  </Field.Description>
+                </SmtpPassword.While>
+              </SmtpPassword.Stored>
             </Field.Root>
           </SmtpPassword.Root>
 

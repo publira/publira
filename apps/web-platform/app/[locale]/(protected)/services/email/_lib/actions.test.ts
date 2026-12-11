@@ -95,22 +95,50 @@ describe("SMTP settings actions", () => {
     );
   });
 
-  it("passes a request to clear the stored password on to the API", async () => {
-    mockUpdatePlatformEmailSettings.mockResolvedValueOnce({
-      ok: true,
-      settings: {},
-    });
-    const formData = smtpFormData();
-    formData.set("password_update_mode", "3");
+  // Only the remove control clears the stored password: a box opened and left
+  // empty, or a mode the form does not post, keeps it.
+  it.each([
+    {
+      mode: "clear",
+      password: "",
+      sent: { password: "", passwordUpdateMode: 3 },
+    },
+    {
+      mode: "replace",
+      password: "new-secret",
+      sent: { password: "new-secret", passwordUpdateMode: 2 },
+    },
+    {
+      mode: "replace",
+      password: "",
+      sent: { password: "", passwordUpdateMode: 1 },
+    },
+    {
+      mode: "keep",
+      password: "stray",
+      sent: { password: "", passwordUpdateMode: 1 },
+    },
+    { mode: "3", password: "", sent: { password: "", passwordUpdateMode: 1 } },
+  ])(
+    "passes $mode with $password on to the API as $sent.passwordUpdateMode",
+    async ({ mode, password, sent }) => {
+      mockUpdatePlatformEmailSettings.mockResolvedValueOnce({
+        ok: true,
+        settings: {},
+      });
+      const formData = smtpFormData();
+      formData.set("password_mode", mode);
+      formData.set("password", password);
 
-    const { updatePlatformEmailSettingsAction } = await import("./actions");
+      const { updatePlatformEmailSettingsAction } = await import("./actions");
 
-    await updatePlatformEmailSettingsAction(null, formData);
+      await updatePlatformEmailSettingsAction(null, formData);
 
-    expect(mockUpdatePlatformEmailSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ passwordUpdateMode: 3 })
-    );
-  });
+      expect(mockUpdatePlatformEmailSettings).toHaveBeenCalledWith(
+        expect.objectContaining(sent)
+      );
+    }
+  );
 
   it("refuses a save that does not state a revision without calling the API", async () => {
     const formData = smtpFormData();

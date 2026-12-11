@@ -2,7 +2,7 @@
 title: Email
 description: Set the SMTP account the install sends mail through, let a tenant send through its own, and control what the mail looks like and where its links lead.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 The install sends mail for its readers, for each tenant's staff, and for the Platform Console's operators. All of it is sent by `publira worker`, through an SMTP server you provide: `publiractl setup` saved the platform's SMTP account, and a tenant can save one of its own. This page covers both, how to test them, and the settings that decide how a mail looks and where its links go.
@@ -70,9 +70,9 @@ A server that took the test message may still deliver it to spam; check the inbo
 
 ### Changing it
 
-In the Platform Console, choose **Email** under **Services** in the sidebar, change the values, and choose **Save**. A saved password is kept unless you choose **Change** beside it, and only for the server it was saved for: to save another host, port, username, or encryption, choose **Change** and enter the password again. Saving the field empty after **Change** removes it. An Operator or a Super admin can save, and an Auditor only sees the screen.
+In the Platform Console, choose **Email** under **Services** in the sidebar, change the values, and choose **Save**. A saved password is kept until you enter another after **Change**, or choose **Remove**, and only for the server it was saved for: to save another host, port, username, or encryption, choose **Change** and enter the password again. Saving the field empty after **Change** keeps it. An Operator or a Super admin can save, and an Auditor only sees the screen.
 
-![Username and Password with a password saved: the password is hidden, with Change under it.](./email-saved-password.png)
+![Username and Password with a password saved: the password is hidden, with Change and Remove under it.](./email-saved-password.png)
 
 From `publiractl`:
 

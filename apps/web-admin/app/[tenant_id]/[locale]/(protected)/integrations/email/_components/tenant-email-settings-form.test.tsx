@@ -14,15 +14,18 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
+import type { TenantSmtpSettings } from "#lib/email-settings-shared";
 import {
   SECRET_UPDATE_MODE_CLEAR,
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-  TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
-} from "#lib/email-settings-shared";
-import type { TenantSmtpSettings } from "#lib/email-settings-shared";
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "#lib/secret-update";
 
 import type {
   TenantEmailSettingsFormState,
@@ -127,6 +130,13 @@ const refusedSave = () =>
     })
   );
 
+/** What the Action asks the API to do with the stored password, from a post. */
+const passwordUpdateMode = (formData: FormData | undefined) =>
+  toSecretUpdateMode(
+    secretFormModeSchema.parse(formData?.get("password_mode")),
+    z.string().catch("").parse(formData?.get("password"))
+  );
+
 const passwordBox = () => {
   const password = document.querySelector<HTMLInputElement>(
     'input[name="password"]'
@@ -162,6 +172,7 @@ const settingsControls = () => [
   screen.getByRole("spinbutton", { name: /Port/u }),
   screen.getByRole("textbox", { name: /Username/u }),
   screen.getByRole("button", { name: "Change" }),
+  screen.getByRole("button", { name: "Remove" }),
   screen.getByRole("combobox", { name: /Encryption/u }),
   screen.getByRole("textbox", { name: /Sender name/u }),
   screen.getByRole("textbox", { name: /Sender email address/u }),
@@ -380,9 +391,8 @@ describe("TenantEmailSettingsForm", () => {
 
     await screen.findByText("Could not save.");
     const formData = saveAction.mock.calls[0]?.[1];
-    expect(formData?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_UNCHANGED)
-    );
+    expect(formData?.get("password_mode")).toBe("keep");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
     expect(formData?.has("password")).toBe(false);
   });
 
@@ -398,9 +408,7 @@ describe("TenantEmailSettingsForm", () => {
     const blank = saveAction.mock.calls[0]?.[1];
     expect(blank?.get("username")).toBe("");
     expect(blank?.get("password")).toBe("");
-    expect(blank?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_CLEAR)
-    );
+    expect(passwordUpdateMode(blank)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
 
     fireEvent.change(passwordBox(), { target: { value: "new-secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -408,34 +416,53 @@ describe("TenantEmailSettingsForm", () => {
     await waitFor(() => {
       expect(saveAction).toHaveBeenCalledTimes(2);
     });
-    expect(saveAction.mock.calls[1]?.[1].get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_REPLACE)
+    expect(passwordUpdateMode(saveAction.mock.calls[1]?.[1])).toBe(
+      SECRET_UPDATE_MODE_REPLACE
     );
+  });
+
+  // An empty box means the same here as for every other stored secret, so an
+  // administrator who opens it and saves without typing loses nothing.
+  it("keeps the stored password when its box is opened and left empty", async () => {
+    const saveAction = refusedSave();
+    await renderForm(storedSettings(), { saveAction });
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("Could not save.");
+    const formData = saveAction.mock.calls[0]?.[1];
+    expect(formData?.get("password")).toBe("");
+    expect(formData?.get("password_mode")).toBe("replace");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
   });
 
   // Moving saved credentials to a relay that takes none has to be able to drop
   // the stored password, which a blank username would otherwise be refused beside.
-  it("removes the stored password when its box is opened and left empty", async () => {
+  it("removes the stored password through its remove control", async () => {
     const saveAction = refusedSave();
     await renderForm(storedSettings(), { saveAction });
 
     fireEvent.change(screen.getByLabelText(/Username/u), {
       target: { value: "" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByText("Removed when you save.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByText("Removed when you save.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await screen.findByText("Could not save.");
     const formData = saveAction.mock.calls[0]?.[1];
     expect(formData?.get("username")).toBe("");
-    expect(formData?.get("password")).toBe("");
-    expect(formData?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_CLEAR)
-    );
+    expect(formData?.has("password")).toBe(false);
+    expect(formData?.get("password_mode")).toBe("clear");
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_CLEAR);
   });
 
   // The box opened again is empty, whatever it held before the change was
-  // cancelled, so saving it as it is removes the stored password.
+  // cancelled, so saving it as it is keeps the stored password.
   it("forgets a password typed before the change was cancelled", async () => {
     const saveAction = refusedSave();
     await renderForm(storedSettings(), { saveAction });
@@ -449,9 +476,7 @@ describe("TenantEmailSettingsForm", () => {
     await screen.findByText("Could not save.");
     const formData = saveAction.mock.calls[0]?.[1];
     expect(formData?.get("password")).toBe("");
-    expect(formData?.get("password_update_mode")).toBe(
-      String(SECRET_UPDATE_MODE_CLEAR)
-    );
+    expect(passwordUpdateMode(formData)).toBe(SECRET_UPDATE_MODE_UNCHANGED);
   });
 
   it("explains under the username what leaving it blank means", async () => {
@@ -467,7 +492,9 @@ describe("TenantEmailSettingsForm", () => {
   });
 
   it("says what an empty box does only while the stored password is open", async () => {
-    const note = "Saving with this box empty removes the stored password.";
+    const note =
+      "Saving with this box empty keeps the stored password. To remove it, cancel the change and choose Remove.";
+
     await renderForm(storedSettings());
 
     expect(screen.queryByText(note)).toBeNull();
@@ -557,7 +584,7 @@ describe("TenantEmailSettingsForm", () => {
     const message = await screen.findByText(refusal);
     const sent = saveAction.mock.calls[0]?.[1];
     expect(sent?.get("host")).toBe("smtp.elsewhere.example");
-    expect(sent?.get("password_update_mode")).toBe("1");
+    expect(sent?.get("password_mode")).toBe("keep");
     const change = screen.getByRole("button", { name: "Change" });
     expect(change.parentElement?.parentElement?.contains(message)).toBe(true);
   });

@@ -3787,7 +3787,10 @@
         "password": "密碼",
         "password_change": "變更",
         "password_change_cancel": "取消變更",
-        "password_clear_description": "保持空白並儲存將刪除已儲存的密碼。",
+        "password_remove": "刪除",
+        "password_removed": "儲存後將被刪除。",
+        "password_remove_cancel": "取消刪除",
+        "password_replace_description": "保持空白並儲存時，已儲存的密碼維持不變。要刪除它，請取消變更後選擇「刪除」。",
         "password_server_changed": "已儲存的密碼只在伺服器仍是儲存時的伺服器時才會保留。要儲存其他主機、連接埠、使用者名稱或加密方式，請選擇「變更」並重新輸入密碼。",
         "encryption": "加密方式",
         "encryption_none": "無",
@@ -4269,12 +4272,14 @@
         "validation": {
           "project_id_required": "請輸入Firebase專案ID。",
           "file_required": "請選擇服務帳戶金鑰檔案。",
-          "file_too_large": "該檔案太大，不是服務帳戶金鑰。請選擇從Firebase下載的JSON檔案。",
-          "not_json": "該檔案不是JSON。請選擇從Firebase下載的服務帳戶金鑰檔案。",
-          "not_service_account": "該檔案不是服務帳戶金鑰。請在Firebase控制台的「專案設定」→「服務帳戶」中下載。",
           "project_mismatch": "該金鑰屬於Firebase專案「{$key}」，而不是「{$entered}」。請上傳建置行動應用程式所用專案的金鑰，或更正專案ID。",
           "key_invalid": "無法使用該服務帳戶金鑰。請在Firebase控制台的「專案設定」→「服務帳戶」中產生新的私密金鑰並上傳。"
         }
+      },
+      "service_account_key": {
+        "too_large": "內容太大，不是服務帳戶金鑰。請使用為該服務帳戶下載的JSON金鑰檔案。",
+        "not_json": "內容不是JSON。請使用為該服務帳戶下載的JSON金鑰檔案。",
+        "not_service_account": "內容不是服務帳戶金鑰。請使用為該服務帳戶下載的JSON金鑰檔案。"
       },
       "api_keys": {
         "title": "API金鑰",
@@ -8883,8 +8888,11 @@
       },
       "password": "密碼",
       "password_change": "變更",
-      "password_clear_help": "保持空白並儲存將刪除已儲存的密碼。",
+      "password_replace_help": "保持空白並儲存時，已儲存的密碼維持不變。要刪除它，請復原變更後選擇「刪除」。",
       "password_undo": "復原變更",
+      "password_remove": "刪除",
+      "password_removed": "儲存後將被刪除。",
+      "password_remove_cancel": "取消刪除",
       "password_server_changed": "已儲存的密碼只在伺服器仍是儲存時的伺服器時才會保留。要儲存其他主機、連接埠、使用者名稱或加密方式，請選擇「變更」並重新輸入密碼。",
       "port": "連接埠",
       "port_invalid": "請輸入1到65535之間的整數連接埠號碼。",
@@ -9185,6 +9193,7 @@
         "secret_stored": "已儲存（隱藏）",
         "secret_stored_help": "儲存其他變更時，已儲存的秘密會維持不變。若要使用其他金鑰，請同時替換存取金鑰ID與秘密。",
         "secret_help": "請輸入與此存取金鑰ID對應的秘密。",
+        "secret_replace_help": "已儲存的秘密只能與已儲存的存取金鑰ID一起使用，因此替換存取金鑰會同時替換兩者，秘密不能留空。要繼續使用已儲存的存取金鑰，請選擇「保留已儲存的存取金鑰」。",
         "replace": "替換存取金鑰",
         "keep": "保留已儲存的存取金鑰"
       },
@@ -9275,6 +9284,7 @@
         "password_stored_help": "URL不變時儲存其他變更，已儲存的密碼會維持不變。若要改用其他URL或以其他帳戶登入，請同時替換使用者名稱與密碼。",
         "password_url_changed": "已儲存的密碼只在URL仍是儲存時的URL時才會保留。要儲存其他URL，請選擇「替換認證資訊」並重新輸入使用者名稱與密碼。",
         "password_help": "請輸入此使用者名稱的密碼。",
+        "password_replace_help": "已儲存的密碼只能與已儲存的使用者名稱一起使用，因此替換認證資訊會同時替換兩者，密碼不能留空。要繼續使用已儲存的認證資訊，請選擇「保留已儲存的認證資訊」。",
         "replace": "替換認證資訊",
         "keep": "保留已儲存的認證資訊"
       },

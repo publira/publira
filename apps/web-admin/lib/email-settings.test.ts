@@ -13,11 +13,11 @@ import {
   tenantEmailSettingsCacheTag,
   updateTenantEmailSettings,
 } from "./email-settings";
+import { TEST_EMAIL_RECIPIENT_TYPE_SELF } from "./email-settings-shared";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-  TEST_EMAIL_RECIPIENT_TYPE_SELF,
-} from "./email-settings-shared";
+} from "./secret-update";
 
 const {
   mockCacheLife,

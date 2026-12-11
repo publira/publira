@@ -134,7 +134,25 @@ describe("saveFcmCredentialsAction", () => {
 
     expect(result).toEqual({
       message:
-        "That file is not JSON. Select the service account key file Firebase downloaded.",
+        "That is not JSON. Use the JSON key file downloaded for the service account.",
+      ok: false,
+    });
+    expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
+  });
+
+  // The Google Play key is held to the same bound and message, so a key turned
+  // away on one screen is not taken on the other.
+  it("refuses a file too large to be a service account key", async () => {
+    const { saveFcmCredentialsAction } = await import("./actions");
+
+    const result = await saveFcmCredentialsAction(
+      null,
+      saveFormData("example-app", "x".repeat(16 * 1024 + 1))
+    );
+
+    expect(result).toEqual({
+      message:
+        "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
       ok: false,
     });
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
@@ -153,7 +171,7 @@ describe("saveFcmCredentialsAction", () => {
 
     expect(result?.ok).toBe(false);
     expect(result?.message).toBe(
-      "That file is not a service account key. Download one from Project settings → Service accounts in the Firebase console."
+      "That is not a service account key. Use the JSON key file downloaded for the service account."
     );
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
   });

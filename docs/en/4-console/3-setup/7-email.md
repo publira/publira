@@ -2,7 +2,7 @@
 title: Email
 description: Send the tenant's mail through the publisher's own SMTP server, and receive readers' replies to contact messages back in the console.
 published: 2026-10-07
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 The tenant sends mail to its readers and its staff: address confirmations, password resets, purchase receipts, invitations, replies to contact messages. Until a Tenant admin sets up a server of the tenant's own, all of it goes out through the platform's mail server, from the platform's address, which the operator chooses. **Integrations** › **Email** sends it through the publisher's own SMTP server instead, from an address on the publisher's domain.
@@ -49,7 +49,7 @@ Have these from whoever runs the publisher's mail:
 
 ![The SMTP connection test dialog: Send it to myself, Close, and Run the test.](./email-test-connection.png)
 
-A saved password is never shown again. The field shows that one is stored, and **Change** replaces it. It is kept only for the server it was saved for, so to save another host, port, username, or encryption, choose **Change** and enter it again. Saving after **Change** with the box left empty removes it, which is how the tenant moves to a relay that takes no credentials: clear **Username** as well, since a username without a password is refused.
+A saved password is never shown again. The field shows that one is stored, **Change** replaces it, and **Remove** removes it when you save; **Cancel the change** and **Keep it** go back to the stored one. Saving after **Change** with the box left empty keeps it, as it does for every stored secret in the console. It is kept only for the server it was saved for, so to save another host, port, username, or encryption, choose **Change** and enter it again. **Remove** is how the tenant moves to a relay that takes no credentials: clear **Username** as well, since a username without a password is refused.
 
 ## When it stops working
 

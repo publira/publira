@@ -37,6 +37,25 @@ const credentialModeItems = [
 const isCredentialMode = (value: string): value is StorageCredentialMode =>
   value === "access_key" || value === "ambient";
 
+/**
+ * What the secret box says. Replacing a stored key says why the box cannot be
+ * left empty to keep the stored secret, as other stored secrets can: the
+ * server keeps one only beside the access key ID it was saved with.
+ */
+const secretHelp = (hasStored: boolean, keepsStored: boolean) => {
+  if (keepsStored) {
+    return (
+      <ClientMessage message="platform.storage.credentials.secret_stored_help" />
+    );
+  }
+
+  return hasStored ? (
+    <ClientMessage message="platform.storage.credentials.secret_replace_help" />
+  ) : (
+    <ClientMessage message="platform.storage.credentials.secret_help" />
+  );
+};
+
 interface StorageCredentialFieldsProps {
   settings: Pick<PlatformStorageSettings, "accessKeyId" | "hasSecretAccessKey">;
 }
@@ -148,11 +167,7 @@ export const StorageCredentialFields = ({
               )}
             </Field.Content>
             <Field.Description>
-              {keepsStoredKey ? (
-                <ClientMessage message="platform.storage.credentials.secret_stored_help" />
-              ) : (
-                <ClientMessage message="platform.storage.credentials.secret_help" />
-              )}
+              {secretHelp(hasStoredKey, keepsStoredKey)}
             </Field.Description>
           </Field.Root>
 

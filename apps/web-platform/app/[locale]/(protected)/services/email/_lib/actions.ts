@@ -16,9 +16,6 @@ import {
 } from "#lib/email-settings";
 import type { PlatformSmtpSettings } from "#lib/email-settings-shared";
 import {
-  SECRET_UPDATE_MODE_CLEAR,
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
   TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
   TEST_EMAIL_RECIPIENT_TYPE_SELF,
 } from "#lib/email-settings-shared";
@@ -30,6 +27,12 @@ import {
 } from "#lib/form-schemas";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "#lib/secret-update";
+import type { SecretFormMode } from "#lib/secret-update";
 
 export type PlatformEmailSettingsFormState =
   | {
@@ -56,18 +59,6 @@ const loadActionCatalog = async () => {
   return { locale, t };
 };
 
-const secretUpdateModeFormSchema = z.preprocess((value) => {
-  const raw = isFormText(value) ? value.trim() : "";
-
-  if (raw === String(SECRET_UPDATE_MODE_REPLACE)) {
-    return SECRET_UPDATE_MODE_REPLACE;
-  }
-
-  return raw === String(SECRET_UPDATE_MODE_CLEAR)
-    ? SECRET_UPDATE_MODE_CLEAR
-    : SECRET_UPDATE_MODE_UNCHANGED;
-}, z.number());
-
 const recipientTypeFormSchema = z.preprocess((value) => {
   const raw = isFormText(value) ? value.trim() : "";
 
@@ -92,7 +83,7 @@ const smtpFormSchema = async (locale: Locale) => {
       (value) => (isFormText(value) ? value : ""),
       z.string()
     ),
-    passwordUpdateMode: secretUpdateModeFormSchema,
+    passwordMode: secretFormModeSchema,
     port: intFormSchema(t("platform.settings.port_invalid"), {
       fallback: 587,
       max: 65_535,
@@ -120,12 +111,31 @@ const smtpSaveFormSchema = async (locale: Locale) => {
   });
 };
 
+/**
+ * The password as the API takes it: sent only when it replaces the stored
+ * one, which an opened box left empty does not.
+ */
+const toPasswordUpdate = ({
+  password,
+  passwordMode,
+}: {
+  password: string;
+  passwordMode: SecretFormMode;
+}) => {
+  const passwordUpdateMode = toSecretUpdateMode(passwordMode, password);
+
+  return {
+    password: passwordUpdateMode === SECRET_UPDATE_MODE_REPLACE ? password : "",
+    passwordUpdateMode,
+  };
+};
+
 const smtpFormFields = {
   encryption: "value",
   fromAddress: { kind: "value", name: "from_address" },
   host: "value",
   password: "value",
-  passwordUpdateMode: { kind: "value", name: "password_update_mode" },
+  passwordMode: { kind: "value", name: "password_mode" },
   port: "value",
   recipientEmail: { kind: "value", name: "recipient_email" },
   recipientType: { kind: "value", name: "recipient_type" },
@@ -155,8 +165,7 @@ export const updatePlatformEmailSettingsAction = async (
       expectedRevision: parsed.data.revision,
       fromAddress: parsed.data.fromAddress,
       host: parsed.data.host,
-      password: parsed.data.password,
-      passwordUpdateMode: parsed.data.passwordUpdateMode,
+      ...toPasswordUpdate(parsed.data),
       port: parsed.data.port,
       replyTo: parsed.data.replyTo,
       username: parsed.data.username,
@@ -201,8 +210,7 @@ export const sendPlatformSmtpTestEmailAction = async (
       encryption: parsed.data.encryption,
       fromAddress: parsed.data.fromAddress,
       host: parsed.data.host,
-      password: parsed.data.password,
-      passwordUpdateMode: parsed.data.passwordUpdateMode,
+      ...toPasswordUpdate(parsed.data),
       port: parsed.data.port,
       recipientEmail: parsed.data.recipientEmail,
       recipientType: parsed.data.recipientType,

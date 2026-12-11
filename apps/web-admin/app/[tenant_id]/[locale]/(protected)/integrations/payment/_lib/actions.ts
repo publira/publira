@@ -38,6 +38,12 @@ import {
   secretKeySchema,
   toSecretKeyUpdate,
 } from "#lib/secret-key-form";
+import { SECRET_UPDATE_MODE_REPLACE } from "#lib/secret-update";
+import {
+  checkServiceAccountKey,
+  MAX_SERVICE_ACCOUNT_KEY_BYTES,
+  SERVICE_ACCOUNT_KEY_TOO_LARGE,
+} from "#lib/service-account-key";
 import {
   tenantStorePaymentSettingsCacheTag,
   updateTenantStorePaymentSettings,
@@ -521,7 +527,10 @@ const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
       issuerId: optionalSecretSchema.transform((value) => value.trim()),
       keyId: optionalSecretSchema.transform((value) => value.trim()),
       privateKey: secretKeySchema(fileTooLarge),
-      serviceAccountKey: secretKeySchema(fileTooLarge),
+      serviceAccountKey: secretKeySchema(
+        t(SERVICE_ACCOUNT_KEY_TOO_LARGE),
+        MAX_SERVICE_ACCOUNT_KEY_BYTES
+      ),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((value, ctx) => {
@@ -606,6 +615,18 @@ export const updateTenantStorePaymentSettingsAction = async (
     toSecretKeyUpdate(parsed.data.privateKey),
     toSecretKeyUpdate(parsed.data.serviceAccountKey),
   ]);
+
+  if (serviceAccountKey.mode === SECRET_UPDATE_MODE_REPLACE) {
+    const key = checkServiceAccountKey(serviceAccountKey.value);
+
+    if (!key.ok) {
+      return {
+        fieldErrors: { serviceAccountKey: t(key.message) },
+        message: t("errors.validation"),
+        ok: false,
+      };
+    }
+  }
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(parsed.data.tenantId, locale, () =>

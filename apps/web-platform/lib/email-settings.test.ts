@@ -7,14 +7,16 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
   TEST_EMAIL_RECIPIENT_TYPE_SELF,
   getPlatformEmailSettings,
   platformEmailSettingsCacheTag,
   sendPlatformSmtpTestEmail,
   updatePlatformEmailSettings,
 } from "./email-settings";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "./secret-update";
 
 const {
   mockCacheLife,

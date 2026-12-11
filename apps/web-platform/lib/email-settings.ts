@@ -21,14 +21,12 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import { SECRET_UPDATE_MODE_UNCHANGED } from "./email-settings-shared";
 import type { PlatformSmtpSettings } from "./email-settings-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
 
 export {
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
   TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
   TEST_EMAIL_RECIPIENT_TYPE_SELF,
 } from "./email-settings-shared";

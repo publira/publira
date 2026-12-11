@@ -3787,7 +3787,10 @@
         "password": "비밀번호",
         "password_change": "변경",
         "password_change_cancel": "변경 취소",
-        "password_clear_description": "비운 채로 저장하면 저장된 비밀번호가 삭제됩니다.",
+        "password_remove": "삭제",
+        "password_removed": "저장하면 삭제됩니다.",
+        "password_remove_cancel": "삭제 취소",
+        "password_replace_description": "비운 채로 저장해도 저장된 비밀번호는 그대로 유지됩니다. 삭제하려면 변경을 취소한 뒤 '삭제'를 선택하세요.",
         "password_server_changed": "저장된 비밀번호는 저장할 때의 서버 그대로일 때만 유지됩니다. 다른 호스트, 포트, 사용자 이름, 암호화 방식으로 저장하려면 '변경'을 선택하고 비밀번호를 다시 입력하세요.",
         "encryption": "암호화 방식",
         "encryption_none": "없음",
@@ -4269,12 +4272,14 @@
         "validation": {
           "project_id_required": "Firebase 프로젝트 ID를 입력해 주세요.",
           "file_required": "서비스 계정 키 파일을 선택해 주세요.",
-          "file_too_large": "서비스 계정 키로 보기에는 너무 큰 파일입니다. Firebase에서 내려받은 JSON 파일을 선택해 주세요.",
-          "not_json": "JSON 파일이 아닙니다. Firebase에서 내려받은 서비스 계정 키 파일을 선택해 주세요.",
-          "not_service_account": "서비스 계정 키가 아닙니다. Firebase 콘솔의 프로젝트 설정 → 서비스 계정에서 내려받아 주세요.",
           "project_mismatch": "이 키는 \"{$entered}\"가 아니라 Firebase 프로젝트 \"{$key}\"의 키입니다. 모바일 앱이 빌드된 프로젝트의 키를 올리거나 프로젝트 ID를 고쳐 주세요.",
           "key_invalid": "이 서비스 계정 키는 사용할 수 없습니다. Firebase 콘솔의 프로젝트 설정 → 서비스 계정에서 새 비공개 키를 생성해 올려 주세요."
         }
+      },
+      "service_account_key": {
+        "too_large": "서비스 계정 키로 보기에는 너무 큽니다. 서비스 계정용으로 내려받은 JSON 키 파일을 사용해 주세요.",
+        "not_json": "JSON이 아닙니다. 서비스 계정용으로 내려받은 JSON 키 파일을 사용해 주세요.",
+        "not_service_account": "서비스 계정 키가 아닙니다. 서비스 계정용으로 내려받은 JSON 키 파일을 사용해 주세요."
       },
       "api_keys": {
         "title": "API 키",
@@ -8883,8 +8888,11 @@
       },
       "password": "비밀번호",
       "password_change": "변경",
-      "password_clear_help": "비운 채로 저장하면 저장된 비밀번호가 삭제됩니다.",
+      "password_replace_help": "비운 채로 저장해도 저장된 비밀번호는 그대로 유지됩니다. 삭제하려면 변경을 취소한 뒤 '삭제'를 선택하세요.",
       "password_undo": "변경 취소",
+      "password_remove": "삭제",
+      "password_removed": "저장하면 삭제됩니다.",
+      "password_remove_cancel": "삭제 취소",
       "password_server_changed": "저장된 비밀번호는 저장할 때의 서버 그대로일 때만 유지됩니다. 다른 호스트, 포트, 사용자 이름, 암호화 방식으로 저장하려면 '변경'을 선택하고 비밀번호를 다시 입력하세요.",
       "port": "포트",
       "port_invalid": "포트는 1~65535 사이의 정수로 입력해 주세요.",
@@ -9185,6 +9193,7 @@
         "secret_stored": "저장됨(숨김)",
         "secret_stored_help": "다른 항목을 변경해 저장해도 저장된 시크릿은 그대로 유지됩니다. 다른 키를 사용하려면 액세스 키 ID와 시크릿을 함께 교체하세요.",
         "secret_help": "이 액세스 키 ID에 해당하는 시크릿을 입력하세요.",
+        "secret_replace_help": "저장된 시크릿은 저장된 액세스 키 ID와 함께일 때만 쓸 수 있으므로, 액세스 키를 교체하면 둘 다 바뀌고 시크릿은 비워 둘 수 없습니다. 저장된 것을 계속 쓰려면 '저장된 액세스 키 유지'를 선택하세요.",
         "replace": "액세스 키 교체",
         "keep": "저장된 액세스 키 유지"
       },
@@ -9275,6 +9284,7 @@
         "password_stored_help": "이 URL 그대로 다른 항목을 변경해 저장해도 저장된 비밀번호는 그대로 유지됩니다. 다른 URL로 옮기거나 다른 계정으로 로그인하려면 사용자 이름과 비밀번호를 함께 교체하세요.",
         "password_url_changed": "저장된 비밀번호는 저장할 때의 URL 그대로일 때만 유지됩니다. 다른 URL로 저장하려면 '인증 정보 교체'를 선택하고 사용자 이름과 비밀번호를 다시 입력하세요.",
         "password_help": "이 사용자 이름의 비밀번호를 입력하세요.",
+        "password_replace_help": "저장된 비밀번호는 저장된 사용자 이름과 함께일 때만 쓸 수 있으므로, 인증 정보를 교체하면 둘 다 바뀌고 비밀번호는 비워 둘 수 없습니다. 저장된 것을 계속 쓰려면 '저장된 인증 정보 유지'를 선택하세요.",
         "replace": "인증 정보 교체",
         "keep": "저장된 인증 정보 유지"
       },
