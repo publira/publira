@@ -189,6 +189,20 @@ func TestStoreReadsATokenStoredShortAsUnavailable(t *testing.T) {
 	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); !errors.Is(err, ErrSecretTooShort) || !IsUnavailable(err) {
 		t.Fatalf("LoadEnabledSecrets error = %v, want %v", err, ErrSecretTooShort)
 	}
+	cfg, err := store.GetPublic(t.Context(), tenantID)
+	if err != nil {
+		t.Fatalf("GetPublic: %v", err)
+	}
+	if field, _ := cfg.Field(sendgrid.FieldWebhookToken); cfg.Ready || field.Configured {
+		t.Fatalf("GetPublic = %+v, want the token read as not stored and the settings not ready", cfg)
+	}
+	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
+		Provider: sendgrid.ID,
+		Enabled:  true,
+		Domain:   "reply.example.com",
+	}, AuditMeta{}); !errors.Is(err, ErrFieldsRequired) {
+		t.Fatalf("Upsert keeping the short token error = %v, want %v", err, ErrFieldsRequired)
+	}
 
 	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
 		Provider: sendgrid.ID,
@@ -200,6 +214,9 @@ func TestStoreReadsATokenStoredShortAsUnavailable(t *testing.T) {
 	}
 	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil {
 		t.Fatalf("LoadEnabledSecrets after the token is replaced: %v", err)
+	}
+	if cfg, err := store.GetPublic(t.Context(), tenantID); err != nil || !cfg.Ready {
+		t.Fatalf("GetPublic after the token is replaced = %+v, %v, want ready", cfg, err)
 	}
 }
 

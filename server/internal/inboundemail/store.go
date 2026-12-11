@@ -64,7 +64,8 @@ type Store struct {
 
 // New answers a Store that validates settings against the providers in
 // registry. The encryptor and the recorder may be nil for a caller that only
-// reads [Store.GetPublic].
+// reads [Store.GetPublic], which without an encryptor cannot tell a value
+// shorter than its field allows from any other and reads it as stored.
 func New(queries Querier, encryptor SecretManager, registry *inboundprovider.Registry, recorder auditlog.Recorder, logger *slog.Logger) *Store {
 	if logger == nil {
 		logger = slog.Default()
@@ -78,10 +79,14 @@ func New(queries Querier, encryptor SecretManager, registry *inboundprovider.Reg
 	}
 }
 
-// storedFields are a row's two maps, keyed by field name.
+// storedFields are a row's two maps, keyed by field name, and the fields
+// whose stored value is shorter than the field allows.
 type storedFields struct {
 	encrypted map[string]string
 	hints     map[string]string
+	// short names the fields [Store.markShort] found shorter than they allow.
+	// They count as not stored: what reads them refuses them.
+	short map[string]bool
 }
 
 // GetPublic returns the non-secret configuration for tenantID. A missing row
@@ -101,6 +106,9 @@ func (s *Store) GetPublic(ctx context.Context, tenantID uuid.UUID) (PublicConfig
 	stored, err := decodeStoredFields(row)
 	if err != nil {
 		return PublicConfig{}, err
+	}
+	if provider, ok := s.providers.Lookup(row.Provider); ok {
+		s.markShort(provider.Declaration(), &stored)
 	}
 	return s.publicConfig(row, stored), nil
 }
@@ -181,6 +189,7 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 		}
 	}
 
+	s.markShort(declaration, &stored)
 	if input.Enabled {
 		if domain == "" {
 			return PublicConfig{}, ErrDomainRequired
@@ -322,6 +331,7 @@ func (s *Store) publicConfig(row dbmodels.TenantInboundEmailConfig, stored store
 	declaration := provider.Declaration()
 	for _, field := range declaration.Fields {
 		_, configured := stored.encrypted[field.Name]
+		configured = configured && !stored.short[field.Name]
 		state := FieldState{Name: field.Name, Configured: configured}
 		if configured {
 			state.Hint = stored.hints[field.Name]
@@ -333,9 +343,41 @@ func (s *Store) publicConfig(row dbmodels.TenantInboundEmailConfig, stored store
 }
 
 // missingRequired names the required fields of declaration that stored does
-// not hold.
+// not hold, or holds a value too short of.
 func missingRequired(declaration inboundprovider.Declaration, stored storedFields) []string {
-	return declaration.Missing(inboundprovider.Credentials(stored.encrypted))
+	present := make(inboundprovider.Credentials, len(stored.encrypted))
+	for name, encrypted := range stored.encrypted {
+		if !stored.short[name] {
+			present[name] = encrypted
+		}
+	}
+	return declaration.Missing(present)
+}
+
+// markShort records in stored which of declaration's fields hold a value
+// shorter than the field allows, such as a webhook token saved before the
+// field declared its minimum length. It opens only the values of fields that
+// declare one, and none on a store with no encryptor. A value that does not
+// open is not marked: [Store.LoadEnabledSecrets] reports it.
+func (s *Store) markShort(declaration inboundprovider.Declaration, stored *storedFields) {
+	stored.short = nil
+	if s.encryptor == nil {
+		return
+	}
+	for _, field := range declaration.Fields {
+		encrypted, ok := stored.encrypted[field.Name]
+		if !ok || field.MinLength == 0 {
+			continue
+		}
+		value, err := decryptEnvelope(encrypted, s.encryptor)
+		if err != nil || !field.TooShort(value) {
+			continue
+		}
+		if stored.short == nil {
+			stored.short = map[string]bool{}
+		}
+		stored.short[field.Name] = true
+	}
 }
 
 // hintFor answers what the console shows for a stored value of field.
