@@ -6,6 +6,10 @@
  * `REAUTHENTICATION_REQUIRED` until the operator proves again who they are.
  * The proof earns a step-up token, kept in its own cookie and sent beside the
  * session by `stepUpCallOptions`, and the form that was refused is sent again.
+ *
+ * The console asks before it calls when it holds no token, rather than waiting
+ * for the API to refuse: a server of the release before this console's takes
+ * a session alone, and the console still asks for the proof against it.
  */
 
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
@@ -23,9 +27,11 @@ import {
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
+import { getPlatformCurrentOperator } from "./auth";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getMessagesFor } from "./messages";
-import { writeStepUpCookie } from "./step-up";
+import { normalizePlatformRole } from "./roles";
+import { hasStepUpToken, writeStepUpCookie } from "./step-up";
 
 /**
  * The state an Action answers when the API refused it for want of a recent
@@ -85,15 +91,71 @@ const holdsAuthenticator = async (accessToken: string): Promise<boolean> => {
 };
 
 /**
- * Run a Server Action's work, and answer a refusal for want of a
- * re-authentication with the state that asks the operator for one. Every other
- * outcome is `run`'s own. Wrap it inside `withPlatformSessionReauth`, so a
- * session that is gone still signs the operator out first.
+ * The least role an operation asking for a re-authentication admits, as the
+ * platform API's `stepUpProcedures` gives it. A weaker role is not asked for a
+ * proof that would not admit it, and reaches the API's own refusal instead.
+ */
+export type StepUpLeastRole = "platform_operator" | "platform_super_admin";
+
+const reachesRole = (role: string, least: StepUpLeastRole): boolean => {
+  const normalized = normalizePlatformRole(role);
+
+  return least === "platform_operator"
+    ? normalized === "platform_operator" ||
+        normalized === "platform_super_admin"
+    : normalized === "platform_super_admin";
+};
+
+/**
+ * Whether the signed-in operator would be asked for a proof before `run`: they
+ * hold no step-up token, and their role reaches `least`. An operator that
+ * cannot be read is left to `run`, whose refusal says why.
+ */
+const asksBeforeCalling = async (least: StepUpLeastRole): Promise<boolean> => {
+  if (await hasStepUpToken()) {
+    return false;
+  }
+
+  const current = await getPlatformCurrentOperator();
+
+  return current.ok && reachesRole(current.operator.role, least);
+};
+
+const reauthenticationRequired = async (
+  locale: Locale
+): Promise<ReauthenticationRequiredState> => {
+  const [t, accessToken] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(),
+  ]);
+
+  return {
+    message: t("platform.reauthentication.required"),
+    ok: false,
+    reauthentication: {
+      authenticator: await holdsAuthenticator(accessToken),
+    },
+  };
+};
+
+/**
+ * Run a Server Action's work, an operation that asks for a re-authentication
+ * of an operator whose role reaches `least`, and answer for want of one with
+ * the state that asks the operator for it: before `run` when this browser holds
+ * no step-up token, and after it when the API refused the token it holds.
+ * Every other outcome is `run`'s own. Wrap it inside
+ * `withPlatformSessionReauth`, so a session that is gone still signs the
+ * operator out first.
  */
 export const withReauthentication = async <T>(
   locale: Locale,
+  least: StepUpLeastRole,
   run: () => Promise<T>
 ): Promise<T | ReauthenticationRequiredState> => {
+  if (await asksBeforeCalling(least)) {
+    return reauthenticationRequired(locale);
+  }
+
   try {
     return await run();
   } catch (error) {
@@ -101,18 +163,7 @@ export const withReauthentication = async <T>(
       throw error;
     }
 
-    const [t, accessToken] = await Promise.all([
-      getMessagesFor(locale),
-      resolveAccessToken(),
-    ]);
-
-    return {
-      message: t("platform.reauthentication.required"),
-      ok: false,
-      reauthentication: {
-        authenticator: await holdsAuthenticator(accessToken),
-      },
-    };
+    return reauthenticationRequired(locale);
   }
 };
 

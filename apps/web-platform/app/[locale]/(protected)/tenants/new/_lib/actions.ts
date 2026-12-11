@@ -87,7 +87,7 @@ export const createTenantAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       createPlatformTenant({ ...parsed.data, locale })
     )
   );

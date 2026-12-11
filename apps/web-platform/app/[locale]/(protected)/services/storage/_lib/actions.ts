@@ -71,7 +71,7 @@ export const updatePlatformStorageSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformStorageSettings(
         toStorageInput(parsed.data),
         parsed.data.revision,

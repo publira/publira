@@ -51,7 +51,7 @@ export const updatePlatformSecurityPolicyAction = async (
   const { data } = parsed;
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformSecurityPolicy(
         {
           anonymousReadLimits: {
@@ -192,7 +192,7 @@ export const updatePlatformCommunityLimitsAction = async (
   const { data } = parsed;
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformCommunityLimits(
         {
           commentPost: {
@@ -266,7 +266,7 @@ export const updatePlatformRetentionDefaultsAction = async (
   const { revision, ...defaults } = parsed.data;
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformRetentionDefaults(defaults, revision, locale)
     )
   );

@@ -4,6 +4,7 @@ import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import type * as LocaleModule from "#lib/locale";
 import { platformPolicyCacheTag } from "#lib/platform-policy";
 import type * as PlatformPolicyModule from "#lib/platform-policy";
+import type * as StepUpModule from "#lib/step-up";
 
 import {
   communityLimitsFormFields,
@@ -22,6 +23,13 @@ const {
   mockUpdatePlatformRetentionDefaults: vi.fn(),
   mockUpdatePlatformSecurityPolicy: vi.fn(),
   mockUpdateTag: vi.fn(),
+}));
+
+// This browser holds a step-up token, so each Action reaches the call it
+// makes; asking before the call is `lib/reauthentication.test.ts`'s.
+vi.mock("#lib/step-up", async (importOriginal) => ({
+  ...(await importOriginal<typeof StepUpModule>()),
+  hasStepUpToken: () => Promise.resolve(true),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));

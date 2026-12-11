@@ -151,7 +151,7 @@ export const deleteEndUserAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       deletePlatformEndUser(resolved.userId, locale)
     )
   );

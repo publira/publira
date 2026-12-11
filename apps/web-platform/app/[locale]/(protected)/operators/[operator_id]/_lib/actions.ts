@@ -131,7 +131,7 @@ export const updateOperatorRoleAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_super_admin", () =>
       updatePlatformOperatorRole({
         locale,
         role,
@@ -277,7 +277,7 @@ export const deactivateOperatorAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_super_admin", () =>
       deactivatePlatformOperator(resolved.target.id, locale)
     )
   );

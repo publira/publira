@@ -76,7 +76,7 @@ export const updatePlatformSearchSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformSearchSettings(
         toSearchInput(parsed.data),
         parsed.data.revision,
@@ -183,7 +183,7 @@ export const updatePlatformSearchAnalysisAction = async (
         };
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformSearchSettings(
         {
           ...change,

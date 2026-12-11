@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LocaleModule from "#lib/locale";
+import type * as StepUpModule from "#lib/step-up";
 
 const {
   mockAssertSameOrigin,
@@ -31,6 +32,13 @@ const {
   mockUnsuspendPlatformOperator: vi.fn(),
   mockUpdatePlatformOperatorRole: vi.fn(),
   mockUpdateTag: vi.fn<(tag: string) => void>(),
+}));
+
+// This browser holds a step-up token, so each Action reaches the call it
+// makes; asking before the call is `lib/reauthentication.test.ts`'s.
+vi.mock("#lib/step-up", async (importOriginal) => ({
+  ...(await importOriginal<typeof StepUpModule>()),
+  hasStepUpToken: () => Promise.resolve(true),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));

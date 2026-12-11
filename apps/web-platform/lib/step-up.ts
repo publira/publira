@@ -27,6 +27,16 @@ export const stepUpCallOptions = async (accessToken: string) => {
 };
 
 /**
+ * Whether this browser holds a step-up token. The cookie lives as long as the
+ * token, so a token past its expiry is one the browser no longer holds.
+ */
+export const hasStepUpToken = async (): Promise<boolean> => {
+  const cookieStore = await cookies();
+
+  return (cookieStore.get(STEP_UP_COOKIE_NAME)?.value?.trim() ?? "") !== "";
+};
+
+/**
  * Keep the step-up token a re-authentication earned, replacing the one before,
  * until the expiry the API gave it.
  *

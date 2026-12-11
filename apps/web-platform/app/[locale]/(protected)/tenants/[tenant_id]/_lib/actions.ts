@@ -245,7 +245,7 @@ export const deleteTenantAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_super_admin", () =>
       deletePlatformTenant(parsed.data.tenantId, parsed.data.name, locale)
     )
   );
@@ -289,7 +289,7 @@ export const updateTenantNameAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformTenant(
         parsed.data.tenantId,
         { name: parsed.data.name },
@@ -339,7 +339,7 @@ export const updateTenantDomainAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformTenant(
         parsed.data.tenantId,
         {
@@ -391,7 +391,7 @@ export const addTenantMemberAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       addPlatformTenantMember({ ...parsed.data, locale })
     )
   );
@@ -439,7 +439,7 @@ export const updateTenantMemberRoleAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformTenantMemberRole(
         parsed.data.tenantId,
         parsed.data.userId,
@@ -530,7 +530,7 @@ export const createTenantAdminInvitationAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       createPlatformTenantAdminInvitation(
         parsed.data.tenantId,
         parsed.data.email,

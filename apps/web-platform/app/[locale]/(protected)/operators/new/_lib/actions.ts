@@ -67,7 +67,7 @@ export const createOperatorAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_super_admin", () =>
       createPlatformOperator({ ...parsed.data, locale })
     )
   );

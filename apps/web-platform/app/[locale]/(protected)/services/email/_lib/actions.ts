@@ -163,7 +163,7 @@ export const updatePlatformEmailSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    withReauthentication(locale, () =>
+    withReauthentication(locale, "platform_operator", () =>
       updatePlatformEmailSettings({
         locale,
         encryption: parsed.data.encryption,

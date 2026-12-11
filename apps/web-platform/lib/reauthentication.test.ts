@@ -8,18 +8,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockGetMfaStatus,
+  mockGetPlatformCurrentOperator,
+  mockHasStepUpToken,
   mockReauthenticate,
   mockResolveAccessToken,
   mockWriteStepUpCookie,
 } = vi.hoisted(() => ({
   mockGetMfaStatus: vi.fn(),
+  mockGetPlatformCurrentOperator: vi.fn(),
+  mockHasStepUpToken: vi.fn(),
   mockReauthenticate: vi.fn(),
   mockResolveAccessToken: vi.fn(),
   mockWriteStepUpCookie: vi.fn(),
 }));
 
 vi.mock("./step-up", () => ({
+  hasStepUpToken: mockHasStepUpToken,
   writeStepUpCookie: mockWriteStepUpCookie,
+}));
+
+vi.mock("./auth", () => ({
+  getPlatformCurrentOperator: mockGetPlatformCurrentOperator,
 }));
 
 vi.mock("./api-client", () => ({
@@ -50,14 +59,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
   mockResolveAccessToken.mockResolvedValue("session-token");
+  mockHasStepUpToken.mockResolvedValue(true);
+  signedInAs("platform_super_admin");
 });
+
+const signedInAs = (role: string) => {
+  mockGetPlatformCurrentOperator.mockResolvedValue({
+    ok: true,
+    operator: { role },
+  });
+};
 
 describe("withReauthentication", () => {
   it("answers what the work answered", async () => {
     const { withReauthentication } = await import("./reauthentication");
 
     await expect(
-      withReauthentication("en", () => Promise.resolve({ ok: true as const }))
+      withReauthentication("en", "platform_operator", () =>
+        Promise.resolve({ ok: true as const })
+      )
     ).resolves.toEqual({ ok: true });
   });
 
@@ -67,7 +87,7 @@ describe("withReauthentication", () => {
     const { isReauthenticationRequired, withReauthentication } =
       await import("./reauthentication");
 
-    const result = await withReauthentication("en", () =>
+    const result = await withReauthentication("en", "platform_operator", () =>
       Promise.reject(
         refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
       )
@@ -89,7 +109,7 @@ describe("withReauthentication", () => {
     const { withReauthentication } = await import("./reauthentication");
 
     await expect(
-      withReauthentication("en", () =>
+      withReauthentication("en", "platform_operator", () =>
         Promise.reject(
           refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
         )
@@ -97,12 +117,48 @@ describe("withReauthentication", () => {
     ).resolves.toMatchObject({ reauthentication: { authenticator: false } });
   });
 
+  it("asks before calling when this browser holds no step-up token", async () => {
+    mockHasStepUpToken.mockResolvedValue(false);
+    mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+
+    const { withReauthentication } = await import("./reauthentication");
+    const run = vi.fn(() => Promise.resolve({ ok: true as const }));
+
+    await expect(
+      withReauthentication("en", "platform_operator", run)
+    ).resolves.toEqual({
+      message: "Confirm it's you to make this change.",
+      ok: false,
+      reauthentication: { authenticator: false },
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  // A weaker role is refused by the API for its role, not asked for a proof
+  // that would not admit it.
+  it("calls without asking for an operator whose role the operation does not admit", async () => {
+    mockHasStepUpToken.mockResolvedValue(false);
+    signedInAs("platform_operator");
+
+    const { withReauthentication } = await import("./reauthentication");
+    const refusal = new ConnectError("denied", Code.PermissionDenied);
+
+    await expect(
+      withReauthentication("en", "platform_super_admin", () =>
+        Promise.reject(refusal)
+      )
+    ).rejects.toBe(refusal);
+    expect(mockGetMfaStatus).not.toHaveBeenCalled();
+  });
+
   it("lets any other failure through", async () => {
     const { withReauthentication } = await import("./reauthentication");
     const error = new ConnectError("denied", Code.PermissionDenied);
 
     await expect(
-      withReauthentication("en", () => Promise.reject(error))
+      withReauthentication("en", "platform_operator", () =>
+        Promise.reject(error)
+      )
     ).rejects.toBe(error);
   });
 });
