@@ -936,8 +936,38 @@ const emailRefusalOf = (
   return undefined;
 };
 
+/**
+ * Why the API did not take a request a signed-out form sent: it held the
+ * request off for coming too often (`rate-limited`), the request did not reach
+ * it (`unavailable`), or it refused what was sent — the address, the link, the
+ * password (`rejected`). Only `rejected` is something the reader fixes by
+ * changing what they entered; the other two pass with waiting.
+ */
+export type AuthRequestRefusal = "rate-limited" | "rejected" | "unavailable";
+
+/** Whether the API took a request a signed-out form sent, and why not. */
+export type AuthRequestOutcome =
+  | { ok: true }
+  | { ok: false; refusal: AuthRequestRefusal };
+
+/**
+ * The refusal a failed signed-out request stands for. A failure no screen copy
+ * describes is rethrown for the error boundary.
+ */
+const authRequestRefusal = (cause: unknown): AuthRequestRefusal => {
+  rethrowUnclassifiedRpcError(cause);
+
+  const disposition = rpcErrorDisposition(cause);
+
+  return disposition === "rate-limited" || disposition === "unavailable"
+    ? disposition
+    : "rejected";
+};
+
 export type SignupOutcome =
-  | EmailSubmissionOutcome
+  | { ok: true }
+  /** `emailRefusal` names the address when that is what was `rejected`. */
+  | { emailRefusal?: EmailRefusal; ok: false; refusal: AuthRequestRefusal }
   /** The tenant has closed sign-up, whatever address was given. */
   | { ok: false; signUpClosed: true };
 
@@ -970,17 +1000,19 @@ export const signupPublic = async ({
       await buildClientAddressHeaders()
     );
 
-    return response.accepted ? { ok: true } : { ok: false };
+    return response.accepted
+      ? { ok: true }
+      : { ok: false, refusal: "rejected" };
   } catch (error) {
     if (isSignUpClosedRpcError(error)) {
       return { ok: false, signUpClosed: true };
     }
 
-    if (isRejectedRequestRpcError(error)) {
-      return { emailRefusal: emailRefusalOf(error, "email"), ok: false };
-    }
+    const refusal = authRequestRefusal(error);
 
-    throw error;
+    return refusal === "rejected"
+      ? { emailRefusal: emailRefusalOf(error, "email"), ok: false, refusal }
+      : { ok: false, refusal };
   }
 };
 
@@ -1050,24 +1082,24 @@ export const verifyPublicEmail = async (
  *
  * An unverified account, a confirmed one, and an address with no account at all
  * are all accepted, so the answer says nothing about which addresses are
- * registered. `true` therefore means the request was taken — not that anything
+ * registered. `ok` therefore means the request was taken — not that anything
  * was mailed.
  */
 export const requestPublicEmailVerification = async (
   email: string,
   tenantId: string
-): Promise<boolean> => {
+): Promise<AuthRequestOutcome> => {
   try {
     const response = await apiClient.auth.requestEmailVerification(
       { email, tenant: { tenantId } },
       await buildClientAddressHeaders()
     );
 
-    return Boolean(response.requested);
+    return response.requested
+      ? { ok: true }
+      : { ok: false, refusal: "rejected" };
   } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return false;
+    return { ok: false, refusal: authRequestRefusal(error) };
   }
 };
 
@@ -1137,18 +1169,18 @@ export const confirmPublicEmailChange = async (
 export const requestPublicPasswordReset = async (
   email: string,
   tenantId: string
-): Promise<boolean> => {
+): Promise<AuthRequestOutcome> => {
   try {
     const response = await apiClient.auth.requestPasswordReset(
       { email, tenant: { tenantId } },
       await buildClientAddressHeaders()
     );
 
-    return Boolean(response.requested);
+    return response.requested
+      ? { ok: true }
+      : { ok: false, refusal: "rejected" };
   } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return false;
+    return { ok: false, refusal: authRequestRefusal(error) };
   }
 };
 
@@ -1156,7 +1188,7 @@ export const confirmPublicPasswordReset = async (
   token: string,
   newPassword: string,
   tenantId: string
-): Promise<boolean> => {
+): Promise<AuthRequestOutcome> => {
   try {
     const response = await apiClient.auth.confirmPasswordReset(
       {
@@ -1167,11 +1199,11 @@ export const confirmPublicPasswordReset = async (
       await buildClientAddressHeaders()
     );
 
-    return Boolean(response.confirmed);
+    return response.confirmed
+      ? { ok: true }
+      : { ok: false, refusal: "rejected" };
   } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return false;
+    return { ok: false, refusal: authRequestRefusal(error) };
   }
 };
 

@@ -61,7 +61,7 @@ describe("confirmPasswordAction", () => {
   });
 
   it("signs this browser out of the session the reset ended before sending it to sign in", async () => {
-    mockConfirmPublicPasswordReset.mockResolvedValueOnce(true);
+    mockConfirmPublicPasswordReset.mockResolvedValueOnce({ ok: true });
     mockIsSessionRejected.mockResolvedValueOnce(true);
     const { confirmPasswordAction } = await import("./actions");
 
@@ -75,7 +75,7 @@ describe("confirmPasswordAction", () => {
   });
 
   it("keeps the session of another account the browser is signed in to", async () => {
-    mockConfirmPublicPasswordReset.mockResolvedValueOnce(true);
+    mockConfirmPublicPasswordReset.mockResolvedValueOnce({ ok: true });
     mockIsSessionRejected.mockResolvedValueOnce(false);
     const { confirmPasswordAction } = await import("./actions");
 
@@ -87,7 +87,10 @@ describe("confirmPasswordAction", () => {
   });
 
   it("keeps the session of a reset the API refused", async () => {
-    mockConfirmPublicPasswordReset.mockResolvedValueOnce(false);
+    mockConfirmPublicPasswordReset.mockResolvedValueOnce({
+      ok: false,
+      refusal: "rejected",
+    });
     const { confirmPasswordAction } = await import("./actions");
 
     await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
@@ -96,6 +99,42 @@ describe("confirmPasswordAction", () => {
 
     expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      "rejected",
+      "Could not reset your password. The link may have expired or be invalid. Request a new reset email.",
+    ],
+    // The link is still good, so the reader is told to wait rather than to
+    // spend the allowance again on a new one.
+    [
+      "rate-limited",
+      "Too many requests in a short time. Please wait a moment and try again.",
+    ],
+    ["unavailable", "Could not connect to the server. Please try again later."],
+  ] as const)(
+    "returns to the form saying why a %s reset did not go through",
+    async (refusal, message) => {
+      mockConfirmPublicPasswordReset.mockResolvedValueOnce({
+        ok: false,
+        refusal,
+      });
+      const { confirmPasswordAction } = await import("./actions");
+
+      await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
+        /NEXT_REDIRECT:/u
+      );
+
+      const url = new URL(
+        String(mockRedirect.mock.calls[0]?.[0]),
+        "https://storefront.example"
+      );
+
+      expect(url.pathname).toBe("/en/confirm-password");
+      expect(url.searchParams.get("error")).toBe(message);
+      expect(url.searchParams.get("token")).toBe("a".repeat(64));
+    }
+  );
 
   describe("a request from another origin", () => {
     it("is refused before the reset is sent", async () => {

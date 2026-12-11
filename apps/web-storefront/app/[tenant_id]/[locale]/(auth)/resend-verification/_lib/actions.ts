@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { requestPublicEmailVerification } from "#lib/auth";
 import { emailFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   RESEND_VERIFICATION_REQUESTED_EMAIL_COOKIE,
@@ -59,9 +60,13 @@ export const requestEmailVerificationAction = async (
   const { email, locale, tenantId } = parsed.data;
   const requested = await requestPublicEmailVerification(email, tenantId);
 
-  if (!requested) {
+  if (!requested.ok) {
     return {
-      message: t("storefront.auth.errors.resend_verification_failed"),
+      message: authRequestRefusalMessage(
+        t,
+        requested.refusal,
+        t("storefront.auth.errors.resend_verification_failed")
+      ),
       ok: false,
     };
   }

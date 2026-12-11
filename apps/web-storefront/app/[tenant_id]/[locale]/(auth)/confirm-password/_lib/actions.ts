@@ -12,6 +12,7 @@ import {
   passwordFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
+import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
 import { clearPublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
@@ -122,12 +123,16 @@ export const confirmPasswordAction = async (
     tenantId
   );
 
-  if (!confirmed) {
+  if (!confirmed.ok) {
     const errorPath = await buildConfirmPasswordErrorPath(
       locale,
       tenantId,
       token,
-      t("storefront.auth.errors.reset_confirm_failed")
+      authRequestRefusalMessage(
+        t,
+        confirmed.refusal,
+        t("storefront.auth.errors.reset_confirm_failed")
+      )
     );
 
     redirect(errorPath);

@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { requestPublicPasswordReset } from "#lib/auth";
 import { emailFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   RESET_PASSWORD_REQUESTED_EMAIL_COOKIE,
@@ -59,9 +60,13 @@ export const requestPasswordResetAction = async (
   const { email, locale, tenantId } = parsed.data;
   const requested = await requestPublicPasswordReset(email, tenantId);
 
-  if (!requested) {
+  if (!requested.ok) {
     return {
-      message: t("storefront.auth.errors.reset_request_failed"),
+      message: authRequestRefusalMessage(
+        t,
+        requested.refusal,
+        t("storefront.auth.errors.reset_request_failed")
+      ),
       ok: false,
     };
   }

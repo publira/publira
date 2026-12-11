@@ -52,7 +52,7 @@ describe("requestEmailVerificationAction", () => {
   });
 
   it("stores the destination email in a flash cookie and redirects without a query", async () => {
-    mockRequestPublicEmailVerification.mockResolvedValueOnce(true);
+    mockRequestPublicEmailVerification.mockResolvedValueOnce({ ok: true });
 
     const { requestEmailVerificationAction } = await import("./actions");
     await requestEmailVerificationAction(
@@ -71,8 +71,11 @@ describe("requestEmailVerificationAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/resend-verification/requested");
   });
 
-  it("does not set a flash cookie when the request fails", async () => {
-    mockRequestPublicEmailVerification.mockResolvedValueOnce(false);
+  it("asks to check the address when the API refuses it", async () => {
+    mockRequestPublicEmailVerification.mockResolvedValueOnce({
+      ok: false,
+      refusal: "rejected",
+    });
 
     const { requestEmailVerificationAction } = await import("./actions");
 
@@ -89,6 +92,35 @@ describe("requestEmailVerificationAction", () => {
     expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+
+  // The address may be right, so the reader is told to wait rather than to
+  // change it.
+  it.each([
+    [
+      "rate-limited",
+      "Too many requests in a short time. Please wait a moment and try again.",
+    ],
+    ["unavailable", "Could not connect to the server. Please try again later."],
+  ] as const)(
+    "says a confirmation request the API did not take (%s) passes with waiting",
+    async (refusal, message) => {
+      mockRequestPublicEmailVerification.mockResolvedValueOnce({
+        ok: false,
+        refusal,
+      });
+
+      const { requestEmailVerificationAction } = await import("./actions");
+
+      const result = await requestEmailVerificationAction(
+        { message: "", ok: false },
+        formData({ email, tenantId, locale: "en" })
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
 
   describe("a request from another origin", () => {
     it("is refused before the confirmation email is requested", async () => {
