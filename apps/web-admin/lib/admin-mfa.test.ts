@@ -7,11 +7,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  CLIENT_ADDRESS_OPTIONS,
   mockBeginPasskeyConfirmation,
   mockBeginPasskeyRegistration,
   mockBeginPasskeyVerification,
   mockCacheLife,
   mockCacheTag,
+  mockConfirmMfaEnrollment,
   mockDeletePasskey,
   mockDisableMfa,
   mockFinishPasskeyRegistration,
@@ -21,12 +23,18 @@ const {
   mockListPasskeys,
   mockRegenerateMfaRecoveryCodes,
   mockRenamePasskey,
+  mockStartMfaEnrollment,
+  mockVerifyMfa,
 } = vi.hoisted(() => ({
+  // What `withClientAddressHeaders` reads off a request a proxy forwarded, so
+  // a call that drops it, or sends a session in its place, fails the test.
+  CLIENT_ADDRESS_OPTIONS: { headers: { Forwarded: "for=203.0.113.7" } },
   mockBeginPasskeyConfirmation: vi.fn(),
   mockBeginPasskeyRegistration: vi.fn(),
   mockBeginPasskeyVerification: vi.fn(),
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockConfirmMfaEnrollment: vi.fn(),
   mockDeletePasskey: vi.fn(),
   mockDisableMfa: vi.fn(),
   mockFinishPasskeyRegistration: vi.fn(),
@@ -36,6 +44,8 @@ const {
   mockListPasskeys: vi.fn(),
   mockRegenerateMfaRecoveryCodes: vi.fn(),
   mockRenamePasskey: vi.fn(),
+  mockStartMfaEnrollment: vi.fn(),
+  mockVerifyMfa: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -53,6 +63,7 @@ vi.mock("./api", () => ({
       beginPasskeyConfirmation: mockBeginPasskeyConfirmation,
       beginPasskeyRegistration: mockBeginPasskeyRegistration,
       beginPasskeyVerification: mockBeginPasskeyVerification,
+      confirmMfaEnrollment: mockConfirmMfaEnrollment,
       deletePasskey: mockDeletePasskey,
       disableMfa: mockDisableMfa,
       finishPasskeyRegistration: mockFinishPasskeyRegistration,
@@ -61,9 +72,11 @@ vi.mock("./api", () => ({
       listPasskeys: mockListPasskeys,
       regenerateMfaRecoveryCodes: mockRegenerateMfaRecoveryCodes,
       renamePasskey: mockRenamePasskey,
+      startMfaEnrollment: mockStartMfaEnrollment,
+      verifyMfa: mockVerifyMfa,
     },
   },
-  withClientAddressHeaders: () => Promise.resolve({ headers: {} }),
+  withClientAddressHeaders: () => Promise.resolve(CLIENT_ADDRESS_OPTIONS),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -217,7 +230,7 @@ describe("passkey verification", () => {
     expect(result).toEqual({ ok: true, optionsJson: '{"challenge":"abc"}' });
     expect(mockBeginPasskeyVerification).toHaveBeenCalledWith(
       { challengeToken: "challenge-token", tenant: { tenantId: "TENANT001" } },
-      { headers: {} }
+      CLIENT_ADDRESS_OPTIONS
     );
   });
 
@@ -266,7 +279,7 @@ describe("passkey verification", () => {
         credentialJson: "{}",
         tenant: { tenantId: "TENANT001" },
       },
-      { headers: {} }
+      CLIENT_ADDRESS_OPTIONS
     );
   });
 
@@ -334,6 +347,11 @@ describe("passkey registration", () => {
     await expect(
       beginAdminPasskeyRegistration("TENANT001", "challenge-token", "en")
     ).resolves.toEqual({ ok: true, optionsJson: '{"challenge":"abc"}' });
+    expect(mockBeginPasskeyRegistration).toHaveBeenCalledWith(
+      { challengeToken: "challenge-token", tenant: { tenantId: "TENANT001" } },
+      CLIENT_ADDRESS_OPTIONS
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("answers the recovery codes and the session the registration finished the login with", async () => {
@@ -367,7 +385,7 @@ describe("passkey registration", () => {
         name: "",
         tenant: { tenantId: "TENANT001" },
       },
-      { headers: {} }
+      CLIENT_ADDRESS_OPTIONS
     );
   });
 
@@ -778,6 +796,559 @@ describe("turning the authenticator app off", () => {
           "Two-step verification is not set up for this account. Set it up from account settings.",
         ok: false,
       }
+    );
+  });
+});
+
+const INVALID_CODE_MESSAGE =
+  "The code is incorrect. Check your authenticator app and try again.";
+
+const LOCKED_MESSAGE =
+  "Too many failed attempts. Wait a while before trying again.";
+
+const EXPIRED_MESSAGE = "This sign-in has expired. Sign in again.";
+
+describe("verifyAdminMfa", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("answers the session a code earned, sent with the challenge and the client's address", async () => {
+    mockVerifyMfa.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2026-09-03T00:00:00Z", token: "session" },
+      recoveryCodeUsed: true,
+      remainingRecoveryCodes: 9,
+    });
+
+    const { verifyAdminMfa } = await import("./admin-mfa");
+
+    await expect(
+      verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodeUsed: true,
+      remainingRecoveryCodes: 9,
+      session: {
+        accessToken: "session",
+        expiresAt: Temporal.Instant.from("2026-09-03T00:00:00Z"),
+      },
+    });
+    expect(mockVerifyMfa).toHaveBeenCalledWith(
+      {
+        challengeToken: "challenge-token",
+        code: "123456",
+        tenant: { tenantId: "TENANT001" },
+      },
+      CLIENT_ADDRESS_OPTIONS
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no session at all", {}],
+    [
+      "a session with no token",
+      { accessToken: { expiresAt: "2026-09-03T00:00:00Z", token: " " } },
+    ],
+    [
+      "a session with no expiry",
+      { accessToken: { expiresAt: "", token: "session" } },
+    ],
+  ])("refuses a verification that answered %s", async (_case, response) => {
+    mockVerifyMfa.mockResolvedValueOnce({
+      recoveryCodeUsed: false,
+      remainingRecoveryCodes: 10,
+      ...response,
+    });
+
+    const { verifyAdminMfa } = await import("./admin-mfa");
+
+    await expect(
+      verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
+    ).resolves.toEqual({
+      challengeExpired: false,
+      message: "Could not verify the code. Please try again later.",
+      ok: false,
+    });
+  });
+
+  it.each([
+    [
+      "a wrong code, which keeps the challenge",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      { challengeExpired: false, message: INVALID_CODE_MESSAGE },
+    ],
+    [
+      "the lock a run of wrong codes set",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      { challengeExpired: false, message: LOCKED_MESSAGE },
+    ],
+    [
+      "a challenge that ran out, which goes back to the password",
+      new ConnectError("invalid token", Code.Unauthenticated),
+      { challengeExpired: true, message: EXPIRED_MESSAGE },
+    ],
+    [
+      "an account whose authenticator is off",
+      new ConnectError("mfa is not enabled", Code.FailedPrecondition),
+      {
+        challengeExpired: false,
+        message:
+          "Two-step verification is not set up for this account. Set it up from account settings.",
+      },
+    ],
+  ])("words %s", async (_case, error, expected) => {
+    mockVerifyMfa.mockRejectedValueOnce(error);
+
+    const { verifyAdminMfa } = await import("./admin-mfa");
+
+    await expect(
+      verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
+    ).resolves.toEqual({ ...expected, ok: false });
+  });
+
+  it("rethrows a failure it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockVerifyMfa.mockRejectedValueOnce(error);
+
+    const { verifyAdminMfa } = await import("./admin-mfa");
+
+    await expect(
+      verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
+    ).rejects.toBe(error);
+  });
+});
+
+describe("starting an enrollment", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("answers the secret for a login held at the enroll challenge, with the client's address and no session", async () => {
+    mockStartMfaEnrollment.mockResolvedValueOnce({
+      otpauthUri: " otpauth://totp/Publira:admin?secret=ABC ",
+      secret: " ABC ",
+    });
+
+    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
+    ).resolves.toEqual({
+      ok: true,
+      otpauthUri: "otpauth://totp/Publira:admin?secret=ABC",
+      secret: "ABC",
+    });
+    expect(mockStartMfaEnrollment).toHaveBeenCalledWith(
+      { challengeToken: "challenge-token", tenant: { tenantId: "TENANT001" } },
+      CLIENT_ADDRESS_OPTIONS
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("answers the secret for the signed-in account, with its session and its confirmation", async () => {
+    mockStartMfaEnrollment.mockResolvedValueOnce({
+      otpauthUri: "otpauth://totp/Publira:admin?secret=ABC",
+      secret: "ABC",
+    });
+
+    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      startAdminMfaEnrollment("TENANT001", "", "en", {
+        code: "",
+        passkeyCredentialJson: '{"id":"assertion"}',
+      })
+    ).resolves.toEqual({
+      ok: true,
+      otpauthUri: "otpauth://totp/Publira:admin?secret=ABC",
+      secret: "ABC",
+    });
+    expect(mockStartMfaEnrollment).toHaveBeenCalledWith(
+      {
+        challengeToken: "",
+        confirmation: { code: "", passkeyCredentialJson: '{"id":"assertion"}' },
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    ["no secret", { otpauthUri: "otpauth://totp/Publira:admin", secret: " " }],
+    ["no URI", { otpauthUri: "", secret: "ABC" }],
+  ])(
+    "refuses an enrollment the API answered with %s",
+    async (_case, response) => {
+      mockStartMfaEnrollment.mockResolvedValueOnce(response);
+
+      const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+      await expect(
+        startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
+      ).resolves.toEqual({
+        challengeExpired: false,
+        message:
+          "Could not set up two-step verification. Please try again later.",
+        ok: false,
+      });
+    }
+  );
+
+  it.each([
+    [
+      "an enroll challenge that ran out",
+      new ConnectError("invalid token", Code.Unauthenticated),
+      { challengeExpired: true, message: EXPIRED_MESSAGE },
+    ],
+    [
+      "an account that enrolled in the meantime",
+      new ConnectError("mfa is already enabled", Code.FailedPrecondition),
+      {
+        challengeExpired: false,
+        message:
+          "Two-step verification is already set up for this account. Sign in with your authenticator.",
+      },
+    ],
+  ])("words %s under a challenge", async (_case, error, expected) => {
+    mockStartMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
+    ).resolves.toEqual({ ...expected, ok: false });
+  });
+
+  // A refused confirmation is `unauthenticated`, as a rejected session is, and
+  // must stay a message beside the form rather than sign the operator out.
+  it.each([
+    [
+      "a confirming code the API did not accept",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      INVALID_CODE_MESSAGE,
+    ],
+    [
+      "a confirming passkey the API did not accept",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaPasskeyRefused),
+      "That passkey was not accepted. Use a passkey registered to this account.",
+    ],
+    [
+      "the lock a run of refused confirmations set",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      LOCKED_MESSAGE,
+    ],
+  ])("words %s for the signed-in account", async (_case, error, message) => {
+    mockStartMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      startAdminMfaEnrollment("TENANT001", "", "en", {
+        code: "000000",
+        passkeyCredentialJson: "",
+      })
+    ).resolves.toEqual({ message, challengeExpired: false, ok: false });
+  });
+
+  // A session the API rejected is the login redirect's to handle, not a
+  // challenge that ran out.
+  it("rethrows a rejected session for the re-authentication flow", async () => {
+    const error = new ConnectError("invalid token", Code.Unauthenticated);
+    mockStartMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(startAdminMfaEnrollment("TENANT001", "", "en")).rejects.toBe(
+      error
+    );
+  });
+});
+
+describe("confirming an enrollment", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("answers the recovery codes and the session that finished a held login", async () => {
+    mockConfirmMfaEnrollment.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2026-09-03T00:00:00Z", token: "session" },
+      recoveryCodes: ["ABCDE-FGHJK"],
+    });
+
+    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      confirmAdminMfaEnrollment("TENANT001", "challenge-token", "123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      session: {
+        accessToken: "session",
+        expiresAt: Temporal.Instant.from("2026-09-03T00:00:00Z"),
+      },
+    });
+    expect(mockConfirmMfaEnrollment).toHaveBeenCalledWith(
+      {
+        challengeToken: "challenge-token",
+        code: "123456",
+        tenant: { tenantId: "TENANT001" },
+      },
+      CLIENT_ADDRESS_OPTIONS
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("answers the recovery codes, and no session of its own, for the signed-in account", async () => {
+    mockConfirmMfaEnrollment.mockResolvedValueOnce({
+      recoveryCodes: ["ABCDE-FGHJK"],
+    });
+
+    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
+    ).resolves.toEqual({
+      ok: true,
+      recoveryCodes: ["ABCDE-FGHJK"],
+      session: null,
+    });
+    expect(mockConfirmMfaEnrollment).toHaveBeenCalledWith(
+      {
+        challengeToken: "",
+        code: "123456",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "a wrong code, which keeps the challenge",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      { challengeExpired: false, message: INVALID_CODE_MESSAGE },
+    ],
+    [
+      "the lock a run of wrong codes set",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      { challengeExpired: false, message: LOCKED_MESSAGE },
+    ],
+    [
+      "an enroll challenge that ran out",
+      new ConnectError("invalid token", Code.Unauthenticated),
+      { challengeExpired: true, message: EXPIRED_MESSAGE },
+    ],
+  ])("words %s under a challenge", async (_case, error, expected) => {
+    mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      confirmAdminMfaEnrollment("TENANT001", "challenge-token", "123456", "en")
+    ).resolves.toEqual({ ...expected, ok: false });
+  });
+
+  it.each([
+    [
+      "a wrong code",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      INVALID_CODE_MESSAGE,
+    ],
+    [
+      "an authenticator another tab already confirmed",
+      new ConnectError("mfa is already enabled", Code.FailedPrecondition),
+      "Two-step verification is already set up for this account. Sign in with your authenticator.",
+    ],
+  ])("words %s for the signed-in account", async (_case, error, message) => {
+    mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
+    ).resolves.toEqual({ message, challengeExpired: false, ok: false });
+  });
+
+  it("rethrows a rejected session for the re-authentication flow", async () => {
+    const error = new ConnectError("invalid token", Code.Unauthenticated);
+    mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
+
+    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+
+    await expect(
+      confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
+    ).rejects.toBe(error);
+  });
+});
+
+describe("turning the authenticator app off with a code", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("sends the code with the signed-in account's session", async () => {
+    mockDisableMfa.mockResolvedValueOnce({});
+
+    const { disableAdminMfa } = await import("./admin-mfa");
+
+    await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
+      { ok: true }
+    );
+    expect(mockDisableMfa).toHaveBeenCalledWith(
+      { code: "123456", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "a wrong code",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      INVALID_CODE_MESSAGE,
+    ],
+    [
+      "the lock a run of wrong codes set",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      LOCKED_MESSAGE,
+    ],
+  ])("words %s", async (_case, error, message) => {
+    mockDisableMfa.mockRejectedValueOnce(error);
+
+    const { disableAdminMfa } = await import("./admin-mfa");
+
+    await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
+      { message, ok: false }
+    );
+  });
+
+  it("rethrows a rejected session for the re-authentication flow", async () => {
+    const error = new ConnectError("invalid token", Code.Unauthenticated);
+    mockDisableMfa.mockRejectedValueOnce(error);
+
+    const { disableAdminMfa } = await import("./admin-mfa");
+
+    await expect(disableAdminMfa("TENANT001", "123456", "en")).rejects.toBe(
+      error
+    );
+  });
+});
+
+describe("regenerating the recovery codes with a code", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("answers the batch the code replaced the codes with", async () => {
+    mockRegenerateMfaRecoveryCodes.mockResolvedValueOnce({
+      recoveryCodes: ["AAAAA-BBBBB"],
+    });
+
+    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+
+    await expect(
+      regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
+    ).resolves.toEqual({ ok: true, recoveryCodes: ["AAAAA-BBBBB"] });
+    expect(mockRegenerateMfaRecoveryCodes).toHaveBeenCalledWith(
+      { code: "123456", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "a wrong code",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      INVALID_CODE_MESSAGE,
+    ],
+    [
+      "the lock a run of wrong codes set",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      LOCKED_MESSAGE,
+    ],
+    [
+      "an account whose authenticator is off",
+      new ConnectError("mfa is not enabled", Code.FailedPrecondition),
+      "Two-step verification is not set up for this account. Set it up from account settings.",
+    ],
+  ])("words %s", async (_case, error, message) => {
+    mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
+
+    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+
+    await expect(
+      regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
+    ).resolves.toEqual({ message, ok: false });
+  });
+
+  it("rethrows a rejected session for the re-authentication flow", async () => {
+    const error = new ConnectError("invalid token", Code.Unauthenticated);
+    mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
+
+    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+
+    await expect(
+      regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
+    ).rejects.toBe(error);
+  });
+});
+
+describe("confirmationRejectionMessage", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  it.each([
+    [
+      "a refused code",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode),
+      INVALID_CODE_MESSAGE,
+    ],
+    [
+      "a lock",
+      reasonError(Code.ResourceExhausted, RPC_ERROR_REASON.mfaLocked),
+      LOCKED_MESSAGE,
+    ],
+    [
+      "a refused confirming passkey",
+      reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaPasskeyRefused),
+      "That passkey was not accepted. Use a passkey registered to this account.",
+    ],
+    // The registration's own refusal, which its caller words.
+    [
+      "a new credential that did not verify",
+      reasonError(Code.InvalidArgument, RPC_ERROR_REASON.mfaPasskeyRefused),
+      null,
+    ],
+    [
+      "a rejected session",
+      new ConnectError("invalid token", Code.Unauthenticated),
+      null,
+    ],
+  ])("answers %s", async (_case, error, expected) => {
+    const { confirmationRejectionMessage } = await import("./admin-mfa");
+
+    await expect(confirmationRejectionMessage(error, "en")).resolves.toBe(
+      expected
+    );
+  });
+});
+
+describe("adminMfaStatusCacheTag", () => {
+  it("names the tenant's status read whatever whitespace the id came with", async () => {
+    const { adminMfaStatusCacheTag } = await import("./admin-mfa");
+
+    expect(adminMfaStatusCacheTag(" TENANT001 ")).toBe(
+      "tenant:TENANT001:admin-mfa-status"
     );
   });
 });
