@@ -55,23 +55,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
-  /// What the app last put on the clipboard.
+  /// What the app last put on the clipboard, through the native side that
+  /// marks it sensitive, until it asked for it to be taken off again.
   String? copied;
+  const sensitiveClipboard = MethodChannel(
+    'dev.publira.app/sensitive_clipboard',
+  );
 
   void recordClipboard(WidgetTester tester) {
     copied = null;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
+      sensitiveClipboard,
       (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        switch (call.method) {
+          case 'copy':
+            copied =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          case 'clear':
+            copied = null;
         }
         return null;
       },
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
+        sensitiveClipboard,
         null,
       ),
     );
@@ -319,6 +327,8 @@ void main() {
       await tapKey(tester, 'two-step-verification-confirm');
 
       expect(repository.mfaEnabled, isTrue);
+      // The key is no use once the authenticator holds it.
+      expect(copied, isNull);
       final codes = repository.mfaRecoveryCodes.join('\n');
       expect(find.text(codes), findsOneWidget);
       await tapKey(tester, 'two-step-verification-recovery-codes-copy');
@@ -330,6 +340,7 @@ void main() {
       await tapKey(tester, 'two-step-verification-done');
 
       expect(find.text(codes), findsNothing);
+      expect(copied, isNull);
       expect(
         find.descendant(
           of: status,
@@ -338,6 +349,26 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('10 recovery codes left'), findsOneWidget);
+    });
+
+    testWidgets('takes a copied setup key off the clipboard when the reader '
+        'switches to another tab', (tester) async {
+      recordClipboard(tester);
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.accountTwoStepVerification,
+      );
+      await pumpUntilFound(tester, status);
+      await tapKey(tester, 'two-step-verification-enable');
+      await tapKey(tester, 'two-step-verification-secret-copy');
+      expect(copied, FakeAuthRepository.mfaSecret);
+
+      await tapKey(tester, 'tab-home');
+
+      expect(copied, isNull);
+      // The screen is still there, set up and waiting for the code.
+      await tapKey(tester, 'tab-account');
+      expect(find.text(FakeAuthRepository.mfaSecret), findsOneWidget);
     });
 
     testWidgets('regenerates the recovery codes for a code from the '

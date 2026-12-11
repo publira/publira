@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -99,6 +98,23 @@ Future<void> enterTwoStepCode(
   await tapReachable(tester, find.byKey(const ValueKey('two-step-submit')));
 }
 
+/// Pumps until the clipboard holds [text], which the app sets and clears
+/// through a platform call the test cannot await.
+Future<void> _pumpUntilClipboardHolds(
+  WidgetTester tester,
+  String text, {
+  required String description,
+}) async {
+  for (var attempt = 0; attempt < 100; attempt++) {
+    final current = await Clipboard.getData(Clipboard.kTextPlain);
+    if ((current?.text ?? '') == text) {
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  fail('Timed out waiting for $description');
+}
+
 /// The scroll view of the two-step verification screen.
 final _twoStepVerificationBody = find.descendant(
   of: find.byKey(const ValueKey('two-step-verification-body')),
@@ -130,6 +146,16 @@ Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
     findsOneWidget,
   );
   final secret = tester.widget<AutospacedText>(secretText).data!;
+  await tapVisible(
+    tester,
+    find.byKey(const ValueKey('two-step-verification-secret-copy')),
+    scrollable: _twoStepVerificationBody,
+  );
+  await _pumpUntilClipboardHolds(
+    tester,
+    secret,
+    description: 'the setup key on the clipboard',
+  );
 
   await typeText(
     tester,
@@ -151,6 +177,12 @@ Future<({String secret, List<String> recoveryCodes})> turnOnTwoStep(
       .data!
       .split('\n');
   expect(recoveryCodes, hasLength(10));
+  // The authenticator holds the key by now, so it is off the clipboard.
+  await _pumpUntilClipboardHolds(
+    tester,
+    '',
+    description: 'the setup key off the clipboard',
+  );
 
   await tapVisible(
     tester,

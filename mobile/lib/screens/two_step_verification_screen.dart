@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_confirmation.dart';
 import 'package:publira/auth/auth_controller.dart';
@@ -9,6 +8,7 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
 import 'package:publira/auth/provider_sign_in.dart';
+import 'package:publira/auth/sensitive_clipboard.dart';
 import 'package:publira/auth/signed_out_notice.dart';
 import 'package:publira/auth/two_step_verification.dart';
 import 'package:publira/forms/password_field.dart';
@@ -17,6 +17,7 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/qr_code_image.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/links/link_scope.dart';
+import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/screens/two_step_sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -27,11 +28,13 @@ import 'package:publira/typography/autospaced_text.dart';
 /// and shows the setup key, to copy into an authenticator on this device, and
 /// a QR code, for one on another device; a code from it turns two-step
 /// verification on (`AuthService/ConfirmMfaEnrollment`) and shows the ten
-/// recovery codes this once, to copy or share. Once on, **Regenerate recovery
-/// codes** replaces them for a code from the authenticator
-/// (`AuthService/RegenerateMfaRecoveryCodes`), and **Turn off** takes it off
-/// (`AuthService/DisableMfa`) for the password and a code, from the
-/// authenticator or a recovery code. An account without a password confirms
+/// recovery codes this once, to copy or share. Either value passes the second
+/// step for the account, so it is copied only through [SensitiveClipboard],
+/// and taken back off the clipboard once the screen stops showing it. Once
+/// on, **Regenerate recovery codes** replaces them for a code from the
+/// authenticator (`AuthService/RegenerateMfaRecoveryCodes`), and **Turn off**
+/// takes it off (`AuthService/DisableMfa`) for the password and a code, from
+/// the authenticator or a recovery code. An account without a password confirms
 /// the turning off with one of its passkeys or a fresh sign-in to a provider
 /// linked to it instead, as it confirms a deletion.
 class TwoStepVerificationScreen extends StatefulWidget {
@@ -96,6 +99,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _clipboard = SensitiveClipboard();
 
   MfaStatus? _status;
 
@@ -111,6 +115,11 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The tab stays mounted while another is on screen, which shows nothing
+    // of what was copied here.
+    if (!AppTabScope.isActive(context)) {
+      unawaited(_clipboard.clear());
+    }
     if (!_started) {
       _started = true;
       unawaited(_load());
@@ -119,6 +128,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
 
   @override
   void dispose() {
+    unawaited(_clipboard.clear());
     _codeController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -162,6 +172,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
 
   /// Shows [step] with empty fields and nothing said about the last one.
   void _show(_Step step) {
+    unawaited(_clipboard.clear());
     setState(() {
       _step = step;
       _failure = null;
@@ -364,7 +375,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
 
   Future<void> _copy(String text, String copied) async {
     final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: text));
+    await _clipboard.copy(text);
     messenger.showSnackBar(SnackBar(content: AutospacedText(copied)));
   }
 
@@ -494,14 +505,14 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
         style: theme.textTheme.labelLarge,
       ),
       const SizedBox(height: 4),
-      SelectionArea(
-        child: AutospacedText(
-          enrollment.secret,
-          key: const ValueKey('two-step-verification-secret'),
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontFamily: 'monospace',
-            letterSpacing: 1,
-          ),
+      // Not selectable: the system's copy would put it on the clipboard
+      // unmarked, and the button below copies the whole of it.
+      AutospacedText(
+        enrollment.secret,
+        key: const ValueKey('two-step-verification-secret'),
+        style: theme.textTheme.bodyLarge?.copyWith(
+          fontFamily: 'monospace',
+          letterSpacing: 1,
         ),
       ),
       const SizedBox(height: 8),
@@ -555,14 +566,13 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: SelectionArea(
-            child: AutospacedText(
-              text,
-              key: const ValueKey('two-step-verification-recovery-codes'),
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontFamily: 'monospace',
-                height: 1.6,
-              ),
+          // Not selectable, as the setup key is not.
+          child: AutospacedText(
+            text,
+            key: const ValueKey('two-step-verification-recovery-codes'),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontFamily: 'monospace',
+              height: 1.6,
             ),
           ),
         ),
