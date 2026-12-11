@@ -147,12 +147,27 @@ const paintDocument = (theme: TenantTheme) => {
   }
 };
 
-/** Hands the console back to `/theme.css`. */
-const unpaintDocument = () => {
+/** The theme properties the document carries itself, over `/theme.css`. */
+const readDocumentPaint = (): [string, string][] => {
+  const { style } = document.documentElement;
+
+  return DOCUMENT_THEME_PROPERTIES.flatMap((property): [string, string][] => {
+    const value = style.getPropertyValue(property);
+
+    return value ? [[property, value]] : [];
+  });
+};
+
+/** Hands the console back to `/theme.css`, under the properties of `paint`. */
+const restoreDocumentPaint = (paint: [string, string][]) => {
   const { style } = document.documentElement;
 
   for (const property of DOCUMENT_THEME_PROPERTIES) {
     style.removeProperty(property);
+  }
+
+  for (const [property, value] of paint) {
+    style.setProperty(property, value);
   }
 };
 
@@ -195,8 +210,10 @@ const paintableTheme = (
  * An edit to the light palette also paints the console itself, so the staff
  * member sees the screen they work in wearing it; the dark palette is seen in
  * its preview alone, since the console is drawn in light colors. Leaving the
- * screen takes back what was not saved. A palette a save stored stays painted
- * instead, because the document's `/theme.css` was read before that save.
+ * screen takes back what was not saved, and puts back what the document
+ * carried when the screen opened: a save on an earlier visit left its palette
+ * there. A palette a save stored stays painted instead, because the document's
+ * `/theme.css` was read before that save.
  */
 const ThemeSettingsScope = ({
   children,
@@ -219,20 +236,21 @@ const ThemeSettingsScope = ({
   /** The palette a save made on this screen stored, if one did. */
   const [storedTheme, setStoredTheme] = useState<TenantTheme | null>(null);
 
-  const restoreDocument = useEffectEvent(() => {
+  const restoreDocument = useEffectEvent((paint: [string, string][]) => {
     if (storedTheme) {
       paintDocument(storedTheme);
     } else {
-      unpaintDocument();
+      restoreDocumentPaint(paint);
     }
   });
 
-  useEffect(
-    () => () => {
-      restoreDocument();
-    },
-    []
-  );
+  useEffect(() => {
+    const paint = readDocumentPaint();
+
+    return () => {
+      restoreDocument(paint);
+    };
+  }, []);
 
   const context = useMemo(
     () => ({

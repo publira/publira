@@ -428,6 +428,41 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(documentColor("--publira-color-primary")).toBe("#aabbcc");
   });
 
+  it("leaves the palette an earlier visit saved on the console when the screen is left again", async () => {
+    await renderForm(() =>
+      Promise.resolve({
+        message: "The theme was saved.",
+        ok: true,
+        theme: { ...DEFAULT_TENANT_THEME, primaryColor: "#aabbcc" },
+      })
+    );
+
+    fireEvent.change(colorField(/^Primary color/u), {
+      target: { value: "#AABBCC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the theme" }));
+
+    await waitFor(() => {
+      expect(colorField(/^Primary color/u).value).toBe("#aabbcc");
+    }, onScreen);
+
+    cleanup();
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    cleanup();
+
+    expect(documentColor("--publira-color-primary")).toBe("#aabbcc");
+    expect(documentColor("--publira-color-background")).toBe(
+      DEFAULT_TENANT_THEME.backgroundColor
+    );
+  });
+
   it("derives the dark palette again from the light palette the form holds", async () => {
     await renderForm(undefined, {
       darkTheme: { darkTheme: SAVED_DARK_THEME, ok: true },
