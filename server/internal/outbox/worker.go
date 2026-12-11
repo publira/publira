@@ -625,8 +625,9 @@ WHERE o.status = 'processing'
 // attempt nothing recorded: a worker that dies on every attempt records no
 // failure, and without the charge its event would be re-queued for ever and
 // never reach dead. The reclaim that exhausts an event's retry budget marks it
-// dead, and for an auth-mail event strips the token, which bounds the plaintext
-// window at the budget times the sum of StaleProcessing and ReclaimInterval.
+// dead, and strips the token or the form's contents as every terminal update
+// does, which bounds the plaintext window at the budget times the sum of
+// StaleProcessing and ReclaimInterval.
 //
 // The update is one statement, committed on its own, so the rows it reports
 // are rows it did move.
