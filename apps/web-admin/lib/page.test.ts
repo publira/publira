@@ -515,9 +515,13 @@ describe("listPageTranslations", () => {
     ).toEqual(["ja"]);
   });
 
-  it("reports a page that is missing as not found", async () => {
+  it.each([
+    ["a missing page", Code.NotFound],
+    ["a page outside the tenant", Code.PermissionDenied],
+    ["an id the server refuses as not a page id", Code.InvalidArgument],
+  ])("reports %s as not found", async (_label, code) => {
     mockListPageTranslations.mockRejectedValue(
-      new ConnectError("page not found", Code.NotFound)
+      new ConnectError("page not found", code)
     );
 
     const { listPageTranslations } = await import("./page");
@@ -630,10 +634,12 @@ describe("getPage", () => {
     });
   });
 
-  it("keeps a missing page as a cacheable not found", async () => {
-    mockGetPage.mockRejectedValue(
-      new ConnectError("page not found", Code.NotFound)
-    );
+  it.each([
+    ["a missing page", Code.NotFound],
+    ["a page outside the tenant", Code.PermissionDenied],
+    ["an id the server refuses as not a page id", Code.InvalidArgument],
+  ])("keeps %s as a cacheable not found", async (_label, code) => {
+    mockGetPage.mockRejectedValue(new ConnectError("page not found", code));
 
     const { getPage } = await import("./page");
 
@@ -645,6 +651,26 @@ describe("getPage", () => {
     expect(result).toEqual({ notFound: true, ok: false });
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["no page", {}],
+    ["a page with an empty id", { page: page("", "Privacy") }],
+  ])(
+    "keeps an answer with %s as a cacheable not found",
+    async (_label, response) => {
+      mockGetPage.mockResolvedValue(response);
+
+      const { getPage } = await import("./page");
+
+      const result = await getPage(
+        { pageId: "PAGE001", tenantId: "TENANT001" },
+        "en"
+      );
+
+      expect(result).toEqual({ notFound: true, ok: false });
+      expect(mockCacheLife).not.toHaveBeenCalled();
+    }
+  );
 
   it("reports a failure other than a missing page as a message", async () => {
     mockGetPage.mockRejectedValue(

@@ -473,9 +473,12 @@ describe("getEpisode", () => {
     });
   });
 
-  it("returns notFound for a missing episode and for one outside the tenant", async () => {
+  it.each([
+    ["a missing episode", Code.NotFound],
+    ["an episode outside the tenant", Code.PermissionDenied],
+  ])("returns notFound for %s", async (_label, code) => {
     mockGetEpisode.mockRejectedValue(
-      new ConnectError("episode not found", Code.NotFound)
+      new ConnectError("episode not found", code)
     );
 
     const { getEpisode } = await import("./episode");
