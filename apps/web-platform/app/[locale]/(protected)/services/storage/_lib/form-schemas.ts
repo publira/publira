@@ -20,7 +20,17 @@ const IPV4_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/u;
 const isBucketName = (value: string): boolean =>
   BUCKET_NAME_RE.test(value) && !value.includes("..") && !IPV4_RE.test(value);
 
-/** Mirrors `storagesettings.validateAbsoluteURL`: empty, or http(s) with a host. */
+/**
+ * An `@` anywhere in the authority. Go's `url.Parse` takes even an empty
+ * userinfo (`https://@host`) as one, while the WHATWG parser drops it and
+ * reports no username, so the raw text is what both agree on.
+ */
+const USERINFO_RE = /^[^:/?#]+:\/\/[^/?#]*@/u;
+
+/**
+ * Mirrors `storagesettings.validateAbsoluteURL`: empty, or http(s) with a host
+ * and no username or password.
+ */
 const isStoreUrl = (value: string): boolean => {
   if (!value) {
     return true;
@@ -36,7 +46,8 @@ const isStoreUrl = (value: string): boolean => {
     (url.protocol === "http:" || url.protocol === "https:") &&
     url.host !== "" &&
     !value.includes("?") &&
-    !value.includes("#")
+    !value.includes("#") &&
+    !USERINFO_RE.test(value)
   );
 };
 
