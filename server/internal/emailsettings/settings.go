@@ -107,13 +107,11 @@ func Validate(settings SMTPSettings, requirePassword bool) error {
 	if err := requireEncryptionForUsername(settings); err != nil {
 		return err
 	}
-	if _, err := mail.ParseAddress(settings.FromAddress); err != nil {
-		return invalid(FieldFromAddress, "from_address must be a valid email address")
+	if !IsBareAddress(settings.FromAddress) {
+		return invalid(FieldFromAddress, errFromAddress)
 	}
-	if settings.ReplyTo != "" {
-		if _, err := mail.ParseAddress(settings.ReplyTo); err != nil {
-			return invalid(FieldReplyTo, "reply_to must be a valid email address")
-		}
+	if settings.ReplyTo != "" && !IsBareAddress(settings.ReplyTo) {
+		return invalid(FieldReplyTo, errReplyTo)
 	}
 	return nil
 }
@@ -131,20 +129,32 @@ func ValidateOptional(settings SMTPSettings, hasPassword bool) error {
 	if err := requireEncryptionForUsername(settings); err != nil {
 		return err
 	}
-	if settings.FromAddress != "" {
-		if _, err := mail.ParseAddress(settings.FromAddress); err != nil {
-			return invalid(FieldFromAddress, "from_address must be a valid email address")
-		}
+	if settings.FromAddress != "" && !IsBareAddress(settings.FromAddress) {
+		return invalid(FieldFromAddress, errFromAddress)
 	}
-	if settings.ReplyTo != "" {
-		if _, err := mail.ParseAddress(settings.ReplyTo); err != nil {
-			return invalid(FieldReplyTo, "reply_to must be a valid email address")
-		}
+	if settings.ReplyTo != "" && !IsBareAddress(settings.ReplyTo) {
+		return invalid(FieldReplyTo, errReplyTo)
 	}
 	if strings.TrimSpace(settings.Password) != "" && !hasPassword {
 		return &fielderr.Invalid{Field: FieldPassword, Err: ErrPasswordRequired}
 	}
 	return nil
+}
+
+const (
+	errFromAddress = "from_address must be a bare email address"
+	errReplyTo     = "reply_to must be a bare email address"
+)
+
+// IsBareAddress reports whether value is one email address and nothing else:
+// no display name, no angle brackets, and no comment, which mail.ParseAddress
+// accepts and leaves out of the address it answers. The sender writes the
+// from and reply-to addresses into the header as they are saved and gives the
+// from address to MAIL FROM, so anything but the address itself would end up
+// in the mail as written; the sender name has a field of its own.
+func IsBareAddress(value string) bool {
+	address, err := mail.ParseAddress(value)
+	return err == nil && address.Name == "" && address.Address == value
 }
 
 // requireEncryptionForUsername refuses a username beside encryption none, on

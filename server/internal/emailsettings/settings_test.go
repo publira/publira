@@ -244,6 +244,50 @@ func TestValidateRefusesAUsernameWithoutEncryption(t *testing.T) {
 	}
 }
 
+// The from and reply-to addresses are written into the mail as they are
+// saved, so each is taken only as an address alone: a display name, angle
+// brackets, or a comment that mail.ParseAddress accepts around one is refused,
+// on the field that carries it.
+func TestValidateTakesTheFromAndReplyToAddressesAlone(t *testing.T) {
+	base := SMTPSettings{Host: "smtp.example.com", Port: 587, Encryption: "starttls", FromAddress: "no-reply@example.com", ReplyTo: "desk@example.com"}
+	if err := Validate(base, false); err != nil {
+		t.Fatalf("Validate(bare addresses) = %v, want nil", err)
+	}
+	if err := ValidateOptional(base, false); err != nil {
+		t.Fatalf("ValidateOptional(bare addresses) = %v, want nil", err)
+	}
+	padded := base
+	padded.FromAddress, padded.ReplyTo = " no-reply@example.com ", " desk@example.com "
+	if err := Validate(padded, false); err != nil {
+		t.Fatalf("Validate(padded addresses) = %v, want the space trimmed and nil", err)
+	}
+
+	for name, value := range map[string]string{
+		"a display name":        "Desk <desk@example.com>",
+		"angle brackets":        "<desk@example.com>",
+		"a comment":             "desk@example.com (Desk)",
+		"a comment with breaks": "desk@example.com (\r\nX-Test: value)",
+		"no address":            "desk",
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, field := range []string{FieldFromAddress, FieldReplyTo} {
+				settings := base
+				if field == FieldFromAddress {
+					settings.FromAddress = value
+				} else {
+					settings.ReplyTo = value
+				}
+				if err := Validate(settings, false); fielderr.Field(err) != field {
+					t.Errorf("Validate(%s %q) = %v on %q, want it refused on %q", field, value, err, fielderr.Field(err), field)
+				}
+				if err := ValidateOptional(settings, false); fielderr.Field(err) != field {
+					t.Errorf("ValidateOptional(%s %q) = %v on %q, want it refused on %q", field, value, err, fielderr.Field(err), field)
+				}
+			}
+		})
+	}
+}
+
 // No stored password and a cleared one are both an empty password, which
 // Validate then judges against the username.
 func TestAnAbsentPasswordResolvesToAnEmptyOne(t *testing.T) {
