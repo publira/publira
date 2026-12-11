@@ -327,8 +327,10 @@ export const SeriesForm = ({
       ) : null}
 
       {/* The stored shares already passed the server's cap, so the form opens
-          submittable. */}
-      <SubmitGate.Root initialSubmittable>
+          submittable — unless the role list could not be read, when the
+          credits are on screen without the roles they hold and the form waits
+          for a reload rather than saving around them. */}
+      <SubmitGate.Root initialSubmittable={!creatorRolesErrorMessage}>
         <ActionForm.Fieldset className="grid gap-4">
           <Field.Root>
             <Field.Label required>
@@ -461,7 +463,9 @@ export const SeriesForm = ({
             ) : null}
             <SeriesCreatorCredits.Editor
               creatorRoles={creatorRoles}
+              creatorRolesUnavailable={Boolean(creatorRolesErrorMessage)}
               creators={creators}
+              creatorsUnavailable={Boolean(creatorsErrorMessage)}
               initialCredits={values.creatorCredits}
               sharesLocked={creditSharesLocked}
             />

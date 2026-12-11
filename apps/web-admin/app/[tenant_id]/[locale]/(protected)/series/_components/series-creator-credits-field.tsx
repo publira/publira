@@ -126,6 +126,8 @@ interface CreatorCreditRowProps {
   fixed: boolean;
   id: string;
   index: number;
+  /** The row keeps its place among the credits sharing its role. */
+  immovable: boolean;
   onCreatorChange: (nextCreatorId: string) => void;
   onRemove: () => void;
   onRoleChange: (nextRoleId: string) => void;
@@ -157,6 +159,7 @@ const CreatorCreditRow = ({
   fixed,
   id,
   index,
+  immovable,
   onCreatorChange,
   onRemove,
   onRoleChange,
@@ -180,6 +183,7 @@ const CreatorCreditRow = ({
     <Sortable.Item
       accept={roleId}
       className="flex flex-wrap items-center gap-2 border border-border bg-background px-2 py-2 sm:flex-nowrap sm:gap-3 sm:px-3"
+      disabled={immovable}
       id={id}
       index={index}
       label={label}
@@ -292,7 +296,21 @@ const SeriesCreatorCreditsLegend = ({ children }: { children: ReactNode }) => (
 
 interface SeriesCreatorCreditsEditorProps {
   creatorRoles: CreatorRoleOption[];
+  /**
+   * The role list could not be read, and `creatorRoles` arrived empty in its
+   * place. Every role a credit holds is then one the editor cannot offer, and
+   * resolving the rows against the candidates would strip each of its role and
+   * drop it from what the form posts. The credits are shown as they were read
+   * instead, none of them can be changed, and the form posts them unchanged.
+   */
+  creatorRolesUnavailable?: boolean;
   creators: CreatorOption[];
+  /**
+   * The author list could not be read, and `creators` arrived empty in its
+   * place. Each row keeps the author it names, so only the note pointing at
+   * creating an author is held back: the tenant may well have some.
+   */
+  creatorsUnavailable?: boolean;
   /**
    * The credits the series holds, read once. The rows are this editor's own
    * state from then on, and what the form posts is the hidden field below —
@@ -314,7 +332,9 @@ interface SeriesCreatorCreditsEditorProps {
 /** The credit rows, the controls that add and arrange them, and what they post. */
 const SeriesCreatorCreditsEditor = ({
   creatorRoles,
+  creatorRolesUnavailable = false,
   creators,
+  creatorsUnavailable = false,
   initialCredits,
   sharesLocked = false,
 }: SeriesCreatorCreditsEditorProps) => {
@@ -346,6 +366,10 @@ const SeriesCreatorCreditsEditor = ({
   // The role each row can still be given, resolved before anything is drawn,
   // so the list on screen is the list the form posts.
   const resolvedRows = rows.map((row) => {
+    if (creatorRolesUnavailable) {
+      return { ...row, roleItems: [] };
+    }
+
     const roleItems = toRoleItems(rows, creatorRoles, row);
 
     return {
@@ -355,25 +379,29 @@ const SeriesCreatorCreditsEditor = ({
     };
   });
 
-  const credits = resolvedRows.flatMap((row) =>
-    isComplete(row)
-      ? [
-          {
-            creatorId: row.creatorId,
-            roleId: row.roleId,
-            shareBps: sharesLocked
-              ? row.storedShareBps
-              : (sharePercentToBps(row.shareText) ?? 0),
-          },
-        ]
-      : []
-  );
+  const credits = creatorRolesUnavailable
+    ? initialCredits
+    : resolvedRows.flatMap((row) =>
+        isComplete(row)
+          ? [
+              {
+                creatorId: row.creatorId,
+                roleId: row.roleId,
+                shareBps: sharesLocked
+                  ? row.storedShareBps
+                  : (sharePercentToBps(row.shareText) ?? 0),
+              },
+            ]
+          : []
+      );
 
   const shareTotal = totalCreditShares(rows.map((row) => row.shareText));
 
-  const hasExhaustedAuthor = resolvedRows.some(
-    (row) => row.creatorId.length > 0 && row.roleId.length === 0
-  );
+  const hasExhaustedAuthor =
+    !creatorRolesUnavailable &&
+    resolvedRows.some(
+      (row) => row.creatorId.length > 0 && row.roleId.length === 0
+    );
 
   const handleAdd = useCallback(() => {
     const key = String(nextRowKey.current);
@@ -475,8 +503,12 @@ const SeriesCreatorCreditsEditor = ({
             <CreatorCreditRow
               creatorItems={creatorItems}
               creatorId={row.creatorId}
-              fixed={sharesLocked && row.storedShareBps > 0}
+              fixed={
+                creatorRolesUnavailable ||
+                (sharesLocked && row.storedShareBps > 0)
+              }
               id={row.key}
+              immovable={creatorRolesUnavailable}
               index={index}
               key={row.key}
               onCreatorChange={(nextCreatorId) =>
@@ -492,7 +524,7 @@ const SeriesCreatorCreditsEditor = ({
               position={index + 1}
               roleItems={row.roleItems}
               roleId={row.roleId}
-              shareLocked={sharesLocked}
+              shareLocked={sharesLocked || creatorRolesUnavailable}
               shareText={row.shareText}
             />
           ))}
@@ -507,12 +539,12 @@ const SeriesCreatorCreditsEditor = ({
         </p>
       ) : null}
 
-      {creatorItems.length === 0 ? (
+      {creatorItems.length === 0 && !creatorsUnavailable ? (
         <p className="text-xs text-muted-foreground">
           <ClientMessage message="admin.series.form.creators_empty" />
         </p>
       ) : null}
-      {creatorRoles.length === 0 ? (
+      {creatorRoles.length === 0 && !creatorRolesUnavailable ? (
         <p className="text-xs text-muted-foreground">
           <ClientMessage message="admin.series.form.creator_roles_empty" />
         </p>

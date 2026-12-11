@@ -630,6 +630,75 @@ it("disables the save while the credit shares pass 100%", () => {
   expect(save.disabled).toBe(false);
 });
 
+const seriesWithCredits: SeriesListItem = {
+  ...series,
+  creatorCredits: [
+    { creatorId: "CREATOR001", roleId: "ROLE001", shareBps: 4000 },
+    { creatorId: "CREATOR001", roleId: "ROLE002", shareBps: 1000 },
+  ],
+};
+
+// A role list that failed to load arrives empty, so the credits are on screen
+// without the roles they hold. Saving the rest of the form must not take them
+// with it.
+it("keeps the series' credits and holds the save while the role list cannot be read", () => {
+  render(
+    <SeriesForm
+      action={action}
+      creatorRoles={[]}
+      creatorRolesErrorMessage="Could not load the author roles."
+      creators={creators}
+      genres={genres}
+      initialSeries={seriesWithCredits}
+      labels={labels}
+      mode="update"
+      synopsisPlaceholder="Synopsis"
+      tagSuggestions={tagSuggestions}
+      tenantId="TENANT001"
+      timeZone="UTC"
+      titlePlaceholder="Title"
+    />
+  );
+
+  expect(screen.getByText("Could not load the author roles.")).toBeDefined();
+  expect(screen.queryByText(/^This tenant has no author roles\./u)).toBeNull();
+  expect(posted("creator_credits")).toEqual([
+    JSON.stringify(seriesWithCredits.creatorCredits),
+  ]);
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Update series" })
+      .disabled
+  ).toBe(true);
+});
+
+it("keeps the series' credits when the author list cannot be read", () => {
+  render(
+    <SeriesForm
+      action={action}
+      creatorRoles={creatorRoles}
+      creators={[]}
+      creatorsErrorMessage="Could not load the authors."
+      genres={genres}
+      initialSeries={seriesWithCredits}
+      labels={labels}
+      mode="update"
+      synopsisPlaceholder="Synopsis"
+      tagSuggestions={tagSuggestions}
+      tenantId="TENANT001"
+      timeZone="UTC"
+      titlePlaceholder="Title"
+    />
+  );
+
+  expect(screen.getByText("Could not load the authors.")).toBeDefined();
+  expect(
+    screen.queryByText("No authors are available. Create an author first.")
+  ).toBeNull();
+  expect(posted("creator_credits")).toEqual([
+    JSON.stringify(seriesWithCredits.creatorCredits),
+  ]);
+});
+
 /**
  * Whether a control refuses input, whichever way it says so. A native control
  * closed by its `<fieldset>` keeps `disabled` false and matches `:disabled`.

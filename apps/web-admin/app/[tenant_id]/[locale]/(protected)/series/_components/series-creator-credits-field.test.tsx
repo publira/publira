@@ -115,17 +115,31 @@ const creatorRoles = [
   { id: "ROLE002", name: "Artist" },
 ];
 
+interface RenderOptions {
+  sharesLocked?: boolean;
+  /** The role list failed to load, and arrives empty. */
+  creatorRolesUnavailable?: boolean;
+  /** The author list failed to load, and arrives empty. */
+  creatorsUnavailable?: boolean;
+}
+
 const render = (
   initialCredits: SeriesCreatorCredit[],
   onSavableChange: (next: boolean) => void = vi.fn(),
-  { sharesLocked = false }: { sharesLocked?: boolean } = {}
+  {
+    sharesLocked = false,
+    creatorRolesUnavailable = false,
+    creatorsUnavailable = false,
+  }: RenderOptions = {}
 ) => {
   savable.onChange = onSavableChange;
 
   return renderBase(
     <SeriesCreatorCredits.Editor
-      creatorRoles={creatorRoles}
-      creators={creators}
+      creatorRoles={creatorRolesUnavailable ? [] : creatorRoles}
+      creatorRolesUnavailable={creatorRolesUnavailable}
+      creators={creatorsUnavailable ? [] : creators}
+      creatorsUnavailable={creatorsUnavailable}
       initialCredits={initialCredits}
       sharesLocked={sharesLocked}
     />,
@@ -492,6 +506,85 @@ describe("SeriesCreatorCredits.Editor", () => {
         roleId: "ROLE001",
         shareBps: 0,
       });
+    });
+  });
+
+  // A list that failed to load arrives empty, and every role a credit holds
+  // would then be one the editor cannot offer: resolved against nothing, each
+  // row would lose its role and drop out of the save.
+  describe("with the role list unreadable", () => {
+    const stored = [
+      { creatorId: "CREATOR001", roleId: "ROLE001", shareBps: 3000 },
+      { creatorId: "CREATOR002", roleId: "ROLE002", shareBps: 1500 },
+      // Written before roles existed, so it states none.
+      { creatorId: "CREATOR003", roleId: "", shareBps: 0 },
+    ];
+
+    const renderUnreadable = (onSavableChange = vi.fn()) =>
+      render(stored, onSavableChange, { creatorRolesUnavailable: true });
+
+    it("posts the credits it was opened with unchanged", () => {
+      renderUnreadable();
+
+      expect(postedCredits()).toEqual(stored);
+    });
+
+    it("leaves every credit as it stands", () => {
+      const onSavableChange = vi.fn();
+      renderUnreadable(onSavableChange);
+
+      for (const position of [1, 2, 3]) {
+        expect(creatorPicker(position).disabled).toBe(true);
+        expect(rolePicker(position).disabled).toBe(true);
+        expect(shareInput(position).readOnly).toBe(true);
+        expect(
+          screen.getByRole<HTMLButtonElement>("button", {
+            name: `Remove author ${position}`,
+          }).disabled
+        ).toBe(true);
+        expect(
+          screen.getByRole<HTMLButtonElement>("button", {
+            name: `Reorder author ${position}`,
+          }).disabled
+        ).toBe(true);
+      }
+
+      expect(screen.queryByRole("button", { name: "Add author" })).toBeNull();
+      expect(onSavableChange).not.toHaveBeenCalled();
+    });
+
+    // The list being empty says nothing about the tenant when it could not be
+    // read, and no author has been given every role.
+    it("does not say the tenant has no roles or that an author holds them all", () => {
+      renderUnreadable();
+
+      expect(
+        screen.queryByText(/^This tenant has no author roles\./u)
+      ).toBeNull();
+      expect(
+        screen.queryByText("This author is already credited in every role.")
+      ).toBeNull();
+    });
+  });
+
+  describe("with the author list unreadable", () => {
+    const stored = [
+      { creatorId: "CREATOR001", roleId: "ROLE001", shareBps: 0 },
+      { creatorId: "CREATOR002", roleId: "ROLE002", shareBps: 0 },
+    ];
+
+    it("posts the credits it was opened with unchanged", () => {
+      render(stored, vi.fn(), { creatorsUnavailable: true });
+
+      expect(postedCredits()).toEqual(stored);
+    });
+
+    it("does not say the tenant has no authors", () => {
+      render(stored, vi.fn(), { creatorsUnavailable: true });
+
+      expect(
+        screen.queryByText("No authors are available. Create an author first.")
+      ).toBeNull();
     });
   });
 });
