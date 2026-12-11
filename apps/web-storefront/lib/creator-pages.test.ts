@@ -167,6 +167,18 @@ describe("listMyCreators", () => {
 
     await expect(listMyCreators(TENANT_ID, "en")).rejects.toThrow();
   });
+
+  it("hands a failure nothing classifies back to a quiet read", async () => {
+    mockListMyCreators.mockRejectedValue(new Error("socket hang up"));
+
+    await expect(
+      listMyCreators(TENANT_ID, "en", { quiet: true })
+    ).resolves.toMatchObject({
+      missing: false,
+      ok: false,
+      requiresSignIn: false,
+    });
+  });
 });
 
 describe("getMyCreatorStats", () => {
@@ -438,6 +450,24 @@ describe("getMyCreatorStatement", () => {
         token: "",
       })
     ).resolves.toEqual({ missing: true, ok: false });
+  });
+
+  it("throws a failure nothing classifies, unless the read is quiet", async () => {
+    mockGetMyCreatorStatement.mockRejectedValue(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const input = {
+      creatorId: CREATOR_ID,
+      locale: "en" as const,
+      period: "2025-12",
+      token: "",
+    };
+
+    await expect(getMyCreatorStatement(TENANT_ID, input)).rejects.toThrow();
+    await expect(
+      getMyCreatorStatement(TENANT_ID, input, { quiet: true })
+    ).resolves.toMatchObject({ missing: false, ok: false });
   });
 });
 

@@ -23,6 +23,7 @@ import {
   periodParamSchema,
 } from "#lib/creator-page-paths";
 import { getMyCreatorStatement, listMyCreators } from "#lib/creator-pages";
+import type { CreatorPageReadOptions } from "#lib/creator-pages";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -81,13 +82,17 @@ const resolveRequest = async ({ params, searchParams }: StatementPageProps) => {
 
 /**
  * The Author the path names, out of those the account is linked to; any other
- * Author is not found. The heading and the back link both read it.
+ * Author is not found. The heading and the back link both read it; the back
+ * link sits outside every boundary, so it reads quietly.
  */
-const readCreator = async (props: StatementPageProps) => {
+const readCreator = async (
+  props: StatementPageProps,
+  options?: CreatorPageReadOptions
+) => {
   const { creatorId, locale, period, tenantId, token } =
     await resolveRequest(props);
 
-  const result = await listMyCreators(tenantId, locale);
+  const result = await listMyCreators(tenantId, locale, options);
 
   if (!result.ok && result.missing) {
     notFound();
@@ -118,18 +123,22 @@ const readCreator = async (props: StatementPageProps) => {
  * The Author's part of the closed month the path names, with one page of the
  * lines that make it up. The API answers `missing` for an Author the account
  * is not linked to as well, so the statement needs no Author read of its own.
- * Every section that shows part of it reads it here.
+ * Every section that shows part of it reads it here. Only
+ * {@link StatementFigures} reports a failure; every other part reads quietly
+ * and shows nothing then.
  */
-const readStatement = async (props: StatementPageProps) => {
+const readStatement = async (
+  props: StatementPageProps,
+  options?: CreatorPageReadOptions
+) => {
   const request = await resolveRequest(props);
   const { creatorId, locale, period, tenantId, token } = request;
 
-  const result = await getMyCreatorStatement(tenantId, {
-    creatorId,
-    locale,
-    period,
-    token,
-  });
+  const result = await getMyCreatorStatement(
+    tenantId,
+    { creatorId, locale, period, token },
+    options
+  );
 
   if (!result.ok && result.missing) {
     notFound();
@@ -192,7 +201,7 @@ const StatementTitle = async (props: StatementPageProps) => {
 
 /** A failed read is reported once, by {@link StatementFigures}. */
 const StatementClosedAt = async (props: StatementPageProps) => {
-  const result = await readStatement(props);
+  const result = await readStatement(props, { quiet: true });
 
   if (!result.ok) {
     return null;
@@ -336,9 +345,12 @@ const StatementFiguresSkeleton = () => (
   </FigureLine.Root>
 );
 
-/** Offered only for a month with lines to download. */
+/**
+ * Offered only for a month with lines to download. A failed read is reported
+ * once, by {@link StatementFigures}.
+ */
 const StatementDownload = async (props: StatementPageProps) => {
-  const result = await readStatement(props);
+  const result = await readStatement(props, { quiet: true });
 
   if (!result.ok || result.value.lines.length === 0) {
     return null;
@@ -373,7 +385,7 @@ const LinesPaginationNav = async ({ children }: { children: ReactNode }) => {
 
 /** A failed read is reported once, by {@link StatementFigures}. */
 const StatementLinesSection = async (props: StatementPageProps) => {
-  const result = await readStatement(props);
+  const result = await readStatement(props, { quiet: true });
 
   if (!result.ok) {
     return null;
@@ -422,7 +434,7 @@ const StatementLinesSection = async (props: StatementPageProps) => {
 };
 
 const StatementBackLink = async (props: StatementPageProps) => {
-  const creator = await readCreator(props);
+  const creator = await readCreator(props, { quiet: true });
 
   if (!creator.ok) {
     return null;
@@ -451,9 +463,17 @@ const StatementBackLink = async (props: StatementPageProps) => {
 const StatementPage = (props: StatementPageProps) => (
   <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <section className="grid gap-4 border border-border bg-card p-6">
-      <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
-        <StatementAuthor {...props} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="storefront.my_creator.load_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
+          <StatementAuthor {...props} />
+        </Suspense>
+      </SectionErrorBoundary>
       <div className="grid gap-1">
         <h1 className="text-xl font-semibold">
           <Suspense fallback={<SkeletonLine className="h-6 w-48" />}>
