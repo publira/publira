@@ -52,7 +52,10 @@ type SecretManager interface {
 }
 
 // Settings addresses one bucket. Nothing here is secret, so it is what a read
-// answers with and what a log line may carry.
+// answers with and what a log line may carry. That is why [Validate] refuses
+// a URL with a username or a password in it: the endpoint and the public base
+// URL are stored in the clear and shown back, and the public base URL is
+// handed to every reader in the address of an image.
 type Settings struct {
 	Bucket string
 	Region string
@@ -311,6 +314,9 @@ func validateAbsoluteURL(field, value string) error {
 	}
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
 		return invalid(field, field+" must not carry a query or a fragment")
+	}
+	if parsed.User != nil {
+		return invalid(field, field+" must not carry a username or a password")
 	}
 	return nil
 }

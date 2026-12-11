@@ -66,6 +66,12 @@ func TestValidateAcceptsAConfigurationThatAddressesABucket(t *testing.T) {
 	if err := storagesettings.Validate(minimal); err != nil {
 		t.Fatalf("Validate(minimal): %v", err)
 	}
+	// An @ in the path is part of an object prefix, not a username.
+	atInPath := validSettings()
+	atInPath.PublicBaseURL = "https://cdn.example.com/objects@2x"
+	if err := storagesettings.Validate(atInPath); err != nil {
+		t.Fatalf("Validate(@ in the path): %v", err)
+	}
 }
 
 func TestValidateRefusesAConfigurationNothingCouldBeStoredIn(t *testing.T) {
@@ -86,6 +92,10 @@ func TestValidateRefusesAConfigurationNothingCouldBeStoredIn(t *testing.T) {
 		{name: "endpoint without a scheme", apply: func(s *storagesettings.Settings) { s.Endpoint = "s3.example.com" }, want: "endpoint"},
 		{name: "endpoint with a query", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://s3.example.com?a=1" }, want: "endpoint"},
 		{name: "public base URL without a host", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https:///objects" }, want: "public_base_url"},
+		{name: "endpoint with a username and a password", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user:pass@s3.example.com" }, want: "endpoint must not carry a username or a password"},
+		{name: "endpoint with a username only", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user@s3.example.com" }, want: "endpoint must not carry a username or a password"},
+		{name: "endpoint with an empty userinfo", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://@s3.example.com" }, want: "endpoint must not carry a username or a password"},
+		{name: "public base URL with a username and a password", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https://user:pass@cdn.example.com/objects" }, want: "public_base_url must not carry a username or a password"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

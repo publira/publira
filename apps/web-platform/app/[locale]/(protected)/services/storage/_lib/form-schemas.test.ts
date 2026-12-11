@@ -115,10 +115,25 @@ describe("storageFormSchema", () => {
     ["endpoint", "s3.example.com"],
     ["endpoint", "ftp://s3.example.com"],
     ["public_base_url", "https://media.example.com/?v=1"],
+    ["endpoint", "https://user:pass@s3.example.com"],
+    ["endpoint", "https://user@s3.example.com"],
+    ["endpoint", "https://@s3.example.com"],
+    ["public_base_url", "https://user:pass@media.example.com/objects"],
   ])("refuses %s=%s", async (name, value) => {
     const result = await parse({ credential_mode: "ambient", [name]: value });
 
     expect(result.success).toBe(false);
+  });
+
+  it("takes an @ in the path of a public base URL", async () => {
+    const result = await parse({
+      credential_mode: "ambient",
+      public_base_url: "https://media.example.com/objects@2x",
+    });
+
+    expect(result.data).toMatchObject({
+      publicBaseUrl: "https://media.example.com/objects@2x",
+    });
   });
 
   it("reads the path-style checkbox", async () => {
