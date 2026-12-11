@@ -151,13 +151,13 @@ Future<void> turnOnTwoStepAndSignInWithIt(
     tester,
     codeFor: (secret) => codeFor(secret, 0),
   );
-  // The account list is still scrolled down to the row the screen was opened
-  // from, and a lazy list keeps nothing built far above what it shows.
+  // The list keeps its scroll offset, but the rows above the one the screen
+  // was opened from can still have been loading when it was tapped, and they
+  // settle to another height while the two-step screen covers them. That row
+  // can therefore come back outside the viewport, where a finder does not see
+  // it, so this waits for the list itself, and signing out scrolls to its row.
   await tapBack(tester);
-  await pumpUntilRouteSettled(
-    tester,
-    find.byKey(const ValueKey('account-two-step-verification')),
-  );
+  await pumpUntilRouteSettled(tester, accountList());
 
   await signOutFromAccount(tester);
   await signInFromAccount(tester, email: email, code: codeFor(secret, 1));
