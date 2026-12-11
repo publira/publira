@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 import { fillField, statusMessage } from "./forms";
 import { recordIssuedSessionCookies } from "./known-secrets";
 import type { LocaleLabel } from "./locale";
+import { answerReauthentication } from "./reauthentication";
 import {
   SCENARIO_PLATFORM_OPERATOR,
   SEED_PLATFORM_SUPER_ADMIN,
@@ -24,6 +25,7 @@ export const signInAsPlatformOperator = async (
   await fillLoginForm(page, credentials);
   await page.waitForURL((url) => !url.pathname.endsWith("/login"));
   await recordIssuedSessionCookies(await page.context().cookies());
+  await answerReauthentication(page, credentials.password);
 };
 
 export const signInAsSeedPlatformSuperAdmin = async (
@@ -115,12 +117,9 @@ export const submitTenantForm = async (
   }
 
   await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL((url) => {
-    const match = url.pathname.match(/^\/tenants\/(?<publicId>[^/]+)(?:\/|$)/u);
-    const publicId = match?.groups?.publicId;
-
-    return Boolean(publicId && publicId !== "new");
-  });
+  // An assertion rather than `waitForURL`, which runs no locator handler: the
+  // console's Confirm it's you stands between the click and the redirect.
+  await expect(page).toHaveURL(/\/tenants\/(?!new(?:[/?#]|$))[^/?#]+/u);
 
   const match = page.url().match(/\/tenants\/(?<publicId>[^/?#]+)/u);
   const publicId = match?.groups?.publicId?.trim() ?? "";
@@ -178,7 +177,9 @@ export const submitOperatorForm = async (
     .getByRole("option", { exact: true, name: input.roleLabel })
     .click();
   await page.getByRole("button", { name: "Add" }).click();
-  await page.waitForURL((url) => url.pathname === "/operators");
+  // An assertion rather than `waitForURL`, which runs no locator handler: the
+  // console's Confirm it's you stands between the click and the redirect.
+  await expect(page).toHaveURL(/\/operators(?:[?#]|$)/u);
 };
 
 /** Open the operator create form, then fill and submit it. */

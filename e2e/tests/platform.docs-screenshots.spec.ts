@@ -13,6 +13,8 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
+import { fillField } from "../src/forms";
+import { reauthenticationDialog } from "../src/reauthentication";
 import {
   DOCS_PLATFORM_AUDITOR,
   DOCS_PLATFORM_OPERATOR,
@@ -117,6 +119,46 @@ for (const locale of DOCS_LOCALES) {
           element: [docsScreenHeader(page), page.locator("main form")],
           page: "operations/platform-console",
           subject: "add-operator",
+        });
+      });
+
+      test("confirming it's you", async ({ consoleSessions, page }) => {
+        await openScreen(page, consoleSessions, locale, "/operators/new");
+        // The dialog is what the image shows, so it is left unanswered, and
+        // the operator it stands in front of is never added.
+        await page.removeLocatorHandler(reauthenticationDialog(page));
+
+        const form = page.locator("main form");
+        await fillField(
+          form.locator('input[name="operator_name"]'),
+          "New Operator"
+        );
+        await fillField(
+          form.locator('input[name="operator_email"]'),
+          "new-operator@example.com"
+        );
+        await form.getByRole("combobox").click();
+        await page
+          .getByRole("option", {
+            exact: true,
+            name: t("platform.common.roles.platform_auditor"),
+          })
+          .click();
+        await form
+          .getByRole("button", { exact: true, name: t("platform.common.add") })
+          .click();
+
+        const dialog = page.getByRole("dialog", {
+          name: t("platform.reauthentication.title"),
+        });
+
+        await expect(dialog).toBeVisible();
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: dialog,
+          page: "operations/platform-console",
+          subject: "confirm-its-you",
         });
       });
 

@@ -132,6 +132,8 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 - Enter your **Password** and choose **Continue**.
 - If you have turned on two-step verification, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
 
+![Confirm it's you, opened by Add on the Add operator form: the Password field above Cancel and Continue.](./platform-console-confirm-its-you.png)
+
 The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change email address** asks for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
 
 ### Lost two-step verification

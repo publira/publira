@@ -97,12 +97,13 @@ test.describe("deleting a tenant", () => {
       .getByRole("button", { exact: true, name: "Delete tenant" })
       .click();
 
-    const dialog = page.getByRole("dialog");
-    await expect(
-      dialog.getByRole("heading", {
-        name: `Delete ${DELETION_TENANT.name}?`,
-      })
-    ).toBeVisible();
+    // Named, since Confirm it's you opens beside it once the deletion is
+    // submitted.
+    const dialog = page.getByRole("dialog", {
+      name: `Delete ${DELETION_TENANT.name}?`,
+    });
+
+    await expect(dialog).toBeVisible();
 
     const nameField = dialog.getByRole("textbox", {
       name: /^Type the tenant's name to confirm/u,
