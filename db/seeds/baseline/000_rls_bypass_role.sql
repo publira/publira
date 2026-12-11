@@ -575,12 +575,11 @@ GRANT INSERT, UPDATE, DELETE ON
     user_webauthn_credentials
 TO publira_public;
 GRANT INSERT, UPDATE ON user_notification_settings, user_viewer_preferences TO publira_public;
-GRANT INSERT, DELETE ON user_identities, user_webauthn_ceremonies, sign_in_nonces TO publira_public;
+GRANT INSERT, DELETE ON user_identities, user_webauthn_ceremonies, sign_in_nonces, user_page_consents TO publira_public;
 GRANT UPDATE ON user_email_verification_tokens, user_password_reset_tokens TO publira_public;
 GRANT INSERT ON
     user_mfa_used_challenges,
     user_signed_out_sessions,
-    user_page_consents,
     user_images,
     user_image_variants,
     user_data_exports

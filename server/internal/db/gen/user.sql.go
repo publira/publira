@@ -2156,7 +2156,9 @@ func (q *Queries) SuspendTenantReader(ctx context.Context, arg SuspendTenantRead
 
 const TakeOverUnverifiedUserByID = `-- name: TakeOverUnverifiedUserByID :one
 UPDATE users
-SET password_hash = NULL,
+SET name = $1,
+    birth_date = NULL,
+    password_hash = NULL,
     password_proven_at = NULL,
     email_verified_at = NOW(),
     email_undeliverable_at = NULL,
@@ -2165,22 +2167,26 @@ SET password_hash = NULL,
         ELSE status
     END,
     credentials_version = credentials_version + 1
-WHERE tenant_id = $1::uuid
-    AND id = $2
+WHERE tenant_id = $2::uuid
+    AND id = $3
     AND email_verified_at IS NULL
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
 type TakeOverUnverifiedUserByIDParams struct {
+	Name     string    `json:"name"`
 	TenantID uuid.UUID `json:"tenant_id"`
 	ID       uuid.UUID `json:"id"`
 }
 
 // Confirms an address nobody had confirmed on the strength of a provider's
 // verified claim to it. The password goes: whoever set it never proved the
-// address was theirs, and could otherwise sign in beside its owner.
+// address was theirs, and could otherwise sign in beside its owner. So do the
+// name and the birth date they gave, which the owner could not correct, the
+// birth date least of all, since a reader sets it only while it is empty; the
+// caller passes the name the provider vouches for in place of theirs.
 func (q *Queries) TakeOverUnverifiedUserByID(ctx context.Context, arg TakeOverUnverifiedUserByIDParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, TakeOverUnverifiedUserByID, arg.TenantID, arg.ID)
+	row := q.db.QueryRowContext(ctx, TakeOverUnverifiedUserByID, arg.Name, arg.TenantID, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,

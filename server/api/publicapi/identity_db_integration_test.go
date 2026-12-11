@@ -392,6 +392,61 @@ func TestDBLoginWithIdTokenTakesOverAnAccountNobodyConfirmed(t *testing.T) {
 	}
 }
 
+// Nothing that whoever registered an address nobody confirmed gave with it
+// stays on the account its owner takes over: the name becomes the provider's,
+// or the local part of the address when the token carries none, and the birth
+// date and the agreement to the tenant's pages are left for the owner to give.
+func TestDBLoginWithIdTokenTakesOverAnAccountWithoutWhatItsRegistrantGave(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		provider publirav1.IdentityProvider
+		token    func(*identityDBEnv, *testing.T, string, string, string) string
+		wantName string
+	}{
+		{name: "google", provider: publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE, token: (*identityDBEnv).googleToken, wantName: "Google Reader"},
+		{name: "apple", provider: publirav1.IdentityProvider_IDENTITY_PROVIDER_APPLE, token: (*identityDBEnv).appleToken, wantName: "owner"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := newIdentityDBEnv(t)
+			env.enableProviders(t)
+			terms := env.PG.SeedPage(t, env.tenant.ID, testutil.PageSeed{Slug: "terms", Title: "Terms", Published: true})
+			privacy := env.PG.SeedPage(t, env.tenant.ID, testutil.PageSeed{Slug: "privacy", Title: "Privacy", Published: true})
+			nameLegalPages(t, env.publicDBEnv, env.tenant.ID, terms.ID, privacy.ID)
+			if _, err := env.authClient().CreateUser(context.Background(), &publirav1.CreateUserRequest{
+				Tenant:               tenantContext(env.tenant),
+				Name:                 "Registrant",
+				Email:                "owner@example.com",
+				Password:             "registrant-password",
+				BirthDate:            "1990-01-01",
+				AgreedPageVersionIds: []string{terms.VersionID.String(), privacy.VersionID.String()},
+			}); err != nil {
+				t.Fatalf("CreateUser: %v", err)
+			}
+			env.processReaderAuthRequests(t)
+			registered := env.userByEmail(t, "owner@example.com")
+			if registered.EmailVerifiedAt.Valid || !registered.BirthDate.Valid {
+				t.Fatalf("registered account = %+v, want it unconfirmed and holding the birth date", registered)
+			}
+
+			resp := env.mustSignIn(t, tc.provider, tc.token(env, t, "provider-subject", "owner@example.com", "nonce-1"), "nonce-1")
+			if resp.User.PublicId != registered.PublicID {
+				t.Fatalf("signed in as %s, want the account holding the address", resp.User.PublicId)
+			}
+			taken := env.userByEmail(t, "owner@example.com")
+			if taken.Name != tc.wantName || taken.BirthDate.Valid {
+				t.Fatalf("taken-over account name = %q, birth date = %v, want %q and none", taken.Name, taken.BirthDate, tc.wantName)
+			}
+			if got := agreedVersions(t, env.publicDBEnv, "owner@example.com"); len(got) != 0 {
+				t.Fatalf("consents = %v, want none", got)
+			}
+		})
+	}
+}
+
 func TestDBLoginWithIdTokenRefusesAnAddressTheProviderDoesNotVouchFor(t *testing.T) {
 	t.Parallel()
 
