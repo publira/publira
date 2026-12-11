@@ -3,6 +3,7 @@ package outbox_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"testing"
 	"time"
 
@@ -76,7 +77,8 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerLeavesASubscriptionTheAppAcknow
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
-	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionCanceled, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+	play.AcknowledgeInApp(consumePackageName, acknowledgeToken)
 
 	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
 		DB:        pg.OpenOutboxDB(t),
@@ -160,5 +162,85 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGooglePlayDoe
 	})
 	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)
+	}
+}
+
+// The tenant check keeps one tenant's service-account key away from another
+// tenant's subscription: an event of one tenant whose payload names another is
+// refused before any credentials are read.
+func TestGooglePlaySubscriptionAcknowledgeHandlerRefusesAPayloadOfAnotherTenant(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	otherTenantID := seedOtherTenant(t, pg)
+	play := googleplaytest.NewServer(t)
+	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	for name, eventTenant := range map[string]uuid.NullUUID{
+		"event of another tenant": {UUID: otherTenantID, Valid: true},
+		"event of no tenant":      {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			event := acknowledgeEvent(t, tenantID)
+			event.TenantID = eventTenant
+			if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want a permanent error", err)
+			}
+		})
+	}
+	if got := play.Acknowledgments(consumePackageName, acknowledgeToken); got != 0 {
+		t.Fatalf("acknowledge requests = %d, want 0", got)
+	}
+}
+
+// An outage of the Developer API is waited out on the event's budget, which
+// lasts until Google Play would refund the subscription.
+func TestGooglePlaySubscriptionAcknowledgeHandlerRetriesThroughAnOutage(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	play := googleplaytest.NewServer(t)
+	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+	play.FailReads(http.StatusServiceUnavailable)
+
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	assertRetryable(t, handler(context.Background(), acknowledgeEvent(t, tenantID)))
+	if got := play.Acknowledgments(consumePackageName, acknowledgeToken); got != 0 {
+		t.Fatalf("acknowledge requests = %d, want 0", got)
+	}
+}
+
+// A subscription Google Play read but then answers the acknowledgement of as
+// unknown is gone, and no retry brings it back.
+func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGoneBeforeTheAcknowledgement(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	encryptor := newConsumeEncryptor(t)
+	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
+	play := googleplaytest.NewServer(t)
+	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
+	play.FailSettlements(http.StatusNotFound)
+
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
+		DB:        pg.OpenOutboxDB(t),
+		Encryptor: encryptor,
+		Purchases: play.Client(),
+	})
+	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent error", err)
+	}
+	if got := play.Acknowledgments(consumePackageName, acknowledgeToken); got != 0 {
+		t.Fatalf("acknowledge requests = %d, want 0", got)
 	}
 }
