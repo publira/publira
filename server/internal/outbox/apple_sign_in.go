@@ -166,16 +166,18 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			return fmt.Errorf("exchange the apple authorization code: %w", err)
 		}
 		// The code is spent, so a retry cannot get the token back: one this
-		// handler does not keep is revoked here or by nobody.
-		revokeUnkept := func(cause error) error {
+		// handler does not keep is revoked here or by nobody. A revocation that
+		// fails is given up with it, because a retry would only exchange the
+		// spent code again and be refused.
+		revokeUnkept := func() error {
 			if err := cfg.Tokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken); err != nil {
-				return errors.Join(cause, fmt.Errorf("revoke the refresh token that was not kept: %w", err))
+				return fmt.Errorf("revoke the refresh token that was not kept: %w", err)
 			}
-			return Permanent(cause)
+			return nil
 		}
 		sealed, err := signin.Seal(cfg.Encryptor, refreshToken)
 		if err != nil {
-			return revokeUnkept(fmt.Errorf("seal the apple refresh token: %w", err))
+			return Permanent(errors.Join(fmt.Errorf("seal the apple refresh token: %w", err), revokeUnkept()))
 		}
 		stored, err := queries.SetUserIdentityRefreshToken(ctx, dbmodels.SetUserIdentityRefreshTokenParams{
 			TenantID:              tenantID,
@@ -184,13 +186,13 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			RefreshTokenClientID:  sql.NullString{String: payload.ClientID, Valid: true},
 		})
 		if err != nil {
-			return revokeUnkept(fmt.Errorf("store the apple refresh token: %w", err))
+			return Permanent(errors.Join(fmt.Errorf("store the apple refresh token: %w", err), revokeUnkept()))
 		}
 		if stored == 0 {
 			// The link went while the code was exchanged, or keeps a token from
 			// an earlier sign-in.
-			if err := revokeUnkept(errors.New("the link keeps no new refresh token")); !IsPermanent(err) {
-				return err
+			if err := revokeUnkept(); err != nil {
+				return Permanent(errors.Join(errors.New("the link keeps no new refresh token"), err))
 			}
 		}
 		cfg.log(ctx, "exchanged an apple authorization code", event, tenantID)
