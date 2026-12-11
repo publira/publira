@@ -18,7 +18,9 @@ interface CampaignBannerImageFormProps {
  * There is no removing it: the API keeps a banner's image until another
  * replaces it, so the field offers no delete. `UpdateCampaignBanner` takes the
  * link, the alternative text, the window, and the published flag alongside,
- * so the form posts back the ones it read.
+ * and the Action reads them from the API as it saves rather than taking them
+ * from this form: posting back the ones it was rendered with would undo a
+ * change saved to them since.
  */
 export const CampaignBannerImageForm = ({
   banner,
@@ -30,13 +32,6 @@ export const CampaignBannerImageForm = ({
   >
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="campaign_banner_id" type="hidden" value={banner.id} />
-    <input name="link_url" type="hidden" value={banner.linkUrl} />
-    <input name="alt_text" type="hidden" value={banner.altText} />
-    <input name="starts_at" type="hidden" value={banner.startsAt} />
-    <input name="ends_at" type="hidden" value={banner.endsAt} />
-    {banner.published ? (
-      <input name="published" type="hidden" value="on" />
-    ) : null}
     {/* A save refreshes the page with the image it stored, and the new
         timestamp remounts the field so the picked file does not outlive the
         save it was sent with. */}

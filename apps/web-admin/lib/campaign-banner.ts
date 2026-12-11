@@ -296,6 +296,51 @@ export const getCampaignBanner = async (
   return banner ? { banner, ok: true } : { notFound: true, ok: false };
 };
 
+/**
+ * One banner as the API holds it now, read past every cache: a write that
+ * sends back fields the operator did not edit takes them from this, never
+ * from the page its form was rendered from.
+ */
+export const readCampaignBannerForWrite = async (
+  input: { tenantId: string; id: string },
+  locale: Locale
+): Promise<SaveCampaignBannerResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  }
+
+  try {
+    const response = await apiClient.campaignBanners.getCampaignBanner(
+      {
+        campaignBannerId: input.id,
+        tenant: { tenantId: input.tenantId },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    if (!response.banner?.id?.trim()) {
+      return { message: t("admin.campaign_banners.save_failed"), ok: false };
+    }
+
+    return { banner: mapCampaignBanner(response.banner), ok: true };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: rpcErrorMessage(error, t("admin.campaign_banners.save_failed"), {
+        locale,
+      }),
+      ok: false,
+    };
+  }
+};
+
 /** What a create and an update both carry. */
 interface CampaignBannerFields {
   tenantId: string;

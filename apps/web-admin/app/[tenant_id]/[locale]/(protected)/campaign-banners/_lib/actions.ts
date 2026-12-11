@@ -16,6 +16,7 @@ import {
   campaignBannersCacheTag,
   createCampaignBanner,
   deleteCampaignBanner,
+  readCampaignBannerForWrite,
   reorderCampaignBanners,
   updateCampaignBanner,
   uploadCampaignBannerAspectImage,
@@ -98,19 +99,11 @@ const rowFormFields = {
   tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
-const toImage = async (file: File | undefined) =>
-  file
-    ? {
-        imageContentType: file.type || undefined,
-        imageData: new Uint8Array(await file.arrayBuffer()),
-      }
-    : { imageContentType: undefined, imageData: undefined };
-
 /**
  * Whether a save that carried a new image came back holding it. The API cuts
  * the upload into the landscape ratio, so an answer without variants, or with
- * the timestamp the form was rendered with, stored something other than what
- * the operator picked — the same check the series, label, and genre cover
+ * the timestamp the banner held before the save, stored something other than
+ * what the operator picked — the same check the series, label, and genre cover
  * image forms make before they say the image was saved.
  */
 const unconfirmedImageMessage = (
@@ -215,19 +208,15 @@ export const createCampaignBannerAction = async (
 };
 
 /**
- * Saves the banner the edit screen submitted. The details form and the cover
- * image form both post the link, the alternative text, the window, and the
- * published flag, because `UpdateCampaignBanner` replaces them together; only
- * the image form posts a file, which replaces the whole image and which that
- * form cannot go without.
+ * Saves the details the edit screen submitted: the link, the alternative text,
+ * the window, and the published flag, which `UpdateCampaignBanner` replaces
+ * together. No image is sent, so the banner keeps the one it has; the cover
+ * image tab replaces it through {@link updateCampaignBannerImageAction}.
  */
-const saveCampaignBanner = async (
-  formData: FormData,
-  options: { requireImage: boolean }
-): Promise<
-  | { message: string; ok: false }
-  | { banner: CampaignBannerItem; ok: true; t: AdminMessageAccessor }
-> => {
+export const updateCampaignBannerAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -237,38 +226,18 @@ const saveCampaignBanner = async (
     idSchema(locale),
   ]);
 
-  const parsed = baseSchema
-    .extend({ currentImageUpdatedAt: optionalTrimmedString(), id })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...bannerFormFields,
-        currentImageUpdatedAt: {
-          kind: "value",
-          name: "current_eye_catch_image_updated_at",
-        },
-        id: { kind: "value", name: "campaign_banner_id" },
-      })
-    );
+  const parsed = baseSchema.extend({ id }).safeParse(
+    toFormDataInput(formData, {
+      ...bannerFormFields,
+      id: rowFormFields.id,
+    })
+  );
 
   if (!parsed.success) {
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const {
-    altText,
-    currentImageUpdatedAt,
-    image,
-    linkUrl,
-    published,
-    tenantId,
-  } = parsed.data;
-
-  if (options.requireImage && !image) {
-    return {
-      message: t("admin.campaign_banners.validation.image_required"),
-      ok: false,
-    };
-  }
+  const { altText, linkUrl, published, tenantId } = parsed.data;
 
   const timeZone = await readTenantTimeZone(tenantId);
 
@@ -286,14 +255,10 @@ const saveCampaignBanner = async (
     return { message: window.message, ok: false };
   }
 
-  const { imageContentType, imageData } = await toImage(image);
-
   const result = await withAdminSessionReauth(() =>
     updateCampaignBanner(
       {
         altText,
-        imageContentType,
-        imageData,
         linkUrl,
         published,
         tenantId,
@@ -311,45 +276,104 @@ const saveCampaignBanner = async (
 
   updateTag(campaignBannersCacheTag(tenantId));
 
-  if (imageData) {
-    const unconfirmed = unconfirmedImageMessage(
-      t,
-      result.banner,
-      currentImageUpdatedAt
-    );
-
-    if (unconfirmed) {
-      return { message: unconfirmed, ok: false };
-    }
-  }
-
-  return { banner: result.banner, ok: true, t };
+  return { message: t("admin.campaign_banners.updated"), ok: true };
 };
 
-export const updateCampaignBannerAction = async (
-  _prevState: ActionForm.State,
-  formData: FormData
-): Promise<ActionForm.State> => {
-  const saved = await saveCampaignBanner(formData, { requireImage: false });
-
-  if (!saved.ok) {
-    return saved;
-  }
-
-  return { message: saved.t("admin.campaign_banners.updated"), ok: true };
-};
-
+/**
+ * Replaces the banner's whole image and nothing else. `UpdateCampaignBanner`
+ * replaces the link, the alternative text, the window, and the published flag
+ * along with it, so they are sent as the API holds them when the image is
+ * saved, read here rather than posted by the form: the cover image tab is
+ * rendered from a cached read, and what it showed would undo a change saved
+ * since — a banner just unpublished would go live again.
+ */
 export const updateCampaignBannerImageAction = async (
   _prevState: ActionForm.State,
   formData: FormData
 ): Promise<ActionForm.State> => {
-  const saved = await saveCampaignBanner(formData, { requireImage: true });
+  await assertSameOrigin();
+  const locale = await getActionLocale(formData);
 
-  if (!saved.ok) {
-    return saved;
+  const [t, id, tenantId] = await Promise.all([
+    getMessagesFor(locale),
+    idSchema(locale),
+    tenantIdSchema(locale),
+  ]);
+
+  const parsed = z
+    .object({ id, tenantId, image: optionalFileFormSchema })
+    .safeParse(
+      toFormDataInput(formData, {
+        ...rowFormFields,
+        image: bannerFormFields.image,
+      })
+    );
+
+  if (!parsed.success) {
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  return { message: saved.t("admin.campaign_banners.image_updated"), ok: true };
+  const { image } = parsed.data;
+
+  if (!image) {
+    return {
+      message: t("admin.campaign_banners.validation.image_required"),
+      ok: false,
+    };
+  }
+
+  const imageData = new Uint8Array(await image.arrayBuffer());
+
+  const result = await withAdminSessionReauth(async () => {
+    const current = await readCampaignBannerForWrite(
+      { id: parsed.data.id, tenantId: parsed.data.tenantId },
+      locale
+    );
+
+    if (!current.ok) {
+      return current;
+    }
+
+    const { altText, endsAt, imageUpdatedAt, linkUrl, published, startsAt } =
+      current.banner;
+
+    const saved = await updateCampaignBanner(
+      {
+        altText,
+        endsAt,
+        imageData,
+        linkUrl,
+        published,
+        startsAt,
+        id: parsed.data.id,
+        imageContentType: image.type || undefined,
+        tenantId: parsed.data.tenantId,
+      },
+      locale
+    );
+
+    return saved.ok
+      ? { ...saved, previousImageUpdatedAt: imageUpdatedAt }
+      : saved;
+  });
+
+  if (!result.ok) {
+    return { message: result.message, ok: false };
+  }
+
+  updateTag(campaignBannersCacheTag(parsed.data.tenantId));
+
+  const unconfirmed = unconfirmedImageMessage(
+    t,
+    result.banner,
+    result.previousImageUpdatedAt
+  );
+
+  if (unconfirmed) {
+    return { message: unconfirmed, ok: false };
+  }
+
+  return { message: t("admin.campaign_banners.image_updated"), ok: true };
 };
 
 export const deleteCampaignBannerAction = async (

@@ -7,6 +7,7 @@ const {
   mockCreateCampaignBanner,
   mockDeleteCampaignBanner,
   mockGetAccessToken,
+  mockReadCampaignBannerForWrite,
   mockRedirect,
   mockReorderCampaignBanners,
   mockUpdateCampaignBanner,
@@ -17,6 +18,7 @@ const {
   mockCreateCampaignBanner: vi.fn(),
   mockDeleteCampaignBanner: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockReadCampaignBannerForWrite: vi.fn(),
   // `redirect()` ends the Action by throwing, which the tests stand in for.
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`redirect:${url}`);
@@ -53,6 +55,7 @@ vi.mock("#lib/campaign-banner", () => ({
   campaignBannersCacheTag: (tenantId: string) => `campaign-banners-${tenantId}`,
   createCampaignBanner: mockCreateCampaignBanner,
   deleteCampaignBanner: mockDeleteCampaignBanner,
+  readCampaignBannerForWrite: mockReadCampaignBannerForWrite,
   reorderCampaignBanners: mockReorderCampaignBanners,
   updateCampaignBanner: mockUpdateCampaignBanner,
   uploadCampaignBannerAspectImage: mockUploadCampaignBannerAspectImage,
@@ -86,21 +89,14 @@ const savedBanner = (overrides: Partial<CampaignBannerItem> = {}) => ({
 const imageFile = () =>
   new File([new Uint8Array([1, 2, 3])], "banner.png", { type: "image/png" });
 
-/** What the create form posts, with every field filled in. */
-const createFormData = (fields: Record<string, string | File | null> = {}) => {
-  const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
-  formData.set("link_url", "/series/SERIES001");
-  formData.set("alt_text", "  Summer sale, up to 50% off  ");
-  formData.set("starts_at", "2099-06-01T00:00:00Z");
-  formData.set("ends_at", "2099-07-01T00:00:00Z");
-  formData.set("published", "on");
-  formData.set("eye_catch_image", imageFile());
+/** A form's fields to set over its defaults; `null` leaves one out. */
+type FormFields = Record<string, string | File | null>;
 
-  for (const [name, value] of Object.entries(fields)) {
-    if (value === null) {
-      formData.delete(name);
-    } else {
+const toFormData = (defaults: FormFields, fields: FormFields): FormData => {
+  const formData = new FormData();
+
+  for (const [name, value] of Object.entries({ ...defaults, ...fields })) {
+    if (value !== null) {
       formData.set(name, value);
     }
   }
@@ -108,14 +104,49 @@ const createFormData = (fields: Record<string, string | File | null> = {}) => {
   return formData;
 };
 
-/** What the edit screen's forms post: the create fields, the ID, no image. */
-const updateFormData = (fields: Record<string, string | File | null> = {}) =>
+/** What the create form posts, with every field filled in. */
+const createFormData = (fields: FormFields = {}) =>
+  toFormData(
+    {
+      alt_text: "  Summer sale, up to 50% off  ",
+      ends_at: "2099-07-01T00:00:00Z",
+      eye_catch_image: imageFile(),
+      link_url: "/series/SERIES001",
+      published: "on",
+      starts_at: "2099-06-01T00:00:00Z",
+      tenant_id: "TENANT001",
+    },
+    fields
+  );
+
+/** What the details form posts: the create fields and the ID, no image. */
+const updateFormData = (fields: FormFields = {}) =>
   createFormData({
     campaign_banner_id: BANNER_ID,
-    current_eye_catch_image_updated_at: "2099-05-01T00:00:00Z",
     eye_catch_image: null,
     ...fields,
   });
+
+/** What the cover image form posts: the banner it replaces and the image. */
+const imageFormData = (fields: FormFields = {}) =>
+  toFormData(
+    {
+      campaign_banner_id: BANNER_ID,
+      current_eye_catch_image_updated_at: "2099-05-01T00:00:00Z",
+      eye_catch_image: imageFile(),
+      tenant_id: "TENANT001",
+    },
+    fields
+  );
+
+/** The banner as the API holds it when its image is saved. */
+const storedBanner = (overrides: Partial<CampaignBannerItem> = {}) => ({
+  banner: savedBanner({
+    imageUpdatedAt: "2099-05-01T00:00:00Z",
+    ...overrides,
+  }),
+  ok: true,
+});
 
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
@@ -292,8 +323,6 @@ describe("updateCampaignBannerAction", () => {
         altText: "Autumn sale",
         endsAt: "2099-07-01T00:00:00Z",
         id: BANNER_ID,
-        imageContentType: undefined,
-        imageData: undefined,
         linkUrl: "https://example.com/sale",
         published: false,
         startsAt: "2099-06-01T00:00:00Z",
@@ -327,6 +356,7 @@ describe("updateCampaignBannerAction", () => {
 
 describe("updateCampaignBannerImageAction", () => {
   it("replaces the whole image and confirms the new one was stored", async () => {
+    mockReadCampaignBannerForWrite.mockResolvedValueOnce(storedBanner());
     mockUpdateCampaignBanner.mockResolvedValueOnce({
       banner: savedBanner(),
       ok: true,
@@ -334,17 +364,67 @@ describe("updateCampaignBannerImageAction", () => {
 
     const { updateCampaignBannerImageAction } = await import("./actions");
 
-    const result = await updateCampaignBannerImageAction(
-      null,
-      updateFormData({ eye_catch_image: imageFile() })
-    );
+    const result = await updateCampaignBannerImageAction(null, imageFormData());
 
     expect(result).toEqual({ message: "Banner image updated.", ok: true });
+    expect(mockReadCampaignBannerForWrite).toHaveBeenCalledWith(
+      { id: BANNER_ID, tenantId: "TENANT001" },
+      "en"
+    );
     expect(mockUpdateCampaignBanner).toHaveBeenCalledWith(
       expect.objectContaining({
         imageContentType: "image/png",
         imageData: new Uint8Array([1, 2, 3]),
       }),
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+  });
+
+  // Someone unpublished the banner, moved its link, rewrote its words, and
+  // rescheduled it after the cover image tab was rendered; that tab still
+  // shows, and a form that posted them would send, the values from before.
+  it("keeps the details saved since the form was rendered, whatever the form posts", async () => {
+    mockReadCampaignBannerForWrite.mockResolvedValueOnce(
+      storedBanner({
+        altText: "Autumn sale",
+        endsAt: "2099-09-01T00:00:00Z",
+        linkUrl: "https://example.com/autumn",
+        published: false,
+        startsAt: "2099-08-01T00:00:00Z",
+      })
+    );
+    mockUpdateCampaignBanner.mockResolvedValueOnce({
+      banner: savedBanner({ published: false }),
+      ok: true,
+    });
+
+    const { updateCampaignBannerImageAction } = await import("./actions");
+
+    const result = await updateCampaignBannerImageAction(
+      null,
+      imageFormData({
+        alt_text: "Summer sale, up to 50% off",
+        ends_at: "2099-07-01T00:00:00Z",
+        link_url: "/series/SERIES001",
+        published: "on",
+        starts_at: "2099-06-01T00:00:00Z",
+      })
+    );
+
+    expect(result).toEqual({ message: "Banner image updated.", ok: true });
+    expect(mockUpdateCampaignBanner).toHaveBeenCalledWith(
+      {
+        altText: "Autumn sale",
+        endsAt: "2099-09-01T00:00:00Z",
+        id: BANNER_ID,
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1, 2, 3]),
+        linkUrl: "https://example.com/autumn",
+        published: false,
+        startsAt: "2099-08-01T00:00:00Z",
+        tenantId: "TENANT001",
+      },
       "en"
     );
   });
@@ -354,17 +434,37 @@ describe("updateCampaignBannerImageAction", () => {
 
     const result = await updateCampaignBannerImageAction(
       null,
-      updateFormData()
+      imageFormData({ eye_catch_image: null })
     );
 
     expect(result).toEqual({
       message: "Select the banner image.",
       ok: false,
     });
+    expect(mockReadCampaignBannerForWrite).not.toHaveBeenCalled();
     expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
   });
 
+  it("saves nothing when the banner cannot be read as it stands", async () => {
+    mockReadCampaignBannerForWrite.mockResolvedValueOnce({
+      message: "The requested item was not found.",
+      ok: false,
+    });
+
+    const { updateCampaignBannerImageAction } = await import("./actions");
+
+    const result = await updateCampaignBannerImageAction(null, imageFormData());
+
+    expect(result).toEqual({
+      message: "The requested item was not found.",
+      ok: false,
+    });
+    expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
   it("does not report a save whose answer carries no generated images", async () => {
+    mockReadCampaignBannerForWrite.mockResolvedValueOnce(storedBanner());
     mockUpdateCampaignBanner.mockResolvedValueOnce({
       banner: savedBanner({ imageVariants: [] }),
       ok: true,
@@ -372,10 +472,7 @@ describe("updateCampaignBannerImageAction", () => {
 
     const { updateCampaignBannerImageAction } = await import("./actions");
 
-    const result = await updateCampaignBannerImageAction(
-      null,
-      updateFormData({ eye_catch_image: imageFile() })
-    );
+    const result = await updateCampaignBannerImageAction(null, imageFormData());
 
     expect(result).toEqual({
       message:
@@ -384,7 +481,8 @@ describe("updateCampaignBannerImageAction", () => {
     });
   });
 
-  it("does not report a save that kept the image the form was rendered with", async () => {
+  it("does not report a save that kept the image the banner already held", async () => {
+    mockReadCampaignBannerForWrite.mockResolvedValueOnce(storedBanner());
     mockUpdateCampaignBanner.mockResolvedValueOnce({
       banner: savedBanner({ imageUpdatedAt: "2099-05-01T00:00:00Z" }),
       ok: true,
@@ -392,10 +490,7 @@ describe("updateCampaignBannerImageAction", () => {
 
     const { updateCampaignBannerImageAction } = await import("./actions");
 
-    const result = await updateCampaignBannerImageAction(
-      null,
-      updateFormData({ eye_catch_image: imageFile() })
-    );
+    const result = await updateCampaignBannerImageAction(null, imageFormData());
 
     expect(result).toEqual({
       message:
@@ -522,10 +617,7 @@ describe("a request from another origin", () => {
     [
       "updateCampaignBannerImageAction",
       async (actions: typeof import("./actions")) =>
-        await actions.updateCampaignBannerImageAction(
-          null,
-          updateFormData({ eye_catch_image: imageFile() })
-        ),
+        await actions.updateCampaignBannerImageAction(null, imageFormData()),
     ],
     [
       "deleteCampaignBannerAction",
@@ -573,6 +665,7 @@ describe("a request from another origin", () => {
     expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
     expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
     expect(mockDeleteCampaignBanner).not.toHaveBeenCalled();
+    expect(mockReadCampaignBannerForWrite).not.toHaveBeenCalled();
     expect(mockReorderCampaignBanners).not.toHaveBeenCalled();
     expect(mockUploadCampaignBannerAspectImage).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();

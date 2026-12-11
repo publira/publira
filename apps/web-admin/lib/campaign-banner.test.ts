@@ -12,6 +12,7 @@ const {
   mockCreateCampaignBanner,
   mockDeleteCampaignBanner,
   mockGetAccessToken,
+  mockGetCampaignBanner,
   mockListCampaignBanners,
   mockReorderCampaignBanners,
   mockUpdateCampaignBanner,
@@ -22,6 +23,7 @@ const {
   mockCreateCampaignBanner: vi.fn(),
   mockDeleteCampaignBanner: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockGetCampaignBanner: vi.fn(),
   mockListCampaignBanners: vi.fn(),
   mockReorderCampaignBanners: vi.fn(),
   mockUpdateCampaignBanner: vi.fn(),
@@ -42,6 +44,7 @@ vi.mock("./api", () => ({
     campaignBanners: {
       createCampaignBanner: mockCreateCampaignBanner,
       deleteCampaignBanner: mockDeleteCampaignBanner,
+      getCampaignBanner: mockGetCampaignBanner,
       listCampaignBanners: mockListCampaignBanners,
       reorderCampaignBanners: mockReorderCampaignBanners,
       updateCampaignBanner: mockUpdateCampaignBanner,
@@ -193,6 +196,44 @@ describe("getCampaignBanner", () => {
     await expect(
       getCampaignBanner({ publicId: "BANNER999", tenantId: "TENANT001" }, "en")
     ).resolves.toEqual({ notFound: true, ok: false });
+  });
+});
+
+describe("readCampaignBannerForWrite", () => {
+  // A write that sends back the fields nobody edited must not take them from
+  // the cached list another staff member's change has not reached.
+  it("reads the banner by its id from the API, past the cached list", async () => {
+    mockGetCampaignBanner.mockResolvedValueOnce({ banner: rawBanner });
+
+    const { readCampaignBannerForWrite } = await import("./campaign-banner");
+
+    await expect(
+      readCampaignBannerForWrite(
+        { id: rawBanner.id, tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toEqual({ banner: mappedBanner, ok: true });
+    expect(mockGetCampaignBanner).toHaveBeenCalledWith(
+      { campaignBannerId: rawBanner.id, tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockListCampaignBanners).not.toHaveBeenCalled();
+    expect(mockCacheTag).not.toHaveBeenCalled();
+  });
+
+  it("reports a banner deleted in the meantime instead of answering one", async () => {
+    mockGetCampaignBanner.mockRejectedValueOnce(
+      new ConnectError("campaign banner not found", Code.NotFound)
+    );
+
+    const { readCampaignBannerForWrite } = await import("./campaign-banner");
+
+    await expect(
+      readCampaignBannerForWrite(
+        { id: rawBanner.id, tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toEqual({ message: expect.any(String), ok: false });
   });
 });
 
