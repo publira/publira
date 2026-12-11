@@ -153,6 +153,55 @@ void main() {
       );
     });
 
+    test('a host that only looks like the tenant host is refused', () {
+      const cases = [
+        'https://shop.example.evil.test/series/SERIES01',
+        'https://evil-shop.example/series/SERIES01',
+        'https://evilshop.example/series/SERIES01',
+        'https://shop.examplex/series/SERIES01',
+        'https://xshop.example.test/series/SERIES01',
+        'https://shop.example@evil.test/series/SERIES01',
+      ];
+
+      for (final uri in cases) {
+        expect(
+          appLocationFor(Uri.parse(uri), tenantHost: host),
+          isNull,
+          reason: uri,
+        );
+      }
+    });
+
+    test('the tenant host matches whatever case, userinfo, or port the link '
+        'carries', () {
+      const cases = [
+        'https://SHOP.example/series/SERIES01',
+        'https://Shop.Example/series/SERIES01',
+        'https://user@shop.example/series/SERIES01',
+        'https://user:secret@shop.example/series/SERIES01',
+        'https://shop.example:8443/series/SERIES01',
+        'https://shop.example:443/series/SERIES01',
+      ];
+
+      for (final uri in cases) {
+        expect(
+          appLocationFor(Uri.parse(uri), tenantHost: host),
+          '/series/SERIES01',
+          reason: uri,
+        );
+      }
+    });
+
+    test('a tenant host given in upper case matches the same host', () {
+      expect(
+        appLocationFor(
+          Uri.parse('https://shop.example/series/SERIES01'),
+          tenantHost: 'SHOP.Example',
+        ),
+        '/series/SERIES01',
+      );
+    });
+
     test('a path the app cannot open is refused', () {
       const cases = [
         'https://shop.example/',
@@ -183,14 +232,20 @@ void main() {
       );
     });
 
-    test('a tenant host that names a port still matches the host', () {
-      expect(
-        appLocationFor(
-          Uri.parse('https://localhost/series/SERIES01'),
-          tenantHost: 'localhost:3080',
-        ),
-        '/series/SERIES01',
-      );
+    test('a tenant host that names a port matches the host on any port', () {
+      const cases = [
+        'https://localhost/series/SERIES01',
+        'https://localhost:3080/series/SERIES01',
+        'https://localhost:8443/series/SERIES01',
+      ];
+
+      for (final uri in cases) {
+        expect(
+          appLocationFor(Uri.parse(uri), tenantHost: 'localhost:3080'),
+          '/series/SERIES01',
+          reason: uri,
+        );
+      }
     });
   });
 
