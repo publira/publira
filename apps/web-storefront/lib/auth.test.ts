@@ -18,6 +18,7 @@ const {
   mockCacheLife,
   mockCacheTag,
   mockConfirmEmailChange,
+  mockConfirmPasswordReset,
   mockCreateUser,
   mockFinishPasskeyLogin,
   mockLogin,
@@ -30,6 +31,8 @@ const {
   mockListMyIdentities,
   mockLoginWithIdToken,
   mockRequestEmailChange,
+  mockRequestEmailVerification,
+  mockRequestPasswordReset,
   mockResolveAccessToken,
   mockSelectMyIcon,
   mockUnlinkIdentity,
@@ -45,6 +48,7 @@ const {
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockConfirmEmailChange: vi.fn(),
+  mockConfirmPasswordReset: vi.fn(),
   mockCreateUser: vi.fn(),
   mockDeleteMe: vi.fn(),
   mockDeleteMyIcon: vi.fn(),
@@ -61,6 +65,8 @@ const {
   mockLogout: vi.fn(),
   mockRenamePasskey: vi.fn(),
   mockRequestEmailChange: vi.fn(),
+  mockRequestEmailVerification: vi.fn(),
+  mockRequestPasswordReset: vi.fn(),
   mockResolveAccessToken: vi.fn(),
   mockSelectMyIcon: vi.fn(),
   mockUnlinkIdentity: vi.fn(),
@@ -85,6 +91,7 @@ vi.mock("./api-client", () => ({
       beginPasskeyLogin: mockBeginPasskeyLogin,
       beginPasskeyRegistration: mockBeginPasskeyRegistration,
       confirmEmailChange: mockConfirmEmailChange,
+      confirmPasswordReset: mockConfirmPasswordReset,
       createUser: mockCreateUser,
       deleteMe: mockDeleteMe,
       deleteMyIcon: mockDeleteMyIcon,
@@ -101,6 +108,8 @@ vi.mock("./api-client", () => ({
       logout: mockLogout,
       renamePasskey: mockRenamePasskey,
       requestEmailChange: mockRequestEmailChange,
+      requestEmailVerification: mockRequestEmailVerification,
+      requestPasswordReset: mockRequestPasswordReset,
       selectMyIcon: mockSelectMyIcon,
       unlinkIdentity: mockUnlinkIdentity,
       updateMe: mockUpdateMe,
@@ -1015,7 +1024,7 @@ describe("web-storefront auth", () => {
           password: "pw",
           tenantId: "TENANT001",
         })
-      ).resolves.toEqual({ emailRefusal, ok: false });
+      ).resolves.toEqual({ emailRefusal, ok: false, refusal: "rejected" });
     }
   );
 
@@ -1039,7 +1048,51 @@ describe("web-storefront auth", () => {
         password: "pw",
         tenantId: "TENANT001",
       })
-    ).resolves.toEqual({ emailRefusal: undefined, ok: false });
+    ).resolves.toEqual({
+      emailRefusal: undefined,
+      ok: false,
+      refusal: "rejected",
+    });
+  });
+
+  it.each([
+    ["resource_exhausted", Code.ResourceExhausted, "rate-limited"],
+    ["unavailable", Code.Unavailable, "unavailable"],
+  ] as const)(
+    "signupPublic: reports %s apart from a refused address",
+    async (_name, code, refusal) => {
+      const { signupPublic } = await importAuth();
+      mockCreateUser.mockRejectedValueOnce(new ConnectError("held off", code));
+
+      await expect(
+        signupPublic({
+          agreedPageVersionIds: [],
+          birthDate: "",
+          email: "reader@example.com",
+          name: "Reader",
+          password: "pw",
+          tenantId: "TENANT001",
+        })
+      ).resolves.toEqual({ ok: false, refusal });
+    }
+  );
+
+  it("signupPublic: lets a failure no copy describes reach the error boundary", async () => {
+    const { signupPublic } = await importAuth();
+    mockCreateUser.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(
+      signupPublic({
+        agreedPageVersionIds: [],
+        birthDate: "",
+        email: "reader@example.com",
+        name: "Reader",
+        password: "pw",
+        tenantId: "TENANT001",
+      })
+    ).rejects.toThrow("boom");
   });
 
   it("signupPublic: reports a sign-up the tenant has closed", async () => {
@@ -1063,6 +1116,66 @@ describe("web-storefront auth", () => {
         tenantId: "TENANT001",
       })
     ).resolves.toEqual({ ok: false, signUpClosed: true });
+  });
+
+  describe.each([
+    {
+      call: async () => {
+        const { requestPublicPasswordReset } = await importAuth();
+
+        return requestPublicPasswordReset("reader@example.com", "TENANT001");
+      },
+      mock: mockRequestPasswordReset,
+      name: "requestPublicPasswordReset",
+      taken: { requested: true },
+    },
+    {
+      call: async () => {
+        const { requestPublicEmailVerification } = await importAuth();
+
+        return requestPublicEmailVerification(
+          "reader@example.com",
+          "TENANT001"
+        );
+      },
+      mock: mockRequestEmailVerification,
+      name: "requestPublicEmailVerification",
+      taken: { requested: true },
+    },
+    {
+      call: async () => {
+        const { confirmPublicPasswordReset } = await importAuth();
+
+        return confirmPublicPasswordReset("token", "new-password", "TENANT001");
+      },
+      mock: mockConfirmPasswordReset,
+      name: "confirmPublicPasswordReset",
+      taken: { confirmed: true },
+    },
+  ])("$name", ({ call, mock, taken }) => {
+    it("reports a request the API took", async () => {
+      mock.mockResolvedValueOnce(taken);
+
+      await expect(call()).resolves.toEqual({ ok: true });
+    });
+
+    it.each([
+      ["resource_exhausted", Code.ResourceExhausted, "rate-limited"],
+      ["unavailable", Code.Unavailable, "unavailable"],
+      ["invalid_argument", Code.InvalidArgument, "rejected"],
+      ["not_found", Code.NotFound, "rejected"],
+      ["failed_precondition", Code.FailedPrecondition, "rejected"],
+    ] as const)("reports %s as %s", async (_name, code, refusal) => {
+      mock.mockRejectedValueOnce(new ConnectError("refused", code));
+
+      await expect(call()).resolves.toEqual({ ok: false, refusal });
+    });
+
+    it("lets a failure no copy describes reach the error boundary", async () => {
+      mock.mockRejectedValueOnce(new ConnectError("boom", Code.Internal));
+
+      await expect(call()).rejects.toThrow("boom");
+    });
   });
 
   it("requestPublicEmailChange: confirms an account without a password with a passkey", async () => {

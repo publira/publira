@@ -259,8 +259,8 @@ describe("signupAction", () => {
     expect(mockSignupPublic).not.toHaveBeenCalled();
   });
 
-  it("does not set a flash cookie when signup fails", async () => {
-    mockSignupPublic.mockResolvedValueOnce({ ok: false });
+  it("asks to check the input when the API refuses it for no named address", async () => {
+    mockSignupPublic.mockResolvedValueOnce({ ok: false, refusal: "rejected" });
 
     const { signupAction } = await import("./actions");
 
@@ -291,7 +291,37 @@ describe("signupAction", () => {
   ] as const)(
     "says why an address the tenant refuses (%s) cannot sign up",
     async (emailRefusal, message) => {
-      mockSignupPublic.mockResolvedValueOnce({ emailRefusal, ok: false });
+      mockSignupPublic.mockResolvedValueOnce({
+        emailRefusal,
+        ok: false,
+        refusal: "rejected",
+      });
+
+      const { signupAction } = await import("./actions");
+
+      const result = await signupAction(
+        { message: "", ok: false },
+        formData(validSignupFields)
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  // What was entered may be right, so the reader is told to wait rather than
+  // to change it.
+  it.each([
+    [
+      "rate-limited",
+      "Too many requests in a short time. Please wait a moment and try again.",
+    ],
+    ["unavailable", "Could not connect to the server. Please try again later."],
+  ] as const)(
+    "says a sign-up the API did not take (%s) passes with waiting",
+    async (refusal, message) => {
+      mockSignupPublic.mockResolvedValueOnce({ ok: false, refusal });
 
       const { signupAction } = await import("./actions");
 

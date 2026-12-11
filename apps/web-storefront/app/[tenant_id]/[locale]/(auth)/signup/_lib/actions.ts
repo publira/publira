@@ -17,6 +17,7 @@ import {
   passwordFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
+import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
 import { tenantSiteTag } from "#lib/cache-tags";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -182,10 +183,14 @@ export const signupAction = async (
 
   if (!signup.ok) {
     return {
-      message: emailRefusalMessage(
+      message: authRequestRefusalMessage(
         t,
-        signup.emailRefusal,
-        t("storefront.auth.errors.signup_failed")
+        signup.refusal,
+        emailRefusalMessage(
+          t,
+          signup.emailRefusal,
+          t("storefront.auth.errors.signup_failed")
+        )
       ),
       ok: false,
     };
