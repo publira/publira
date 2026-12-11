@@ -95,8 +95,8 @@ export const writeConfirmedAgeRating = (
 
 /**
  * What this browser has confirmed, starting unconfirmed until `localStorage`
- * can be read. That first paint is what a first-time visitor sees, so a rated
- * body never appears in the SSR HTML.
+ * can be read. That first paint is what the server renders, so the markup it
+ * sends puts the interstitial where a rated body would be.
  *
  * The Effect is a sync with storage — an external system — rather than a
  * props-to-state copy.

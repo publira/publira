@@ -1,14 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { storefrontMarkup } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
 
 /**
  * Public site age rating confirmation.
  *
- * Rated series and episodes are protected by a client-side gate until the
- * browser confirms the age rating in localStorage. A first-time visitor never
- * sees the body of a rated series or episode in the initial render.
+ * Rated series and episodes stand behind a client-side gate until the
+ * browser confirms the age rating in localStorage. The server renders the
+ * gate in the body's place, so the body of a rated series or episode is
+ * neither in the markup a first-time visitor is sent nor in their DOM. It is
+ * still in the RSC payload the page hydrates from: the gate is a
+ * self-declaration, not a way of keeping the body from the browser.
  * Confirming R15 opens R15 only; confirming R18 opens both R15 and R18.
  */
 test.describe("web-storefront age rating confirmation", () => {
@@ -49,6 +53,26 @@ test.describe("web-storefront age rating confirmation", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "Episodes" })
     ).toBeVisible();
+  });
+
+  test("the markup a first-time visitor is sent holds the gate in place of a rated series' body", async ({
+    request,
+  }) => {
+    const series = await storefrontMarkup(
+      request,
+      `/series/${SEED_TENANT.r15Series.publicId}`
+    );
+
+    expect(series).toContain("I am 15 or older");
+    expect(series).not.toContain(SEED_TENANT.r15Series.freeEpisodeTitle);
+
+    const episode = await storefrontMarkup(
+      request,
+      `/series/${SEED_TENANT.r15Series.publicId}/episodes/${SEED_TENANT.r15Series.freeEpisodeId}`
+    );
+
+    expect(episode).toContain("I am 15 or older");
+    expect(episode).not.toContain('aria-label="Episode body"');
   });
 
   test("a first-time visitor sees the R15 confirmation gate on an episode and confirming opens it", async ({

@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 import { recordIssuedSessionCookies } from "./known-secrets";
 import { ANNOUNCEMENT_BANNER_MEMBER } from "./scenarios/announcement-banner";
@@ -18,6 +19,27 @@ const storefrontUrl = (
   pathname: string,
   baseUrl = WEB_STOREFRONT_BASE_URL
 ): string => `${baseUrl}${storefrontPath(pathname)}`;
+
+/** Every `<script>` element, the RSC payload a page hydrates from among them. */
+const SCRIPT_ELEMENT = /<script\b[^>]*>.*?<\/script>/gsu;
+
+/**
+ * The HTML the server sends for `pathname` without its `<script>` elements,
+ * fetched with no cookie: the markup a first-time visitor's browser shows
+ * before any client code runs. What a Client Component leaves unrendered is
+ * absent from it, while the RSC payload in the scripts still carries any
+ * Server Component passed to that Client Component, shown or not.
+ */
+export const storefrontMarkup = async (
+  request: APIRequestContext,
+  pathname: string
+): Promise<string> => {
+  const response = await request.get(storefrontUrl(pathname));
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+
+  return html.replaceAll(SCRIPT_ELEMENT, "");
+};
 
 export const signInAsMember = async (
   page: Page,

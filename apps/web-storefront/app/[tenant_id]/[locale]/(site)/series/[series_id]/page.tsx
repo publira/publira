@@ -377,7 +377,7 @@ const SeriesDetailContent = async (
   return (
     <>
       {/* Outside the gate, beside the metadata that already describes a rated
-      work: the gate withholds the body from a first-time visitor, and a
+      work: the gate keeps the body off a first-time visitor's page, and a
       crawler is always one. */}
       <Suspense fallback={null}>
         <JsonLd build={(site) => seriesJsonLd(site, series)} />

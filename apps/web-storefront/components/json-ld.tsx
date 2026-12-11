@@ -15,7 +15,7 @@ import { getTenantId } from "#lib/tenant-id";
  * shows — so the page around it awaits nothing on its behalf. The caller puts
  * it behind a `<Suspense fallback={null}>` of its own, which keeps the page
  * body from waiting for it, and next to the read `build` describes, outside
- * any gate that withholds the body from a first-time visitor.
+ * any gate that keeps the body off a first-time visitor's page.
  *
  * Nothing is rendered where the tenant's origin is unavailable: a document
  * whose `url` and `@id` cannot be absolute is not written at all.
