@@ -2353,20 +2353,31 @@ describe("catalog.findPublishedTagBySlug", () => {
    * A walk that never ends is stopped by the page budget rather than by the
    * list running out, and the slug may well have been on the page it did not
    * reach. Reporting `null` there would send the tag page to `notFound()` for
-   * a tag that exists.
+   * a tag that exists; a tag the walk did reach is still found, and the
+   * partial vocabulary is kept so the next slug does not walk it again.
    */
-  it("A walk that gave up part way is a failure rather than a missing tag", async () => {
+  it("A walk that gave up part way finds what it read and fails the rest", async () => {
     mockListPublishedTags.mockResolvedValue({
       nextToken: "always-more",
       tags: [{ name: "School life", publishedSeriesCount: 2, slug: "school" }],
     });
 
     await expect(
-      findPublishedTagBySlug("TENANT_001", "school", "en")
+      findPublishedTagBySlug("TENANT_001", "time-travel", "en")
     ).resolves.toEqual({
       message: "Could not load the tag. Please try again later.",
       ok: false,
     });
+
+    const walked = mockListPublishedTags.mock.calls.length;
+
+    await expect(
+      findPublishedTagBySlug("TENANT_001", "school", "en")
+    ).resolves.toEqual({
+      ok: true,
+      value: { name: "School life", publishedSeriesCount: 2, slug: "school" },
+    });
+    expect(mockListPublishedTags).toHaveBeenCalledTimes(walked);
   });
 
   /**

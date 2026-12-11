@@ -1303,13 +1303,6 @@ export const findPublishedTagBySlug = async (
   const table = await readPublishedTagTable(tenantId);
 
   if (!table.ok) {
-    // A vocabulary read part way is a failure rather than `null`, which would
-    // send the tag page to `notFound()` for a tag that is only further down
-    // the list than the walk got.
-    if (table.failure === "partial") {
-      return localizedReadUnavailable(locale, "storefront.tags.detail_failed");
-    }
-
     return localizedReadFailure(
       table.code === null ? undefined : new ConnectError("", table.code),
       locale,
@@ -1317,7 +1310,20 @@ export const findPublishedTagBySlug = async (
     );
   }
 
-  return { ok: true, value: table.tags.get(slug.trim()) ?? null };
+  const tag = table.tags.get(slug.trim());
+
+  if (tag) {
+    return { ok: true, value: tag };
+  }
+
+  // A slug missing from a vocabulary read part way is a failure rather than
+  // `null`, which would send the tag page to `notFound()` for a tag that is
+  // only further down the list than the walk got.
+  if (!table.complete) {
+    return localizedReadUnavailable(locale, "storefront.tags.detail_failed");
+  }
+
+  return { ok: true, value: null };
 };
 
 /**

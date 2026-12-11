@@ -31,15 +31,23 @@ const toPublishedTagItem = (tag: RawPublishedTag): PublishedTagItem => ({
 /**
  * The read of a tenant's tag vocabulary.
  *
+ * `complete` is `false` when the walk stopped on its own budget, or on a token
+ * it had already seen, before the list ended: the tags it did read are still
+ * the tenant's, but a slug missing from them may only be further down the list
+ * than the walk got.
+ *
  * A failure carries what it takes to word it rather than the words: the entry
  * is keyed by the tenant alone, so it has no locale to write a sentence in.
  * `code` is the RPC code the read failed with, `null` for an error that is not
- * an RPC error, and `partial` is a walk that stopped before the list ended.
+ * an RPC error.
  */
 export type PublishedTagTable =
-  | { ok: true; tags: ReadonlyMap<string, PublishedTagItem> }
-  | { code: Code | null; failure: "error"; ok: false }
-  | { failure: "partial"; ok: false };
+  | {
+      complete: boolean;
+      ok: true;
+      tags: ReadonlyMap<string, PublishedTagItem>;
+    }
+  | { code: Code | null; ok: false };
 
 /**
  * Every tag a published series of the tenant carries, by slug.
@@ -92,17 +100,12 @@ export const readPublishedTagTable = async (
   } catch (error) {
     dropFailedCacheEntry();
 
-    return { code: rpcErrorCode(error), failure: "error", ok: false };
+    return { code: rpcErrorCode(error), ok: false };
   }
 
-  // A walk that stopped on its own budget, or on a token it had already seen,
-  // read some of the vocabulary rather than all of it, and a slug missing from
-  // it may only be further down the list than the walk got.
-  if (stop !== "completed") {
-    dropFailedCacheEntry();
-
-    return { failure: "partial", ok: false };
-  }
-
-  return { ok: true, tags };
+  // A walk that stopped part way is kept rather than dropped: the next request
+  // would walk the same list into the same stop, so dropping it would repeat
+  // the whole walk on every one and still never reach the end, and the tags it
+  // did read are as good as the ones a complete walk returns.
+  return { ok: true, complete: stop === "completed", tags };
 };
