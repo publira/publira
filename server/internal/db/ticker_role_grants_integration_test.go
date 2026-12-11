@@ -499,6 +499,53 @@ func TestTickerRoleWritesPublishFailureNotifications(t *testing.T) {
 	}
 }
 
+// An operator's row carries their address and password hash, and this role
+// reaches every tenant, so the grants name the columns that say who the
+// operators are and nothing else. A database an earlier release set up had
+// the tables granted whole, which the seed takes back when it runs again.
+func TestTickerRoleReadsOnlyWhoTheOperatorsAre(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Cleanup(func() { pg.Reset(t) })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	operator := pg.SeedPlatformOperator(t, "TICKOPERAT02", "ticker-columns@example.com", "Ticker Columns")
+	if _, err := pg.DB.ExecContext(ctx,
+		"GRANT SELECT ON platform_users, platform_user_roles TO publira_ticker",
+	); err != nil {
+		t.Fatalf("grant the operator tables whole: %v", err)
+	}
+	pg.ApplyRoles(t)
+
+	ticker := pg.OpenTickerDB(t)
+	operators, err := dbmodels.New(ticker).ListPlatformOperatorIDs(ctx)
+	if err != nil {
+		t.Fatalf("ListPlatformOperatorIDs as the ticker role: %v", err)
+	}
+	if len(operators) != 1 || operators[0] != operator.ID {
+		t.Fatalf("operator ids = %v, want [%s]", operators, operator.ID)
+	}
+
+	for _, statement := range []string{
+		"SELECT email FROM platform_users",
+		"SELECT password_hash FROM platform_users",
+		"SELECT * FROM platform_users",
+		"SELECT * FROM platform_user_roles",
+	} {
+		rows, err := ticker.QueryContext(ctx, statement)
+		if err == nil {
+			_ = rows.Close()
+			t.Fatalf("%q as the ticker role succeeded, want a permission denied error", statement)
+		}
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != insufficientPrivilegeCode {
+			t.Fatalf("%q error = %v, want SQLSTATE %s", statement, err, insufficientPrivilegeCode)
+		}
+	}
+}
+
 func TestTickerRoleRunsExpirePinnedAnnouncements(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
