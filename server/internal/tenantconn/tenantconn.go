@@ -53,10 +53,12 @@ const (
 // A discard is logged at ERROR unless the request abandoned the
 // connection rather than the database failing it. A set that ctx ended
 // is the request's caller going away, and is returned without a record,
-// as the RPC handlers return it. A clear the driver refuses with
-// [driver.ErrBadConn] finds the session already gone, as a canceled
-// query leaves it: database/sql closes the connection rather than
-// pooling it, and the GUC went with the session.
+// as the RPC handlers return it. A clear that finds the session already
+// gone, as a canceled query leaves it, is not recorded either: the
+// driver refuses it with [driver.ErrBadConn], or, when an earlier query
+// on conn was refused that way, database/sql has closed conn and answers
+// [sql.ErrConnDone] without reaching the driver. Either way the
+// connection is not pooled again, and the GUC went with the session.
 //
 // On a bounded pool it first waits, under ctx, for one of the slots
 // that keep a connection free for pool-level queriers (see the package
@@ -170,11 +172,13 @@ func release(conn *sql.Conn, logger *slog.Logger, timeout time.Duration) {
 	}
 }
 
-// logClearFailure logs a clear that failed, unless the driver refused it
-// because the session was already gone (see [Acquire]). A clear that timed
+// logClearFailure logs a clear that failed, unless it was refused because
+// the session was already gone: by the driver with [driver.ErrBadConn], or
+// by database/sql with [sql.ErrConnDone] once it closed conn after an
+// earlier query was refused that way (see [Acquire]). A clear that timed
 // out is still an error: the session was there and did not answer.
 func logClearFailure(logger *slog.Logger, msg string, err error) {
-	if errors.Is(err, driver.ErrBadConn) {
+	if errors.Is(err, driver.ErrBadConn) || errors.Is(err, sql.ErrConnDone) {
 		return
 	}
 	logger.Error(msg, "error", err)
