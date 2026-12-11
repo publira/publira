@@ -227,6 +227,42 @@ func TestSendRenderedEmailRejectsMailHeaderInjection(t *testing.T) {
 	}
 }
 
+// Settings saved before the from and reply-to addresses were held to an
+// address alone are refused when a mail is sent through them, and the writer
+// refuses a line break in either even when it is handed one directly.
+func TestSendRenderedEmailRefusesSavedAddressesThatAreNotAnAddressAlone(t *testing.T) {
+	base := emailsettings.SMTPSettings{Host: "smtp.example.com", Port: 587, Encryption: "starttls"}
+	email := RenderedEmail{Subject: "Test", Text: "Plain text"}
+	for _, tc := range []struct {
+		name, from, replyTo, field string
+	}{
+		{name: "reply-to with a comment", from: "from@example.com", replyTo: "desk@example.com (\r\nX-Test: value)", field: emailsettings.FieldReplyTo},
+		{name: "reply-to with a name", from: "from@example.com", replyTo: "Desk <desk@example.com>", field: emailsettings.FieldReplyTo},
+		{name: "from with a name", from: "Desk <from@example.com>", field: emailsettings.FieldFromAddress},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := base
+			settings.FromAddress, settings.ReplyTo = tc.from, tc.replyTo
+			// The check runs before the dial, so no server is needed to see it.
+			err := NewClient().SendRenderedEmail(t.Context(), settings, "to@example.com", email)
+			if fielderr.Field(err) != tc.field {
+				t.Fatalf("SendRenderedEmail error = %v, want the saved address refused on %q", err, tc.field)
+			}
+		})
+	}
+
+	for name, settings := range map[string]emailsettings.SMTPSettings{
+		"reply-to": {FromAddress: "from@example.com", ReplyTo: "desk@example.com\r\nX-Test: value"},
+		"from":     {FromAddress: "from@example.com\nX-Test: value"},
+	} {
+		t.Run("buildMessage with a line break in the "+name, func(t *testing.T) {
+			if message, err := buildMessage(settings, "to@example.com", email); err == nil {
+				t.Fatalf("buildMessage = %q, want the line break refused", message)
+			}
+		})
+	}
+}
+
 func TestSendEmailRejectsSubjectHeaderInjection(t *testing.T) {
 	err := NewClient().SendEmail(t.Context(), emailsettings.SMTPSettings{
 		Host:        "smtp.example.com",

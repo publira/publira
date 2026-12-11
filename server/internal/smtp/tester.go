@@ -213,6 +213,11 @@ func TestFailureReason(err error) string {
 }
 
 func buildMessage(settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) (string, error) {
+	// The saved from and reply-to addresses are written into the header as
+	// they are, so a line break in either would end its header early.
+	if strings.ContainsAny(settings.FromAddress, "\r\n") || strings.ContainsAny(settings.ReplyTo, "\r\n") {
+		return "", errors.New("from and reply-to addresses must not contain CR/LF")
+	}
 	text, err := encodeQuotedPrintable(email.Text)
 	if err != nil {
 		return "", err
@@ -291,11 +296,8 @@ func validateMailHeaders(email RenderedEmail) error {
 	if email.ListUnsubscribe != "" && !validUnsubscribeURL(email.ListUnsubscribe) {
 		return fmt.Errorf("%q is not an unsubscribe url", email.ListUnsubscribe)
 	}
-	if email.ReplyTo != "" {
-		address, err := mail.ParseAddress(email.ReplyTo)
-		if err != nil || address.Name != "" || address.Address != email.ReplyTo {
-			return errors.New("reply-to must be a bare email address")
-		}
+	if email.ReplyTo != "" && !emailsettings.IsBareAddress(email.ReplyTo) {
+		return errors.New("reply-to must be a bare email address")
 	}
 	ids := append([]string{email.MessageID, email.InReplyTo}, email.References...)
 	for index, id := range ids {
