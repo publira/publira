@@ -92,6 +92,7 @@
       description: "Update `<version>@<digest>` pins annotated with `# renovate:` in Dockerfiles and workflows.",
       managerFilePatterns: [
         "infra/docker/*/Dockerfile",
+        "e2e/browser/Dockerfile",
         ".github/workflows/*.yml",
       ],
       matchStrings: [

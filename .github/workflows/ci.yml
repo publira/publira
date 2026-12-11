@@ -3,12 +3,20 @@ name: CI
 env:
   # renovate: datasource=github-releases depName=go-task/task versioning=semver-coerced
   TASK_VERSION: 3.55.0
+  # The release asset .chachamaru/regenerate.yml installs; CI's jobs install task
+  # through its action.
+  # renovate: datasource=github-release-attachments depName=go-task/task versioning=semver-coerced
+  TASK_LINUX_AMD64: v3.55.0@sha256:82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
   # renovate: datasource=github-releases depName=sqlc-dev/sqlc versioning=semver-coerced
   SQLC_VERSION: 1.31.1
   # renovate: datasource=github-release-attachments depName=sqlc-dev/sqlc versioning=semver-coerced
   SQLC_LINUX_AMD64: v1.31.1@sha256:497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
   # renovate: datasource=github-releases depName=bufbuild/buf versioning=semver-coerced
   BUF_VERSION: 1.76.0
+  # The release asset .chachamaru/regenerate.yml installs; CI's jobs install buf
+  # through its action.
+  # renovate: datasource=github-release-attachments depName=bufbuild/buf versioning=semver-coerced
+  BUF_LINUX_AMD64: v1.76.0@sha256:a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
   # renovate: datasource=github-releases depName=golang-migrate/migrate versioning=semver-coerced
   MIGRATE_VERSION: 4.20.1
   # renovate: datasource=github-release-attachments depName=golang-migrate/migrate versioning=semver-coerced

@@ -38,13 +38,41 @@ RUN printf '%s\n' \
   && rm -rf /var/lib/apt/lists/*
 
 # `run-server` is a command of the `playwright` CLI, and the image ships the
-# browsers without the package that drives them. Installing it at build time
-# rather than letting `npx` fetch it when the container starts keeps the server
-# off the network and out of the reach of a release published between two runs.
+# browsers without the package that drives them. It is installed at build time
+# rather than fetched by `npx` when the container starts, which keeps the
+# server off the network, and each registry tarball is checked against the
+# integrity recorded with its version below before anything in it is unpacked,
+# so a tarball replaced after its version was chosen fails the build instead of
+# running. `playwright` requires the `playwright-core` of its own release and
+# nothing else, so the two are laid out as the node_modules tree npm would
+# have made of them. The `# renovate:` lines are what moves each
+# `<version>@<integrity>` pin, on the branch that moves the image above.
 # renovate: datasource=npm depName=playwright
-ARG PLAYWRIGHT_VERSION=1.65.2
-RUN npm install --global --no-fund --no-audit "playwright@${PLAYWRIGHT_VERSION}"
+ARG PLAYWRIGHT=1.65.2@sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==
+# renovate: datasource=npm depName=playwright-core
+ARG PLAYWRIGHT_CORE=1.65.2@sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==
+
+# fetch <package> <version>@<integrity> downloads the package's registry
+# tarball, checks it, and unpacks it into /opt/playwright/node_modules.
+RUN set -eu; \
+  if [ "${PLAYWRIGHT%%@*}" != "${PLAYWRIGHT_CORE%%@*}" ]; then \
+    echo "ERROR: playwright ${PLAYWRIGHT%%@*} needs playwright-core ${PLAYWRIGHT%%@*}, not ${PLAYWRIGHT_CORE%%@*}" >&2; \
+    exit 1; \
+  fi; \
+  fetch() { \
+    version="${2%%@*}"; \
+    sha512="$(printf '%s' "${2#*@sha512-}" | base64 -d | od -An -vtx1 | tr -d ' \n')"; \
+    curl -fsSL --retry 5 -o /tmp/package.tgz \
+      "https://registry.npmjs.org/$1/-/$1-${version}.tgz"; \
+    echo "${sha512}  /tmp/package.tgz" | sha512sum -c -; \
+    mkdir -p "/opt/playwright/node_modules/$1"; \
+    tar -xzf /tmp/package.tgz -C "/opt/playwright/node_modules/$1" --strip-components=1 --no-same-owner; \
+    rm /tmp/package.tgz; \
+  }; \
+  fetch playwright "${PLAYWRIGHT}"; \
+  fetch playwright-core "${PLAYWRIGHT_CORE}"; \
+  node /opt/playwright/node_modules/playwright/cli.js --version
 
 # A connected client opens its own contexts; the server itself only has to be
 # reachable. Port and host come from the compose command.
-ENTRYPOINT ["playwright", "run-server"]
+ENTRYPOINT ["node", "/opt/playwright/node_modules/playwright/cli.js", "run-server"]

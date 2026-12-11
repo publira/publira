@@ -6,10 +6,39 @@ triggers:
   - packages/api-client/buf.gen.yaml
   - .github/workflows/ci.yml
 workflowEnv: .github/workflows/ci.yml
+# Each generator is the release asset that ci.yml pins beside its version, as
+# `v<version>@sha256:<checksum>` in `<TOOL>_LINUX_AMD64`, and it is checked
+# against that checksum before it is unpacked or made executable: what the bot
+# commits onto a pull request is only as trustworthy as the binary that wrote
+# it. A pin for another version than `<TOOL>_VERSION` fails the setup.
 setup:
-  - curl -fsSL --retry 5 "https://github.com/go-task/task/releases/download/v${TASK_VERSION}/task_linux_amd64.tar.gz" | tar -xz -C "$HOME/.local/bin" task
-  - curl -fsSL --retry 5 "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$HOME/.local/bin" sqlc
-  - curl -fsSL --retry 5 -o "$HOME/.local/bin/buf" "https://github.com/bufbuild/buf/releases/download/v${BUF_VERSION}/buf-Linux-x86_64" && chmod +x "$HOME/.local/bin/buf"
+  - |-
+    set -euo pipefail
+    pin="${TASK_LINUX_AMD64:?}"
+    [[ "$pin" == "v${TASK_VERSION:?}@sha256:"* ]] || { echo "TASK_LINUX_AMD64 pins no v${TASK_VERSION} asset: $pin" >&2; exit 1; }
+    file="$(mktemp)"
+    curl -fsSL --retry 5 -o "$file" "https://github.com/go-task/task/releases/download/v${TASK_VERSION}/task_linux_amd64.tar.gz"
+    echo "${pin#*@sha256:}  $file" | sha256sum -c -
+    tar -xzf "$file" -C "$HOME/.local/bin" task
+    rm -f "$file"
+  - |-
+    set -euo pipefail
+    pin="${SQLC_LINUX_AMD64:?}"
+    [[ "$pin" == "v${SQLC_VERSION:?}@sha256:"* ]] || { echo "SQLC_LINUX_AMD64 pins no v${SQLC_VERSION} asset: $pin" >&2; exit 1; }
+    file="$(mktemp)"
+    curl -fsSL --retry 5 -o "$file" "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz"
+    echo "${pin#*@sha256:}  $file" | sha256sum -c -
+    tar -xzf "$file" -C "$HOME/.local/bin" sqlc
+    rm -f "$file"
+  - |-
+    set -euo pipefail
+    pin="${BUF_LINUX_AMD64:?}"
+    [[ "$pin" == "v${BUF_VERSION:?}@sha256:"* ]] || { echo "BUF_LINUX_AMD64 pins no v${BUF_VERSION} asset: $pin" >&2; exit 1; }
+    file="$(mktemp)"
+    curl -fsSL --retry 5 -o "$file" "https://github.com/bufbuild/buf/releases/download/v${BUF_VERSION}/buf-Linux-x86_64"
+    echo "${pin#*@sha256:}  $file" | sha256sum -c -
+    install -m 0755 "$file" "$HOME/.local/bin/buf"
+    rm -f "$file"
 command: task gen
 paths:
   - server/internal/proto/gen/**
