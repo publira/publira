@@ -357,6 +357,10 @@ services:
       PUBLIRA_DB_URL_FILE: /run/secrets/db-url
       PUBLIRA_PLATFORM_DB_URL_FILE: /run/secrets/platform-db-url
       PUBLIRA_CONTENT_STATS_DB_URL_FILE: /run/secrets/content-stats-db-url
+      # The Redis `server` is given, which `job erase-tenants` erases a
+      # deleted tenant's entries from and the `unlock-sign-in` commands lift a
+      # lock in. Valkey asks for no password, so its URL is no secret.
+      PUBLIRA_REDIS_URL: redis://valkey:6379
     secrets:
       - secret-encryption-keys
       - db-url
@@ -371,6 +375,8 @@ services:
       - rustfs-secret-key
     depends_on:
       postgres:
+        condition: service_healthy
+      valkey:
         condition: service_healthy
 
   # `publiractl setup` with what this file already knows given as flags, run
