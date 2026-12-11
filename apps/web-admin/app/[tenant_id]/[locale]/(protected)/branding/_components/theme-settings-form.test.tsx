@@ -13,6 +13,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Activity } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -124,6 +125,17 @@ const renderForm = async (
 
   return container;
 };
+
+/** The form inside an `<Activity>`, which hides it the way the router hides a page it left. */
+const hideableForm = (mode: "hidden" | "visible") => (
+  <Activity mode={mode}>
+    <ThemeSettingsForm
+      darkTheme={{ darkTheme: null, ok: true }}
+      initialTheme={DEFAULT_TENANT_THEME}
+      tenantId="TENANT001"
+    />
+  </Activity>
+);
 
 const openTab = async (name: string): Promise<void> => {
   await act(() => {
@@ -461,6 +473,37 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(documentColor("--publira-color-background")).toBe(
       DEFAULT_TENANT_THEME.backgroundColor
     );
+  });
+
+  // With Cache Components the router keeps a page it navigates away from in a
+  // hidden `<Activity>`, which runs the Effects' cleanup without unmounting it.
+  it("takes the unsaved palette off a hidden screen and paints it again when the screen is shown", async () => {
+    save.action = () => Promise.resolve(null);
+    saveDark.action = () => Promise.resolve(null);
+
+    let rerender: ((ui: ReactNode) => void) | undefined;
+
+    await act(() => {
+      ({ rerender } = render(hideableForm("visible")));
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+
+    await act(() => {
+      rerender?.(hideableForm("hidden"));
+    });
+
+    expect(documentThemeProperties()).toStrictEqual([]);
+
+    await act(() => {
+      rerender?.(hideableForm("visible"));
+    });
+
+    expect(colorField(/^Background color/u).value).toBe("#000000");
+    expect(documentColor("--publira-color-background")).toBe("#000000");
   });
 
   it("derives the dark palette again from the light palette the form holds", async () => {

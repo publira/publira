@@ -213,7 +213,9 @@ const paintableTheme = (
  * screen takes back what was not saved, and puts back what the document
  * carried when the screen opened: a save on an earlier visit left its palette
  * there. A palette a save stored stays painted instead, because the document's
- * `/theme.css` was read before that save.
+ * `/theme.css` was read before that save. A screen the router hid rather than
+ * unmounted is left the same way, and paints the console again when it is
+ * shown, since its fields still hold what was typed.
  */
 const ThemeSettingsScope = ({
   children,
@@ -230,8 +232,8 @@ const ThemeSettingsScope = ({
     () => initialDarkTheme ?? deriveDarkPalette(initialTheme)
   );
 
-  /** What the console is painted in: what `/theme.css` gave it, until an edit. */
-  const paintedTheme = useRef(initialTheme);
+  /** What the edits painted the console in, or `null` before the first one. */
+  const paintedTheme = useRef<TenantTheme | null>(null);
 
   /** The palette a save made on this screen stored, if one did. */
   const [storedTheme, setStoredTheme] = useState<TenantTheme | null>(null);
@@ -244,8 +246,15 @@ const ThemeSettingsScope = ({
     }
   });
 
+  const repaintDocument = useEffectEvent(() => {
+    if (paintedTheme.current) {
+      paintDocument(paintedTheme.current);
+    }
+  });
+
   useEffect(() => {
     const paint = readDocumentPaint();
+    repaintDocument();
 
     return () => {
       restoreDocument(paint);
@@ -256,12 +265,15 @@ const ThemeSettingsScope = ({
     () => ({
       setTheme: (next: TenantTheme) => {
         setTheme(next);
-        paintedTheme.current = paintableTheme(paintedTheme.current, next);
+        paintedTheme.current = paintableTheme(
+          paintedTheme.current ?? initialTheme,
+          next
+        );
         paintDocument(paintedTheme.current);
       },
       theme,
     }),
-    [theme]
+    [initialTheme, theme]
   );
 
   const adoptStoredTheme = useCallback((stored: TenantTheme) => {
