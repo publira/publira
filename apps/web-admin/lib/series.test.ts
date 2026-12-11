@@ -1097,10 +1097,11 @@ describe("getSeries", () => {
     });
   });
 
-  it("keeps a missing series as a cacheable not found", async () => {
-    mockGetSeries.mockRejectedValue(
-      new ConnectError("series not found", Code.NotFound)
-    );
+  it.each([
+    ["a missing series", Code.NotFound],
+    ["a series outside the tenant", Code.PermissionDenied],
+  ])("keeps %s as a cacheable not found", async (_label, code) => {
+    mockGetSeries.mockRejectedValue(new ConnectError("series not found", code));
 
     const { getSeries } = await import("./series");
     const result = await getSeries({ publicId: "SERIES404" });
