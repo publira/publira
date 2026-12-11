@@ -15,6 +15,13 @@ INSERT INTO user_page_consents (tenant_id, user_id, page_version_id)
 VALUES (sqlc.arg('tenant_id'), sqlc.arg('user_id'), sqlc.arg('page_version_id'))
 ON CONFLICT (user_id, page_version_id) DO NOTHING;
 
+-- name: DeleteUserPageConsentsForUser :exec
+-- For an account whose agreements were given by someone who never proved the
+-- address was theirs: the owner is then asked to agree as a reader who has not.
+DELETE FROM user_page_consents
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
+
 -- name: GetReaderLegalPageAgreements :one
 -- Whether the reader has agreed to each page the tenant names as its terms of
 -- service and its privacy policy, as far as reader_has_agreed_to_page asks. A

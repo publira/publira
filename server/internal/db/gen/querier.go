@@ -875,6 +875,9 @@ type Querier interface {
 	DeleteUserIdentityForUser(ctx context.Context, arg DeleteUserIdentityForUserParams) (UserIdentity, error)
 	DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, arg DeleteUserMfaRecoveryCodesByUserIDParams) error
 	DeleteUserMfaTotpByUserID(ctx context.Context, arg DeleteUserMfaTotpByUserIDParams) error
+	// For an account whose agreements were given by someone who never proved the
+	// address was theirs: the owner is then asked to agree as a reader who has not.
+	DeleteUserPageConsentsForUser(ctx context.Context, arg DeleteUserPageConsentsForUserParams) error
 	DeleteUserPasswordResetTokensByUserID(ctx context.Context, arg DeleteUserPasswordResetTokensByUserIDParams) error
 	// The send path's answer to a token FCM reports as revoked. It runs in the
 	// outbox worker, which knows the tenant and the token and not who registered
@@ -5302,7 +5305,10 @@ type Querier interface {
 	SuspendTenantReader(ctx context.Context, arg SuspendTenantReaderParams) (SuspendTenantReaderRow, error)
 	// Confirms an address nobody had confirmed on the strength of a provider's
 	// verified claim to it. The password goes: whoever set it never proved the
-	// address was theirs, and could otherwise sign in beside its owner.
+	// address was theirs, and could otherwise sign in beside its owner. So do the
+	// name and the birth date they gave, which the owner could not correct, the
+	// birth date least of all, since a reader sets it only while it is empty; the
+	// caller passes the name the provider vouches for in place of theirs.
 	TakeOverUnverifiedUserByID(ctx context.Context, arg TakeOverUnverifiedUserByIDParams) (User, error)
 	// Whether a key that has not been revoked is stored under the prefix with the
 	// digest, whichever tenant holds it: a request's headers are all there is to

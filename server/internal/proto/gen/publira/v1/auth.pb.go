@@ -371,6 +371,11 @@ type LoginWithIdTokenRequest struct {
 	// mean in CreateUserRequest, and a missing consent is invalid_argument
 	// without spending the nonce, so the client can ask and send the same token
 	// again.
+	// A token whose address is held by an account nobody has confirmed takes
+	// that account over without reading these either: the account loses its
+	// password, its birth date, and its consents, and takes the name a created
+	// account without one would, so the reader gives the birth date and the
+	// consents afterwards as one who never had.
 	Name                 string   `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
 	AgreedPageVersionIds []string `protobuf:"bytes,8,rep,name=agreed_page_version_ids,json=agreedPageVersionIds,proto3" json:"agreed_page_version_ids,omitempty"`
 	BirthDate            string   `protobuf:"bytes,9,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`

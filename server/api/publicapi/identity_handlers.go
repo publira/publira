@@ -313,7 +313,7 @@ func (s *apiServer) resolveSignIn(
 		// account's own address and links the provider from there.
 		return signInResult{}, refuse("email_held_under_another_tag", connect.CodeFailedPrecondition, "an account holds this inbox under another address")
 	case err == nil:
-		result.user, err = s.linkExistingAccount(ctx, txq, tenant.ID, provider, existing.ID)
+		result.user, err = s.linkExistingAccount(ctx, txq, tenant.ID, provider, claims, existing.ID)
 		if err != nil {
 			return signInResult{user: existing}, err
 		}
@@ -366,7 +366,7 @@ func (s *apiServer) resolveSignIn(
 
 // linkExistingAccount locks the account holding the vouched-for address and
 // makes it ready to take the link.
-func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queries, tenantID uuid.UUID, provider string, userID uuid.UUID) (dbmodels.User, error) {
+func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queries, tenantID uuid.UUID, provider string, claims signin.Claims, userID uuid.UUID) (dbmodels.User, error) {
 	user, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenantID, ID: userID})
 	if err != nil {
 		return dbmodels.User{}, err
@@ -385,8 +385,30 @@ func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queri
 	if user.EmailVerifiedAt.Valid {
 		return user, nil
 	}
-	// Nobody confirmed the address, so whoever registered it may not own it.
-	return txq.TakeOverUnverifiedUserByID(ctx, dbmodels.TakeOverUnverifiedUserByIDParams{TenantID: tenantID, ID: user.ID})
+	// Nobody confirmed the address, so whoever registered it may not own it,
+	// and nothing they gave with it is the owner's: the owner agrees to the
+	// tenant's pages again, as a reader who never had.
+	if err := txq.DeleteUserPageConsentsForUser(ctx, dbmodels.DeleteUserPageConsentsForUserParams{TenantID: tenantID, UserID: user.ID}); err != nil {
+		return user, err
+	}
+	return txq.TakeOverUnverifiedUserByID(ctx, dbmodels.TakeOverUnverifiedUserByIDParams{
+		TenantID: tenantID,
+		ID:       user.ID,
+		Name:     nameFromClaims(claims),
+	})
+}
+
+// nameFromClaims is the name the token carries, else the local part of the
+// address it vouches for, cut to the length an account name may have.
+func nameFromClaims(claims signin.Claims) string {
+	name := claims.Name
+	if name == "" {
+		name, _, _ = strings.Cut(claims.Email, "@")
+	}
+	if runes := []rune(name); len(runes) > maxAccountNameRunes {
+		name = string(runes[:maxAccountNameRunes])
+	}
+	return name
 }
 
 // createAccountForIdentity creates the account a first sign-in stands for,
@@ -404,13 +426,7 @@ func (s *apiServer) createAccountForIdentity(
 		return dbmodels.User{}, signInRefusal{reason: "name_too_long", err: rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("name must be 100 characters or fewer"), "name")}
 	}
 	if name == "" {
-		name = claims.Name
-	}
-	if name == "" {
-		name, _, _ = strings.Cut(claims.Email, "@")
-	}
-	if runes := []rune(name); len(runes) > maxAccountNameRunes {
-		name = string(runes[:maxAccountNameRunes])
+		name = nameFromClaims(claims)
 	}
 
 	var birthDate sql.NullTime

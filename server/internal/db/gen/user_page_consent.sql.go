@@ -32,6 +32,24 @@ func (q *Queries) CreateUserPageConsent(ctx context.Context, arg CreateUserPageC
 	return err
 }
 
+const DeleteUserPageConsentsForUser = `-- name: DeleteUserPageConsentsForUser :exec
+DELETE FROM user_page_consents
+WHERE tenant_id = $1
+    AND user_id = $2
+`
+
+type DeleteUserPageConsentsForUserParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+// For an account whose agreements were given by someone who never proved the
+// address was theirs: the owner is then asked to agree as a reader who has not.
+func (q *Queries) DeleteUserPageConsentsForUser(ctx context.Context, arg DeleteUserPageConsentsForUserParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserPageConsentsForUser, arg.TenantID, arg.UserID)
+	return err
+}
+
 const GetReaderLegalPageAgreements = `-- name: GetReaderLegalPageAgreements :one
 SELECT (
         tc.terms_page_id IS NULL

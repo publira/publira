@@ -855,9 +855,14 @@ RETURNING *;
 -- name: TakeOverUnverifiedUserByID :one
 -- Confirms an address nobody had confirmed on the strength of a provider's
 -- verified claim to it. The password goes: whoever set it never proved the
--- address was theirs, and could otherwise sign in beside its owner.
+-- address was theirs, and could otherwise sign in beside its owner. So do the
+-- name and the birth date they gave, which the owner could not correct, the
+-- birth date least of all, since a reader sets it only while it is empty; the
+-- caller passes the name the provider vouches for in place of theirs.
 UPDATE users
-SET password_hash = NULL,
+SET name = sqlc.arg('name'),
+    birth_date = NULL,
+    password_hash = NULL,
     password_proven_at = NULL,
     email_verified_at = NOW(),
     email_undeliverable_at = NULL,
