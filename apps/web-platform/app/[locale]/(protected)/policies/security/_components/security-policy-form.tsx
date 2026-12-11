@@ -8,6 +8,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Fragment, Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformSecurityPolicy } from "#lib/platform-policy";
 
 import { PolicyLimitField } from "../../_components/policy-limit-field";
@@ -42,6 +43,7 @@ export const SecurityPolicyForm = ({
       action={updatePlatformSecurityPolicyAction}
       className="grid gap-4 sm:max-w-3xl"
     >
+      <Reauthentication.Request />
       <input name="revision" type="hidden" value={String(revision)} />
       {/* A save refreshes the policy; the new revision remounts the fields
           instead of changing a mounted field's default. */}

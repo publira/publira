@@ -19,6 +19,7 @@ import { z } from "zod";
 
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -228,6 +229,7 @@ const OperatorDetailContent = async ({
           ) : null}
           {canModify ? (
             <DangerConfirmButton.Root action={deactivateOperatorAction}>
+              <Reauthentication.Request />
               <input name="operator_id" type="hidden" value={operator.id} />
               <input
                 name="operator_public_id"

@@ -26,6 +26,8 @@ import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale, getPlatformLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { stepUpCallOptions } from "./step-up";
 
 const loadTenantCopy = async (
   locale: Locale
@@ -575,11 +577,12 @@ export const deletePlatformTenant = async (
   try {
     await apiClient.tenants.deleteTenant(
       { name, tenantId },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -672,7 +675,7 @@ export const createPlatformTenant = async (
         defaultLocale: input.defaultLocale,
         supportedLocales: [...input.supportedLocales],
       },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return {
@@ -680,6 +683,7 @@ export const createPlatformTenant = async (
       publicId: response.tenant?.publicId,
     };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -857,7 +861,7 @@ export const createPlatformTenantAdminInvitation = async (
         email: email.trim().toLowerCase(),
         tenantId: tenantId.trim(),
       },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return {
@@ -868,6 +872,7 @@ export const createPlatformTenantAdminInvitation = async (
       roleGrantedImmediately: response.roleGrantedImmediately,
     };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -1072,11 +1077,12 @@ export const updatePlatformTenant = async (
   try {
     await apiClient.tenants.updateTenant(
       { ...fields, tenantId },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -1150,11 +1156,12 @@ export const addPlatformTenantMember = async (
         role,
         tenantId,
       },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -1205,11 +1212,12 @@ export const updatePlatformTenantMemberRole = async (
         tenantId: tenantId.trim(),
         userId: userId.trim(),
       },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 

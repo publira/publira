@@ -12,6 +12,7 @@ import { formatList } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformSearchSettings } from "#lib/search-settings-shared";
 
 import { updatePlatformSearchAnalysisAction } from "../_lib/actions";
@@ -195,6 +196,7 @@ const SharedAnalysisForm = ({
       className="grid gap-5"
       id={SHARED_FORM_ID}
     >
+      <Reauthentication.Request />
       <input name="revision" type="hidden" value={String(settings.revision)} />
       <input name="analysis_locale" type="hidden" value="" />
 
@@ -309,6 +311,7 @@ const LocaleAnalysisForm = ({
         className="grid gap-5"
         id={formId}
       >
+        <Reauthentication.Request />
         <input
           name="revision"
           type="hidden"

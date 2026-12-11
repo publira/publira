@@ -20,6 +20,10 @@ import {
   createPlatformOperator,
   platformOperatorsCacheTag,
 } from "#lib/operators";
+import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
 
 const createOperatorFormSchema = async (locale: Locale) => {
   const [t, email] = await Promise.all([
@@ -63,8 +67,14 @@ export const createOperatorAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    createPlatformOperator({ ...parsed.data, locale })
+    withReauthentication(locale, () =>
+      createPlatformOperator({ ...parsed.data, locale })
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };

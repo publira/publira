@@ -28,6 +28,10 @@ import {
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
+import {
   SECRET_UPDATE_MODE_REPLACE,
   secretFormModeSchema,
   toSecretUpdateMode,
@@ -159,18 +163,24 @@ export const updatePlatformEmailSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformEmailSettings({
-      locale,
-      encryption: parsed.data.encryption,
-      expectedRevision: parsed.data.revision,
-      fromAddress: parsed.data.fromAddress,
-      host: parsed.data.host,
-      ...toPasswordUpdate(parsed.data),
-      port: parsed.data.port,
-      replyTo: parsed.data.replyTo,
-      username: parsed.data.username,
-    })
+    withReauthentication(locale, () =>
+      updatePlatformEmailSettings({
+        locale,
+        encryption: parsed.data.encryption,
+        expectedRevision: parsed.data.revision,
+        fromAddress: parsed.data.fromAddress,
+        host: parsed.data.host,
+        ...toPasswordUpdate(parsed.data),
+        port: parsed.data.port,
+        replyTo: parsed.data.replyTo,
+        username: parsed.data.username,
+      })
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return {

@@ -18,6 +18,10 @@ import {
   updatePlatformRetentionDefaults,
   updatePlatformSecurityPolicy,
 } from "#lib/platform-policy";
+import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
 
 import {
   communityLimitsFormFields,
@@ -47,106 +51,112 @@ export const updatePlatformSecurityPolicyAction = async (
   const { data } = parsed;
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformSecurityPolicy(
-      {
-        anonymousReadLimits: {
-          images: data.anonymousReadImages,
-          publicApi: data.anonymousReadPublicApi,
-          search: data.anonymousReadSearch,
+    withReauthentication(locale, () =>
+      updatePlatformSecurityPolicy(
+        {
+          anonymousReadLimits: {
+            images: data.anonymousReadImages,
+            publicApi: data.anonymousReadPublicApi,
+            search: data.anonymousReadSearch,
+          },
+          apiKeyRequest: {
+            perDay: data.apiKeyRequestPerDay,
+            perMinute: data.apiKeyRequestPerMinute,
+          },
+          coinPayment: {
+            perDay: data.coinPaymentPerDay,
+            perMinute: data.coinPaymentPerMinute,
+          },
+          contentViewPerClient: {
+            perDay: data.contentViewPerClientPerDay,
+            perMinute: data.contentViewPerClientPerMinute,
+          },
+          dataExport: {
+            perDay: data.dataExportPerDay,
+            perHour: data.dataExportPerHour,
+          },
+          disposableEmailDomainsUrl: data.disposableEmailDomainsUrl,
+          iconChange: {
+            perDay: data.iconChangePerDay,
+            perMinute: data.iconChangePerMinute,
+          },
+          identityLink: {
+            perDay: data.identityLinkPerDay,
+            perMinute: data.identityLinkPerMinute,
+          },
+          legalPageAgreement: {
+            perDay: data.legalPageAgreementPerDay,
+            perMinute: data.legalPageAgreementPerMinute,
+          },
+          loginAttemptsPerAccount: {
+            perDay: data.loginAttemptsPerAccountPerDay,
+            perMinute: data.loginAttemptsPerAccountPerMinute,
+          },
+          loginAttemptsPerSource: {
+            perDay: data.loginAttemptsPerSourcePerDay,
+            perHour: data.loginAttemptsPerSourcePerHour,
+          },
+          mailRequestsPerAddress: {
+            perDay: data.mailPerAddressPerDay,
+            perHour: data.mailPerAddressPerHour,
+          },
+          mailRequestsPerSource: {
+            perDay: data.mailPerSourcePerDay,
+            perHour: data.mailPerSourcePerHour,
+          },
+          mfaRequiredForPlatformOperator: data.mfaRequiredForPlatformOperator,
+          mfaRequiredForTenantAdmin: data.mfaRequiredForTenantAdmin,
+          passkey: {
+            perDay: data.passkeyPerDay,
+            perMinute: data.passkeyPerMinute,
+          },
+          passwordVerification: {
+            perDay: data.passwordVerificationPerDay,
+            perMinute: data.passwordVerificationPerMinute,
+          },
+          paymentWebhookPerClient: {
+            perDay: data.paymentWebhookPerClientPerDay,
+            perMinute: data.paymentWebhookPerClientPerMinute,
+          },
+          promotionCodeAttempt: {
+            perDay: data.promotionCodeAttemptPerDay,
+            perMinute: data.promotionCodeAttemptPerMinute,
+          },
+          purchaseCheckout: {
+            perDay: data.purchaseCheckoutPerDay,
+            perMinute: data.purchaseCheckoutPerMinute,
+          },
+          pushDevice: {
+            perDay: data.pushDevicePerDay,
+            perMinute: data.pushDevicePerMinute,
+          },
+          seriesRemainderCheckout: {
+            perDay: data.seriesRemainderCheckoutPerDay,
+            perMinute: data.seriesRemainderCheckoutPerMinute,
+          },
+          storePurchaseConfirmation: {
+            perDay: data.storePurchaseConfirmationPerDay,
+            perMinute: data.storePurchaseConfirmationPerMinute,
+          },
+          subscriptionCheckout: {
+            perDay: data.subscriptionCheckoutPerDay,
+            perMinute: data.subscriptionCheckoutPerMinute,
+          },
+          tenantCoinsAllowed: data.tenantCoinsAllowed,
+          waitFreeTicketUse: {
+            perDay: data.waitFreeTicketUsePerDay,
+            perMinute: data.waitFreeTicketUsePerMinute,
+          },
         },
-        apiKeyRequest: {
-          perDay: data.apiKeyRequestPerDay,
-          perMinute: data.apiKeyRequestPerMinute,
-        },
-        coinPayment: {
-          perDay: data.coinPaymentPerDay,
-          perMinute: data.coinPaymentPerMinute,
-        },
-        contentViewPerClient: {
-          perDay: data.contentViewPerClientPerDay,
-          perMinute: data.contentViewPerClientPerMinute,
-        },
-        dataExport: {
-          perDay: data.dataExportPerDay,
-          perHour: data.dataExportPerHour,
-        },
-        disposableEmailDomainsUrl: data.disposableEmailDomainsUrl,
-        iconChange: {
-          perDay: data.iconChangePerDay,
-          perMinute: data.iconChangePerMinute,
-        },
-        identityLink: {
-          perDay: data.identityLinkPerDay,
-          perMinute: data.identityLinkPerMinute,
-        },
-        legalPageAgreement: {
-          perDay: data.legalPageAgreementPerDay,
-          perMinute: data.legalPageAgreementPerMinute,
-        },
-        loginAttemptsPerAccount: {
-          perDay: data.loginAttemptsPerAccountPerDay,
-          perMinute: data.loginAttemptsPerAccountPerMinute,
-        },
-        loginAttemptsPerSource: {
-          perDay: data.loginAttemptsPerSourcePerDay,
-          perHour: data.loginAttemptsPerSourcePerHour,
-        },
-        mailRequestsPerAddress: {
-          perDay: data.mailPerAddressPerDay,
-          perHour: data.mailPerAddressPerHour,
-        },
-        mailRequestsPerSource: {
-          perDay: data.mailPerSourcePerDay,
-          perHour: data.mailPerSourcePerHour,
-        },
-        mfaRequiredForPlatformOperator: data.mfaRequiredForPlatformOperator,
-        mfaRequiredForTenantAdmin: data.mfaRequiredForTenantAdmin,
-        passkey: {
-          perDay: data.passkeyPerDay,
-          perMinute: data.passkeyPerMinute,
-        },
-        passwordVerification: {
-          perDay: data.passwordVerificationPerDay,
-          perMinute: data.passwordVerificationPerMinute,
-        },
-        paymentWebhookPerClient: {
-          perDay: data.paymentWebhookPerClientPerDay,
-          perMinute: data.paymentWebhookPerClientPerMinute,
-        },
-        promotionCodeAttempt: {
-          perDay: data.promotionCodeAttemptPerDay,
-          perMinute: data.promotionCodeAttemptPerMinute,
-        },
-        purchaseCheckout: {
-          perDay: data.purchaseCheckoutPerDay,
-          perMinute: data.purchaseCheckoutPerMinute,
-        },
-        pushDevice: {
-          perDay: data.pushDevicePerDay,
-          perMinute: data.pushDevicePerMinute,
-        },
-        seriesRemainderCheckout: {
-          perDay: data.seriesRemainderCheckoutPerDay,
-          perMinute: data.seriesRemainderCheckoutPerMinute,
-        },
-        storePurchaseConfirmation: {
-          perDay: data.storePurchaseConfirmationPerDay,
-          perMinute: data.storePurchaseConfirmationPerMinute,
-        },
-        subscriptionCheckout: {
-          perDay: data.subscriptionCheckoutPerDay,
-          perMinute: data.subscriptionCheckoutPerMinute,
-        },
-        tenantCoinsAllowed: data.tenantCoinsAllowed,
-        waitFreeTicketUse: {
-          perDay: data.waitFreeTicketUsePerDay,
-          perMinute: data.waitFreeTicketUsePerMinute,
-        },
-      },
-      data.revision,
-      locale
+        data.revision,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -182,42 +192,48 @@ export const updatePlatformCommunityLimitsAction = async (
   const { data } = parsed;
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformCommunityLimits(
-      {
-        commentPost: {
-          perDay: data.commentPostPerDay,
-          perMinute: data.commentPostPerMinute,
+    withReauthentication(locale, () =>
+      updatePlatformCommunityLimits(
+        {
+          commentPost: {
+            perDay: data.commentPostPerDay,
+            perMinute: data.commentPostPerMinute,
+          },
+          commentReport: {
+            perDay: data.commentReportPerDay,
+            perMinute: data.commentReportPerMinute,
+          },
+          contactMessagePerAccount: {
+            perDay: data.contactPerAccountPerDay,
+            perHour: data.contactPerAccountPerHour,
+          },
+          contactMessagePerClient: {
+            perDay: data.contactPerClientPerDay,
+            perHour: data.contactPerClientPerHour,
+          },
+          duplicateCommentWindowMinutes: data.duplicateCommentWindowMinutes,
+          episodeRating: {
+            perDay: data.episodeRatingPerDay,
+            perMinute: data.episodeRatingPerMinute,
+          },
+          notificationSettings: {
+            perDay: data.notificationSettingsPerDay,
+            perMinute: data.notificationSettingsPerMinute,
+          },
+          viewerPreferences: {
+            perDay: data.viewerPreferencesPerDay,
+            perMinute: data.viewerPreferencesPerMinute,
+          },
         },
-        commentReport: {
-          perDay: data.commentReportPerDay,
-          perMinute: data.commentReportPerMinute,
-        },
-        contactMessagePerAccount: {
-          perDay: data.contactPerAccountPerDay,
-          perHour: data.contactPerAccountPerHour,
-        },
-        contactMessagePerClient: {
-          perDay: data.contactPerClientPerDay,
-          perHour: data.contactPerClientPerHour,
-        },
-        duplicateCommentWindowMinutes: data.duplicateCommentWindowMinutes,
-        episodeRating: {
-          perDay: data.episodeRatingPerDay,
-          perMinute: data.episodeRatingPerMinute,
-        },
-        notificationSettings: {
-          perDay: data.notificationSettingsPerDay,
-          perMinute: data.notificationSettingsPerMinute,
-        },
-        viewerPreferences: {
-          perDay: data.viewerPreferencesPerDay,
-          perMinute: data.viewerPreferencesPerMinute,
-        },
-      },
-      data.revision,
-      locale
+        data.revision,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -250,8 +266,14 @@ export const updatePlatformRetentionDefaultsAction = async (
   const { revision, ...defaults } = parsed.data;
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformRetentionDefaults(defaults, revision, locale)
+    withReauthentication(locale, () =>
+      updatePlatformRetentionDefaults(defaults, revision, locale)
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };

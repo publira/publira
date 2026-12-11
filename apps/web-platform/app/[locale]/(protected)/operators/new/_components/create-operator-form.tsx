@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getOperatorRoleSelectItems } from "#lib/operator-labels";
@@ -27,6 +28,7 @@ export const CreateOperatorForm = async () => {
       action={createOperatorAction}
       className="grid gap-4 sm:max-w-2xl"
     >
+      <Reauthentication.Request />
       <Field.Root>
         <Field.Label required>
           <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>

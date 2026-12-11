@@ -26,6 +26,8 @@ import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { stepUpCallOptions } from "./step-up";
 
 export interface MinuteDay {
   perDay: number;
@@ -371,6 +373,7 @@ const saveFailure = async (
   cause: unknown,
   locale: Locale
 ): Promise<{ message: string; ok: false }> => {
+  rethrowReauthenticationRequiredRpcError(cause);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
@@ -465,7 +468,7 @@ const savePlatformPolicy = async (
           ...security,
         },
       },
-      buildSessionHeaders(sessionId)
+      await stepUpCallOptions(sessionId)
     );
 
     return { ok: true };
@@ -520,7 +523,7 @@ export const updatePlatformRetentionDefaults = async (
         },
         expectedRevision,
       },
-      buildSessionHeaders(sessionId)
+      await stepUpCallOptions(sessionId)
     );
 
     return { ok: true };

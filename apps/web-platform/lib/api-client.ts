@@ -48,6 +48,27 @@ export const buildClientAddressHeaders = async () => {
 export const buildSessionHeaders = (accessToken: string) =>
   buildBearerHeaders(accessToken);
 
+/**
+ * The header the platform API reads a step-up token from, beside the session's
+ * `Authorization` header.
+ */
+const STEP_UP_HEADER_NAME = "Publira-Step-Up";
+
+/**
+ * Call options for one of the RPCs that ask for a recent re-authentication:
+ * the session, and the step-up token `Reauthenticate` answered on it. An
+ * empty token sends the session alone.
+ */
+export const buildStepUpHeaders = (accessToken: string, stepUpToken: string) =>
+  stepUpToken
+    ? {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          [STEP_UP_HEADER_NAME]: stepUpToken,
+        },
+      }
+    : buildSessionHeaders(accessToken);
+
 type CallOptions = NonNullable<Parameters<(typeof apiClient.auth)["getMe"]>[1]>;
 
 /**

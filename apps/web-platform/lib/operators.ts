@@ -21,7 +21,9 @@ import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { normalizePlatformRole } from "./roles";
+import { stepUpCallOptions } from "./step-up";
 
 const getPlatformOperatorInputSchema = z.object({
   publicId: z.string().trim().min(1).max(255),
@@ -179,11 +181,12 @@ export const createPlatformOperator = async (
   try {
     const response = await apiClient.operators.createOperator(
       { email: input.email, name: input.name, role: input.role },
-      buildSessionHeaders(sessionId)
+      await stepUpCallOptions(sessionId)
     );
 
     return { ok: true, publicId: response.operator?.publicId };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
     const t = await getMessagesFor(input.locale);
@@ -228,6 +231,7 @@ const changePlatformOperatorStatus = async (
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
@@ -357,11 +361,12 @@ export const updatePlatformOperatorRole = async (
   try {
     await apiClient.operators.updateOperatorRole(
       { operatorId: input.operatorId, role: input.role },
-      buildSessionHeaders(sessionId)
+      await stepUpCallOptions(sessionId)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
     const t = await getMessagesFor(input.locale);
@@ -384,7 +389,7 @@ export const deactivatePlatformOperator = (
     async (sessionId) => {
       await apiClient.operators.deactivateOperator(
         { operatorId },
-        buildSessionHeaders(sessionId)
+        await stepUpCallOptions(sessionId)
       );
     },
     (t) => t("platform.operators.deactivate_already_inactive")

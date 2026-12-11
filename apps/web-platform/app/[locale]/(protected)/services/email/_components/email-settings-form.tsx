@@ -10,6 +10,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Fragment, Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformSmtpSettings } from "#lib/email-settings-shared";
 
 import type {
@@ -65,6 +66,7 @@ export const EmailSettingsForm = ({
       className="grid gap-5 sm:max-w-3xl"
       id={formId}
     >
+      <Reauthentication.Request />
       {/* Without the stored settings there is nothing true to show or
           revision to save against, so the form has no fields, and Save and
           the test stay closed until the read succeeds. */}

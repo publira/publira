@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformSearchSettings } from "#lib/search-settings-shared";
 
 import {
@@ -48,6 +49,7 @@ export const SearchSettingsForm = ({
       action={updatePlatformSearchSettingsAction}
       className="grid gap-5 sm:max-w-3xl"
     >
+      <Reauthentication.Request />
       <input name="revision" type="hidden" value={String(settings.revision)} />
 
       {/* A save refreshes the settings; the new revision remounts the fields

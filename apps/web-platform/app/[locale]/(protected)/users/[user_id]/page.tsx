@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -212,6 +213,7 @@ const UserDetailContent = async ({
           ) : null}
           {canDelete ? (
             <DangerConfirmButton.Root action={deleteEndUserAction}>
+              <Reauthentication.Request />
               <input name="user_id" type="hidden" value={user.id} />
               <DangerConfirmButton.Trigger>
                 {t("platform.users.delete")}

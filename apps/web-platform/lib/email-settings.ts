@@ -24,7 +24,9 @@ import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import type { PlatformSmtpSettings } from "./email-settings-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
+import { stepUpCallOptions } from "./step-up";
 
 export {
   TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
@@ -228,11 +230,12 @@ export const updatePlatformEmailSettings = async (
         replyTo: input.replyTo,
         username: input.username,
       },
-      buildSessionHeaders(sessionId)
+      await stepUpCallOptions(sessionId)
     );
 
     return { ok: true, settings: toPlatformSmtpSettings(response.settings) };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 

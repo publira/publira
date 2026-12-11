@@ -47,7 +47,7 @@ describe("logoutAction", () => {
     mockResolveAccessToken.mockResolvedValue("tok_abc");
   });
 
-  it("revokes upstream, clears the cookie, and redirects to login", async () => {
+  it("revokes upstream, clears the cookies, and redirects to login", async () => {
     const { logoutAction } = await import("./logout-action");
 
     await logoutAction();
@@ -55,6 +55,9 @@ describe("logoutAction", () => {
     expect(mockResolveAccessToken).toHaveBeenCalledOnce();
     expect(mockLogoutPlatform).toHaveBeenCalledWith("tok_abc");
     expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_platform_auth");
+    expect(mockDeleteCookie).toHaveBeenCalledWith(
+      "publira_web_platform_step_up"
+    );
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
