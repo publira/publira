@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
@@ -203,9 +204,9 @@ func (s *platformServer) Login(
 	req *publirasplatformv1.PlatformAuthServiceLoginRequest,
 ) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
 	// Looked up as typed rather than normalized: the lookup matches any letter
-	// case, and should two accounts hold the address in two cases, as the
-	// release before can still leave them, it prefers the one spelled exactly
-	// as given. The guard normalizes the address for its own key.
+	// case and, should two accounts ever hold the address in two cases,
+	// prefers the one spelled exactly as given. The guard normalizes the
+	// address for its own key.
 	email := strings.TrimSpace(req.Email)
 	password := req.Password
 	if email == "" || strings.TrimSpace(password) == "" {
@@ -485,7 +486,7 @@ func (s *platformServer) RequestEmailChange(
 		return nil, err
 	}
 
-	newEmail := strings.TrimSpace(req.NewEmail)
+	newEmail := emailaddress.Normalize(req.NewEmail)
 	currentEmail := strings.TrimSpace(req.CurrentEmail)
 	currentPassword := req.CurrentPassword
 	if currentEmail == "" || newEmail == "" || strings.TrimSpace(currentPassword) == "" {
@@ -729,9 +730,11 @@ func (s *platformServer) ConfirmEmailChange(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
+	// Normalized again, since a request the release before recorded keeps the
+	// address as typed.
 	if _, err := txq.UpdatePlatformUserEmailByID(ctx, dbmodels.UpdatePlatformUserEmailByIDParams{
 		ID:    platformUser.ID,
-		Email: changeToken.NewEmail,
+		Email: emailaddress.Normalize(changeToken.NewEmail),
 	}); err != nil {
 		if dberr.IsUniqueViolation(err) {
 			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "email_already_exists")

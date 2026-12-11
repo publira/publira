@@ -5,12 +5,13 @@ package emailaddress
 import "strings"
 
 // Normalize answers an address without the space around it, and lowercased
-// whole, local part included: the form an invitation, a member's account, and
-// an operator are stored under, and the one the login guard counts attempts
-// by. The lookups compare addresses lowercased the same way, so
-// John@Example.com and john@example.com are one account's address, whichever
-// way it was typed when the account was made and whichever way it is typed to
-// sign in.
+// whole, local part included: the form every path that writes an address
+// stores it in, an account's, an operator's, an invitation's, and an email
+// change's alike, and the one the login guard counts attempts by. The lookups
+// compare addresses lowercased the same way, so John@Example.com and
+// john@example.com are one account's address whichever way it is typed to sign
+// in, and an address the release before stored as typed while an upgrade
+// replaced it still names its account.
 //
 // RFC 5321 lets a mail server tell the case of a local part apart, but no
 // provider readers use does, and an address that signs in only when typed in
@@ -29,10 +30,10 @@ func Normalize(address string) string {
 // whatever follows it in the local part, dropped. john+news@Example.com and
 // john@example.com are both john@example.com.
 //
-// The form decides comparisons and nothing else: the address a reader types is
-// still the one stored and mailed. Provider-specific rules, such as Gmail
-// ignoring dots, are not applied; the tag is the one convention shared across
-// providers.
+// The form decides comparisons and nothing else: what is stored and mailed is
+// the address with its tag, in the form [Normalize] answers. Provider-specific
+// rules, such as Gmail ignoring dots, are not applied; the tag is the one
+// convention shared across providers.
 //
 // The local part is everything before the last @, since a quoted local part
 // may hold an @ of its own and mail.ParseAddress accepts one. A string with no
