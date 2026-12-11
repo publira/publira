@@ -1,6 +1,7 @@
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
+import { readHostCookie } from "@publira/web-session/cookie-name";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
@@ -176,7 +177,7 @@ const AnnouncementsSection = async ({
   // this page is read without signing in. What a session adds is read state:
   // the unread marks and the controls that set them.
   const hasSession = Boolean(
-    cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value
+    readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)
   );
 
   const [result, timeZone] = await Promise.all([

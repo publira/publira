@@ -1,9 +1,13 @@
 import { loginDeviceCookie } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import {
+  hostCookieName,
+  hostCookieWrites,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
-export const LOGIN_DEVICE_COOKIE_NAME = profileCookieName(
+export const LOGIN_DEVICE_COOKIE_NAME = hostCookieName(
   "publira_web_platform_login_device"
 );
 
@@ -18,7 +22,7 @@ export const LOGIN_DEVICE_COOKIE_NAME = profileCookieName(
 export const readLoginDeviceToken = async (): Promise<string> => {
   const cookieStore = await cookies();
 
-  return cookieStore.get(LOGIN_DEVICE_COOKIE_NAME)?.value?.trim() ?? "";
+  return readHostCookie(cookieStore, LOGIN_DEVICE_COOKIE_NAME)?.trim() ?? "";
 };
 
 /**
@@ -40,7 +44,12 @@ export const writeLoginDeviceCookie = async (
 
   try {
     const cookieStore = await cookies();
-    cookieStore.set(loginDeviceCookie(LOGIN_DEVICE_COOKIE_NAME, device));
+
+    for (const cookie of hostCookieWrites(
+      loginDeviceCookie(LOGIN_DEVICE_COOKIE_NAME, device)
+    )) {
+      cookieStore.set(cookie);
+    }
   } catch (error) {
     console.error("[web-platform] login device cookie write failed", error);
   }

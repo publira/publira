@@ -12,6 +12,10 @@ import {
   suspendedTenantLocale,
   suspendedTenantResponse,
 } from "@publira/utils/suspended-tenant";
+import {
+  hostCookieDeletions,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -71,7 +75,9 @@ const redirectToLogin = (
   );
 
   if (clearSession) {
-    response.cookies.delete(PUBLIC_SESSION_COOKIE_NAME);
+    for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
+      response.cookies.delete(cookie);
+    }
   }
 
   return response;
@@ -448,7 +454,11 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
     return withResolvedLocale(rewriteTo(request, rewritePathname));
   }
 
-  const sessionCookie = request.cookies.get(PUBLIC_SESSION_COOKIE_NAME)?.value;
+  const sessionCookie = readHostCookie(
+    request.cookies,
+    PUBLIC_SESSION_COOKIE_NAME
+  );
+
   const hasStoredSessionCookie = Boolean(sessionCookie?.trim());
   const hasSessionCookie = await hasActivePublicSessionCookie(sessionCookie);
   const isGuestOnlyPath = GUEST_ONLY_PATH_SET.has(publicPath);
@@ -486,7 +496,9 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
   const response = rewriteTo(request, rewritePathname);
 
   if (isRejectedSession) {
-    response.cookies.delete(PUBLIC_SESSION_COOKIE_NAME);
+    for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
+      response.cookies.delete(cookie);
+    }
   }
 
   return withResolvedLocale(response);

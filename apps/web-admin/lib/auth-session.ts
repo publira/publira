@@ -1,4 +1,8 @@
 import { proveSessionRejection, resolveAuthSecret } from "@publira/web-session";
+import {
+  hostCookieDeletions,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -42,7 +46,11 @@ export interface SessionRejectable {
  */
 export const clearAdminSessionCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.delete(ADMIN_SESSION_COOKIE_NAME);
+
+  for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
+    cookieStore.delete(cookie);
+  }
+
   await clearStepUpCookie();
   updateTag(ADMIN_SESSION_CACHE_TAG);
 };
@@ -67,7 +75,9 @@ export const buildRejectedSessionLoginPath = async (
   returnTo: string | null | undefined
 ): Promise<string> => {
   const cookieStore = await cookies();
-  const cookieValue = cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value ?? "";
+
+  const cookieValue =
+    readHostCookie(cookieStore, ADMIN_SESSION_COOKIE_NAME) ?? "";
 
   return buildLoginPath(returnTo, {
     revoked: true,

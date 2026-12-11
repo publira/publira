@@ -54,9 +54,17 @@ describe("logoutAction", () => {
 
     expect(mockGetAccessToken).toHaveBeenCalledOnce();
     expect(mockLogoutAdmin).toHaveBeenCalledWith("tok_abc", "TENANT001");
-    expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_admin_auth");
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_admin_auth",
+      path: "/",
+      secure: false,
+    });
     // The step-up token goes with the session it was earned on.
-    expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_admin_step_up");
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_admin_step_up",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith("admin-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
@@ -68,7 +76,11 @@ describe("logoutAction", () => {
 
     await logoutAction("TENANT001");
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_admin_auth");
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_admin_auth",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith("admin-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });

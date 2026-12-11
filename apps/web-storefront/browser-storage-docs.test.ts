@@ -27,6 +27,12 @@ const SHARED_COOKIE_NAMES = ["publira_resolved_locale"];
 const COOKIE_NAME_PATTERN = /profileCookieName\(\s*"(?<name>[^"]+)"/gu;
 
 /**
+ * A cookie named with `hostCookieName` carries the `__Host-` prefix on every
+ * deployment, so the page names it with the prefix.
+ */
+const HOST_COOKIE_NAME_PATTERN = /hostCookieName\(\s*"(?<name>[^"]+)"/gu;
+
+/**
  * `localStorage` and `sessionStorage` keys are named `publira.<what>`. A key
  * built per tenant is matched up to its variable part, which the page writes
  * as a placeholder.
@@ -75,10 +81,11 @@ describe("the browser storage a tenant's privacy policy is written from", () => 
   it("names every cookie the storefront sets", () => {
     const cookieNames = [
       ...collect(COOKIE_NAME_PATTERN),
+      ...collect(HOST_COOKIE_NAME_PATTERN).map((name) => `__Host-${name}`),
       ...SHARED_COOKIE_NAMES,
     ];
 
-    expect(cookieNames).toContain("publira_web_storefront_auth");
+    expect(cookieNames).toContain("__Host-publira_web_storefront_auth");
 
     const section = documentedSection();
 

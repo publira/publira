@@ -10,6 +10,7 @@ import {
   isSessionExpired,
   resolveAuthSecret,
 } from "@publira/web-session";
+import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { cookies, headers } from "next/headers";
 
@@ -133,7 +134,7 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
   const cookieStore = await cookies();
 
   const raw =
-    cookieStore.get(PLATFORM_SESSION_COOKIE_NAME)?.value?.trim() ?? "";
+    readHostCookie(cookieStore, PLATFORM_SESSION_COOKIE_NAME)?.trim() ?? "";
 
   if (!raw) {
     return "";

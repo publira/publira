@@ -3,6 +3,7 @@ import {
   resolveAuthSecret,
   sessionCookieOptions,
 } from "@publira/web-session";
+import { hostCookieWrites } from "@publira/web-session/cookie-name";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -38,10 +39,14 @@ export const writeAdminSessionCookie = async (
   );
 
   const cookieStore = await cookies();
-  cookieStore.set({
+
+  for (const cookie of hostCookieWrites({
     ...sessionCookieOptions(toCookieExpires(session.expiresAt)),
     name: ADMIN_SESSION_COOKIE_NAME,
     value: sealed,
-  });
+  })) {
+    cookieStore.set(cookie);
+  }
+
   updateTag(ADMIN_SESSION_CACHE_TAG);
 };

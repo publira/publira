@@ -724,7 +724,7 @@ Browser cookies are managed on the Next.js side as JWE with `jose`, and only `Au
 | TTL | 24h |
 | Audience | `public` / `admin` / `platform` / `media` / `admin-media` / `public-mfa-verify` / `admin-mfa-verify` / `admin-mfa-enroll` / `platform-mfa-verify` / `platform-mfa-enroll` / `admin-step-up` / `platform-step-up` (each console's `Reauthenticate`, sent as `Publira-Step-Up` beside the session it was issued on and living 15 minutes) |
 | Revocation | `users.credentials_version` / `platform_users.credentials_version` (incremented on a password change and the like) ends every session of an account; `Logout` ends the one session it is called with, recording the token's `jti` in `user_signed_out_sessions` / `platform_user_signed_out_sessions` until the token expires |
-| Next cookie | `PUBLIRA_AUTH_SECRET` (**required**, at least 32 bytes. It is for JWE and is separate from the API's JWT secret. There is no fallback: if it is unset or too short, an exception is raised) / cookie names such as `publira_web_storefront_auth` |
+| Next cookie | `PUBLIRA_AUTH_SECRET` (**required**, at least 32 bytes. It is for JWE and is separate from the API's JWT secret. There is no fallback: if it is unset or too short, an exception is raised) / cookie names such as `__Host-publira_web_storefront_auth` |
 
 ### Sign in with Apple and Google
 

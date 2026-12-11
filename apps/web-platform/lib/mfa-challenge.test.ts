@@ -211,6 +211,10 @@ describe("clearMfaChallenge", () => {
 
     await clearMfaChallenge();
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith(MFA_CHALLENGE_COOKIE_NAME);
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: MFA_CHALLENGE_COOKIE_NAME,
+      path: "/",
+      secure: false,
+    });
   });
 });

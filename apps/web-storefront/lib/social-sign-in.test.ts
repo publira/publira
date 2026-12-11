@@ -122,7 +122,7 @@ describe("social sign-in", () => {
     expect(stored?.value).not.toContain("nonce-value");
     expect(stored?.options).toMatchObject({
       httpOnly: true,
-      path: "/api/v1/auth",
+      path: "/",
       sameSite: "none",
       secure: true,
     });
