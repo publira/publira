@@ -1,10 +1,13 @@
 package opensearchbackend
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -250,14 +253,109 @@ func TestEngineReasonNamesEveryCause(t *testing.T) {
 			answer: `{"error":{"type":"a","reason":"b","caused_by":{"type":"a","reason":"b","caused_by":{"type":"c","reason":"d"}}}}`,
 			want:   "a: b; c: d",
 		},
-		"not an error": {answer: " Bad Gateway\n", want: "Bad Gateway"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := engineReason([]byte(test.answer)); got != test.want {
-				t.Fatalf("engineReason = %q, want %q", got, test.want)
+			if got, ok := engineReason([]byte(test.answer)); !ok || got != test.want {
+				t.Fatalf("engineReason = %q, %t, want %q, true", got, ok, test.want)
 			}
 		})
+	}
+}
+
+func TestEngineReasonRefusesAnAnswerThatIsNotAnEngineError(t *testing.T) {
+	t.Parallel()
+
+	for _, answer := range []string{" Bad Gateway\n", `{"message":"not found"}`, `{"error":null}`, ""} {
+		if got, ok := engineReason([]byte(answer)); ok || got != "" {
+			t.Fatalf("engineReason(%q) = %q, %t, want nothing", answer, got, ok)
+		}
+	}
+}
+
+// answeringServer answers a PUT with putStatus and putAnswer, and a DELETE
+// with deleteStatus and deleteAnswer.
+func answeringServer(t *testing.T, putStatus int, putAnswer string, deleteStatus int, deleteAnswer string) string {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPut:
+			w.WriteHeader(putStatus)
+			_, _ = w.Write([]byte(putAnswer))
+		case http.MethodDelete:
+			w.WriteHeader(deleteStatus)
+			_, _ = w.Write([]byte(deleteAnswer))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+func TestCheckAnalysisAcceptsWhatTheEngineCreatesAndDeletes(t *testing.T) {
+	t.Parallel()
+
+	url := answeringServer(t, http.StatusOK, `{"acknowledged":true}`, http.StatusOK, `{"acknowledged":true}`)
+	if err := CheckAnalysis(context.Background(), Config{URL: url, Index: "catalog"}); err != nil {
+		t.Fatalf("CheckAnalysis: %v", err)
+	}
+}
+
+func TestCheckAnalysisReportsTheReasonInAnEngineError(t *testing.T) {
+	t.Parallel()
+
+	url := answeringServer(t, http.StatusBadRequest, `{"error":{"type":"illegal_argument_exception","reason":"failed to find tokenizer under name [x]"},"status":400}`, http.StatusOK, "")
+	err := CheckAnalysis(context.Background(), Config{URL: url, Index: "catalog"})
+	var refused *AnalysisRefusedError
+	if !errors.As(err, &refused) || refused.Reason != "illegal_argument_exception: failed to find tokenizer under name [x]" {
+		t.Fatalf("CheckAnalysis = %v, want the engine's refusal", err)
+	}
+}
+
+// An answer that is not an engine's error says nothing about the definition,
+// so it is no refusal, and nothing of it is passed on.
+func TestCheckAnalysisLeavesOutAnAnswerThatIsNotAnEngineError(t *testing.T) {
+	t.Parallel()
+
+	const body = "<html>a page a host that is no engine answers with</html>"
+	for name, url := range map[string]string{
+		"create": answeringServer(t, http.StatusNotFound, body, http.StatusOK, ""),
+		"delete": answeringServer(t, http.StatusOK, `{"acknowledged":true}`, http.StatusNotFound, body),
+	} {
+		err := CheckAnalysis(context.Background(), Config{URL: url, Index: "catalog"})
+		var refused *AnalysisRefusedError
+		if err == nil || errors.As(err, &refused) || strings.Contains(err.Error(), "<html>") || !strings.Contains(err.Error(), "404") {
+			t.Fatalf("CheckAnalysis answered on %s with a page = %v, want an error naming the status alone", name, err)
+		}
+	}
+}
+
+// endlessServer answers every request with status and a body that does not
+// end until the client stops reading it.
+func endlessServer(t *testing.T, status int) string {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		chunk := []byte(`{"error":{"type":"x","reason":"` + strings.Repeat("y", 4096))
+		for {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+func TestCheckAnalysisReadsNoMoreThanItsBoundOfAnAnswer(t *testing.T) {
+	t.Parallel()
+
+	err := CheckAnalysis(context.Background(), Config{URL: endlessServer(t, http.StatusBadRequest), Index: "catalog"})
+	var refused *AnalysisRefusedError
+	if !errors.Is(err, errAnswerTooLarge) || errors.As(err, &refused) {
+		t.Fatalf("CheckAnalysis = %v, want errAnswerTooLarge", err)
 	}
 }

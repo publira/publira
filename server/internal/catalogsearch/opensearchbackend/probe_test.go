@@ -81,3 +81,11 @@ func TestProbeEngineRefusesCredentialsTheEngineRefuses(t *testing.T) {
 		t.Fatalf("ProbeEngine = %v, want ErrUnauthorized", err)
 	}
 }
+
+func TestProbeEngineReadsNoMoreThanItsBoundOfAnAnswer(t *testing.T) {
+	t.Parallel()
+
+	if _, err := ProbeEngine(context.Background(), Config{URL: endlessServer(t, http.StatusOK)}); !errors.Is(err, ErrUnexpectedAnswer) || !errors.Is(err, errAnswerTooLarge) {
+		t.Fatalf("ProbeEngine = %v, want ErrUnexpectedAnswer for an answer over the bound", err)
+	}
+}

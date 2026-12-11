@@ -925,6 +925,28 @@ func TestCheckAnalysisReportsTheEnginesReason(t *testing.T) {
 	})
 }
 
+// The plugins are read from an answer filtered down to their names, which
+// still holds every node, and the engine names itself.
+func TestProbeEngineListsThePluginsTheNodeHas(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		probe, err := ProbeEngine(context.Background(), Config{URL: engine.URL})
+		if err != nil {
+			t.Fatalf("ProbeEngine: %v", err)
+		}
+		want := map[string]string{"opensearch": ProductOpenSearch, "elasticsearch": ProductElasticsearch}[engine.Name]
+		if probe.Product != want || probe.Version == "" || !probe.PluginsListed {
+			t.Fatalf("ProbeEngine = %+v, want %s with its plugins listed", probe, want)
+		}
+		languagePlugins := []string{"analysis-icu", "analysis-kuromoji", "analysis-nori", "analysis-smartcn"}
+		for _, plugin := range languagePlugins {
+			if slices.Contains(probe.Plugins, plugin) != engine.LanguagePlugins {
+				t.Fatalf("ProbeEngine plugins = %v, want %s listed only on a node that has the language plugins", probe.Plugins, plugin)
+			}
+		}
+	})
+}
+
 // newLocaleBackend is newTestBackend with an index for each of locales.
 func newLocaleBackend(t *testing.T, engine testutil.SearchEngine, locales ...string) *Backend {
 	t.Helper()

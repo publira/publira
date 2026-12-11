@@ -179,7 +179,7 @@ const scratchIndexInfix = "-analysis-check-"
 // depends on it. A refusal is an [*AnalysisRefusedError]; any other error is
 // an engine that could not be asked.
 func CheckAnalysis(ctx context.Context, cfg Config) error {
-	client, err := newClient(cfg)
+	client, err := newCheckClient(cfg)
 	if err != nil {
 		return err
 	}
@@ -199,26 +199,49 @@ func CheckAnalysis(ctx context.Context, cfg Config) error {
 		return fmt.Errorf("opensearchbackend: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Client.Request(req)
-	if err != nil {
+	if err := checkAnswer(client, req, true); err != nil {
 		return fmt.Errorf("opensearchbackend: create the scratch index %q: %w", name, err)
 	}
-	answer, err := io.ReadAll(resp.Body)
-	_ = resp.Body.Close()
+	// Deleted with a plain request too, so an answer that is not the
+	// engine's is left out of the error as the one before is.
+	req, err = http.NewRequestWithContext(context.WithoutCancel(ctx), http.MethodDelete, "/"+name, nil)
 	if err != nil {
-		return fmt.Errorf("opensearchbackend: create the scratch index %q: %w", name, err)
+		return fmt.Errorf("opensearchbackend: %w", err)
 	}
-	switch {
-	case resp.StatusCode/100 == 2:
-	case resp.StatusCode/100 == 4 && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden:
-		return &AnalysisRefusedError{Reason: engineReason(answer)}
-	default:
-		return fmt.Errorf("opensearchbackend: create the scratch index %q: status %d: %s", name, resp.StatusCode, engineReason(answer))
-	}
-	if _, err := client.Indices.Delete(context.WithoutCancel(ctx), &opensearchapi.IndicesDeleteReq{Indices: []string{name}}); err != nil {
+	if err := checkAnswer(client, req, false); err != nil {
 		return fmt.Errorf("opensearchbackend: the analysis definition was accepted, but deleting the scratch index %q failed: %w", name, err)
 	}
 	return nil
+}
+
+// checkAnswer sends req. Where refusable, a 4xx the engine answers with an
+// error of its own, other than one about the credentials, is an
+// [*AnalysisRefusedError]. Any other answer that is not a 2xx is reported by
+// its status, with the engine's reason only when the answer is an engine's
+// error: a host that is not an engine answers with a body that is no reason
+// for anything.
+func checkAnswer(client *opensearchapi.Client, req *http.Request, refusable bool) error {
+	resp, err := client.Client.Request(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close() //nolint:errcheck
+	if resp.StatusCode/100 == 2 {
+		return nil
+	}
+	answer, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("status %d: %w", resp.StatusCode, err)
+	}
+	reason, ok := engineReason(answer)
+	switch {
+	case !ok:
+		return fmt.Errorf("status %d, with an answer that is not a search engine's error", resp.StatusCode)
+	case refusable && resp.StatusCode/100 == 4 && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden:
+		return &AnalysisRefusedError{Reason: reason}
+	default:
+		return fmt.Errorf("status %d: %s", resp.StatusCode, reason)
+	}
 }
 
 // engineError is an error the engine answers with, as much of it as says what
@@ -232,14 +255,14 @@ type engineError struct {
 
 // engineReason is every distinct reason in the error the engine answered:
 // a refused definition often names the analyzer at the top and what is wrong
-// with it underneath, in a cause or in a suppressed error. An answer that is
-// not such an error is given as it came.
-func engineReason(answer []byte) string {
+// with it underneath, in a cause or in a suppressed error. It reports false
+// for an answer that is not such an error.
+func engineReason(answer []byte) (string, bool) {
 	var parsed struct {
 		Error *engineError `json:"error"`
 	}
 	if err := json.Unmarshal(answer, &parsed); err != nil || parsed.Error == nil {
-		return strings.TrimSpace(string(answer))
+		return "", false
 	}
 	var reasons []string
 	var collect func(e *engineError)
@@ -255,5 +278,5 @@ func engineReason(answer []byte) string {
 		}
 	}
 	collect(parsed.Error)
-	return strings.Join(reasons, "; ")
+	return strings.Join(reasons, "; "), true
 }
