@@ -85,6 +85,14 @@ func NewClient(token string, logger *slog.Logger) (*Client, error) {
 		token:   normalizedToken,
 		httpClient: &http.Client{
 			Timeout: 5 * time.Second,
+			// A web app answers the route itself, so a redirect means
+			// something other than the app answered. Following it would
+			// carry the token to wherever it points, which may be a
+			// host that has no business holding it; the 3xx is returned
+			// instead and counts as a failed delivery.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 			// Carries the trace context of the request that triggered
 			// the revalidation into the Next.js app.
 			Transport: tracing.Transport(http.DefaultTransport),

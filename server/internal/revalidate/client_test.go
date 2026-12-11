@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -162,5 +163,36 @@ func TestRevalidateTagsPostsToEveryWebAppWithoutTenantHeaders(t *testing.T) {
 	defer mu.Unlock()
 	if len(requests) != 3 {
 		t.Fatalf("requests = %v, want all web apps", requests)
+	}
+}
+
+// A redirect is a failed delivery: the token never reaches the host the
+// redirect names, and the drop is left for the outbox to retry.
+func TestRevalidateTagsDoesNotFollowARedirect(t *testing.T) {
+	var elsewhereHits atomic.Int32
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		elsewhereHits.Add(1)
+		if got := r.Header.Get("X-Revalidate-Token"); got != "" {
+			t.Errorf("redirect target X-Revalidate-Token = %q, want none", got)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer elsewhere.Close()
+	webStorefront := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, elsewhere.URL+r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer webStorefront.Close()
+	setInternalURLs(t, webStorefront.URL, "", "")
+
+	client, err := NewClient("token", nil)
+	if err != nil {
+		t.Fatalf("NewClient() error = %v", err)
+	}
+	err = client.RevalidateTags(context.Background(), []string{"tenant:tenant-a:site"})
+	if err == nil || !strings.Contains(err.Error(), "status=307") {
+		t.Fatalf("RevalidateTags() error = %v, want the 307 reported as a failure", err)
+	}
+	if hits := elsewhereHits.Load(); hits != 0 {
+		t.Fatalf("redirect target received %d requests, want none", hits)
 	}
 }
