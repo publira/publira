@@ -57,7 +57,7 @@ func (*Provider) Declaration() inboundprovider.Declaration {
 		ID:          ID,
 		DisplayName: "Raw MIME over HTTPS",
 		Fields: []inboundprovider.Field{
-			{Name: FieldWebhookToken, Secret: true, Required: true},
+			{Name: FieldWebhookToken, Secret: true, Required: true, MinLength: inboundprovider.MinWebhookTokenLength},
 		},
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"unicode/utf8"
 )
 
 // ErrInvalidSignature reports a request whose signature or token does not
@@ -25,6 +26,12 @@ var ErrMalformedRequest = errors.New("inbound email webhook request is malformed
 // later, so the caller answers with a status it retries on.
 var ErrProviderUnavailable = errors.New("inbound email provider is unavailable")
 
+// MinWebhookTokenLength is the fewest characters a webhook token may have. A
+// provider that signs nothing is authenticated by the token alone, and the
+// tenant chooses it, so the bound is what keeps it out of reach of guessing:
+// 32 characters is what 16 random bytes in hex or 24 in base64 come to.
+const MinWebhookTokenLength = 32
+
 // Field is one credential a provider needs from a tenant.
 type Field struct {
 	// Name is the key the value is stored and passed under.
@@ -33,6 +40,15 @@ type Field struct {
 	Secret bool
 	// Required fields must be stored before the provider's mail is accepted.
 	Required bool
+	// MinLength is the fewest characters a value may have, or 0 for no
+	// bound. A shorter value is refused when it is stored, and one stored
+	// before the bound was declared is read as not configured.
+	MinLength int
+}
+
+// TooShort reports whether value has fewer characters than f allows.
+func (f Field) TooShort(value string) bool {
+	return utf8.RuneCountInString(value) < f.MinLength
 }
 
 // Declaration is what a provider tells the rest of the server about itself.

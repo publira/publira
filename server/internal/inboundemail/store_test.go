@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/inboundprovider"
 	"github.com/publira/publira/server/internal/inboundprovider/providers"
 	"github.com/publira/publira/server/internal/inboundprovider/resend"
 	"github.com/publira/publira/server/internal/inboundprovider/sendgrid"
@@ -76,6 +78,9 @@ func newStore(t *testing.T) (*Store, *memoryQueries) {
 	return New(queries, testEncryptor(t), providers.Registry(), nil, nil), queries
 }
 
+// webhookToken is a webhook token long enough to be stored.
+const webhookToken = "webhook-token-0123456789abcdefghij"
+
 func replace(name, value string) FieldUpdate {
 	return FieldUpdate{Name: name, Mode: secretupdate.Replace, Value: value}
 }
@@ -117,7 +122,7 @@ func TestStoreUpsertEncryptsMasksAndIsReady(t *testing.T) {
 
 func TestStoreRefusesToEnableWhatCannotReceiveMail(t *testing.T) {
 	store, _ := newStore(t)
-	token := []FieldUpdate{replace(sendgrid.FieldWebhookToken, "token")}
+	token := []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken)}
 	cases := map[string]struct {
 		input UpdateInput
 		want  error
@@ -128,6 +133,8 @@ func TestStoreRefusesToEnableWhatCannotReceiveMail(t *testing.T) {
 		"an undeclared field":  {UpdateInput{Provider: sendgrid.ID, Fields: []FieldUpdate{replace("api_key", "x")}}, ErrUnknownField},
 		"a field given twice":  {UpdateInput{Provider: sendgrid.ID, Fields: append(token, token...)}, ErrDuplicateField},
 		"a blank replacement":  {UpdateInput{Provider: sendgrid.ID, Fields: []FieldUpdate{replace(sendgrid.FieldWebhookToken, " ")}}, ErrSecretRequired},
+		"a short token":        {UpdateInput{Provider: sendgrid.ID, Fields: []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken[:31])}}, ErrValueTooShort},
+		"a token padded long":  {UpdateInput{Provider: sendgrid.ID, Fields: []FieldUpdate{replace(sendgrid.FieldWebhookToken, " "+webhookToken[:31]+" ")}}, ErrValueTooShort},
 		"a domain with a path": {UpdateInput{Provider: sendgrid.ID, Domain: "reply.example.com/inbound"}, ErrInvalidDomain},
 		"a single label":       {UpdateInput{Provider: sendgrid.ID, Domain: "localhost"}, ErrInvalidDomain},
 		"an address":           {UpdateInput{Provider: sendgrid.ID, Domain: "contact@reply.example.com"}, ErrInvalidDomain},
@@ -139,6 +146,60 @@ func TestStoreRefusesToEnableWhatCannotReceiveMail(t *testing.T) {
 				t.Fatalf("Upsert error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestStoreStoresATokenOfTheMinimumLength(t *testing.T) {
+	store, _ := newStore(t)
+	tenantID := uuid.New()
+	token := strings.Repeat("t", inboundprovider.MinWebhookTokenLength)
+	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
+		Provider: sendgrid.ID,
+		Enabled:  true,
+		Domain:   "reply.example.com",
+		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, token)},
+	}, AuditMeta{}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	if _, credentials, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil || credentials[sendgrid.FieldWebhookToken] != token {
+		t.Fatalf("LoadEnabledSecrets = %v, %v", credentials, err)
+	}
+}
+
+// A token stored before its field declared a minimum length stops
+// authenticating mail until it is replaced with a longer one.
+func TestStoreReadsATokenStoredShortAsUnavailable(t *testing.T) {
+	store, queries := newStore(t)
+	tenantID := uuid.New()
+	encrypted, err := testEncryptor(t).EncryptString("token")
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	credentials, err := json.Marshal(map[string]string{sendgrid.FieldWebhookToken: encrypted})
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	queries.byTenant[tenantID] = dbmodels.TenantInboundEmailConfig{
+		TenantID:             tenantID,
+		Provider:             sendgrid.ID,
+		Enabled:              true,
+		Domain:               sql.NullString{String: "reply.example.com", Valid: true},
+		CredentialsEncrypted: credentials,
+	}
+	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); !errors.Is(err, ErrSecretTooShort) || !IsUnavailable(err) {
+		t.Fatalf("LoadEnabledSecrets error = %v, want %v", err, ErrSecretTooShort)
+	}
+
+	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
+		Provider: sendgrid.ID,
+		Enabled:  true,
+		Domain:   "reply.example.com",
+		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken)},
+	}, AuditMeta{}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil {
+		t.Fatalf("LoadEnabledSecrets after the token is replaced: %v", err)
 	}
 }
 
@@ -164,7 +225,7 @@ func TestStoreSwitchingProviderClearsThePreviousFields(t *testing.T) {
 		Provider: sendgrid.ID,
 		Enabled:  true,
 		Domain:   "reply.example.com",
-		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, "token")},
+		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken)},
 	}, AuditMeta{}); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}

@@ -59,6 +59,19 @@ func RunParse(t *testing.T, fixture Fixture) {
 		References: []string{"answer-1@shop.example.com", "answer-2@shop.example.com"},
 	}
 
+	t.Run("the credentials are ones a tenant can store", func(t *testing.T) {
+		for name, credentials := range map[string]inboundprovider.Credentials{
+			"Credentials":      credentials,
+			"OtherCredentials": fixture.OtherCredentials(),
+		} {
+			for _, field := range provider.Declaration().Fields {
+				if value, ok := credentials[field.Name]; ok && field.TooShort(value) {
+					t.Errorf("%s: %s = %q is shorter than the %d characters the provider declares", name, field.Name, value, field.MinLength)
+				}
+			}
+		}
+	})
+
 	t.Run("a received mail is read", func(t *testing.T) {
 		payload, headers := fixture.Received(t, credentials, mail)
 		result, err := provider.ParseWebhook(t.Context(), payload, headers, credentials)

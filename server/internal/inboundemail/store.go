@@ -164,6 +164,9 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 		switch mode {
 		case secretupdate.Replace:
 			value := strings.TrimSpace(update.Value)
+			if field.TooShort(value) {
+				return PublicConfig{}, fmt.Errorf("%s: %w: it needs at least %d characters", field.Name, ErrValueTooShort, field.MinLength)
+			}
 			encrypted, err := encryptValue(value, s.encryptor)
 			if err != nil {
 				return PublicConfig{}, err
@@ -218,7 +221,8 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 // LoadEnabledSecrets decrypts the tenant's enabled credentials, keyed by the
 // field names the stored provider declares. This is the only method that
 // returns plaintext. Missing, disabled, incomplete, or undecryptable
-// configuration yields a sentinel error with no secret material.
+// configuration, and a value stored before its field declared a minimum length
+// it falls short of, yields a sentinel error with no secret material.
 func (s *Store) LoadEnabledSecrets(ctx context.Context, tenantID uuid.UUID) (PublicConfig, inboundprovider.Credentials, error) {
 	row, err := s.queries.GetEnabledTenantInboundEmailConfigByTenantID(ctx, tenantID)
 	if err != nil {
@@ -261,6 +265,9 @@ func (s *Store) LoadEnabledSecrets(ctx context.Context, tenantID uuid.UUID) (Pub
 				"error", err,
 			)
 			return PublicConfig{}, nil, err
+		}
+		if field.TooShort(value) {
+			return PublicConfig{}, nil, fmt.Errorf("%s: %w", field.Name, ErrSecretTooShort)
 		}
 		credentials[field.Name] = value
 	}

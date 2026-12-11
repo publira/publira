@@ -28,7 +28,7 @@ func (e contactMessageEnv) configureInbound(t *testing.T, ctx context.Context, e
 		Provider: sendgrid.ID,
 		Enabled:  enabled,
 		Domain:   "reply.aoto.example.test",
-		Fields:   []inboundemail.FieldUpdate{{Name: sendgrid.FieldWebhookToken, Mode: secretupdate.Replace, Value: "token"}},
+		Fields:   []inboundemail.FieldUpdate{{Name: sendgrid.FieldWebhookToken, Mode: secretupdate.Replace, Value: "webhook-token-0123456789abcdefghij"}},
 	}, inboundemail.AuditMeta{}); err != nil {
 		t.Fatalf("save inbound email settings: %v", err)
 	}

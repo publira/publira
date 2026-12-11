@@ -39,7 +39,7 @@ const (
 	// TopicARN, Token, AccessKeyID, SecretAccessKey, and Bucket are the
 	// credentials of the fixture's tenant.
 	TopicARN        = "arn:aws:sns:" + Region + ":123456789012:publira-inbound"
-	Token           = "contract-token"
+	Token           = "contract-token-0123456789abcdefghij"
 	AccessKeyID     = "AKIAIOSFODNN7EXAMPLE"
 	SecretAccessKey = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 	Bucket          = "publira-inbound-mail"
@@ -224,7 +224,7 @@ func (*Fixture) Credentials() inboundprovider.Credentials {
 
 func (*Fixture) OtherCredentials() inboundprovider.Credentials {
 	return inboundprovider.Credentials{
-		ses.FieldWebhookToken:    "another-token",
+		ses.FieldWebhookToken:    "another-token-0123456789abcdefghij",
 		ses.FieldTopicARN:        "arn:aws:sns:" + Region + ":210987654321:another-inbound",
 		ses.FieldAccessKeyID:     AccessKeyID,
 		ses.FieldSecretAccessKey: SecretAccessKey,

@@ -61,6 +61,7 @@ func mapInboundEmailSettingsUpdateError(err error) error {
 	case errors.Is(err, inboundemail.ErrUnknownField),
 		errors.Is(err, inboundemail.ErrDuplicateField),
 		errors.Is(err, inboundemail.ErrSecretRequired),
+		errors.Is(err, inboundemail.ErrValueTooShort),
 		errors.Is(err, inboundemail.ErrFieldsRequired),
 		errors.Is(err, secretupdate.ErrInvalidMode):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)

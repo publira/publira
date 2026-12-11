@@ -74,10 +74,10 @@ source_updated: 2026-12-11
 
 1. 開啟**整合** › **郵件**。在**收件**區塊中，於**收件服務商**下選擇服務商，勾選**在主控台接收回信**下的**啟用**，並在**收件網域**中輸入回覆用網域。
 2. 設定服務商。區塊會顯示網站網域上的**Webhook URL**，並附有複製按鈕。
-   - **SendGrid**：自行產生一串很長的隨機字串，輸入為**Webhook權杖**。在您的DNS中，將網域的MX記錄指向`mx.sendgrid.net`，優先順序為10。在SendGrid中，於**Settings** › **Inbound Parse**下新增該網域，並以**Webhook URL**作為目的地URL，將權杖放在`<token>`的位置：SendGrid不會為任何內容簽章，因此網站是靠URL中的權杖來區分其請求與其他人的請求。
+   - **SendGrid**：自行產生一串至少32個字元的隨機字串，輸入為**Webhook權杖**。在您的DNS中，將網域的MX記錄指向`mx.sendgrid.net`，優先順序為10。在SendGrid中，於**Settings** › **Inbound Parse**下新增該網域，並以**Webhook URL**作為目的地URL，將權杖放在`<token>`的位置：SendGrid不會為任何內容簽章，因此網站是靠URL中的權杖來區分其請求與其他人的請求。
    - **Resend**：在**API Keys**下建立一個具有**Full access**權限的API金鑰，並輸入為**API金鑰**；網站會用它從Resend讀取回覆。在**Domains**下新增該網域，為其開啟接收功能，並將Resend顯示的MX記錄新增到您的DNS中。在**Webhooks**下，為`email.received`事件新增**Webhook URL**，並將Resend為其顯示的簽章密鑰（`whsec_…`）輸入為**Webhook簽章密鑰**。
-   - **Amazon SES**：自行產生一串很長的隨機字串，輸入為**Webhook權杖**，並將郵件所發布到的SNS主題的ARN輸入為**SNS主題ARN**。在AWS中設定網域、主題與接收規則，然後儲存，再依照下方[透過Amazon SES接收](#透過amazon-ses接收)的說明，讓主題訂閱**Webhook URL**。
-   - **Raw MIME over HTTPS**：自行產生一串很長的隨機字串，輸入為**Webhook權杖**。將網域的MX記錄指向接收郵件的服務或伺服器，並讓它將網域上的每封郵件，完整且不經修改地以POST傳送到**Webhook URL**，內容類型為`message/rfc822`，將權杖放在`<token>`的位置，並在`X-Envelope-To`標頭中註明郵件的投遞地址。讀者端的轉寄或別名，常會使回覆的**To**中不含訊息本身的地址，而該標頭就是仍能將其對應起來的依據。下方的[Cloudflare Email Routing](#從cloudflare-email-routing傳送原始郵件)與[Postfix](#從postfix傳送原始郵件)會完成這一切。
+   - **Amazon SES**：自行產生一串至少32個字元的隨機字串，輸入為**Webhook權杖**，並將郵件所發布到的SNS主題的ARN輸入為**SNS主題ARN**。在AWS中設定網域、主題與接收規則，然後儲存，再依照下方[透過Amazon SES接收](#透過amazon-ses接收)的說明，讓主題訂閱**Webhook URL**。
+   - **Raw MIME over HTTPS**：自行產生一串至少32個字元的隨機字串，輸入為**Webhook權杖**。將網域的MX記錄指向接收郵件的服務或伺服器，並讓它將網域上的每封郵件，完整且不經修改地以POST傳送到**Webhook URL**，內容類型為`message/rfc822`，將權杖放在`<token>`的位置，並在`X-Envelope-To`標頭中註明郵件的投遞地址。讀者端的轉寄或別名，常會使回覆的**To**中不含訊息本身的地址，而該標頭就是仍能將其對應起來的依據。下方的[Cloudflare Email Routing](#從cloudflare-email-routing傳送原始郵件)與[Postfix](#從postfix傳送原始郵件)會完成這一切。
    - **Mailgun**：從**Settings** › **API Security**複製**HTTP webhook signing key**，並輸入到同名的**HTTP Webhook簽章金鑰**中；Mailgun會用它為所傳送的每則回覆簽章，簽章不符的POST會被拒絕。對於子帳戶上的網域，子帳戶的金鑰與主帳戶的金鑰都可以使用。在**Domains**下新增該網域，並將Mailgun為接收所顯示的MX記錄新增到您的DNS中。在**Receiving**下，建立一個表達式類型為**Match Recipient**、收件人涵蓋網域上所有地址的路由，例如`.*@reply.comics.example.com`，並勾選**Forward**，填入與顯示內容完全相同、以`/json`結尾的**Webhook URL**：Mailgun只會為傳送到以此結尾之URL的整封郵件簽章，傳送到其他URL的POST都會被拒絕。Mailgun EU區域的帳戶也適用相同的步驟。
 3. 選擇**儲存**。區塊會變為**就緒**，並顯示**回覆地址**，也就是`contact+*@`後面接上網域：從那時起，每則答覆都會請讀者回覆到這種形式的地址，其中`*`是訊息的ID，而回覆會顯示在該訊息下方。
 

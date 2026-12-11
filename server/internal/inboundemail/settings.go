@@ -49,17 +49,20 @@ var (
 	ErrInvalidProvider          = errors.New("provider is not registered")
 	ErrUnknownField             = errors.New("credential field is not declared by the provider")
 	ErrDuplicateField           = errors.New("credential field is updated twice")
+	ErrValueTooShort            = errors.New("credential is shorter than the provider allows")
 	ErrEncryptFailed            = errors.New("failed to encrypt inbound email credential")
 	ErrDecryptFailed            = errors.New("failed to decrypt inbound email credential")
 	ErrInvalidCiphertext        = errors.New("inbound email credential is not an encrypted envelope")
 	ErrSecretMissing            = errors.New("required inbound email credential is not configured")
+	ErrSecretTooShort           = errors.New("stored inbound email credential is shorter than the provider allows")
 	ErrNotEnabled               = errors.New("tenant inbound email settings are not enabled")
 	ErrProviderUnavailable      = errors.New("stored inbound email provider is not registered")
 )
 
 // IsUnavailable reports errors that mean the webhook must not accept mail:
 // missing or disabled settings, a provider this build does not register, a
-// missing domain or required field, or a decrypt failure. Other errors (for
+// missing domain or required field, a stored value shorter than its field now
+// allows, or a decrypt failure. Other errors (for
 // example a database outage) are not unavailable in this sense and should
 // surface as internal failures.
 func IsUnavailable(err error) bool {
@@ -69,6 +72,7 @@ func IsUnavailable(err error) bool {
 		errors.Is(err, ErrDecryptFailed) ||
 		errors.Is(err, ErrInvalidCiphertext) ||
 		errors.Is(err, ErrSecretMissing) ||
+		errors.Is(err, ErrSecretTooShort) ||
 		errors.Is(err, ErrSecretManagerUnavailable)
 }
 

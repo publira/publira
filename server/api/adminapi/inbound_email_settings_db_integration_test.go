@@ -44,6 +44,9 @@ func getDBInboundEmailSettings(t *testing.T, env *adminDBEnv, tenant adminDBTena
 	return resp.Settings
 }
 
+// inboundWebhookToken is a webhook token long enough to be stored.
+const inboundWebhookToken = "webhook-token-0123456789abcdefghij"
+
 func replaceInboundField(name, value string) *publiraadminv1.InboundEmailCredentialFieldUpdate {
 	return &publiraadminv1.InboundEmailCredentialFieldUpdate{
 		Name:  name,
@@ -173,9 +176,14 @@ func TestDBInboundEmailSettingsRefuseWhatCannotReceiveMail(t *testing.T) {
 		"no domain": {
 			Provider: sendgrid.ID,
 			Enabled:  true,
+			Fields:   []*publiraadminv1.InboundEmailCredentialFieldUpdate{replaceInboundField(sendgrid.FieldWebhookToken, inboundWebhookToken)},
+		},
+		"no token": {Provider: sendgrid.ID, Enabled: true, Domain: "reply.example.com"},
+		"a short token": {
+			Provider: sendgrid.ID,
+			Domain:   "reply.example.com",
 			Fields:   []*publiraadminv1.InboundEmailCredentialFieldUpdate{replaceInboundField(sendgrid.FieldWebhookToken, "token")},
 		},
-		"no token":            {Provider: sendgrid.ID, Enabled: true, Domain: "reply.example.com"},
 		"an invalid domain":   {Provider: sendgrid.ID, Domain: "reply example com"},
 		"an unknown provider": {Provider: "postmark", Domain: "reply.example.com"},
 		"an undeclared field": {
@@ -206,7 +214,7 @@ func TestDBInboundEmailSettingsStayOnTheirTenant(t *testing.T) {
 		Provider: sendgrid.ID,
 		Enabled:  true,
 		Domain:   "reply.tenant-a.example.com",
-		Fields:   []*publiraadminv1.InboundEmailCredentialFieldUpdate{replaceInboundField(sendgrid.FieldWebhookToken, "token")},
+		Fields:   []*publiraadminv1.InboundEmailCredentialFieldUpdate{replaceInboundField(sendgrid.FieldWebhookToken, inboundWebhookToken)},
 	}); err != nil {
 		t.Fatalf("UpdateTenantInboundEmailSettings: %v", err)
 	}
