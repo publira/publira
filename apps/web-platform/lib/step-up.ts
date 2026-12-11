@@ -1,11 +1,16 @@
 import { sessionCookieOptions } from "@publira/web-session";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import {
+  hostCookieDeletions,
+  hostCookieName,
+  hostCookieWrites,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
 import { buildStepUpHeaders } from "./api-client";
 import { toCookieExpires } from "./cookie-expiry";
 
-export const STEP_UP_COOKIE_NAME = profileCookieName(
+export const STEP_UP_COOKIE_NAME = hostCookieName(
   "publira_web_platform_step_up"
 );
 
@@ -22,7 +27,7 @@ export const stepUpCallOptions = async (accessToken: string) => {
 
   return buildStepUpHeaders(
     accessToken,
-    cookieStore.get(STEP_UP_COOKIE_NAME)?.value?.trim() ?? ""
+    readHostCookie(cookieStore, STEP_UP_COOKIE_NAME)?.trim() ?? ""
   );
 };
 
@@ -33,7 +38,9 @@ export const stepUpCallOptions = async (accessToken: string) => {
 export const hasStepUpToken = async (): Promise<boolean> => {
   const cookieStore = await cookies();
 
-  return (cookieStore.get(STEP_UP_COOKIE_NAME)?.value?.trim() ?? "") !== "";
+  return (
+    (readHostCookie(cookieStore, STEP_UP_COOKIE_NAME)?.trim() ?? "") !== ""
+  );
 };
 
 /**
@@ -48,11 +55,14 @@ export const writeStepUpCookie = async (stepUp: {
   token: string;
 }): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.set({
+
+  for (const cookie of hostCookieWrites({
     ...sessionCookieOptions(toCookieExpires(stepUp.expiresAt)),
     name: STEP_UP_COOKIE_NAME,
     value: stepUp.token,
-  });
+  })) {
+    cookieStore.set(cookie);
+  }
 };
 
 /**
@@ -64,5 +74,8 @@ export const writeStepUpCookie = async (stepUp: {
  */
 export const clearStepUpCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.delete(STEP_UP_COOKIE_NAME);
+
+  for (const cookie of hostCookieDeletions(STEP_UP_COOKIE_NAME)) {
+    cookieStore.delete(cookie);
+  }
 };
