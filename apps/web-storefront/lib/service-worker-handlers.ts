@@ -1,6 +1,7 @@
 /**
- * What the push service worker does once a message arrives: draw the
- * notification, and open what the reader tapped.
+ * What the push service worker does: take control of the site's open tabs once
+ * it activates, draw a notification when a message arrives, and open what the
+ * reader tapped.
  *
  * The handlers are separated from `service-worker.ts` — the module Next.js
  * compiles into `_next/static/service-worker/` — so they can be driven by a
@@ -38,6 +39,10 @@ export interface PushWorkerNotification {
   data: unknown;
 }
 
+export interface PushWorkerExtendableEvent {
+  waitUntil: (promise: Promise<unknown>) => void;
+}
+
 export interface PushWorkerPushEvent {
   data: { json: () => JsonValue } | null;
   waitUntil: (promise: Promise<unknown>) => void;
@@ -63,6 +68,10 @@ export interface PushWorkerNotificationOptions {
 export interface PushWorkerScope {
   /** Overloaded, so each event type carries the event the handler receives. */
   addEventListener: {
+    (
+      type: "activate",
+      listener: (event: PushWorkerExtendableEvent) => void
+    ): void;
     (type: "push", listener: (event: PushWorkerPushEvent) => void): void;
     (
       type: "notificationclick",
@@ -70,6 +79,7 @@ export interface PushWorkerScope {
     ): void;
   };
   clients: {
+    claim: () => Promise<void>;
     matchAll: (options: {
       includeUncontrolled: boolean;
       type: "window";
@@ -107,10 +117,10 @@ const namesRoute = (data: unknown): data is { route: string } =>
   data.route.startsWith("/");
 
 /**
- * `null` for a payload this worker cannot draw a notification from. A push
- * arrives from the network, so it is parsed rather than trusted: an undecodable
- * body, or one naming no title, is dropped instead of showing the reader an
- * empty notification.
+ * `null` for a payload this worker cannot draw the server's notification from.
+ * A push arrives from the network, so it is parsed rather than trusted: an
+ * undecodable body, or one naming no title, is not drawn as an empty
+ * notification.
  *
  * This is the one boundary in the app where that check is written out by hand
  * rather than declared with zod. The worker is compiled as a browser bundle of
@@ -174,6 +184,28 @@ const clickTargetUrl = (
     : siteRoot.toString();
 };
 
+const UNREADABLE_PUSH_TAG = "unreadable-push";
+
+/**
+ * What a push whose payload cannot be read shows: the site's host as the title
+ * and nothing else, which a tap opens at the site root.
+ *
+ * Showing nothing is not an option. The subscription promises
+ * `userVisibleOnly`, so a push that draws no notification leaves the browser to
+ * draw its own generic one, and a browser that sees it happen repeatedly may
+ * revoke the subscription. The host is the one name this worker knows without
+ * asking the network, and it needs no copy in a language. A fixed tag makes a
+ * second unreadable push replace the first rather than stack beside it.
+ */
+const showUnreadablePushNotification = async (
+  scope: PushWorkerScope
+): Promise<void> => {
+  await scope.registration.showNotification(
+    new URL(scope.location.origin).host,
+    { data: {}, tag: UNREADABLE_PUSH_TAG }
+  );
+};
+
 const showPushNotification = async (
   scope: PushWorkerScope,
   message: PushMessage
@@ -198,13 +230,20 @@ const showPushNotification = async (
  * Focus a window this site already has open and take it to the target, and
  * open a new one only when there is none. Opening unconditionally would leave
  * the reader with a second tab of the site they were already reading in.
+ *
+ * Only a window this worker controls is a candidate: `WindowClient.navigate()`
+ * rejects for any other, which would leave the reader looking at the focused
+ * tab without the page they tapped. The `activate` handler claims every tab
+ * open when the worker starts, the one that turned notifications on included,
+ * so a tab left uncontrolled is rare — one opened with a hard reload — and the
+ * target opens in a new window instead.
  */
 const openPushTarget = async (
   scope: PushWorkerScope,
   target: string
 ): Promise<void> => {
   const clients = await scope.clients.matchAll({
-    includeUncontrolled: true,
+    includeUncontrolled: false,
     type: "window",
   });
 
@@ -222,16 +261,24 @@ const openPushTarget = async (
   await scope.clients.openWindow(target);
 };
 
-/** Wire both handlers onto the worker's global scope. */
+/** Wire the handlers onto the worker's global scope. */
 export const registerPushHandlers = (scope: PushWorkerScope): void => {
+  // The worker is first registered from a page that is already open, which a
+  // worker controls only from its next load, and the storefront moves between
+  // pages without reloading the document. The worker has no `fetch` handler,
+  // so controlling a page changes nothing about how it loads.
+  scope.addEventListener("activate", (event) => {
+    event.waitUntil(scope.clients.claim());
+  });
+
   scope.addEventListener("push", (event) => {
     const message = parsePushMessage(event);
 
-    if (!message) {
-      return;
-    }
-
-    event.waitUntil(showPushNotification(scope, message));
+    event.waitUntil(
+      message
+        ? showPushNotification(scope, message)
+        : showUnreadablePushNotification(scope)
+    );
   });
 
   scope.addEventListener("notificationclick", (event) => {

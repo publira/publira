@@ -161,7 +161,7 @@ A signed-in reader can be told in the browser when a new episode is published. `
 | File | What it holds |
 | --- | --- |
 | `lib/service-worker.ts` | The worker's entry point, which Next.js compiles and serves from `_next/static/service-worker/` |
-| `lib/service-worker-handlers.ts` | `push` and `notificationclick`: what is drawn, and where a tap lands |
+| `lib/service-worker-handlers.ts` | `activate`, `push`, and `notificationclick`: taking control of the open tabs, what is drawn, and where a tap lands |
 | `lib/browser-push.ts` | The registration, the permission prompt, the subscription, and the shape `RegisterPushDevice` is given |
 | `lib/push.ts` / `lib/push-actions.ts` | `RegisterPushDevice` / `UnregisterPushDevice`, and the Server Actions the switch and sign-out call |
 

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   JsonValue,
   PushWorkerClient,
+  PushWorkerExtendableEvent,
   PushWorkerNotificationClickEvent,
   PushWorkerPushEvent,
   PushWorkerScope,
@@ -12,20 +13,39 @@ import { registerPushHandlers } from "./service-worker-handlers";
 const ORIGIN = "https://tenant.test";
 
 interface Listeners {
+  activate?: (event: PushWorkerExtendableEvent) => void;
   notificationclick?: (event: PushWorkerNotificationClickEvent) => void;
   push?: (event: PushWorkerPushEvent) => void;
 }
 
-const createScope = (clients: PushWorkerClient[] = []) => {
+/** A window client, and whether this worker controls it. */
+interface OpenWindow {
+  client: PushWorkerClient;
+  controlled: boolean;
+}
+
+const createScope = (windows: OpenWindow[] = []) => {
   const listeners: Listeners = {};
 
   const showNotification = vi
     .fn<PushWorkerScope["registration"]["showNotification"]>()
     .mockResolvedValue();
 
+  const claim = vi
+    .fn<PushWorkerScope["clients"]["claim"]>()
+    .mockResolvedValue();
+
+  // Answers the way `Clients.matchAll` does: the windows this worker controls,
+  // and the others too only when asked for them.
   const matchAll = vi
     .fn<PushWorkerScope["clients"]["matchAll"]>()
-    .mockResolvedValue(clients);
+    .mockImplementation(({ includeUncontrolled }) =>
+      Promise.resolve(
+        windows.flatMap(({ client, controlled }) =>
+          controlled || includeUncontrolled ? [client] : []
+        )
+      )
+    );
 
   const openWindow = vi
     .fn<PushWorkerScope["clients"]["openWindow"]>()
@@ -41,14 +61,14 @@ const createScope = (clients: PushWorkerClient[] = []) => {
 
   const scope: PushWorkerScope = {
     addEventListener,
-    clients: { matchAll, openWindow },
+    clients: { claim, matchAll, openWindow },
     location: { origin: ORIGIN },
     registration: { showNotification },
   };
 
   registerPushHandlers(scope);
 
-  return { listeners, matchAll, openWindow, showNotification };
+  return { claim, listeners, matchAll, openWindow, showNotification };
 };
 
 /** A `PushEvent` whose body is whatever `json()` is made to answer. */
@@ -79,17 +99,40 @@ const clickEvent = (data: JsonValue) => {
   };
 };
 
-const windowClient = (url: string): PushWorkerClient => {
+/**
+ * A window on `url`. `navigate` rejects for a window this worker does not
+ * control, as `WindowClient.navigate()` does.
+ */
+const windowClient = (url: string, controlled = true): OpenWindow => {
   const client: PushWorkerClient = {
     focus: vi.fn(() => Promise.resolve(client)),
-    navigate: vi.fn(() => Promise.resolve(client)),
+    navigate: vi.fn(() =>
+      controlled
+        ? Promise.resolve(client)
+        : Promise.reject(
+            new TypeError("This service worker is not the client's active")
+          )
+    ),
     url,
   };
 
-  return client;
+  return { client, controlled };
 };
 
 describe("registerPushHandlers", () => {
+  it("takes control of the open tabs once it activates", async () => {
+    const { claim, listeners } = createScope();
+    const waited: Promise<unknown>[] = [];
+
+    listeners.activate?.({
+      waitUntil: (promise: Promise<unknown>) => waited.push(promise),
+    });
+    await Promise.all(waited);
+
+    expect(waited).toHaveLength(1);
+    expect(claim).toHaveBeenCalled();
+  });
+
   it("draws the notification the server sent, tagged by the record behind it", async () => {
     const { listeners, showNotification } = createScope();
 
@@ -115,33 +158,63 @@ describe("registerPushHandlers", () => {
     });
   });
 
-  it("draws nothing for a payload that is not JSON", async () => {
+  it.each([
+    [
+      "is not JSON",
+      () => {
+        throw new SyntaxError("not JSON");
+      },
+    ],
+    ["names no title", () => ({ body: "Episode 12" })],
+    ["names a blank title", () => ({ body: "Episode 12", title: "  " })],
+    ["is not an object", () => ["Example Series"]],
+  ])(
+    "draws the site's host alone for a payload that %s",
+    async (_label, json: () => JsonValue) => {
+      const { listeners, showNotification } = createScope();
+      const { event, settle, waited } = pushEvent(json);
+
+      listeners.push?.(event);
+      await settle();
+
+      expect(waited).toHaveLength(1);
+      expect(showNotification).toHaveBeenCalledWith("tenant.test", {
+        data: {},
+        tag: "unreadable-push",
+      });
+    }
+  );
+
+  it("draws the site's host alone for a push with no payload", async () => {
     const { listeners, showNotification } = createScope();
+    const waited: Promise<unknown>[] = [];
 
-    const { event, settle, waited } = pushEvent(() => {
-      throw new SyntaxError("not JSON");
+    listeners.push?.({
+      data: null,
+      waitUntil: (promise: Promise<unknown>) => waited.push(promise),
     });
+    await Promise.all(waited);
 
-    listeners.push?.(event);
-    await settle();
-
-    expect(waited).toHaveLength(0);
-    expect(showNotification).not.toHaveBeenCalled();
+    expect(showNotification).toHaveBeenCalledWith("tenant.test", {
+      data: {},
+      tag: "unreadable-push",
+    });
   });
 
-  it("draws nothing for a payload that names no title", async () => {
-    const { listeners, showNotification } = createScope();
-    const { event, settle } = pushEvent(() => ({ body: "Episode 12" }));
+  it("opens the site root for a tap on the notification of an unreadable push", async () => {
+    const { listeners, openWindow } = createScope();
+    const { event, settle } = clickEvent({});
 
-    listeners.push?.(event);
+    listeners.notificationclick?.(event);
     await settle();
 
-    expect(showNotification).not.toHaveBeenCalled();
+    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/`);
   });
 
   it("takes a window this site already has open to the route", async () => {
-    const client = windowClient(`${ORIGIN}/my`);
-    const { listeners, openWindow } = createScope([client]);
+    const open = windowClient(`${ORIGIN}/my`);
+    const { client } = open;
+    const { listeners, openWindow } = createScope([open]);
 
     const { close, event, settle } = clickEvent({
       route: "/series/SR01/episodes/EP12",
@@ -156,6 +229,25 @@ describe("registerPushHandlers", () => {
       `${ORIGIN}/series/SR01/episodes/EP12`
     );
     expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("opens a window rather than one this worker does not control", async () => {
+    const open = windowClient(`${ORIGIN}/my`, false);
+    const { client } = open;
+    const { listeners, openWindow } = createScope([open]);
+
+    const { event, settle } = clickEvent({
+      route: "/series/SR01/episodes/EP12",
+    });
+
+    listeners.notificationclick?.(event);
+    await settle();
+
+    expect(client.navigate).not.toHaveBeenCalled();
+    expect(client.focus).not.toHaveBeenCalled();
+    expect(openWindow).toHaveBeenCalledWith(
+      `${ORIGIN}/series/SR01/episodes/EP12`
+    );
   });
 
   it("opens a window when this site has none", async () => {
