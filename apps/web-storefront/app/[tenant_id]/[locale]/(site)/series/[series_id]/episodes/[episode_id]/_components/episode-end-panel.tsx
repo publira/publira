@@ -118,11 +118,16 @@ const EpisodeNeighborDirection = ({ children }: { children: ReactNode }) => (
  * is paid, and — at the end of the series — the news that there is none after
  * it and the control that asks to be told when there is.
  *
- * It is an ordinary element under the reader rather than an extra page inside
- * it, so the page count the viewer reports and the last page the read beacon
- * watches for are the ones the episode actually has. That also keeps it out of
- * the locked body: an episode nobody may read still ends somewhere, and the
- * series is still the way on from it.
+ * It is drawn under the reader whatever the body turned out to be — the
+ * viewer, the gate of a locked episode, the notice of one with no pages yet —
+ * while the viewer's end page, turned to after the last page, exists only for
+ * a reader who may read the pages. The two divide the work by that: the end
+ * page holds what is a reader's once they have turned the pages — reacting,
+ * tipping, the next episode as the reading action, the comments — and this
+ * panel holds what any reader of the episode may want. On the latest episode
+ * that includes the news that the reader has caught up and the control that
+ * follows the series, so the end page leaves the next episode's place empty
+ * rather than say it a second time.
  *
  * The free row is drawn under a locked episode as well, where the gate already
  * links to the same episode, so the list reads the same wherever it is drawn.
