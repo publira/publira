@@ -207,7 +207,9 @@ describe("fcm-settings", () => {
   });
 
   it("answers the saved settings and never the key", async () => {
-    mockSaveApi.mockResolvedValueOnce({ settings: storedSettings });
+    mockSaveApi.mockResolvedValueOnce({
+      settings: { ...storedSettings, serviceAccountJson: leakedKey },
+    });
     const { saveTenantFcmCredentials } = await import("./fcm-settings");
 
     const result = await saveTenantFcmCredentials(
@@ -220,6 +222,7 @@ describe("fcm-settings", () => {
     );
 
     expect(result).toEqual({ ok: true, settings: storedSettings });
+    expect(JSON.stringify(result)).not.toContain(leakedKey);
     expect(mockSaveApi).toHaveBeenCalledWith(
       {
         projectId: "example-app",
@@ -231,12 +234,15 @@ describe("fcm-settings", () => {
   });
 
   it("answers the empty settings after a removal", async () => {
-    mockDeleteApi.mockResolvedValueOnce({ settings: {} });
+    mockDeleteApi.mockResolvedValueOnce({
+      settings: { serviceAccountJson: leakedKey },
+    });
     const { deleteTenantFcmCredentials } = await import("./fcm-settings");
 
     const result = await deleteTenantFcmCredentials("TENANT001", "en");
 
     expect(result).toEqual({ ok: true, settings: emptySettings });
+    expect(JSON.stringify(result)).not.toContain(leakedKey);
   });
 
   it("does not swallow an error it cannot classify", async () => {

@@ -314,7 +314,13 @@ describe("inbound-email-settings", () => {
 
   it("sends the update and answers the public view without the plaintext", async () => {
     mockUpdateTenantInboundEmailSettingsApi.mockResolvedValueOnce({
-      settings: publicSettings,
+      settings: {
+        ...publicSettings,
+        fields: publicSettings.fields.map((field) => ({
+          ...field,
+          value: leakedApiKey,
+        })),
+      },
     });
 
     const { updateTenantInboundEmailSettings } =
