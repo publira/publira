@@ -20,11 +20,11 @@ env:
   # renovate: datasource=github-release-attachments depName=wait4x/wait4x versioning=semver-coerced
   WAIT4X_LINUX_AMD64: v3.7.3@sha256:8dbffa4c57269bb791de669c536d362d0628adf39e8c1c915de8900074b79a8b
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
-  FLUTTER_VERSION: 3.50.2
+  FLUTTER_VERSION: 3.50.3
   # The commit the tag names, which scripts/setup-flutter.sh checks the clone
   # against.
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
-  FLUTTER_COMMIT: 3.50.2@7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+  FLUTTER_COMMIT: 3.50.3@493b58a7f990b9f69491a0116208c713946ece77
 
 on:
   pull_request:
