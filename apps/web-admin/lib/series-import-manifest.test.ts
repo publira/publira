@@ -88,16 +88,28 @@ const centralHeaders = (zip: Uint8Array) => {
   });
 };
 
-/** A ZIP whose entry of this name says it holds `size` bytes. */
-const stating = (zip: Uint8Array, path: string, size: number) => {
+/** A ZIP whose central directory header for this name is edited by `edit`. */
+const editing = (
+  zip: Uint8Array,
+  path: string,
+  edit: (header: DataView) => void
+) => {
   for (const { header, name } of centralHeaders(zip)) {
     if (strFromU8(name) === path) {
-      header.setUint32(24, size, true);
+      edit(header);
     }
   }
 
   return zip;
 };
+
+/** A ZIP whose entry of this name says it holds `size` bytes. */
+const stating = (zip: Uint8Array, path: string, size: number) =>
+  editing(zip, path, (header) => header.setUint32(24, size, true));
+
+/** A ZIP whose entry of this name says it is compressed with `method`. */
+const compressedWith = (zip: Uint8Array, path: string, method: number) =>
+  editing(zip, path, (header) => header.setUint16(10, method, true));
 
 /**
  * A ZIP holding the manifest twice, in a method nothing can read, so that
@@ -246,6 +258,21 @@ describe("checkSeriesImport", () => {
       [{ code: "version_unsupported" }],
     ],
     [
+      "a manifest without a series",
+      zipOf({ episodes: manifest().episodes, version: 1 }),
+      [{ code: "series_required" }],
+    ],
+    [
+      "a manifest without episodes",
+      zipOf({ series: manifest().series, version: 1 }),
+      [{ code: "episodes_required" }],
+    ],
+    [
+      "a manifest listing no episodes",
+      zipOf(manifest({ episodes: [] })),
+      [{ code: "episodes_required" }],
+    ],
+    [
       "an unknown key at the top",
       zipOf(manifest({ volumes: [] })),
       [{ code: "unknown_key", key: "volumes" }],
@@ -281,6 +308,11 @@ describe("checkSeriesImport", () => {
       [{ code: "episode_field_invalid", episode: "E", field: "price" }],
     ],
     [
+      "a price past what an int32 holds",
+      zipOf(withEpisode({ price: 2_147_483_648 })),
+      [{ code: "episode_field_invalid", episode: "E", field: "price" }],
+    ],
+    [
       "a scheduled_at without an offset",
       zipOf(withEpisode({ scheduled_at: "2030-01-01T00:00:00" })),
       [{ code: "episode_field_invalid", episode: "E", field: "scheduled_at" }],
@@ -313,6 +345,15 @@ describe("checkSeriesImport", () => {
     [
       "an empty page",
       zipOf(withEpisode({ pages: ["a.png"] }), { "a.png": new Uint8Array() }),
+      [{ code: "page_unreadable", episode: "E", path: "a.png" }],
+    ],
+    [
+      "a page in a method it cannot inflate",
+      compressedWith(
+        zipOf(withEpisode({ pages: ["a.png"] }), { "a.png": page }),
+        "a.png",
+        99
+      ),
       [{ code: "page_unreadable", episode: "E", path: "a.png" }],
     ],
     [
@@ -379,6 +420,43 @@ describe("checkSeriesImport", () => {
         )
       )
     ).toEqual([{ code: "page_too_large", episode: "E", path: "a.png" }]);
+  });
+
+  // The check holds a deflated entry to the size it states, so one stating
+  // less than it inflates to has to come out cut to that size: inflated whole,
+  // a ZIP of a few kilobytes would put megabytes past either limit in memory.
+  it("cuts a deflated manifest past its limit that states less to that size", () => {
+    const json = `${JSON.stringify(manifest())}${" ".repeat(1024 * 1024)}`;
+
+    // Inflated whole, this manifest is valid JSON and the check passes.
+    expect(
+      problemsOf(
+        stating(
+          zipSync({
+            ...PAGES,
+            [SERIES_IMPORT_MANIFEST_NAME]: strToU8(json),
+          }),
+          SERIES_IMPORT_MANIFEST_NAME,
+          13
+        )
+      )
+    ).toEqual([{ code: "manifest_invalid" }]);
+  });
+
+  it("reads no more of a deflated page past its limit than it states", () => {
+    const zip = stating(
+      zipOf(withEpisode({ pages: ["a.png"] }), {
+        "a.png": new Uint8Array(20 * 1024 * 1024 + 1),
+      }),
+      "a.png",
+      1
+    );
+
+    const result = check(zip);
+    const pages = result.ok ? (result.plan.episodes[0]?.pages ?? []) : [];
+
+    expect(pages).toEqual([{ bytes: 1, path: "a.png" }]);
+    expect(readSeriesImportPages(zip, pages)["a.png"]).toHaveLength(1);
   });
 
   it.each([
