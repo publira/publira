@@ -7,6 +7,7 @@ import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
+import { waitForWorkerToLetGo } from "../src/outbox";
 import { registerPaypayMerchant } from "../src/paypay";
 import {
   PAYPAY_CHECKOUT_ADMIN,
@@ -14,6 +15,7 @@ import {
   PAYPAY_CHECKOUT_EPISODE_PATH,
   PAYPAY_CHECKOUT_READER,
   PAYPAY_CHECKOUT_SCENARIO,
+  PAYPAY_CHECKOUT_TENANT,
 } from "../src/scenarios/paypay-checkout";
 import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
@@ -99,7 +101,11 @@ test.describe("web-storefront PayPay checkout", () => {
     }
   });
 
-  test.afterAll(() => {
+  // Starting the checkout also queued the worker's own read of its payment,
+  // which can still be running once the reader is back on the episode.
+  // Starting over deletes the tenant and the episode under it otherwise.
+  test.afterAll(async () => {
+    await waitForWorkerToLetGo(PAYPAY_CHECKOUT_TENANT.publicId);
     applyScenarioSql(PAYPAY_CHECKOUT_SCENARIO);
   });
 

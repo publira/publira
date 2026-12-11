@@ -82,6 +82,45 @@ const unfinishedEvents = (checkpoint: OutboxCheckpoint): number => {
 };
 
 /**
+ * How many of the tenant's events the worker is handling, or will claim the
+ * next time it drains: in processing, or pending and due.
+ */
+const busyEvents = (tenantPublicId: string): number =>
+  Number(
+    querySql(`
+      SELECT COUNT(*)
+      FROM outbox_events e
+      JOIN tenants t ON t.id = e.tenant_id
+      WHERE t.public_id = ${quoteSqlLiteral(tenantPublicId)}
+        AND (
+          e.status = 'processing'
+          OR (e.status = 'pending' AND e.available_at <= clock_timestamp())
+        );
+    `)
+  );
+
+/**
+ * Wait until the worker holds none of the tenant's events and has none due,
+ * before a teardown deletes the tenant's rows. A handler still running would
+ * otherwise write against rows deleted under it and log the failure as an
+ * error of its own.
+ *
+ * An event waiting out a retry or a block is not waited for: deleting the
+ * tenant deletes it too, before it comes due.
+ */
+export const waitForWorkerToLetGo = async (
+  tenantPublicId: string,
+  timeoutMs = 30_000
+): Promise<void> => {
+  await expect
+    .poll(() => busyEvents(tenantPublicId), {
+      message: `the worker kept handling the outbox events of ${tenantPublicId}`,
+      timeout: timeoutMs,
+    })
+    .toBe(0);
+};
+
+/**
  * Wait until the worker has finished every event recorded since `checkpoint`
  * and every event those queued, done or given up on as dead. Only then does a
  * mail, an account, or a notification that is still missing mean it was not
