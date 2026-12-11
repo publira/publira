@@ -78,16 +78,16 @@ func platformConfigRevision(t *testing.T, pg *testutil.PostgresEnv) int64 {
 
 // A database that has only had the migration applied carries no settings row.
 // Real bootstrap writes one with the first operator, so this state has no saved
-// language to report and the read says so rather than naming one.
-func TestDBGetPlatformSettingsFailsWithoutASettingsRow(t *testing.T) {
+// language to report and the read says nothing is saved rather than naming one.
+func TestDBGetPlatformSettingsAnswersNotFoundWithoutASettingsRow(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
 	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	_, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
-	if connect.CodeOf(err) != connect.CodeInternal {
-		t.Fatalf("GetPlatformSettings code = %v, want internal (err=%v)", connect.CodeOf(err), err)
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetPlatformSettings code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
 }
 

@@ -1,9 +1,11 @@
 package platformapi
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 	"regexp"
 	"testing"
 	"time"
@@ -72,12 +74,31 @@ func TestGetPlatformSettingsReportsALockedDefaultCurrency(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// The settings screen is where the platform's saved language is edited. A row
-// it could not read leaves nothing to display, and answering with a stand-in is
-// how the screen would come to save a language nobody chose over the stored one.
-func TestGetPlatformSettingsFailsWhenRowIsMissing(t *testing.T) {
+// A platform starts with no settings row, and the setup screen reads the
+// settings before anything is saved. That is answered as nothing saved, which
+// the screen tells apart from a read that failed, and is not logged: a fresh
+// install would otherwise log an error on every render of the screen.
+func TestGetPlatformSettingsAnswersNotFoundWithoutLoggingWhenRowIsMissing(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
+	var logs bytes.Buffer
+	server.logger = slog.New(slog.NewTextHandler(&logs, nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(sql.ErrNoRows)
+
+	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetPlatformSettings code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+	if logs.Len() != 0 {
+		t.Fatalf("GetPlatformSettings logged %q, want nothing", logs.String())
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// Any other failure to read the row is an outage, not a platform that saved
+// nothing, and the setup screen must not take it for one.
+func TestGetPlatformSettingsFailsWhenRowCannotBeRead(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(errors.New("connection reset"))
 
 	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
