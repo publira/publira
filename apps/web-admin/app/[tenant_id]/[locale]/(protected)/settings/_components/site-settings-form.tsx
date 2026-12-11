@@ -9,6 +9,7 @@ import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import { TranslationTabs } from "#components/translation-tabs";
 import { getMessages } from "#lib/get-messages";
 import type {
@@ -46,70 +47,72 @@ export const SiteSettingsFields = async ({
       />
 
       <ActionForm.Fieldset className="grid gap-4" disabled={!canEdit}>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.site.copyright" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={settings.copyrightText}
-              name="copyright_text"
-              placeholder={t("admin.settings.site.copyright_placeholder")}
-              type="text"
-            />
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.site.copyright_description" />
+        <StoredFields stored={settings}>
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.site.copyright" />
               </Suspense>
-            </Field.Description>
-          </Field.Content>
-        </Field.Root>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={settings.copyrightText}
+                name="copyright_text"
+                placeholder={t("admin.settings.site.copyright_placeholder")}
+                type="text"
+              />
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.site.copyright_description" />
+                </Suspense>
+              </Field.Description>
+            </Field.Content>
+          </Field.Root>
 
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-              <Message message="admin.settings.site.tagline" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={settings.siteTagline}
-              name="site_tagline"
-              placeholder={t("admin.settings.site.tagline_placeholder")}
-              type="text"
-            />
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.site.tagline_description" />
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                <Message message="admin.settings.site.tagline" />
               </Suspense>
-            </Field.Description>
-          </Field.Content>
-        </Field.Root>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                defaultValue={settings.siteTagline}
+                name="site_tagline"
+                placeholder={t("admin.settings.site.tagline_placeholder")}
+                type="text"
+              />
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.site.tagline_description" />
+                </Suspense>
+              </Field.Description>
+            </Field.Content>
+          </Field.Root>
 
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.site.site_description" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Textarea
-              defaultValue={settings.siteDescription}
-              name="site_description"
-              placeholder={t(
-                "admin.settings.site.site_description_placeholder"
-              )}
-              rows={3}
-            />
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.site.site_description_description" />
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.site.site_description" />
               </Suspense>
-            </Field.Description>
-          </Field.Content>
-        </Field.Root>
+            </Field.Label>
+            <Field.Content>
+              <Textarea
+                defaultValue={settings.siteDescription}
+                name="site_description"
+                placeholder={t(
+                  "admin.settings.site.site_description_placeholder"
+                )}
+                rows={3}
+              />
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.site.site_description_description" />
+                </Suspense>
+              </Field.Description>
+            </Field.Content>
+          </Field.Root>
+        </StoredFields>
       </ActionForm.Fieldset>
 
       {canEdit ? null : (

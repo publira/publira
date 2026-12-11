@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import {
   MAX_RETENTION_DAYS,
   MIN_CONTENT_EVENT_DAYS,
@@ -44,6 +45,12 @@ export const TenantRetentionSettingsForm = ({
   // nobody chose. Editing stays closed until the read succeeds.
   const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
 
+  // Absent when the read failed: the figures passed in then only stand in for
+  // the stored ones.
+  const stored = loadErrorMessage
+    ? undefined
+    : { overrides, platformDefaults, revision: String(revision) };
+
   return (
     <ConsoleSection.Root>
       <ConsoleSection.Header>
@@ -68,197 +75,201 @@ export const TenantRetentionSettingsForm = ({
         <input name="revision" type="hidden" value={String(revision)} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <PolicyOverride.Root
-            initialUseDefault={overrides.withdrawnCommentDays === undefined}
-          >
-            <PolicyOverride.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.retention.withdrawn_comment_legend" />
-              </Suspense>
-            </PolicyOverride.Legend>
-            <PolicyOverride.UseDefault>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.use_platform_default" />
-              </Suspense>
-            </PolicyOverride.UseDefault>
-            <PolicyOverride.PlatformValue>
-              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-                <Message
-                  message="admin.settings.policy.retention.platform_days"
-                  values={{
-                    days: platformDefaults.withdrawnCommentDays,
-                  }}
-                />
-              </Suspense>
-            </PolicyOverride.PlatformValue>
-            <PolicyOverride.Values>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                    <Message message="admin.settings.policy.retention.days_label" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Input
-                    defaultValue={
-                      overrides.withdrawnCommentDays ??
-                      platformDefaults.withdrawnCommentDays
-                    }
-                    inputMode="numeric"
-                    max={MAX_RETENTION_DAYS}
-                    min={MIN_POLICY_VALUE}
-                    name="withdrawn_comment_days"
-                    step={1}
-                    type="number"
+          <StoredFields stored={stored}>
+            <PolicyOverride.Root
+              initialUseDefault={overrides.withdrawnCommentDays === undefined}
+            >
+              <PolicyOverride.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.retention.withdrawn_comment_legend" />
+                </Suspense>
+              </PolicyOverride.Legend>
+              <PolicyOverride.UseDefault>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.use_platform_default" />
+                </Suspense>
+              </PolicyOverride.UseDefault>
+              <PolicyOverride.PlatformValue>
+                <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                  <Message
+                    message="admin.settings.policy.retention.platform_days"
+                    values={{
+                      days: platformDefaults.withdrawnCommentDays,
+                    }}
                   />
-                </Field.Content>
-              </Field.Root>
-            </PolicyOverride.Values>
-          </PolicyOverride.Root>
+                </Suspense>
+              </PolicyOverride.PlatformValue>
+              <PolicyOverride.Values>
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                      <Message message="admin.settings.policy.retention.days_label" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <Input
+                      defaultValue={
+                        overrides.withdrawnCommentDays ??
+                        platformDefaults.withdrawnCommentDays
+                      }
+                      inputMode="numeric"
+                      max={MAX_RETENTION_DAYS}
+                      min={MIN_POLICY_VALUE}
+                      name="withdrawn_comment_days"
+                      step={1}
+                      type="number"
+                    />
+                  </Field.Content>
+                </Field.Root>
+              </PolicyOverride.Values>
+            </PolicyOverride.Root>
 
-          <PolicyOverride.Root
-            initialUseDefault={overrides.contentEventDays === undefined}
-          >
-            <PolicyOverride.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.retention.content_event_legend" />
-              </Suspense>
-            </PolicyOverride.Legend>
-            <PolicyOverride.UseDefault>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.use_platform_default" />
-              </Suspense>
-            </PolicyOverride.UseDefault>
-            <PolicyOverride.PlatformValue>
-              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-                <Message
-                  message="admin.settings.policy.retention.platform_days"
-                  values={{ days: platformDefaults.contentEventDays }}
-                />
-              </Suspense>
-            </PolicyOverride.PlatformValue>
-            <PolicyOverride.Values>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                    <Message message="admin.settings.policy.retention.days_label" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Input
-                    defaultValue={
-                      overrides.contentEventDays ??
-                      platformDefaults.contentEventDays
-                    }
-                    inputMode="numeric"
-                    max={MAX_RETENTION_DAYS}
-                    min={MIN_CONTENT_EVENT_DAYS}
-                    name="content_event_days"
-                    step={1}
-                    type="number"
+            <PolicyOverride.Root
+              initialUseDefault={overrides.contentEventDays === undefined}
+            >
+              <PolicyOverride.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.retention.content_event_legend" />
+                </Suspense>
+              </PolicyOverride.Legend>
+              <PolicyOverride.UseDefault>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.use_platform_default" />
+                </Suspense>
+              </PolicyOverride.UseDefault>
+              <PolicyOverride.PlatformValue>
+                <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                  <Message
+                    message="admin.settings.policy.retention.platform_days"
+                    values={{ days: platformDefaults.contentEventDays }}
                   />
-                </Field.Content>
-              </Field.Root>
-            </PolicyOverride.Values>
-          </PolicyOverride.Root>
+                </Suspense>
+              </PolicyOverride.PlatformValue>
+              <PolicyOverride.Values>
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                      <Message message="admin.settings.policy.retention.days_label" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <Input
+                      defaultValue={
+                        overrides.contentEventDays ??
+                        platformDefaults.contentEventDays
+                      }
+                      inputMode="numeric"
+                      max={MAX_RETENTION_DAYS}
+                      min={MIN_CONTENT_EVENT_DAYS}
+                      name="content_event_days"
+                      step={1}
+                      type="number"
+                    />
+                  </Field.Content>
+                </Field.Root>
+              </PolicyOverride.Values>
+            </PolicyOverride.Root>
 
-          <PolicyOverride.Root
-            initialUseDefault={overrides.dailyRankingSnapshotDays === undefined}
-          >
-            <PolicyOverride.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-                <Message message="admin.settings.policy.retention.daily_ranking_legend" />
-              </Suspense>
-            </PolicyOverride.Legend>
-            <PolicyOverride.UseDefault>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.use_platform_default" />
-              </Suspense>
-            </PolicyOverride.UseDefault>
-            <PolicyOverride.PlatformValue>
-              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-                <Message
-                  message="admin.settings.policy.retention.platform_days"
-                  values={{
-                    days: platformDefaults.dailyRankingSnapshotDays,
-                  }}
-                />
-              </Suspense>
-            </PolicyOverride.PlatformValue>
-            <PolicyOverride.Values>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                    <Message message="admin.settings.policy.retention.days_label" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Input
-                    defaultValue={
-                      overrides.dailyRankingSnapshotDays ??
-                      platformDefaults.dailyRankingSnapshotDays
-                    }
-                    inputMode="numeric"
-                    max={MAX_RETENTION_DAYS}
-                    min={MIN_POLICY_VALUE}
-                    name="daily_ranking_snapshot_days"
-                    step={1}
-                    type="number"
+            <PolicyOverride.Root
+              initialUseDefault={
+                overrides.dailyRankingSnapshotDays === undefined
+              }
+            >
+              <PolicyOverride.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+                  <Message message="admin.settings.policy.retention.daily_ranking_legend" />
+                </Suspense>
+              </PolicyOverride.Legend>
+              <PolicyOverride.UseDefault>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.use_platform_default" />
+                </Suspense>
+              </PolicyOverride.UseDefault>
+              <PolicyOverride.PlatformValue>
+                <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                  <Message
+                    message="admin.settings.policy.retention.platform_days"
+                    values={{
+                      days: platformDefaults.dailyRankingSnapshotDays,
+                    }}
                   />
-                </Field.Content>
-              </Field.Root>
-            </PolicyOverride.Values>
-          </PolicyOverride.Root>
+                </Suspense>
+              </PolicyOverride.PlatformValue>
+              <PolicyOverride.Values>
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                      <Message message="admin.settings.policy.retention.days_label" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <Input
+                      defaultValue={
+                        overrides.dailyRankingSnapshotDays ??
+                        platformDefaults.dailyRankingSnapshotDays
+                      }
+                      inputMode="numeric"
+                      max={MAX_RETENTION_DAYS}
+                      min={MIN_POLICY_VALUE}
+                      name="daily_ranking_snapshot_days"
+                      step={1}
+                      type="number"
+                    />
+                  </Field.Content>
+                </Field.Root>
+              </PolicyOverride.Values>
+            </PolicyOverride.Root>
 
-          <PolicyOverride.Root
-            initialUseDefault={
-              overrides.weeklyRankingSnapshotDays === undefined
-            }
-          >
-            <PolicyOverride.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-                <Message message="admin.settings.policy.retention.weekly_ranking_legend" />
-              </Suspense>
-            </PolicyOverride.Legend>
-            <PolicyOverride.UseDefault>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.policy.use_platform_default" />
-              </Suspense>
-            </PolicyOverride.UseDefault>
-            <PolicyOverride.PlatformValue>
-              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-                <Message
-                  message="admin.settings.policy.retention.platform_days"
-                  values={{
-                    days: platformDefaults.weeklyRankingSnapshotDays,
-                  }}
-                />
-              </Suspense>
-            </PolicyOverride.PlatformValue>
-            <PolicyOverride.Values>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                    <Message message="admin.settings.policy.retention.days_label" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Input
-                    defaultValue={
-                      overrides.weeklyRankingSnapshotDays ??
-                      platformDefaults.weeklyRankingSnapshotDays
-                    }
-                    inputMode="numeric"
-                    max={MAX_RETENTION_DAYS}
-                    min={MIN_POLICY_VALUE}
-                    name="weekly_ranking_snapshot_days"
-                    step={1}
-                    type="number"
+            <PolicyOverride.Root
+              initialUseDefault={
+                overrides.weeklyRankingSnapshotDays === undefined
+              }
+            >
+              <PolicyOverride.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+                  <Message message="admin.settings.policy.retention.weekly_ranking_legend" />
+                </Suspense>
+              </PolicyOverride.Legend>
+              <PolicyOverride.UseDefault>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.policy.use_platform_default" />
+                </Suspense>
+              </PolicyOverride.UseDefault>
+              <PolicyOverride.PlatformValue>
+                <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                  <Message
+                    message="admin.settings.policy.retention.platform_days"
+                    values={{
+                      days: platformDefaults.weeklyRankingSnapshotDays,
+                    }}
                   />
-                </Field.Content>
-              </Field.Root>
-            </PolicyOverride.Values>
-          </PolicyOverride.Root>
+                </Suspense>
+              </PolicyOverride.PlatformValue>
+              <PolicyOverride.Values>
+                <Field.Root>
+                  <Field.Label>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                      <Message message="admin.settings.policy.retention.days_label" />
+                    </Suspense>
+                  </Field.Label>
+                  <Field.Content>
+                    <Input
+                      defaultValue={
+                        overrides.weeklyRankingSnapshotDays ??
+                        platformDefaults.weeklyRankingSnapshotDays
+                      }
+                      inputMode="numeric"
+                      max={MAX_RETENTION_DAYS}
+                      min={MIN_POLICY_VALUE}
+                      name="weekly_ranking_snapshot_days"
+                      step={1}
+                      type="number"
+                    />
+                  </Field.Content>
+                </Field.Root>
+              </PolicyOverride.Values>
+            </PolicyOverride.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

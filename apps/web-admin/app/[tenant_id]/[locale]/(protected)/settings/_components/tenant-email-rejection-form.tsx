@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantEmailRejectionSettings } from "#lib/tenant-email-rejection-settings";
 
 import { updateTenantEmailRejectionAction } from "../_lib/actions";
@@ -60,10 +61,12 @@ export const TenantEmailRejectionForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <TenantEmailRejectionFields
-            disposableDomainListAvailable={disposableDomainListAvailable}
-            initialSettings={initialSettings}
-          />
+          <StoredFields stored={initialSettings}>
+            <TenantEmailRejectionFields
+              disposableDomainListAvailable={disposableDomainListAvailable}
+              initialSettings={initialSettings}
+            />
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

@@ -262,8 +262,8 @@ describe("TenantCommentSettingsForm", () => {
   });
 
   // A successful save resets the form, which must leave the picked mode posted.
-  it("posts the picked mode again after a save", async () => {
-    await renderCard(
+  it("opens on the mode the save stored and posts it again", async () => {
+    const { rerender } = render(
       <TenantCommentSettingsForm
         tenantId="TENANT001"
         canEdit
@@ -283,6 +283,17 @@ describe("TenantCommentSettingsForm", () => {
       ok: true,
     });
     await screen.findByText("The comment settings were saved.");
+    // The save renders the screen again on what the server stored.
+    rerender(
+      <TenantCommentSettingsForm
+        tenantId="TENANT001"
+        canEdit
+        initialSettings={{
+          autoHideReportThreshold: 3,
+          commentMode: "immediate",
+        }}
+      />
+    );
 
     save.current = Promise.withResolvers<TenantCommentSettingsActionState>();
     save.formData = undefined;

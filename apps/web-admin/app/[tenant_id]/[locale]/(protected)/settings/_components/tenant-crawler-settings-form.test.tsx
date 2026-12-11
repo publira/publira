@@ -75,23 +75,26 @@ const KNOWN_CRAWLERS: KnownCrawler[] = [
   },
 ];
 
+const formElement = (
+  props: Partial<Parameters<typeof TenantCrawlerSettingsForm>[0]> = {}
+) => (
+  <AdminLocaleTestProvider locale="en">
+    <TenantCrawlerSettingsForm
+      canEdit
+      initialSettings={{
+        excludedPaths: ["/drafts", "/members"],
+        excludedUserAgents: ["GPTBot"],
+      }}
+      knownCrawlers={KNOWN_CRAWLERS}
+      tenantId="TENANT001"
+      {...props}
+    />
+  </AdminLocaleTestProvider>
+);
+
 const renderForm = (
   props: Partial<Parameters<typeof TenantCrawlerSettingsForm>[0]> = {}
-) =>
-  render(
-    <AdminLocaleTestProvider locale="en">
-      <TenantCrawlerSettingsForm
-        canEdit
-        initialSettings={{
-          excludedPaths: ["/drafts", "/members"],
-          excludedUserAgents: ["GPTBot"],
-        }}
-        knownCrawlers={KNOWN_CRAWLERS}
-        tenantId="TENANT001"
-        {...props}
-      />
-    </AdminLocaleTestProvider>
-  );
+) => render(formElement(props));
 
 const crawlerBox = (userAgent: string) =>
   screen.getByRole("checkbox", { name: userAgent });
@@ -228,7 +231,7 @@ describe("TenantCrawlerSettingsForm", () => {
   });
 
   it("submits the ticked crawlers and one path per field, and then shows the paths as stored", async () => {
-    renderForm({
+    const { rerender } = renderForm({
       initialSettings: { excludedPaths: [], excludedUserAgents: ["GPTBot"] },
     });
 
@@ -255,11 +258,16 @@ describe("TenantCrawlerSettingsForm", () => {
     save.current.resolve({
       message: "The crawler exclusions were saved.",
       ok: true,
-      settings: {
-        excludedPaths: ["/drafts", "/members"],
-        excludedUserAgents: ["CCBot", "Googlebot-Image"],
-      },
     });
+    // The save renders the screen again on what the server stored.
+    rerender(
+      formElement({
+        initialSettings: {
+          excludedPaths: ["/drafts", "/members"],
+          excludedUserAgents: ["CCBot", "Googlebot-Image"],
+        },
+      })
+    );
 
     await waitFor(() => {
       expect(pathValues()).toEqual(["/drafts", "/members"]);
@@ -269,6 +277,26 @@ describe("TenantCrawlerSettingsForm", () => {
     expect(
       await screen.findByText("The crawler exclusions were saved.")
     ).toBeTruthy();
+  });
+
+  it("opens on the stored exclusions once a read that failed recovers, so a save does not empty them", () => {
+    const { rerender } = renderForm({
+      initialSettings: undefined,
+      knownCrawlers: undefined,
+      loadErrorMessage:
+        "Could not load the crawler exclusions. Please try again later.",
+    });
+
+    expect(pathValues()).toEqual([""]);
+    expect(submitButton().disabled).toBe(true);
+
+    // Another card's save renders the screen again, and this read succeeds.
+    rerender(formElement());
+
+    expect(crawlerBox("GPTBot").getAttribute("aria-checked")).toBe("true");
+    expect(crawlerBox("CCBot").getAttribute("aria-checked")).toBe("false");
+    expect(pathValues()).toEqual(["/drafts", "/members"]);
+    expect(submitButton().disabled).toBe(false);
   });
 
   it("shows the refusal of a crawler beside the checklist and keeps what was chosen", async () => {

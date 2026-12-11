@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 
 import { updateTenantTimezoneAction } from "../_lib/actions";
 import { TenantTimezoneCombobox } from "./tenant-timezone-combobox";
@@ -52,36 +53,37 @@ export const TenantTimezoneForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset>
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.settings.timezone.label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <TenantTimezoneCombobox
-                disabled={fieldsDisabled}
-                initialTimezone={initialTimezone}
-                // The pick starts from the saved zone, so a read that recovers
-                // has to start it over.
-                key={initialTimezone}
-              >
-                <Combobox.Popup>
-                  <Combobox.Empty>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                      <Message message="admin.settings.timezone.empty" />
-                    </Suspense>
-                  </Combobox.Empty>
-                  <Combobox.Items />
-                </Combobox.Popup>
-              </TenantTimezoneCombobox>
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message message="admin.settings.timezone.field_description" />
+          <StoredFields stored={initialTimezone}>
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.settings.timezone.label" />
                 </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
+              </Field.Label>
+              <Field.Content>
+                <TenantTimezoneCombobox
+                  disabled={fieldsDisabled}
+                  initialTimezone={initialTimezone}
+                >
+                  <Combobox.Popup>
+                    <Combobox.Empty>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-40" />}
+                      >
+                        <Message message="admin.settings.timezone.empty" />
+                      </Suspense>
+                    </Combobox.Empty>
+                    <Combobox.Items />
+                  </Combobox.Popup>
+                </TenantTimezoneCombobox>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.timezone.field_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

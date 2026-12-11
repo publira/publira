@@ -8,6 +8,7 @@ import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantSignUpSettings } from "#lib/tenant-sign-up-settings";
 import { MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH } from "#lib/tenant-sign-up-settings-shared";
 
@@ -64,47 +65,49 @@ export const TenantSignUpSettingsForm = ({
         ) : null}
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <Field.Root className="grid-cols-[auto_1fr] items-start gap-x-3">
-            <Switch
-              className="row-span-2 mt-0.5"
-              defaultChecked={initialSettings?.signUpOpen ?? true}
-              name="sign_up_open"
-            />
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.sign_up.open_label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Description className="col-start-2">
-              <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                <Message message="admin.settings.sign_up.open_description" />
-              </Suspense>
-            </Field.Description>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-                <Message message="admin.settings.sign_up.message_label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Textarea
-                defaultValue={initialSettings?.closedMessage ?? ""}
-                name="closed_message"
-                rows={4}
+          <StoredFields stored={initialSettings}>
+            <Field.Root className="grid-cols-[auto_1fr] items-start gap-x-3">
+              <Switch
+                className="row-span-2 mt-0.5"
+                defaultChecked={initialSettings?.signUpOpen ?? true}
+                name="sign_up_open"
               />
-              <ActionForm.FieldError name="closedMessage" />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message
-                    message="admin.settings.sign_up.message_description"
-                    values={{ max: MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH }}
-                  />
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.sign_up.open_label" />
+                </Suspense>
+              </Field.Label>
+              <Field.Description className="col-start-2">
+                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                  <Message message="admin.settings.sign_up.open_description" />
                 </Suspense>
               </Field.Description>
-            </Field.Content>
-          </Field.Root>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+                  <Message message="admin.settings.sign_up.message_label" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Textarea
+                  defaultValue={initialSettings?.closedMessage ?? ""}
+                  name="closed_message"
+                  rows={4}
+                />
+                <ActionForm.FieldError name="closedMessage" />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message
+                      message="admin.settings.sign_up.message_description"
+                      values={{ max: MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH }}
+                    />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

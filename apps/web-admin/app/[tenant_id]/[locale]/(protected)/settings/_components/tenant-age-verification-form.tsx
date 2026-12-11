@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantAgeVerification } from "#lib/tenant-age-verification-shared";
 
 import { updateTenantAgeVerificationAction } from "../_lib/actions";
@@ -52,73 +53,75 @@ export const TenantAgeVerificationForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset disabled={fieldsDisabled}>
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.age_verification.label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              {/* The rungs in ladder order: nothing proven, then r18, then both ratings. */}
-              <RadioGroup
-                defaultValue={initialAgeVerification}
-                items={[
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.none.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.none.label" />
-                      </Suspense>
-                    ),
-                    value: "none",
-                  },
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.r18.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.r18.label" />
-                      </Suspense>
-                    ),
-                    value: "r18",
-                  },
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.r15_and_r18.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.age_verification.options.r15_and_r18.label" />
-                      </Suspense>
-                    ),
-                    value: "r15_and_r18",
-                  },
-                ]}
-                name="age_verification"
-              />
-            </Field.Content>
-          </Field.Root>
+          <StoredFields stored={initialAgeVerification}>
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.age_verification.label" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                {/* The rungs in ladder order: nothing proven, then r18, then both ratings. */}
+                <RadioGroup
+                  defaultValue={initialAgeVerification}
+                  items={[
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.none.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.none.label" />
+                        </Suspense>
+                      ),
+                      value: "none",
+                    },
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.r18.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.r18.label" />
+                        </Suspense>
+                      ),
+                      value: "r18",
+                    },
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.r15_and_r18.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.age_verification.options.r15_and_r18.label" />
+                        </Suspense>
+                      ),
+                      value: "r15_and_r18",
+                    },
+                  ]}
+                  name="age_verification"
+                />
+              </Field.Content>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantLocales } from "#lib/tenant-locales";
 
 import { updateTenantLocalesAction } from "../_lib/actions";
@@ -53,10 +54,12 @@ export const TenantLocalesForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <TenantLocalesFields
-            initialDefaultLocale={initialLocales?.defaultLocale}
-            initialSupportedLocales={initialLocales?.supportedLocales}
-          />
+          <StoredFields stored={initialLocales}>
+            <TenantLocalesFields
+              initialDefaultLocale={initialLocales?.defaultLocale}
+              initialSupportedLocales={initialLocales?.supportedLocales}
+            />
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

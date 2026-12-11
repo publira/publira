@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 
 import { updateTenantEpisodeReviewSettingsAction } from "../_lib/actions";
 
@@ -52,29 +53,27 @@ export const TenantEpisodeReviewSettingsForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <Field.Root>
-            <div className="flex items-center gap-2">
-              {/* Keyed by the stored value, so a save that re-renders the screen
-                  with a new one starts the box from it: Base UI's uncontrolled
-                  default is read once. */}
-              <Checkbox
-                defaultChecked={required}
-                key={String(required)}
-                name="episode_review_required"
-                value="on"
-              />
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                  <Message message="admin.settings.episode_review.required_label" />
+          <StoredFields stored={initialEpisodeReviewRequired}>
+            <Field.Root>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  defaultChecked={required}
+                  name="episode_review_required"
+                  value="on"
+                />
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+                    <Message message="admin.settings.episode_review.required_label" />
+                  </Suspense>
+                </Field.Label>
+              </div>
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.episode_review.required_description" />
                 </Suspense>
-              </Field.Label>
-            </div>
-            <Field.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                <Message message="admin.settings.episode_review.required_description" />
-              </Suspense>
-            </Field.Description>
-          </Field.Root>
+              </Field.Description>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

@@ -1,13 +1,5 @@
-import type {
-  TenantCrawlerSettings,
-  TenantCrawlerSettingsFieldErrors,
-} from "#lib/tenant-crawler-settings";
-import type { TenantEmailRejectionSettings } from "#lib/tenant-email-rejection-settings";
-import type { TenantSignUpSettings } from "#lib/tenant-sign-up-settings";
-import type {
-  TenantSiteVerification,
-  TenantSiteVerificationFieldErrors,
-} from "#lib/tenant-site-verification";
+import type { TenantCrawlerSettingsFieldErrors } from "#lib/tenant-crawler-settings";
+import type { TenantSiteVerificationFieldErrors } from "#lib/tenant-site-verification";
 import type { TenantTaxSettingsFieldErrors } from "#lib/tenant-tax-settings";
 
 export type SiteSettingsActionState =
@@ -98,17 +90,10 @@ export type TenantLegalPagesActionState =
     }
   | null;
 
-/**
- * A save answers the setting as the server stored it — entries trimmed,
- * lowercased, deduplicated, and sorted — so the card shows that rather than
- * what was typed.
- */
 export type TenantEmailRejectionActionState =
   | {
       ok: true;
       message: string;
-      settings: TenantEmailRejectionSettings;
-      disposableDomainListAvailable: boolean;
     }
   | {
       ok: false;
@@ -117,16 +102,10 @@ export type TenantEmailRejectionActionState =
     }
   | null;
 
-/**
- * A save answers the setting as the server stored it — paths trimmed, without
- * a trailing /, deduplicated, and sorted — so the card shows that rather than
- * what was typed.
- */
 export type TenantCrawlerSettingsActionState =
   | {
       ok: true;
       message: string;
-      settings: TenantCrawlerSettings;
     }
   | {
       ok: false;
@@ -135,15 +114,10 @@ export type TenantCrawlerSettingsActionState =
     }
   | null;
 
-/**
- * A save answers the codes as the server stored them — each the bare `content`
- * value, trimmed — so the card shows that rather than the element pasted.
- */
 export type TenantSiteVerificationActionState =
   | {
       ok: true;
       message: string;
-      siteVerification: TenantSiteVerification;
     }
   | {
       ok: false;
@@ -156,7 +130,6 @@ export type TenantSignUpSettingsActionState =
   | {
       ok: true;
       message: string;
-      settings: TenantSignUpSettings;
     }
   | {
       ok: false;

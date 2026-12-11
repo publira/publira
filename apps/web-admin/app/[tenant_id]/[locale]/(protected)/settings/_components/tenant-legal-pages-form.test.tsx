@@ -81,6 +81,39 @@ describe("TenantLegalPagesForm", () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  // A save sends both picks, and an empty one clears that nomination.
+  it("shows each saved nomination once a read that failed recovers, so a save does not clear them", () => {
+    const { container, rerender } = render(
+      <TenantLegalPagesForm
+        tenantId="TENANT001"
+        canEdit
+        loadErrorMessage="Could not load the terms and privacy policy. Please try again later."
+        publishedPages={[aboutPage, privacyPage, termsPage]}
+      />
+    );
+
+    expect(hiddenValue(container, "terms_page_id")).toBe("");
+
+    // Another card's save renders the screen again, and this read succeeds.
+    rerender(
+      <TenantLegalPagesForm
+        tenantId="TENANT001"
+        canEdit
+        initialPages={{
+          privacyPage: { ...privacyPage, published: true },
+          termsPage: { ...termsPage, published: true },
+        }}
+        publishedPages={[aboutPage, privacyPage, termsPage]}
+      />
+    );
+
+    expect(termsInput().value).toBe("Terms (terms)");
+    expect(privacyInput().value).toBe("Privacy (privacy)");
+    expect(hiddenValue(container, "terms_page_id")).toBe("page-1");
+    expect(hiddenValue(container, "privacy_page_id")).toBe("page-2");
+    expect(submitButton().disabled).toBe(false);
+  });
+
   it("shows a tenant that has nominated nothing as None", () => {
     const { container } = render(
       <TenantLegalPagesForm

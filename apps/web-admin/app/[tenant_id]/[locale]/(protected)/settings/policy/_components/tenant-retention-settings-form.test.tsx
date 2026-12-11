@@ -215,6 +215,47 @@ describe("TenantRetentionSettingsForm", () => {
     ).toBe(true);
   });
 
+  // A save sends every group, and a group left on the platform default drops
+  // the tenant's own period.
+  it("opens on the stored periods once a read that failed recovers, so a save does not drop them", async () => {
+    const { rerender } = render(
+      <TenantRetentionSettingsForm
+        canEdit
+        loadErrorMessage="Could not load the retention periods. Please try again later."
+        overrides={{}}
+        platformDefaults={platformDefaults}
+        revision={0n}
+        tenantId="TENANT001"
+      />,
+      { wrapper: EnglishConsole }
+    );
+
+    // Another card's save renders the screen again, and this read succeeds.
+    await act(() => {
+      rerender(
+        <TenantRetentionSettingsForm
+          canEdit
+          overrides={{ withdrawnCommentDays: 30 }}
+          platformDefaults={platformDefaults}
+          revision={4n}
+          tenantId="TENANT001"
+        />
+      );
+    });
+
+    const days = withdrawnComments().getByRole<HTMLInputElement>("spinbutton", {
+      name: "Days kept",
+    });
+
+    expect(
+      withdrawnComments()
+        .getByRole("checkbox", { name: "Use the platform default" })
+        .getAttribute("aria-checked")
+    ).toBe("false");
+    expect(days.matches(":disabled")).toBe(false);
+    expect(days.value).toBe("30");
+  });
+
   it("tells an operator without edit rights why the form is read-only", async () => {
     await renderForm(
       <TenantRetentionSettingsForm

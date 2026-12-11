@@ -176,6 +176,8 @@ describe("TenantTimezoneForm", () => {
       ok: true,
     });
     expect(await screen.findByText("The time zone was saved.")).toBeDefined();
-    expect(input.matches(":disabled")).toBe(false);
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Time zone").matches(":disabled")
+    ).toBe(false);
   });
 });

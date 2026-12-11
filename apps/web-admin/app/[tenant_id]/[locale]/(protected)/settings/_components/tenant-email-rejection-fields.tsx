@@ -90,35 +90,15 @@ interface TenantEmailRejectionFieldsProps {
  * The switch and the list, one address or domain per field. Each field is
  * checked once the operator leaves it, with the rule the server applies, so an
  * entry it would refuse is named before the round trip. A paste of several
- * lines into one field becomes one field per line. A save answers the list as
- * the server stored it, which is what the fields then hold.
+ * lines into one field becomes one field per line.
  */
 export const TenantEmailRejectionFields = ({
   disposableDomainListAvailable,
   initialSettings,
 }: TenantEmailRejectionFieldsProps) => {
   const [rejectDisposableDomains, setRejectDisposableDomains] = useState(
-    () => initialSettings?.rejectDisposableDomains ?? false
+    initialSettings?.rejectDisposableDomains ?? false
   );
-
-  const [entries, setEntries] = useState(() => initialSettings?.entries ?? []);
-  // Bumped by each save, which remounts the list on what the server stored.
-  const [savedCount, setSavedCount] = useState(0);
-
-  const [listAvailable, setListAvailable] = useState(
-    () => disposableDomainListAvailable
-  );
-
-  ActionForm.useSettled<SettledState>((settled) => {
-    if (!settled?.ok) {
-      return;
-    }
-
-    setRejectDisposableDomains(settled.settings.rejectDisposableDomains);
-    setEntries(settled.settings.entries);
-    setSavedCount((count) => count + 1);
-    setListAvailable(settled.disposableDomainListAvailable);
-  });
 
   return (
     <>
@@ -137,13 +117,13 @@ export const TenantEmailRejectionFields = ({
         </Field.Description>
       </Field.Root>
 
-      {listAvailable === false ? (
+      {disposableDomainListAvailable === false ? (
         <FormMessage variant="warning">
           <ClientMessage message="admin.settings.email_rejection.disposable_unavailable" />
         </FormMessage>
       ) : null}
 
-      <EntryList.Root initialEntries={entries} key={savedCount}>
+      <EntryList.Root initialEntries={initialSettings?.entries ?? []}>
         <EntryList.Legend>
           <ClientMessage message="admin.settings.email_rejection.entries_label" />
         </EntryList.Legend>

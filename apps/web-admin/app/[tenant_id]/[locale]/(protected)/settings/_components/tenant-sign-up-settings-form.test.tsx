@@ -237,4 +237,31 @@ describe("TenantSignUpSettingsForm", () => {
       screen.getByText(/Saving now would overwrite the stored settings/u)
     ).toBeDefined();
   });
+
+  // A save sends the switch as it stands, so a switch left on its stand-in
+  // position would reopen a closed sign-up.
+  it("opens on the stored settings once a read that failed recovers", async () => {
+    render(
+      <TenantSignUpSettingsForm
+        canEdit
+        loadErrorMessage="Could not load the sign-up settings."
+        tenantId="TENANT001"
+      />
+    ).rerender(
+      // Another card's save renders the screen again, and this read succeeds.
+      <TenantSignUpSettingsForm
+        canEdit
+        initialSettings={{
+          closedMessage: "Back in spring.",
+          signUpOpen: false,
+        }}
+        tenantId="TENANT001"
+      />
+    );
+    await screen.findByRole("button", { name: "Save the sign-up settings" });
+
+    expect(openSwitch().getAttribute("aria-checked")).toBe("false");
+    expect(messageField().value).toBe("Back in spring.");
+    expect(submitButton().disabled).toBe(false);
+  });
 });

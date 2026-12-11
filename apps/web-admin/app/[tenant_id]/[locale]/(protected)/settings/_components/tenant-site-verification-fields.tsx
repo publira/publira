@@ -134,36 +134,15 @@ interface TenantSiteVerificationFieldsProps {
   initialSiteVerification?: TenantSiteVerification;
 }
 
-/**
- * The Google and Bing codes. A save answers them as the server stored them,
- * which is what the fields then hold.
- */
+/** The Google and Bing codes. */
 export const TenantSiteVerificationFields = ({
   initialSiteVerification,
 }: TenantSiteVerificationFieldsProps) => {
-  const [saved, setSaved] = useState<TenantSiteVerification>(
-    () => initialSiteVerification ?? { bing: "", google: "" }
-  );
-
-  // Bumped by each save, which remounts the fields on what the server stored.
-  const [savedCount, setSavedCount] = useState(0);
-
-  ActionForm.useSettled<SettledState>((settled) => {
-    if (!settled?.ok) {
-      return;
-    }
-
-    setSaved(settled.siteVerification);
-    setSavedCount((count) => count + 1);
-  });
+  const saved = initialSiteVerification ?? { bing: "", google: "" };
 
   return (
     <>
-      <CodeField
-        initialValue={saved.google}
-        key={`google-${savedCount}`}
-        service="google"
-      >
+      <CodeField initialValue={saved.google} service="google">
         <Field.Label>
           <ClientMessage message="admin.settings.site_verification.google_label" />
         </Field.Label>
@@ -176,11 +155,7 @@ export const TenantSiteVerificationFields = ({
         </Field.Content>
       </CodeField>
 
-      <CodeField
-        initialValue={saved.bing}
-        key={`bing-${savedCount}`}
-        service="bing"
-      >
+      <CodeField initialValue={saved.bing} service="bing">
         <Field.Label>
           <ClientMessage message="admin.settings.site_verification.bing_label" />
         </Field.Label>

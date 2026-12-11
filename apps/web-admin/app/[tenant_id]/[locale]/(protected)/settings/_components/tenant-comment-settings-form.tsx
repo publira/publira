@@ -8,6 +8,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import type { TenantCommentSettings } from "#lib/tenant-comment-settings";
 import { MAX_TENANT_COMMENT_AUTO_HIDE_REPORT_THRESHOLD } from "#lib/tenant-comment-settings-shared";
 
@@ -54,102 +55,104 @@ export const TenantCommentSettingsForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.comments.mode_label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              {/* Off first, then the two ways of being on. */}
-              <RadioGroup
-                defaultValue={initialSettings?.commentMode}
-                items={[
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.disabled.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.disabled.label" />
-                      </Suspense>
-                    ),
-                    value: "disabled",
-                  },
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.immediate.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.immediate.label" />
-                      </Suspense>
-                    ),
-                    value: "immediate",
-                  },
-                  {
-                    description: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-3 w-64" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.approval_required.description" />
-                      </Suspense>
-                    ),
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.settings.comments.mode_options.approval_required.label" />
-                      </Suspense>
-                    ),
-                    value: "approval_required",
-                  },
-                ]}
-                name="comment_mode"
-              />
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.settings.comments.auto_hide_label" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                className="sm:max-w-32"
-                defaultValue={
-                  initialSettings === undefined
-                    ? ""
-                    : String(initialSettings.autoHideReportThreshold)
-                }
-                inputMode="numeric"
-                max={MAX_TENANT_COMMENT_AUTO_HIDE_REPORT_THRESHOLD}
-                min={0}
-                name="auto_hide_report_threshold"
-                step={1}
-                type="number"
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message message="admin.settings.comments.auto_hide_description" />
+          <StoredFields stored={initialSettings}>
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.comments.mode_label" />
                 </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
+              </Field.Label>
+              <Field.Content>
+                {/* Off first, then the two ways of being on. */}
+                <RadioGroup
+                  defaultValue={initialSettings?.commentMode}
+                  items={[
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.disabled.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.disabled.label" />
+                        </Suspense>
+                      ),
+                      value: "disabled",
+                    },
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.immediate.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.immediate.label" />
+                        </Suspense>
+                      ),
+                      value: "immediate",
+                    },
+                    {
+                      description: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-3 w-64" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.approval_required.description" />
+                        </Suspense>
+                      ),
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.settings.comments.mode_options.approval_required.label" />
+                        </Suspense>
+                      ),
+                      value: "approval_required",
+                    },
+                  ]}
+                  name="comment_mode"
+                />
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.comments.auto_hide_label" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  className="sm:max-w-32"
+                  defaultValue={
+                    initialSettings === undefined
+                      ? ""
+                      : String(initialSettings.autoHideReportThreshold)
+                  }
+                  inputMode="numeric"
+                  max={MAX_TENANT_COMMENT_AUTO_HIDE_REPORT_THRESHOLD}
+                  min={0}
+                  name="auto_hide_report_threshold"
+                  step={1}
+                  type="number"
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.comments.auto_hide_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (

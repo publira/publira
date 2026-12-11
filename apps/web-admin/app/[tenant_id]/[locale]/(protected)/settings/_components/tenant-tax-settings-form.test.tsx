@@ -189,6 +189,34 @@ describe("TenantTaxSettingsForm", () => {
     ).toBeDefined();
   });
 
+  it("opens on the stored settings once a read that failed recovers, so a save does not clear them", async () => {
+    render(
+      <TenantTaxSettingsForm
+        canEdit
+        loadErrorMessage="Could not load the tax and invoice settings."
+        locale="en"
+        tenantId="TENANT001"
+        timeZone="Asia/Tokyo"
+      />
+    ).rerender(
+      // Another card's save renders the screen again, and this read succeeds.
+      <TenantTaxSettingsForm
+        canEdit
+        initialSettings={SAVED}
+        locale="en"
+        tenantId="TENANT001"
+        timeZone="Asia/Tokyo"
+      />
+    );
+    await screen.findByRole("button", { name: SUBMIT });
+
+    expect(field("Tax rate (%)").value).toBe("10");
+    expect(field("Withholding rate (%)").value).toBe("10.21");
+    expect(field("Legal name").value).toBe("Example Publishing Inc.");
+    expect(field("Registration number").value).toBe("T1234567890123");
+    expect(submitButton().disabled).toBe(false);
+  });
+
   it("posts every field as typed", async () => {
     await renderCard(
       <TenantTaxSettingsForm

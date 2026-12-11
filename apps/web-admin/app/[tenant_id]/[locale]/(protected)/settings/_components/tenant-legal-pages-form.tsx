@@ -7,6 +7,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { StoredFields } from "#components/stored-fields";
 import { TENANT_LEGAL_PAGES_SECTION_ID } from "#lib/tenant-legal-pages-shared";
 import type { TenantLegalPages } from "#lib/tenant-legal-pages-shared";
 
@@ -63,99 +64,101 @@ export const TenantLegalPagesForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.legal_pages.terms" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <LegalPage.Root initialPageId={termsPage?.pageId ?? ""}>
-                <LegalPage.Combobox
-                  name="terms_page_id"
-                  nominated={termsPage}
-                  publishedPages={publishedPages}
-                >
-                  <Combobox.Popup>
-                    <Combobox.Empty>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-40" />}
-                      >
-                        <Message message="admin.settings.legal_pages.empty" />
-                      </Suspense>
-                    </Combobox.Empty>
-                    <Combobox.Items />
-                  </Combobox.Popup>
-                </LegalPage.Combobox>
-                {termsPage && !termsPage.published ? (
-                  <LegalPage.WhileSelected pageId={termsPage.pageId}>
-                    <FormMessage variant="destructive">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-72" />}
-                      >
-                        <Message
-                          message="admin.settings.legal_pages.unpublished"
-                          values={{ title: termsPage.title }}
-                        />
-                      </Suspense>
-                    </FormMessage>
-                  </LegalPage.WhileSelected>
-                ) : null}
-              </LegalPage.Root>
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message message="admin.settings.legal_pages.terms_description" />
+          <StoredFields stored={initialPages}>
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.legal_pages.terms" />
                 </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
+              </Field.Label>
+              <Field.Content>
+                <LegalPage.Root initialPageId={termsPage?.pageId ?? ""}>
+                  <LegalPage.Combobox
+                    name="terms_page_id"
+                    nominated={termsPage}
+                    publishedPages={publishedPages}
+                  >
+                    <Combobox.Popup>
+                      <Combobox.Empty>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-40" />}
+                        >
+                          <Message message="admin.settings.legal_pages.empty" />
+                        </Suspense>
+                      </Combobox.Empty>
+                      <Combobox.Items />
+                    </Combobox.Popup>
+                  </LegalPage.Combobox>
+                  {termsPage && !termsPage.published ? (
+                    <LegalPage.WhileSelected pageId={termsPage.pageId}>
+                      <FormMessage variant="destructive">
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-72" />}
+                        >
+                          <Message
+                            message="admin.settings.legal_pages.unpublished"
+                            values={{ title: termsPage.title }}
+                          />
+                        </Suspense>
+                      </FormMessage>
+                    </LegalPage.WhileSelected>
+                  ) : null}
+                </LegalPage.Root>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.legal_pages.terms_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
 
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.settings.legal_pages.privacy" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <LegalPage.Root initialPageId={privacyPage?.pageId ?? ""}>
-                <LegalPage.Combobox
-                  name="privacy_page_id"
-                  nominated={privacyPage}
-                  publishedPages={publishedPages}
-                >
-                  <Combobox.Popup>
-                    <Combobox.Empty>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-40" />}
-                      >
-                        <Message message="admin.settings.legal_pages.empty" />
-                      </Suspense>
-                    </Combobox.Empty>
-                    <Combobox.Items />
-                  </Combobox.Popup>
-                </LegalPage.Combobox>
-                {privacyPage && !privacyPage.published ? (
-                  <LegalPage.WhileSelected pageId={privacyPage.pageId}>
-                    <FormMessage variant="destructive">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-72" />}
-                      >
-                        <Message
-                          message="admin.settings.legal_pages.unpublished"
-                          values={{ title: privacyPage.title }}
-                        />
-                      </Suspense>
-                    </FormMessage>
-                  </LegalPage.WhileSelected>
-                ) : null}
-              </LegalPage.Root>
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                  <Message message="admin.settings.legal_pages.privacy_description" />
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.settings.legal_pages.privacy" />
                 </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
+              </Field.Label>
+              <Field.Content>
+                <LegalPage.Root initialPageId={privacyPage?.pageId ?? ""}>
+                  <LegalPage.Combobox
+                    name="privacy_page_id"
+                    nominated={privacyPage}
+                    publishedPages={publishedPages}
+                  >
+                    <Combobox.Popup>
+                      <Combobox.Empty>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-40" />}
+                        >
+                          <Message message="admin.settings.legal_pages.empty" />
+                        </Suspense>
+                      </Combobox.Empty>
+                      <Combobox.Items />
+                    </Combobox.Popup>
+                  </LegalPage.Combobox>
+                  {privacyPage && !privacyPage.published ? (
+                    <LegalPage.WhileSelected pageId={privacyPage.pageId}>
+                      <FormMessage variant="destructive">
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-72" />}
+                        >
+                          <Message
+                            message="admin.settings.legal_pages.unpublished"
+                            values={{ title: privacyPage.title }}
+                          />
+                        </Suspense>
+                      </FormMessage>
+                    </LegalPage.WhileSelected>
+                  ) : null}
+                </LegalPage.Root>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.legal_pages.privacy_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+          </StoredFields>
         </ActionForm.Fieldset>
 
         {canEdit ? null : (
