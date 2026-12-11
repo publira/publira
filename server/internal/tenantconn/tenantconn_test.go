@@ -155,6 +155,48 @@ func TestReleaseDiscardsABrokenConnectionWithoutLoggingIt(t *testing.T) {
 	assertConnDiscarded(t, db, drv, first)
 }
 
+// A query the request canceled before it reached the session is refused as a
+// bad connection, and database/sql closes the *sql.Conn there and then: the
+// clears on the way back to the pool are answered with sql.ErrConnDone
+// without reaching the driver. That is the request going away as well.
+func TestReleaseDiscardsAConnectionACanceledQueryClosedWithoutLoggingIt(t *testing.T) {
+	t.Parallel()
+
+	const requestSQL = "SELECT 1"
+	drv := newFakeDriver(func(call execCall) error {
+		if call.query == requestSQL && call.ctx.Err() != nil {
+			return driver.ErrBadConn
+		}
+		return nil
+	})
+	db := openFakeDB(t, drv)
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	conn, cleanup, err := Acquire(ctx, db, uuid.Must(uuid.NewV7()), logger)
+	if err != nil {
+		t.Fatalf("Acquire: %v", err)
+	}
+	first := drv.lastConn()
+	cancel()
+	if _, err := conn.ExecContext(ctx, requestSQL); !errors.Is(err, driver.ErrBadConn) {
+		t.Fatalf("canceled query error = %v, want driver.ErrBadConn", err)
+	}
+	if _, err := conn.ExecContext(context.Background(), requestSQL); !errors.Is(err, sql.ErrConnDone) {
+		t.Fatalf("query after the canceled one: error = %v, want sql.ErrConnDone", err)
+	}
+	cleanup()
+
+	if logs.Len() != 0 {
+		t.Fatalf("a connection a canceled query closed was logged:\n%s", logs.String())
+	}
+	if got := drv.countQueries(func(query string) bool { return query == clearUserSQL || query == clearTenantSQL }); got != 0 {
+		t.Fatalf("clear calls that reached the driver = %d, want 0", got)
+	}
+	assertConnDiscarded(t, db, drv, first)
+}
+
 func TestReleaseDiscardsConnectionWhenClearTimesOut(t *testing.T) {
 	t.Parallel()
 
