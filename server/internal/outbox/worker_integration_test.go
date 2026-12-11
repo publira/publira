@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
@@ -283,6 +285,13 @@ func TestWorkerRecoversStaleProcessing(t *testing.T) {
 // in processing for its job and the job starts long after the claim. That row
 // has not stalled: the reclaim leaves it to its job, so every event is handled
 // once, in its turn, and none is charged an attempt for waiting.
+//
+// The worker's own reclaim waits in River's queue behind the process jobs
+// enqueued before it, so it reaches the backlog only as the last of them run,
+// and whether any are still waiting then is a matter of timing. The test puts
+// a reclaim at the head of the queue instead, once every claim is older than
+// the grace period, and the backlog still has rows waiting behind it when that
+// reclaim runs.
 func TestWorkerDoesNotReclaimRowsWaitingBehindABacklog(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -293,8 +302,9 @@ func TestWorkerDoesNotReclaimRowsWaitingBehindABacklog(t *testing.T) {
 	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
 	queries := dbmodels.New(pg.DB)
 
-	// Four workers take forty events of 300ms each three seconds to work
-	// through, three times the grace period, while no handler outlasts it.
+	// Four workers take at least three seconds to work through forty events
+	// of 300ms each, three times the grace period, while no handler outlasts
+	// it. A slower runner only leaves more of the backlog waiting.
 	const (
 		backlog         = 40
 		handlerTime     = 300 * time.Millisecond
@@ -320,20 +330,31 @@ func TestWorkerDoesNotReclaimRowsWaitingBehindABacklog(t *testing.T) {
 			return ctx.Err()
 		}
 	})
+	// The worker's own reclaim does not run within the test: it is not
+	// enqueued on start, and an hour passes before it is.
 	startTestWorker(t, pg.DB, outbox.Config{
 		Handlers:        handlers,
 		MaxWorkers:      maxWorkers,
 		StaleProcessing: staleProcessing,
+		ReclaimInterval: time.Hour,
 	})
 
-	var lastDone time.Time
+	// One drain claims the whole backlog, which is under the claim limit.
+	claimedBy := waitBacklogClaimed(t, ctx, pg.DB)
+	time.Sleep(staleProcessing)
+
+	// River runs the available job scheduled earliest first, so a reclaim
+	// dated before the backlog takes the next slot a process job frees, ahead
+	// of the rest of it. It is dated in the same transaction that inserts it:
+	// River inserts a job given a time of its own as scheduled, and leaves it
+	// for its scheduler to make available seconds later.
+	reclaim := insertReclaimAheadOf(t, ctx, pg.DB, claimedBy)
+	reclaimedAt := waitJobCompleted(t, ctx, pg.DB, reclaim)
+
 	for _, event := range events {
 		got := waitStatus(t, ctx, queries, event.ID, outbox.StatusDone)
 		if got.Attempts != 0 || got.LastError.Valid {
 			t.Errorf("event %s done after %d attempts (last_error %q), want none charged", event.IdempotencyKey, got.Attempts, got.LastError.String)
-		}
-		if got.UpdatedAt.After(lastDone) {
-			lastDone = got.UpdatedAt
 		}
 	}
 	mu.Lock()
@@ -344,21 +365,94 @@ func TestWorkerDoesNotReclaimRowsWaitingBehindABacklog(t *testing.T) {
 		}
 	}
 
-	// A reclaim did run while the backlog was being worked through, with rows
-	// claimed longer ago than the grace period still in processing; otherwise
-	// the test would pass with any reclaim at all. It waits in River's queue
-	// behind the process jobs enqueued before it, so it runs beside the last
-	// of them.
-	var reclaims int
+	// The reclaim did run with rows claimed longer ago than the grace period
+	// still waiting for their job; otherwise the test would pass with any
+	// reclaim at all.
+	var waiting int
 	if err := pg.DB.QueryRowContext(ctx, `
 		SELECT count(*) FROM river_job
-		WHERE kind = 'outbox.reclaim' AND attempted_at < $1
-	`, lastDone).Scan(&reclaims); err != nil {
-		t.Fatalf("count reclaims: %v", err)
+		WHERE kind = 'outbox.process' AND attempted_at > $1
+	`, reclaimedAt).Scan(&waiting); err != nil {
+		t.Fatalf("count jobs started after the reclaim: %v", err)
 	}
-	if reclaims == 0 {
-		t.Fatal("no reclaim ran before the backlog was worked through")
+	if waiting == 0 {
+		t.Fatal("no row was waiting behind the backlog when the reclaim ran")
 	}
+}
+
+// insertReclaimAheadOf inserts an available reclaim job scheduled an hour
+// before scheduledBefore and returns its id.
+func insertReclaimAheadOf(t *testing.T, ctx context.Context, db *sql.DB, scheduledBefore time.Time) int64 {
+	t.Helper()
+	client, err := river.NewClient(riverdatabasesql.New(db), &river.Config{})
+	if err != nil {
+		t.Fatalf("river insert client: %v", err)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	res, err := client.InsertTx(ctx, tx, outbox.ReclaimArgs{}, nil)
+	if err != nil {
+		t.Fatalf("insert reclaim: %v", err)
+	}
+	if res.UniqueSkippedAsDuplicate {
+		t.Fatal("insert reclaim: skipped as a duplicate of a reclaim already queued")
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE river_job SET scheduled_at = $2 WHERE id = $1
+	`, res.Job.ID, scheduledBefore.Add(-time.Hour)); err != nil {
+		t.Fatalf("schedule reclaim: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit reclaim: %v", err)
+	}
+	return res.Job.ID
+}
+
+// waitBacklogClaimed waits until no outbox row is pending and returns the
+// database's clock then, which every claim precedes.
+func waitBacklogClaimed(t *testing.T, ctx context.Context, db *sql.DB) time.Time {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		var pending int
+		var now time.Time
+		if err := db.QueryRowContext(ctx, `
+			SELECT count(*), now() FROM outbox_events WHERE status = 'pending'
+		`).Scan(&pending, &now); err != nil {
+			t.Fatalf("count pending: %v", err)
+		}
+		if pending == 0 {
+			return now
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("the backlog was not claimed")
+	return time.Time{}
+}
+
+// waitJobCompleted waits until River has completed the job and returns when
+// River started it.
+func waitJobCompleted(t *testing.T, ctx context.Context, db *sql.DB, id int64) time.Time {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	var state string
+	for time.Now().Before(deadline) {
+		var attemptedAt sql.NullTime
+		if err := db.QueryRowContext(ctx, `
+			SELECT state, attempted_at FROM river_job WHERE id = $1
+		`, id).Scan(&state, &attemptedAt); err != nil {
+			t.Fatalf("read job %d: %v", id, err)
+		}
+		if state == "completed" {
+			return attemptedAt.Time
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("job %d state = %q, want completed", id, state)
+	return time.Time{}
 }
 
 // The reclaim runs on an interval of its own rather than on every drain: the
