@@ -855,8 +855,8 @@ func TestRecoverStaleProcessingOutboxEventsChargesTheRetryBudget(t *testing.T) {
 // terminal update drops it as it drops a request's form, the rest of the
 // payload stays, and a dead notice is not requeued without it.
 func TestTerminalOutboxUpdatesDropTheSignupAttemptNoticeAddress(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

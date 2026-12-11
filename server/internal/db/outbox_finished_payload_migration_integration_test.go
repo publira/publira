@@ -24,11 +24,10 @@ const (
 // or processing keeps it to be sent, and an event of another type keeps its
 // payload as it was.
 func TestOutboxFinishedPayloadMigrationDropsFinishedNoticeAddresses(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeOutboxFinishedPayloadVersion)
-	t.Cleanup(func() { pg.MigrateUp(t) })
 
 	tenant := pg.SeedTenantOnOlderSchema(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 
