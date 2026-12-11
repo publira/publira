@@ -322,4 +322,76 @@ describe("createReadingPositionSaver", () => {
     expect(beacon).toHaveBeenCalledExactlyOnceWith(6);
     expect(send).toHaveBeenCalledExactlyOnceWith(6);
   });
+
+  it("sends the page waiting when disposed, without waiting for the delay", async () => {
+    const { dispose, save } = saver();
+
+    save(7);
+    dispose();
+
+    expect(send).toHaveBeenCalledExactlyOnceWith(7);
+
+    await settle();
+
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("retries nothing once disposed, when the connection returns", async () => {
+    send.mockResolvedValue(false);
+    const { dispose, save } = saver();
+
+    save(5);
+    await settle();
+    dispose();
+    await vi.advanceTimersByTimeAsync(0);
+    send.mockResolvedValue(true);
+    await comeOnline();
+
+    // The send on disposal is the last one, and it waits for no connection.
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(reconnect).toBeNull();
+  });
+
+  it("waits for no connection when the send in flight on disposal fails", async () => {
+    const landing = Promise.withResolvers<boolean>();
+    send.mockReturnValueOnce(landing.promise);
+    const { dispose, save } = saver();
+
+    save(7);
+    await settle();
+    dispose();
+    landing.resolve(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(onReconnect).not.toHaveBeenCalled();
+  });
+
+  it("sends the page waiting on disposal after the one in flight lands, never before it", async () => {
+    const landing = Promise.withResolvers<boolean>();
+    send.mockReturnValueOnce(landing.promise);
+    const { dispose, save } = saver();
+
+    save(7);
+    await settle();
+    save(9);
+    dispose();
+
+    expect(send).toHaveBeenCalledExactlyOnceWith(7);
+
+    landing.resolve(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(send).toHaveBeenNthCalledWith(2, 9);
+  });
+
+  it("sends nothing for a page turned after disposal", async () => {
+    const { dispose, save } = saver();
+
+    dispose();
+    save(4);
+    await settle();
+
+    expect(send).not.toHaveBeenCalled();
+  });
 });

@@ -245,4 +245,34 @@ describe("EpisodeReadRecorder", () => {
 
     expect(screen.getByText("Page 1 of 2")).toBeDefined();
   });
+
+  it("sends nothing when the connection returns after the reader left the viewer", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    const { unmount } = renderViewer({ pageCount: 2 });
+    turnPage("Next page");
+    await settleSends();
+    unmount();
+
+    fireEvent(window, new Event("online"));
+    await settleSends();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("waits for no connection when a read in flight as the reader left fails", async () => {
+    const response = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValueOnce(response.promise);
+
+    const { unmount } = renderViewer({ pageCount: 2 });
+    turnPage("Next page");
+    unmount();
+    response.reject(new TypeError("Failed to fetch"));
+    await settleSends();
+
+    fireEvent(window, new Event("online"));
+    await settleSends();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 });
