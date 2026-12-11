@@ -27,8 +27,9 @@ const SHARED_COOKIE_NAMES = ["publira_resolved_locale"];
 const COOKIE_NAME_PATTERN = /profileCookieName\(\s*"(?<name>[^"]+)"/gu;
 
 /**
- * A cookie named with `hostCookieName` carries the `__Host-` prefix on every
- * deployment, so the page names it with the prefix.
+ * A cookie named with `hostCookieName` is written under the `__Host-` prefix
+ * on every deployment, and under its plain name beside it, so the page names
+ * both.
  */
 const HOST_COOKIE_NAME_PATTERN = /hostCookieName\(\s*"(?<name>[^"]+)"/gu;
 
@@ -81,7 +82,10 @@ describe("the browser storage a tenant's privacy policy is written from", () => 
   it("names every cookie the storefront sets", () => {
     const cookieNames = [
       ...collect(COOKIE_NAME_PATTERN),
-      ...collect(HOST_COOKIE_NAME_PATTERN).map((name) => `__Host-${name}`),
+      ...collect(HOST_COOKIE_NAME_PATTERN).flatMap((name) => [
+        `__Host-${name}`,
+        name,
+      ]),
       ...SHARED_COOKIE_NAMES,
     ];
 

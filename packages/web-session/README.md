@@ -36,14 +36,14 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `buildBearerHeaders(accessToken)` | The per-call options that put `Authorization: Bearer …` on a ConnectRPC call |
 | `profileCookieName(baseName)` | `baseName` with the local development profile suffix appended |
 | `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build |
-| `hostCookieName(baseName)` | `profileCookieName(baseName)` with `__Host-` in front whenever `secureCookies()`, so that a browser takes the cookie only from this host and never one a sibling host wrote for a shared parent domain. Every cookie that carries or guards a sign-in is named with it |
+| `hostCookieName(baseName)` | `profileCookieName(baseName)` with `__Host-` in front whenever `secureCookies()`. A browser takes a `__Host-` cookie only from the host itself, never one a sibling host wrote for a shared parent domain. Every cookie that carries or guards a sign-in is named with it |
 | `hostCookieAttributes()` | `path: "/"` and `secure`, which a browser requires before it takes a `__Host-` cookie |
 | `legacyCookieName(name)` | The name a `hostCookieName` cookie had before it carried the prefix |
-| `readHostCookie(cookies, name)` | The cookie's value under its prefixed name, or else under its legacy one |
+| `readHostCookie(cookies, name)` | The cookie's value, read under its legacy name in this release |
 | `hostCookieWrites(cookie)` | What to hand `cookies().set()`: the cookie under its prefixed name and under its legacy one |
 | `hostCookieDeletions(name)` | What to hand `cookies().delete()`, once per name, with `Secure` and `Path=/`. Deleting by name alone sends no `Secure`, and a browser ignores it for a `__Host-` name |
 
-The release before the prefix reads and writes only the legacy name, and the two run side by side while an install replaces its processes one at a time or rolls one back, so this release writes and deletes both names and reads the legacy one when the prefixed one is absent. The release after it keeps the prefixed name alone.
+The release before the prefix reads and writes only the legacy name, and an install runs two releases side by side while it replaces its processes one at a time or rolls one back. A cookie the release before updates or deletes under the legacy name leaves the prefixed one as it was, so the prefix comes in over three releases: this one writes and deletes both names and reads the legacy one, the next reads the prefixed one and still writes both, and the one after writes the prefixed one alone.
 
 ## Environment variables
 

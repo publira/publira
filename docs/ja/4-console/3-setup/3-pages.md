@@ -117,13 +117,13 @@ Publiraには、法務文書のための特別なページはありません。�
 
 | Cookie | 設定されるタイミング | 内容 | 保持期間 |
 | --- | --- | --- | --- |
-| `__Host-publira_web_storefront_auth` | 読者がログインしたとき | 読者のセッション。サイトだけが持つ鍵で暗号化されています | セッションが終わるまで。ログインから1日後か、読者がログアウトしたときに終わります |
-| `__Host-publira_web_storefront_login_device` | 読者が正しいパスワードを入力したとき | サイトがこのブラウザーのために受け取ったトークン。ほかの人が同じメールアドレスで間違ったパスワードを試しても、読者がこのブラウザーからログインできなくならないようにするために使います | パスワードで最後にログインしてから90日。ログアウトしても残ります |
+| `__Host-publira_web_storefront_auth`, `publira_web_storefront_auth` | 読者がログインしたとき | 読者のセッション。サイトだけが持つ鍵で暗号化されています | セッションが終わるまで。ログインから1日後か、読者がログアウトしたときに終わります |
+| `__Host-publira_web_storefront_login_device`, `publira_web_storefront_login_device` | 読者が正しいパスワードを入力したとき | サイトがこのブラウザーのために受け取ったトークン。ほかの人が同じメールアドレスで間違ったパスワードを試しても、読者がこのブラウザーからログインできなくならないようにするために使います | パスワードで最後にログインしてから90日。ログアウトしても残ります |
 | `publira_web_storefront_signup_pending_email`、`publira_web_storefront_reset_password_email`、`publira_web_storefront_resend_verification_email` | 読者が会員登録フォームを送信したとき、パスワードの再設定を申し込んだとき、確認リンクの再送を申し込んだとき | メールを送ったアドレス。ページのアドレスに含めずに、次のページでアドレスを表示するために使います | 1分 |
-| `__Host-publira_web_storefront_sign_in` | 読者が**Appleで続ける**か**Googleで続ける**を選んだとき | 進行中のログインの情報を暗号化したもの。AppleやGoogleからの応答の照合に使います | 10分。応答が届いた時点で消えます |
-| `__Host-publira_web_storefront_sign_up` | AppleやGoogleで初めてログインした読者に**新規登録を完了**の画面が表示されたとき | AppleやGoogleから受け取った読者の情報を暗号化したもの。読者が規約に同意するまで保存します | 4分 |
-| `__Host-publira_web_storefront_mfa` | 2段階認証を有効にしている読者がパスワードを入力するか、AppleやGoogleでログインして、コードを求められたとき | コードの入力を待っているログインを暗号化したもの | 5分。コードが受け付けられた時点で消えます |
-| `__Host-publira_web_storefront_passkey_registration` | パスワードのない読者が、**設定** › **セキュリティ**でパスキーを追加するために**Appleで確認**か**Googleで確認**を選んだとき | 追加を確認したAppleやGoogleへのログインを暗号化したもの。読者が**パスキーを作成**か**キャンセル**を選ぶまで保持します | 5分。読者がどちらかを選んだ時点で消えます |
+| `__Host-publira_web_storefront_sign_in`, `publira_web_storefront_sign_in` | 読者が**Appleで続ける**か**Googleで続ける**を選んだとき | 進行中のログインの情報を暗号化したもの。AppleやGoogleからの応答の照合に使います | 10分。応答が届いた時点で消えます |
+| `__Host-publira_web_storefront_sign_up`, `publira_web_storefront_sign_up` | AppleやGoogleで初めてログインした読者に**新規登録を完了**の画面が表示されたとき | AppleやGoogleから受け取った読者の情報を暗号化したもの。読者が規約に同意するまで保存します | 4分 |
+| `__Host-publira_web_storefront_mfa`, `publira_web_storefront_mfa` | 2段階認証を有効にしている読者がパスワードを入力するか、AppleやGoogleでログインして、コードを求められたとき | コードの入力を待っているログインを暗号化したもの | 5分。コードが受け付けられた時点で消えます |
+| `__Host-publira_web_storefront_passkey_registration`, `publira_web_storefront_passkey_registration` | パスワードのない読者が、**設定** › **セキュリティ**でパスキーを追加するために**Appleで確認**か**Googleで確認**を選んだとき | 追加を確認したAppleやGoogleへのログインを暗号化したもの。読者が**パスキーを作成**か**キャンセル**を選ぶまで保持します | 5分。読者がどちらかを選んだ時点で消えます |
 | `publira_web_storefront_dismissed_announcement` | 読者が**このお知らせを閉じる**を選んだとき | 閉じたお知らせの識別子 | 1年 |
 | `publira_resolved_locale` | サイトへのアクセス時に、このCookieにサイトの既定言語が入っていない場合 | `en`のようなサイトの既定言語のコード。読者についての情報は含みません | 1年 |
 | `publira_web_storefront_view_actor` | ログインしていない読者がシリーズやエピソードを開いたとき。サイトが先に同意を求める設定の場合は、同意のバナーで同意した後に限ります | 閲覧数を数えるためだけのランダムな識別子。アカウントとは結び付かず、サイトの表示がこの識別子で読者ごとに変わることもありません | 180日 |

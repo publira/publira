@@ -77,16 +77,20 @@ const resolveJwtSecret = (): Uint8Array => {
 };
 
 /**
- * Drop the cookie `name` from `context`, and the plain name beside it: the
- * apps still write a sign-in cookie under the name it had before the
- * `__Host-` prefix, and read that one when the prefixed one is absent.
+ * A sign-in cookie's names: the apps write and delete one under its `__Host-`
+ * name and under the plain name it had before, which is the one they read.
  */
+const signInCookieNames = (name: string): string[] => [
+  ...new Set([name, name.replace(/^__Host-/u, "")]),
+];
+
+/** Drop the sign-in cookie `name` from `context`, under both its names. */
 export const clearSignInCookie = async (
   context: BrowserContext,
   name: string
 ): Promise<void> => {
   await Promise.all(
-    [...new Set([name, name.replace(/^__Host-/u, "")])].map((cookieName) =>
+    signInCookieNames(name).map((cookieName) =>
       context.clearCookies({ name: cookieName })
     )
   );
@@ -171,7 +175,13 @@ export const replaceSessionCookie = async (
 ): Promise<void> => {
   const value = await encryptSessionPayload(payload, resolveAuthSecret());
   await clearSignInCookie(page.context(), cookieName);
-  await page.context().addCookies([signInCookie(cookieName, baseUrl, value)]);
+  await page
+    .context()
+    .addCookies(
+      signInCookieNames(cookieName).map((name) =>
+        signInCookie(name, baseUrl, value)
+      )
+    );
 };
 
 /**

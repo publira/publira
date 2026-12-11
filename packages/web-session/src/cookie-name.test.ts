@@ -115,26 +115,28 @@ const cookieJar = (values: Record<string, string>) => ({
 describe("readHostCookie", () => {
   const name = "__Host-publira_web_storefront_auth";
 
-  it("reads the prefixed name over the plain one", () => {
-    expect(
-      readHostCookie(
-        cookieJar({
-          [name]: "prefixed",
-          publira_web_storefront_auth: "plain",
-        }),
-        name
-      )
-    ).toBe("prefixed");
-  });
-
-  it("reads the plain name the release before wrote, when the prefixed one is absent", () => {
+  it("reads the plain name, which the release before keeps current", () => {
     expect(
       readHostCookie(cookieJar({ publira_web_storefront_auth: "plain" }), name)
     ).toBe("plain");
   });
 
-  it("answers undefined when neither is there", () => {
-    expect(readHostCookie(cookieJar({}), name)).toBeUndefined();
+  it("reads what the release before wrote over a prefixed value it left behind", () => {
+    expect(
+      readHostCookie(
+        cookieJar({
+          [name]: "written-before",
+          publira_web_storefront_auth: "written-since",
+        }),
+        name
+      )
+    ).toBe("written-since");
+  });
+
+  it("answers undefined once the release before deleted the plain name, whatever the prefixed one still holds", () => {
+    expect(
+      readHostCookie(cookieJar({ [name]: "written-before" }), name)
+    ).toBeUndefined();
   });
 });
 

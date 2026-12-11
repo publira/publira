@@ -45,11 +45,14 @@ const HOST_COOKIE_PREFIX = "__Host-";
  * the browser ignores the `Set-Cookie`.
  *
  * The release before the prefix reads and writes the plain name alone, and an
- * install runs both releases side by side while it replaces its processes one
- * at a time or rolls one back. So this release also writes and deletes the
- * plain name ({@link hostCookieWrites}, {@link hostCookieDeletions}) and
- * reads it when the prefixed one is absent ({@link readHostCookie}); the
- * release after it keeps the prefixed name alone.
+ * install runs two releases side by side while it replaces its processes one
+ * at a time or rolls one back. A browser then carries what either release
+ * wrote, and a cookie the release before updates or deletes under the plain
+ * name leaves the prefixed one as it was. So the prefix comes in over three
+ * releases: this one writes and deletes both names
+ * ({@link hostCookieWrites}, {@link hostCookieDeletions}) and still reads the
+ * plain one ({@link readHostCookie}); the next reads the prefixed one and
+ * still writes both; the one after writes the prefixed one alone.
  */
 export const hostCookieName = (baseName: string): string => {
   const name = profileCookieName(baseName);
@@ -90,14 +93,14 @@ interface CookieReader {
 }
 
 /**
- * The value of the {@link hostCookieName} cookie `name` among `cookies`, or
- * of the plain name it had when there is none under the prefixed one.
+ * The value of the {@link hostCookieName} cookie `name` among `cookies`, read
+ * under its plain name: the one name the release before keeps current, which
+ * this release writes and deletes beside the prefixed one.
  */
 export const readHostCookie = (
   cookies: CookieReader,
   name: string
-): string | undefined =>
-  cookies.get(name)?.value ?? cookies.get(legacyCookieName(name))?.value;
+): string | undefined => cookies.get(legacyCookieName(name))?.value;
 
 /**
  * What to hand `cookies().set()` for a {@link hostCookieName} cookie: `cookie`
