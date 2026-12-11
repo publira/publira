@@ -27,11 +27,11 @@ FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe6407
 # each `<version>@<integrity>` pin, and the root package.json pins the same
 # pnpm and turbo releases on the same Renovate branch.
 # renovate: datasource=npm depName=pnpm
-ARG PNPM=12.27.0@sha512-SaJ0zwzUs2dLTwPAifaGzXQ3CD019DkxRvkmLBs7t87eGHQ7hJtNKMSLaTlSWX6PWdoCEVxTFCtpHjjoUgiNBQ==
+ARG PNPM=12.28.0@sha512-Hb5zvDuXWpKAPLWLXmXnYawi5gmQ5rxbXYm3PfYW7sdKruX4MpDd1ij+wpiP6Gn7+4gRf2iiyGxdElvatzITaQ==
 # renovate: datasource=npm depName=@pnpm/exe.linux-x64
-ARG PNPM_EXE_AMD64=12.27.0@sha512-snwNGnf2vyO+dcy01wHj7ePcGOXavm7QCGAhpzcfW1FLkmHN7a2M3LD2nQtQSrmbXmboB9+JkUDjqHk1xREAdw==
+ARG PNPM_EXE_AMD64=12.28.0@sha512-hzT0UVCGIcvN+1/kCLLmBXV0OU8xAtW7wCGEZYr+KHiotWBUIvxtLLxeuZ+lQ1RBdBxkeFn1DYSxRIR3B/PrJg==
 # renovate: datasource=npm depName=@pnpm/exe.linux-arm64
-ARG PNPM_EXE_ARM64=12.27.0@sha512-iBQitL8yHMgHSZq0hv0TLnceMl+Yk6WpbvPfuPFaRbIZb1NG6a7Hx+NXSYtea1N7fiLP7zIYeGU1CGSNTjKeJA==
+ARG PNPM_EXE_ARM64=12.28.0@sha512-YFAAb/yB0g2xKskSnBZzL2Vp9FO8vH/VjPCEU+X0tGdcSIeSYC6E69/gtMUO6P0iC3tP1g5zgKw+IKR9VAO1bg==
 # renovate: datasource=npm depName=@turbo/linux-64
 ARG TURBO_AMD64=2.11.14@sha512-AqmDeAQy8w4ABe4PQ9letFbE6OW/2VZu+O6yG9mxTPoXtc4kMR3sG6k4oJnzrt01bc7S5csVgxL80zqbp8NMOA==
 # renovate: datasource=npm depName=@turbo/linux-arm64
