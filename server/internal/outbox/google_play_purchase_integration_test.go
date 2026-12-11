@@ -255,8 +255,9 @@ func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGooglePlayDoesNotKnow(t *
 // tenant's purchase: an event of one tenant whose payload names another is
 // refused before any credentials are read.
 func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadOfAnotherTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	otherTenantID := seedOtherTenant(t, pg)
@@ -289,8 +290,9 @@ func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadOfAnotherTenant(t *testi
 // refused without asking Google Play. The store is down throughout: a request
 // that reached it would come back retryable.
 func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadNamingNoPurchase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -319,8 +321,9 @@ func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadNamingNoPurchase(t *test
 // An outage of the Developer API is waited out on the event's budget, which
 // lasts until Google Play would refund the purchase.
 func TestGooglePlayPurchaseConsumeHandlerRetriesThroughAnOutage(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -341,8 +344,9 @@ func TestGooglePlayPurchaseConsumeHandlerRetriesThroughAnOutage(t *testing.T) {
 // A purchase Google Play read but then answers the consume of as unknown is
 // gone, and no retry brings it back.
 func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGoneBeforeTheConsume(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)

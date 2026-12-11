@@ -72,8 +72,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesTheSubscriptionOnce
 }
 
 func TestGooglePlaySubscriptionAcknowledgeHandlerLeavesASubscriptionTheAppAcknowledged(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -169,8 +170,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGooglePlayDoe
 // tenant's subscription: an event of one tenant whose payload names another is
 // refused before any credentials are read.
 func TestGooglePlaySubscriptionAcknowledgeHandlerRefusesAPayloadOfAnotherTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	otherTenantID := seedOtherTenant(t, pg)
@@ -202,8 +204,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerRefusesAPayloadOfAnotherTenant(
 // An outage of the Developer API is waited out on the event's budget, which
 // lasts until Google Play would refund the subscription.
 func TestGooglePlaySubscriptionAcknowledgeHandlerRetriesThroughAnOutage(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -224,8 +227,9 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerRetriesThroughAnOutage(t *testi
 // A subscription Google Play read but then answers the acknowledgement of as
 // unknown is gone, and no retry brings it back.
 func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGoneBeforeTheAcknowledgement(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
