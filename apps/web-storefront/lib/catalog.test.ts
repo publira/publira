@@ -33,6 +33,7 @@ import {
   toEpisodeEntitlementSource,
   toEpisodePurchaseSurface,
 } from "./catalog";
+import type * as PublishedTagTableModule from "./published-tag-table";
 
 const { mockCacheTag } = vi.hoisted(() => ({ mockCacheTag: vi.fn() }));
 
@@ -81,6 +82,47 @@ vi.mock("./api-client", () => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
 }));
+
+/**
+ * Stands in for the `"use cache"` around the tag table, which these tests run
+ * without: one entry per distinct argument list, the way Next.js keys one, and
+ * no entry for a failed read, which the table drops.
+ */
+const { tagTableEntries } = vi.hoisted(() => ({
+  tagTableEntries: new Map<string, Promise<unknown>>(),
+}));
+
+vi.mock("./published-tag-table", async (importOriginal) => {
+  const original = await importOriginal<typeof PublishedTagTableModule>();
+
+  return {
+    ...original,
+    readPublishedTagTable: (
+      ...args: Parameters<typeof original.readPublishedTagTable>
+    ) => {
+      const key = JSON.stringify(args);
+      const cached = tagTableEntries.get(key);
+
+      if (cached) {
+        return cached;
+      }
+
+      const entry = (async () => {
+        const table = await original.readPublishedTagTable(...args);
+
+        if (!table.ok) {
+          tagTableEntries.delete(key);
+        }
+
+        return table;
+      })();
+
+      tagTableEntries.set(key, entry);
+
+      return entry;
+    },
+  };
+});
 
 describe("toEpisodeAccessState", () => {
   it("Copy RPC enum as is", () => {
@@ -2223,9 +2265,10 @@ describe("catalog.listPublishedGenres", () => {
 describe("catalog.findPublishedTagBySlug", () => {
   beforeEach(() => {
     mockListPublishedTags.mockReset();
+    tagTableEntries.clear();
   });
 
-  it("Stops at the page the slug is on", async () => {
+  it("Finds a slug on any page of the vocabulary", async () => {
     mockListPublishedTags
       .mockResolvedValueOnce({
         nextToken: "page-2",
@@ -2234,7 +2277,7 @@ describe("catalog.findPublishedTagBySlug", () => {
         ],
       })
       .mockResolvedValueOnce({
-        nextToken: "page-3",
+        nextToken: "",
         tags: [
           { name: "Time travel", publishedSeriesCount: 5, slug: "time-travel" },
         ],
@@ -2246,12 +2289,56 @@ describe("catalog.findPublishedTagBySlug", () => {
       "en"
     );
 
-    expect(mockListPublishedTags).toHaveBeenCalledTimes(2);
     expect(result.ok && result.value).toEqual({
       name: "Time travel",
       publishedSeriesCount: 5,
       slug: "time-travel",
     });
+  });
+
+  /**
+   * The vocabulary is one cache entry per tenant, so a slug nobody has given a
+   * tag costs no read of its own — a client asking for one made-up slug after
+   * another would otherwise read the whole vocabulary each time.
+   */
+  it("Reads the vocabulary once per tenant, however many slugs are asked for", async () => {
+    mockListPublishedTags
+      .mockResolvedValueOnce({
+        nextToken: "page-2",
+        tags: [
+          { name: "School life", publishedSeriesCount: 2, slug: "school-life" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        nextToken: "",
+        tags: [
+          { name: "Time travel", publishedSeriesCount: 5, slug: "time-travel" },
+        ],
+      });
+
+    const results = await Promise.all(
+      ["time-travel", "school-life", "no-such-tag", "another-made-up-tag"].map(
+        (slug) => findPublishedTagBySlug("TENANT_001", slug, "en")
+      )
+    );
+
+    expect(results.map((result) => result.ok && result.value?.slug)).toEqual([
+      "time-travel",
+      "school-life",
+      undefined,
+      undefined,
+    ]);
+    // Two pages, read once: one vocabulary read, not one per slug.
+    expect(mockListPublishedTags).toHaveBeenCalledTimes(2);
+
+    mockListPublishedTags.mockResolvedValueOnce({ nextToken: "", tags: [] });
+
+    await findPublishedTagBySlug("TENANT_002", "time-travel", "en");
+
+    expect(mockListPublishedTags).toHaveBeenCalledTimes(3);
+    expect(mockListPublishedTags).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tenant: { tenantId: "TENANT_002" } })
+    );
   });
 
   it("A slug no published series carries is null, not a failure", async () => {
@@ -2266,9 +2353,10 @@ describe("catalog.findPublishedTagBySlug", () => {
    * A walk that never ends is stopped by the page budget rather than by the
    * list running out, and the slug may well have been on the page it did not
    * reach. Reporting `null` there would send the tag page to `notFound()` for
-   * a tag that exists.
+   * a tag that exists; a tag the walk did reach is still found, and the
+   * partial vocabulary is kept so the next slug does not walk it again.
    */
-  it("A walk that gave up part way is a failure rather than a missing tag", async () => {
+  it("A walk that gave up part way finds what it read and fails the rest", async () => {
     mockListPublishedTags.mockResolvedValue({
       nextToken: "always-more",
       tags: [{ name: "School life", publishedSeriesCount: 2, slug: "school" }],
@@ -2278,6 +2366,41 @@ describe("catalog.findPublishedTagBySlug", () => {
       findPublishedTagBySlug("TENANT_001", "time-travel", "en")
     ).resolves.toEqual({
       message: "Could not load the tag. Please try again later.",
+      ok: false,
+    });
+
+    const walked = mockListPublishedTags.mock.calls.length;
+
+    await expect(
+      findPublishedTagBySlug("TENANT_001", "school", "en")
+    ).resolves.toEqual({
+      ok: true,
+      value: { name: "School life", publishedSeriesCount: 2, slug: "school" },
+    });
+    expect(mockListPublishedTags).toHaveBeenCalledTimes(walked);
+  });
+
+  /**
+   * The vocabulary entry has no locale, so the failure is worded once the
+   * reader's language is known: the shared sentence for the RPC code it
+   * failed with, in that language.
+   */
+  it("A failed read is worded in the reader's language", async () => {
+    mockListPublishedTags.mockRejectedValue(
+      new ConnectError("down", Code.Unavailable)
+    );
+
+    await expect(
+      findPublishedTagBySlug("TENANT_001", "school", "en")
+    ).resolves.toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+    });
+    await expect(
+      findPublishedTagBySlug("TENANT_001", "school", "ja")
+    ).resolves.toEqual({
+      message:
+        "サーバーに接続できませんでした。時間をおいて再試行してください。",
       ok: false,
     });
   });
