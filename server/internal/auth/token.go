@@ -34,13 +34,35 @@ func HashPassword(password string) (string, error) {
 }
 
 func VerifyPassword(password, storedHash string) bool {
-	return bcrypt.CompareHashAndPassword([]byte(storedHash), []byte(password)) == nil
+	return compareHashAndPassword([]byte(storedHash), []byte(password)) == nil
+}
+
+// compareHashAndPassword is the one bcrypt comparison every check here goes
+// through, kept in a variable so that a test can see it run.
+var compareHashAndPassword = bcrypt.CompareHashAndPassword
+
+// unmatchedPasswordHash is a bcrypt hash, at the cost [HashPassword] uses, of
+// a random value that was thrown away. [RejectPassword] compares against it so
+// that a refusal costs the same bcrypt computation as a wrong password.
+const unmatchedPasswordHash = "$2a$10$BH9WeK/3iJDTJH1Vo/Z1vuLlRAnc/zQ3rtpssknOz3SJskiO.HcOm"
+
+// RejectPassword spends the bcrypt comparison a password check would, and
+// matches nothing. A sign-in calls it where no account holds the address, so
+// that the refusal takes as long as one for a wrong password and its timing
+// does not tell which addresses are registered.
+func RejectPassword(password string) {
+	_ = compareHashAndPassword([]byte(unmatchedPasswordHash), []byte(password))
 }
 
 // VerifyUserPassword checks password against a users row. An account that
-// signed up through a provider has no password, and no password matches it.
+// signed up through a provider has no password, and no password matches it;
+// it is refused after the same bcrypt computation as a wrong password.
 func VerifyUserPassword(password string, storedHash sql.NullString) bool {
-	return storedHash.Valid && VerifyPassword(password, storedHash.String)
+	if !storedHash.Valid {
+		RejectPassword(password)
+		return false
+	}
+	return VerifyPassword(password, storedHash.String)
 }
 
 // BearerTokenFromHeader extracts the token from Authorization: Bearer <token>.
