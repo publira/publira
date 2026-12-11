@@ -230,4 +230,51 @@ describe("EpisodeReadingPositionRecorder", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(savedPageIndex(2)).toBe(3);
   });
+
+  it("sends nothing when the connection returns after the reader left the viewer", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { unmount } = renderViewer();
+    turnPage("Next page");
+    await settle();
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(null, { status: 204 }))
+    );
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    // The send that failed, and the one more the recorder makes on unmount.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves the position to the viewer the reader opened again", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { unmount } = renderViewer();
+    turnPage("Next page");
+    await settle();
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    renderViewer({ initialPageIndex: 1 });
+    turnPage("Next page");
+    turnPage("Next page");
+    await settle();
+
+    fetchMock.mockClear();
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(null, { status: 204 }))
+    );
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    // Only the open viewer retries, so page 1 cannot land after page 3.
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(savedPageIndex(0)).toBe(3);
+  });
 });

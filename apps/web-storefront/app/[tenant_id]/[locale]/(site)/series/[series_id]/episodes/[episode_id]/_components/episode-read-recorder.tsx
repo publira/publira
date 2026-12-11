@@ -32,6 +32,8 @@ const episodeReadBeaconPath = (episodeId: string): string =>
  * The report is sent with `fetch` and counts as made only once the API
  * answered, so a finish reached while the connection is gone is sent again
  * when it returns, and the next arrival at the last page also tries again.
+ * Both stop when the recorder unmounts: the reader who opens the episode
+ * again reports it from that viewer.
  * `keepalive` carries it across the navigation a finished episode invites.
  * The API decides whether this reader may record the episode at all, and a
  * re-read never writes a second row or moves the first timestamp. The
@@ -57,12 +59,15 @@ export const EpisodeReadRecorder = ({
 
   useEffect(() => {
     // The episode is named by the path, so the body is an empty object.
-    reportRef.current = createReport({
+    const report = createReport({
       deliver: () => postReport(episodeReadBeaconPath(episode.id)),
     });
 
+    reportRef.current = report;
+
     return () => {
       reportRef.current = null;
+      report.dispose();
     };
   }, [episode.id]);
 

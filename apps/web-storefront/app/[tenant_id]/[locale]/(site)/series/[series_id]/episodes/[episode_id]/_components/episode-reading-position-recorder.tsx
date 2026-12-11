@@ -28,7 +28,8 @@ import {
  * and the API would discard the write, so the beacon is not sent at all.
  *
  * A position counts as saved only once the API answered for it, so a page
- * turned while the connection is gone is sent again when it returns. Only
+ * turned while the connection is gone is sent again when it returns, for as
+ * long as the recorder is mounted. Only
  * `pagehide` falls back to `sendBeacon`, since a page going away can await
  * nothing. The API decides whether this reader may record a position at all,
  * and refuses a page outside the episode.
@@ -66,9 +67,10 @@ export const EpisodeReadingPositionRecorder = ({
       window.removeEventListener("pagehide", leave);
       saverRef.current = null;
       // The reader navigated away inside the app, which the browser reports
-      // through no event of its own. The document stays, so the send can
-      // still be confirmed and retried.
-      saver.flush();
+      // through no event of its own. The document stays, so the page is sent
+      // once more, but never retried: the viewer the reader opens next saves
+      // a newer page, and a late retry from this one would move it back.
+      saver.dispose();
     };
   }, [beaconPath]);
 

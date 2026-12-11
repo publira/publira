@@ -66,6 +66,12 @@ export interface ReadingPositionSaver {
   flush: () => void;
   /** The page is going away: hand what is unsaved to the browser. */
   leave: () => void;
+  /**
+   * The viewer is going away while the document stays: send what is waiting
+   * once, after any send still in flight, and nothing more after that — no
+   * retry when the connection returns, and no page turned later.
+   */
+  dispose: () => void;
 }
 
 /**
@@ -79,7 +85,9 @@ export interface ReadingPositionSaver {
  *
  * A send that fails keeps its page unsaved and sends it again when the
  * connection returns, unless the reader has since moved on to a page that
- * supersedes it.
+ * supersedes it. A disposed saver retries nothing: a viewer opened after it
+ * has its own saver, and a page this one retried later could land after the
+ * newer page that one saved.
  */
 export const createReadingPositionSaver = ({
   beacon,
@@ -97,6 +105,7 @@ export const createReadingPositionSaver = ({
   let pendingPageIndex: number | null = null;
   let inFlightPageIndex: number | null = null;
   let savedPageIndex: number | null = null;
+  let disposed = false;
 
   const cancelTimer = () => {
     if (timer !== null) {
@@ -121,6 +130,16 @@ export const createReadingPositionSaver = ({
     inFlightPageIndex = null;
 
     if (!delivered) {
+      // A disposed saver gives this page up, but a page the reader moved to
+      // while it was in flight has not had its one send yet.
+      if (disposed) {
+        if (pendingPageIndex !== null) {
+          await deliver();
+        }
+
+        return;
+      }
+
       pendingPageIndex ??= pageIndex;
       stopWaiting = onReconnect(() => {
         void deliver();
@@ -143,6 +162,10 @@ export const createReadingPositionSaver = ({
 
   return {
     flush,
+    dispose: () => {
+      disposed = true;
+      flush();
+    },
     leave: () => {
       cancelTimer();
 
@@ -151,6 +174,10 @@ export const createReadingPositionSaver = ({
       }
     },
     save: (pageIndex: number) => {
+      if (disposed) {
+        return;
+      }
+
       cancelTimer();
 
       if (pageIndex === (inFlightPageIndex ?? savedPageIndex)) {

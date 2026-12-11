@@ -39,11 +39,17 @@ export const waitForConnection: WaitForConnection = (retry) => {
 export interface Report {
   /** Send the report unless it is already in flight or delivered. */
   send: () => void;
+  /**
+   * Stop for good: drop the wait for the connection, and send nothing more,
+   * even for a send still in flight that fails.
+   */
+  dispose: () => void;
 }
 
 /**
  * A report sent until it is delivered. A failed send tries again on its own
- * once the connection returns, and a later `send` also retries it.
+ * once the connection returns, and a later `send` also retries it, until the
+ * report is disposed.
  */
 export const createReport = ({
   deliver,
@@ -54,9 +60,10 @@ export const createReport = ({
 }): Report => {
   let state: "delivered" | "idle" | "sending" = "idle";
   let stopWaiting: (() => void) | null = null;
+  let disposed = false;
 
   const send = async () => {
-    if (state !== "idle") {
+    if (state !== "idle" || disposed) {
       return;
     }
 
@@ -71,12 +78,20 @@ export const createReport = ({
     }
 
     state = "idle";
-    stopWaiting = onReconnect(() => {
-      void send();
-    });
+
+    if (!disposed) {
+      stopWaiting = onReconnect(() => {
+        void send();
+      });
+    }
   };
 
   return {
+    dispose: () => {
+      disposed = true;
+      stopWaiting?.();
+      stopWaiting = null;
+    },
     send: () => {
       void send();
     },
