@@ -8377,6 +8377,7 @@
         "operator_mfa_recovery_codes_regenerated": "リカバリーコードを再発行",
         "operator_mfa_reset": "オペレーターの2段階認証を解除",
         "operator_mfa_verified": "サインイン時の2段階認証",
+        "operator_reauthenticated": "本人確認",
         "operator_resumed": "オペレーターを再開",
         "operator_suspended": "オペレーターを停止",
         "operator_updated": "オペレーターを更新",

@@ -358,6 +358,8 @@ export const PlatformUserService: GenService<{
     output: typeof UnsuspendEndUserResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformUserService.DeleteEndUser
    */
   deleteEndUser: {

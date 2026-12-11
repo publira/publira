@@ -8377,6 +8377,7 @@
         "operator_mfa_recovery_codes_regenerated": "重新生成了恢复码",
         "operator_mfa_reset": "移除了运营人员的两步验证",
         "operator_mfa_verified": "登录时的两步验证",
+        "operator_reauthenticated": "确认了身份",
         "operator_resumed": "恢复了运营人员",
         "operator_suspended": "暂停了运营人员",
         "operator_updated": "更新了运营人员",

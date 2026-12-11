@@ -305,7 +305,9 @@ message UpdatePlatformRetentionDefaultsResponse {
 
 service PlatformPolicyService {
   rpc GetPlatformPolicy(GetPlatformPolicyRequest) returns (GetPlatformPolicyResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdatePlatformPolicy(UpdatePlatformPolicyRequest) returns (UpdatePlatformPolicyResponse) {}
   rpc GetPlatformRetentionDefaults(GetPlatformRetentionDefaultsRequest) returns (GetPlatformRetentionDefaultsResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdatePlatformRetentionDefaults(UpdatePlatformRetentionDefaultsRequest) returns (UpdatePlatformRetentionDefaultsResponse) {}
 }

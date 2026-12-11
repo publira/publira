@@ -184,7 +184,9 @@ var (
 type PlatformTenantServiceClient interface {
 	ListTenants(context.Context, *v1.ListTenantsRequest) (*v1.ListTenantsResponse, error)
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
+	// Requires a recent re-authentication.
 	CreateTenant(context.Context, *v1.CreateTenantRequest) (*v1.CreateTenantResponse, error)
+	// Requires a recent re-authentication.
 	UpdateTenant(context.Context, *v1.UpdateTenantRequest) (*v1.UpdateTenantResponse, error)
 	// Stops serving the tenant, and leaves its data as it is. The public API,
 	// the admin API, and the image routes refuse it from then on, as
@@ -232,6 +234,7 @@ type PlatformTenantServiceClient interface {
 	// Nothing outside the install is told: a subscription a reader holds with
 	// the tenant's payment provider or app store is not cancelled, and nothing
 	// is refunded.
+	// Requires a recent re-authentication.
 	DeleteTenant(context.Context, *v1.DeleteTenantRequest) (*v1.DeleteTenantResponse, error)
 	ListTenantMembers(context.Context, *v1.ListTenantMembersRequest) (*v1.ListTenantMembersResponse, error)
 	// An account that is suspended is refused with failed_precondition and the
@@ -239,10 +242,13 @@ type PlatformTenantServiceClient interface {
 	// address was never confirmed, or whose password was not set by someone who
 	// had proved the address, such as one chosen on a sign-up form, with
 	// ACCOUNT_UNCONFIRMED: such an account is invited instead.
+	// Requires a recent re-authentication.
 	AddTenantMember(context.Context, *v1.AddTenantMemberRequest) (*v1.AddTenantMemberResponse, error)
+	// Requires a recent re-authentication.
 	UpdateTenantMemberRole(context.Context, *v1.UpdateTenantMemberRoleRequest) (*v1.UpdateTenantMemberRoleResponse, error)
 	RemoveTenantMember(context.Context, *v1.RemoveTenantMemberRequest) (*v1.RemoveTenantMemberResponse, error)
 	ListTenantAdminInvitations(context.Context, *v1.ListTenantAdminInvitationsRequest) (*v1.ListTenantAdminInvitationsResponse, error)
+	// Requires a recent re-authentication.
 	CreateTenantAdminInvitation(context.Context, *v1.CreateTenantAdminInvitationRequest) (*v1.CreateTenantAdminInvitationResponse, error)
 	ResendTenantAdminInvitation(context.Context, *v1.ResendTenantAdminInvitationRequest) (*v1.ResendTenantAdminInvitationResponse, error)
 	CancelTenantAdminInvitation(context.Context, *v1.CancelTenantAdminInvitationRequest) (*v1.CancelTenantAdminInvitationResponse, error)
@@ -260,7 +266,9 @@ func NewPlatformTenantServiceClient(client *connect.Client) PlatformTenantServic
 type PlatformTenantServiceHandler interface {
 	ListTenants(context.Context, *v1.ListTenantsRequest) (*v1.ListTenantsResponse, error)
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
+	// Requires a recent re-authentication.
 	CreateTenant(context.Context, *v1.CreateTenantRequest) (*v1.CreateTenantResponse, error)
+	// Requires a recent re-authentication.
 	UpdateTenant(context.Context, *v1.UpdateTenantRequest) (*v1.UpdateTenantResponse, error)
 	// Stops serving the tenant, and leaves its data as it is. The public API,
 	// the admin API, and the image routes refuse it from then on, as
@@ -308,6 +316,7 @@ type PlatformTenantServiceHandler interface {
 	// Nothing outside the install is told: a subscription a reader holds with
 	// the tenant's payment provider or app store is not cancelled, and nothing
 	// is refunded.
+	// Requires a recent re-authentication.
 	DeleteTenant(context.Context, *v1.DeleteTenantRequest) (*v1.DeleteTenantResponse, error)
 	ListTenantMembers(context.Context, *v1.ListTenantMembersRequest) (*v1.ListTenantMembersResponse, error)
 	// An account that is suspended is refused with failed_precondition and the
@@ -315,10 +324,13 @@ type PlatformTenantServiceHandler interface {
 	// address was never confirmed, or whose password was not set by someone who
 	// had proved the address, such as one chosen on a sign-up form, with
 	// ACCOUNT_UNCONFIRMED: such an account is invited instead.
+	// Requires a recent re-authentication.
 	AddTenantMember(context.Context, *v1.AddTenantMemberRequest) (*v1.AddTenantMemberResponse, error)
+	// Requires a recent re-authentication.
 	UpdateTenantMemberRole(context.Context, *v1.UpdateTenantMemberRoleRequest) (*v1.UpdateTenantMemberRoleResponse, error)
 	RemoveTenantMember(context.Context, *v1.RemoveTenantMemberRequest) (*v1.RemoveTenantMemberResponse, error)
 	ListTenantAdminInvitations(context.Context, *v1.ListTenantAdminInvitationsRequest) (*v1.ListTenantAdminInvitationsResponse, error)
+	// Requires a recent re-authentication.
 	CreateTenantAdminInvitation(context.Context, *v1.CreateTenantAdminInvitationRequest) (*v1.CreateTenantAdminInvitationResponse, error)
 	ResendTenantAdminInvitation(context.Context, *v1.ResendTenantAdminInvitationRequest) (*v1.ResendTenantAdminInvitationResponse, error)
 	CancelTenantAdminInvitation(context.Context, *v1.CancelTenantAdminInvitationRequest) (*v1.CancelTenantAdminInvitationResponse, error)

@@ -64,6 +64,7 @@ var (
 // publira.platform.v1.PlatformEmailSettingsService service.
 type PlatformEmailSettingsServiceClient interface {
 	GetPlatformEmailSettings(context.Context, *v1.GetPlatformEmailSettingsRequest) (*v1.GetPlatformEmailSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformEmailSettings(context.Context, *v1.UpdatePlatformEmailSettingsRequest) (*v1.UpdatePlatformEmailSettingsResponse, error)
 	SendPlatformSmtpTestEmail(context.Context, *v1.SendPlatformSmtpTestEmailRequest) (*v1.SendPlatformSmtpTestEmailResponse, error)
 }
@@ -79,6 +80,7 @@ func NewPlatformEmailSettingsServiceClient(client *connect.Client) PlatformEmail
 // publira.platform.v1.PlatformEmailSettingsService service.
 type PlatformEmailSettingsServiceHandler interface {
 	GetPlatformEmailSettings(context.Context, *v1.GetPlatformEmailSettingsRequest) (*v1.GetPlatformEmailSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformEmailSettings(context.Context, *v1.UpdatePlatformEmailSettingsRequest) (*v1.UpdatePlatformEmailSettingsResponse, error)
 	SendPlatformSmtpTestEmail(context.Context, *v1.SendPlatformSmtpTestEmailRequest) (*v1.SendPlatformSmtpTestEmailResponse, error)
 }

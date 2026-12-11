@@ -724,6 +724,105 @@ func TestStepUpToken(t *testing.T) {
 	})
 }
 
+func TestPlatformStepUpToken(t *testing.T) {
+	manager := NewTokenManager([]byte(testSecret))
+	now := time.Now()
+	session := func(t *testing.T, subject string, credentialsVersion int32) *AccessTokenClaims {
+		t.Helper()
+		token, _, err := manager.Issue(subject, AudiencePlatform, "", RolePlatformSuperAdmin, credentialsVersion, now)
+		if err != nil {
+			t.Fatalf("Issue() error = %v", err)
+		}
+		claims, err := manager.Verify(token, AudiencePlatform)
+		if err != nil {
+			t.Fatalf("Verify() error = %v", err)
+		}
+		return claims
+	}
+	stepUp := func(t *testing.T, on *AccessTokenClaims, at time.Time) string {
+		t.Helper()
+		sessionID, _, ok := on.SessionID()
+		if !ok {
+			t.Fatal("the session has no id")
+		}
+		token, expiresAt, err := manager.IssuePlatformStepUpToken(on.Subject, sessionID, on.CredentialsVersion, at)
+		if err != nil {
+			t.Fatalf("IssuePlatformStepUpToken() error = %v", err)
+		}
+		if want := at.Add(StepUpTokenTTL); !expiresAt.Equal(want) {
+			t.Errorf("expiresAt = %v, want %v", expiresAt, want)
+		}
+		return token
+	}
+
+	t.Run("admits beside the session it was earned on", func(t *testing.T) {
+		own := session(t, "operator-public-id", 3)
+		if err := manager.VerifyPlatformStepUpToken(stepUp(t, own, now), own); err != nil {
+			t.Fatalf("VerifyPlatformStepUpToken() error = %v", err)
+		}
+	})
+
+	t.Run("admits nothing beside another session", func(t *testing.T) {
+		own := session(t, "operator-public-id", 3)
+		token := stepUp(t, own, now)
+		changed := *own
+		changed.CredentialsVersion = 4
+		withoutID := *own
+		withoutID.ID = ""
+		for name, other := range map[string]*AccessTokenClaims{
+			"another session of the same operator": session(t, "operator-public-id", 3),
+			"another operator":                     session(t, "another-public-id", 3),
+			"the session after a password change":  &changed,
+			"a session without an id":              &withoutID,
+		} {
+			if err := manager.VerifyPlatformStepUpToken(token, other); err == nil {
+				t.Errorf("VerifyPlatformStepUpToken() beside %s = nil, want a refusal", name)
+			}
+		}
+	})
+
+	t.Run("expires", func(t *testing.T) {
+		own := session(t, "operator-public-id", 3)
+		if err := manager.VerifyPlatformStepUpToken(stepUp(t, own, now.Add(-StepUpTokenTTL-time.Second)), own); err == nil {
+			t.Fatal("VerifyPlatformStepUpToken() of an expired token = nil, want a refusal")
+		}
+	})
+
+	// A re-authentication earned at one console admits nothing at the other,
+	// and neither token stands in for a session.
+	t.Run("is neither the other console's step-up nor a session", func(t *testing.T) {
+		own := session(t, "operator-public-id", 3)
+		token := stepUp(t, own, now)
+		if err := manager.VerifyStepUpToken(token, own); err == nil {
+			t.Error("VerifyStepUpToken() of a platform step-up = nil, want an audience error")
+		}
+		if _, err := manager.Verify(token, AudiencePlatform); err == nil {
+			t.Error("Verify() of a platform step-up as a session = nil, want an audience error")
+		}
+		sessionID, _, _ := own.SessionID()
+		adminStepUp, _, err := manager.IssueStepUpToken(own.Subject, "tenant-id", sessionID, own.CredentialsVersion, now)
+		if err != nil {
+			t.Fatalf("IssueStepUpToken() error = %v", err)
+		}
+		if err := manager.VerifyPlatformStepUpToken(adminStepUp, own); err == nil {
+			t.Error("VerifyPlatformStepUpToken() of an admin step-up = nil, want an audience error")
+		}
+		sessionToken, _, err := manager.Issue(own.Subject, AudiencePlatform, "", RolePlatformSuperAdmin, own.CredentialsVersion, now)
+		if err != nil {
+			t.Fatalf("Issue() error = %v", err)
+		}
+		if err := manager.VerifyPlatformStepUpToken(sessionToken, own); err == nil {
+			t.Error("VerifyPlatformStepUpToken() of a session token = nil, want an audience error")
+		}
+	})
+
+	t.Run("is not issued without a session", func(t *testing.T) {
+		if _, _, err := manager.IssuePlatformStepUpToken("operator-public-id", uuid.Nil, 3, now); err == nil {
+			t.Error("IssuePlatformStepUpToken() without a session = nil, want an error")
+		}
+	})
+}
+
 // TestVerifyRefusesForgedTokens hands Verify tokens it did not issue, each
 // differing from one it would accept in a single respect, and names the guard
 // in Verify that refuses each one.

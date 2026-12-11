@@ -94,6 +94,7 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 		publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceReauthenticateProcedure:             connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
 
 		// Signing in, the first-run setup, and the links in the mails.

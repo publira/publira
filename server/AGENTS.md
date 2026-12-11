@@ -95,7 +95,7 @@ Both interceptors refuse an RPC the map does not name, or names for the other on
 
 No lint covers which entry an RPC belongs in; that is a review judgement.
 
-## An admin RPC a stolen session must not reach asks for a re-authentication
+## A console RPC a stolen session must not reach asks for a re-authentication
 
 A console session lives a day, so a session alone is not proof that the person using it is the one who signed in. An RPC whose effect would outlast the session, or reach past the tenant, therefore asks for a recent re-authentication as well: a step-up token, which `Reauthenticate` answers for the account's password or proof of one of its second factors, sent in the `Publira-Step-Up` header beside the session. The token is bound to the session, the account, the tenant, and the credentials version, and lives `auth.StepUpTokenTTL`.
 
@@ -112,7 +112,18 @@ A read is never placed there, and neither is a write that only takes something a
 
 The RPC goes in `stepUpProcedures` (`api/adminapi/step_up.go`), which is checked before any handler runs, and its proto comment carries `Requires a recent re-authentication.` on the line above its level. `TestStepUpProceduresMatchTheirProtoComments` fails when the two disagree, when such an RPC is not at `tenant_admin`, and when an API key or the web apps' service credential could call it, since neither has a password to re-authenticate with. Every one being at `tenant_admin` is what lets a weaker role reach the handler's own refusal instead of being asked for a password that would not admit it.
 
-No lint covers which RPCs belong in the list; that is a review judgement.
+The Platform Console's session is held to the same rule, and reaches further: what it changes is the install, or any tenant on it. `PlatformAuthService.Reauthenticate` answers a step-up token for the operator's password or a code from their authenticator, bound to the session, the operator, and the credentials version, and read from the same header. Place a `publira.platform.v1` RPC there by asking the same question:
+
+| What it does | What is placed there |
+| --- | --- |
+| Gives someone a way into the platform or a tenant that outlasts the session | Creating an operator, changing an operator's role, creating a tenant with its first admins, giving a tenant console role at once or by invitation, changing one, changing the hosts a tenant's sign-in links point at |
+| Points the install's mail, files, or search somewhere else, or replaces a credential it holds with another service | The SMTP, storage, and search settings |
+| Takes away what protects every account, or what records what was done | The platform policy, the retention defaults |
+| Takes away what cannot be given back | Deleting a tenant, deleting a reader, deactivating an operator |
+
+The exclusions are the tenant console's: a read, a write the owner undoes — suspending and resuming a tenant, a reader, or an operator, removing a member, cancelling an invitation — and a change to the operator's own sign-in. The RPC goes in `stepUpProcedures` (`api/platformapi/step_up.go`) with the least role its handler admits, so a weaker role reaches the handler's own refusal, and its proto comment carries `Requires a recent re-authentication.` on the line above it. `TestStepUpProceduresMatchTheirProtoComments` of that package fails when the two disagree, when such an RPC is not a `platformWriteRole` one, and when the service token could call it.
+
+No lint covers which RPCs belong in either list; that is a review judgement.
 
 ## A role variable resolves on its own, and no one else's
 
@@ -162,7 +173,7 @@ An RPC that stores something a reader can repeat verbatim also claims that text 
 
 The counters live in Redis when `PUBLIRA_REDIS_URL` names one and in this process when it does not, and a Redis that stops answering falls back to the in-process counters rather than to no limit: a rate limiter that fails open is one an outage turns into the flood it was there to stop.
 
-The step-up password check is charged differently, and not as one of those actions. `ChangePassword`, `DeleteMe`, `RequestEmailChange`, `BeginPasskeyRegistration`, `DeletePasskey` and `UnlinkIdentity` ask for the account's password on top of the session, in the tenant console's and the Platform Console's `RequestEmailChange` as on the storefront, and so does the tenant console's `Reauthenticate`. Every RPC that does spends the account's step-up allowance through `loginguard.Guard.ChargeStepUp` — one budget for all of them, because a budget per RPC would hand a guesser one of each to rotate between. The two-step verification RPCs of the public API spend the same one for every code they check, `VerifyMfa` at sign-in included, since a code is a secret of the account as its password is. The charge goes **after the checks that refuse on what the caller typed and before the verification**, so a request those refuse costs nothing and an attempt past the limit costs no bcrypt and reaches no row, and a verification that succeeds clears the count through `ClearStepUp`: the limit is there for the caller who does not know the password, and that caller never gets that far.
+The step-up password check is charged differently, and not as one of those actions. `ChangePassword`, `DeleteMe`, `RequestEmailChange`, `BeginPasskeyRegistration`, `DeletePasskey` and `UnlinkIdentity` ask for the account's password on top of the session, in the tenant console's and the Platform Console's `RequestEmailChange` as on the storefront, and so does each console's `Reauthenticate`. Every RPC that does spends the account's step-up allowance through `loginguard.Guard.ChargeStepUp` — one budget for all of them, because a budget per RPC would hand a guesser one of each to rotate between. The two-step verification RPCs of the public API spend the same one for every code they check, `VerifyMfa` at sign-in included, since a code is a secret of the account as its password is. The charge goes **after the checks that refuse on what the caller typed and before the verification**, so a request those refuse costs nothing and an attempt past the limit costs no bcrypt and reaches no row, and a verification that succeeds clears the count through `ClearStepUp`: the limit is there for the caller who does not know the password, and that caller never gets that far.
 
 The allowance lives in the login guard rather than among the reader actions because the storefront and the tenant console check the password of the same account, and `publira server` hands every API it serves the one guard: the scope is the tenant's id for both, as it is at sign-in, and `loginguard.PlatformScope` for the Platform Console. Counters kept in two limiters would be two budgets whenever no Redis is named.
 

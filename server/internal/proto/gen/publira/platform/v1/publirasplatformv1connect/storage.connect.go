@@ -64,6 +64,7 @@ var (
 // publira.platform.v1.PlatformStorageSettingsService service.
 type PlatformStorageSettingsServiceClient interface {
 	GetPlatformStorageSettings(context.Context, *v1.GetPlatformStorageSettingsRequest) (*v1.GetPlatformStorageSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformStorageSettings(context.Context, *v1.UpdatePlatformStorageSettingsRequest) (*v1.UpdatePlatformStorageSettingsResponse, error)
 	TestPlatformStorageConnection(context.Context, *v1.TestPlatformStorageConnectionRequest) (*v1.TestPlatformStorageConnectionResponse, error)
 }
@@ -79,6 +80,7 @@ func NewPlatformStorageSettingsServiceClient(client *connect.Client) PlatformSto
 // publira.platform.v1.PlatformStorageSettingsService service.
 type PlatformStorageSettingsServiceHandler interface {
 	GetPlatformStorageSettings(context.Context, *v1.GetPlatformStorageSettingsRequest) (*v1.GetPlatformStorageSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformStorageSettings(context.Context, *v1.UpdatePlatformStorageSettingsRequest) (*v1.UpdatePlatformStorageSettingsResponse, error)
 	TestPlatformStorageConnection(context.Context, *v1.TestPlatformStorageConnectionRequest) (*v1.TestPlatformStorageConnectionResponse, error)
 }

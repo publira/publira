@@ -367,6 +367,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof GetOperatorResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.CreateOperator
    */
   createOperator: {
@@ -375,6 +377,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof CreateOperatorResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.UpdateOperatorRole
    */
   updateOperatorRole: {
@@ -399,6 +403,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof UnsuspendOperatorResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.DeactivateOperator
    */
   deactivateOperator: {

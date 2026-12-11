@@ -64,6 +64,7 @@ var (
 // publira.platform.v1.PlatformSearchSettingsService service.
 type PlatformSearchSettingsServiceClient interface {
 	GetPlatformSearchSettings(context.Context, *v1.GetPlatformSearchSettingsRequest) (*v1.GetPlatformSearchSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformSearchSettings(context.Context, *v1.UpdatePlatformSearchSettingsRequest) (*v1.UpdatePlatformSearchSettingsResponse, error)
 	TestPlatformSearchConnection(context.Context, *v1.TestPlatformSearchConnectionRequest) (*v1.TestPlatformSearchConnectionResponse, error)
 }
@@ -79,6 +80,7 @@ func NewPlatformSearchSettingsServiceClient(client *connect.Client) PlatformSear
 // publira.platform.v1.PlatformSearchSettingsService service.
 type PlatformSearchSettingsServiceHandler interface {
 	GetPlatformSearchSettings(context.Context, *v1.GetPlatformSearchSettingsRequest) (*v1.GetPlatformSearchSettingsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformSearchSettings(context.Context, *v1.UpdatePlatformSearchSettingsRequest) (*v1.UpdatePlatformSearchSettingsResponse, error)
 	TestPlatformSearchConnection(context.Context, *v1.TestPlatformSearchConnectionRequest) (*v1.TestPlatformSearchConnectionResponse, error)
 }

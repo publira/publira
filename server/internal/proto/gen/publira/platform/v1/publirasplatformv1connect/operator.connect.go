@@ -104,10 +104,13 @@ var (
 type PlatformOperatorServiceClient interface {
 	ListOperators(context.Context, *v1.ListOperatorsRequest) (*v1.ListOperatorsResponse, error)
 	GetOperator(context.Context, *v1.GetOperatorRequest) (*v1.GetOperatorResponse, error)
+	// Requires a recent re-authentication.
 	CreateOperator(context.Context, *v1.CreateOperatorRequest) (*v1.CreateOperatorResponse, error)
+	// Requires a recent re-authentication.
 	UpdateOperatorRole(context.Context, *v1.UpdateOperatorRoleRequest) (*v1.UpdateOperatorRoleResponse, error)
 	SuspendOperator(context.Context, *v1.SuspendOperatorRequest) (*v1.SuspendOperatorResponse, error)
 	UnsuspendOperator(context.Context, *v1.UnsuspendOperatorRequest) (*v1.UnsuspendOperatorResponse, error)
+	// Requires a recent re-authentication.
 	DeactivateOperator(context.Context, *v1.DeactivateOperatorRequest) (*v1.DeactivateOperatorResponse, error)
 }
 
@@ -123,10 +126,13 @@ func NewPlatformOperatorServiceClient(client *connect.Client) PlatformOperatorSe
 type PlatformOperatorServiceHandler interface {
 	ListOperators(context.Context, *v1.ListOperatorsRequest) (*v1.ListOperatorsResponse, error)
 	GetOperator(context.Context, *v1.GetOperatorRequest) (*v1.GetOperatorResponse, error)
+	// Requires a recent re-authentication.
 	CreateOperator(context.Context, *v1.CreateOperatorRequest) (*v1.CreateOperatorResponse, error)
+	// Requires a recent re-authentication.
 	UpdateOperatorRole(context.Context, *v1.UpdateOperatorRoleRequest) (*v1.UpdateOperatorRoleResponse, error)
 	SuspendOperator(context.Context, *v1.SuspendOperatorRequest) (*v1.SuspendOperatorResponse, error)
 	UnsuspendOperator(context.Context, *v1.UnsuspendOperatorRequest) (*v1.UnsuspendOperatorResponse, error)
+	// Requires a recent re-authentication.
 	DeactivateOperator(context.Context, *v1.DeactivateOperatorRequest) (*v1.DeactivateOperatorResponse, error)
 }
 

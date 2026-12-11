@@ -172,6 +172,27 @@ message PlatformAuthServiceConfirmEmailChangeResponse {
   string pending_confirmation_for = 3;
 }
 
+// Proof, on top of the session, that the operator is the one using it.
+// Exactly one of the two is sent.
+message PlatformAuthServiceReauthenticateRequest {
+  // The operator's password. A wrong one is invalid_argument on this field,
+  // and spends the operator's step-up allowance, the one RequestEmailChange
+  // spends.
+  string password = 1;
+  // A code from the authenticator, or one of the recovery codes, as
+  // VerifyMfa takes it, for an operator who holds an authenticator:
+  // failed_precondition for one who holds none. A recovery code is spent, and
+  // a refused code counts toward the same lock a refused sign-in does.
+  string code = 2;
+}
+
+message PlatformAuthServiceReauthenticateResponse {
+  // Sent as the Publira-Step-Up header, beside the session's Authorization
+  // header, to the RPCs that ask for a recent re-authentication. It admits
+  // them only beside the session it was issued on, and until its expires_at.
+  publira.types.v1.AccessToken step_up_token = 1;
+}
+
 message PlatformAuthServiceGetMeRequest {}
 
 message PlatformAuthServiceGetMeResponse {
@@ -201,4 +222,11 @@ service PlatformAuthService {
   rpc VerifyEmailChangeToken(PlatformAuthServiceVerifyEmailChangeTokenRequest) returns (PlatformAuthServiceVerifyEmailChangeTokenResponse) {}
   rpc ConfirmEmailChange(PlatformAuthServiceConfirmEmailChangeRequest) returns (PlatformAuthServiceConfirmEmailChangeResponse) {}
   rpc GetMe(PlatformAuthServiceGetMeRequest) returns (PlatformAuthServiceGetMeResponse) {}
+  // Exchanges the signed-in operator's password, or a code from their
+  // authenticator, for the step-up token the RPCs that say "Requires a recent
+  // re-authentication" ask for. Those refuse a token that is expired or was
+  // issued beside another session with permission_denied and the ErrorInfo
+  // reason REAUTHENTICATION_REQUIRED, which the console answers by asking the
+  // operator for this proof and sending the request again.
+  rpc Reauthenticate(PlatformAuthServiceReauthenticateRequest) returns (PlatformAuthServiceReauthenticateResponse) {}
 }

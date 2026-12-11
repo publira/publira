@@ -210,7 +210,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 				}
 				return next(context.WithValue(ctx, platformActorContextKey{}, actor), spec, stream)
 			}
-			_, user, role, err := server.authenticatePlatformSession(ctx, "", headers)
+			user, role, claims, err := server.verifyPlatformSession(ctx, headers)
 			if err != nil {
 				return err
 			}
@@ -219,6 +219,9 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 				if err := ensurePlatformWriteRole(role); err != nil {
 					return err
 				}
+			}
+			if err := server.checkStepUp(spec.Procedure, role, claims, headers); err != nil {
+				return err
 			}
 			return next(ctx, spec, stream)
 		}

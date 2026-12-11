@@ -85,6 +85,7 @@ type PlatformUserServiceClient interface {
 	GetEndUser(context.Context, *v1.GetEndUserRequest) (*v1.GetEndUserResponse, error)
 	SuspendEndUser(context.Context, *v1.SuspendEndUserRequest) (*v1.SuspendEndUserResponse, error)
 	UnsuspendEndUser(context.Context, *v1.UnsuspendEndUserRequest) (*v1.UnsuspendEndUserResponse, error)
+	// Requires a recent re-authentication.
 	DeleteEndUser(context.Context, *v1.DeleteEndUserRequest) (*v1.DeleteEndUserResponse, error)
 }
 
@@ -101,6 +102,7 @@ type PlatformUserServiceHandler interface {
 	GetEndUser(context.Context, *v1.GetEndUserRequest) (*v1.GetEndUserResponse, error)
 	SuspendEndUser(context.Context, *v1.SuspendEndUserRequest) (*v1.SuspendEndUserResponse, error)
 	UnsuspendEndUser(context.Context, *v1.UnsuspendEndUserRequest) (*v1.UnsuspendEndUserResponse, error)
+	// Requires a recent re-authentication.
 	DeleteEndUser(context.Context, *v1.DeleteEndUserRequest) (*v1.DeleteEndUserResponse, error)
 }
 

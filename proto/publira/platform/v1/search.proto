@@ -245,6 +245,7 @@ message TestPlatformSearchConnectionResponse {
 
 service PlatformSearchSettingsService {
   rpc GetPlatformSearchSettings(GetPlatformSearchSettingsRequest) returns (GetPlatformSearchSettingsResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdatePlatformSearchSettings(UpdatePlatformSearchSettingsRequest) returns (UpdatePlatformSearchSettingsResponse) {}
   rpc TestPlatformSearchConnection(TestPlatformSearchConnectionRequest) returns (TestPlatformSearchConnectionResponse) {}
 }

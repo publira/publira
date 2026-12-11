@@ -951,6 +951,8 @@ export const PlatformTenantService: GenService<{
     output: typeof GetTenantResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.CreateTenant
    */
   createTenant: {
@@ -959,6 +961,8 @@ export const PlatformTenantService: GenService<{
     output: typeof CreateTenantResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.UpdateTenant
    */
   updateTenant: {
@@ -1029,6 +1033,7 @@ export const PlatformTenantService: GenService<{
    * Nothing outside the install is told: a subscription a reader holds with
    * the tenant's payment provider or app store is not cancelled, and nothing
    * is refunded.
+   * Requires a recent re-authentication.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.DeleteTenant
    */
@@ -1051,6 +1056,7 @@ export const PlatformTenantService: GenService<{
    * address was never confirmed, or whose password was not set by someone who
    * had proved the address, such as one chosen on a sign-up form, with
    * ACCOUNT_UNCONFIRMED: such an account is invited instead.
+   * Requires a recent re-authentication.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.AddTenantMember
    */
@@ -1060,6 +1066,8 @@ export const PlatformTenantService: GenService<{
     output: typeof AddTenantMemberResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.UpdateTenantMemberRole
    */
   updateTenantMemberRole: {
@@ -1084,6 +1092,8 @@ export const PlatformTenantService: GenService<{
     output: typeof ListTenantAdminInvitationsResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.CreateTenantAdminInvitation
    */
   createTenantAdminInvitation: {
