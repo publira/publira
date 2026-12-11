@@ -53,7 +53,11 @@ No lint covers this. The read paths are in `api/*/`, `internal/outbox/`, and `in
 
 The same reasoning makes the renderer optional: a worker started without `PUBLIRA_EMAIL_RENDERER_URL` delivers the text it composed and calls nothing, and no default URL may be reintroduced — one would point every deployment that runs no renderer at a service that is not there.
 
+For the same reason a mail the renderer refuses with `invalid_argument` goes out as that text, with a warning in the log, rather than failing: the renderer judged data that is the same on every attempt, and a retry would only spend the event's budget and leave the recipient with nothing. A renderer that is down, or that answers with no HTML, is still a failure to retry.
+
 A template is therefore two halves added together: the React component under `packages/email-templates`, and the entry in `emailTemplates` (`internal/outbox/email_copy.go`) naming, in order, the catalog keys its lines are read from. A mail whose template has no entry there fails permanently rather than going out with no subject.
+
+The data a handler fills a template with is built by a function of its own, such as `purchaseReceiptEmailRequest`, called by the handler and by `TestEmailDataContract`. That test writes what every builder produces to `packages/email-templates/testdata/server-email-data.json` and fails while the file is stale; the package's `server-data.test.ts` runs each entry through its template's schema. A builder that gains a branch or a field gains a case there, and the file is rewritten with `go test ./internal/outbox -run TestEmailDataContract -update`, never by hand.
 
 No lint covers this — nothing can compare a React component against a list of message keys. `TestEmailCopyCoversEveryTemplateInEveryLocale` is what fails when a catalog is missing one of them.
 

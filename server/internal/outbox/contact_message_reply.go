@@ -209,10 +209,6 @@ func contactMessageReplyEmailRequest(
 	entry dbmodels.GetContactMessageEntryForTenantRow,
 	tenantLocale string,
 ) emailrenderer.Request {
-	tenantName := strings.TrimSpace(tenant.Name)
-	if tenantName == "" {
-		tenantName = "Publira"
-	}
 	return emailrenderer.Request{
 		Template: "staff_contact_reply",
 		Locale:   tenantLocale,
@@ -221,7 +217,7 @@ func contactMessageReplyEmailRequest(
 			"original_body":        message.Body,
 			"original_received_at": message.CreatedAt.UTC().Format(time.RFC3339Nano),
 			"original_subject":     contactMessageSubjectLine(message.Subject.String),
-			"tenant_name":          tenantName,
+			"tenant_name":          tenantDisplayName(tenant.Name),
 		},
 		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}

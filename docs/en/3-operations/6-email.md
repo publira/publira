@@ -103,6 +103,8 @@ Without `email-renderer`, every mail is plain text. With it, every mail carries 
 
 Once it is on, the renderer is part of sending mail: while it is down, the worker retries each mail rather than sending it as text alone, within the same attempts as an SMTP outage, so a renderer down for longer than that loses mail too. To go back to plain text, remove the variable and restart the worker.
 
+A mail the renderer refuses is not retried, because it would refuse it again on every attempt: its data is something its template does not accept, or its template or its language is one the renderer's build does not have, as when the worker is upgraded before the renderer. The worker sends that mail as text alone and logs a warning, `email renderer refused the mail; sending it as text alone`, with the template and the renderer's reason. A mail that arrives without its HTML version while the renderer is running is the sign to look for that warning.
+
 ## Where the links in a mail lead
 
 Most mail carries a link — to confirm an address, reset a password, or accept an invitation. The worker builds each one without knowing which host the request came in on, so the host and the scheme come from the install's settings, read by `publira worker`:

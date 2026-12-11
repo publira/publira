@@ -1,10 +1,14 @@
 package outbox
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
+
+	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
@@ -110,6 +114,7 @@ func TestDeliverEmailKeepsAConfiguredRendererRequired(t *testing.T) {
 		renderer stubRenderer
 	}{
 		{name: "the renderer is unreachable", renderer: stubRenderer{err: errors.New("connection refused")}},
+		{name: "the renderer fails", renderer: stubRenderer{err: connect.NewError(connect.CodeInternal, "render failed")}},
 		{name: "the renderer answers with no html", renderer: stubRenderer{html: "  "}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -132,6 +137,47 @@ func TestDeliverEmailKeepsAConfiguredRendererRequired(t *testing.T) {
 				t.Errorf("sent %d emails, want none", len(mailer.sent))
 			}
 		})
+	}
+}
+
+// A renderer that refuses the data has given the answer every retry would get,
+// so the mail goes out as the text the worker composed rather than ending dead
+// with nothing sent, and the refusal is left in the log.
+func TestDeliverEmailSendsTextWhenTheRendererRefusesTheData(t *testing.T) {
+	mailer := &recordingMailer{}
+	var logged bytes.Buffer
+
+	if err := deliverEmail(
+		t.Context(),
+		EmailHandlerConfig{
+			Logger:   slog.New(slog.NewJSONHandler(&logged, nil)),
+			Mailer:   mailer,
+			Renderer: stubRenderer{err: connect.NewError(connect.CodeInvalidArgument, "series_title is required")},
+		},
+		emailsettings.SMTPSettings{},
+		"reader@example.com",
+		passwordResetRequest(),
+	); err != nil {
+		t.Fatalf("deliverEmail: %v", err)
+	}
+
+	if len(mailer.sent) != 1 {
+		t.Fatalf("sent %d emails, want 1", len(mailer.sent))
+	}
+	email := mailer.sent[0]
+	if email.HTML != "" {
+		t.Errorf("html = %q, want none", email.HTML)
+	}
+	if strings.TrimSpace(email.Subject) == "" {
+		t.Error("the mail has no subject")
+	}
+	if !strings.Contains(email.Text, passwordResetURL) {
+		t.Errorf("text = %q", email.Text)
+	}
+	for _, want := range []string{`"level":"WARN"`, `"template":"reader_password_reset"`, "series_title is required"} {
+		if !strings.Contains(logged.String(), want) {
+			t.Errorf("log = %s, want it to contain %s", logged.String(), want)
+		}
 	}
 }
 

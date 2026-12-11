@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 
+	"connectrpc.com/connect/v2"
+
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -51,6 +53,11 @@ func (cfg EmailHandlerConfig) require(kind string) error {
 // permanent, while a renderer that is down is an attempt the worker can repeat.
 // A worker started without a renderer adds no HTML part and sends the mail as
 // text alone; one that answers with no HTML has failed and is retried.
+//
+// A renderer that refuses the request as invalid has judged data that is the
+// same on every attempt, so a retry would only spend the event's budget and
+// leave the recipient with nothing. The mail goes out as the text already
+// composed, and the refusal is logged for an operator to look into.
 //
 // A recipient that is not an address, or that the SMTP server refuses with a
 // 5yz reply, is [Undeliverable]: the same mail to the same address can never
@@ -102,13 +109,24 @@ func deliverEmailWithHeaders(
 	email.ListUnsubscribe = headers.ListUnsubscribe
 	if cfg.Renderer != nil {
 		rendered, err := cfg.Renderer.Render(ctx, request)
-		if err != nil {
+		switch {
+		case connect.CodeOf(err) == connect.CodeInvalidArgument:
+			logger := cfg.Logger
+			if logger == nil {
+				logger = slog.Default()
+			}
+			logger.WarnContext(ctx, "email renderer refused the mail; sending it as text alone",
+				"template", request.Template,
+				"locale", request.Locale,
+				"error", err,
+			)
+		case err != nil:
 			return fmt.Errorf("render %s email: %w", request.Template, err)
-		}
-		if strings.TrimSpace(rendered.HTML) == "" {
+		case strings.TrimSpace(rendered.HTML) == "":
 			return fmt.Errorf("render %s email: the renderer returned no html", request.Template)
+		default:
+			email.HTML = rendered.HTML
 		}
-		email.HTML = rendered.HTML
 	}
 
 	if err := cfg.Mailer.SendRenderedEmail(ctx, settings, recipient, email); err != nil {

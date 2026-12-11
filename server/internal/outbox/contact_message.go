@@ -231,10 +231,6 @@ func contactMessageStaffEmailRequest(
 	writing contactMessageWriting,
 	tenantLocale string,
 ) emailrenderer.Request {
-	tenantName := strings.TrimSpace(tenant.Name)
-	if tenantName == "" {
-		tenantName = "Publira"
-	}
 	return emailrenderer.Request{
 		Template: "staff_contact_message_notice",
 		Locale:   tenantLocale,
@@ -244,7 +240,7 @@ func contactMessageStaffEmailRequest(
 			"reply_to_email": message.ReplyToEmail,
 			"sender_name":    strings.TrimSpace(message.SenderName.String),
 			"subject":        contactMessageSubjectLine(message.Subject.String),
-			"tenant_name":    tenantName,
+			"tenant_name":    tenantDisplayName(tenant.Name),
 		},
 		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}

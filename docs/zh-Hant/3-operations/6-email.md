@@ -104,6 +104,8 @@ worker每寄送一封郵件都會讀取設定，因此儲存後會套用到下�
 
 啟用後，renderer就成為寄送郵件的一環：它停擺期間，worker會重試每封郵件，而不是只以純文字寄出，重試次數與SMTP停擺時相同，因此renderer停擺超過這段時間同樣會遺失郵件。若要改回純文字，請移除該變數並重新啟動worker。
 
+renderer拒絕的郵件不會重試，因為每次重試它都會以同樣的理由拒絕：郵件的資料是其範本不接受的，或郵件的範本或語言是renderer的建置中沒有的，例如worker比renderer先升級時。worker會只以純文字寄出這封郵件，並在日誌中記錄一則警告`email renderer refused the mail; sending it as text alone`，附上範本與renderer提出的理由。若renderer正在運作，郵件卻沒有HTML版本，請尋找這則警告。
+
 ## 郵件中的連結導向何處
 
 大多數郵件都帶有連結——用於確認地址、重設密碼或接受邀請。worker建立連結時並不知道請求來自哪個主機，因此主機與協定取自安裝實例的設定，由`publira worker`讀取：

@@ -467,15 +467,22 @@ func sendNotificationEmail(
 	if err != nil {
 		return err
 	}
-	email.data["tenant_name"] = delivery.tenantName
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, emailrenderer.Request{
+	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
+		mailHeaders{ListUnsubscribe: email.unsubscribe})
+}
+
+// notificationEmailRequest brands one recipient's mail with the tenant it is
+// from.
+func notificationEmailRequest(delivery tenantDelivery, email notificationEmail) emailrenderer.Request {
+	email.data["tenant_name"] = delivery.tenantName
+	return emailrenderer.Request{
 		Template: email.template,
 		Locale:   delivery.locale,
 		Data:     email.data,
 		TimeZone: delivery.timeZone,
-	}, mailHeaders{ListUnsubscribe: email.unsubscribe})
+	}
 }
 
 // notificationEmailCursor is the last recipient a run asked about, and whether

@@ -177,16 +177,20 @@ func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
 			return fmt.Errorf("build reader email verification url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, emailrenderer.Request{
-			Template: "reader_email_verification",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"expires_at":  verification.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"tenant_name": delivery.tenantName,
-				"verify_url":  verifyURL,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, readerEmailVerificationEmailRequest(delivery, verification.ExpiresAt, verifyURL))
+	}
+}
+
+func readerEmailVerificationEmailRequest(delivery tenantDelivery, expiresAt time.Time, verifyURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_email_verification",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"expires_at":  expiresAt.UTC().Format(time.RFC3339Nano),
+			"tenant_name": delivery.tenantName,
+			"verify_url":  verifyURL,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -248,19 +252,23 @@ func NewReaderEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handle
 			return fmt.Errorf("build reader email change confirmation url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, emailrenderer.Request{
-			Template: "reader_email_change_confirmation",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"confirm_url":    confirmURL,
-				"current_email":  changeToken.CurrentEmail,
-				"expires_at":     changeToken.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"new_email":      changeToken.NewEmail,
-				"recipient_kind": changeToken.MatchedTarget,
-				"tenant_name":    delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, readerEmailChangeConfirmationEmailRequest(delivery, emailChangeConfirmation{
+			currentEmail:  changeToken.CurrentEmail,
+			newEmail:      changeToken.NewEmail,
+			recipientKind: changeToken.MatchedTarget,
+			expiresAt:     changeToken.ExpiresAt,
+		}, confirmURL))
+	}
+}
+
+func readerEmailChangeConfirmationEmailRequest(delivery tenantDelivery, change emailChangeConfirmation, confirmURL string) emailrenderer.Request {
+	data := change.data(confirmURL)
+	data["tenant_name"] = delivery.tenantName
+	return emailrenderer.Request{
+		Template: "reader_email_change_confirmation",
+		Locale:   delivery.locale,
+		Data:     data,
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -304,16 +312,20 @@ func NewReaderEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, emailrenderer.Request{
-			Template: "reader_email_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"new_email":      changeToken.NewEmail,
-				"previous_email": changeToken.CurrentEmail,
-				"tenant_name":    delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, readerEmailChangedNoticeEmailRequest(delivery, changeToken.CurrentEmail, changeToken.NewEmail))
+	}
+}
+
+func readerEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail, newEmail string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_email_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"new_email":      newEmail,
+			"previous_email": previousEmail,
+			"tenant_name":    delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -379,16 +391,20 @@ func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 			return fmt.Errorf("build reader password reset url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, emailrenderer.Request{
-			Template: "reader_password_reset",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"expires_at":  resetToken.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"reset_url":   resetURL,
-				"tenant_name": delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, readerPasswordResetEmailRequest(delivery, resetToken.ExpiresAt, resetURL))
+	}
+}
+
+func readerPasswordResetEmailRequest(delivery tenantDelivery, expiresAt time.Time, resetURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_password_reset",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"expires_at":  expiresAt.UTC().Format(time.RFC3339Nano),
+			"reset_url":   resetURL,
+			"tenant_name": delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -433,16 +449,20 @@ func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler 
 			return fmt.Errorf("build reader password reset url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, emailrenderer.Request{
-			Template: "reader_password_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"email":       reader.Email,
-				"reset_url":   resetURL,
-				"tenant_name": delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, readerPasswordChangedNoticeEmailRequest(delivery, reader.Email, resetURL))
+	}
+}
+
+func readerPasswordChangedNoticeEmailRequest(delivery tenantDelivery, email, resetURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_password_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"email":       email,
+			"reset_url":   resetURL,
+			"tenant_name": delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -500,18 +520,25 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 			return fmt.Errorf("build reader security settings url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, emailrenderer.Request{
-			Template: "reader_sign_in_method_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"change":        payload.Change,
-				"email":         reader.Email,
-				"provider_name": providerName,
-				"settings_url":  settingsURL,
-				"tenant_name":   delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, reader.Email, readerSignInMethodChangedNoticeEmailRequest(delivery, payload.Change, providerName, reader.Email, settingsURL))
+	}
+}
+
+// readerSignInMethodChangedNoticeEmailRequest names the provider for an
+// unlinked identity, and is given the empty string for a passkey, which has
+// none.
+func readerSignInMethodChangedNoticeEmailRequest(delivery tenantDelivery, change, providerName, email, settingsURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_sign_in_method_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"change":        change,
+			"email":         email,
+			"provider_name": providerName,
+			"settings_url":  settingsURL,
+			"tenant_name":   delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -597,17 +624,21 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		// when the two differ: a mail domain that does not deliver tags to one
 		// inbox makes the recipient someone else, who must not learn the address
 		// the account was opened with.
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, emailrenderer.Request{
-			Template: "reader_signup_attempt_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"account_state": accountState,
-				"action_url":    actionURL,
-				"email":         recipient,
-				"tenant_name":   delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, readerSignupAttemptNoticeEmailRequest(delivery, accountState, actionURL, recipient))
+	}
+}
+
+func readerSignupAttemptNoticeEmailRequest(delivery tenantDelivery, accountState, actionURL, email string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "reader_signup_attempt_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"account_state": accountState,
+			"action_url":    actionURL,
+			"email":         email,
+			"tenant_name":   delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -673,17 +704,23 @@ func resolveTenantDelivery(
 	if err != nil {
 		return tenantDelivery{}, fmt.Errorf("resolve smtp settings: %w", err)
 	}
-	tenantName := strings.TrimSpace(tenant.Name)
-	if tenantName == "" {
-		tenantName = "Publira"
-	}
 	return tenantDelivery{
 		locale:     tenantLocale,
 		settings:   settings,
 		tenant:     tenant,
-		tenantName: tenantName,
+		tenantName: tenantDisplayName(tenant.Name),
 		timeZone:   tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}, nil
+}
+
+// tenantDisplayName is the name a tenant's mail is branded with. A tenant that
+// has none yet is branded as the product it runs on, so the mail still says
+// who it is from.
+func tenantDisplayName(name string) string {
+	if trimmed := strings.TrimSpace(name); trimmed != "" {
+		return trimmed
+	}
+	return "Publira"
 }
 
 // tenantSiteURL builds a link into the tenant's own storefront. The worker runs

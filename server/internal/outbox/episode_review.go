@@ -116,22 +116,31 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 		if err != nil {
 			return fmt.Errorf("resolve smtp settings: %w", err)
 		}
-		tenantName := strings.TrimSpace(tenant.Name)
-		if tenantName == "" {
-			tenantName = "Publira"
-		}
-		return deliverEmail(ctx, cfg, settings, notice.RecipientEmail.String, emailrenderer.Request{
-			Template: "staff_episode_review_returned",
-			Locale:   tenantLocale,
-			Data: map[string]any{
-				"comment":       notice.Comment.String,
-				"episode_title": notice.EpisodeTitle,
-				"episode_url":   episodeURL,
-				"series_title":  notice.SeriesTitle,
-				"tenant_name":   tenantName,
-			},
-			TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
-		})
+		return deliverEmail(ctx, cfg, settings, notice.RecipientEmail.String, staffEpisodeReviewReturnedEmailRequest(ctx, queries, tenant, notice, episodeURL, tenantLocale))
+	}
+}
+
+// staffEpisodeReviewReturnedEmailRequest fills the notice in. The console
+// refuses to return a round without a comment, so every notice quotes one.
+func staffEpisodeReviewReturnedEmailRequest(
+	ctx context.Context,
+	queries *dbmodels.Queries,
+	tenant dbmodels.Tenant,
+	notice dbmodels.GetReturnedEpisodeReviewNoticeRow,
+	episodeURL string,
+	tenantLocale string,
+) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "staff_episode_review_returned",
+		Locale:   tenantLocale,
+		Data: map[string]any{
+			"comment":       notice.Comment.String,
+			"episode_title": notice.EpisodeTitle,
+			"episode_url":   episodeURL,
+			"series_title":  notice.SeriesTitle,
+			"tenant_name":   tenantDisplayName(tenant.Name),
+		},
+		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}
 }
 
