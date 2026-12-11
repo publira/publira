@@ -27,7 +27,7 @@ dependencies:
   cupertino_ui: 1.1.8
   flutter_secure_storage: 11.2.0
   go_router: 18.2.0
-  http: 1.6.0
+  http: 1.7.0
   # Store in-app purchase: StoreKit 2 on iOS, Play Billing on Android.
   in_app_purchase_android: 0.5.5
   in_app_purchase_platform_interface: 1.4.1
