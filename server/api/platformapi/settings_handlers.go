@@ -2,6 +2,7 @@ package platformapi
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"connectrpc.com/connect/v2"
@@ -41,8 +42,16 @@ func (s *platformServer) GetPlatformSettings(
 	// The row's revision is part of the answer: the console sends it back when
 	// it saves one of the two fields, which is what lets the server tell that
 	// the other field it names is still the one that was read here.
+	//
+	// No row at all is the state a platform starts in, and the setup screen
+	// reads this before anything is saved, so it is answered as nothing saved
+	// and not logged: a fresh install would otherwise log an error on every
+	// render of that screen.
 	queries := s.queriesFor(ctx)
 	config, err := queries.GetPlatformConfig(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, connect.NewError(connect.CodeNotFound, "no platform settings have been saved")
+	}
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read platform settings", err)
 	}

@@ -173,6 +173,10 @@ export const UpdatePlatformSettingsResponseSchema: GenMessage<UpdatePlatformSett
  */
 export const PlatformSettingsService: GenService<{
   /**
+   * NOT_FOUND while the platform has saved no settings, which is the state it
+   * starts in before the initial setup. A settings row that exists but cannot
+   * be read is INTERNAL.
+   *
    * @generated from rpc publira.platform.v1.PlatformSettingsService.GetPlatformSettings
    */
   getPlatformSettings: {

@@ -61,6 +61,9 @@ message UpdatePlatformSettingsResponse {
 }
 
 service PlatformSettingsService {
+  // NOT_FOUND while the platform has saved no settings, which is the state it
+  // starts in before the initial setup. A settings row that exists but cannot
+  // be read is INTERNAL.
   rpc GetPlatformSettings(GetPlatformSettingsRequest) returns (GetPlatformSettingsResponse) {}
   rpc UpdatePlatformSettings(UpdatePlatformSettingsRequest) returns (UpdatePlatformSettingsResponse) {}
 }

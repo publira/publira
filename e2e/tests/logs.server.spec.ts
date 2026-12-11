@@ -3,17 +3,12 @@ import { expect, test } from "@playwright/test";
 import { unexpectedProcessLogLines } from "../src/server-log";
 
 /**
- * The errors a passing run provokes on purpose. `platform.setup.spec.ts`
- * empties `platform_config` to reach `/setup`, whose screen reads the platform
- * settings expecting the read to fail, and the server logs the missing row as
- * a failure of its own (#7175).
- *
- * A spec that shows a series or an episode on the site and then deletes it
- * while cleaning up can delete it before the server has recorded the view the
- * page reported, and the insert then names a row that no longer exists.
+ * The errors a passing run provokes on purpose. A spec that shows a series or
+ * an episode on the site and then deletes it while cleaning up can delete it
+ * before the server has recorded the view the page reported, and the insert
+ * then names a row that no longer exists.
  */
 const EXPECTED_ERRORS = [
-  /^level=ERROR msg="failed to read platform settings" error="sql: no rows in result set"/u,
   /^level=ERROR msg="failed to insert view event" event_type=\w+ .* violates foreign key constraint \\"content_events_tenant_(?:series|episode)_id_fkey\\"/u,
 ];
 

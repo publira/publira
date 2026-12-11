@@ -52,6 +52,9 @@ var (
 // PlatformSettingsServiceClient is a client for the publira.platform.v1.PlatformSettingsService
 // service.
 type PlatformSettingsServiceClient interface {
+	// NOT_FOUND while the platform has saved no settings, which is the state it
+	// starts in before the initial setup. A settings row that exists but cannot
+	// be read is INTERNAL.
 	GetPlatformSettings(context.Context, *v1.GetPlatformSettingsRequest) (*v1.GetPlatformSettingsResponse, error)
 	UpdatePlatformSettings(context.Context, *v1.UpdatePlatformSettingsRequest) (*v1.UpdatePlatformSettingsResponse, error)
 }
@@ -66,6 +69,9 @@ func NewPlatformSettingsServiceClient(client *connect.Client) PlatformSettingsSe
 // PlatformSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformSettingsService service.
 type PlatformSettingsServiceHandler interface {
+	// NOT_FOUND while the platform has saved no settings, which is the state it
+	// starts in before the initial setup. A settings row that exists but cannot
+	// be read is INTERNAL.
 	GetPlatformSettings(context.Context, *v1.GetPlatformSettingsRequest) (*v1.GetPlatformSettingsResponse, error)
 	UpdatePlatformSettings(context.Context, *v1.UpdatePlatformSettingsRequest) (*v1.UpdatePlatformSettingsResponse, error)
 }
