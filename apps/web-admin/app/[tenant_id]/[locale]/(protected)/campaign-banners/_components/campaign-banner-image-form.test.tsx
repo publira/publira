@@ -90,7 +90,9 @@ describe("CampaignBannerImageForm", () => {
     ).toBeNull();
   });
 
-  it("posts back the link, the alternative text, the window, and the flag the banner holds", async () => {
+  // The Action reads them as the API holds them when it saves, so values this
+  // form was rendered with cannot undo a change saved since.
+  it("posts the banner to replace and none of its details", async () => {
     // Never resolved: the assertions are about what the save was sent with.
     const save = Promise.withResolvers<ActionForm.State>();
     mockUpdateCampaignBannerImageAction.mockReturnValue(save.promise);
@@ -108,17 +110,18 @@ describe("CampaignBannerImageForm", () => {
 
     const [[, formData]] = mockUpdateCampaignBannerImageAction.mock.calls;
 
+    expect(formData.get("tenant_id")).toBe("TENANT001");
     expect(formData.get("campaign_banner_id")).toBe(banner.id);
-    expect(formData.get("link_url")).toBe("/series/SERIES001");
-    // The API replaces it with the image, so leaving it out would clear it.
-    expect(formData.get("alt_text")).toBe("Summer sale, up to 50% off");
-    // A window already over goes back unchanged, which the API accepts.
-    expect(formData.get("starts_at")).toBe("2000-01-01T00:00:00Z");
-    expect(formData.get("ends_at")).toBe("2000-01-02T00:00:00Z");
-    expect(formData.has("published")).toBe(false);
-    expect(formData.has("clear_eye_catch_image")).toBe(false);
-    expect(formData.get("current_eye_catch_image_updated_at")).toBe(
-      "2099-05-01T00:00:00Z"
-    );
+
+    for (const name of [
+      "link_url",
+      "alt_text",
+      "starts_at",
+      "ends_at",
+      "published",
+      "clear_eye_catch_image",
+    ]) {
+      expect(formData.has(name)).toBe(false);
+    }
   });
 });
