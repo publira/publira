@@ -75,7 +75,7 @@ const SecretKeyWhile = ({
 }) => (useSecretKey().mode === mode ? children : null);
 
 /** Switches the key to `mode`; `children` is the control's wording. */
-const SecretFormModeButton = ({
+const SecretKeyModeButton = ({
   children,
   mode,
 }: {
@@ -122,7 +122,7 @@ const SecretKeyText = () => {
 export {
   SecretKey as Root,
   SecretKeyFile as File,
-  SecretFormModeButton as ModeButton,
+  SecretKeyModeButton as ModeButton,
   SecretKeyText as Text,
   SecretKeyWhile as While,
 };

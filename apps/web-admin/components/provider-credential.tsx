@@ -114,7 +114,7 @@ const ProviderCredentialWhile = ({
 }) => (useProviderCredential().mode === mode ? children : null);
 
 /** Switches the credential to `mode`; `children` is the control's wording. */
-const SecretFormModeButton = ({
+const ProviderCredentialModeButton = ({
   children,
   mode,
 }: {
@@ -191,7 +191,7 @@ export {
   ProviderCredential as Root,
   ProviderCredentialHint as Hint,
   ProviderCredentialLabel as Label,
-  SecretFormModeButton as ModeButton,
+  ProviderCredentialModeButton as ModeButton,
   ProviderCredentialSecretInput as SecretInput,
   ProviderCredentialTextInput as TextInput,
   ProviderCredentialWhile as While,
