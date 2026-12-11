@@ -420,20 +420,16 @@ describe("FieldLabel over a Select, whose trigger is a button that opens a popup
     document.body.append(container);
     onTestFinished(() => container.remove());
 
-    let released = false;
-
-    const pending = vi.waitFor(() => {
-      expect(released).toBe(true);
-    });
+    const pending = Promise.withResolvers<null>();
 
     const root = await act(() =>
-      hydrateRoot(container, <LateSelectForm ready={pending} />)
+      hydrateRoot(container, <LateSelectForm ready={pending.promise} />)
     );
 
     onTestFinished(() => act(() => root.unmount()));
     await act(async () => {
-      released = true;
-      await pending;
+      pending.resolve(null);
+      await pending.promise;
     });
 
     const trigger = container.querySelector("[role=combobox]");
