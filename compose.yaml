@@ -137,7 +137,7 @@ services:
   # under one origin on `localhost:3080`, as in the Dev Container, routed by the
   # committed infra/proxy/traefik/dynamic with the host's backend addresses.
   traefik:
-    image: traefik:v3.8.2@sha256:085b2d802014a3bc80d592ed52a27375735e93b6041c72bac6f1479e1a7118da
+    image: traefik:v3.8.2@sha256:72627d0bb6cf903d5bf83bc5c7ed623172b1d1abc3dd750cc00fb8f6890fe531
     restart: unless-stopped
     command:
       - "--entrypoints.web.address=:3080"
