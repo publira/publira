@@ -693,10 +693,18 @@ GRANT SELECT ON
     episode_creators,
     user_notification_settings,
     tenant_user_roles,
-    platform_users,
-    platform_user_roles,
     tenant_config
 TO publira_ticker;
+
+-- The operators a publication that failed on its last attempt is reported to
+-- are read by the columns that say who they are and no others, as the
+-- maintenance role reads them, so the operators' password hashes and addresses
+-- stay out of this role's reach. Earlier releases granted it both tables
+-- whole, and a table-level REVOKE also takes back every column grant, so the
+-- revoke comes first.
+REVOKE SELECT ON platform_users, platform_user_roles FROM publira_ticker;
+GRANT SELECT (id) ON platform_users TO publira_ticker;
+GRANT SELECT (platform_user_id) ON platform_user_roles TO publira_ticker;
 
 -- Writes: the listing a publish promotes, a series publication dates, or the
 -- fan-out records an announcement on, the window boundary a drop answers for,
