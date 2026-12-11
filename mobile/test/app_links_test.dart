@@ -282,6 +282,7 @@ void main() {
     await pumpUntilFound(tester, find.text(fixtureSeries.first.title));
 
     expect(find.byKey(const ValueKey('series-detail-body')), findsNothing);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/');
   });
 
   testWidgets('a host this build is not pinned to is ignored', (tester) async {
@@ -290,6 +291,7 @@ void main() {
     await pumpUntilFound(tester, find.text(fixtureSeries.first.title));
 
     expect(find.byKey(const ValueKey('series-detail-body')), findsNothing);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/');
   });
 
   testWidgets('sharing a series hands over the canonical site URL', (

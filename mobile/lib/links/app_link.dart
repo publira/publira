@@ -104,6 +104,15 @@ String stripLocalePrefix(String pathname) {
   return _join(segments.sublist(1));
 }
 
+/// Whether [incomingHost] is the hostname of [tenantHost], compared whole
+/// and without regard to case: a prefix or suffix match would take
+/// `shop.example.evil.test` or `evil-shop.example` for the tenant.
+///
+/// Neither side's port is looked at, so a link naming any port of the
+/// tenant host is accepted. The platform verifies the hostname alone (the
+/// `android:host` of the App Links filters, the `applinks:` associated
+/// domain), and the link only picks an in-app path whose content comes
+/// from the pinned tenant whatever port it named.
 bool _hostMatches(String incomingHost, String tenantHost) {
   final configured = tenantHost.trim().toLowerCase();
   if (configured.isEmpty) {
