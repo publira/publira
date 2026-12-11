@@ -20,6 +20,10 @@ import {
 } from "#lib/form-schemas";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
 import { createPlatformTenant, platformTenantsCacheTag } from "#lib/tenants";
 import { platformEndUsersCacheTag } from "#lib/users";
 
@@ -83,8 +87,14 @@ export const createTenantAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    createPlatformTenant({ ...parsed.data, locale })
+    withReauthentication(locale, "platform_operator", () =>
+      createPlatformTenant({ ...parsed.data, locale })
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };

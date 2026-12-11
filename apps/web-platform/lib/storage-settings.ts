@@ -23,6 +23,8 @@ import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { stepUpCallOptions } from "./step-up";
 import type { PlatformStorageSettings } from "./storage-settings-shared";
 
 export type { PlatformStorageSettings } from "./storage-settings-shared";
@@ -214,6 +216,7 @@ const writeFailure = async (
   locale: Locale,
   fallbackKey: PlatformMessageKey
 ): Promise<{ message: string; ok: false }> => {
+  rethrowReauthenticationRequiredRpcError(cause);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
@@ -297,7 +300,7 @@ export const updatePlatformStorageSettings = async (
     const response =
       await apiClient.storageSettings.updatePlatformStorageSettings(
         { ...input, expectedRevision },
-        buildSessionHeaders(sessionId)
+        await stepUpCallOptions(sessionId)
       );
 
     return { ok: true, settings: toPlatformStorageSettings(response.settings) };

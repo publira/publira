@@ -5,6 +5,7 @@ import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getOperatorRoleSelectItems } from "#lib/operator-labels";
@@ -31,6 +32,7 @@ export const OperatorRoleForm = async ({
 
   return (
     <ActionForm.Root action={updateOperatorRoleAction}>
+      <Reauthentication.Request />
       <input name="operator_id" type="hidden" value={operatorId} />
       <input name="operator_public_id" type="hidden" value={operatorPublicId} />
       <div className="grid gap-4">

@@ -14,6 +14,7 @@ import {
   RETURN_TO_HEADER_NAME,
   sanitizeRedirectPath,
 } from "./auth-shared";
+import { clearStepUpCookie } from "./step-up";
 
 /**
  * Reported by a read that runs inside a `"use cache"` scope, where the redirect
@@ -27,7 +28,7 @@ export interface SessionRejectable {
 }
 
 /**
- * Drop the local session cookie.
+ * Drop the local session cookie, and the step-up token earned on it.
  *
  * **Server Actions only.** `cookies().delete()` needs a response whose headers
  * are still open, and `updateTag()` is rejected outside an Action, so this
@@ -39,6 +40,7 @@ export const clearPlatformSessionCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
   cookieStore.delete(PLATFORM_SESSION_COOKIE_NAME);
   updateTag(PLATFORM_SESSION_CACHE_TAG);
+  await clearStepUpCookie();
 };
 
 /**

@@ -29,6 +29,10 @@ import {
   updatePlatformOperatorRole,
 } from "#lib/operators";
 import type { PlatformOperatorSummary } from "#lib/operators";
+import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
 import { isPlatformSuperAdmin } from "#lib/roles";
 
 /**
@@ -127,12 +131,18 @@ export const updateOperatorRoleAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformOperatorRole({
-      locale,
-      role,
-      operatorId: id,
-    })
+    withReauthentication(locale, "platform_super_admin", () =>
+      updatePlatformOperatorRole({
+        locale,
+        role,
+        operatorId: id,
+      })
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformOperatorsCacheTag);
   updateTag(platformDashboardCacheTag);
@@ -267,8 +277,14 @@ export const deactivateOperatorAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    deactivatePlatformOperator(resolved.target.id, locale)
+    withReauthentication(locale, "platform_super_admin", () =>
+      deactivatePlatformOperator(resolved.target.id, locale)
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return result;

@@ -83,7 +83,13 @@ test.describe("platform tenant members", () => {
     await rowFor(page, email)
       .getByRole("button", { exact: true, name: "Change role" })
       .click();
-    const dialog = page.getByRole("dialog");
+
+    // The one dialog with the roles, since Confirm it's you can open beside it
+    // once the role is submitted.
+    const dialog = page
+      .getByRole("dialog")
+      .filter({ has: page.getByRole("radio", { name: "Auditor" }) });
+
     await dialog.getByRole("radio", { name: "Auditor" }).check();
     await dialog
       .getByRole("button", { exact: true, name: "Change role" })

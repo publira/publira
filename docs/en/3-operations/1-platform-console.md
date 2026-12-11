@@ -2,7 +2,7 @@
 title: The Platform Console and publiractl
 description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, and remove a two-step verification an operator lost.
 published: 2026-10-06
-updated: 2026-11-26
+updated: 2026-12-11
 ---
 
 An install is managed from one of two places, and most tasks can be done from either. This page says how they differ, how the Platform Console gets its first operator, and how operators are added and given roles after that.
@@ -115,6 +115,26 @@ The platform can require it of every operator, as [Security](./12-security/2-two
 There is no form that changes your password while you are signed in. Sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours.
 
 ![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
+
+### Confirming it's you
+
+The Platform Console keeps you signed in for a day, so the changes a session someone else got hold of could do the most harm with ask you to prove it is still you, even while you are signed in:
+
+- Adding an operator, changing an operator's role, and deactivating an operator.
+- Creating a tenant, changing its name or domains, and deleting it.
+- Adding a member to a tenant, inviting one, and changing a member's role.
+- Deleting a user's account.
+- Saving the email, storage, or search settings.
+- Saving the security, community, or retention policies.
+
+The first of them you make shows **Confirm it's you**. Answer it in one of these ways:
+
+- Enter your **Password** and choose **Continue**.
+- If you have turned on two-step verification, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
+
+![Confirm it's you, opened by Add on the Add operator form: the Password field above Cancel and Continue.](./platform-console-confirm-its-you.png)
+
+The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change email address** asks for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
 
 ### Lost two-step verification
 

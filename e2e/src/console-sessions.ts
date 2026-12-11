@@ -1,8 +1,8 @@
 import type { Browser, Cookie, Page } from "@playwright/test";
 import { test as base } from "@playwright/test";
 
-import { answerReauthentication } from "./admin";
 import { recordIssuedSessionCookies } from "./known-secrets";
+import { answerReauthentication } from "./reauthentication";
 import { fillLoginForm } from "./session";
 
 /** The email address and the password an account signs in to a console with. */

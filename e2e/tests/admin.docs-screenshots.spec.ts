@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import { reauthenticationDialog, signInAsAdmin } from "../src/admin";
+import { signInAsAdmin } from "../src/admin";
 import type { ConsoleSessions } from "../src/console-sessions";
 import { test } from "../src/console-sessions";
 import { applyScenarioSql } from "../src/db";
@@ -16,6 +16,7 @@ import {
   setDocsLocale,
 } from "../src/docs-screenshots";
 import { fillField } from "../src/forms";
+import { reauthenticationDialog } from "../src/reauthentication";
 import {
   ADMIN_MFA_SETTINGS_ADMIN,
   ADMIN_MFA_SETTINGS_SCENARIO,

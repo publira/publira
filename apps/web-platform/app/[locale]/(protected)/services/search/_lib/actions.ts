@@ -11,6 +11,10 @@ import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
+import {
   getPlatformSearchSettings,
   platformSearchSettingsCacheTag,
   testPlatformSearchConnection,
@@ -72,12 +76,18 @@ export const updatePlatformSearchSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformSearchSettings(
-      toSearchInput(parsed.data),
-      parsed.data.revision,
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformSearchSettings(
+        toSearchInput(parsed.data),
+        parsed.data.revision,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return {
@@ -173,20 +183,26 @@ export const updatePlatformSearchAnalysisAction = async (
         };
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformSearchSettings(
-      {
-        ...change,
-        engine: settings.engine,
-        index: settings.index,
-        password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
-        url: settings.url,
-        username: settings.username,
-      },
-      parsed.data.revision,
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformSearchSettings(
+        {
+          ...change,
+          engine: settings.engine,
+          index: settings.index,
+          password: "",
+          passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+          url: settings.url,
+          username: settings.username,
+        },
+        parsed.data.revision,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     // The reason sits next to the editor; the form's own message says only

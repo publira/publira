@@ -5,6 +5,7 @@ import {
   SEARCH_PASSWORD_CLEAR,
   SEARCH_PASSWORD_UNCHANGED,
 } from "#lib/search-settings-shared";
+import type * as StepUpModule from "#lib/step-up";
 
 const {
   mockAssertSameOrigin,
@@ -22,6 +23,13 @@ const {
   mockTestPlatformSearchConnection: vi.fn(),
   mockUpdatePlatformSearchSettings: vi.fn(),
   mockUpdateTag: vi.fn(),
+}));
+
+// This browser holds a step-up token, so each Action reaches the call it
+// makes; asking before the call is `lib/reauthentication.test.ts`'s.
+vi.mock("#lib/step-up", async (importOriginal) => ({
+  ...(await importOriginal<typeof StepUpModule>()),
+  hasStepUpToken: () => Promise.resolve(true),
 }));
 
 vi.mock("next/cache", () => ({

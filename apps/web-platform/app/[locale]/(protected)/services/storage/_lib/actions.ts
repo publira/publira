@@ -11,6 +11,10 @@ import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
+import {
   platformStorageSettingsCacheTag,
   testPlatformStorageConnection,
   updatePlatformStorageSettings,
@@ -67,12 +71,18 @@ export const updatePlatformStorageSettingsAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformStorageSettings(
-      toStorageInput(parsed.data),
-      parsed.data.revision,
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformStorageSettings(
+        toStorageInput(parsed.data),
+        parsed.data.revision,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return { message: result.message, ok: false };

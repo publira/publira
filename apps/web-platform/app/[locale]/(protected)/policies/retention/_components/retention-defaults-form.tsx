@@ -5,6 +5,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformRetentionDefaults } from "#lib/platform-policy";
 
 import { PolicyLimitField } from "../../_components/policy-limit-field";
@@ -39,6 +40,7 @@ export const RetentionDefaultsForm = ({
       action={updatePlatformRetentionDefaultsAction}
       className="grid gap-4 sm:max-w-3xl"
     >
+      <Reauthentication.Request />
       <input name="revision" type="hidden" value={String(revision)} />
       <p className="text-xs text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-3 w-80" />}>

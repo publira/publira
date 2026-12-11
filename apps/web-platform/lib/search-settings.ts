@@ -28,6 +28,7 @@ import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale, getPlatformLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { SEARCH_PASSWORD_UNCHANGED } from "./search-settings-shared";
 import type {
   PlatformSearchBuildState,
@@ -35,6 +36,7 @@ import type {
   PlatformSearchServing,
   PlatformSearchSettings,
 } from "./search-settings-shared";
+import { stepUpCallOptions } from "./step-up";
 
 export type { PlatformSearchSettings } from "./search-settings-shared";
 
@@ -450,6 +452,7 @@ const writeFailure = async (
   fallbackKey: PlatformMessageKey,
   analysisFields: readonly string[] = ["analysis"]
 ): Promise<SearchSettingsWriteFailure> => {
+  rethrowReauthenticationRequiredRpcError(cause);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
@@ -587,7 +590,7 @@ export const updatePlatformSearchSettings = async (
           url: input.url,
           username: input.username,
         },
-        buildSessionHeaders(sessionId)
+        await stepUpCallOptions(sessionId)
       );
 
     return { ok: true, settings: toPlatformSearchSettings(response.settings) };

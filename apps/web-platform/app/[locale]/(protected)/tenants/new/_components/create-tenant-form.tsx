@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { AdminDomainPreview } from "#components/admin-domain-preview";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { TenantDomainCautions } from "#components/tenant-domain-cautions";
 
 import { createTenantAction } from "../_lib/actions";
@@ -24,6 +25,7 @@ export const CreateTenantForm = () => (
     action={createTenantAction}
     className="grid gap-4 sm:max-w-2xl"
   >
+    <Reauthentication.Request />
     <Field.Root>
       <Field.Label required>
         <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>

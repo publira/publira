@@ -404,7 +404,7 @@ test.describe("platform operator management", () => {
         return (await deactivate.count()) > 0;
       });
       await confirmDangerAction(page, "Deactivate", "Deactivate");
-      await page.waitForURL((url) => url.pathname === "/operators");
+      await expect(page).toHaveURL(/\/operators(?:[?#]|$)/u);
 
       await expect(
         listRow(page, SCENARIO_DEACTIVATED_OPERATOR.email).getByText(
@@ -462,7 +462,7 @@ test.describe("platform operator management", () => {
     await changeRoleTo(page, "Auditor");
 
     await confirmDangerAction(page, "Deactivate", "Deactivate");
-    await page.waitForURL((url) => url.pathname === "/operators");
+    await expect(page).toHaveURL(/\/operators(?:[?#]|$)/u);
 
     expect(
       auditActionCount(operatorId, "operator_created"),

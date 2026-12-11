@@ -19,6 +19,10 @@ import { platformDashboardCacheTag } from "#lib/dashboard";
 import { requiredRecordId } from "#lib/form-schemas";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
 import { canManageEndUsers } from "#lib/roles";
 import {
   deletePlatformEndUser,
@@ -147,8 +151,14 @@ export const deleteEndUserAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    deletePlatformEndUser(resolved.userId, locale)
+    withReauthentication(locale, "platform_operator", () =>
+      deletePlatformEndUser(resolved.userId, locale)
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   if (!result.ok) {
     return result;

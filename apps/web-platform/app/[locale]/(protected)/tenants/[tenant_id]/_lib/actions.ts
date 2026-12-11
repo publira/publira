@@ -20,6 +20,10 @@ import {
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
+  isReauthenticationRequired,
+  withReauthentication,
+} from "#lib/reauthentication";
+import {
   addPlatformTenantMember,
   cancelPlatformTenantAdminInvitation,
   createPlatformTenantAdminInvitation,
@@ -241,8 +245,14 @@ export const deleteTenantAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    deletePlatformTenant(parsed.data.tenantId, parsed.data.name, locale)
+    withReauthentication(locale, "platform_super_admin", () =>
+      deletePlatformTenant(parsed.data.tenantId, parsed.data.name, locale)
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantsCacheTag);
   updateTag(platformDashboardCacheTag);
@@ -279,12 +289,18 @@ export const updateTenantNameAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformTenant(
-      parsed.data.tenantId,
-      { name: parsed.data.name },
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformTenant(
+        parsed.data.tenantId,
+        { name: parsed.data.name },
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantsCacheTag);
   updateTag(platformEndUsersCacheTag);
@@ -323,16 +339,22 @@ export const updateTenantDomainAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformTenant(
-      parsed.data.tenantId,
-      {
-        adminDomain: parsed.data.adminDomain,
-        domain: parsed.data.domain,
-        imageDomain: parsed.data.imageDomain,
-      },
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformTenant(
+        parsed.data.tenantId,
+        {
+          adminDomain: parsed.data.adminDomain,
+          domain: parsed.data.domain,
+          imageDomain: parsed.data.imageDomain,
+        },
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantsCacheTag);
   updateTag(platformAuditLogsCacheTag);
@@ -369,8 +391,14 @@ export const addTenantMemberAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    addPlatformTenantMember({ ...parsed.data, locale })
+    withReauthentication(locale, "platform_operator", () =>
+      addPlatformTenantMember({ ...parsed.data, locale })
+    )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantCacheTag(parsed.data.tenantId));
   updateTag(platformEndUsersCacheTag);
@@ -411,13 +439,19 @@ export const updateTenantMemberRoleAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    updatePlatformTenantMemberRole(
-      parsed.data.tenantId,
-      parsed.data.userId,
-      parsed.data.role,
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformTenantMemberRole(
+        parsed.data.tenantId,
+        parsed.data.userId,
+        parsed.data.role,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantCacheTag(parsed.data.tenantId));
 
@@ -496,12 +530,18 @@ export const createTenantAdminInvitationAction = async (
   }
 
   const result = await withPlatformSessionReauth(() =>
-    createPlatformTenantAdminInvitation(
-      parsed.data.tenantId,
-      parsed.data.email,
-      locale
+    withReauthentication(locale, "platform_operator", () =>
+      createPlatformTenantAdminInvitation(
+        parsed.data.tenantId,
+        parsed.data.email,
+        locale
+      )
     )
   );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
 
   updateTag(platformTenantCacheTag(parsed.data.tenantId));
   updateTag(platformEndUsersCacheTag);

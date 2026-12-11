@@ -25,6 +25,7 @@ import { AdminDomainPreview } from "#components/admin-domain-preview";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import { TenantDomainCautions } from "#components/tenant-domain-cautions";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
@@ -146,6 +147,7 @@ const DeleteTenantForm = ({
       <Dialog.Viewport>
         <Dialog.Popup>
           <ActionForm.Root action={deleteTenantAction} className="grid gap-4">
+            <Reauthentication.Request />
             <DeleteTenantDialog.CloseOnSuccess />
             <input name="tenant_id" type="hidden" value={tenantId} />
 
@@ -380,6 +382,7 @@ const TenantDetailContent = async ({
                   </ConsoleSection.Heading>
                 </ConsoleSection.Header>
                 <ActionForm.Root action={updateTenantNameAction}>
+                  <Reauthentication.Request />
                   <input name="tenant_id" type="hidden" value={tenant.id} />
                   <div className="grid gap-4">
                     <Field.Root>
@@ -460,6 +463,7 @@ const TenantDetailContent = async ({
                 </ConsoleSection.Header>
                 <TenantDomainCautions showUpdateCaution />
                 <ActionForm.Root action={updateTenantDomainAction}>
+                  <Reauthentication.Request />
                   <input name="tenant_id" type="hidden" value={tenant.id} />
                   <div className="grid gap-4">
                     <Field.Root>

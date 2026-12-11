@@ -8,6 +8,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Fragment, Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as Reauthentication from "#components/reauthentication";
 import type { PlatformStorageSettings } from "#lib/storage-settings-shared";
 
 import {
@@ -64,6 +65,7 @@ export const StorageSettingsForm = ({
         action={updatePlatformStorageSettingsAction}
         className="grid gap-5 sm:max-w-3xl"
       >
+        <Reauthentication.Request />
         <input
           name="revision"
           type="hidden"

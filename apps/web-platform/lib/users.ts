@@ -19,6 +19,8 @@ import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { stepUpCallOptions } from "./step-up";
 import { platformTenantsCacheTag } from "./tenants";
 
 export interface PlatformEndUserSummary {
@@ -474,11 +476,12 @@ export const deletePlatformEndUser = async (
   try {
     await apiClient.users.deleteEndUser(
       { userId: normalizedUserId },
-      buildSessionHeaders(sid)
+      await stepUpCallOptions(sid)
     );
 
     return { ok: true };
   } catch (error) {
+    rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 

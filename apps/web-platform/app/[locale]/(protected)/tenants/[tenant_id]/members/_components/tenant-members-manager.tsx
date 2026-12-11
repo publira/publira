@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
+import * as Reauthentication from "#components/reauthentication";
 import { getMessagesFor } from "#lib/messages";
 import type {
   PlatformTenantAdminInvitation,
@@ -236,6 +237,7 @@ const TenantMemberRoleForm = ({
             action={updateTenantMemberRoleAction}
             className="grid gap-4"
           >
+            <Reauthentication.Request />
             <TenantMemberRoleDialog.CloseOnSuccess />
             <input name="tenant_id" type="hidden" value={tenantId} />
             <input name="member_user_id" type="hidden" value={member.userId} />
@@ -609,6 +611,7 @@ export const TenantMembersManager = async ({
           action={createTenantAdminInvitationAction}
           className="grid gap-4"
         >
+          <Reauthentication.Request />
           <input name="tenant_id" type="hidden" value={tenantId} />
           <Field.Root>
             <Field.Label required>
@@ -798,6 +801,7 @@ export const TenantMembersManager = async ({
           </ConsoleSection.Heading>
         </ConsoleSection.Header>
         <ActionForm.Root action={addTenantMemberAction} className="grid gap-4">
+          <Reauthentication.Request />
           <input name="tenant_id" type="hidden" value={tenantId} />
           <Field.Root>
             <Field.Label required>

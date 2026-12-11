@@ -19,6 +19,13 @@ import {
   SEARCH_PASSWORD_UNCHANGED,
 } from "./search-settings-shared";
 
+// The RPCs that ask for a re-authentication carry the session alone here: the
+// step-up token beside it is read from a cookie these tests do not set.
+vi.mock("./step-up", () => ({
+  stepUpCallOptions: (sessionId: string) =>
+    Promise.resolve({ headers: { Authorization: `Bearer ${sessionId}` } }),
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
