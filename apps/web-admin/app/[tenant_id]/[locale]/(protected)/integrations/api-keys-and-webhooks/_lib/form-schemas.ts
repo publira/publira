@@ -16,6 +16,9 @@ export const MAX_API_KEY_NAME_LENGTH = 100;
 /** Mirrors `tenantwebhooks.ValidateURL`. */
 export const MAX_WEBHOOK_URL_LENGTH = 2048;
 
+/** The largest value a proto enum takes. */
+const MAX_ENUM_VALUE = 2_147_483_647;
+
 export const apiKeyCreateFormFields = {
   name: { kind: "value", name: "name" },
   scopes: { kind: "values", name: "scopes" },
@@ -31,6 +34,7 @@ export const webhookEndpointFormFields = {
   enabled: { kind: "value", name: "enabled" },
   eventTypes: { kind: "values", name: "event_types" },
   tenantId: { kind: "value", name: "tenant_id" },
+  unknownEventTypes: { kind: "values", name: "unknown_event_types" },
   url: { kind: "value", name: "url" },
 } as const;
 
@@ -95,19 +99,40 @@ export const webhookEndpointFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
   const urlMessage = t("admin.settings.webhooks.validation.url_https");
 
-  return z.object({
-    enabled: checkboxOnFormSchema,
-    eventTypes: z
-      .array(z.enum(WEBHOOK_EVENT_TYPES))
-      .min(1, t("admin.settings.webhooks.validation.events_required"))
-      .transform((eventTypes) => [...new Set(eventTypes)]),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-    url: requiredTrimmedString(
-      t("admin.settings.webhooks.validation.url_required"),
-      MAX_WEBHOOK_URL_LENGTH,
-      t("admin.settings.webhooks.validation.url_length")
-    ).refine(isWebhookUrl, urlMessage),
-  });
+  const invalidMessage = t("admin.settings.webhooks.validation.invalid");
+
+  return z
+    .object({
+      enabled: checkboxOnFormSchema,
+      eventTypes: z
+        .array(z.enum(WEBHOOK_EVENT_TYPES))
+        .transform((eventTypes) => [...new Set(eventTypes)]),
+      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
+      // The events a newer server added, which the form posts back as numbers
+      // because this console has no name for them.
+      unknownEventTypes: z
+        .array(
+          z.coerce
+            .number(invalidMessage)
+            .int(invalidMessage)
+            .min(1, invalidMessage)
+            .max(MAX_ENUM_VALUE, invalidMessage)
+        )
+        .transform((eventTypes) => [...new Set(eventTypes)]),
+      url: requiredTrimmedString(
+        t("admin.settings.webhooks.validation.url_required"),
+        MAX_WEBHOOK_URL_LENGTH,
+        t("admin.settings.webhooks.validation.url_length")
+      ).refine(isWebhookUrl, urlMessage),
+    })
+    .refine(
+      (input) =>
+        input.eventTypes.length > 0 || input.unknownEventTypes.length > 0,
+      {
+        message: t("admin.settings.webhooks.validation.events_required"),
+        path: ["eventTypes"],
+      }
+    );
 };
 
 export const webhookEndpointIdFormSchema = async (locale: Locale) => {

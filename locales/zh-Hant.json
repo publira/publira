@@ -4306,7 +4306,8 @@
           "purchases_label": "購買記錄",
           "purchases_description": "購買記錄，以及每位購買者的電子郵件地址。",
           "catalog_write_label": "編輯作品",
-          "catalog_write_description": "建立和更新系列與章節及其頁面、封面圖和作者，並預約章節的發布。發布前必須審核時，已預約的章節須等待租戶管理員核准。"
+          "catalog_write_description": "建立和更新系列與章節及其頁面、封面圖和作者，並預約章節的發布。發布前必須審核時，已預約的章節須等待租戶管理員核准。",
+          "unknown_label": "未知範圍（{$number}）"
         },
         "create_title": "建立API金鑰",
         "name": "名稱",
@@ -4367,7 +4368,9 @@
           "coin_pack_purchased_description": "記錄了讀者對代幣包的購買。",
           "tip_received": "收到打賞",
           "tip_received_description": "記錄了讀者對章節作者的打賞。",
-          "test": "測試事件"
+          "test": "測試事件",
+          "unknown": "此主控台無法編輯的事件",
+          "unknown_description": "此主控台尚無法處理該事件。儲存後仍會維持訂閱。"
         },
         "enabled": "啟用",
         "enabled_description": "未啟用的端點不會收到任何內容。",

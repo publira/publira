@@ -99,6 +99,7 @@ describe("api-keys", () => {
           prefix: "pbk_abcdefghijkl",
           revokedAt: "",
           scopes: ["catalog", "purchases", "catalog_write"],
+          unknownScopes: [],
         },
       ],
       nextToken: "next-page",
@@ -134,15 +135,23 @@ describe("api-keys", () => {
     });
   });
 
-  it("leaves off a scope this console has no word for", async () => {
+  it("keeps a scope this console has no word for by its number", async () => {
     mockListApi.mockResolvedValueOnce({
-      apiKeys: [{ ...storedKey, scopes: [ApiKeyScope.CATALOG_READ, 99] }],
+      apiKeys: [
+        {
+          ...storedKey,
+          scopes: [ApiKeyScope.UNSPECIFIED, ApiKeyScope.CATALOG_READ, 99],
+        },
+      ],
     });
     const { listApiKeys } = await import("./api-keys");
 
     const result = await listApiKeys("TENANT001", "en");
 
-    expect(result.apiKeys[0]?.scopes).toEqual(["catalog"]);
+    expect(result.apiKeys[0]).toMatchObject({
+      scopes: ["catalog"],
+      unknownScopes: [99],
+    });
   });
 
   it("reports a failed read without throwing", async () => {

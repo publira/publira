@@ -4306,7 +4306,8 @@
           "purchases_label": "구매",
           "purchases_description": "구매와 구매자별 이메일 주소.",
           "catalog_write_label": "작품 편집",
-          "catalog_write_description": "시리즈와 에피소드를 만들고 수정하며, 그 페이지, 커버 이미지, 작가를 등록하고, 에피소드 공개를 예약합니다. 공개 전 검토가 필수일 때는 예약한 에피소드가 테넌트 관리자의 승인을 기다립니다."
+          "catalog_write_description": "시리즈와 에피소드를 만들고 수정하며, 그 페이지, 커버 이미지, 작가를 등록하고, 에피소드 공개를 예약합니다. 공개 전 검토가 필수일 때는 예약한 에피소드가 테넌트 관리자의 승인을 기다립니다.",
+          "unknown_label": "알 수 없는 범위 ({$number})"
         },
         "create_title": "API 키 만들기",
         "name": "이름",
@@ -4367,7 +4368,9 @@
           "coin_pack_purchased_description": "독자의 코인 팩 구매가 기록될 때.",
           "tip_received": "팁 수신",
           "tip_received_description": "독자가 에피소드 작가에게 보낸 팁이 기록될 때.",
-          "test": "테스트 이벤트"
+          "test": "테스트 이벤트",
+          "unknown": "이 콘솔에서 편집할 수 없는 이벤트",
+          "unknown_description": "이 콘솔이 아직 다루지 못하는 이벤트입니다. 저장해도 구독은 유지됩니다."
         },
         "enabled": "사용",
         "enabled_description": "사용하지 않는 엔드포인트로는 아무것도 보내지 않습니다.",
