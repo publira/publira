@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # check-deploy-compose.sh — Fail when infra/deploy/compose.yaml does not render,
 # when its .env.example does not list exactly the variables it reads, when the
-# ACME contact no longer turns the proxy's TLS on and off, when the .env
+# ACME contact no longer turns the proxy's TLS on and off, when `publiractl`
+# is not given the Redis `server` is, when the .env
 # `publiractl env generate` writes from it leaves a secret empty, or when the
 # archive a release publishes it in lacks a file it names on the host.
 #
@@ -86,6 +87,18 @@ if [ -n "$(edge_tls_hosts)" ]; then
   failed=1
 fi
 
+# `job erase-tenants` run by hand erases a deleted tenant's entries from the
+# Redis it is given, and the `unlock-sign-in` commands lift a lock there, so
+# publiractl has to be given the one `server` keeps them in. Without one, the
+# erasure leaves the entries to expire and the lift fails.
+redis_urls="$(COMPOSE_PROFILES=publiractl docker compose -f "${compose_file}" --env-file "${work}/.env" config --format json server publiractl |
+  jq -r '[.services.server, .services.publiractl | .environment.PUBLIRA_REDIS_URL // ""] | @tsv')"
+IFS=$'\t' read -r server_redis_url publiractl_redis_url <<< "${redis_urls}"
+if [ -z "${server_redis_url}" ] || [ "${publiractl_redis_url}" != "${server_redis_url}" ]; then
+  echo "${compose_file} gives publiractl PUBLIRA_REDIS_URL='${publiractl_redis_url}', want the one server is given, '${server_redis_url}'." >&2
+  failed=1
+fi
+
 # The generator writes every secret the example lists, and the operator fills
 # in the image tag and the hosts and nothing else that `docker compose`
 # requires. A secret is named for what it is, which is how one that only an
@@ -149,4 +162,4 @@ done <<< "${host_paths}"
 if [ "${failed}" -ne 0 ]; then
   exit 1
 fi
-echo "${compose_file} renders, ${env_example} lists every variable it reads, the ACME contact turns TLS on, publiractl env generate fills in every secret, and $(basename "${archive}") holds every file it names."
+echo "${compose_file} renders, ${env_example} lists every variable it reads, the ACME contact turns TLS on, publiractl is given the Redis server is, publiractl env generate fills in every secret, and $(basename "${archive}") holds every file it names."
