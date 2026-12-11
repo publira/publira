@@ -378,6 +378,8 @@ export const PlatformStorageSettingsService: GenService<{
     output: typeof GetPlatformStorageSettingsResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings
    */
   updatePlatformStorageSettings: {

@@ -45,6 +45,12 @@ const operatorActionName = (action: string) => {
       return <Message message="platform.audit.actions.operator_mfa_verified" />;
     }
 
+    case "operator_reauthenticated": {
+      return (
+        <Message message="platform.audit.actions.operator_reauthenticated" />
+      );
+    }
+
     case "operator_resumed": {
       return <Message message="platform.audit.actions.operator_resumed" />;
     }

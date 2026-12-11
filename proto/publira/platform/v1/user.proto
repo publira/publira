@@ -102,5 +102,6 @@ service PlatformUserService {
   rpc GetEndUser(GetEndUserRequest) returns (GetEndUserResponse) {}
   rpc SuspendEndUser(SuspendEndUserRequest) returns (SuspendEndUserResponse) {}
   rpc UnsuspendEndUser(UnsuspendEndUserRequest) returns (UnsuspendEndUserResponse) {}
+  // Requires a recent re-authentication.
   rpc DeleteEndUser(DeleteEndUserRequest) returns (DeleteEndUserResponse) {}
 }

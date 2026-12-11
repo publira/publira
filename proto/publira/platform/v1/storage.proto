@@ -118,6 +118,7 @@ message TestPlatformStorageConnectionResponse {
 
 service PlatformStorageSettingsService {
   rpc GetPlatformStorageSettings(GetPlatformStorageSettingsRequest) returns (GetPlatformStorageSettingsResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdatePlatformStorageSettings(UpdatePlatformStorageSettingsRequest) returns (UpdatePlatformStorageSettingsResponse) {}
   rpc TestPlatformStorageConnection(TestPlatformStorageConnectionRequest) returns (TestPlatformStorageConnectionResponse) {}
 }

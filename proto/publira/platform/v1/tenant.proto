@@ -283,7 +283,9 @@ message UpdateTenantResponse {
 service PlatformTenantService {
   rpc ListTenants(ListTenantsRequest) returns (ListTenantsResponse) {}
   rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {}
+  // Requires a recent re-authentication.
   rpc CreateTenant(CreateTenantRequest) returns (CreateTenantResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdateTenant(UpdateTenantRequest) returns (UpdateTenantResponse) {}
   // Stops serving the tenant, and leaves its data as it is. The public API,
   // the admin API, and the image routes refuse it from then on, as
@@ -331,6 +333,7 @@ service PlatformTenantService {
   // Nothing outside the install is told: a subscription a reader holds with
   // the tenant's payment provider or app store is not cancelled, and nothing
   // is refunded.
+  // Requires a recent re-authentication.
   rpc DeleteTenant(DeleteTenantRequest) returns (DeleteTenantResponse) {}
   rpc ListTenantMembers(ListTenantMembersRequest) returns (ListTenantMembersResponse) {}
   // An account that is suspended is refused with failed_precondition and the
@@ -338,10 +341,13 @@ service PlatformTenantService {
   // address was never confirmed, or whose password was not set by someone who
   // had proved the address, such as one chosen on a sign-up form, with
   // ACCOUNT_UNCONFIRMED: such an account is invited instead.
+  // Requires a recent re-authentication.
   rpc AddTenantMember(AddTenantMemberRequest) returns (AddTenantMemberResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdateTenantMemberRole(UpdateTenantMemberRoleRequest) returns (UpdateTenantMemberRoleResponse) {}
   rpc RemoveTenantMember(RemoveTenantMemberRequest) returns (RemoveTenantMemberResponse) {}
   rpc ListTenantAdminInvitations(ListTenantAdminInvitationsRequest) returns (ListTenantAdminInvitationsResponse) {}
+  // Requires a recent re-authentication.
   rpc CreateTenantAdminInvitation(CreateTenantAdminInvitationRequest) returns (CreateTenantAdminInvitationResponse) {}
   rpc ResendTenantAdminInvitation(ResendTenantAdminInvitationRequest) returns (ResendTenantAdminInvitationResponse) {}
   rpc CancelTenantAdminInvitation(CancelTenantAdminInvitationRequest) returns (CancelTenantAdminInvitationResponse) {}

@@ -711,6 +711,8 @@ export const PlatformPolicyService: GenService<{
     output: typeof GetPlatformPolicyResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy
    */
   updatePlatformPolicy: {
@@ -727,6 +729,8 @@ export const PlatformPolicyService: GenService<{
     output: typeof GetPlatformRetentionDefaultsResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults
    */
   updatePlatformRetentionDefaults: {

@@ -352,6 +352,8 @@ export const PlatformEmailSettingsService: GenService<{
     output: typeof GetPlatformEmailSettingsResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings
    */
   updatePlatformEmailSettings: {

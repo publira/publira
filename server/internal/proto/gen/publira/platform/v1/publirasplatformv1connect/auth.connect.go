@@ -66,6 +66,9 @@ const (
 	PlatformAuthServiceConfirmEmailChangeProcedure = "/publira.platform.v1.PlatformAuthService/ConfirmEmailChange"
 	// PlatformAuthServiceGetMeProcedure is the procedure name of the PlatformAuthService's GetMe RPC.
 	PlatformAuthServiceGetMeProcedure = "/publira.platform.v1.PlatformAuthService/GetMe"
+	// PlatformAuthServiceReauthenticateProcedure is the procedure name of the PlatformAuthService's
+	// Reauthenticate RPC.
+	PlatformAuthServiceReauthenticateProcedure = "/publira.platform.v1.PlatformAuthService/Reauthenticate"
 )
 
 var (
@@ -174,6 +177,13 @@ var (
 			Procedure:  PlatformAuthServiceGetMeProcedure,
 		}
 	})
+	platformAuthServiceReauthenticateSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("Reauthenticate"),
+			Procedure:  PlatformAuthServiceReauthenticateProcedure,
+		}
+	})
 )
 
 // PlatformAuthServiceClient is a client for the publira.platform.v1.PlatformAuthService service.
@@ -200,6 +210,13 @@ type PlatformAuthServiceClient interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
+	// Exchanges the signed-in operator's password, or a code from their
+	// authenticator, for the step-up token the RPCs that say "Requires a recent
+	// re-authentication" ask for. Those refuse a token that is expired or was
+	// issued beside another session with permission_denied and the ErrorInfo
+	// reason REAUTHENTICATION_REQUIRED, which the console answers by asking the
+	// operator for this proof and sending the request again.
+	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 
 // NewPlatformAuthServiceClient constructs a client for the publira.platform.v1.PlatformAuthService
@@ -233,6 +250,13 @@ type PlatformAuthServiceHandler interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
+	// Exchanges the signed-in operator's password, or a code from their
+	// authenticator, for the step-up token the RPCs that say "Requires a recent
+	// re-authentication" ask for. Those refuse a token that is expired or was
+	// issued beside another session with permission_denied and the ErrorInfo
+	// reason REAUTHENTICATION_REQUIRED, which the console answers by asking the
+	// operator for this proof and sending the request again.
+	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 
 // RegisterPlatformAuthServiceHandler registers svc as the publira.platform.v1.PlatformAuthService
@@ -255,6 +279,7 @@ func RegisterPlatformAuthServiceHandler(server *connect.Server, svc PlatformAuth
 		connect.Method{Spec: platformAuthServiceVerifyEmailChangeTokenSpec(), Handler: adapter.verifyEmailChangeToken},
 		connect.Method{Spec: platformAuthServiceConfirmEmailChangeSpec(), Handler: adapter.confirmEmailChange},
 		connect.Method{Spec: platformAuthServiceGetMeSpec(), Handler: adapter.getMe},
+		connect.Method{Spec: platformAuthServiceReauthenticateSpec(), Handler: adapter.reauthenticate},
 	)
 }
 
@@ -319,6 +344,10 @@ func (UnimplementedPlatformAuthServiceHandler) ConfirmEmailChange(context.Contex
 
 func (UnimplementedPlatformAuthServiceHandler) GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.GetMe is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.Reauthenticate is not implemented")
 }
 
 type platformAuthServiceClient struct {
@@ -440,6 +469,14 @@ func (c *platformAuthServiceClient) ConfirmEmailChange(ctx context.Context, req 
 func (c *platformAuthServiceClient) GetMe(ctx context.Context, req *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error) {
 	var res v1.PlatformAuthServiceGetMeResponse
 	if err := c.client.CallUnary(ctx, platformAuthServiceGetMeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) Reauthenticate(ctx context.Context, req *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error) {
+	var res v1.PlatformAuthServiceReauthenticateResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceReauthenticateSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -621,6 +658,18 @@ func (h platformAuthServiceHandler) getMe(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.GetMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) reauthenticate(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceReauthenticateRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Reauthenticate(ctx, &req)
 	if err != nil {
 		return err
 	}

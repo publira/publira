@@ -73,8 +73,10 @@ var (
 // service.
 type PlatformPolicyServiceClient interface {
 	GetPlatformPolicy(context.Context, *v1.GetPlatformPolicyRequest) (*v1.GetPlatformPolicyResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformPolicy(context.Context, *v1.UpdatePlatformPolicyRequest) (*v1.UpdatePlatformPolicyResponse, error)
 	GetPlatformRetentionDefaults(context.Context, *v1.GetPlatformRetentionDefaultsRequest) (*v1.GetPlatformRetentionDefaultsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformRetentionDefaults(context.Context, *v1.UpdatePlatformRetentionDefaultsRequest) (*v1.UpdatePlatformRetentionDefaultsResponse, error)
 }
 
@@ -89,8 +91,10 @@ func NewPlatformPolicyServiceClient(client *connect.Client) PlatformPolicyServic
 // publira.platform.v1.PlatformPolicyService service.
 type PlatformPolicyServiceHandler interface {
 	GetPlatformPolicy(context.Context, *v1.GetPlatformPolicyRequest) (*v1.GetPlatformPolicyResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformPolicy(context.Context, *v1.UpdatePlatformPolicyRequest) (*v1.UpdatePlatformPolicyResponse, error)
 	GetPlatformRetentionDefaults(context.Context, *v1.GetPlatformRetentionDefaultsRequest) (*v1.GetPlatformRetentionDefaultsResponse, error)
+	// Requires a recent re-authentication.
 	UpdatePlatformRetentionDefaults(context.Context, *v1.UpdatePlatformRetentionDefaultsRequest) (*v1.UpdatePlatformRetentionDefaultsResponse, error)
 }
 

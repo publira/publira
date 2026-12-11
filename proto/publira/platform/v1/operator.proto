@@ -97,9 +97,12 @@ message DeactivateOperatorResponse {
 service PlatformOperatorService {
   rpc ListOperators(ListOperatorsRequest) returns (ListOperatorsResponse) {}
   rpc GetOperator(GetOperatorRequest) returns (GetOperatorResponse) {}
+  // Requires a recent re-authentication.
   rpc CreateOperator(CreateOperatorRequest) returns (CreateOperatorResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdateOperatorRole(UpdateOperatorRoleRequest) returns (UpdateOperatorRoleResponse) {}
   rpc SuspendOperator(SuspendOperatorRequest) returns (SuspendOperatorResponse) {}
   rpc UnsuspendOperator(UnsuspendOperatorRequest) returns (UnsuspendOperatorResponse) {}
+  // Requires a recent re-authentication.
   rpc DeactivateOperator(DeactivateOperatorRequest) returns (DeactivateOperatorResponse) {}
 }

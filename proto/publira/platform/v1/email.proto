@@ -96,6 +96,7 @@ message SendPlatformSmtpTestEmailResponse {
 
 service PlatformEmailSettingsService {
   rpc GetPlatformEmailSettings(GetPlatformEmailSettingsRequest) returns (GetPlatformEmailSettingsResponse) {}
+  // Requires a recent re-authentication.
   rpc UpdatePlatformEmailSettings(UpdatePlatformEmailSettingsRequest) returns (UpdatePlatformEmailSettingsResponse) {}
   rpc SendPlatformSmtpTestEmail(SendPlatformSmtpTestEmailRequest) returns (SendPlatformSmtpTestEmailResponse) {}
 }

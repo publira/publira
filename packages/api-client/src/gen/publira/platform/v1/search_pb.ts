@@ -702,6 +702,8 @@ export const PlatformSearchSettingsService: GenService<{
     output: typeof GetPlatformSearchSettingsResponseSchema;
   },
   /**
+   * Requires a recent re-authentication.
+   *
    * @generated from rpc publira.platform.v1.PlatformSearchSettingsService.UpdatePlatformSearchSettings
    */
   updatePlatformSearchSettings: {

@@ -117,6 +117,10 @@ const (
 	// as a session, and it admits nothing beside any session but the one it
 	// was earned on.
 	AudienceAdminStepUp = "admin-step-up"
+	// AudiencePlatformStepUp is the platform console's counterpart, kept apart
+	// from the admin one so a re-authentication one console earned admits
+	// nothing at the other.
+	AudiencePlatformStepUp = "platform-step-up"
 )
 
 // AccessTokenClaims are the claims embedded in API access tokens.
@@ -128,8 +132,8 @@ type AccessTokenClaims struct {
 	// EpisodeID scopes an AudienceMedia or AudienceAdminMedia token to one
 	// episode (primary key UUID). API access tokens leave it empty.
 	EpisodeID string `json:"eid,omitempty"`
-	// BoundSessionID names, on an AudienceAdminStepUp token, the `jti` of the
-	// session it was earned on. Every other token leaves it empty.
+	// BoundSessionID names, on an AudienceAdminStepUp or AudiencePlatformStepUp
+	// token, the `jti` of the session it was earned on. Every other token leaves it empty.
 	BoundSessionID string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
@@ -358,32 +362,63 @@ func (m *TokenManager) IssueStepUpToken(
 	credentialsVersion int32,
 	now time.Time,
 ) (token string, expiresAt time.Time, err error) {
-	subjectPublicID = strings.TrimSpace(subjectPublicID)
-	if subjectPublicID == "" {
-		return "", time.Time{}, errors.New("subject is required")
-	}
-	tenantID = strings.TrimSpace(tenantID)
-	if tenantID == "" {
+	if strings.TrimSpace(tenantID) == "" {
 		return "", time.Time{}, errors.New("tenant is required")
 	}
-	if sessionID == uuid.Nil {
-		return "", time.Time{}, errors.New("session is required")
-	}
-	return m.sign(AccessTokenClaims{
-		TenantID:           tenantID,
-		CredentialsVersion: credentialsVersion,
-		BoundSessionID:     sessionID.String(),
-	}, subjectPublicID, AudienceAdminStepUp, "", StepUpTokenTTL, now)
+	return m.issueStepUpToken(AudienceAdminStepUp, subjectPublicID, tenantID, sessionID, credentialsVersion, now)
 }
 
 // VerifyStepUpToken reports whether token is a step-up token this deployment
 // signed for the session whose claims session holds, and has not expired.
 func (m *TokenManager) VerifyStepUpToken(token string, session *AccessTokenClaims) error {
+	return m.verifyStepUpToken(AudienceAdminStepUp, token, session)
+}
+
+// IssuePlatformStepUpToken is IssueStepUpToken for a platform console
+// operator, whose session names no tenant.
+func (m *TokenManager) IssuePlatformStepUpToken(
+	subjectPublicID string,
+	sessionID uuid.UUID,
+	credentialsVersion int32,
+	now time.Time,
+) (token string, expiresAt time.Time, err error) {
+	return m.issueStepUpToken(AudiencePlatformStepUp, subjectPublicID, "", sessionID, credentialsVersion, now)
+}
+
+// VerifyPlatformStepUpToken is VerifyStepUpToken for a platform console
+// session.
+func (m *TokenManager) VerifyPlatformStepUpToken(token string, session *AccessTokenClaims) error {
+	return m.verifyStepUpToken(AudiencePlatformStepUp, token, session)
+}
+
+func (m *TokenManager) issueStepUpToken(
+	audience string,
+	subjectPublicID string,
+	tenantID string,
+	sessionID uuid.UUID,
+	credentialsVersion int32,
+	now time.Time,
+) (token string, expiresAt time.Time, err error) {
+	subjectPublicID = strings.TrimSpace(subjectPublicID)
+	if subjectPublicID == "" {
+		return "", time.Time{}, errors.New("subject is required")
+	}
+	if sessionID == uuid.Nil {
+		return "", time.Time{}, errors.New("session is required")
+	}
+	return m.sign(AccessTokenClaims{
+		TenantID:           strings.TrimSpace(tenantID),
+		CredentialsVersion: credentialsVersion,
+		BoundSessionID:     sessionID.String(),
+	}, subjectPublicID, audience, "", StepUpTokenTTL, now)
+}
+
+func (m *TokenManager) verifyStepUpToken(audience string, token string, session *AccessTokenClaims) error {
 	sessionID, _, ok := session.SessionID()
 	if !ok {
 		return errors.New("the session has no id to bind a step-up to")
 	}
-	claims, err := m.Verify(token, AudienceAdminStepUp)
+	claims, err := m.Verify(token, audience)
 	if err != nil {
 		return err
 	}

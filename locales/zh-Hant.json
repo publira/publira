@@ -8377,6 +8377,7 @@
         "operator_mfa_recovery_codes_regenerated": "重新產生了復原碼",
         "operator_mfa_reset": "移除了營運人員的兩步驟驗證",
         "operator_mfa_verified": "登入時的兩步驟驗證",
+        "operator_reauthenticated": "確認了身分",
         "operator_resumed": "恢復了營運人員",
         "operator_suspended": "暫停了營運人員",
         "operator_updated": "更新了營運人員",
