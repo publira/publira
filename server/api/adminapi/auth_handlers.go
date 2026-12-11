@@ -173,6 +173,7 @@ func (s *adminServer) Login(
 	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: email})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
+			auth.RejectPassword(req.Password)
 			auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, "", "invalid_credentials")
 			return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 		}

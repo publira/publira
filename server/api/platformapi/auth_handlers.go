@@ -223,6 +223,7 @@ func (s *platformServer) Login(
 	platformUser, err := s.queriesFor(ctx).GetPlatformUserByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
+			auth.RejectPassword(password)
 			auth.AuditEvent(ctx, "platform_login", "failure", "", "", "invalid_credentials")
 			return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 		}
@@ -234,7 +235,9 @@ func (s *platformServer) Login(
 		return nil, err
 	}
 	resolvedRole := auth.ResolvePlatformRole(roles)
-	if !auth.IsPlatformRole(resolvedRole) || !auth.VerifyPassword(password, platformUser.PasswordHash) {
+	// The password is compared first, so that an account without a role is
+	// refused after the same bcrypt computation as a wrong password.
+	if !auth.VerifyPassword(password, platformUser.PasswordHash) || !auth.IsPlatformRole(resolvedRole) {
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "invalid_credentials")
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}

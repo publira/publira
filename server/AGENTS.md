@@ -202,6 +202,8 @@ An RPC that checks a password against an address the caller typed — `Login` on
 
 The charge goes **before the address is looked up**, so the refusal — `resource_exhausted` with `Retry-After` — is the same whether or not an account holds the address, and an attempt past the limit costs no bcrypt and reads no row; the device token is checked by its signature alone for the same reason. Once the password verifies, the handler calls `Attempt.Verified`, whatever it answers after that: the attempt's own count is cleared and what it spent of the others refunded, so what every allowance counts is the guesses. The `LoginDevice` it answers goes on every response that carries the password's success, a challenge for the second factor included.
 
+An attempt the guard lets through runs **one bcrypt comparison whatever the address holds**, so that the time a refusal takes does not tell a registered address from a free one. Where no account holds the address the handler calls `auth.RejectPassword` before answering; `auth.VerifyUserPassword` does the same for an account that has no password; and a check that can refuse a found account without the password — the Platform Console's role — runs after the comparison rather than in its place.
+
 A new RPC of the same shape joins this guard rather than charging a limiter of its own. The step-up check behind a session is not one: it has an account to charge, and spends `Guard.ChargeStepUp` instead.
 
 No lint covers this — nothing can tell an RPC that checks a password against a typed address from one that does not.
