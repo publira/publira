@@ -850,3 +850,104 @@ func TestRecoverStaleProcessingOutboxEventsChargesTheRetryBudget(t *testing.T) {
 	}
 	assertOutboxPayloadDroppedToken(t, stored.Payload, authToken, tenantID.String(), invitationID)
 }
+
+// The sign-up attempt notice carries the address the sign-up typed, so every
+// terminal update drops it as it drops a request's form, the rest of the
+// payload stays, and a dead notice is not requeued without it.
+func TestTerminalOutboxUpdatesDropTheSignupAttemptNoticeAddress(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenantID := mustInsertTenant(t, ctx, pg.DB, "OUTBOXTEN001", "outbox.example.com", "admin-outbox.example.com", "Outbox Tenant")
+	queries := dbmodels.New(pg.DB)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	userID := uuid.Must(uuid.NewV7()).String()
+	const typed = "reader+typed@example.com"
+
+	insert := func(key string) dbmodels.OutboxEvent {
+		t.Helper()
+		payload, err := json.Marshal(map[string]string{
+			"tenant_id": tenantID.String(),
+			"user_id":   userID,
+			"email":     typed,
+		})
+		if err != nil {
+			t.Fatalf("marshal %s payload: %v", key, err)
+		}
+		event, err := queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
+			ID:             uuid.Must(uuid.NewV7()),
+			TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+			EventType:      "reader_signup_attempt_notice_email",
+			Payload:        payload,
+			IdempotencyKey: key,
+			AvailableAt:    now.Add(-time.Minute),
+		})
+		if err != nil {
+			t.Fatalf("InsertOutboxEvent %s: %v", key, err)
+		}
+		return event
+	}
+	assertDropped := func(name string, payload json.RawMessage) {
+		t.Helper()
+		if strings.Contains(string(payload), typed) {
+			t.Fatalf("%s payload still holds the typed address: %s", name, payload)
+		}
+		body := outboxPayloadObject(t, payload)
+		if body["tenant_id"] != tenantID.String() || body["user_id"] != userID {
+			t.Fatalf("%s payload = %s, want tenant_id and user_id kept", name, payload)
+		}
+	}
+
+	doneEvent := insert("notice:done")
+	deadEvent := insert("notice:dead")
+	staleEvent := insert("notice:stale")
+	if _, err := queries.ClaimPendingOutboxEvents(ctx, 10); err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+
+	done, err := queries.MarkOutboxEventDone(ctx, doneEvent.ID)
+	if err != nil {
+		t.Fatalf("MarkOutboxEventDone: %v", err)
+	}
+	assertDropped("done", done.Payload)
+
+	dead, err := queries.MarkOutboxEventDead(ctx, dbmodels.MarkOutboxEventDeadParams{
+		ID:        deadEvent.ID,
+		LastError: sql.NullString{String: "max attempts", Valid: true},
+	})
+	if err != nil {
+		t.Fatalf("MarkOutboxEventDead: %v", err)
+	}
+	assertDropped("dead", dead.Payload)
+
+	if _, err := pg.DB.ExecContext(ctx, ageProcessingOutboxClaimsSQL); err != nil {
+		t.Fatalf("age claims: %v", err)
+	}
+	recovered, err := queries.RecoverStaleProcessingOutboxEvents(ctx, dbmodels.RecoverStaleProcessingOutboxEventsParams{
+		Budgets:     json.RawMessage(`{}`),
+		MaxAttempts: 1,
+		LastError:   sql.NullString{String: "reclaimed", Valid: true},
+		Ids:         []uuid.UUID{staleEvent.ID},
+		StaleBefore: time.Now().UTC(),
+	})
+	if err != nil {
+		t.Fatalf("RecoverStaleProcessingOutboxEvents: %v", err)
+	}
+	if len(recovered) != 1 || recovered[0].Status != "dead" {
+		t.Fatalf("recovered = %+v, want the stale notice dead", recovered)
+	}
+	assertDropped("reclaimed", recovered[0].Payload)
+
+	requeued, err := queries.RequeueDeadOutboxEvents(ctx, dbmodels.RequeueDeadOutboxEventsParams{
+		EventType: sql.NullString{String: "reader_signup_attempt_notice_email", Valid: true},
+	})
+	if err != nil {
+		t.Fatalf("RequeueDeadOutboxEvents: %v", err)
+	}
+	if len(requeued) != 0 {
+		t.Fatalf("requeued %d dead notices, want them left dead", len(requeued))
+	}
+}

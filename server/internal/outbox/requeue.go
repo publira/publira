@@ -63,11 +63,11 @@ func ListDead(ctx context.Context, q dbmodels.Querier, filter DeadEvents, limit 
 // who has fixed what killed them: the worker never revives a dead event on its
 // own.
 //
-// Two kinds stay dead, and are skipped: the auth mail and the form requests,
-// whose payload lost what they would send when they died, and a webhook
-// delivery, which a Tenant admin resends from the console. A filter that names
-// one event by its ID and requeues nothing answers why, as [ErrEventNotFound],
-// [ErrEventNotDead], or a [StaysDeadError].
+// Two kinds stay dead, and are skipped: the auth mail, the form requests, and
+// the sign-up attempt notice, whose payload lost what they would send when they
+// died, and a webhook delivery, which a Tenant admin resends from the console.
+// A filter that names one event by its ID and requeues nothing answers why, as
+// [ErrEventNotFound], [ErrEventNotDead], or a [StaysDeadError].
 func RequeueDead(ctx context.Context, q dbmodels.Querier, filter DeadEvents) ([]dbmodels.OutboxEvent, error) {
 	requeued, err := q.RequeueDeadOutboxEvents(ctx, dbmodels.RequeueDeadOutboxEventsParams{
 		ID:        nullUUID(filter.ID),

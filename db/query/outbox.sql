@@ -3,29 +3,14 @@
 -- runs the handler, and records done / retry / dead.
 --
 -- Auth-mail payloads carry the raw token the token tables store only
--- as a hash, and the *_request events carry what a stranger typed into
--- a form: the address, and for a sign-up the name, the birth date, and
--- the password hash of the account it may open. Terminal updates drop
--- those keys on the event types below so a processed row keeps neither
--- a usable secret nor the form's contents. Other event types keep
--- payload.token, if they have one. Keep this list in
--- sync with MarkOutboxEventDone, MarkOutboxEventDead,
--- RecoverStaleProcessingOutboxEvents, and RequeueDeadOutboxEvents,
--- which leaves these types dead. The terminal-token data migration
--- covers the types that existed when it ran:
---   admin_email_change_confirmation_email
---   admin_password_reset_email
---   admin_password_reset_request
---   platform_email_change_confirmation_email
---   platform_password_reset_email
---   platform_password_reset_request
---   reader_email_change_confirmation_email
---   reader_email_verification_email
---   reader_email_verification_request
---   reader_password_reset_email
---   reader_password_reset_request
---   reader_signup_request
---   tenant_admin_invitation_email
+-- as a hash, and the *_request events and the sign-up attempt notice
+-- carry what a stranger typed into a form. Terminal updates pass the
+-- payload through outbox_finished_payload, which drops those keys on
+-- the event types outbox_strips_on_finish names, so a processed row
+-- keeps neither a usable secret nor the form's contents. Other event
+-- types keep payload.token, if they have one. The list lives in that
+-- function alone: a new type of this kind is added there, by a
+-- migration, and every query below reads it.
 --
 -- Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 -- in the integration test to confirm the index is eligible):
@@ -94,8 +79,8 @@ RETURNING o.*;
 -- token tables store a hash, so the producing transaction writes the
 -- secret into payload for the worker to render. Once an auth-mail
 -- event is terminal the worker no longer needs it, so the key is
--- dropped and the rest of the payload stays for diagnosis. A reader
--- request loses the form's contents the same way. Other
+-- dropped and the rest of the payload stays for diagnosis. A request
+-- or a sign-up attempt notice loses the form's contents the same way. Other
 -- event types are left alone. The plaintext window is the
 -- pending/processing lifetime. Retries keep the token so a later
 -- attempt can still send the mail, so that window is the retry budget
@@ -115,24 +100,7 @@ SET
     status = 'done',
     last_error = NULL,
     progress_cursor = NULL,
-    payload = CASE
-        WHEN event_type IN (
-            'admin_email_change_confirmation_email',
-            'admin_password_reset_email',
-            'admin_password_reset_request',
-            'platform_email_change_confirmation_email',
-            'platform_password_reset_email',
-            'platform_password_reset_request',
-            'reader_email_change_confirmation_email',
-            'reader_email_verification_email',
-            'reader_email_verification_request',
-            'reader_password_reset_email',
-            'reader_password_reset_request',
-            'reader_signup_request',
-            'tenant_admin_invitation_email'
-        ) THEN payload - '{token,password_hash,email,name,birth_date}'::text[]
-        ELSE payload
-    END,
+    payload = outbox_finished_payload(event_type, payload),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
     AND status = 'processing'
@@ -220,24 +188,7 @@ SET
     status = 'dead',
     attempts = attempts + 1,
     last_error = sqlc.narg('last_error'),
-    payload = CASE
-        WHEN event_type IN (
-            'admin_email_change_confirmation_email',
-            'admin_password_reset_email',
-            'admin_password_reset_request',
-            'platform_email_change_confirmation_email',
-            'platform_password_reset_email',
-            'platform_password_reset_request',
-            'reader_email_change_confirmation_email',
-            'reader_email_verification_email',
-            'reader_email_verification_request',
-            'reader_password_reset_email',
-            'reader_password_reset_request',
-            'reader_signup_request',
-            'tenant_admin_invitation_email'
-        ) THEN payload - '{token,password_hash,email,name,birth_date}'::text[]
-        ELSE payload
-    END,
+    payload = outbox_finished_payload(event_type, payload),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
     AND status = 'processing'
@@ -282,21 +233,7 @@ SET
     last_error = sqlc.arg('last_error'),
     payload = CASE
         WHEN attempts + 1 >= COALESCE((sqlc.arg('budgets')::jsonb ->> event_type)::integer, sqlc.arg('max_attempts')::integer)
-            AND event_type IN (
-                'admin_email_change_confirmation_email',
-                'admin_password_reset_email',
-                'admin_password_reset_request',
-                'platform_email_change_confirmation_email',
-                'platform_password_reset_email',
-                'platform_password_reset_request',
-                'reader_email_change_confirmation_email',
-                'reader_email_verification_email',
-                'reader_email_verification_request',
-                'reader_password_reset_email',
-                'reader_password_reset_request',
-                'reader_signup_request',
-                'tenant_admin_invitation_email'
-            ) THEN payload - '{token,password_hash,email,name,birth_date}'::text[]
+            THEN outbox_finished_payload(event_type, payload)
         ELSE payload
     END,
     available_at = NOW(),
@@ -333,9 +270,9 @@ LIMIT sqlc.arg('limit');
 -- replaces it or the event finishes. Every filter is optional, as in
 -- ListDeadOutboxEvents.
 --
--- Two kinds stay dead. The auth-mail and request types lost their token
--- and the form's contents on the update that killed them, so there is
--- nothing left to send: the reader asks for a new mail. A
+-- Two kinds stay dead. The types outbox_strips_on_finish names lost
+-- their token and the form's contents on the update that killed them,
+-- so there is nothing left to send: the reader asks for a new mail. A
 -- webhook_delivery is resent by the tenant's own console
 -- (ResendWebhookDelivery), which queues a new event and keeps the
 -- delivery's record of the attempts; requeuing the dead one beside it
@@ -351,20 +288,6 @@ WHERE status = 'dead'
     AND (sqlc.narg('id')::uuid IS NULL OR id = sqlc.narg('id'))
     AND (sqlc.narg('event_type')::text IS NULL OR event_type = sqlc.narg('event_type'))
     AND (sqlc.narg('tenant_id')::uuid IS NULL OR tenant_id = sqlc.narg('tenant_id'))
-    AND event_type NOT IN (
-        'admin_email_change_confirmation_email',
-        'admin_password_reset_email',
-        'admin_password_reset_request',
-        'platform_email_change_confirmation_email',
-        'platform_password_reset_email',
-        'platform_password_reset_request',
-        'reader_email_change_confirmation_email',
-        'reader_email_verification_email',
-        'reader_email_verification_request',
-        'reader_password_reset_email',
-        'reader_password_reset_request',
-        'reader_signup_request',
-        'tenant_admin_invitation_email',
-        'webhook_delivery'
-    )
+    AND NOT outbox_strips_on_finish(event_type)
+    AND event_type <> 'webhook_delivery'
 RETURNING *;

@@ -2,7 +2,7 @@
 title: Scheduled and maintenance jobs
 description: What publira worker does on its own schedule, how it catches up after downtime, how it retries outgoing mail, push, and cache revalidation, and when to run a job by hand with publiractl job.
 published: 2026-10-07
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 Everything an install does without a request is done by `publira worker`: it publishes the episodes scheduled for now, tells the web apps which cached pages a change made stale, sends mail and push notifications, rebuilds the statistics and rankings, and deletes what has passed its retention period. Nothing else has to run on a timer, and no host cron or Kubernetes CronJob is needed. This page says what runs when, how to tell which job is behind a symptom, and how to run one by hand with `publiractl job`.
@@ -193,7 +193,7 @@ Run it with the image of the release the install runs, with `PUBLIRA_PLATFORM_DB
 
 What a dead entry costs until it is requeued depends on its `event_type`:
 
-- **A mail** does not arrive. A password reset, a confirmation mail, and an administrator invitation cannot be requeued, because the entry no longer holds the mail's link: a reader asks for a new password reset or confirmation mail, and an administrator invitation is resent, as [A tenant's staff](./3-tenant-staff.md) describes.
+- **A mail** does not arrive. A password reset, a confirmation mail, and an administrator invitation cannot be requeued, because the entry no longer holds the mail's link: a reader asks for a new password reset or confirmation mail, and an administrator invitation is resent, as [A tenant's staff](./3-tenant-staff.md) describes. The notice that someone tried to sign up with an address that already has an account cannot be requeued either, because the entry no longer holds the address it was sent to; it asks nothing of the reader, so nothing takes its place.
 - **A push notification** does not arrive, and the notification stays in the reader's list on the site and in the app.
 - **A cache revalidation** leaves the pages it named showing what they showed before, until the next change to the same thing drops them again or their cache runs out.
 - **A Google Play acknowledgement** leaves the purchase to be refunded by Google Play at the end of its three days.
