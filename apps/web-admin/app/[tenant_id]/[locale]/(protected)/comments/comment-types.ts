@@ -1,3 +1,5 @@
+import type * as ActionForm from "@publira/ui-components/action-form";
+
 import type { CursorPageTokens } from "#lib/cursor-page";
 import type { ReaderIconImage } from "#lib/reader-icon";
 
@@ -167,3 +169,16 @@ export type CountPendingCommentsResult =
       requiresSignIn: boolean;
       pendingCount: number;
     };
+
+/**
+ * What the screen's moderation and report decision Actions answer.
+ *
+ * `moved` marks a refusal because the comment or the report is no longer in
+ * the state the screen showed: another moderator got there first. The Action
+ * has re-rendered the route by then, which replaces or removes the form the
+ * decision was sent from, so the refusal has to be told somewhere that
+ * outlives the row.
+ */
+export interface CommentModerationState extends ActionForm.Result {
+  moved?: boolean;
+}

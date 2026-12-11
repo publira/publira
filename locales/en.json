@@ -991,7 +991,7 @@
       "reason_optional": "Reason (optional)",
       "reason_required": "Reason",
       "reason_placeholder": "e.g. Personal information in the text",
-      "already_moved": "Another moderator already handled this comment. Reload the list to see its current state.",
+      "already_moved": "Another moderator already handled this comment. The list now shows its current state.",
       "list_failed": "Could not load the comments. Please try again later.",
       "count_failed": "Could not count the comments awaiting approval. Please try again later.",
       "approve_failed": "Could not approve the comment. Please try again later.",
@@ -1037,7 +1037,7 @@
         "rejecting": "Dismissing…",
         "rejected": "The report was dismissed.",
         "resolve_failed": "Could not record the decision. Please try again later.",
-        "already_decided": "Another moderator already decided this report. Reload the queue to see it."
+        "already_decided": "Another moderator already decided this report. The queue now shows its current state."
       },
       "columns": {
         "status": "Status",

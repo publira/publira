@@ -3,7 +3,12 @@ import type {
   CommentReport,
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
+import {
+  Code,
+  isMissingResourceRpcError,
+  isRpcError,
+  rethrowUnclassifiedRpcError,
+} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
 import {
@@ -396,7 +401,11 @@ export const resolveCommentReport = async (
   ]);
 
   if (!sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      moved: false,
+      ok: false,
+    };
   }
 
   try {
@@ -428,6 +437,9 @@ export const resolveCommentReport = async (
           },
         }
       ),
+      moved:
+        isRpcError(error, Code.FailedPrecondition) ||
+        isMissingResourceRpcError(error),
       ok: false,
     };
   }
@@ -490,7 +502,18 @@ export interface ModerateCommentInput {
 }
 
 export type ModerateCommentResult =
-  | { message: string; ok: false }
+  | {
+      message: string;
+      /**
+       * The comment or the report is no longer in the state the screen showed
+       * it in: `failed_precondition` when another moderator moved or decided
+       * it first, a missing resource when it was purged since. The Action
+       * re-renders the route on this refusal as it does on a success, so the
+       * row stops offering a decision that can only be refused again.
+       */
+      moved: boolean;
+      ok: false;
+    }
   | { ok: true };
 
 const callModeration = async (
@@ -537,7 +560,7 @@ const callModeration = async (
  * which RPC they call: each takes the same comment and the same reason, and
  * each fails the same two ways — a rejected session, which leaves as a throw
  * so the Action can send the operator to sign in, and a state the comment is
- * no longer in, which is a message beside the row.
+ * no longer in, which comes back `moved` so the Action re-renders the row.
  */
 export const moderateComment = async (
   input: ModerateCommentInput,
@@ -549,7 +572,11 @@ export const moderateComment = async (
   ]);
 
   if (!sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      moved: false,
+      ok: false,
+    };
   }
 
   try {
@@ -573,6 +600,9 @@ export const moderateComment = async (
           },
         }
       ),
+      moved:
+        isRpcError(error, Code.FailedPrecondition) ||
+        isMissingResourceRpcError(error),
       ok: false,
     };
   }
