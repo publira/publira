@@ -131,7 +131,9 @@ const MAXIMUM_FONT_FAMILY_LENGTH = 512;
 const FORBIDDEN_FONT_FAMILY_CHARACTER = /[;{}()\\/<>@\p{Cc}]/u;
 const UNQUOTED_FONT_FAMILY = /^[\p{L}_-][\p{L}\p{N}_\-\p{Zs}]*$/u;
 
-const isHexColor = (value: string): boolean => HEX_COLOR.test(value);
+/** Whether a value is a color a theme can hold: a `#RRGGBB` code. */
+export const isTenantThemeColor = (value: string): boolean =>
+  HEX_COLOR.test(value);
 
 /**
  * Whether a value can be written into a `font-family` declaration verbatim.
@@ -214,7 +216,7 @@ export const resolveTenantThemeColors = (
   for (const key of themeColorKeys) {
     const raw = source[key]?.trim() ?? "";
 
-    if (isHexColor(raw)) {
+    if (isTenantThemeColor(raw)) {
       resolved[key] = raw.toLowerCase();
     }
   }
@@ -250,7 +252,7 @@ export const resolveTenantThemePalette = (
   for (const key of themeColorKeys) {
     const raw = palette[key]?.trim() ?? "";
 
-    if (!isHexColor(raw)) {
+    if (!isTenantThemeColor(raw)) {
       return undefined;
     }
 

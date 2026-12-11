@@ -2,7 +2,7 @@
 title: Branding
 description: Give the site the publisher's logo, browser icon, sign-in image, colors, and typefaces, design a dark palette beside the light one, upload other companies' marks under their guidelines, and check the theme in the preview before readers see it.
 published: 2026-10-07
-updated: 2026-11-26
+updated: 2026-12-11
 ---
 
 **Branding**, under **Administration**, decides how the site looks: the logo in its header, the icon in the browser's tab, the image beside its sign-in form, the marks of other companies, its colors, and the faces its text is set in. The screen has **Logo**, **Icon**, **Sign-in image**, **Brand marks**, and the theme's colors and typefaces, with a dark palette beside them. Each is saved on its own, and saving one leaves the others as they are.
@@ -108,7 +108,7 @@ The tenant's app uses the theme's colors but not its typefaces.
 
 ### Previewing and saving
 
-While you edit the **Light** tab, the console itself takes on the new colors, so you can see them before saving. The dark palette is shown in the preview alone, since the console is drawn in light colors. The **Preview** tab shows the light palette on the parts a site is built from: a header, a featured series, a list of episodes, badges, and a footer, with a line of Japanese, Latin, Korean, and Chinese text in both stacks. Below it, **Dark palette preview** shows the colors on the **Dark** tab on the same parts. The preview does not show the logo, the icon, or the sign-in image.
+While you edit the **Light** tab, the console itself takes on the new colors, so you can see them before saving. Leaving the screen without saving puts the console back in the saved colors. The dark palette is shown in the preview alone, since the console is drawn in light colors. The **Preview** tab shows the light palette on the parts a site is built from: a header, a featured series, a list of episodes, badges, and a footer, with a line of Japanese, Latin, Korean, and Chinese text in both stacks. Below it, **Dark palette preview** shows the colors on the **Dark** tab on the same parts. The preview does not show the logo, the icon, or the sign-in image.
 
 ![The Preview tab: a header, a featured series, a list of episodes, badges, a footer, and a line of Japanese, Latin, Korean, and Chinese text in both stacks, in the light palette and then in the dark one.](./branding-preview.png)
 

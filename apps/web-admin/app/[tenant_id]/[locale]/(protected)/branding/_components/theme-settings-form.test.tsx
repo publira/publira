@@ -147,6 +147,15 @@ const previewFrame = (container: HTMLElement, index = 0): HTMLElement => {
 const colorField = (name: RegExp): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>("textbox", { name });
 
+/** The theme properties written on the document itself, over `/theme.css`. */
+const documentThemeProperties = (): string[] =>
+  [...document.documentElement.style].filter((property) =>
+    property.startsWith("--publira-")
+  );
+
+const documentColor = (property: string): string =>
+  document.documentElement.style.getPropertyValue(property);
+
 /**
  * How long a case waits for what the form renders after "Save the theme": the
  * fields closing while the Action is in flight, or what the mocked Action
@@ -164,6 +173,7 @@ const caseTimeout = 2 * onScreen.timeout;
 
 afterEach(() => {
   cleanup();
+  document.documentElement.removeAttribute("style");
 });
 
 describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
@@ -345,6 +355,77 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(
       document.documentElement.style.getPropertyValue("--publira-color-primary")
     ).toBe(before);
+  });
+
+  it("takes the unsaved light palette off the console when the screen is left", async () => {
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+
+    expect(documentColor("--publira-color-background")).toBe("#000000");
+
+    cleanup();
+
+    expect(documentThemeProperties()).toStrictEqual([]);
+  });
+
+  it("keeps the console in the last whole color while a code is half typed", async () => {
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#000000" },
+      });
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#12" },
+      });
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    expect(colorField(/^Background color/u).value).toBe("#12");
+    expect(documentColor("--publira-color-background")).toBe("#000000");
+    expect(documentColor("--publira-color-primary")).toBe("#ff0000");
+  });
+
+  // The document's `/theme.css` was read before the save, so handing the
+  // console back to it would show the palette the save replaced.
+  it("leaves the console in the stored palette when the screen is left after a save", async () => {
+    await renderForm(() =>
+      Promise.resolve({
+        message: "The theme was saved.",
+        ok: true,
+        theme: { ...DEFAULT_TENANT_THEME, primaryColor: "#aabbcc" },
+      })
+    );
+
+    fireEvent.change(colorField(/^Primary color/u), {
+      target: { value: "#AABBCC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the theme" }));
+
+    await waitFor(() => {
+      expect(colorField(/^Primary color/u).value).toBe("#aabbcc");
+    }, onScreen);
+
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff0000" },
+      });
+    });
+
+    cleanup();
+
+    expect(documentColor("--publira-color-primary")).toBe("#aabbcc");
   });
 
   it("derives the dark palette again from the light palette the form holds", async () => {
