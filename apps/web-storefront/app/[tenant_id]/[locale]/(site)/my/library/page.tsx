@@ -67,6 +67,7 @@ const PurchaseLibraryData = async ({
       previousToken={result.previousToken}
       purchases={result.purchases}
       timeZone={timeZone}
+      token={token}
     />
   );
 };

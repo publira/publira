@@ -3,7 +3,6 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -39,32 +38,29 @@ interface PurchaseLibraryProps {
   previousToken: string;
   purchases: PurchaseItem[];
   timeZone: string;
+  /**
+   * The cursor this page was opened with. An empty page reached through one
+   * is a page past the reader's purchases rather than a reader with none.
+   */
+  token: string;
 }
 
 /**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
+ * The pagination, and the one component on this screen that resolves the
+ * accessor: an `aria-label` cannot be a node. The key stays written out here,
+ * beside the call that reads it.
  */
-const PurchasePaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root aria-label={t("storefront.library.pagination_aria")}>
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-const PurchasePagination = ({
+const PurchasePagination = async ({
   nextToken,
   previousToken,
 }: {
   nextToken: string;
   previousToken: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <PurchasePaginationNav>
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root aria-label={t("storefront.library.pagination_aria")}>
       <ListPagination.Step
         href={previousToken ? purchasesListHref(previousToken) : ""}
       >
@@ -77,9 +73,9 @@ const PurchasePagination = ({
           <Message message="storefront.common.next_page" />
         </Suspense>
       </ListPagination.Step>
-    </PurchasePaginationNav>
-  </Suspense>
-);
+    </ListPagination.Root>
+  );
+};
 
 /** Where a purchase's row links to, with the label and the title it shows. */
 interface PurchasedItemLink {
@@ -305,7 +301,9 @@ const PurchaseCard = async ({
 
 /**
  * The bookshelf is what the reader can read now, which a pack of coins is not,
- * so every pack is listed under the purchase history.
+ * so every pack is listed under the purchase history. It is drawn from the
+ * page the RPC answered, which has no filter for what is readable, so its
+ * description says it covers this page.
  */
 const onShelf = (purchase: PurchaseItem): boolean =>
   purchase.isActive && purchase.item.kind !== "coin_pack";
@@ -318,9 +316,12 @@ export const PurchaseLibrary = ({
   previousToken,
   purchases,
   timeZone,
+  token,
 }: PurchaseLibraryProps) => {
   const activePurchases = purchases.filter(onShelf);
   const expiredPurchases = purchases.filter((purchase) => !onShelf(purchase));
+  const isEmpty = !listErrorMessage && purchases.length === 0;
+  const hasOtherPage = Boolean(previousToken || nextToken);
 
   return (
     <div className="space-y-6">
@@ -338,7 +339,26 @@ export const PurchaseLibrary = ({
           </SectionError.Heading>
         </SectionError.Root>
       ) : null}
-      {!listErrorMessage && purchases.length === 0 ? (
+      {isEmpty && token ? (
+        <section className="border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+          <p>
+            <Suspense fallback={<SkeletonLine className="mx-auto h-4 w-56" />}>
+              <Message message="storefront.library.page_empty" />
+            </Suspense>
+          </p>
+          {hasOtherPage ? null : (
+            <LocaleLink
+              className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
+              href={purchasesListHref("")}
+            >
+              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                <Message message="storefront.library.first_page" />
+              </Suspense>
+            </LocaleLink>
+          )}
+        </section>
+      ) : null}
+      {isEmpty && !token ? (
         <section className="border border-dashed border-border bg-muted/20 p-6">
           <h2 className="text-lg font-semibold">
             <Suspense fallback={<SkeletonLine className="h-6 w-40" />}>
@@ -424,11 +444,13 @@ export const PurchaseLibrary = ({
           </div>
         </section>
       ) : null}
-      {!listErrorMessage && purchases.length > 0 ? (
-        <PurchasePagination
-          nextToken={nextToken}
-          previousToken={previousToken}
-        />
+      {!listErrorMessage && (purchases.length > 0 || hasOtherPage) ? (
+        <Suspense fallback={<ListPagination.Skeleton />}>
+          <PurchasePagination
+            nextToken={nextToken}
+            previousToken={previousToken}
+          />
+        </Suspense>
       ) : null}
     </div>
   );
