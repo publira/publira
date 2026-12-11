@@ -149,16 +149,20 @@ func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 			return fmt.Errorf("build admin password reset url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, admin.Email, emailrenderer.Request{
-			Template: "admin_console_password_reset",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"expires_at":  resetToken.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"reset_url":   resetURL,
-				"tenant_name": delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, admin.Email, adminPasswordResetEmailRequest(delivery, resetToken.ExpiresAt, resetURL))
+	}
+}
+
+func adminPasswordResetEmailRequest(delivery tenantDelivery, expiresAt time.Time, resetURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "admin_console_password_reset",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"expires_at":  expiresAt.UTC().Format(time.RFC3339Nano),
+			"reset_url":   resetURL,
+			"tenant_name": delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -220,19 +224,43 @@ func NewAdminEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler
 			return fmt.Errorf("build admin email change confirmation url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, emailrenderer.Request{
-			Template: "admin_console_email_change_confirmation",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"confirm_url":    confirmURL,
-				"current_email":  changeToken.CurrentEmail,
-				"expires_at":     changeToken.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"new_email":      changeToken.NewEmail,
-				"recipient_kind": changeToken.MatchedTarget,
-				"tenant_name":    delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, adminEmailChangeConfirmationEmailRequest(delivery, emailChangeConfirmation{
+			currentEmail:  changeToken.CurrentEmail,
+			newEmail:      changeToken.NewEmail,
+			recipientKind: changeToken.MatchedTarget,
+			expiresAt:     changeToken.ExpiresAt,
+		}, confirmURL))
+	}
+}
+
+// emailChangeConfirmation is what a confirmation mail of an address change
+// names, whichever console or storefront the account belongs to: both
+// addresses, the side the mail goes to, and when the link stops working.
+type emailChangeConfirmation struct {
+	currentEmail  string
+	newEmail      string
+	recipientKind string
+	expiresAt     time.Time
+}
+
+func (c emailChangeConfirmation) data(confirmURL string) map[string]any {
+	return map[string]any{
+		"confirm_url":    confirmURL,
+		"current_email":  c.currentEmail,
+		"expires_at":     c.expiresAt.UTC().Format(time.RFC3339Nano),
+		"new_email":      c.newEmail,
+		"recipient_kind": c.recipientKind,
+	}
+}
+
+func adminEmailChangeConfirmationEmailRequest(delivery tenantDelivery, change emailChangeConfirmation, confirmURL string) emailrenderer.Request {
+	data := change.data(confirmURL)
+	data["tenant_name"] = delivery.tenantName
+	return emailrenderer.Request{
+		Template: "admin_console_email_change_confirmation",
+		Locale:   delivery.locale,
+		Data:     data,
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -276,16 +304,20 @@ func NewAdminEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, emailrenderer.Request{
-			Template: "admin_console_email_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"new_email":      changeToken.NewEmail,
-				"previous_email": changeToken.CurrentEmail,
-				"tenant_name":    delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, adminEmailChangedNoticeEmailRequest(delivery, changeToken.CurrentEmail, changeToken.NewEmail))
+	}
+}
+
+func adminEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail, newEmail string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "admin_console_email_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"new_email":      newEmail,
+			"previous_email": previousEmail,
+			"tenant_name":    delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -334,16 +366,20 @@ func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, admin.Email, emailrenderer.Request{
-			Template: "admin_console_mfa_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"change":      string(change),
-				"changed_at":  changedAt.UTC().Format(time.RFC3339Nano),
-				"tenant_name": delivery.tenantName,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, admin.Email, adminMfaChangedNoticeEmailRequest(delivery, change, changedAt))
+	}
+}
+
+func adminMfaChangedNoticeEmailRequest(delivery tenantDelivery, change mfaflow.Change, changedAt time.Time) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "admin_console_mfa_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"change":      string(change),
+			"changed_at":  changedAt.UTC().Format(time.RFC3339Nano),
+			"tenant_name": delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 

@@ -172,26 +172,31 @@ func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("build platform password reset url: %w", err)
 		}
-		expiresAt := resetToken.ExpiresAt.UTC().Format(time.RFC3339Nano)
-
-		request := emailrenderer.Request{
-			Template: "platform_console_password_reset",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"expires_at": expiresAt,
-				"reset_url":  resetURL,
-			},
-			TimeZone: delivery.timeZone,
-		}
-		if payload.Purpose == PlatformPasswordLinkOperatorAdded {
-			request.Template = "platform_console_operator_added"
-			request.Data = map[string]any{
-				"expires_at":       expiresAt,
-				"set_password_url": resetURL,
-			}
-		}
-		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, request)
+		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, platformPasswordLinkEmailRequest(delivery, payload.Purpose, resetToken.ExpiresAt, resetURL))
 	}
+}
+
+// platformPasswordLinkEmailRequest words a password link by what it is for: a
+// reset the operator asked for, or the first password of an account a Super
+// admin added.
+func platformPasswordLinkEmailRequest(delivery platformDelivery, purpose string, expiresAt time.Time, resetURL string) emailrenderer.Request {
+	request := emailrenderer.Request{
+		Template: "platform_console_password_reset",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"expires_at": expiresAt.UTC().Format(time.RFC3339Nano),
+			"reset_url":  resetURL,
+		},
+		TimeZone: delivery.timeZone,
+	}
+	if purpose == PlatformPasswordLinkOperatorAdded {
+		request.Template = "platform_console_operator_added"
+		request.Data = map[string]any{
+			"expires_at":       expiresAt.UTC().Format(time.RFC3339Nano),
+			"set_password_url": resetURL,
+		}
+	}
+	return request
 }
 
 // NewPlatformOperatorRoleGrantedEmailHandler tells a platform user who already
@@ -233,14 +238,18 @@ func NewPlatformOperatorRoleGrantedEmailHandler(cfg EmailHandlerConfig) Handler 
 			return fmt.Errorf("build platform sign-in url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, emailrenderer.Request{
-			Template: "platform_console_operator_role_granted",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"sign_in_url": signInURL,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, platformOperatorRoleGrantedEmailRequest(delivery, signInURL))
+	}
+}
+
+func platformOperatorRoleGrantedEmailRequest(delivery platformDelivery, signInURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "platform_console_operator_role_granted",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"sign_in_url": signInURL,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -292,18 +301,21 @@ func NewPlatformEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Hand
 			return fmt.Errorf("build platform email change confirmation url: %w", err)
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, recipient, emailrenderer.Request{
-			Template: "platform_console_email_change_confirmation",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"confirm_url":    confirmURL,
-				"current_email":  changeToken.CurrentEmail,
-				"expires_at":     changeToken.ExpiresAt.UTC().Format(time.RFC3339Nano),
-				"new_email":      changeToken.NewEmail,
-				"recipient_kind": changeToken.MatchedTarget,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, recipient, platformEmailChangeConfirmationEmailRequest(delivery, emailChangeConfirmation{
+			currentEmail:  changeToken.CurrentEmail,
+			newEmail:      changeToken.NewEmail,
+			recipientKind: changeToken.MatchedTarget,
+			expiresAt:     changeToken.ExpiresAt,
+		}, confirmURL))
+	}
+}
+
+func platformEmailChangeConfirmationEmailRequest(delivery platformDelivery, change emailChangeConfirmation, confirmURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "platform_console_email_change_confirmation",
+		Locale:   delivery.locale,
+		Data:     change.data(confirmURL),
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -340,15 +352,19 @@ func NewPlatformEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, emailrenderer.Request{
-			Template: "platform_console_email_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"new_email":      changeToken.NewEmail,
-				"previous_email": changeToken.CurrentEmail,
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, changeToken.CurrentEmail, platformEmailChangedNoticeEmailRequest(delivery, changeToken.CurrentEmail, changeToken.NewEmail))
+	}
+}
+
+func platformEmailChangedNoticeEmailRequest(delivery platformDelivery, previousEmail, newEmail string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "platform_console_email_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"new_email":      newEmail,
+			"previous_email": previousEmail,
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 
@@ -396,15 +412,19 @@ func NewPlatformMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, emailrenderer.Request{
-			Template: "platform_console_mfa_changed_notice",
-			Locale:   delivery.locale,
-			Data: map[string]any{
-				"change":     string(change),
-				"changed_at": changedAt.UTC().Format(time.RFC3339Nano),
-			},
-			TimeZone: delivery.timeZone,
-		})
+		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, platformMfaChangedNoticeEmailRequest(delivery, change, changedAt))
+	}
+}
+
+func platformMfaChangedNoticeEmailRequest(delivery platformDelivery, change mfaflow.Change, changedAt time.Time) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "platform_console_mfa_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"change":     string(change),
+			"changed_at": changedAt.UTC().Format(time.RFC3339Nano),
+		},
+		TimeZone: delivery.timeZone,
 	}
 }
 

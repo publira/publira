@@ -1,0 +1,873 @@
+[
+  {
+    "name": "admin_console_email_change_confirmation to the current",
+    "template": "admin_console_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "confirm_url": "https://admin.aoto.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "current_email",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_email_change_confirmation to the new",
+    "template": "admin_console_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "confirm_url": "https://admin.aoto.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "new_email",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_email_changed_notice",
+    "template": "admin_console_email_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "new_email": "new@example.com",
+      "previous_email": "old@example.com",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_mfa_changed_notice passkey_registered",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "passkey_registered",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_mfa_changed_notice passkey_removed",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "passkey_removed",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_mfa_changed_notice recovery_codes_regenerated",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "recovery_codes_regenerated",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_mfa_changed_notice totp_disabled",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "totp_disabled",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_mfa_changed_notice totp_enabled",
+    "template": "admin_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "totp_enabled",
+      "changed_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "admin_console_password_reset",
+    "template": "admin_console_password_reset",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "reset_url": "https://admin.aoto.example.test/confirm-password?token=t",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "platform_console_email_change_confirmation to the current",
+    "template": "platform_console_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "confirm_url": "https://platform.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "current_email"
+    }
+  },
+  {
+    "name": "platform_console_email_change_confirmation to the new",
+    "template": "platform_console_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "confirm_url": "https://platform.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "new_email"
+    }
+  },
+  {
+    "name": "platform_console_email_changed_notice",
+    "template": "platform_console_email_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "new_email": "new@example.com",
+      "previous_email": "old@example.com"
+    }
+  },
+  {
+    "name": "platform_console_mfa_changed_notice recovery_codes_regenerated",
+    "template": "platform_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "change": "recovery_codes_regenerated",
+      "changed_at": "2030-01-15T12:00:00Z"
+    }
+  },
+  {
+    "name": "platform_console_mfa_changed_notice totp_disabled",
+    "template": "platform_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "change": "totp_disabled",
+      "changed_at": "2030-01-15T12:00:00Z"
+    }
+  },
+  {
+    "name": "platform_console_mfa_changed_notice totp_enabled",
+    "template": "platform_console_mfa_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "change": "totp_enabled",
+      "changed_at": "2030-01-15T12:00:00Z"
+    }
+  },
+  {
+    "name": "platform_console_operator_added",
+    "template": "platform_console_operator_added",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "set_password_url": "https://platform.example.test/confirm-password?token=t"
+    }
+  },
+  {
+    "name": "platform_console_operator_role_granted",
+    "template": "platform_console_operator_role_granted",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "sign_in_url": "https://platform.example.test/login"
+    }
+  },
+  {
+    "name": "platform_console_password_reset",
+    "template": "platform_console_password_reset",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "reset_url": "https://platform.example.test/confirm-password?token=t"
+    }
+  },
+  {
+    "name": "purchase_receipt of a pack of coins",
+    "template": "purchase_receipt",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 300,
+      "coin_name": "Coins",
+      "coin_pack_bonus_coins": 50,
+      "coin_pack_coins": 500,
+      "coins_expire_at": "2031-01-15T12:00:00Z",
+      "currency": "JPY",
+      "episode_title": "",
+      "expires_at": "",
+      "invoice_legal_name": "",
+      "invoice_registration_number": "",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "purchased_at": "2030-01-15T12:00:00Z",
+      "series_bundle_episode_count": 0,
+      "series_title": "",
+      "tax_amount": 0,
+      "tax_rate_bps": 0,
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_receipt of a tip",
+    "template": "purchase_receipt",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 300,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "coins_expire_at": "",
+      "currency": "JPY",
+      "episode_title": "Chapter 1\nThe Shore",
+      "expires_at": "",
+      "invoice_legal_name": "",
+      "invoice_registration_number": "",
+      "is_test": false,
+      "is_tip": true,
+      "library_url": "https://aoto.example.test/library",
+      "purchased_at": "2030-01-15T12:00:00Z",
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tax_amount": 0,
+      "tax_rate_bps": 0,
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_receipt of a volume",
+    "template": "purchase_receipt",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 300,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "coins_expire_at": "",
+      "currency": "JPY",
+      "episode_title": "",
+      "expires_at": "",
+      "invoice_legal_name": "Aoto Press LLC",
+      "invoice_registration_number": "T1234567890123",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "purchased_at": "2030-01-15T12:00:00Z",
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tax_amount": 27,
+      "tax_rate_bps": 1000,
+      "tenant_name": "Aoto Press",
+      "volume_title": "Volume 1"
+    }
+  },
+  {
+    "name": "purchase_receipt of an episode",
+    "template": "purchase_receipt",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 300,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "coins_expire_at": "",
+      "currency": "JPY",
+      "episode_title": "Chapter 1\nThe Shore",
+      "expires_at": "2030-01-18T12:00:00Z",
+      "invoice_legal_name": "",
+      "invoice_registration_number": "",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "purchased_at": "2030-01-15T12:00:00Z",
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tax_amount": 0,
+      "tax_rate_bps": 0,
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_receipt of the rest of a series",
+    "template": "purchase_receipt",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 300,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "coins_expire_at": "",
+      "currency": "JPY",
+      "episode_title": "",
+      "expires_at": "",
+      "invoice_legal_name": "",
+      "invoice_registration_number": "",
+      "is_test": true,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "purchased_at": "2030-01-15T12:00:00Z",
+      "series_bundle_episode_count": 12,
+      "series_title": "The Lighthouse Keeper",
+      "tax_amount": 0,
+      "tax_rate_bps": 0,
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_refund_notice of a pack of coins",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 100,
+      "closed": false,
+      "coin_name": "Coins",
+      "coin_pack_bonus_coins": 50,
+      "coin_pack_coins": 500,
+      "currency": "JPY",
+      "episode_title": "",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 100,
+      "series_bundle_episode_count": 0,
+      "series_title": "",
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_refund_notice of a tip",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 100,
+      "closed": false,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "currency": "JPY",
+      "episode_title": "Chapter 1\nThe Shore",
+      "is_test": false,
+      "is_tip": true,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 100,
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_refund_notice of a volume",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 100,
+      "closed": false,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "currency": "JPY",
+      "episode_title": "",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 100,
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press",
+      "volume_title": "Volume 1"
+    }
+  },
+  {
+    "name": "purchase_refund_notice of an episode",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 100,
+      "closed": false,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "currency": "JPY",
+      "episode_title": "Chapter 1\nThe Shore",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 100,
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_refund_notice of the rest of a series",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 100,
+      "closed": false,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "currency": "JPY",
+      "episode_title": "",
+      "is_test": true,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 100,
+      "series_bundle_episode_count": 12,
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "purchase_refund_notice that closes the purchase",
+    "template": "purchase_refund_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 200,
+      "closed": true,
+      "coin_name": "",
+      "coin_pack_bonus_coins": 0,
+      "coin_pack_coins": 0,
+      "currency": "JPY",
+      "episode_title": "Chapter 1\nThe Shore",
+      "is_test": false,
+      "is_tip": false,
+      "library_url": "https://aoto.example.test/library",
+      "price": 300,
+      "refunded_total": 300,
+      "series_bundle_episode_count": 0,
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press",
+      "volume_title": ""
+    }
+  },
+  {
+    "name": "reader_announcement_posted to everyone",
+    "template": "reader_announcement_posted",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "announcement_title": "Terms updated",
+      "announcements_url": "https://aoto.example.test/announcements",
+      "sent_to_everyone": true,
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_announcement_posted to followers",
+    "template": "reader_announcement_posted",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "announcement_title": "Summer break",
+      "announcements_url": "https://aoto.example.test/announcements",
+      "sent_to_everyone": false,
+      "settings_url": "https://aoto.example.test/settings/notifications",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_comment_approved",
+    "template": "reader_comment_approved",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "episode_title": "Chapter 1",
+      "episode_url": "https://aoto.example.test/series/S/episodes/E",
+      "series_title": "The Lighthouse Keeper",
+      "settings_url": "https://aoto.example.test/settings/notifications",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_data_export_ready",
+    "template": "reader_data_export_ready",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "settings_url": "https://aoto.example.test/settings",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_email_change_confirmation to the current",
+    "template": "reader_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "confirm_url": "https://aoto.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "current_email",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_email_change_confirmation to the new",
+    "template": "reader_email_change_confirmation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "confirm_url": "https://aoto.example.test/confirm-email?token=t",
+      "current_email": "old@example.com",
+      "expires_at": "2030-01-15T12:00:00Z",
+      "new_email": "new@example.com",
+      "recipient_kind": "new_email",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_email_changed_notice",
+    "template": "reader_email_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "new_email": "new@example.com",
+      "previous_email": "old@example.com",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_email_verification",
+    "template": "reader_email_verification",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "tenant_name": "Aoto Press",
+      "verify_url": "https://aoto.example.test/verify?token=t"
+    }
+  },
+  {
+    "name": "reader_episode_published",
+    "template": "reader_episode_published",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "episode_title": "Chapter 1\nThe Shore",
+      "episode_url": "https://aoto.example.test/series/S/episodes/E",
+      "series_title": "The Lighthouse Keeper",
+      "settings_url": "https://aoto.example.test/settings/notifications",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_password_changed_notice",
+    "template": "reader_password_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "email": "reader@example.com",
+      "reset_url": "https://aoto.example.test/reset-password",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_password_reset",
+    "template": "reader_password_reset",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "reset_url": "https://aoto.example.test/confirm-password?token=t",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_password_reset from a tenant with no name",
+    "template": "reader_password_reset",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "reset_url": "https://aoto.example.test/confirm-password?token=t",
+      "tenant_name": "Publira"
+    }
+  },
+  {
+    "name": "reader_sign_in_method_changed_notice for a passkey",
+    "template": "reader_sign_in_method_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "passkey_added",
+      "email": "reader@example.com",
+      "provider_name": "",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_sign_in_method_changed_notice for an identity",
+    "template": "reader_sign_in_method_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "change": "identity_unlinked",
+      "email": "reader@example.com",
+      "provider_name": "Google",
+      "settings_url": "https://aoto.example.test/settings/security",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_signup_attempt_notice to a confirmed account",
+    "template": "reader_signup_attempt_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "account_state": "confirmed",
+      "action_url": "https://aoto.example.test/reset-password",
+      "email": "reader@example.com",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "reader_signup_attempt_notice to an unconfirmed account",
+    "template": "reader_signup_attempt_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "account_state": "unconfirmed",
+      "action_url": "https://aoto.example.test/resend-verification",
+      "email": "reader@example.com",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_contact_message_notice",
+    "template": "staff_contact_message_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "body": "Hello.\nWhen does volume 2 come out?",
+      "received_at": "2030-01-15T12:00:00Z",
+      "reply_to_email": "reader@example.com",
+      "sender_name": "Mika",
+      "subject": "About volume 2",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_contact_message_notice with no name or subject",
+    "template": "staff_contact_message_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "body": "?",
+      "received_at": "2030-01-15T12:00:00Z",
+      "reply_to_email": "reader@example.com",
+      "sender_name": "",
+      "subject": "",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_contact_reply",
+    "template": "staff_contact_reply",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "body": "Thank you.\nI found it.",
+      "original_body": "Hello.\nWhen does volume 2 come out?",
+      "original_received_at": "2030-01-15T12:00:00Z",
+      "original_subject": "About volume 2",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_contact_reply to a message with no subject",
+    "template": "staff_contact_reply",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "body": "Thank you.\nI found it.",
+      "original_body": "Hello.\nWhen does volume 2 come out?",
+      "original_received_at": "2030-01-15T12:00:00Z",
+      "original_subject": "",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_episode_review_returned",
+    "template": "staff_episode_review_returned",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "comment": "Page 3 is upside down.\nPlease upload it again.",
+      "episode_title": "Chapter 1\nThe Shore",
+      "episode_url": "https://admin.aoto.example.test/series/S/episodes/E",
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "staff_episode_review_returned with the longest comment",
+    "template": "staff_episode_review_returned",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "comment": "📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖📖",
+      "episode_title": "Chapter 1\nThe Shore",
+      "episode_url": "https://admin.aoto.example.test/series/S/episodes/E",
+      "series_title": "The Lighthouse Keeper",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "subscription_ended",
+    "template": "subscription_ended",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "ended_at": "2030-01-15T12:00:00Z",
+      "plan_name": "Monthly",
+      "plans_url": "https://aoto.example.test/plans",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "subscription_payment_failed",
+    "template": "subscription_payment_failed",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 980,
+      "currency": "JPY",
+      "is_test": false,
+      "my_page_url": "https://aoto.example.test/mypage",
+      "next_attempt": "2030-01-18T12:00:00Z",
+      "period_end": "2030-01-15T12:00:00Z",
+      "plan_name": "Monthly",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "subscription_payment_failed with no next attempt",
+    "template": "subscription_payment_failed",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 980,
+      "currency": "JPY",
+      "is_test": false,
+      "my_page_url": "https://aoto.example.test/mypage",
+      "next_attempt": "",
+      "period_end": "2030-01-15T12:00:00Z",
+      "plan_name": "Monthly",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "subscription_renewed in test mode",
+    "template": "subscription_renewed",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 980,
+      "currency": "JPY",
+      "is_test": true,
+      "my_page_url": "https://aoto.example.test/mypage",
+      "period_end": "2030-02-15T12:00:00Z",
+      "period_start": "2030-01-15T12:00:00Z",
+      "plan_name": "Monthly 📚",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "subscription_started",
+    "template": "subscription_started",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "amount": 980,
+      "currency": "JPY",
+      "is_test": false,
+      "my_page_url": "https://aoto.example.test/mypage",
+      "period_end": "2030-02-15T12:00:00Z",
+      "period_start": "2030-01-15T12:00:00Z",
+      "plan_name": "Monthly 📚",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "tenant_admin_invitation as a tenant_admin",
+    "template": "tenant_admin_invitation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "invite_url": "https://admin.aoto.example.test/accept-invite?token=t",
+      "role": "tenant_admin",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "tenant_admin_invitation as a tenant_auditor",
+    "template": "tenant_admin_invitation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "invite_url": "https://admin.aoto.example.test/accept-invite?token=t",
+      "role": "tenant_auditor",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
+    "name": "tenant_admin_invitation as a tenant_editor",
+    "template": "tenant_admin_invitation",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "expires_at": "2030-01-15T12:00:00Z",
+      "invite_url": "https://admin.aoto.example.test/accept-invite?token=t",
+      "role": "tenant_editor",
+      "tenant_name": "Aoto Press"
+    }
+  }
+]

@@ -194,14 +194,10 @@ func tenantAdminInvitationRequest(ctx context.Context, queries *dbmodels.Queries
 	if err != nil {
 		return emailrenderer.Request{}, err
 	}
-	tenantName := strings.TrimSpace(tenant.Name)
-	if tenantName == "" {
-		tenantName = "Publira"
-	}
 	return emailrenderer.Request{
 		Template: "tenant_admin_invitation",
 		Locale:   tenantLocale,
-		Data:     map[string]any{"expires_at": invitation.ExpiresAt.UTC().Format(time.RFC3339Nano), "invite_url": inviteURL, "role": invitation.Role, "tenant_name": tenantName},
+		Data:     map[string]any{"expires_at": invitation.ExpiresAt.UTC().Format(time.RFC3339Nano), "invite_url": inviteURL, "role": invitation.Role, "tenant_name": tenantDisplayName(tenant.Name)},
 		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}, nil
 }
