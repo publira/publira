@@ -130,13 +130,20 @@ export const createReadingPositionSaver = ({
     inFlightPageIndex = null;
 
     if (!delivered) {
-      pendingPageIndex ??= pageIndex;
+      // A disposed saver gives this page up, but a page the reader moved to
+      // while it was in flight has not had its one send yet.
+      if (disposed) {
+        if (pendingPageIndex !== null) {
+          await deliver();
+        }
 
-      if (!disposed) {
-        stopWaiting = onReconnect(() => {
-          void deliver();
-        });
+        return;
       }
+
+      pendingPageIndex ??= pageIndex;
+      stopWaiting = onReconnect(() => {
+        void deliver();
+      });
 
       return;
     }

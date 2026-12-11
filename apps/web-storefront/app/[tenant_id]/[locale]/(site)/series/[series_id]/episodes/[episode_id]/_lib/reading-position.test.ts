@@ -385,6 +385,24 @@ describe("createReadingPositionSaver", () => {
     expect(send).toHaveBeenNthCalledWith(2, 9);
   });
 
+  it("sends the page waiting on disposal once when the one in flight fails", async () => {
+    const landing = Promise.withResolvers<boolean>();
+    send.mockReturnValueOnce(landing.promise);
+    send.mockResolvedValue(false);
+    const { dispose, save } = saver();
+
+    save(7);
+    await settle();
+    save(9);
+    dispose();
+    landing.resolve(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenNthCalledWith(2, 9);
+    expect(onReconnect).not.toHaveBeenCalled();
+  });
+
   it("sends nothing for a page turned after disposal", async () => {
     const { dispose, save } = saver();
 
