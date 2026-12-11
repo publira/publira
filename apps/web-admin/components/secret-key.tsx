@@ -6,13 +6,13 @@ import { Textarea } from "@publira/ui-components/textarea";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-type SecretKeyMode = "clear" | "keep" | "replace";
+import type { SecretFormMode } from "#lib/secret-update";
 
 interface SecretKeyContextValue {
   accept: string;
-  mode: SecretKeyMode;
+  mode: SecretFormMode;
   name: string;
-  setMode: (mode: SecretKeyMode) => void;
+  setMode: (mode: SecretFormMode) => void;
 }
 
 const SecretKeyContext = createContext<SecretKeyContextValue | null>(null);
@@ -43,7 +43,7 @@ const SecretKey = ({
   configured: boolean;
   name: string;
 }) => {
-  const [mode, setMode] = useState<SecretKeyMode>(
+  const [mode, setMode] = useState<SecretFormMode>(
     configured ? "keep" : "replace"
   );
 
@@ -71,7 +71,7 @@ const SecretKeyWhile = ({
   mode,
 }: {
   children: ReactNode;
-  mode: SecretKeyMode;
+  mode: SecretFormMode;
 }) => (useSecretKey().mode === mode ? children : null);
 
 /** Switches the key to `mode`; `children` is the control's wording. */
@@ -80,7 +80,7 @@ const SecretKeyModeButton = ({
   mode,
 }: {
   children: ReactNode;
-  mode: SecretKeyMode;
+  mode: SecretFormMode;
 }) => {
   const { setMode } = useSecretKey();
 

@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-} from "./email-settings-shared";
+} from "./secret-update";
 
 const {
   mockCacheLife,

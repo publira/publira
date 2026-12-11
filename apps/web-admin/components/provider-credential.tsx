@@ -16,17 +16,17 @@ import { Input } from "@publira/ui-components/input";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import * as ProviderEnabled from "./provider-enabled";
+import type { SecretFormMode } from "#lib/secret-update";
 
-type ProviderCredentialMode = "clear" | "keep" | "replace";
+import * as ProviderEnabled from "./provider-enabled";
 
 interface ProviderCredentialContextValue {
   configured: boolean;
   hint: string;
-  mode: ProviderCredentialMode;
+  mode: SecretFormMode;
   name: string;
   required: boolean;
-  setMode: (mode: ProviderCredentialMode) => void;
+  setMode: (mode: SecretFormMode) => void;
 }
 
 const ProviderCredentialContext =
@@ -44,7 +44,7 @@ const useProviderCredential = () => {
   return context;
 };
 
-const initialMode = (configured: boolean): ProviderCredentialMode =>
+const initialMode = (configured: boolean): SecretFormMode =>
   configured ? "keep" : "replace";
 
 /**
@@ -110,7 +110,7 @@ const ProviderCredentialWhile = ({
   mode,
 }: {
   children: ReactNode;
-  mode: ProviderCredentialMode;
+  mode: SecretFormMode;
 }) => (useProviderCredential().mode === mode ? children : null);
 
 /** Switches the credential to `mode`; `children` is the control's wording. */
@@ -119,7 +119,7 @@ const ProviderCredentialModeButton = ({
   mode,
 }: {
   children: ReactNode;
-  mode: ProviderCredentialMode;
+  mode: SecretFormMode;
 }) => {
   const { setMode } = useProviderCredential();
 

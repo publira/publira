@@ -138,7 +138,7 @@ test.describe("mobile push credentials", () => {
     await page.getByRole("button", { name: "Replace the credentials" }).click();
     await expect(
       page.getByText(
-        "That file is not JSON. Select the service account key file Firebase downloaded."
+        "That is not JSON. Use the JSON key file downloaded for the service account."
       )
     ).toBeVisible();
 

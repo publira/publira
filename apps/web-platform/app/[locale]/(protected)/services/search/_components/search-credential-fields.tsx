@@ -38,6 +38,25 @@ const credentialModeItems = [
 const isCredentialMode = (value: string): value is SearchCredentialMode =>
   value === "basic" || value === "none";
 
+/**
+ * What the password box says. Replacing a stored credential says why the box
+ * cannot be left empty to keep the stored password, as other stored secrets
+ * can: the server keeps one only under the username it was saved with.
+ */
+const passwordHelp = (hasStored: boolean, keepsStored: boolean) => {
+  if (keepsStored) {
+    return (
+      <ClientMessage message="platform.search.credentials.password_stored_help" />
+    );
+  }
+
+  return hasStored ? (
+    <ClientMessage message="platform.search.credentials.password_replace_help" />
+  ) : (
+    <ClientMessage message="platform.search.credentials.password_help" />
+  );
+};
+
 interface SearchCredentialFieldsProps {
   disabled: boolean;
   /** Called on every edit to the credential the connection test sends. */
@@ -167,11 +186,7 @@ export const SearchCredentialFields = ({
               <ActionForm.FieldError name="password" />
             </Field.Content>
             <Field.Description>
-              {keepsStoredCredential ? (
-                <ClientMessage message="platform.search.credentials.password_stored_help" />
-              ) : (
-                <ClientMessage message="platform.search.credentials.password_help" />
-              )}
+              {passwordHelp(hasStoredCredential, keepsStoredCredential)}
             </Field.Description>
           </Field.Root>
 

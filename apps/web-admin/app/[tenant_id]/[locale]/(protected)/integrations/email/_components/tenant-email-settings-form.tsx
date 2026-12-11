@@ -173,30 +173,69 @@ export const TenantEmailSettingsForm = ({
                       </Suspense>
                     </Field.Label>
                     <Field.Content>
-                      <SmtpPassword.Stored>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
-                        >
-                          <Message message="admin.settings.email.password_change" />
-                        </Suspense>
-                      </SmtpPassword.Stored>
-                      <SmtpPassword.Editor>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-24" />}
-                        >
-                          <Message message="admin.settings.email.password_change_cancel" />
-                        </Suspense>
-                      </SmtpPassword.Editor>
+                      <SmtpPassword.While mode="keep">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <SmtpPassword.Masked />
+                          <SmtpPassword.ModeButton mode="replace">
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-16" />}
+                            >
+                              <Message message="admin.settings.email.password_change" />
+                            </Suspense>
+                          </SmtpPassword.ModeButton>
+                          <SmtpPassword.ModeButton mode="clear">
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-16" />}
+                            >
+                              <Message message="admin.settings.email.password_remove" />
+                            </Suspense>
+                          </SmtpPassword.ModeButton>
+                        </div>
+                      </SmtpPassword.While>
+                      <SmtpPassword.While mode="replace">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <SmtpPassword.Input />
+                          <SmtpPassword.Stored>
+                            <SmtpPassword.ModeButton mode="keep">
+                              <Suspense
+                                fallback={<SkeletonLine className="h-4 w-24" />}
+                              >
+                                <Message message="admin.settings.email.password_change_cancel" />
+                              </Suspense>
+                            </SmtpPassword.ModeButton>
+                          </SmtpPassword.Stored>
+                        </div>
+                      </SmtpPassword.While>
+                      <SmtpPassword.While mode="clear">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <p className="text-sm text-muted-foreground">
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-40" />}
+                            >
+                              <Message message="admin.settings.email.password_removed" />
+                            </Suspense>
+                          </p>
+                          <SmtpPassword.ModeButton mode="keep">
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-24" />}
+                            >
+                              <Message message="admin.settings.email.password_remove_cancel" />
+                            </Suspense>
+                          </SmtpPassword.ModeButton>
+                        </div>
+                      </SmtpPassword.While>
                       <ActionForm.FieldError name="password" />
-                      <SmtpPassword.Replacing>
-                        <Field.Description>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-3/4" />}
-                          >
-                            <Message message="admin.settings.email.password_clear_description" />
-                          </Suspense>
-                        </Field.Description>
-                      </SmtpPassword.Replacing>
+                      <SmtpPassword.Stored>
+                        <SmtpPassword.While mode="replace">
+                          <Field.Description>
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            >
+                              <Message message="admin.settings.email.password_replace_description" />
+                            </Suspense>
+                          </Field.Description>
+                        </SmtpPassword.While>
+                      </SmtpPassword.Stored>
                     </Field.Content>
                   </Field.Root>
                 </SmtpPassword.Root>

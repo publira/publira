@@ -18,9 +18,9 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { checkServiceAccountKey } from "#lib/service-account-key";
 
 import {
-  checkServiceAccountKey,
   fcmCredentialsFormFields,
   fcmCredentialsFormSchema,
   fcmDeleteFormSchema,
@@ -48,27 +48,18 @@ export const saveFcmCredentialsAction = async (
 
   const { projectId, serviceAccountFile, tenantId } = parsed.data;
   const serviceAccountJson = await serviceAccountFile.text();
-  const problem = checkServiceAccountKey(serviceAccountJson, projectId);
+  const key = checkServiceAccountKey(serviceAccountJson);
 
-  if (problem?.kind === "not-json") {
-    return {
-      message: t("admin.settings.mobile_push.validation.not_json"),
-      ok: false,
-    };
+  if (!key.ok) {
+    return { message: t(key.message), ok: false };
   }
 
-  if (problem?.kind === "not-service-account") {
-    return {
-      message: t("admin.settings.mobile_push.validation.not_service_account"),
-      ok: false,
-    };
-  }
-
-  if (problem?.kind === "project-mismatch") {
+  // A key for another project is refused here, where the message can name both.
+  if (key.projectId !== projectId) {
     return {
       message: t("admin.settings.mobile_push.validation.project_mismatch", {
         entered: projectId,
-        key: problem.keyProjectId,
+        key: key.projectId,
       }),
       ok: false,
     };

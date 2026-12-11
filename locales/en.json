@@ -3787,7 +3787,10 @@
         "password": "Password",
         "password_change": "Change",
         "password_change_cancel": "Cancel the change",
-        "password_clear_description": "Saving with this box empty removes the stored password.",
+        "password_remove": "Remove",
+        "password_removed": "Removed when you save.",
+        "password_remove_cancel": "Keep it",
+        "password_replace_description": "Saving with this box empty keeps the stored password. To remove it, cancel the change and choose Remove.",
         "password_server_changed": "The saved password is kept only for the server it was saved for. To save another host, port, username, or encryption, choose Change and enter the password again.",
         "encryption": "Encryption",
         "encryption_none": "None",
@@ -4269,12 +4272,14 @@
         "validation": {
           "project_id_required": "Enter the Firebase project ID.",
           "file_required": "Select the service account key file.",
-          "file_too_large": "That file is too large to be a service account key. Select the JSON file Firebase downloaded.",
-          "not_json": "That file is not JSON. Select the service account key file Firebase downloaded.",
-          "not_service_account": "That file is not a service account key. Download one from Project settings → Service accounts in the Firebase console.",
           "project_mismatch": "The key belongs to the Firebase project \"{$key}\", not \"{$entered}\". Upload a key from the project the mobile app is built with, or correct the project ID.",
           "key_invalid": "The service account key could not be used. Download a new private key from Project settings → Service accounts in the Firebase console and upload it."
         }
+      },
+      "service_account_key": {
+        "too_large": "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
+        "not_json": "That is not JSON. Use the JSON key file downloaded for the service account.",
+        "not_service_account": "That is not a service account key. Use the JSON key file downloaded for the service account."
       },
       "api_keys": {
         "title": "API keys",
@@ -8883,8 +8888,11 @@
       },
       "password": "Password",
       "password_change": "Change",
-      "password_clear_help": "Saving with this box empty removes the stored password.",
+      "password_replace_help": "Saving with this box empty keeps the stored password. To remove it, undo the change and choose Remove.",
       "password_undo": "Undo change",
+      "password_remove": "Remove",
+      "password_removed": "Removed when you save.",
+      "password_remove_cancel": "Keep it",
       "password_server_changed": "The saved password is kept only for the server it was saved for. To save another host, port, username, or encryption, choose Change and enter the password again.",
       "port": "Port",
       "port_invalid": "Enter an integer port between 1 and 65535.",
@@ -9185,6 +9193,7 @@
         "secret_stored": "Saved (hidden)",
         "secret_stored_help": "The saved secret is kept when you save other changes. To use a different key, replace the access key ID and the secret together.",
         "secret_help": "Enter the secret that belongs to this access key ID.",
+        "secret_replace_help": "The saved secret works only with the saved access key ID, so replacing the access key replaces both, and the secret cannot be left empty. To keep the saved one, choose Keep saved access key.",
         "replace": "Replace access key",
         "keep": "Keep saved access key"
       },
@@ -9275,6 +9284,7 @@
         "password_stored_help": "The saved password is kept when you save other changes to this URL. To move to another URL or sign in as someone else, replace the username and the password together.",
         "password_url_changed": "The saved password is kept only for the URL it was saved for. To save another URL, choose Replace credentials and enter the username and the password again.",
         "password_help": "Enter the password for this username.",
+        "password_replace_help": "The saved password works only with the saved username, so replacing the credentials replaces both, and the password cannot be left empty. To keep the saved ones, choose Keep saved credentials.",
         "replace": "Replace credentials",
         "keep": "Keep saved credentials"
       },

@@ -984,6 +984,14 @@ const storedStoreSettings = {
   },
 } as const;
 
+/** The fields of a service account key a form can check before saving. */
+const GOOGLE_PLAY_KEY = JSON.stringify({
+  client_email: "play@example-app.iam.gserviceaccount.com",
+  private_key: "-----BEGIN PRIVATE KEY-----\n-----END PRIVATE KEY-----\n",
+  project_id: "example-app",
+  type: "service_account",
+});
+
 const storeFormData = (
   values: Record<string, string>,
   files: Record<string, File> = {}
@@ -1076,7 +1084,7 @@ describe("updateTenantStorePaymentSettingsAction", () => {
         google_play_enabled: "on",
         private_key_configured: "1",
         private_key_mode: "clear",
-        service_account_key: '{"type":"service_account"}',
+        service_account_key: GOOGLE_PLAY_KEY,
       })
     );
 
@@ -1088,7 +1096,7 @@ describe("updateTenantStorePaymentSettingsAction", () => {
         }),
         googlePlay: {
           enabled: true,
-          serviceAccountKey: { mode: 2, value: '{"type":"service_account"}' },
+          serviceAccountKey: { mode: 2, value: GOOGLE_PLAY_KEY },
         },
       }),
       "en"
@@ -1114,6 +1122,38 @@ describe("updateTenantStorePaymentSettingsAction", () => {
         appStore: expect.objectContaining({
           privateKey: { mode: 1, value: "" },
         }),
+      }),
+      "en"
+    );
+  });
+
+  // An opened key box left empty means what it does for every stored secret:
+  // the stored key stays, and still counts as the key the store needs.
+  it("keeps a stored key whose box was opened and left empty", async () => {
+    mockUpdateTenantStorePaymentSettings.mockResolvedValueOnce({
+      ok: true,
+      settings: storedStoreSettings,
+    });
+
+    const { updateTenantStorePaymentSettingsAction } =
+      await import("./actions");
+
+    const result = await updateTenantStorePaymentSettingsAction(
+      null,
+      storeFormData({
+        google_play_enabled: "on",
+        service_account_key_configured: "1",
+        service_account_key_mode: "replace",
+      })
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(mockUpdateTenantStorePaymentSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        googlePlay: {
+          enabled: true,
+          serviceAccountKey: { mode: 1, value: "" },
+        },
       }),
       "en"
     );
@@ -1155,23 +1195,85 @@ describe("updateTenantStorePaymentSettingsAction", () => {
       storeFormData(
         {},
         {
-          service_account_key_file: new File(
-            ["x".repeat(64 * 1024 + 1)],
-            "key.json"
-          ),
+          private_key_file: new File(["x".repeat(64 * 1024 + 1)], "AuthKey.p8"),
         }
       )
     );
 
     expect(result).toEqual({
       fieldErrors: {
-        serviceAccountKey: "This file is too large to be a key file.",
+        privateKey: "This file is too large to be a key file.",
       },
       message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantStorePaymentSettings).not.toHaveBeenCalled();
   });
+
+  // The FCM form refuses the same keys with the same messages, so a key turned
+  // away on one screen is not taken on the other.
+  it.each<{
+    expected: string;
+    files: Record<string, File>;
+    kind: string;
+    values: Record<string, string>;
+  }>([
+    {
+      expected:
+        "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
+      files: {
+        service_account_key_file: new File(
+          ["x".repeat(16 * 1024 + 1)],
+          "key.json"
+        ),
+      },
+      kind: "a file too large",
+      values: {},
+    },
+    {
+      expected:
+        "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
+      files: {},
+      kind: "pasted text too large",
+      values: {
+        service_account_key: `${GOOGLE_PLAY_KEY}${" ".repeat(16 * 1024)}x`,
+      },
+    },
+    {
+      expected:
+        "That is not JSON. Use the JSON key file downloaded for the service account.",
+      files: {
+        service_account_key_file: new File(["not json"], "key.json"),
+      },
+      kind: "a file that is not JSON",
+      values: {},
+    },
+    {
+      expected:
+        "That is not a service account key. Use the JSON key file downloaded for the service account.",
+      files: {},
+      kind: "JSON that is not a service account key",
+      values: { service_account_key: '{"type":"service_account"}' },
+    },
+  ])(
+    "refuses $kind as the Google Play key",
+    async ({ expected, files, values }) => {
+      const { updateTenantStorePaymentSettingsAction } =
+        await import("./actions");
+
+      const result = await updateTenantStorePaymentSettingsAction(
+        null,
+        storeFormData(values, files)
+      );
+
+      expect(result).toEqual({
+        fieldErrors: { serviceAccountKey: expected },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockUpdateTenantStorePaymentSettings).not.toHaveBeenCalled();
+    }
+  );
 
   it("passes on the fields the API refused and leaves the cache tag alone", async () => {
     mockUpdateTenantStorePaymentSettings.mockResolvedValueOnce({

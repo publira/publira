@@ -20,10 +20,10 @@ import {
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
 import { settleCachedRead } from "./cached-read";
-import { SECRET_UPDATE_MODE_UNCHANGED } from "./email-settings-shared";
 import type { TenantSmtpSettings } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
 import { getAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 

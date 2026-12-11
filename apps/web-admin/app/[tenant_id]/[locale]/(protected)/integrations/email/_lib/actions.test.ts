@@ -2,8 +2,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-} from "#lib/email-settings-shared";
+} from "#lib/secret-update";
 
 const {
   mockAssertSameOrigin,
@@ -138,9 +139,9 @@ describe("updateTenantEmailSettingsAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  // An open password box left empty is how a relay that takes no credentials
-  // is saved, and how a stored password is removed.
-  it("passes a cleared password on as such", async () => {
+  // Removing the stored password takes its remove control, which is how a
+  // relay that takes no credentials replaces one that did.
+  it("passes a removed password on as such", async () => {
     mockUpdateTenantEmailSettings.mockResolvedValueOnce({
       ok: true,
       settings: { ...savedSmtpSettings, hasPassword: false, username: "" },
@@ -149,8 +150,7 @@ describe("updateTenantEmailSettingsAction", () => {
     const { updateTenantEmailSettingsAction } = await import("./actions");
     const formData = smtpFormData();
     formData.set("username", "");
-    formData.set("password", "");
-    formData.set("password_update_mode", String(SECRET_UPDATE_MODE_CLEAR));
+    formData.set("password_mode", "clear");
 
     await updateTenantEmailSettingsAction(null, formData);
 
@@ -164,9 +164,43 @@ describe("updateTenantEmailSettingsAction", () => {
     );
   });
 
-  // Only the values the form posts name a mode; anything else keeps the stored
-  // password rather than removing it.
-  it("keeps the stored password for a mode the form does not post", async () => {
+  // An opened box left empty means what it does for every other stored
+  // secret, and only the values the form posts name a mode: anything else
+  // keeps the stored password rather than removing it.
+  it.each([
+    { mode: "replace", password: "" },
+    { mode: "keep", password: "stray" },
+    { mode: "3", password: "" },
+    { mode: undefined, password: "" },
+  ])(
+    "keeps the stored password for mode $mode with $password entered",
+    async ({ mode, password }) => {
+      mockUpdateTenantEmailSettings.mockResolvedValueOnce({
+        ok: true,
+        settings: savedSmtpSettings,
+      });
+
+      const { updateTenantEmailSettingsAction } = await import("./actions");
+      const formData = smtpFormData();
+      formData.set("password", password);
+
+      if (mode !== undefined) {
+        formData.set("password_mode", mode);
+      }
+
+      await updateTenantEmailSettingsAction(null, formData);
+
+      expect(mockUpdateTenantEmailSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          password: "",
+          passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
+        }),
+        "en"
+      );
+    }
+  );
+
+  it("passes a password entered in the opened box on as a replacement", async () => {
     mockUpdateTenantEmailSettings.mockResolvedValueOnce({
       ok: true,
       settings: savedSmtpSettings,
@@ -174,13 +208,15 @@ describe("updateTenantEmailSettingsAction", () => {
 
     const { updateTenantEmailSettingsAction } = await import("./actions");
     const formData = smtpFormData();
-    formData.set("password_update_mode", "3.9");
+    formData.set("password", "new-secret");
+    formData.set("password_mode", "replace");
 
     await updateTenantEmailSettingsAction(null, formData);
 
     expect(mockUpdateTenantEmailSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
+        password: "new-secret",
+        passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
       }),
       "en"
     );

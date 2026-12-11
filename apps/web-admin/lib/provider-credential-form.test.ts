@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { toProviderCredentialUpdates } from "./provider-credential-form";
 import {
   SECRET_UPDATE_MODE_CLEAR,
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-} from "./email-settings-shared";
-import { toProviderCredentialUpdates } from "./provider-credential-form";
+} from "./secret-update";
 
 const formData = (values: Record<string, string>): FormData => {
   const data = new FormData();

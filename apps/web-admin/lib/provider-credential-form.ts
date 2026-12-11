@@ -1,23 +1,18 @@
 import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
+import { flagOneFormSchema, isFormText } from "./form-schemas";
 import {
-  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_FORM_MODES,
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-} from "./email-settings-shared";
-import { flagOneFormSchema, isFormText } from "./form-schemas";
-
-/**
- * What the form did with a stored credential: kept it, replaced it, or
- * removed it. A replace with nothing entered leaves the stored value as it is.
- */
-const CREDENTIAL_MODES = ["keep", "replace", "clear"] as const;
+  toSecretUpdateMode,
+} from "./secret-update";
 
 /** The fields `ProviderCredential` posts for one credential. */
 const credentialSchema = z.object({
   configured: flagOneFormSchema,
-  mode: z.enum(CREDENTIAL_MODES),
+  mode: z.enum(SECRET_FORM_MODES),
   value: z
     .preprocess((value) => (isFormText(value) ? value : ""), z.string())
     .transform((value) => value.trim()),
@@ -32,15 +27,8 @@ const credentialFormInput = (formData: FormData, name: string) =>
     value: { kind: "value", name: `credential_${name}` },
   });
 
-const credentialUpdateMode = (credential: CredentialInput): number => {
-  if (credential.mode === "clear") {
-    return SECRET_UPDATE_MODE_CLEAR;
-  }
-
-  return credential.mode === "replace" && credential.value !== ""
-    ? SECRET_UPDATE_MODE_REPLACE
-    : SECRET_UPDATE_MODE_UNCHANGED;
-};
+const credentialUpdateMode = (credential: CredentialInput): number =>
+  toSecretUpdateMode(credential.mode, credential.value);
 
 const isCredentialStored = (credential: CredentialInput): boolean => {
   const mode = credentialUpdateMode(credential);
