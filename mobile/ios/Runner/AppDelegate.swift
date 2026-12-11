@@ -22,5 +22,10 @@ import UIKit
     if let backupExclusion {
       BackupExclusion.register(with: backupExclusion)
     }
+    let sensitiveClipboard: FlutterPluginRegistrar? = engineBridge.pluginRegistry.registrar(
+      forPlugin: "SensitiveClipboard")
+    if let sensitiveClipboard {
+      SensitiveClipboard.register(with: sensitiveClipboard)
+    }
   }
 }

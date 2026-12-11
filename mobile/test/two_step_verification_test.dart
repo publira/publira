@@ -55,23 +55,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
-  /// What the app last put on the clipboard.
+  /// What the app last put on the clipboard, through the native side that
+  /// marks it sensitive, until it asked for it to be taken off again.
   String? copied;
+  const sensitiveClipboard = MethodChannel(
+    'dev.publira.app/sensitive_clipboard',
+  );
 
   void recordClipboard(WidgetTester tester) {
     copied = null;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
+      sensitiveClipboard,
       (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        switch (call.method) {
+          case 'copy':
+            copied =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          case 'clear':
+            copied = null;
         }
         return null;
       },
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
+        sensitiveClipboard,
         null,
       ),
     );
@@ -319,6 +327,8 @@ void main() {
       await tapKey(tester, 'two-step-verification-confirm');
 
       expect(repository.mfaEnabled, isTrue);
+      // The key is no use once the authenticator holds it.
+      expect(copied, isNull);
       final codes = repository.mfaRecoveryCodes.join('\n');
       expect(find.text(codes), findsOneWidget);
       await tapKey(tester, 'two-step-verification-recovery-codes-copy');
@@ -330,6 +340,7 @@ void main() {
       await tapKey(tester, 'two-step-verification-done');
 
       expect(find.text(codes), findsNothing);
+      expect(copied, isNull);
       expect(
         find.descendant(
           of: status,
