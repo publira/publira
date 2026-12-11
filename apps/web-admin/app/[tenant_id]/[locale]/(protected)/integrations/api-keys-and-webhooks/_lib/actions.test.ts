@@ -223,6 +223,7 @@ describe("createWebhookEndpointAction", () => {
         enabled: true,
         eventTypes: ["purchase.completed", "reader.signed_up"],
         tenantId: TENANT_ID,
+        unknownEventTypes: [],
         url: "https://hooks.example.com/publira",
       },
       "en"
@@ -311,6 +312,7 @@ describe("updateWebhookEndpointAction", () => {
         enabled: true,
         eventTypes: ["subscription.started", "subscription.ended"],
         tenantId: TENANT_ID,
+        unknownEventTypes: [],
         url: "https://hooks.example.com/v2",
       },
       "en"
@@ -322,6 +324,45 @@ describe("updateWebhookEndpointAction", () => {
       "tenant:TENANT001:webhook-deliveries"
     );
   });
+
+  it("saves an endpoint subscribed only to events this console has no word for", async () => {
+    mockUpdateWebhookEndpoint.mockResolvedValueOnce({ endpoint: {}, ok: true });
+    const { updateWebhookEndpointAction } = await import("./actions");
+
+    const formData = formDataOf({
+      endpoint_id: [ENDPOINT_ID],
+      unknown_event_types: ["99", "100", "99"],
+      url: ["https://hooks.example.com/"],
+    });
+
+    const result = await updateWebhookEndpointAction(null, formData);
+
+    expect(result).toEqual({ message: "The endpoint was saved.", ok: true });
+    expect(mockUpdateWebhookEndpoint).toHaveBeenCalledWith(
+      ENDPOINT_ID,
+      expect.objectContaining({ eventTypes: [], unknownEventTypes: [99, 100] }),
+      "en"
+    );
+  });
+
+  it.each([["0"], ["-1"], ["seven"], ["1.5"], ["2147483648"]])(
+    "refuses %s as an event this console has no word for",
+    async (value) => {
+      const { updateWebhookEndpointAction } = await import("./actions");
+
+      const formData = formDataOf({
+        endpoint_id: [ENDPOINT_ID],
+        event_types: ["purchase.completed"],
+        unknown_event_types: [value],
+        url: ["https://hooks.example.com/"],
+      });
+
+      const result = await updateWebhookEndpointAction(null, formData);
+
+      expect(result?.ok).toBe(false);
+      expect(mockUpdateWebhookEndpoint).not.toHaveBeenCalled();
+    }
+  );
 
   it("refuses a form that names no endpoint", async () => {
     const { updateWebhookEndpointAction } = await import("./actions");

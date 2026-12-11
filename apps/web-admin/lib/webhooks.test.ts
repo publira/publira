@@ -97,6 +97,7 @@ const endpointInput = {
   enabled: true,
   eventTypes: ["purchase.completed", "reader.signed_up"] as const,
   tenantId: "TENANT001",
+  unknownEventTypes: [],
   url: "https://hooks.example.com/publira",
 };
 
@@ -127,6 +128,7 @@ describe("webhooks", () => {
           ],
           id: ENDPOINT_ID,
           secretHint: "whsec_••••••••abcd",
+          unknownEventTypes: [],
           updatedAt: "2026-11-02T00:00:00Z",
           url: "https://hooks.example.com/publira",
         },
@@ -195,6 +197,53 @@ describe("webhooks", () => {
 
     expect(mockListDeliveriesApi).toHaveBeenCalledWith(
       expect.objectContaining({ status: WebhookDeliveryStatus.UNSPECIFIED }),
+      SESSION_HEADERS
+    );
+  });
+
+  it("keeps an event this console has no word for by its number", async () => {
+    mockListEndpointsApi.mockResolvedValueOnce({
+      endpoints: [
+        {
+          ...storedEndpoint,
+          eventTypes: [
+            WebhookEventType.UNSPECIFIED,
+            WebhookEventType.TEST,
+            WebhookEventType.PURCHASE_COMPLETED,
+            99,
+          ],
+        },
+      ],
+    });
+    const { listWebhookEndpoints } = await import("./webhooks");
+
+    const result = await listWebhookEndpoints("TENANT001", "en");
+
+    expect(result.endpoints[0]).toMatchObject({
+      eventTypes: ["purchase.completed"],
+      unknownEventTypes: [99],
+    });
+  });
+
+  it("sends an event this console has no word for back with the ones it names", async () => {
+    mockUpdateApi.mockResolvedValueOnce({ endpoint: storedEndpoint });
+    const { updateWebhookEndpoint } = await import("./webhooks");
+
+    const result = await updateWebhookEndpoint(
+      ENDPOINT_ID,
+      {
+        ...endpointInput,
+        eventTypes: ["purchase.completed"],
+        unknownEventTypes: [99, WebhookEventType.PURCHASE_COMPLETED],
+      },
+      "en"
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(mockUpdateApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventTypes: [WebhookEventType.PURCHASE_COMPLETED, 99],
+      }),
       SESSION_HEADERS
     );
   });

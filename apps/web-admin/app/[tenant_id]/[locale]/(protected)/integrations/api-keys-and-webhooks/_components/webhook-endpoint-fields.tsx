@@ -15,10 +15,14 @@ import {
   WebhookEventLabel,
 } from "./webhook-event-label";
 
+const NO_UNKNOWN_EVENT_TYPES: readonly number[] = [];
+
 interface WebhookEndpointFieldsProps {
   defaultEnabled: boolean;
   defaultEventTypes: readonly WebhookEventTypeValue[];
   defaultUrl: string;
+  /** The `unknownEventTypes` of an endpoint already saved. */
+  unknownEventTypes?: readonly number[];
 }
 
 /**
@@ -26,11 +30,15 @@ interface WebhookEndpointFieldsProps {
  * form that adds one and the form of each endpoint already saved. `type="url"`
  * is left off the input: the browser would accept an `http` URL as readily,
  * and the refusal the Action words says what it takes instead.
+ *
+ * An event this console has no name for is shown checked and disabled, and a
+ * hidden input posts its number back, so saving keeps the endpoint subscribed.
  */
 export const WebhookEndpointFields = ({
   defaultEnabled,
   defaultEventTypes,
   defaultUrl,
+  unknownEventTypes = NO_UNKNOWN_EVENT_TYPES,
 }: WebhookEndpointFieldsProps) => (
   <>
     <Field.Root>
@@ -83,6 +91,25 @@ export const WebhookEndpointFields = ({
             <code className="text-xs">{eventType}</code>{" "}
             <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
               <WebhookEventDescription eventType={eventType} />
+            </Suspense>
+          </Field.Description>
+        </Field.Root>
+      ))}
+      {unknownEventTypes.map((eventType) => (
+        <Field.Root key={eventType}>
+          <input name="unknown_event_types" type="hidden" value={eventType} />
+          <div className="flex items-center gap-2">
+            <Checkbox defaultChecked disabled />
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.webhooks.events.unknown" />
+              </Suspense>
+            </Field.Label>
+          </div>
+          <Field.Description>
+            <code className="text-xs">{eventType}</code>{" "}
+            <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+              <Message message="admin.settings.webhooks.events.unknown_description" />
             </Suspense>
           </Field.Description>
         </Field.Root>

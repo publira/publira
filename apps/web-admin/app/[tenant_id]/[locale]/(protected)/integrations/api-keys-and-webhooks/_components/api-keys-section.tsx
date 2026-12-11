@@ -18,7 +18,7 @@ import { getMessages } from "#lib/get-messages";
 
 import { ApiKeyCreateForm } from "./api-key-create-form";
 import { ApiKeyRevokeButton } from "./api-key-revoke-button";
-import { ApiKeyScopeLabel } from "./api-key-scope-label";
+import { ApiKeyScopes } from "./api-key-scopes";
 import { TenantIdCopy } from "./tenant-id-copy";
 
 type ApiKeysSectionProps = CursorPageHrefs & {
@@ -87,15 +87,10 @@ const ApiKeyTable = ({
           <Table.Cell className="font-medium">{apiKey.name}</Table.Cell>
           <Table.Cell className="tabular-nums">{apiKey.prefix}</Table.Cell>
           <Table.Cell>
-            <span className="flex flex-wrap gap-1">
-              {apiKey.scopes.map((scope) => (
-                <StatusChip key={scope} status="muted" withIndicator={false}>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
-                    <ApiKeyScopeLabel scope={scope} />
-                  </Suspense>
-                </StatusChip>
-              ))}
-            </span>
+            <ApiKeyScopes
+              scopes={apiKey.scopes}
+              unknownScopes={apiKey.unknownScopes}
+            />
           </Table.Cell>
           <Table.Cell className="tabular-nums">
             {formatDateTime(apiKey.createdAt, { locale, timeZone })}

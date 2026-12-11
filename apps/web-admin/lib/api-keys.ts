@@ -64,6 +64,12 @@ export interface ApiKeyItem {
   /** RFC 3339; empty while the key is in use. */
   revokedAt: string;
   scopes: ApiKeyScopeValue[];
+  /**
+   * The scopes a newer server added that this console has no word for, by
+   * number: listed as unknown rather than left off, which would show the key
+   * as one that may do less than it may.
+   */
+  unknownScopes: number[];
 }
 
 export type ListApiKeysResult = CursorPageTokens &
@@ -105,13 +111,14 @@ const toApiKeyItem = (key: RawApiKey): ApiKeyItem => ({
   name: key.name ?? "",
   prefix: key.prefix ?? "",
   revokedAt: key.revokedAt ?? "",
-  // A scope a newer server added is one this console has no word for, so it
-  // is left off rather than shown as something it is not.
   scopes: (key.scopes ?? []).flatMap((scope) => {
     const value = scopeValues[scope];
 
     return value ? [value] : [];
   }),
+  unknownScopes: (key.scopes ?? []).filter(
+    (scope) => scope !== ApiKeyScope.UNSPECIFIED && !scopeValues[scope]
+  ),
 });
 
 const listApiKeysForSession = async (

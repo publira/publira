@@ -121,6 +121,10 @@ const isSubscribableEvent = (
   value: WebhookDeliveryEventValue
 ): value is WebhookEventTypeValue => value !== "webhook.test";
 
+/** Whether a newer server added `eventType` after this console was built. */
+const isUnknownEventType = (eventType: WebhookEventType): boolean =>
+  eventType !== WebhookEventType.UNSPECIFIED && !eventValues[eventType];
+
 /** What the console shows of an endpoint: its secret only as a hint. */
 export interface WebhookEndpointItem {
   createdAt: string;
@@ -129,6 +133,12 @@ export interface WebhookEndpointItem {
   id: string;
   /** The secret's start and its last four characters. */
   secretHint: string;
+  /**
+   * The events a newer server added that this console has no word for, by
+   * number. `UpdateWebhookEndpoint` replaces the whole list, so they are sent
+   * back as they are rather than dropped with every save.
+   */
+  unknownEventTypes: number[];
   updatedAt: string;
   url: string;
 }
@@ -240,6 +250,7 @@ const toWebhookEndpointItem = (
   }),
   id: endpoint.id ?? "",
   secretHint: endpoint.secretHint ?? "",
+  unknownEventTypes: (endpoint.eventTypes ?? []).filter(isUnknownEventType),
   updatedAt: endpoint.updatedAt ?? "",
   url: endpoint.url ?? "",
 });
@@ -418,8 +429,17 @@ export interface WebhookEndpointInput {
   enabled: boolean;
   eventTypes: readonly WebhookEventTypeValue[];
   tenantId: string;
+  /** {@link WebhookEndpointItem.unknownEventTypes}, posted back unchanged. */
+  unknownEventTypes: readonly number[];
   url: string;
 }
+
+const toRpcEventTypes = (input: WebhookEndpointInput): WebhookEventType[] => [
+  ...new Set([
+    ...input.eventTypes.map((value) => rpcEventTypes[value]),
+    ...input.unknownEventTypes,
+  ]),
+];
 
 /** The wording of an `invalid_argument`, by the field the server names. */
 const endpointInvalidArgument = (
@@ -455,7 +475,7 @@ export const createWebhookEndpoint = async (
     const response = await apiClient.webhooks.createWebhookEndpoint(
       {
         enabled: input.enabled,
-        eventTypes: input.eventTypes.map((value) => rpcEventTypes[value]),
+        eventTypes: toRpcEventTypes(input),
         tenant: { tenantId: normalizedTenantId },
         url: input.url,
       },
@@ -523,7 +543,7 @@ export const updateWebhookEndpoint = async (
       {
         endpointId,
         enabled: input.enabled,
-        eventTypes: input.eventTypes.map((value) => rpcEventTypes[value]),
+        eventTypes: toRpcEventTypes(input),
         tenant: { tenantId: normalizedTenantId },
         url: input.url,
       },

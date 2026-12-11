@@ -4306,7 +4306,8 @@
           "purchases_label": "購入",
           "purchases_description": "購入と、購入者ごとのメールアドレス。",
           "catalog_write_label": "作品の編集",
-          "catalog_write_description": "シリーズとエピソードを作成、更新し、そのページやアイキャッチ画像、著者を登録して、エピソードの公開を予約します。公開前の審査が必須のときは、予約したエピソードはテナント管理者の承認を待ちます。"
+          "catalog_write_description": "シリーズとエピソードを作成、更新し、そのページやアイキャッチ画像、著者を登録して、エピソードの公開を予約します。公開前の審査が必須のときは、予約したエピソードはテナント管理者の承認を待ちます。",
+          "unknown_label": "不明なスコープ ({$number})"
         },
         "create_title": "APIキーを作成",
         "name": "名前",
@@ -4367,7 +4368,9 @@
           "coin_pack_purchased_description": "読者のコインパックの購入が記録されたとき。",
           "tip_received": "チップの受け取り",
           "tip_received_description": "読者がエピソードの著者に贈ったチップが記録されたとき。",
-          "test": "テストイベント"
+          "test": "テストイベント",
+          "unknown": "このコンソールで編集できないイベント",
+          "unknown_description": "このコンソールがまだ扱えないイベントです。保存しても購読は続きます。"
         },
         "enabled": "有効",
         "enabled_description": "有効でないエンドポイントには何も送られません。",

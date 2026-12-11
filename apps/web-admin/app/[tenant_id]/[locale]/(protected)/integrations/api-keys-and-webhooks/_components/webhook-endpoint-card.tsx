@@ -249,6 +249,7 @@ export const WebhookEndpointCard = async ({
             defaultEnabled={endpoint.enabled}
             defaultEventTypes={endpoint.eventTypes}
             defaultUrl={endpoint.url}
+            unknownEventTypes={endpoint.unknownEventTypes}
           />
         </ActionForm.Fieldset>
         <div className="flex justify-end">

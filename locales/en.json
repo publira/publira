@@ -4306,7 +4306,8 @@
           "purchases_label": "Purchases",
           "purchases_description": "Purchases, with the email address of each buyer.",
           "catalog_write_label": "Catalog changes",
-          "catalog_write_description": "Creates and updates series and episodes with their pages, cover images, and Authors, and schedules episodes. While review before publishing is required, a scheduled episode waits for a Tenant admin's approval."
+          "catalog_write_description": "Creates and updates series and episodes with their pages, cover images, and Authors, and schedules episodes. While review before publishing is required, a scheduled episode waits for a Tenant admin's approval.",
+          "unknown_label": "Unknown scope ({$number})"
         },
         "create_title": "Create API key",
         "name": "Name",
@@ -4367,7 +4368,9 @@
           "coin_pack_purchased_description": "A reader's purchase of a coin pack is recorded.",
           "tip_received": "Tip received",
           "tip_received_description": "A reader's tip to the Authors of an episode is recorded.",
-          "test": "Test event"
+          "test": "Test event",
+          "unknown": "Event this console cannot edit",
+          "unknown_description": "This console does not know this event yet. Saving keeps the endpoint subscribed to it."
         },
         "enabled": "Enabled",
         "enabled_description": "An endpoint that is not enabled is sent nothing.",
