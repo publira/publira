@@ -1,5 +1,6 @@
 import {
   Code,
+  ConnectError,
   isMissingResourceRpcError,
   isRpcError,
   isUnauthenticatedRpcError,
@@ -21,7 +22,6 @@ import type {
   ListRelatedSeriesResponse,
   PublishedGenre,
   PublishedGenreFeaturedSeries,
-  PublishedTag,
 } from "@publira/api-client/public/catalog";
 import {
   ClientSurface,
@@ -61,6 +61,8 @@ import {
   tenantSeriesListTag,
   tenantSeriesTag,
 } from "./cache-tags";
+import { readPublishedTagTable } from "./published-tag-table";
+import type { PublishedTagItem } from "./published-tag-table";
 import { localizedReadFailure, localizedReadUnavailable } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
 
@@ -1277,33 +1279,16 @@ export const listPublishedGenres = async (
   return { ok: true, value: genres };
 };
 
-/** One tag at least one published series carries, beside how many carry it. */
-export interface PublishedTagItem {
-  name: string;
-  slug: string;
-  publishedSeriesCount: number;
-}
-
-/** The generated `PublishedTag` fields {@link toPublishedTagItem} reads. */
-type RawPublishedTag = Pick<
-  PublishedTag,
-  "name" | "publishedSeriesCount" | "slug"
->;
-
-const toPublishedTagItem = (tag: RawPublishedTag): PublishedTagItem => ({
-  name: tag.name?.trim() ?? "",
-  publishedSeriesCount: tag.publishedSeriesCount ?? 0,
-  slug: tag.slug ?? "",
-});
-
 /**
  * The tag a slug names, or `null` when no published series carries it.
  *
  * A tag is addressed by its slug, and the slug is the identity of a name
  * rather than a second name, so the page a reader lands on has to read the tag
  * back to say what it is called. There is no RPC that takes one slug —
- * `ListPublishedTags` is the whole vocabulary — so the walk stops at the match
- * instead of collecting a list nothing else on the page uses.
+ * `ListPublishedTags` is the whole vocabulary — so the slug is looked up in
+ * the tenant's cached vocabulary, {@link readPublishedTagTable}. This function
+ * is deliberately not a `"use cache"` scope of its own: keyed by the slug, it
+ * would store an entry for every slug anyone asks for, a made-up one included.
  *
  * `null` is the answer for a tag nothing published carries as well as for one
  * that never existed, and the tag page answers both with `notFound()`: a tag
@@ -1315,53 +1300,24 @@ export const findPublishedTagBySlug = async (
   slug: string,
   locale: Locale
 ): Promise<CachedReadResult<PublishedTagItem | null>> => {
-  "use cache";
+  const table = await readPublishedTagTable(tenantId);
 
-  const normalizedTenantId = tenantId.trim();
-  const normalizedSlug = slug.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  if (!table.ok) {
+    // A vocabulary read part way is a failure rather than `null`, which would
+    // send the tag page to `notFound()` for a tag that is only further down
+    // the list than the walk got.
+    if (table.failure === "partial") {
+      return localizedReadUnavailable(locale, "storefront.tags.detail_failed");
+    }
 
-  let match: PublishedTagItem | null = null;
-  let stop: CursorWalkStop;
-
-  try {
-    stop = await forEachPageWithToken(
-      async (token, limit) => {
-        const response = await apiClient.catalog.listPublishedTags({
-          limit,
-          token,
-          surface: ClientSurface.WEB,
-          tenant: { tenantId: normalizedTenantId },
-        });
-
-        return {
-          items: response.tags ?? [],
-          nextToken: response.nextToken ?? "",
-        };
-      },
-      (items) => {
-        const found = items.find((item) => item.slug === normalizedSlug);
-
-        if (found) {
-          match = toPublishedTagItem(found);
-
-          return false;
-        }
-      }
+    return localizedReadFailure(
+      table.code === null ? undefined : new ConnectError("", table.code),
+      locale,
+      "storefront.tags.detail_failed"
     );
-  } catch (error) {
-    return localizedReadFailure(error, locale, "storefront.tags.detail_failed");
   }
 
-  // `stopped-by-callback` is the match, and `completed` is the whole
-  // vocabulary read without one. Every other stop means the walk gave up part
-  // way, and `null` would then send the tag page to `notFound()` for a tag
-  // that is only further down the list than the walk got.
-  if (stop !== "completed" && stop !== "stopped-by-callback") {
-    return localizedReadUnavailable(locale, "storefront.tags.detail_failed");
-  }
-
-  return { ok: true, value: match };
+  return { ok: true, value: table.tags.get(slug.trim()) ?? null };
 };
 
 /**
