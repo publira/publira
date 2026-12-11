@@ -36,9 +36,18 @@ const useAgeRatingGateState = (): AgeRatingGateState => {
 
 /**
  * What stands where a rated series or episode body would be, until this
- * browser confirms the rating. The cached page stays shared: everyone is
- * served the interstitial, and confirmation is read from `localStorage` after
- * mount, so a first-time visitor never sees the body in the HTML.
+ * browser confirms the rating. The confirmation stays in `localStorage`, out
+ * of the request, and is read after mount: the server renders the
+ * interstitial for every reader whose birth date does not prove the rating,
+ * and the body is neither in that markup nor in the DOM until the reader
+ * confirms.
+ *
+ * It is still in the response. `Content`'s children are Server Components
+ * passed to a Client Component, so the server serializes them into the RSC
+ * payload the page hydrates from whether or not they are shown, and the
+ * titles, synopsis, and lists of a rated page can be read from its source.
+ * The gate is a self-declaration and keeps nothing secret: what a reader must
+ * not have, such as an episode's pages, the server refuses on its own.
  *
  * `provenAgeRating` is what the reader's own birth date already carries, so a
  * reader the tenant has verified is never asked to say it again.
