@@ -15,8 +15,8 @@
 --   tenant   CmntTNNTAAA1 (comment.localhost / admin.comment.localhost)
 --   label    CmntLABLAAA1
 --   creator  CmntAUTHAAA1
---   series   CmntSERSAAA1
---   episode  CmntEPSDAAA1
+--   series   CmntSERSAAA1 (free) / CmntSERSAAA2 (paid)
+--   episode  CmntEPSDAAA1 (free) / CmntEPSDAAA2 (paid, bought by nobody)
 --   members  CmntMMBRAAA1 (the author) / CmntMMBRAAA2 (the other reader)
 
 WITH tenant_seed AS (
@@ -101,13 +101,18 @@ WITH tenant_scope AS (
 )
 INSERT INTO series (id, tenant_id, label_id, public_id, is_published, published_at)
 SELECT
-    '018f0f63-0001-7000-8000-000000000001'::uuid,
+    ss.id,
     ts.id AS tenant_id,
     l.id AS label_id,
-    'CmntSERSAAA1',
+    ss.public_id,
     true,
     NOW() - INTERVAL '1 day'
-FROM tenant_scope ts
+FROM (
+    VALUES
+        ('018f0f63-0001-7000-8000-000000000001'::uuid, 'CmntSERSAAA1'),
+        ('018f0f63-0002-7000-8000-000000000002'::uuid, 'CmntSERSAAA2')
+) AS ss (id, public_id)
+CROSS JOIN tenant_scope ts
 JOIN labels l ON l.id = '018f0f61-0001-7000-8000-000000000001'::uuid
 ON CONFLICT (public_id) DO UPDATE
 SET tenant_id = EXCLUDED.tenant_id,
@@ -116,19 +121,23 @@ SET tenant_id = EXCLUDED.tenant_id,
     published_at = EXCLUDED.published_at,
     updated_at = NOW();
 
--- The series' title and synopsis, as its translation in the tenant's default
+-- Each series' title and synopsis, as its translation in the tenant's default
 -- locale.
 INSERT INTO series_translations (id, series_id, tenant_id, locale, title, synopsis)
 SELECT
-    '018f0f68-0001-7000-8000-000000000001'::uuid,
+    st.id,
     s.id AS series_id,
     s.tenant_id,
     t.default_locale,
-    'Comment Series 001',
-    'Comment series synopsis for Comment Series 001'
-FROM series s
+    st.title,
+    'Comment series synopsis for ' || st.title
+FROM (
+    VALUES
+        ('018f0f68-0001-7000-8000-000000000001'::uuid, '018f0f63-0001-7000-8000-000000000001'::uuid, 'Comment Series 001'),
+        ('018f0f68-0002-7000-8000-000000000002'::uuid, '018f0f63-0002-7000-8000-000000000002'::uuid, 'Comment Series 002')
+) AS st (id, series_id, title)
+JOIN series s ON s.id = st.series_id
 JOIN tenants t ON t.id = s.tenant_id
-WHERE s.id = '018f0f63-0001-7000-8000-000000000001'::uuid
 ON CONFLICT (series_id, locale) DO UPDATE
 SET title = EXCLUDED.title,
     synopsis = EXCLUDED.synopsis;
@@ -139,7 +148,10 @@ SELECT
     72,
     s.tenant_id
 FROM series s
-WHERE s.id = '018f0f63-0001-7000-8000-000000000001'::uuid
+WHERE s.id IN (
+    '018f0f63-0001-7000-8000-000000000001'::uuid,
+    '018f0f63-0002-7000-8000-000000000002'::uuid
+)
 ON CONFLICT (series_id) DO UPDATE
 SET reading_period_hours = EXCLUDED.reading_period_hours,
     tenant_id = EXCLUDED.tenant_id;
@@ -157,20 +169,29 @@ SELECT
 FROM series s
 JOIN creators c ON c.id = '018f0f62-0001-7000-8000-000000000001'::uuid
 JOIN creator_roles cr ON cr.tenant_id = s.tenant_id AND cr.name = 'Original Author'
-WHERE s.id = '018f0f63-0001-7000-8000-000000000001'::uuid
+WHERE s.id IN (
+    '018f0f63-0001-7000-8000-000000000001'::uuid,
+    '018f0f63-0002-7000-8000-000000000002'::uuid
+)
 ON CONFLICT (series_id, creator_id, role_id) DO UPDATE
 SET display_order = EXCLUDED.display_order,
     tenant_id = EXCLUDED.tenant_id;
 
+-- Each series holds one episode, so the free one is the last of its series:
+-- turning past its last page reaches the comments rather than another episode.
 INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
 SELECT
-    '018f0f64-0001-7000-8000-000000000001'::uuid,
+    es.id,
     s.id AS series_id,
-    'CmntEPSDAAA1',
+    es.public_id,
     1,
     s.tenant_id
-FROM series s
-WHERE s.id = '018f0f63-0001-7000-8000-000000000001'::uuid
+FROM (
+    VALUES
+        ('018f0f64-0001-7000-8000-000000000001'::uuid, '018f0f63-0001-7000-8000-000000000001'::uuid, 'CmntEPSDAAA1'),
+        ('018f0f64-0002-7000-8000-000000000002'::uuid, '018f0f63-0002-7000-8000-000000000002'::uuid, 'CmntEPSDAAA2')
+) AS es (id, series_id, public_id)
+JOIN series s ON s.id = es.series_id
 ON CONFLICT (public_id) DO UPDATE
 SET series_id = EXCLUDED.series_id,
     order_index = EXCLUDED.order_index,
@@ -178,19 +199,25 @@ SET series_id = EXCLUDED.series_id,
 
 INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title)
 SELECT
-    '018f0f69-0001-7000-8000-000000000001'::uuid,
+    et.id,
     e.id AS episode_id,
     e.tenant_id,
     t.default_locale,
-    'Comment Episode 001-01'
-FROM episodes e
+    et.title
+FROM (
+    VALUES
+        ('018f0f69-0001-7000-8000-000000000001'::uuid, '018f0f64-0001-7000-8000-000000000001'::uuid, 'Comment Episode 001-01'),
+        ('018f0f69-0002-7000-8000-000000000002'::uuid, '018f0f64-0002-7000-8000-000000000002'::uuid, 'Comment Episode 002-01')
+) AS et (id, episode_id, title)
+JOIN episodes e ON e.id = et.episode_id
 JOIN tenants t ON t.id = e.tenant_id
-WHERE e.id = '018f0f64-0001-7000-8000-000000000001'::uuid
 ON CONFLICT (episode_id, locale) DO UPDATE
 SET title = EXCLUDED.title;
 
--- Free, so posting depends on the comment mode alone: a paid episode nobody
--- bought would refuse the post for a reason this suite is not about.
+-- The first episode is free, so posting on it depends on the comment mode
+-- alone. The second is paid and nobody holds it, which is the episode the
+-- suite opens to find that a reader who cannot read it is offered no comment
+-- form either.
 INSERT INTO episode_listings (
     episode_id,
     price,
@@ -202,14 +229,18 @@ INSERT INTO episode_listings (
 )
 SELECT
     e.id AS episode_id,
-    0,
+    el.price,
     72,
     'published',
     NULL::timestamptz,
     NOW() - INTERVAL '12 hours',
     e.tenant_id
-FROM episodes e
-WHERE e.id = '018f0f64-0001-7000-8000-000000000001'::uuid
+FROM (
+    VALUES
+        ('018f0f64-0001-7000-8000-000000000001'::uuid, 0),
+        ('018f0f64-0002-7000-8000-000000000002'::uuid, 300)
+) AS el (episode_id, price)
+JOIN episodes e ON e.id = el.episode_id
 ON CONFLICT (episode_id) DO UPDATE
 SET price = EXCLUDED.price,
     reading_period_hours = EXCLUDED.reading_period_hours,

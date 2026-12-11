@@ -84,16 +84,27 @@ const formPostPage = (action: string, fields: Record<string, string>) => `
 <script>document.forms[0].submit();</script>
 `;
 
+/** What a stubbed sign-in changes in the ID token it answers with. */
+export interface IdTokenOverrides {
+  /** Replaces the client the site asked with, for a token issued to another. */
+  audience?: string;
+  /** `false` for an address Google does not vouch for. */
+  emailVerified?: boolean;
+  /** Replaces the nonce the site asked with, for a token of another request. */
+  nonce?: string;
+}
+
 /**
  * Stand in for Google's authorization endpoint: the reader is signed in as
  * `account` at once, and the answer is posted to the site's callback with an
- * ID token for the client and nonce the site asked with. `audience` replaces
- * that client, for a token the API cannot verify.
+ * ID token for the client and nonce the site asked with, vouching for the
+ * account's address. `overrides` replaces any of those, for a token the API
+ * must refuse.
  */
 export const stubGoogleSignIn = async (
   page: Page,
   account: GoogleAccount,
-  { audience }: { audience?: string } = {}
+  { audience, emailVerified = true, nonce }: IdTokenOverrides = {}
 ): Promise<void> => {
   await page.unroute(`${GOOGLE_AUTHORIZATION_ENDPOINT}**`);
   await page.route(`${GOOGLE_AUTHORIZATION_ENDPOINT}**`, async (route) => {
@@ -102,10 +113,10 @@ export const stubGoogleSignIn = async (
     const idToken = await signIdToken({
       aud: audience ?? request.searchParams.get("client_id"),
       email: account.email,
-      email_verified: true,
+      email_verified: emailVerified,
       iss: "https://accounts.google.com",
       name: account.name,
-      nonce: request.searchParams.get("nonce"),
+      nonce: nonce ?? request.searchParams.get("nonce"),
       sub: account.subject,
     });
 

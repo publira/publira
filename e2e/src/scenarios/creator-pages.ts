@@ -17,6 +17,15 @@ export const CREATOR_PAGES_AUTHORS = [
 ] as const;
 
 /**
+ * `Seed Author 003`, whom December credits beside the creator reader's Authors
+ * and whom the reader is not linked to.
+ */
+export const CREATOR_PAGES_UNLINKED_AUTHOR = {
+  id: "018f0e71-0003-7000-8000-000000000003",
+  name: "Seed Author 003",
+} as const;
+
+/**
  * The series of the other Authors December credits: `Seed Author 002`, whose
  * lines are on their own page, and `Seed Author 003`, whom the creator reader
  * is not linked to.

@@ -10,9 +10,13 @@ import {
   SOCIAL_SIGN_IN_TENANT,
   SOCIAL_SIGN_IN_TERMS_PAGE,
 } from "../src/scenarios/social-sign-in";
-import { expectLoginPage } from "../src/session";
+import {
+  expectLoginPage,
+  HOST_SESSION_COOKIE_NAME,
+  sessionCookieValue,
+} from "../src/session";
 import { stubGoogleSignIn } from "../src/sign-in-provider";
-import type { GoogleAccount } from "../src/sign-in-provider";
+import type { GoogleAccount, IdTokenOverrides } from "../src/sign-in-provider";
 import {
   openStorefrontUserMenu,
   signInAsMember,
@@ -33,7 +37,9 @@ import {
  * before the account is created. A linked account is listed in the security
  * settings and can be unlinked, and a reader who signs in with a password links
  * a Google account under another address there and then signs in to the same
- * account with it. An account without a password confirms an
+ * account with it. A token the site must not accept signs nobody in: one
+ * that does not vouch for the address, one issued to another client, and one
+ * carrying another request's nonce. An account without a password confirms an
  * email change and its deletion by signing in again, and sets a first password
  * through the reset flow.
  *
@@ -58,6 +64,16 @@ const MEMBER_GOOGLE: GoogleAccount = {
   email: SOCIAL_SIGN_IN_MEMBER.email,
   name: "Member at Google",
   subject: "google-social-member",
+};
+
+/**
+ * A Google account claiming the member's address without vouching for it,
+ * which must not reach the member's account.
+ */
+const MEMBER_UNVERIFIED_GOOGLE: GoogleAccount = {
+  email: SOCIAL_SIGN_IN_MEMBER.email,
+  name: "Unverified Member",
+  subject: "google-social-member-unverified",
 };
 
 /**
@@ -105,9 +121,10 @@ const linkCount = (email: string): string =>
 const signInWithGoogle = async (
   page: Page,
   account: GoogleAccount,
-  baseUrl: string = WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL
+  baseUrl: string = WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
+  overrides: IdTokenOverrides = {}
 ): Promise<void> => {
-  await stubGoogleSignIn(page, account);
+  await stubGoogleSignIn(page, account, overrides);
   await page.goto(`${baseUrl}${storefrontPath("/login")}`);
   await page.getByRole("button", { name: CONTINUE_WITH_GOOGLE }).click();
 };
@@ -120,6 +137,33 @@ const openMailedLink = async (
 ): Promise<void> => {
   const token = tokenFromLink(await waitForMessageTo(recipient), pathname);
   await page.goto(socialUrl(`${pathname}?token=${encodeURIComponent(token)}`));
+};
+
+/**
+ * What the sign-in screen says of a token the API cannot verify: the shared
+ * copy for an ended session, which a reader who has none yet should not be
+ * shown (#7341).
+ */
+const UNVERIFIABLE_TOKEN_MESSAGE =
+  "Your session is no longer valid. Please sign in again.";
+
+const currentSession = async (page: Page): Promise<string | undefined> =>
+  sessionCookieValue(await page.context().cookies(), HOST_SESSION_COOKIE_NAME);
+
+/**
+ * Back on the sign-in screen with `message`, and without a session: what a
+ * refused token leaves the reader with.
+ */
+const expectSignInRefused = async (
+  page: Page,
+  message: string
+): Promise<void> => {
+  await page.waitForURL(
+    (url) => url.pathname.endsWith("/login") && url.searchParams.has("error")
+  );
+  await expectLoginPage(page);
+  await expect(page.getByText(message)).toBeVisible();
+  expect(await currentSession(page)).toBeUndefined();
 };
 
 const expectSignedInAs = async (page: Page, name: string): Promise<void> => {
@@ -174,6 +218,48 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     await expectSignedInAs(page, NEWCOMER.name);
 
     expect(accountCount(SOCIAL_SIGN_IN_TENANT, NEWCOMER.email)).toBe("1");
+  });
+
+  test("refuses an address Google does not vouch for, without linking the account holding it", async ({
+    page,
+  }) => {
+    await signInWithGoogle(
+      page,
+      MEMBER_UNVERIFIED_GOOGLE,
+      WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
+      { emailVerified: false }
+    );
+
+    await expectSignInRefused(
+      page,
+      "This account cannot sign in here. Sign in with your email address instead."
+    );
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email)).toBe("0");
+    expect(
+      accountCount(SOCIAL_SIGN_IN_TENANT, MEMBER_UNVERIFIED_GOOGLE.email)
+    ).toBe("1");
+  });
+
+  test("refuses a token issued to another client", async ({ page }) => {
+    await signInWithGoogle(
+      page,
+      NEWCOMER,
+      WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
+      { audience: "another-client.apps.googleusercontent.com" }
+    );
+
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+  });
+
+  test("refuses a token carrying another sign-in's nonce", async ({ page }) => {
+    await signInWithGoogle(
+      page,
+      NEWCOMER,
+      WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
+      { nonce: "a-nonce-this-browser-never-sent" }
+    );
+
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
   });
 
   test("links the account holding the address, and unlinks it from the security settings", async ({

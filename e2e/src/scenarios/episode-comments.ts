@@ -28,6 +28,17 @@ export const EPISODE_COMMENTS_EPISODE = {
   title: "Comment Episode 001-01",
 } as const;
 
+/**
+ * A paid episode of a second series, which no member holds. It is the only
+ * episode of its series, as the free one is of its own, so turning past the
+ * free episode's last page reaches the comments rather than this episode.
+ */
+export const EPISODE_COMMENTS_PAID_EPISODE = {
+  publicId: "CmntEPSDAAA2",
+  seriesPublicId: "CmntSERSAAA2",
+  title: "Comment Episode 002-01",
+} as const;
+
 /** The reader whose comments the suite posts. Password hash is `memberpass`. */
 export const EPISODE_COMMENTS_AUTHOR = {
   email: "comment-author@example.com",
@@ -46,3 +57,6 @@ export const EPISODE_COMMENTS_READER = {
 
 /** Path of the episode the whole suite comments on. */
 export const EPISODE_COMMENTS_PATH = `/series/${EPISODE_COMMENTS_EPISODE.seriesPublicId}/episodes/${EPISODE_COMMENTS_EPISODE.publicId}`;
+
+/** Path of the paid episode nobody has bought. */
+export const EPISODE_COMMENTS_PAID_PATH = `/series/${EPISODE_COMMENTS_PAID_EPISODE.seriesPublicId}/episodes/${EPISODE_COMMENTS_PAID_EPISODE.publicId}`;
