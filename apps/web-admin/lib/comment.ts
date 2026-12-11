@@ -5,6 +5,7 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  isMissingResourceRpcError,
   isRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
@@ -436,7 +437,9 @@ export const resolveCommentReport = async (
           },
         }
       ),
-      moved: isRpcError(error, Code.FailedPrecondition, Code.NotFound),
+      moved:
+        isRpcError(error, Code.FailedPrecondition) ||
+        isMissingResourceRpcError(error),
       ok: false,
     };
   }
@@ -504,9 +507,9 @@ export type ModerateCommentResult =
       /**
        * The comment or the report is no longer in the state the screen showed
        * it in: `failed_precondition` when another moderator moved or decided
-       * it first, `not_found` when it was purged since. The Action re-renders
-       * the route on this refusal as it does on a success, so the row stops
-       * offering a decision that can only be refused again.
+       * it first, a missing resource when it was purged since. The Action
+       * re-renders the route on this refusal as it does on a success, so the
+       * row stops offering a decision that can only be refused again.
        */
       moved: boolean;
       ok: false;
@@ -597,7 +600,9 @@ export const moderateComment = async (
           },
         }
       ),
-      moved: isRpcError(error, Code.FailedPrecondition, Code.NotFound),
+      moved:
+        isRpcError(error, Code.FailedPrecondition) ||
+        isMissingResourceRpcError(error),
       ok: false,
     };
   }
