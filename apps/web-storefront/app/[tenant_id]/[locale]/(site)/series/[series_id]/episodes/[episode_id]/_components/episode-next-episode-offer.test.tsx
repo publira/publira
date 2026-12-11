@@ -42,17 +42,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// The follow control reads the reader's own session, which this file is not
-// about; what it asserts is that the last episode offers one at all.
-vi.mock("#components/follow-control", () => ({
-  FollowControl: ({ returnTo }: { returnTo: string }) => (
-    <button data-return-to={returnTo} type="button">
-      Follow
-    </button>
-  ),
-  FollowControlSkeleton: () => null,
-}));
-
 afterEach(cleanup);
 
 const series: EpisodeSeriesSummary = {
@@ -88,13 +77,12 @@ const paidNextEpisode: EpisodeNeighborItem = {
 };
 
 const renderOffer = async (
-  neighbor?: EpisodeNeighborItem,
+  neighbor: EpisodeNeighborItem,
   freeNeighbor?: EpisodeNeighborItem
 ) =>
   render(
     await EpisodeNextEpisodeOffer({
       series,
-      episodePublicId: "EPISODE_002",
       nextEpisode: neighbor,
       nextFreeEpisode: freeNeighbor,
       sales: {
@@ -104,7 +92,6 @@ const renderOffer = async (
         taxIncluded: false,
         web: true,
       },
-      tenantId: "TENANT_001",
       timeZone: "Asia/Tokyo",
     })
   );
@@ -226,29 +213,5 @@ describe("EpisodeNextEpisodeOffer", () => {
 
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("link", { name: /for free/u })).toBeNull();
-  });
-
-  it("keeps the control on the last episode, disabled but still focusable", async () => {
-    await renderOffer();
-
-    expect(screen.queryByRole("link")).toBeNull();
-    const control = screen.getByRole("button", { name: "Next episode" });
-    expect(control.getAttribute("aria-disabled")).toBe("true");
-    expect(
-      control.hasAttribute("disabled"),
-      "a native disabled attribute would take it out of the tab order"
-    ).toBe(false);
-  });
-
-  it("says the reader is up to date on the last episode, and offers to follow", async () => {
-    await renderOffer();
-
-    expect(
-      screen.getByRole("heading", { name: "You are up to date" })
-    ).toBeDefined();
-    expect(screen.getByText(/Long nights/u)).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "Follow" }).dataset.returnTo
-    ).toBe("/series/SERIES_001/episodes/EPISODE_002");
   });
 });

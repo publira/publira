@@ -177,15 +177,18 @@ export const EpisodeViewer = async ({
                 </Suspense>
               </SectionErrorBoundary>
             </div>
-            <EpisodeNextEpisodeOffer
-              sales={sales}
-              episodePublicId={episode.publicId}
-              nextEpisode={nextEpisode}
-              nextFreeEpisode={nextFreeEpisode}
-              series={series}
-              tenantId={tenantId}
-              timeZone={timeZone}
-            />
+            {/* Nothing in its place on the latest episode: that the reader
+                has caught up, and the control that follows the series, are
+                `EpisodeEndPanel`'s to say, under the reader. */}
+            {nextEpisode ? (
+              <EpisodeNextEpisodeOffer
+                sales={sales}
+                nextEpisode={nextEpisode}
+                nextFreeEpisode={nextFreeEpisode}
+                series={series}
+                timeZone={timeZone}
+              />
+            ) : null}
             {commentMode === "disabled" ? null : (
               <SectionErrorBoundary
                 title={

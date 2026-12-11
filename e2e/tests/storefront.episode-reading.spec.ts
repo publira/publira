@@ -983,23 +983,30 @@ test.describe("web-storefront episode reading", () => {
       "nor over the pages"
     ).toHaveCount(0);
 
-    const nextEpisode = endPage(page).getByRole("button", {
-      name: "Next episode",
+    const reaction = endPage(page).getByRole("link", {
+      name: /^Sign in to react to this episode/u,
     });
 
     expect(
-      await turnToEndPage(page, nextEpisode),
-      "the page after the last one keeps the control"
+      await turnToEndPage(page, reaction),
+      "the page after the last one was reached"
     ).toBe(true);
-    await expect(nextEpisode, "with nothing to open").toBeDisabled();
+    await expect(
+      endPage(page).getByRole("button", { name: "Next episode" }),
+      "the page after the last one offers no episode in its place"
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "You are up to date" }),
+      "the panel under the reader says it once, even with the end page shown"
+    ).toHaveCount(1);
     await expect(
       endPage(page).getByRole("heading", { name: "You are up to date" })
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
-      endPage(page).getByRole("link", {
+      page.getByRole("link", {
         name: `Sign in to follow ${FREE_LAST_EPISODE_SERIES_TITLE}`,
       })
-    ).toBeVisible();
+    ).toHaveCount(1);
   });
 
   test("only the end of a series suggests other works to read", async ({

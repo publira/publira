@@ -1,16 +1,11 @@
-import { Button, LinkButton } from "@publira/ui-components/button";
+import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { EpisodePrice } from "#components/episode-price";
 import { EyeCatchFrame } from "#components/eye-catch-frame";
-import {
-  FollowControlSkeleton,
-  FollowControl,
-} from "#components/follow-control";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
-import { SectionErrorBoundary } from "#components/section-error-boundary";
 import type { TenantSales } from "#lib/app-payments";
 import type { EpisodeNeighborItem, EpisodeSeriesSummary } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
@@ -26,8 +21,7 @@ import { laterFreeEpisode } from "../_lib/next-free-episode";
  * The button is the block's one link to the episode, its hit area stretched
  * over the whole block, so the artwork and the title open the episode as the
  * button does and the facts above it describe the link rather than repeating
- * it. On the last published episode the button stays, disabled but focusable,
- * and says below it that the reader has caught up.
+ * it.
  *
  * Where the next episode is paid and a later one is free, a second button
  * beside it opens that one, so a reader who would rather not buy is not sent
@@ -35,17 +29,13 @@ import { laterFreeEpisode } from "../_lib/next-free-episode";
  * next episode stays the reading action, the one filled button the page has.
  */
 export const EpisodeNextEpisodeOffer = async ({
-  episodePublicId,
   nextEpisode,
   nextFreeEpisode,
   sales,
   series,
-  tenantId,
   timeZone,
 }: {
-  episodePublicId: string;
-  /** Absent on the last published episode of the series. */
-  nextEpisode?: EpisodeNeighborItem;
+  nextEpisode: EpisodeNeighborItem;
   /**
    * The first later episode every reader may open, as `GetEpisodeDetail`
    * names it; absent when none is.
@@ -54,52 +44,9 @@ export const EpisodeNextEpisodeOffer = async ({
   /** Where the tenant can sell an episode right now. */
   sales: TenantSales;
   series: EpisodeSeriesSummary;
-  tenantId: string;
   /** The tenant's time zone, which the end of a campaign is written in. */
   timeZone: string;
 }) => {
-  if (nextEpisode === undefined) {
-    return (
-      <section className="grid justify-items-center gap-3 text-center">
-        <Button disabled focusableWhenDisabled variant="secondary">
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-            <Message message="storefront.episode.navigation.next" />
-          </Suspense>
-        </Button>
-        <h2 className="mt-3 font-serif text-xl leading-tight">
-          <Suspense fallback={<SkeletonLine className="h-5 w-56" />}>
-            <Message message="storefront.episode.end.up_to_date_title" />
-          </Suspense>
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <Message
-              message="storefront.episode.end.up_to_date_description"
-              values={{ title: series.title }}
-            />
-          </Suspense>
-        </p>
-        <SectionErrorBoundary
-          title={
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="storefront.follow.control_error" />
-            </Suspense>
-          }
-        >
-          <Suspense fallback={<FollowControlSkeleton />}>
-            <FollowControl
-              targetId={series.id}
-              returnTo={episodePath(series.publicId, episodePublicId)}
-              targetKind="series"
-              targetName={series.title}
-              tenantId={tenantId}
-            />
-          </Suspense>
-        </SectionErrorBoundary>
-      </section>
-    );
-  }
-
   const locale = await getLocale();
 
   const freeEpisode = laterFreeEpisode(nextEpisode, nextFreeEpisode);
