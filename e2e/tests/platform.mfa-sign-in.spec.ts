@@ -2,7 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -42,9 +42,7 @@ const requireMfaOfOperators = async (browser: Browser): Promise<void> => {
     .getByRole("checkbox", { exact: true, name: REQUIRE_OPERATOR_MFA })
     .setChecked(true);
   await page.getByRole("button", { name: "Save security policy" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Security policy saved."
-  );
+  await expect(statusMessage(page)).toContainText("Security policy saved.");
 
   // The saved policy is what the page reads back, ticked.
   await page.reload();

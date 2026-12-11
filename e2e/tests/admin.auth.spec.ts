@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin, signOutAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import {
   AUTH_E2E_SCENARIO,
   SCENARIO_AUTH_ADMIN,
@@ -79,7 +80,7 @@ test.describe("web-admin auth", () => {
     });
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 
@@ -88,7 +89,7 @@ test.describe("web-admin auth", () => {
     await fillLoginForm(page, SEED_MEMBER);
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 
@@ -255,7 +256,7 @@ test.describe("web-admin auth across tenants", () => {
     await fillLoginForm(page, BOUNDARY_ADMIN);
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 

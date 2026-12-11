@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { openAdminUserMenu, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, statusMessage } from "../src/forms";
 import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
 import {
   ADMIN_OPERATOR_SETTINGS_ADMIN,
@@ -274,9 +274,7 @@ test.describe("web-admin operator settings", () => {
       "wrong-password"
     );
 
-    await expect(page.getByRole("status")).toContainText(
-      WRONG_PASSWORD_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(WRONG_PASSWORD_MESSAGE);
     expect(adminEmail()).toBe(ADMIN_OPERATOR_SETTINGS_ADMIN.email);
     expect(emailChangeTokenCount()).toBe("0");
   });
@@ -289,7 +287,7 @@ test.describe("web-admin operator settings", () => {
       ADMIN_OPERATOR_SETTINGS_ADMIN.email,
       ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL
     );
-    await expect(page.getByRole("status")).toContainText(REQUESTED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(REQUESTED_MESSAGE);
 
     const link = await confirmationLinkFor(
       ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL
@@ -322,7 +320,7 @@ test.describe("web-admin operator settings", () => {
       ADMIN_OPERATOR_SETTINGS_ADMIN.email,
       ADMIN_OPERATOR_SETTINGS_NEW_EMAIL
     );
-    await expect(page.getByRole("status")).toContainText(REQUESTED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(REQUESTED_MESSAGE);
 
     const currentEmailLink = await confirmationLinkFor(
       ADMIN_OPERATOR_SETTINGS_ADMIN.email
@@ -359,7 +357,7 @@ test.describe("web-admin operator settings", () => {
     await fillLoginForm(page, ADMIN_OPERATOR_SETTINGS_ADMIN);
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
 
     await signInAsAdmin(
       page,
@@ -444,7 +442,7 @@ test.describe("web-admin operator settings", () => {
     await fillField(fromName, ADMIN_OPERATOR_SETTINGS_FROM_NAME);
     await smtp.getByRole("button", { exact: true, name: "Save" }).click();
 
-    await expect(smtp.getByRole("status")).toContainText(SMTP_SAVED_MESSAGE);
+    await expect(statusMessage(smtp)).toContainText(SMTP_SAVED_MESSAGE);
     expect(smtpFromName()).toBe(ADMIN_OPERATOR_SETTINGS_FROM_NAME);
     expect(smtpOverrideEnabled()).toBe(true);
     expect(smtpCredentials()).toBe("|");

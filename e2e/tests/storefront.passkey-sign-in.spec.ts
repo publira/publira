@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
   STOREFRONT_PASSKEY_READER,
@@ -146,7 +147,7 @@ test.describe("web-storefront passkey sign-in", () => {
 
     await passkeyButton(page).click();
 
-    await expect(page.getByRole("status")).toContainText(
+    await expect(statusMessage(page)).toContainText(
       "Try again, or sign in with your email address and password."
     );
     await expect(page).toHaveURL(/\/login\?returnTo=/u);

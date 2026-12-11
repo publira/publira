@@ -4,7 +4,7 @@ import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { SignJWT } from "jose";
 
 import { runSql } from "./db";
-import { fillField } from "./forms";
+import { fillField, statusMessage } from "./forms";
 
 export const HOST_SESSION_COOKIE_NAME = "publira_web_storefront_auth";
 export const ADMIN_SESSION_COOKIE_NAME = "publira_web_admin_auth";
@@ -103,7 +103,7 @@ export const expectSameOriginPath = async (
 export const expectSessionRevokedFlash = async (page: Page): Promise<void> => {
   await expect(page).toHaveURL(/\/login/u);
   await expect(page).toHaveURL(/reason=session_revoked/u);
-  await expect(page.getByRole("status")).toContainText(SESSION_REVOKED_MESSAGE);
+  await expect(statusMessage(page)).toContainText(SESSION_REVOKED_MESSAGE);
 };
 
 export const replaceSessionCookie = async (

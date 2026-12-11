@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -64,7 +65,7 @@ test.describe("web-platform auth", () => {
     });
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 

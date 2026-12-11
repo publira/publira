@@ -505,7 +505,7 @@ describe("AnnouncementForm audience", () => {
     await sleep(600);
 
     expect(mockCountAudience).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("says when the reach could not be counted", async () => {

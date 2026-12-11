@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import { fillField, fillInstantInput } from "./forms";
+import { fillField, fillInstantInput, statusMessage } from "./forms";
 import { recordIssuedSessionCookies } from "./known-secrets";
 import {
   SEED_ADMIN,
@@ -748,7 +748,7 @@ export const formMessage = (page: Page): Locator =>
   // FormMessage renders a <p role="status">, and so does the live region
   // dnd-kit appends to <body> on every screen holding a sortable list. Scoping
   // to the page body keeps that announcement out of the match.
-  page.getByRole("main").getByRole("status");
+  statusMessage(page.getByRole("main"));
 
 /**
  * The genre list on `/genres`, which is one `<ul>` named after the card it

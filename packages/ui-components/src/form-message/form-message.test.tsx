@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useActionState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { FormMessage } from "./form-message";
+import { FormMessage, FormMessageRegion } from "./form-message";
+
+afterEach(cleanup);
 
 const ActionForm = () => {
   const [count, formAction] = useActionState(
@@ -55,5 +63,30 @@ describe("FormMessage", () => {
     await waitFor(() => {
       expect(screen.getByText("Message 2")).toBeTruthy();
     });
+  });
+});
+
+describe("FormMessageRegion", () => {
+  it.each([null, undefined, false, ""])(
+    "renders the region empty for %o",
+    (message) => {
+      render(<FormMessageRegion>{message}</FormMessageRegion>);
+
+      expect(screen.getByRole("status").childNodes).toHaveLength(0);
+    }
+  );
+
+  it("puts the message and its icon inside the region", () => {
+    render(
+      <FormMessageRegion variant="destructive">
+        Could not save.
+      </FormMessageRegion>
+    );
+
+    const region = screen.getByRole("status");
+
+    expect(region.textContent).toContain("Could not save.");
+    expect(region.textContent).toContain("!");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 });

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { statusMessage } from "../src/forms";
 import {
   AUTH_E2E_SCENARIO,
   SCENARIO_AUTH_MEMBER,
@@ -83,9 +84,7 @@ test.describe("web-storefront auth", () => {
     });
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(
-      HOST_LOGIN_FAILED_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 
@@ -267,9 +266,7 @@ test.describe("web-storefront auth across tenants", () => {
     await fillLoginForm(page, BOUNDARY_READER);
 
     await expectLoginPage(page);
-    await expect(page.getByRole("status")).toContainText(
-      HOST_LOGIN_FAILED_MESSAGE
-    );
+    await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
     expect(await currentSession(page)).toBeUndefined();
   });
 

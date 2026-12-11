@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import Link from "next/link";
 import { useState } from "react";
@@ -110,26 +110,28 @@ export const PageDeleteDialog = ({
                     </Field.Content>
                   </Field.Root>
 
-                  {state ? (
-                    <FormMessage variant="destructive">
-                      {state.message}
-                      {state.link ? (
-                        <>
-                          {" "}
-                          <Link
-                            className="font-medium underline underline-offset-4"
-                            href={state.link.href}
-                          >
-                            {state.link.reference === "unpublish" ? (
-                              <ClientMessage message="admin.pages.delete.open_published" />
-                            ) : (
-                              <ClientMessage message="admin.pages.delete.open_legal_pages" />
-                            )}
-                          </Link>
-                        </>
-                      ) : null}
-                    </FormMessage>
-                  ) : null}
+                  <FormMessageRegion variant="destructive">
+                    {state ? (
+                      <>
+                        {state.message}
+                        {state.link ? (
+                          <>
+                            {" "}
+                            <Link
+                              className="font-medium underline underline-offset-4"
+                              href={state.link.href}
+                            >
+                              {state.link.reference === "unpublish" ? (
+                                <ClientMessage message="admin.pages.delete.open_published" />
+                              ) : (
+                                <ClientMessage message="admin.pages.delete.open_legal_pages" />
+                              )}
+                            </Link>
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </FormMessageRegion>
 
                   <Dialog.Footer>
                     <Dialog.Close

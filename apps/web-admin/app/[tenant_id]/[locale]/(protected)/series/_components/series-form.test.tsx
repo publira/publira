@@ -840,7 +840,7 @@ it("writes the title and synopsis in the language of its tab, and says so under 
       "Written in English, as is the synopsis. Every other field is shared by all languages."
     )
   ).toBeDefined();
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("");
 });
 
 it("opens empty on a language the series has no title in yet, and says saving adds it", () => {
@@ -867,9 +867,12 @@ it("opens empty on a language the series has no title in yet, and says saving ad
   expect(
     screen.getByRole<HTMLInputElement>("textbox", { name: /^Title/u }).value
   ).toBe("");
-  expect(screen.getByRole("status").textContent).toContain(
-    "This series has no English title yet"
-  );
+  expect(
+    screen
+      .getAllByRole("status")
+      .map((status) => status.textContent)
+      .join("")
+  ).toContain("This series has no English title yet");
 });
 
 it("leaves a new series to the site's default language", () => {

@@ -46,7 +46,7 @@ export const SetupForm = async () => {
   }));
 
   return (
-    <ActionForm.Root action={setupAction} className="space-y-4">
+    <ActionForm.Root action={setupAction} className="grid gap-4">
       <Field.Root>
         <Field.Label required>
           <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>

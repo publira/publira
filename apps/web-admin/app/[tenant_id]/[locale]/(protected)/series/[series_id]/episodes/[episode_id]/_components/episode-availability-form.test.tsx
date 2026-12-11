@@ -98,7 +98,7 @@ describe("EpisodeAvailabilityForm", () => {
     expect(screen.getByRole("combobox", { name: "Shown on" }).textContent).toBe(
       "App only"
     );
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   // The series bounds the episode, so naming the surface the series is kept
@@ -107,9 +107,12 @@ describe("EpisodeAvailabilityForm", () => {
   it("warns when the episode would be shown nowhere", () => {
     renderForm({ initialAvailability: "app", seriesAvailability: "web" });
 
-    expect(screen.getByRole("status").textContent).toContain(
-      "this episode will not be shown anywhere"
-    );
+    expect(
+      screen
+        .getAllByRole("status")
+        .map((status) => status.textContent)
+        .join("")
+    ).toContain("this episode will not be shown anywhere");
   });
 
   // A series read that failed must not put a guessed value in its place.

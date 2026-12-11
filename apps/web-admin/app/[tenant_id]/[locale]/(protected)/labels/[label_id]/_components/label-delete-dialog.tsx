@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import Link from "next/link";
 import { useState } from "react";
@@ -144,20 +144,22 @@ export const LabelDeleteDialog = ({
                     </Field.Content>
                   </Field.Root>
 
-                  {state ? (
-                    <FormMessage variant="destructive">
-                      {state.message}
-                      {state.reference ? (
-                        <>
-                          {" "}
-                          <ReferenceLink
-                            labelId={labelId}
-                            reference={state.reference}
-                          />
-                        </>
-                      ) : null}
-                    </FormMessage>
-                  ) : null}
+                  <FormMessageRegion variant="destructive">
+                    {state ? (
+                      <>
+                        {state.message}
+                        {state.reference ? (
+                          <>
+                            {" "}
+                            <ReferenceLink
+                              labelId={labelId}
+                              reference={state.reference}
+                            />
+                          </>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </FormMessageRegion>
 
                   <Dialog.Footer>
                     <Dialog.Close

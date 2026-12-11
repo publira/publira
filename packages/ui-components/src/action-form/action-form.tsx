@@ -21,7 +21,7 @@ import type { ButtonProps } from "../button/button";
 import { useFieldErrorRegistration } from "../field/field";
 import { Fieldset } from "../fieldset/fieldset";
 import type { FieldsetProps } from "../fieldset/fieldset";
-import { FormMessage } from "../form-message";
+import { FormMessage, FormMessageRegion } from "../form-message";
 
 /**
  * The state a Server Action returns.
@@ -374,18 +374,17 @@ export const ActionFormPending = ({
  * ```
  *
  * **Render-function mode** — place the message yourself, and read the state
- * the Action returned:
+ * the Action returned. The message goes in a `FormMessageRegion`, rendered
+ * whether or not there is one, so that screen readers announce it:
  *
  * ```tsx
  * <ActionForm.Root action={myAction}>
  *   {({ isPending, state }) => (
  *     <>
  *       <Field.Root>...</Field.Root>
- *       {state ? (
- *         <FormMessage variant={state.ok ? "success" : "destructive"}>
- *           {state.message}
- *         </FormMessage>
- *       ) : null}
+ *       <FormMessageRegion variant={state?.ok ? "success" : "destructive"}>
+ *         {state?.message}
+ *       </FormMessageRegion>
  *       <Button disabled={isPending} type="submit">Save</Button>
  *     </>
  *   )}
@@ -570,11 +569,11 @@ export const ActionForm = <State extends ActionFormResult = ActionFormResult>({
             <>
               {children}
 
-              {state && (showSuccess || !state.ok) ? (
-                <FormMessage variant={state.ok ? "success" : "destructive"}>
-                  {state.message}
-                </FormMessage>
-              ) : null}
+              <FormMessageRegion
+                variant={state?.ok ? "success" : "destructive"}
+              >
+                {state && (showSuccess || !state.ok) ? state.message : null}
+              </FormMessageRegion>
             </>
           )}
         </form>
