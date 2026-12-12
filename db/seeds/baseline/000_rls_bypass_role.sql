@@ -576,7 +576,8 @@ GRANT INSERT, UPDATE, DELETE ON
 TO publira_public;
 GRANT INSERT, UPDATE ON user_notification_settings, user_viewer_preferences TO publira_public;
 GRANT INSERT, DELETE ON user_identities, user_webauthn_ceremonies, sign_in_nonces, user_page_consents TO publira_public;
-GRANT UPDATE ON user_email_verification_tokens, user_password_reset_tokens TO publira_public;
+GRANT UPDATE ON user_email_verification_tokens TO publira_public;
+GRANT UPDATE, DELETE ON user_password_reset_tokens TO publira_public;
 GRANT INSERT ON
     user_mfa_used_challenges,
     user_signed_out_sessions,

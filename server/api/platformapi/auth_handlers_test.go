@@ -308,6 +308,9 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 		WithArgs(userID, "next@example.com").
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "next@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeletePlatformUserPasswordResetTokensByUserID)).
+		WithArgs(userID).
+		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeCompleted)).
 		WithArgs(tokenID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
