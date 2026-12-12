@@ -47,15 +47,16 @@ void main() {
 
   Future<void> fillNewPassword(
     WidgetTester tester, {
-    String confirmPassword = newPassword,
+    String password = newPassword,
+    String? confirmPassword,
   }) async {
     await tester.enterText(
       find.byKey(const ValueKey('confirm-password-password')),
-      newPassword,
+      password,
     );
     await tester.enterText(
       find.byKey(const ValueKey('confirm-password-password-confirm')),
-      confirmPassword,
+      confirmPassword ?? password,
     );
     await tester.tap(find.byKey(const ValueKey('confirm-password-submit')));
   }
@@ -148,6 +149,87 @@ void main() {
     );
 
     expect(repository.resetPassword, isNull);
+  });
+
+  group('the password length', () {
+    final passwordField = find.byKey(
+      const ValueKey('confirm-password-password'),
+    );
+    const tooShort = 'This password is too short. Use at least 8 characters.';
+
+    testWidgets('is stated beneath the password before anything is typed', (
+      tester,
+    ) async {
+      await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+      await pumpUntilFound(tester, passwordField);
+
+      expect(
+        find.descendant(
+          of: passwordField,
+          matching: find.text('Use at least 8 characters.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+    });
+
+    testWidgets('refuses 7 characters before the API is called', (
+      tester,
+    ) async {
+      await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+
+      await fillNewPassword(tester, password: 'seven77');
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: passwordField, matching: find.text(tooShort)),
+      );
+
+      expect(repository.resetPassword, isNull);
+    });
+
+    testWidgets('refuses more than 72 bytes before the API is called', (
+      tester,
+    ) async {
+      await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+
+      // 25 characters, but 75 bytes.
+      await fillNewPassword(tester, password: 'パスワード' * 5);
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: passwordField,
+          matching: find.textContaining('This password is too long.'),
+        ),
+      );
+
+      expect(repository.resetPassword, isNull);
+    });
+
+    testWidgets('the API refused is said on the password field, and the form '
+        'stays for another', (tester) async {
+      repository.confirmResetFailure = const AuthFailure(
+        AuthFailureKind.passwordTooLong,
+      );
+      await pumpApp(tester, initialLocation: '/confirm-password?token=$token');
+
+      await fillNewPassword(tester);
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: passwordField,
+          matching: find.textContaining('This password is too long.'),
+        ),
+      );
+
+      expect(
+        find.byKey(const ValueKey('confirm-password-error')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('confirm-password-submit')),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('an expired link leads to a fresh reset request', (tester) async {

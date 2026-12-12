@@ -263,6 +263,95 @@ void main() {
       expect(auth.isSignedIn, isTrue);
     });
 
+    group('the new password\'s length', () {
+      final newField = find.byKey(const ValueKey('change-password-new'));
+      const tooShort = 'This password is too short. Use at least 8 characters.';
+
+      testWidgets('is stated beneath it before anything is typed', (
+        tester,
+      ) async {
+        await openFromAccount(
+          tester,
+          'account-change-password',
+          'change-password-current',
+        );
+
+        expect(
+          find.descendant(
+            of: newField,
+            matching: find.text('Use at least 8 characters.'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Use at least 8 characters.'), findsOneWidget);
+      });
+
+      testWidgets('refuses 7 characters before the API is called', (
+        tester,
+      ) async {
+        await openFromAccount(
+          tester,
+          'account-change-password',
+          'change-password-current',
+        );
+
+        await fillPasswords(tester, next: 'seven77', confirm: 'seven77');
+        await pumpUntilFound(
+          tester,
+          find.descendant(of: newField, matching: find.text(tooShort)),
+        );
+
+        expect(repository.password, 'current-password');
+      });
+
+      testWidgets('refuses more than 72 bytes before the API is called', (
+        tester,
+      ) async {
+        await openFromAccount(
+          tester,
+          'account-change-password',
+          'change-password-current',
+        );
+
+        // 25 characters, but 75 bytes.
+        final tooLong = 'パスワード' * 5;
+        await fillPasswords(tester, next: tooLong, confirm: tooLong);
+        await pumpUntilFound(
+          tester,
+          find.descendant(
+            of: newField,
+            matching: find.textContaining('This password is too long.'),
+          ),
+        );
+
+        expect(repository.password, 'current-password');
+      });
+
+      testWidgets('the API refused is said on the new password\'s field', (
+        tester,
+      ) async {
+        repository.accountFailure = const AuthFailure(
+          AuthFailureKind.passwordTooShort,
+        );
+        await openFromAccount(
+          tester,
+          'account-change-password',
+          'change-password-current',
+        );
+
+        await fillPasswords(tester);
+        await pumpUntilFound(
+          tester,
+          find.descendant(of: newField, matching: find.text(tooShort)),
+        );
+
+        expect(
+          find.byKey(const ValueKey('change-password-error')),
+          findsNothing,
+        );
+      });
+    });
+
     testWidgets('a session the API has dropped signs the reader out', (
       tester,
     ) async {

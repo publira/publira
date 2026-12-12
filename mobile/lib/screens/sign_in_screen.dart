@@ -276,6 +276,8 @@ class _SignInScreenState extends State<SignInScreen> {
       AuthFailureKind.passkeyRefused ||
       AuthFailureKind.lastTenantAdmin ||
       AuthFailureKind.invalidInput ||
+      AuthFailureKind.passwordTooShort ||
+      AuthFailureKind.passwordTooLong ||
       AuthFailureKind.birthDateInvalid ||
       AuthFailureKind.birthDateAlreadySet ||
       AuthFailureKind.linkInvalid ||
