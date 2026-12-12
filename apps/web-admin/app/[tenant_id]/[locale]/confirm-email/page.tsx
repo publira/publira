@@ -1,4 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -7,10 +8,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { confirmAdminEmailChange } from "#lib/admin-auth";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
 
+import { confirmEmailAction } from "./_lib/actions";
+import type { ConfirmEmailStatus } from "./_lib/search-params";
 import { parseConfirmEmailSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -22,6 +24,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 interface ConfirmEmailPageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
+    status?: string;
     token?: string;
   }>;
 }
@@ -31,12 +34,7 @@ interface ConfirmEmailPageProps {
  * what happened; the sentences for each outcome are written, key and all, in
  * the two components below.
  */
-type ConfirmEmailOutcome =
-  | "changed"
-  | "failed"
-  | "invalid_link"
-  | "pending_current_email"
-  | "pending_new_email";
+type ConfirmEmailOutcome = ConfirmEmailStatus | "invalid_link";
 
 /** Whether the link did what it was sent to do, which decides the tone. */
 const isGoodOutcome = (outcome: ConfirmEmailOutcome): boolean =>
@@ -113,31 +111,33 @@ const ConfirmationBody = ({ outcome }: { outcome: ConfirmEmailOutcome }) => (
   </AuthScreen.Body>
 );
 
-const ConfirmationResult = async ({ token }: { token: string }) => {
-  if (!token) {
-    return <ConfirmationBody outcome="invalid_link" />;
-  }
-
+/**
+ * Opening the link only offers the confirmation: the token is spent by the
+ * form's Action, so the change waits for the operator to submit it.
+ */
+const ConfirmationPrompt = async ({ token }: { token: string }) => {
   const tenantId = await getTenantId();
-  const result = await confirmAdminEmailChange(tenantId, token);
 
-  if (result?.changed) {
-    return <ConfirmationBody outcome="changed" />;
-  }
+  return (
+    <AuthScreen.Body>
+      <AuthScreen.Note>
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <Message message="admin.auth.confirm_email.description" />
+        </Suspense>
+      </AuthScreen.Note>
 
-  if (result?.confirmed) {
-    return (
-      <ConfirmationBody
-        outcome={
-          result.pendingConfirmationFor === "current_email"
-            ? "pending_current_email"
-            : "pending_new_email"
-        }
-      />
-    );
-  }
+      <ActionForm.Root action={confirmEmailAction} className="grid gap-4">
+        <input name="tenant_id" type="hidden" value={tenantId} />
+        <input name="token" type="hidden" value={token} />
 
-  return <ConfirmationBody outcome="failed" />;
+        <ActionForm.Submit className="justify-self-start">
+          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+            <Message message="admin.auth.confirm_email.submit" />
+          </Suspense>
+        </ActionForm.Submit>
+      </ActionForm.Root>
+    </AuthScreen.Body>
+  );
 };
 
 const ConfirmEmailFallback = () => (
@@ -148,12 +148,24 @@ const ConfirmEmailFallback = () => (
   </AuthScreen.Body>
 );
 
+/**
+ * The query decides between the outcome the Action reported, the
+ * confirmation the link offers, and a link that carried no usable token.
+ */
 const ConfirmEmailPageContent = async ({
   searchParams,
 }: ConfirmEmailPageProps) => {
-  const { token } = parseConfirmEmailSearchParams(await searchParams);
+  const { status, token } = parseConfirmEmailSearchParams(await searchParams);
 
-  return <ConfirmationResult token={token} />;
+  if (status) {
+    return <ConfirmationBody outcome={status} />;
+  }
+
+  if (!token) {
+    return <ConfirmationBody outcome="invalid_link" />;
+  }
+
+  return <ConfirmationPrompt token={token} />;
 };
 
 const ConfirmEmailPage = ({ params, searchParams }: ConfirmEmailPageProps) => (

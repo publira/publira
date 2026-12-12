@@ -1,18 +1,22 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
-import { confirmPublicEmailChange } from "#lib/auth";
+import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 import { SignInPanel } from "../_components/sign-in-panel";
+import { confirmEmailAction } from "./_lib/actions";
+import type { ConfirmEmailStatus } from "./_lib/search-params";
 import { parseConfirmEmailSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -30,28 +34,7 @@ const CONFIRM_EMAIL_LINK_CLASS_NAME = cn(
  * what happened; the copy for each outcome is written, key and all, in the two
  * components below.
  */
-type ConfirmEmailOutcome =
-  | "changed"
-  | "failed"
-  | "invalid_link"
-  | "pending_current_email"
-  | "pending_new_email";
-
-const confirmEmailOutcome = (
-  result: Awaited<ReturnType<typeof confirmPublicEmailChange>>
-): ConfirmEmailOutcome => {
-  if (result?.changed) {
-    return "changed";
-  }
-
-  if (result?.confirmed) {
-    return result.pendingConfirmationFor === "current_email"
-      ? "pending_current_email"
-      : "pending_new_email";
-  }
-
-  return "failed";
-};
+type ConfirmEmailOutcome = ConfirmEmailStatus | "invalid_link";
 
 const ConfirmEmailSentence = ({
   outcome,
@@ -120,16 +103,31 @@ const ConfirmationOutcome = ({ outcome }: { outcome: ConfirmEmailOutcome }) => (
   </>
 );
 
-const ConfirmationResult = async ({ token }: { token: string }) => {
-  if (!token) {
-    return <ConfirmationOutcome outcome="invalid_link" />;
-  }
+/**
+ * Opening the link only offers the confirmation: the token is spent by the
+ * form's Action, so the change waits for the reader to submit it.
+ */
+const ConfirmationPrompt = ({ token }: { token: string }) => (
+  <AuthScreen.Body>
+    <AuthScreen.Note>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="storefront.auth.confirm_email.description" />
+      </Suspense>
+    </AuthScreen.Note>
 
-  const tenantId = await getTenantId();
-  const result = await confirmPublicEmailChange(token, tenantId);
+    <ActionForm.Root action={confirmEmailAction} className="grid gap-4">
+      <LocaleField />
+      <TenantIdField />
+      <input name="token" type="hidden" value={token} />
 
-  return <ConfirmationOutcome outcome={confirmEmailOutcome(result)} />;
-};
+      <ActionForm.Submit className="justify-self-start">
+        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+          <Message message="storefront.auth.confirm_email.submit" />
+        </Suspense>
+      </ActionForm.Submit>
+    </ActionForm.Root>
+  </AuthScreen.Body>
+);
 
 const ConfirmationFallback = () => (
   <>
@@ -162,21 +160,39 @@ const ConfirmEmailHeader = async () => {
   );
 };
 
+/**
+ * The query decides between the outcome the Action reported, the
+ * confirmation the link offers, and a link that carried no usable token.
+ */
 const ConfirmationContent = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    token?: string | string[];
+  }>;
 }) => {
-  const { token } = parseConfirmEmailSearchParams(await searchParams);
+  const { status, token } = parseConfirmEmailSearchParams(await searchParams);
 
-  return <ConfirmationResult token={token} />;
+  if (status) {
+    return <ConfirmationOutcome outcome={status} />;
+  }
+
+  if (!token) {
+    return <ConfirmationOutcome outcome="invalid_link" />;
+  }
+
+  return <ConfirmationPrompt token={token} />;
 };
 
 const ConfirmEmailPage = ({
   searchParams,
 }: {
   params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    token?: string | string[];
+  }>;
 }) => (
   <AuthScreen.Root>
     <AuthScreen.Main>

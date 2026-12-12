@@ -20,7 +20,6 @@ import type {
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
-import { cacheLife } from "next/cache";
 import pRetry, { AbortError } from "p-retry";
 
 import { toAccountIcon } from "./account-icon";
@@ -30,12 +29,7 @@ import {
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import {
-  applyCacheTag,
-  tenantAccountTag,
-  tenantEmailChangeConfirmationTag,
-  tenantEmailVerificationTag,
-} from "./cache-tags";
+import { applyCacheTag, tenantAccountTag } from "./cache-tags";
 import { mfaCodeRefusalOf, toPublicMfaChallenge } from "./mfa-shared";
 import type { MfaCodeRefusal, PublicMfaChallenge } from "./mfa-shared";
 import type { SignInProvider } from "./sign-in-provider";
@@ -1017,63 +1011,26 @@ export const signupPublic = async ({
 };
 
 /**
- * What a cached token-spending call hands its exported caller: the answer, and
- * whether its failure is one no screen copy describes. A `"use cache"` scope
- * must not throw — the fill would fail the whole request — so the scope
- * classifies the failure and the caller, outside it, throws the unexpected one.
+ * Activates the account the link's token stands for, or `false` when the API
+ * refused it. The RPC spends the token, so only the confirm screen's Action
+ * calls it. A failure no screen copy describes reaches the error boundary.
  */
-interface CachedTokenOutcome<TResult> {
-  result: TResult;
-  unexpected: boolean;
-}
-
-/**
- * The RPC spends the token, so it runs once, for the request that opened the
- * link. In a `"use cache: private"` scope the prerender Cache Components spawns
- * from that request finds the answer already filled in instead of calling the
- * API again, and with `stale` under 30 seconds it leaves the answer out rather
- * than keeping it for a prefetch.
- */
-const verifyPublicEmailOnce = async (
+export const verifyPublicEmail = async (
   token: string,
   tenantId: string
-): Promise<CachedTokenOutcome<boolean>> => {
-  "use cache: private";
-  cacheLife({ stale: 0 });
-  applyCacheTag(tenantEmailVerificationTag(tenantId));
-
+): Promise<boolean> => {
   try {
     const response = await apiClient.auth.verifyUserEmail({
       tenant: { tenantId },
       token,
     });
 
-    return { result: Boolean(response.verified), unexpected: false };
+    return Boolean(response.verified);
   } catch (error) {
-    dropFailedCacheEntry();
+    rethrowUnclassifiedRpcError(error);
 
-    return {
-      result: false,
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
+    return false;
   }
-};
-
-/**
- * Activates the account the link's token stands for, or `false` when the API
- * refused it. A failure no screen copy describes reaches the error boundary.
- */
-export const verifyPublicEmail = async (
-  token: string,
-  tenantId: string
-): Promise<boolean> => {
-  const { result, unexpected } = await verifyPublicEmailOnce(token, tenantId);
-
-  if (unexpected) {
-    throw new Error("The email verification failed unexpectedly.");
-  }
-
-  return result;
 };
 
 /**
@@ -1110,17 +1067,15 @@ export interface PublicEmailChangeConfirmResult {
 }
 
 /**
- * The RPC spends the token, the same way {@link verifyPublicEmailOnce} does,
- * and is cached the same way for the same reason.
+ * Confirms the change the link's token stands for, or `null` when the API
+ * refused it. The RPC spends the token, so only the confirm screen's Action
+ * calls it. A failure the reader cannot act on — the API unreachable, or a
+ * failure no screen copy describes — reaches the error boundary.
  */
-const confirmPublicEmailChangeOnce = async (
+export const confirmPublicEmailChange = async (
   token: string,
   tenantId: string
-): Promise<CachedTokenOutcome<PublicEmailChangeConfirmResult | null>> => {
-  "use cache: private";
-  cacheLife({ stale: 0 });
-  applyCacheTag(tenantEmailChangeConfirmationTag(tenantId));
-
+): Promise<PublicEmailChangeConfirmResult | null> => {
   try {
     const response = await apiClient.auth.confirmEmailChange(
       {
@@ -1131,39 +1086,17 @@ const confirmPublicEmailChangeOnce = async (
     );
 
     return {
-      result: {
-        changed: Boolean(response.changed),
-        confirmed: Boolean(response.confirmed),
-        pendingConfirmationFor: response.pendingConfirmationFor,
-      },
-      unexpected: false,
+      changed: Boolean(response.changed),
+      confirmed: Boolean(response.confirmed),
+      pendingConfirmationFor: response.pendingConfirmationFor,
     };
   } catch (error) {
-    dropFailedCacheEntry();
+    if (!isRejectedRequestRpcError(error)) {
+      throw error;
+    }
 
-    return { result: null, unexpected: !isRejectedRequestRpcError(error) };
+    return null;
   }
-};
-
-/**
- * Confirms the change the link's token stands for, or `null` when the API
- * refused it. A failure the reader cannot act on — the API unreachable, or a
- * failure no screen copy describes — reaches the error boundary.
- */
-export const confirmPublicEmailChange = async (
-  token: string,
-  tenantId: string
-): Promise<PublicEmailChangeConfirmResult | null> => {
-  const { result, unexpected } = await confirmPublicEmailChangeOnce(
-    token,
-    tenantId
-  );
-
-  if (unexpected) {
-    throw new Error("The email change confirmation failed unexpectedly.");
-  }
-
-  return result;
 };
 
 export const requestPublicPasswordReset = async (

@@ -2,7 +2,7 @@
 title: The Platform Console and publiractl
 description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, and remove a two-step verification an operator lost.
 published: 2026-10-06
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 An install is managed from one of two places, and most tasks can be done from either. This page says how they differ, how the Platform Console gets its first operator, and how operators are added and given roles after that.
@@ -93,7 +93,7 @@ Neither can be done to your own account.
 
 ## An operator's own account
 
-**Account settings**, in the account menu of the console's header, changes your email address. A confirmation link is mailed to both the current and the new address, and the change takes effect once both have been opened.
+**Account settings**, in the account menu of the console's header, changes your email address. A confirmation link is mailed to both the current and the new address. Each link opens a screen with **Confirm the change**, and the change takes effect once it has been chosen on both.
 
 ![The account menu open from the console's header: the operator's name, public ID, and role, Account settings, and Sign out.](./platform-console-account-menu.png)
 

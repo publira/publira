@@ -2,7 +2,7 @@
 title: Your account
 description: Change the email address you sign in to the console with, and protect your account with two-step verification, a passkey, and recovery codes.
 published: 2026-10-07
-updated: 2026-11-26
+updated: 2026-12-12
 ---
 
 Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has two cards: **Change the email address** and **Two-step verification**.
@@ -17,7 +17,7 @@ Under **Change the email address**, enter your **Current email address**, the **
 
 ![The Change the email address card: Current email address, New email address, Current password, and Send the confirmation email.](./your-account-email-address.png)
 
-A confirmation mail is sent to both addresses, and the change needs both links opened, each within 24 hours. Requiring the current address stops someone who has only your password from moving the account to an address of theirs. Until both are opened, you keep signing in with the current address. Once both are, you sign in with the new one, and the old address is told the address was changed.
+A confirmation mail is sent to both addresses. Each link opens a screen with **Confirm the change**, and the change needs it chosen on both links, each within 24 hours. Opening a link alone confirms nothing, so a mail filter that checks the links it delivers cannot confirm the change for you. Requiring the current address stops someone who has only your password from moving the account to an address of theirs. Until both are confirmed, you keep signing in with the current address. Once both are, you sign in with the new one, and the old address is told the address was changed.
 
 The new address must not belong to another account on the tenant, a reader's included. A second request replaces the first, whose links stop working.
 

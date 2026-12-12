@@ -198,6 +198,19 @@ const openWithToken = (
 ): Promise<Response | null> =>
   page.goto(storefrontUrl(`${pathname}?token=${encodeURIComponent(token)}`));
 
+const CONFIRM_ADDRESS_BUTTON_LABEL = "Confirm email address";
+
+/**
+ * Open a mailed verification link and confirm what it offers, which is what
+ * spends its token: opening it alone changes nothing.
+ */
+const confirmAddress = async (page: Page, token: string): Promise<void> => {
+  await openWithToken(page, VERIFY_PATH, token);
+  await page
+    .getByRole("button", { name: CONFIRM_ADDRESS_BUTTON_LABEL })
+    .click();
+};
+
 /** Set a new password on the `/confirm-password` form and submit it. */
 const submitNewPassword = async (
   page: Page,
@@ -267,7 +280,19 @@ test.describe("web-storefront reader account lifecycle", () => {
     const message = await waitForMessageTo(ACCOUNT_LIFECYCLE_SIGNUP.email);
     const token = tokenFromLink(message, VERIFY_PATH);
 
+    // Opening the link only offers the confirmation; the account stays as
+    // it was until the reader presses the button.
     await openWithToken(page, VERIFY_PATH, token);
+    await expect(
+      page.getByRole("button", { name: CONFIRM_ADDRESS_BUTTON_LABEL })
+    ).toBeVisible();
+    expect(accountStatus(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe("inactive");
+    expect(isEmailConfirmed(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe(false);
+    expect(isVerificationTokenUsed(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe(false);
+
+    await page
+      .getByRole("button", { name: CONFIRM_ADDRESS_BUTTON_LABEL })
+      .click();
 
     await expect(page.getByText(VERIFIED_MESSAGE)).toBeVisible();
     expect(accountStatus(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe("active");
@@ -286,7 +311,7 @@ test.describe("web-storefront reader account lifecycle", () => {
     expect(await sessionCookie(page)).toBeTruthy();
   });
 
-  test("reopening the consumed verification link reports the confirmation again", async ({
+  test("confirming the consumed verification link again reports the confirmation", async ({
     page,
   }) => {
     // The same message the test above read; nothing has been sent to this
@@ -295,10 +320,11 @@ test.describe("web-storefront reader account lifecycle", () => {
     const token = tokenFromLink(message, VERIFY_PATH);
     expect(isVerificationTokenUsed(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe(true);
 
-    await openWithToken(page, VERIFY_PATH, token);
+    await confirmAddress(page, token);
 
-    // A reader who opens their link twice is told the address is confirmed,
-    // rather than that something went wrong with a confirmation that worked.
+    // A reader who confirms their link twice is told the address is
+    // confirmed, rather than that something went wrong with a confirmation
+    // that worked.
     await expect(page.getByText(VERIFIED_MESSAGE)).toBeVisible();
     expect(accountStatus(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe("active");
     expect(isEmailConfirmed(ACCOUNT_LIFECYCLE_SIGNUP.email)).toBe(true);
@@ -418,7 +444,7 @@ test.describe("web-storefront reader account lifecycle", () => {
     const token = tokenFromLink(message, VERIFY_PATH);
     expireVerificationToken(ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP.email);
 
-    await openWithToken(page, VERIFY_PATH, token);
+    await confirmAddress(page, token);
 
     await expect(page.getByText(VERIFY_FAILED_MESSAGE)).toBeVisible();
     // The account cannot be signed into or reset while it is unconfirmed, so
@@ -460,7 +486,7 @@ test.describe("web-storefront reader account lifecycle", () => {
       ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP.email
     );
 
-    await openWithToken(page, VERIFY_PATH, tokenFromLink(message, VERIFY_PATH));
+    await confirmAddress(page, tokenFromLink(message, VERIFY_PATH));
 
     await expect(page.getByText(VERIFIED_MESSAGE)).toBeVisible();
     expect(accountStatus(ACCOUNT_LIFECYCLE_EXPIRED_SIGNUP.email)).toBe(
@@ -629,7 +655,7 @@ test.describe("web-storefront reader account lifecycle", () => {
     await submitNewPassword(page, ACCOUNT_LIFECYCLE_REPLAY_PASSWORD);
 
     // The completed reset is reported as done rather than as a failure, the
-    // way a confirmation link opened twice is — but the password it carried
+    // way a confirmation link confirmed twice is — but the password it carried
     // never reaches the account.
     await page.waitForURL(/\/login\?reset=done$/u);
 

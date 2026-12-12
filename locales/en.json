@@ -1085,6 +1085,7 @@
       "confirm_email": {
         "changed": "Your email address has been changed.",
         "changed_help": "You can sign in with your new email address.",
+        "description": "Confirm this change to your email address with the button below.",
         "failed": "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.",
         "failure_help": "Request the email address change again.",
         "invalid_link": "This confirmation link is invalid. Request a new confirmation email.",
@@ -1092,6 +1093,7 @@
         "pending_current_email": "This confirmation is complete. The change applies once the current email address is confirmed as well.",
         "pending_new_email": "This confirmation is complete. The change applies once the new email address is confirmed as well.",
         "processing": "Confirming your email address change.",
+        "submit": "Confirm the change",
         "title": "Confirm email address change",
         "to_login": "Sign in"
       },
@@ -5927,9 +5929,11 @@
     "auth": {
       "confirm_email": {
         "changed": "Your email address has been changed.",
+        "description": "Confirm this change to your email address with the button below.",
         "failed": "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.",
         "pending_current_email": "This confirmation is complete. The change takes effect once the current address is confirmed as well.",
         "pending_new_email": "This confirmation is complete. The change takes effect once the new address is confirmed as well.",
+        "submit": "Confirm the change",
         "title": "Email change confirmation",
         "to_my": "Open My Page",
         "to_settings": "Back to settings"
@@ -6064,7 +6068,9 @@
         }
       },
       "verify": {
+        "description": "Confirm your email address with the button below.",
         "failed": "Could not confirm your email address. The link may have expired or be invalid.",
+        "submit": "Confirm email address",
         "title": "Email confirmation",
         "to_login": "Sign in",
         "to_resend_verification": "Send a new confirmation email",
@@ -8454,10 +8460,12 @@
       "confirm_email": {
         "back_to_settings": "Back to settings",
         "changed": "Your email address has been changed.",
+        "description": "Confirm this change to your email address with the button below.",
         "failed": "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.",
         "invalid_link": "This confirmation link is invalid. Request a new confirmation email.",
         "pending_current_email": "This confirmation is done. The change applies once the current email address is confirmed as well.",
         "pending_new_email": "This confirmation is done. The change applies once the new email address is confirmed as well.",
+        "submit": "Confirm the change",
         "title": "Confirm email change",
         "to_dashboard": "Open the dashboard"
       },
