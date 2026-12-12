@@ -247,7 +247,7 @@ func NewReaderPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email,
+		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email, false,
 			EventTypeReaderPasswordResetEmail, func(token string) any {
 				return ReaderPasswordResetEmailPayload{TenantID: tenantID.String(), TokenID: event.ID.String(), Token: token}
 			},
@@ -262,13 +262,16 @@ func NewReaderPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 
 // processUserPasswordReset issues a reset link to the account in users that an
 // address belongs to. A reader and a tenant administrator share that table and
-// its reset tokens, and differ only in the mail that carries the link.
+// its reset tokens, and differ in the mail that carries the link and in who may
+// ask for it: with staffOnly, an account that holds no staff role in the tenant
+// is answered as no account, since a console link is of no use to it.
 func processUserPasswordReset(
 	ctx context.Context,
 	db *sql.DB,
 	event dbmodels.OutboxEvent,
 	tenantID uuid.UUID,
 	email string,
+	staffOnly bool,
 	mailEventType string,
 	mailPayload func(token string) any,
 ) (string, error) {
@@ -285,6 +288,15 @@ func processUserPasswordReset(
 	}
 	if err != nil {
 		return "", err
+	}
+	if staffOnly {
+		roles, err := queries.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: user.ID})
+		if err != nil {
+			return "", fmt.Errorf("list the account's tenant roles: %w", err)
+		}
+		if !auth.IsTenantStaff(roles) {
+			return "no_tenant_role", nil
+		}
 	}
 
 	if err := queries.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenantID, UserID: user.ID}); err != nil {

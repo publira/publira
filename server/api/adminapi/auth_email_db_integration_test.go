@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -106,6 +107,79 @@ func TestDBAdminRequestPasswordResetEnqueuesTheEmail(t *testing.T) {
 	}
 	if resetToken.ID.String() != payload.TokenID || resetToken.UserID != tenant.User.ID {
 		t.Fatalf("stored token = %+v, want the row event %s names for user %s", resetToken, payload.TokenID, tenant.User.ID)
+	}
+}
+
+// A reader shares the users table and its reset links with the staff, but the
+// console has nothing to offer one: the reset form sends a reader's address no
+// link, and a link the storefront sent the reader is answered as an unknown one.
+func TestDBAdminPasswordResetLeavesAReaderWithoutATenantRoleAlone(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	reader := env.PG.SeedEndUser(t, tenant.Tenant.ID, "TAREADER", "reader@tenant-a.example.com", "Reader")
+	client := env.authClient()
+	ctx := context.Background()
+
+	if _, err := client.RequestPasswordReset(ctx, &publiraadminv1.AdminAuthServiceRequestPasswordResetRequest{
+		Tenant: tenant.tenantContext(),
+		Email:  reader.Email,
+	}); err != nil {
+		t.Fatalf("RequestPasswordReset: %v", err)
+	}
+	env.processPasswordResetRequests(t)
+	if events := env.pendingOutboxEvents(t, outbox.EventTypeAdminPasswordResetEmail); len(events) != 0 {
+		t.Fatalf("pending admin_password_reset_email events = %d, want none for a reader", len(events))
+	}
+
+	const storefrontToken = "a-link-the-storefront-sent-the-reader"
+	tokenID := uuid.Must(uuid.NewV7())
+	if _, err := dbmodels.New(env.PG.DB).CreateUserPasswordResetToken(ctx, dbmodels.CreateUserPasswordResetTokenParams{
+		ID:        tokenID,
+		TenantID:  tenant.Tenant.ID,
+		UserID:    reader.ID,
+		TokenHash: auth.HashToken(storefrontToken),
+		ExpiresAt: time.Now().Add(time.Hour),
+	}); err != nil {
+		t.Fatalf("CreateUserPasswordResetToken: %v", err)
+	}
+	var hashBefore string
+	if err := env.PG.DB.QueryRow(`SELECT password_hash FROM users WHERE id = $1`, reader.ID).Scan(&hashBefore); err != nil {
+		t.Fatalf("read password_hash: %v", err)
+	}
+
+	confirm := func(token string) error {
+		_, err := client.ConfirmPasswordReset(ctx, &publiraadminv1.AdminAuthServiceConfirmPasswordResetRequest{
+			Tenant:      tenant.tenantContext(),
+			Token:       token,
+			NewPassword: "a-new-password-for-the-console",
+		})
+		return err
+	}
+	readerErr := confirm(storefrontToken)
+	unknownErr := confirm("a-link-nobody-was-sent")
+	if connect.CodeOf(readerErr) != connect.CodeNotFound {
+		t.Fatalf("ConfirmPasswordReset code = %v, want not_found (err=%v)", connect.CodeOf(readerErr), readerErr)
+	}
+	if readerErr.Error() != unknownErr.Error() {
+		t.Fatalf("ConfirmPasswordReset error = %q, want the unknown-link answer %q", readerErr, unknownErr)
+	}
+
+	var hashAfter string
+	var completed bool
+	if err := env.PG.DB.QueryRow(`
+		SELECT u.password_hash, t.completed_at IS NOT NULL
+		FROM users u JOIN user_password_reset_tokens t ON t.user_id = u.id
+		WHERE t.id = $1
+	`, tokenID).Scan(&hashAfter, &completed); err != nil {
+		t.Fatalf("read the reader's password and link: %v", err)
+	}
+	if hashAfter != hashBefore {
+		t.Fatal("the reader's password changed through the console")
+	}
+	if completed {
+		t.Fatal("the console spent the reader's storefront link")
 	}
 }
 

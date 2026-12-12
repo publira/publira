@@ -40,7 +40,8 @@ type PlatformPasswordResetRequestPayload struct {
 }
 
 // NewAdminPasswordResetRequestHandler issues the reset link an address asked
-// for in a tenant's admin console, when an account in that tenant holds it.
+// for in a tenant's admin console, when it belongs to one of that tenant's
+// staff.
 func NewAdminPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
@@ -55,7 +56,7 @@ func NewAdminPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email,
+		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email, true,
 			EventTypeAdminPasswordResetEmail, func(token string) any {
 				return AdminPasswordResetEmailPayload{TenantID: tenantID.String(), TokenID: event.ID.String(), Token: token}
 			},
