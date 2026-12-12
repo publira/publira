@@ -6,13 +6,11 @@ describe("parseLoginSearchParams", () => {
   it("reads a same-origin next path and flash flags", () => {
     expect(
       parseLoginSearchParams({
-        email: "  admin@example.com  ",
         invited: "done",
         next: "/series",
         reset: "done",
       })
     ).toEqual({
-      defaultEmail: "admin@example.com",
       invitedDone: true,
       nextPath: "/series",
       passwordResetDone: true,
@@ -20,16 +18,14 @@ describe("parseLoginSearchParams", () => {
     });
   });
 
-  it("neutralizes an open-redirect next and drops a bad email", () => {
+  it("neutralizes an open-redirect next and drops unknown flags", () => {
     expect(
       parseLoginSearchParams({
-        email: "not-an-email",
         invited: "nope",
         next: "https://evil.example",
         reset: "nope",
       })
     ).toEqual({
-      defaultEmail: "",
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,
@@ -39,7 +35,6 @@ describe("parseLoginSearchParams", () => {
 
   it("defaults to the home path when the query is empty", () => {
     expect(parseLoginSearchParams({})).toEqual({
-      defaultEmail: "",
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,

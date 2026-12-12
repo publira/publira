@@ -88,15 +88,6 @@ export const inviteTokenFormSchema = async (locale: Locale) => {
     });
 };
 
-/**
- * Email shown on a login / reset screen. Not an input we act on as a
- * destination, so a malformed value is dropped rather than 404ing the page.
- */
-export const emailSearchParamSchema = searchParamString({
-  fallback: "",
-  maxLength: 255,
-}).transform((value) => (z.email().safeParse(value).success ? value : ""));
-
 export const tenantIdFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
   const missing = t("admin.auth.fields.tenant_missing");

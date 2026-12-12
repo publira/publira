@@ -114,7 +114,6 @@ const AcceptInviteFormContent = async ({ token }: { token: string }) => {
 
       <AcceptInviteForm
         accountExists={invitation.accountExists}
-        email={invitation.email}
         tenantId={tenantId}
         token={token}
       />

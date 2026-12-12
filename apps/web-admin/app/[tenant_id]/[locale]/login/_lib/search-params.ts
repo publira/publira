@@ -3,13 +3,9 @@ import { searchParamEnum } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import { SESSION_REVOKED_REASON } from "#lib/admin-auth-shared";
-import {
-  emailSearchParamSchema,
-  nextPathSearchParamSchema,
-} from "#lib/auth-input";
+import { nextPathSearchParamSchema } from "#lib/auth-input";
 
 interface ParseLoginSearchParamsInput {
-  email?: SearchParamValue;
   invited?: SearchParamValue;
   next?: SearchParamValue;
   reason?: SearchParamValue;
@@ -17,7 +13,6 @@ interface ParseLoginSearchParamsInput {
 }
 
 export interface LoginSearchParams {
-  defaultEmail: string;
   invitedDone: boolean;
   nextPath: string;
   passwordResetDone: boolean;
@@ -25,7 +20,6 @@ export interface LoginSearchParams {
 }
 
 const loginSearchParamsSchema = z.object({
-  email: emailSearchParamSchema,
   invited: searchParamEnum(["done"], { fallback: "" }),
   next: nextPathSearchParamSchema,
   reason: searchParamEnum([SESSION_REVOKED_REASON], { fallback: "" }),
@@ -38,7 +32,6 @@ export const parseLoginSearchParams = (
   const parsed = loginSearchParamsSchema.parse(input);
 
   return {
-    defaultEmail: parsed.email,
     invitedDone: parsed.invited === "done",
     nextPath: parsed.next,
     passwordResetDone: parsed.reset === "done",

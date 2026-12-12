@@ -25,7 +25,6 @@ const acceptInviteFormSchema = async (locale: Locale) => {
     .object({
       accountExists: z.preprocess((value) => value === "true", z.boolean()),
       confirmPassword: z.string().max(1024).optional(),
-      email: optionalTrimmedString(),
       name: optionalTrimmedString(),
       password: z.string().max(1024).optional(),
       tenantId: await tenantIdFormSchema(locale),
@@ -54,18 +53,10 @@ const acceptInviteFormSchema = async (locale: Locale) => {
     });
 };
 
-const buildLoginPath = (email: string): string => {
-  const params = new URLSearchParams({
-    invited: "done",
-    next: "/",
-  });
-
-  if (email) {
-    params.set("email", email);
-  }
-
-  return `/login?${params.toString()}`;
-};
+const LOGIN_PATH_AFTER_ACCEPTING = `/login?${new URLSearchParams({
+  invited: "done",
+  next: "/",
+}).toString()}`;
 
 export const acceptInviteAction = async (
   _prevState: ActionForm.State,
@@ -79,7 +70,6 @@ export const acceptInviteAction = async (
     toFormDataInput(formData, {
       accountExists: { kind: "value", name: "account_exists" },
       confirmPassword: { kind: "value", name: "confirm_password" },
-      email: "value",
       name: "value",
       password: "value",
       tenantId: { kind: "value", name: "tenant_id" },
@@ -94,7 +84,7 @@ export const acceptInviteAction = async (
     };
   }
 
-  const { accountExists, email, name, password, tenantId, token } = parsed.data;
+  const { accountExists, name, password, tenantId, token } = parsed.data;
 
   const result = await acceptTenantAdminInvitation(
     tenantId,
@@ -109,5 +99,5 @@ export const acceptInviteAction = async (
   }
 
   updateTag(tenantAdminInvitationCacheTag(tenantId));
-  redirect(buildLoginPath(email));
+  redirect(LOGIN_PATH_AFTER_ACCEPTING);
 };

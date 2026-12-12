@@ -38,7 +38,6 @@ const acceptFormData = (password: string, confirmPassword = password) => {
   formData.set("tenant_id", TENANT_ID);
   formData.set("token", TOKEN);
   formData.set("account_exists", "false");
-  formData.set("email", "invitee@example.com");
   formData.set("name", "Invitee");
   formData.set("password", password);
   formData.set("confirm_password", confirmPassword);
@@ -92,6 +91,24 @@ describe("acceptInviteAction", () => {
       ok: false,
     });
     expect(mockAcceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("sends the invitee to sign in without their address in the URL", async () => {
+    mockAcceptInvitation.mockResolvedValueOnce({
+      accepted: true,
+      accountCreated: true,
+      ok: true,
+    });
+    const formData = acceptFormData("correct horse");
+    // What a form rendered by the release before still posts.
+    formData.set("email", "invitee@example.com");
+
+    const { acceptInviteAction } = await import("./actions");
+
+    await expect(acceptInviteAction(null, formData)).rejects.toThrow(
+      "NEXT_REDIRECT:/login?"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith("/login?invited=done&next=%2F");
   });
 
   it("clears the invitation read before sending the invitee to sign in", async () => {

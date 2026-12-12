@@ -70,7 +70,6 @@ describe("AcceptInviteForm", () => {
     render(
       <AcceptInviteForm
         accountExists={false}
-        email="editor@example.com"
         tenantId="TENANT001"
         token="TOKEN001"
       />
