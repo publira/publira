@@ -30,6 +30,7 @@ const {
   forwardAppStoreNotification,
   forwardGooglePlayNotification,
   forwardPaymentWebhook,
+  MAX_PAYMENT_NOTIFICATION_BYTES,
 } = await import("./payment-webhook");
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
@@ -274,5 +275,75 @@ describe("forwardGooglePlayNotification", () => {
     );
 
     expect(response.status).toBe(status);
+  });
+});
+
+const oversizedNotification = () =>
+  new Request("https://shop.example.test/api/v1/webhook/payment/stripe", {
+    body: new Uint8Array(MAX_PAYMENT_NOTIFICATION_BYTES + 1),
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+
+describe("a notification larger than the API server reads", () => {
+  beforeEach(() => {
+    mockBuildClientAddressHeaders.mockReset();
+    mockProcessAppStoreNotification.mockReset();
+    mockProcessGooglePlayNotification.mockReset();
+    mockProcessPaymentWebhook.mockReset();
+  });
+
+  it("answers 413 from the payment relay without calling the RPC", async () => {
+    const response = await forwardPaymentWebhook(oversizedNotification(), {
+      provider: "stripe",
+      tenantId: TENANT_ID,
+    });
+
+    expect(response.status).toBe(413);
+    expect(mockProcessPaymentWebhook).not.toHaveBeenCalled();
+  });
+
+  it("answers 413 from the App Store relay without calling the RPC", async () => {
+    const response = await forwardAppStoreNotification(
+      oversizedNotification(),
+      {
+        tenantId: TENANT_ID,
+      }
+    );
+
+    expect(response.status).toBe(413);
+    expect(mockProcessAppStoreNotification).not.toHaveBeenCalled();
+  });
+
+  it("answers 413 from the Google Play relay without calling the RPC", async () => {
+    const response = await forwardGooglePlayNotification(
+      oversizedNotification(),
+      {
+        tenantId: TENANT_ID,
+      }
+    );
+
+    expect(response.status).toBe(413);
+    expect(mockProcessGooglePlayNotification).not.toHaveBeenCalled();
+  });
+
+  it("forwards a notification of exactly the limit", async () => {
+    mockProcessAppStoreNotification.mockResolvedValue({});
+
+    const response = await forwardAppStoreNotification(
+      new Request(
+        "https://shop.example.test/api/v1/webhook/payment/app-store",
+        {
+          body: new Uint8Array(MAX_PAYMENT_NOTIFICATION_BYTES),
+          method: "POST",
+        }
+      ),
+      { tenantId: TENANT_ID }
+    );
+
+    expect(response.status).toBe(200);
+    expect(
+      mockProcessAppStoreNotification.mock.calls[0]?.[0].payload.byteLength
+    ).toBe(MAX_PAYMENT_NOTIFICATION_BYTES);
   });
 });

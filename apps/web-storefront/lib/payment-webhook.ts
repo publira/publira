@@ -2,11 +2,20 @@ import { NextResponse } from "next/server";
 
 import { apiClient, buildClientAddressHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
+import { readBoundedBody } from "#lib/bounded-body";
 import {
   answerWebhook,
   invalidTenantPath,
   parseWebhookPath,
+  payloadTooLarge,
 } from "#lib/webhook";
+
+/**
+ * The largest notification forwarded, which is the largest payload the API
+ * server's payment and store notification RPCs read. A larger one is answered
+ * 413 here instead of being carried to an RPC that would refuse it.
+ */
+export const MAX_PAYMENT_NOTIFICATION_BYTES = 64 * 1024;
 
 /**
  * Forward a payment provider's notification to the API server without
@@ -28,7 +37,15 @@ export const forwardPaymentWebhook = async (
     return path;
   }
 
-  const payload = new Uint8Array(await request.arrayBuffer());
+  const payload = await readBoundedBody(
+    request,
+    MAX_PAYMENT_NOTIFICATION_BYTES
+  );
+
+  if (!payload) {
+    return payloadTooLarge();
+  }
+
   const callOptions = await buildClientAddressHeaders();
 
   return answerWebhook("payment", () =>
@@ -60,7 +77,14 @@ export const forwardAppStoreNotification = async (
     return invalidTenantPath();
   }
 
-  const payload = new Uint8Array(await request.arrayBuffer());
+  const payload = await readBoundedBody(
+    request,
+    MAX_PAYMENT_NOTIFICATION_BYTES
+  );
+
+  if (!payload) {
+    return payloadTooLarge();
+  }
 
   return answerWebhook("payment", () =>
     apiClient.purchase.processAppStoreNotification({
@@ -86,7 +110,14 @@ export const forwardGooglePlayNotification = async (
     return invalidTenantPath();
   }
 
-  const payload = new Uint8Array(await request.arrayBuffer());
+  const payload = await readBoundedBody(
+    request,
+    MAX_PAYMENT_NOTIFICATION_BYTES
+  );
+
+  if (!payload) {
+    return payloadTooLarge();
+  }
 
   return answerWebhook("payment", () =>
     apiClient.purchase.processGooglePlayNotification({
