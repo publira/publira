@@ -4,7 +4,6 @@ import {
   authTokenFormSchema,
   authTokenSearchParamSchema,
   emailFormSchema,
-  emailSearchParamSchema,
   inviteTokenFormSchema,
   nextPathFormSchema,
   nextPathSearchParamSchema,
@@ -101,16 +100,6 @@ describe("inviteTokenFormSchema", () => {
       "The invitation token was not found."
     );
     expect(inviteTokenEN.parse(VALID_TOKEN)).toBe(VALID_TOKEN);
-  });
-});
-
-describe("emailSearchParamSchema", () => {
-  it("keeps a well-formed email and hides anything else", () => {
-    expect(emailSearchParamSchema.parse("admin@example.com")).toBe(
-      "admin@example.com"
-    );
-    expect(emailSearchParamSchema.parse("not-an-email")).toBe("");
-    expect(emailSearchParamSchema.parse(null)).toBe("");
   });
 });
 

@@ -25,7 +25,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 interface LoginPageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
-    email?: string;
     invited?: string;
     next?: string;
     reason?: string;
@@ -57,13 +56,8 @@ const LoginPageContent = async ({
 }: Pick<LoginPageProps, "searchParams">) => {
   const tenantId = await getTenantId();
 
-  const {
-    defaultEmail,
-    invitedDone,
-    nextPath,
-    passwordResetDone,
-    sessionRevoked,
-  } = parseLoginSearchParams(await searchParams);
+  const { invitedDone, nextPath, passwordResetDone, sessionRevoked } =
+    parseLoginSearchParams(await searchParams);
 
   return (
     <AuthScreen.Body>
@@ -80,7 +74,6 @@ const LoginPageContent = async ({
           <Field.Content>
             <Input
               autoComplete="email"
-              defaultValue={defaultEmail}
               name="email"
               placeholder="admin@example.com"
               required
