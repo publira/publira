@@ -510,7 +510,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
       );
       return _checkoutUrl(body.checkoutUrl);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toTipFailure(error);
     }
   }
 
@@ -567,9 +567,19 @@ class HttpPurchaseRepository implements PurchaseRepository {
       );
       return _intent(body.intentId, body.productId);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toTipFailure(error);
     }
   }
+
+  /// What a tip start refuses with. An amount the tenant does not take is an
+  /// `invalid_argument` on `amount`, and the release before answered it as a
+  /// `failed_precondition`, which [_toFailure] reads as a sale the tenant is
+  /// not making; both are the amount not being offered.
+  PurchaseFailure _toTipFailure(ConnectException error) =>
+      error.code == 'invalid_argument' &&
+          error.fieldViolations.contains('amount')
+      ? PurchaseFailure(PurchaseFailureKind.notSold, message: error.message)
+      : _toFailure(error);
 
   /// Opens an intent for what [name] writes into the request: an episode or a
   /// pack.

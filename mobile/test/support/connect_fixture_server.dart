@@ -1255,9 +1255,11 @@ class ConnectFixtureServer {
   static const storeTipIntentId = '018f0e90-1000-7000-8000-000000000002';
 
   /// The status and Connect code `StartTipCheckout` and `StartStoreTip`
-  /// answer a tip they would otherwise start with, so a test can refuse one.
+  /// answer a tip they would otherwise start with, so a test can refuse one,
+  /// and the request field the refusal names, if any.
   int tipStatus = HttpStatus.ok;
   String tipErrorCode = 'failed_precondition';
+  String? tipRefusedField;
 
   /// Replace the whole body of the matching RPC, whichever status the RPC is
   /// answering with, so a test can send a shape the client is not expecting or
@@ -3390,11 +3392,9 @@ class ConnectFixtureServer {
     );
   }
 
-  /// An intent, or the confirmation of a transaction, for the signed-in
-  /// member.
-  /// A tip for the signed-in member, refused with [tipStatus].
-  /// A tip for the signed-in member. [provider] is the one a tip through the
-  /// web names, and `null` for one through the store, which names none.
+  /// A tip for the signed-in member, refused with [tipStatus]. [provider] is
+  /// the one a tip through the web names, and `null` for one through the
+  /// store, which names none.
   Future<void> _writeTip(
     HttpRequest request,
     GeneratedMessage Function() answer, {
@@ -3406,7 +3406,15 @@ class ConnectFixtureServer {
       return;
     }
     if (tipStatus != HttpStatus.ok) {
-      await _writeError(request, tipStatus, tipErrorCode, 'refused');
+      await _writeError(
+        request,
+        tipStatus,
+        tipErrorCode,
+        'refused',
+        details: [
+          if (tipRefusedField case final field?) badRequestDetail(field),
+        ],
+      );
       return;
     }
     await _writeMessage(request, answer());
@@ -3418,6 +3426,8 @@ class ConnectFixtureServer {
     }
   }
 
+  /// An intent, or the confirmation of a transaction, for the signed-in
+  /// member.
   Future<void> _writeStorePurchase(
     HttpRequest request, {
     required bool start,
