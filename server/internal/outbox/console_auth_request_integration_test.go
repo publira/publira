@@ -76,6 +76,33 @@ func TestAdminPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *testin
 	}
 }
 
+// A reader is an account in the tenant but none of its staff, so the console
+// sends a reader's address nothing, and leaves alone the link the storefront
+// may already have sent it.
+func TestAdminPasswordResetRequestSendsAReaderNothing(t *testing.T) {
+	env := newReaderRequestEnv(t)
+	reader := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "reader@reader-request.example.com", "Reader")
+	storefront := newReaderOutboxEvent(t, env.tenant.ID, outbox.EventTypeReaderPasswordResetRequest, outbox.ReaderPasswordResetRequestPayload{
+		TenantID: env.tenant.ID.String(),
+		Email:    reader.Email,
+	}, "test:reader-password-reset-request")
+	env.process(t, outbox.NewReaderPasswordResetRequestHandler(env.cfg), storefront)
+
+	env.process(t, outbox.NewAdminPasswordResetRequestHandler(env.cfg), adminResetEvent(t, env.tenant.ID, reader.Email))
+
+	if mails := env.count(t, `SELECT count(*) FROM outbox_events WHERE event_type = 'admin_password_reset_email'`); mails != 0 {
+		t.Fatalf("queued admin reset mails = %d, want none for a reader", mails)
+	}
+	if tokens := env.count(t, `
+		SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1 AND id = $2
+	`, reader.ID, storefront.ID); tokens != 1 {
+		t.Fatalf("the storefront's reset token left = %d, want 1", tokens)
+	}
+	if all := env.count(t, `SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1`, reader.ID); all != 1 {
+		t.Fatalf("reset tokens for the reader = %d, want only the storefront's", all)
+	}
+}
+
 // An address held by an account in another tenant is an unknown address here.
 func TestAdminPasswordResetRequestLooksOnlyInItsOwnTenant(t *testing.T) {
 	env := newReaderRequestEnv(t)

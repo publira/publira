@@ -350,14 +350,6 @@ func (s *adminServer) ConfirmPasswordReset(
 		return nil, s.internalDBError(ctx, "failed to get password reset token", err, "tenant_id", tenant.ID.String())
 	}
 
-	if resetToken.CompletedAt.Valid {
-		return &publiraadminv1.AdminAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
-	}
-	if resetToken.ExpiresAt.Before(time.Now()) {
-		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, "", "token_expired")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token expired")
-	}
-
 	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: resetToken.UserID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -366,6 +358,26 @@ func (s *adminServer) ConfirmPasswordReset(
 		}
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, "", "user_lookup_failed")
 		return nil, s.internalDBError(ctx, "failed to get user for password reset confirm", err, "tenant_id", tenant.ID.String(), "user_id", resetToken.UserID.String())
+	}
+	// Readers share the reset links, so one sent by the storefront would work
+	// here too. The console takes only its staff's, and answers any other as it
+	// answers an unknown link.
+	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
+	if err != nil {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "role_lookup_failed")
+		return nil, err
+	}
+	if role == "" {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "no_tenant_role")
+		return nil, connect.NewError(connect.CodeNotFound, "password reset token not found")
+	}
+
+	if resetToken.CompletedAt.Valid {
+		return &publiraadminv1.AdminAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
+	}
+	if resetToken.ExpiresAt.Before(time.Now()) {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, user.PublicID, "token_expired")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token expired")
 	}
 
 	passwordHash, err := auth.HashPassword(newPassword)
