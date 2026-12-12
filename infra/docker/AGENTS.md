@@ -93,11 +93,11 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
    ```dockerfile
    # renovate: datasource=github-release-attachments depName=libvips/libvips versioning=semver-coerced
    ARG LIBVIPS=v8.19.0@sha256:<SHA-256 of vips-8.19.0.tar.xz>
-   # renovate: datasource=npm depName=@turbo/linux-64
-   ARG TURBO_AMD64=2.11.14@sha512-<integrity of the tarball>
+   # renovate: datasource=npm depName=playwright
+   ARG PLAYWRIGHT=1.65.2@sha512-<integrity of the tarball>
    ```
 
-   A tool published per platform gets one pin per architecture the images are built for (`TURBO_AMD64`, `TURBO_ARM64`), selected by `TARGETARCH`.
+   A tool published per platform gets one pin per architecture the images are built for, selected by `TARGETARCH`. A package that a `package.json` of the repository already depends on is installed with pnpm from `pnpm-lock.yaml` instead, which records the integrity of every tarball it fetches, so it needs no pin of its own.
 
 4. **No Docker `HEALTHCHECK`** in any runner: which port to ask is the container's choice — `server`, `worker`, and `server --with-worker` answer on different ones, and `PORT` can be overridden — not the image's. Orchestrator probes for server / Web:
    - liveness `GET /livez`
@@ -105,7 +105,7 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
 
    A healthcheck that has to run inside the container, as a Compose `healthcheck` does, runs what the image already carries: `bash` with `/dev/tcp` in the server image, and `node -e` with `fetch` in the web and node images. Nothing is added to an image for it — no `curl`, no `wget`, no probe binary — since every tool a runner carries is one more an attacker who gets into the container can use.
 
-5. **Web**: follow [Turborepo Docker guide](https://turborepo.dev/docs/guides/tools/docker) (`turbo prune --docker`). Keep standalone path stable for distroless `CMD` (pack stage may normalize to `apps/web`). `turbo prune` does not carry repo-root assets; `@publira/i18n/catalog` imports `locales/*.json` relatively, so the builder stage `COPY`s `locales/` explicitly. pnpm comes in as [pnpm's Docker guide](https://pnpm.io/docker) brings it into another base: `/opt/pnpm` copied from the Debian `ghcr.io/pnpm/pnpm` image, whose C library matches the build stage's, and every `pnpm install` runs under a BuildKit cache mount for the store.
+5. **Web**: follow [Turborepo Docker guide](https://turborepo.dev/docs/guides/tools/docker) (`turbo prune --docker`). Keep standalone path stable for distroless `CMD` (pack stage may normalize to `apps/web`). `turbo prune` does not carry repo-root assets; `@publira/i18n/catalog` imports `locales/*.json` relatively, so the builder stage `COPY`s `locales/` explicitly. pnpm comes in as [pnpm's Docker guide](https://pnpm.io/docker) brings it into another base: `/opt/pnpm` copied from the Debian `ghcr.io/pnpm/pnpm` image, whose C library matches the build stage's, and every `pnpm install` runs under a BuildKit cache mount for the store. turbo is the root `package.json`'s, installed from the lockfile before `turbo prune`.
 6. **Node**: also `turbo prune --docker`, but there is no standalone output. The runner gets a `pnpm install --frozen-lockfile --prod` tree plus every workspace `dist/`; sources and dev dependencies stay in the builder, and the pack stage renames `apps/${APP_NAME}` to `apps/node` so the distroless `CMD` is a fixed path. Two consequences:
    - Anything the compiled output imports at runtime must sit in a `dependencies` field. A `devDependencies` / unmet `peerDependencies` entry disappears under `--prod` and the container dies on `Cannot find package`.
    - `turbo prune` does not carry repo-root assets. `@publira/email-templates` imports `locales/*.json` relatively, so the builder stage `COPY`s `locales/` explicitly.

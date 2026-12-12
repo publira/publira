@@ -29,44 +29,6 @@ FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe6407
 COPY --from=ghcr.io/pnpm/pnpm:12.28.0@sha256:197e2c8e9860be69d4ce0f7dd1bc856673f1fa5419da3df474049daf2d74d024 /opt/pnpm /opt/pnpm
 RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/${bin}" "/usr/local/bin/${bin}"; done
 
-# turbo runs as the standalone executable it publishes to the npm registry,
-# one package per platform, so the build needs neither npm nor Node.js to
-# install it. The tarball is checked against the integrity recorded with its
-# version below before anything in it is unpacked. The `# renovate:` lines are
-# what moves each `<version>@<integrity>` pin, and the root package.json pins
-# the same turbo release on the same Renovate branch.
-# renovate: datasource=npm depName=@turbo/linux-64
-ARG TURBO_AMD64=2.11.14@sha512-AqmDeAQy8w4ABe4PQ9letFbE6OW/2VZu+O6yG9mxTPoXtc4kMR3sG6k4oJnzrt01bc7S5csVgxL80zqbp8NMOA==
-# renovate: datasource=npm depName=@turbo/linux-arm64
-ARG TURBO_ARM64=2.11.14@sha512-iOWbqKASlqtE0hvOAgvdxZkAeC/oeZIzkGNpwjXFHZh+VpGo83PkB5e+LHY04f0/0xxOfCTD75fQ4QCKjGk6Mw==
-ARG TARGETARCH
-
-ENV PATH="/opt/turbo/bin:${PATH}"
-
-# fetch <package> <version>@<integrity> <directory> downloads the package's
-# registry tarball, checks it, and unpacks it into the directory.
-RUN set -eu; \
-  apt-get update; \
-  apt-get install -y --no-install-recommends ca-certificates curl; \
-  rm -rf /var/lib/apt/lists/*; \
-  fetch() { \
-    version="${2%%@*}"; \
-    sha512="$(printf '%s' "${2#*@sha512-}" | base64 -d | od -An -vtx1 | tr -d ' \n')"; \
-    curl -fsSL --retry 5 -o /tmp/package.tgz \
-      "https://registry.npmjs.org/$1/-/${1##*/}-${version}.tgz"; \
-    echo "${sha512}  /tmp/package.tgz" | sha512sum -c -; \
-    mkdir -p "$3"; \
-    tar -xzf /tmp/package.tgz -C "$3" --strip-components=1; \
-    rm /tmp/package.tgz; \
-  }; \
-  case "${TARGETARCH}" in \
-    amd64) fetch @turbo/linux-64 "${TURBO_AMD64}" /opt/turbo ;; \
-    arm64) fetch @turbo/linux-arm64 "${TURBO_ARM64}" /opt/turbo ;; \
-    *) echo "ERROR: no turbo pinned for ${TARGETARCH}" >&2; exit 1 ;; \
-  esac; \
-  pnpm --version; \
-  turbo --version
-
 WORKDIR /app
 
 # -----------------------------------------------------------------------------
@@ -77,8 +39,17 @@ COPY . .
 ARG APP_NAME
 RUN test -n "${APP_NAME}" || (echo "ERROR: APP_NAME is required (e.g. email-renderer)" >&2 && exit 1)
 
+# turbo is a devDependency of the root package.json, so pnpm installs it from
+# the lockfile, which records the integrity of every tarball it fetches; the
+# filter leaves the workspace packages' dependencies out. The store sits in a
+# BuildKit cache mount, as pnpm's Docker guide keeps it, so every install of
+# this build, and of the builds after it, takes the packages already
+# downloaded, and the store itself never becomes part of a layer.
+RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter @publira/monorepo
+
 # Generate a partial monorepo with a pruned lockfile for the target workspace.
-RUN turbo prune "@publira/${APP_NAME}" --docker
+RUN pnpm exec turbo prune "@publira/${APP_NAME}" --docker
 
 # -----------------------------------------------------------------------------
 # Runtime dependency tree. Installed from the manifests alone, so the layer is
@@ -93,9 +64,6 @@ RUN turbo prune "@publira/${APP_NAME}" --docker
 FROM base AS deps
 
 COPY --from=prepare /app/out/json/ .
-# The store sits in a BuildKit cache mount, as pnpm's Docker guide keeps it, so
-# an install whose manifests changed takes the packages earlier builds already
-# downloaded, and the store itself never becomes part of a layer.
 RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --prod --no-runtime
 
