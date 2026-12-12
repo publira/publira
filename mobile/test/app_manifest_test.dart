@@ -935,18 +935,26 @@ android:
       ]);
     });
 
+    /// The defines a production build passes the check with.
+    const productionDefines = [
+      'PUBLIRA_BASE_URL=https://reader.example.com',
+      'PUBLIRA_TENANT_HOST=reader.example.com',
+    ];
+
     test('pins a production build to the manifest tenant', () async {
       for (final (defines, passes) in [
-        (['PUBLIRA_TENANT_HOST=reader.example.com'], true),
+        (productionDefines, true),
+        (['PUBLIRA_BASE_URL=https://reader.example.com'], false),
         (
           [
             'PUBLIRA_BASE_URL=https://reader.example.com',
-            'PUBLIRA_TENANT_HOST=reader.example.com',
+            'PUBLIRA_TENANT_HOST=localhost',
           ],
-          true,
+          false,
         ),
-        (['PUBLIRA_TENANT_HOST=localhost'], false),
-        (<String>[], false),
+        // A define file's entry comes first, and the --dart-define after it
+        // wins.
+        (['PUBLIRA_TENANT_HOST=localhost', ...productionDefines], true),
       ]) {
         for (final configuration in [
           'Debug-production',
@@ -976,7 +984,7 @@ android:
       final production = {
         'CONFIGURATION': 'Release-production',
         'PLATFORM_NAME': 'iphoneos',
-        'DART_DEFINES': dartDefines(['PUBLIRA_TENANT_HOST=reader.example.com']),
+        'DART_DEFINES': dartDefines(productionDefines),
       };
       for (final (settings, passes) in [
         ({'PUBLIRA_DEVELOPMENT_TEAM': 'ABCDE12345'}, true),
@@ -1003,9 +1011,82 @@ android:
       }
     });
 
+    test('connects a production build to an https:// origin', () async {
+      for (final (url, passes) in [
+        ('https://reader.example.com', true),
+        ('https://reader.example.com/', true),
+        ('https://reader.example.com:8443', true),
+        (null, false),
+        ('', false),
+        ('http://reader.example.com', false),
+        ('reader.example.com', false),
+        ('https://', false),
+        ('https://reader.example.com/api', false),
+        ('https://user@reader.example.com', false),
+        ('https://reader.example.com?tenant=1', false),
+        ('https://reader.example.com#top', false),
+      ]) {
+        final result = await check({
+          'CONFIGURATION': 'Release-production',
+          'DART_DEFINES': dartDefines([
+            'PUBLIRA_TENANT_HOST=reader.example.com',
+            if (url != null) 'PUBLIRA_BASE_URL=$url',
+          ]),
+        });
+
+        expect(result.exitCode == 0, passes, reason: '$url');
+        if (!passes) {
+          expect(
+            result.stderr,
+            contains(
+              'error: Production builds require '
+              '--dart-define=PUBLIRA_BASE_URL=https://<host>',
+            ),
+          );
+        }
+      }
+    });
+
+    test('refuses a session in a production build', () async {
+      for (final define in [
+        'PUBLIRA_SESSION_TOKEN=token',
+        'PUBLIRA_SESSION_TOKEN=',
+        'PUBLIRA_SESSION_TOKEN',
+      ]) {
+        for (final configuration in [
+          'Debug-production',
+          'Release-production',
+          'Profile-production',
+        ]) {
+          final result = await check({
+            'CONFIGURATION': configuration,
+            'DART_DEFINES': dartDefines([...productionDefines, define]),
+          });
+
+          expect(result.exitCode, isNot(0), reason: define);
+          expect(
+            result.stderr,
+            contains('error: Production builds refuse PUBLIRA_SESSION_TOKEN'),
+          );
+        }
+      }
+    });
+
     test('leaves the development build free to use any tenant', () async {
       final result = await check({
         'DART_DEFINES': dartDefines(['PUBLIRA_TENANT_HOST=localhost']),
+      });
+
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+    });
+
+    test('leaves a development build its session and local stack', () async {
+      final result = await check({
+        'CONFIGURATION': 'Debug-dev',
+        'DART_DEFINES': dartDefines([
+          'PUBLIRA_BASE_URL=http://127.0.0.1:8000',
+          'PUBLIRA_SESSION_TOKEN=token',
+        ]),
       });
 
       expect(result.exitCode, 0, reason: '${result.stderr}');

@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Base64
 import java.util.Properties
 
@@ -7,7 +8,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-/** `KEY=VALUE` pairs Flutter passed as `--dart-define`, keyed by name. */
+/**
+ * `KEY=VALUE` pairs Flutter passed as `--dart-define` or read from a
+ * `--dart-define-from-file`, keyed by name. A define given with no `=` is
+ * kept with an empty value, since it still names the define.
+ */
 fun dartDefines(): Map<String, String> {
     val encoded = project.findProperty("dart-defines") as String? ?: return emptyMap()
     if (encoded.isBlank()) {
@@ -19,12 +24,27 @@ fun dartDefines(): Map<String, String> {
                 String(Base64.getDecoder().decode(item), Charsets.UTF_8)
             }.getOrNull() ?: return@mapNotNull null
         val separator = decoded.indexOf('=')
-        if (separator <= 0) {
-            null
-        } else {
-            decoded.substring(0, separator) to decoded.substring(separator + 1)
+        when {
+            separator < 0 -> decoded to ""
+            separator == 0 -> null
+            else -> decoded.substring(0, separator) to decoded.substring(separator + 1)
         }
     }.toMap()
+}
+
+/**
+ * Whether [url] is an `https://` origin with nothing after it, the only
+ * address a store build may reach its API on: a release refuses cleartext
+ * traffic, and the app puts `/rpc` and `/images` on the origin alone.
+ */
+fun isHttpsOrigin(url: String?): Boolean {
+    val uri = url?.let { runCatching { URI(it) }.getOrNull() } ?: return false
+    return uri.scheme == "https" &&
+        !uri.host.isNullOrEmpty() &&
+        uri.rawUserInfo == null &&
+        (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") &&
+        uri.rawQuery == null &&
+        uri.rawFragment == null
 }
 
 val mobileDir: File = rootDir.parentFile
@@ -142,17 +162,33 @@ android {
     }
 }
 
-// A store binary is pinned to one tenant: the App Links it declares and the
-// tenant the app asks the API about have to be the same, or the tenant's links
-// stay in the browser. The task graph also holds the production packaging an
-// aggregate such as `assemble` runs, which the requested task names do not.
+// A production build is checked here as `task mobile:build` checks it, so a
+// direct `flutter build` makes no store binary the task would refuse. The task
+// graph also holds the production packaging an aggregate such as `assemble`
+// runs, which the requested task names do not.
 gradle.taskGraph.whenReady {
     val productionBuild = allTasks.any {
         it.project == project && Regex("^(package|bundle)Production").containsMatchIn(it.name)
     }
-    require(!productionBuild || dartDefines()["PUBLIRA_TENANT_HOST"] == appValue("tenantHost")) {
-        "Production builds require --dart-define=PUBLIRA_TENANT_HOST=" +
-            "${appValue("tenantHost")}, the tenant.host of the app manifest"
+    if (productionBuild) {
+        val defines = dartDefines()
+        // A store binary is pinned to one tenant: the App Links it declares and
+        // the tenant the app asks the API about have to be the same, or the
+        // tenant's links stay in the browser.
+        require(defines["PUBLIRA_TENANT_HOST"] == appValue("tenantHost")) {
+            "Production builds require --dart-define=PUBLIRA_TENANT_HOST=" +
+                "${appValue("tenantHost")}, the tenant.host of the app manifest"
+        }
+        // The app's default is a loopback stack no reader's device has.
+        require(isHttpsOrigin(defines["PUBLIRA_BASE_URL"])) {
+            "Production builds require --dart-define=PUBLIRA_BASE_URL=https://<host>, " +
+                "the origin the deployment serves the tenant site on"
+        }
+        // A screenshot build starts signed in as the account the token
+        // belongs to, which a store binary would sign every reader in as.
+        require("PUBLIRA_SESSION_TOKEN" !in defines) {
+            "Production builds refuse PUBLIRA_SESSION_TOKEN, which signs every reader in as one account"
+        }
     }
 
     // Google Play refuses a binary signed with the debug keys.
