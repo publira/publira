@@ -24,7 +24,7 @@ catalog:
   "@opentelemetry/semantic-conventions": 1.45.0
   "@publira/comic-viewer": 1.0.1
   "@publira/next-cache-handlers": 1.1.1
-  "@simplewebauthn/browser": 14.0.0
+  "@simplewebauthn/browser": 14.2.0
   "@tailwindcss/postcss": 4.3.5
   "@testing-library/dom": 10.4.2
   "@testing-library/react": 16.3.3
