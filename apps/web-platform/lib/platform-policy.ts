@@ -57,6 +57,16 @@ export interface PlatformSecurityPolicy {
   disposableEmailDomainsUrl: string;
   iconChange: MinuteDay;
   identityLink: MinuteDay;
+  /**
+   * Replies mailed back to one contact message that the inbound email
+   * webhook may store under it.
+   */
+  inboundEmailRepliesPerMessage: HourDay;
+  /**
+   * Mailed replies the inbound email webhook may store under all of one
+   * tenant's contact messages together.
+   */
+  inboundEmailRepliesPerTenant: HourDay;
   legalPageAgreement: MinuteDay;
   loginAttemptsPerAccount: MinuteDay;
   loginAttemptsPerSource: HourDay;
@@ -158,6 +168,8 @@ type RawPlatformPolicy = Pick<
   | "disposableEmailDomainsUrl"
   | "iconChange"
   | "identityLink"
+  | "inboundEmailRepliesPerMessage"
+  | "inboundEmailRepliesPerTenant"
   | "legalPageAgreement"
   | "loginAttemptsPerAccount"
   | "loginAttemptsPerSource"
@@ -235,6 +247,14 @@ const toClientLimits = (policy: RawPlatformPolicy | undefined) => ({
   paymentWebhookPerClient: toMinuteDay(policy?.paymentWebhookPerClient),
 });
 
+/** The limits on the replies the inbound email webhook stores. */
+const toInboundEmailLimits = (policy: RawPlatformPolicy | undefined) => ({
+  inboundEmailRepliesPerMessage: toHourDay(
+    policy?.inboundEmailRepliesPerMessage
+  ),
+  inboundEmailRepliesPerTenant: toHourDay(policy?.inboundEmailRepliesPerTenant),
+});
+
 export const toPlatformPolicy = (
   policy: RawPlatformPolicy | undefined
 ): PlatformPolicy => ({
@@ -242,6 +262,7 @@ export const toPlatformPolicy = (
   security: {
     ...toReaderLimits(policy),
     ...toClientLimits(policy),
+    ...toInboundEmailLimits(policy),
     anonymousReadLimits: toReadLimits(policy?.anonymousReadLimits),
     apiKeyRequest: toMinuteDay(policy?.apiKeyRequest),
     disposableEmailDomainsUrl: policy?.disposableEmailDomainsUrl ?? "",

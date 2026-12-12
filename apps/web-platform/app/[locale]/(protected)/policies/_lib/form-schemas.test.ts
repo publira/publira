@@ -26,6 +26,10 @@ const securityValues = {
   icon_change_per_minute: "5",
   identity_link_per_day: "20",
   identity_link_per_minute: "5",
+  inbound_email_replies_per_message_per_day: "30",
+  inbound_email_replies_per_message_per_hour: "10",
+  inbound_email_replies_per_tenant_per_day: "3000",
+  inbound_email_replies_per_tenant_per_hour: "300",
   legal_page_agreement_per_day: "50",
   legal_page_agreement_per_minute: "10",
   login_attempts_per_account_per_day: "50",
@@ -220,6 +224,18 @@ describe("securityPolicyFormSchema", () => {
       name: "payment_webhook_per_client",
       setting: "Unsigned payment notifications",
       window: "Minute",
+    },
+    {
+      field: "inboundEmailRepliesPerMessage",
+      name: "inbound_email_replies_per_message",
+      setting: "Mailed replies stored per contact message",
+      window: "Hour",
+    },
+    {
+      field: "inboundEmailRepliesPerTenant",
+      name: "inbound_email_replies_per_tenant",
+      setting: "Mailed replies stored per tenant",
+      window: "Hour",
     },
   ])("the $setting limit", ({ field, name, setting, window }) => {
     const shorter = `${name}_per_${window.toLowerCase()}`;

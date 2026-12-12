@@ -23,8 +23,9 @@ import { SEED_PLATFORM_SUPER_ADMIN } from "../src/scenarios/platform-tenants";
  * The anonymous read limits: an operator raises one and the server stores
  * it, and a value below what the edge admits is not submitted.
  *
- * The reader and API key limits: each is shown as stored, and an operator's
- * new value reaches the column the server charges a reader or a key against.
+ * The reader, inbound email, and API key limits: each is shown as stored, an
+ * operator's new value reaches the column the server charges against, and a
+ * daily value below its shorter window is refused beside the daily field.
  */
 
 const SECURITY_POLICY_PATH = "/policies/security";
@@ -150,6 +151,18 @@ const SAVED_LIMITS = [
     label: "Unsigned payment notifications per client",
     shorter: 90,
     window: "minute",
+  },
+  {
+    column: "inbound_email_reply_limit_per_message",
+    label: "Mailed replies stored per contact message",
+    shorter: 7,
+    window: "hour",
+  },
+  {
+    column: "inbound_email_reply_limit_per_tenant",
+    label: "Mailed replies stored per tenant",
+    shorter: 250,
+    window: "hour",
   },
   {
     column: "api_key_request_limit",
@@ -303,7 +316,7 @@ test.describe("anonymous read limits on Security", () => {
   });
 });
 
-test.describe("reader and API key limits on Security", () => {
+test.describe("reader, inbound email, and API key limits on Security", () => {
   test("an operator sees what is stored and saves all of them", async ({
     page,
   }) => {
@@ -347,5 +360,30 @@ test.describe("reader and API key limits on Security", () => {
 
     const [{ label, shorter, window }] = SAVED_LIMITS;
     await expect(limitField(page, label, window)).toHaveValue(String(shorter));
+  });
+
+  test("a daily limit below its hourly one is refused beside the daily field", async ({
+    page,
+  }) => {
+    await signInAsPlatformOperator(
+      page,
+      SEED_PLATFORM_SUPER_ADMIN,
+      SECURITY_POLICY_PATH
+    );
+    const stored = storedLimits();
+    const label = "Mailed replies stored per contact message";
+
+    await fillField(limitField(page, label, "hour"), "10");
+    await fillField(limitField(page, label, "day"), "9");
+    await saveSecurityPolicy(page);
+
+    await expect(limitField(page, label, "day")).toHaveAccessibleDescription(
+      `The daily limit for ${label} must be at least its per-hour limit.`
+    );
+    await expect(limitField(page, label, "day")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    expect(storedLimits()).toEqual(stored);
   });
 });

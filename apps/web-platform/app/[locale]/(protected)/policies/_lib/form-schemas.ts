@@ -167,6 +167,22 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "identity_link_per_minute",
   },
+  inboundEmailRepliesPerMessagePerDay: {
+    kind: "value",
+    name: "inbound_email_replies_per_message_per_day",
+  },
+  inboundEmailRepliesPerMessagePerHour: {
+    kind: "value",
+    name: "inbound_email_replies_per_message_per_hour",
+  },
+  inboundEmailRepliesPerTenantPerDay: {
+    kind: "value",
+    name: "inbound_email_replies_per_tenant_per_day",
+  },
+  inboundEmailRepliesPerTenantPerHour: {
+    kind: "value",
+    name: "inbound_email_replies_per_tenant_per_hour",
+  },
   legalPageAgreementPerDay: {
     kind: "value",
     name: "legal_page_agreement_per_day",
@@ -263,7 +279,7 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "push_device_per_minute",
   },
-  revision: "value",
+  revision: { kind: "value", name: "revision" },
   seriesRemainderCheckoutPerDay: {
     kind: "value",
     name: "series_remainder_checkout_per_day",
@@ -361,6 +377,14 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
     "platform.policy.security.payment_webhook_per_client_title"
   );
 
+  const inboundEmailRepliesPerMessage = t(
+    "platform.policy.security.inbound_email_replies_per_message_title"
+  );
+
+  const inboundEmailRepliesPerTenant = t(
+    "platform.policy.security.inbound_email_replies_per_tenant_title"
+  );
+
   const apiKeyRequest = t("platform.policy.security.api_key_request_title");
 
   const listUrlInvalid = t(
@@ -402,6 +426,22 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       iconChangePerMinute: limitSchema(t, iconChange),
       identityLinkPerDay: limitSchema(t, identityLink),
       identityLinkPerMinute: limitSchema(t, identityLink),
+      inboundEmailRepliesPerMessagePerDay: limitSchema(
+        t,
+        inboundEmailRepliesPerMessage
+      ),
+      inboundEmailRepliesPerMessagePerHour: limitSchema(
+        t,
+        inboundEmailRepliesPerMessage
+      ),
+      inboundEmailRepliesPerTenantPerDay: limitSchema(
+        t,
+        inboundEmailRepliesPerTenant
+      ),
+      inboundEmailRepliesPerTenantPerHour: limitSchema(
+        t,
+        inboundEmailRepliesPerTenant
+      ),
       legalPageAgreementPerDay: limitSchema(t, legalPageAgreement),
       legalPageAgreementPerMinute: limitSchema(t, legalPageAgreement),
       loginAttemptsPerAccountPerDay: limitSchema(t, loginPerAccount),
@@ -580,6 +620,20 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
           short: "paymentWebhookPerClientPerMinute",
         },
         {
+          day: "inboundEmailRepliesPerMessagePerDay",
+          message: t("platform.policy.day_below_hour", {
+            setting: inboundEmailRepliesPerMessage,
+          }),
+          short: "inboundEmailRepliesPerMessagePerHour",
+        },
+        {
+          day: "inboundEmailRepliesPerTenantPerDay",
+          message: t("platform.policy.day_below_hour", {
+            setting: inboundEmailRepliesPerTenant,
+          }),
+          short: "inboundEmailRepliesPerTenantPerHour",
+        },
+        {
           day: "apiKeyRequestPerDay",
           message: t("platform.policy.day_below_minute", {
             setting: apiKeyRequest,
@@ -625,7 +679,7 @@ export const communityLimitsFormFields = {
     kind: "value",
     name: "notification_settings_per_minute",
   },
-  revision: "value",
+  revision: { kind: "value", name: "revision" },
   viewerPreferencesPerDay: {
     kind: "value",
     name: "viewer_preferences_per_day",
@@ -731,7 +785,7 @@ export const retentionDefaultsFormFields = {
     kind: "value",
     name: "daily_ranking_snapshot_days",
   },
-  revision: "value",
+  revision: { kind: "value", name: "revision" },
   weeklyRankingSnapshotDays: {
     kind: "value",
     name: "weekly_ranking_snapshot_days",
