@@ -44,8 +44,8 @@ var (
 
 // SecretManager seals and opens the stored key.
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Settings is the stored credentials as a caller may see them.
@@ -153,7 +153,7 @@ func (s *Store) Save(ctx context.Context, tenantID uuid.UUID, projectID, service
 	if s.encryptor == nil {
 		return Settings{}, ErrSecretManagerUnavailable
 	}
-	sealed, err := s.encryptor.EncryptString(serviceAccountJSON)
+	sealed, err := s.encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeFCMServiceAccount), serviceAccountJSON)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(sealed) {
 		return Settings{}, ErrEncryptFailed
 	}
@@ -211,7 +211,7 @@ func open(row dbmodels.TenantFcmConfig, mgr SecretManager) (Credentials, error) 
 	if !secretcrypto.IsEncryptedEnvelope(row.ServiceAccountJsonEncrypted) {
 		return Credentials{}, ErrInvalidCiphertext
 	}
-	key, err := mgr.DecryptString(row.ServiceAccountJsonEncrypted)
+	key, err := mgr.DecryptString(secretcrypto.ForTenant(row.TenantID, secretcrypto.PurposeFCMServiceAccount), row.ServiceAccountJsonEncrypted)
 	if err != nil {
 		return Credentials{}, fmt.Errorf("decrypt the service account key: %w", err)
 	}

@@ -186,7 +186,8 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = db.Close() })
 			encryptor := newAdminTestEncryptor(t)
-			encrypted, err := encryptor.EncryptString("saved-password")
+			tenantID := uuid.Must(uuid.NewV7())
+			encrypted, err := encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeTenantSMTPPassword), "saved-password")
 			if err != nil {
 				t.Fatalf("EncryptString: %v", err)
 			}
@@ -199,7 +200,6 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 			t.Cleanup(ts.Close)
 
 			now := time.Now()
-			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
 			expectTenantLookup(mock, tenantID, "TENANT001", now)

@@ -22,6 +22,7 @@ import (
 	webpush "github.com/SherClockHolmes/webpush-go"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 const maxSubjectLength = 2048
@@ -33,10 +34,13 @@ var (
 	ErrInvalidSubject = errors.New("subject must be a mailto: URI with an address or an absolute https: URL")
 )
 
+// privateKeyBinding is what the platform's VAPID private key is sealed for.
+var privateKeyBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformWebPushPrivateKey)
+
 // SecretManager seals and opens the stored private key.
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Querier is what generating and reading the stored pair needs.
@@ -137,7 +141,7 @@ func Ensure(ctx context.Context, q Querier, mgr SecretManager) (dbmodels.Platfor
 	if err != nil {
 		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("generate VAPID key pair: %w", err)
 	}
-	encrypted, err := mgr.EncryptString(privateKey)
+	encrypted, err := mgr.EncryptString(privateKeyBinding, privateKey)
 	if err != nil {
 		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("encrypt VAPID private key: %w", err)
 	}
@@ -175,7 +179,7 @@ func LoadCredentials(ctx context.Context, q CredentialsQuerier, mgr SecretManage
 	if mgr == nil {
 		return Credentials{}, ErrSecretManagerUnavailable
 	}
-	privateKey, err := mgr.DecryptString(config.VapidPrivateKeyEncrypted)
+	privateKey, err := mgr.DecryptString(privateKeyBinding, config.VapidPrivateKeyEncrypted)
 	if err != nil {
 		return Credentials{}, fmt.Errorf("decrypt VAPID private key: %w", err)
 	}

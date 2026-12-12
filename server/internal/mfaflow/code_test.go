@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/mfa"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // fakeAccount keeps one account's second factor in memory. It stores the
@@ -151,6 +152,9 @@ func (a *fakeAccount) IssueSession(context.Context) (*publirattypesv1.User, *pub
 	return &publirattypesv1.User{}, &publirattypesv1.AccessToken{Token: "session"}, nil
 }
 func (a *fakeAccount) Encryptor() Encryptor { return plainEncryptor{} }
+func (a *fakeAccount) SecretBinding() secretcrypto.Binding {
+	return secretcrypto.ForPlatform(secretcrypto.PurposePlatformOperatorTOTP)
+}
 func (a *fakeAccount) OTPAuthLabel() (string, string) {
 	return "Publira", "member@example.com"
 }
@@ -172,8 +176,12 @@ func (a *fakeAccount) InternalError(_ context.Context, msg string, err error) er
 
 type plainEncryptor struct{}
 
-func (plainEncryptor) EncryptString(plaintext string) (string, error) { return plaintext, nil }
-func (plainEncryptor) DecryptString(value string) (string, error)     { return value, nil }
+func (plainEncryptor) EncryptString(b secretcrypto.Binding, plaintext string) (string, error) {
+	return plaintext, nil
+}
+func (plainEncryptor) DecryptString(b secretcrypto.Binding, value string) (string, error) {
+	return value, nil
+}
 
 func currentCode(t *testing.T, secret string) string {
 	t.Helper()

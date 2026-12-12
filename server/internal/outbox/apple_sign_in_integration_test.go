@@ -74,7 +74,7 @@ func (f *appleSignInFixture) breakAppleKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	sealed, err := signin.Seal(other, signintest.PrivateKeyPEM(t))
+	sealed, err := signin.Seal(other, secretcrypto.ForTenant(f.tenantID, secretcrypto.PurposeAppleSignInPrivateKey), signintest.PrivateKeyPEM(t))
 	if err != nil {
 		t.Fatalf("seal the key: %v", err)
 	}
@@ -83,9 +83,9 @@ func (f *appleSignInFixture) breakAppleKey(t *testing.T) {
 	}
 }
 
-func (f *appleSignInFixture) seal(t *testing.T, plaintext string) string {
+func (f *appleSignInFixture) seal(t *testing.T, purpose secretcrypto.Purpose, plaintext string) string {
 	t.Helper()
-	sealed, err := signin.Seal(f.encryptor, plaintext)
+	sealed, err := signin.Seal(f.encryptor, secretcrypto.ForTenant(f.tenantID, purpose), plaintext)
 	if err != nil {
 		t.Fatalf("seal: %v", err)
 	}
@@ -115,7 +115,7 @@ func (f *appleSignInFixture) event(t *testing.T, eventType string, payload any) 
 func TestAppleCodeExchangeRevokesWhatItGotForALinkThatIsGone(t *testing.T) {
 	t.Parallel()
 	f := newAppleSignInFixture(t)
-	sealed, err := signin.Seal(f.encryptor, "apple-code")
+	sealed, err := signin.Seal(f.encryptor, secretcrypto.ForTenant(f.tenantID, secretcrypto.PurposeAppleSignInCode), "apple-code")
 	if err != nil {
 		t.Fatalf("seal the code: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestAppleCodeExchangeGivesUpOnARefusal(t *testing.T) {
 				TenantID:      f.tenantID.String(),
 				IdentityID:    uuid.NewString(),
 				ClientID:      appleClientID,
-				CodeEncrypted: f.seal(t, "expired-code"),
+				CodeEncrypted: f.seal(t, secretcrypto.PurposeAppleSignInCode, "expired-code"),
 			})
 
 			err := outbox.NewAppleSignInCodeExchangeHandler(f.handlerConfig(t))(context.Background(), event)
@@ -188,7 +188,7 @@ func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
 					TenantID:      payloadTenant,
 					IdentityID:    uuid.NewString(),
 					ClientID:      appleClientID,
-					CodeEncrypted: f.seal(t, "apple-code"),
+					CodeEncrypted: f.seal(t, secretcrypto.PurposeAppleSignInCode, "apple-code"),
 				})
 			},
 		},
@@ -199,7 +199,7 @@ func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
 				return f.event(t, outbox.EventTypeAppleSignInTokenRevoke, outbox.AppleSignInTokenRevokePayload{
 					TenantID:              payloadTenant,
 					ClientID:              appleClientID,
-					RefreshTokenEncrypted: f.seal(t, "owed-token"),
+					RefreshTokenEncrypted: f.seal(t, secretcrypto.PurposeAppleRefreshToken, "owed-token"),
 				})
 			},
 		},
@@ -243,7 +243,7 @@ func TestAppleCodeExchangeGivesUpWithoutAUsableKey(t *testing.T) {
 				TenantID:      f.tenantID.String(),
 				IdentityID:    uuid.NewString(),
 				ClientID:      appleClientID,
-				CodeEncrypted: f.seal(t, "apple-code"),
+				CodeEncrypted: f.seal(t, secretcrypto.PurposeAppleSignInCode, "apple-code"),
 			})
 
 			err := outbox.NewAppleSignInCodeExchangeHandler(f.handlerConfig(t))(context.Background(), event)
@@ -269,7 +269,7 @@ func TestAppleCodeExchangeGivesUpWhenTheUnkeptTokenIsNotRevoked(t *testing.T) {
 		TenantID:      f.tenantID.String(),
 		IdentityID:    uuid.NewString(),
 		ClientID:      appleClientID,
-		CodeEncrypted: f.seal(t, "apple-code"),
+		CodeEncrypted: f.seal(t, secretcrypto.PurposeAppleSignInCode, "apple-code"),
 	})
 
 	err := outbox.NewAppleSignInCodeExchangeHandler(f.handlerConfig(t))(context.Background(), event)
@@ -290,7 +290,7 @@ func TestAppleTokenRevocationIsDoneForATokenAppleNoLongerKnows(t *testing.T) {
 	t.Parallel()
 	f := newAppleSignInFixture(t)
 	f.tokens.RevokeErr = signin.ErrInvalidGrant
-	sealed, err := signin.Seal(f.encryptor, "stale-token")
+	sealed, err := signin.Seal(f.encryptor, secretcrypto.ForTenant(f.tenantID, secretcrypto.PurposeAppleRefreshToken), "stale-token")
 	if err != nil {
 		t.Fatalf("seal the token: %v", err)
 	}
@@ -328,7 +328,7 @@ func TestAppleTokenRevocationWaitsForAUsableKey(t *testing.T) {
 			event := f.event(t, outbox.EventTypeAppleSignInTokenRevoke, outbox.AppleSignInTokenRevokePayload{
 				TenantID:              f.tenantID.String(),
 				ClientID:              appleClientID,
-				RefreshTokenEncrypted: f.seal(t, "owed-token"),
+				RefreshTokenEncrypted: f.seal(t, secretcrypto.PurposeAppleRefreshToken, "owed-token"),
 			})
 
 			err := outbox.NewAppleSignInTokenRevokeHandler(f.handlerConfig(t))(context.Background(), event)
@@ -369,7 +369,7 @@ func TestAppleCodeExchangeRevokesATokenItCouldNotStore(t *testing.T) {
 			t.Errorf("drop the failing write: %v", err)
 		}
 	})
-	sealed, err := signin.Seal(f.encryptor, "apple-code")
+	sealed, err := signin.Seal(f.encryptor, secretcrypto.ForTenant(f.tenantID, secretcrypto.PurposeAppleSignInCode), "apple-code")
 	if err != nil {
 		t.Fatalf("seal the code: %v", err)
 	}
@@ -398,7 +398,7 @@ func TestAppleCodeExchangeRetriesAKeyLookupTheDatabaseFailed(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatalf("close the database: %v", err)
 	}
-	sealed, err := signin.Seal(f.encryptor, "apple-code")
+	sealed, err := signin.Seal(f.encryptor, secretcrypto.ForTenant(f.tenantID, secretcrypto.PurposeAppleSignInCode), "apple-code")
 	if err != nil {
 		t.Fatalf("seal the code: %v", err)
 	}

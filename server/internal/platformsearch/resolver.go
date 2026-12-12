@@ -13,6 +13,7 @@ import (
 
 	"github.com/publira/publira/server/internal/catalogsearch/opensearchbackend"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // RefreshInterval is how long a Resolver keeps answering from one read of the
@@ -24,7 +25,7 @@ const connectTimeout = 30 * time.Second
 
 // Decrypter decrypts a stored password.
 type Decrypter interface {
-	DecryptString(value string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // ResolverConfig is what a Resolver reads with.
@@ -274,7 +275,7 @@ func (r *Resolver) config(settings Settings, encrypted string, analysis analyses
 	if r.secrets == nil {
 		return opensearchbackend.Config{}, ErrSecretManagerUnavailable
 	}
-	password, err := r.secrets.DecryptString(strings.TrimSpace(encrypted))
+	password, err := r.secrets.DecryptString(PasswordBinding, strings.TrimSpace(encrypted))
 	if err != nil {
 		return opensearchbackend.Config{}, fmt.Errorf("decrypt the search engine password: %w", err)
 	}

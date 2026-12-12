@@ -139,7 +139,7 @@ func (t Tester) password(settings Settings, mode secretupdate.Mode, password str
 	if t.Secrets == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	decrypted, err := t.Secrets.DecryptString(savedEncrypted)
+	decrypted, err := t.Secrets.DecryptString(PasswordBinding, savedEncrypted)
 	if err != nil {
 		return "", fmt.Errorf("decrypt the search engine password: %w", err)
 	}

@@ -246,11 +246,15 @@ func TestCredentialFieldsMigrationKeepsStripeSettingsReady(t *testing.T) {
 	mgr := integrationEncryptor(t)
 	ready := pg.SeedTenantOnOlderSchema(t, "PAYMIG000001", "pay-ready.example.com", "Pay Ready")
 	disabled := pg.SeedTenantOnOlderSchema(t, "PAYMIG000002", "pay-disabled.example.com", "Pay Disabled")
-	secretEncrypted, err := mgr.EncryptString(integrationSecretKey)
+	secretEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(ready.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldSecretKey)), integrationSecretKey)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	webhookEncrypted, err := mgr.EncryptString(integrationWebhookSecret)
+	disabledSecretEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(disabled.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldSecretKey)), integrationSecretKey)
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	webhookEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(ready.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldWebhookSecret)), integrationWebhookSecret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -266,7 +270,7 @@ func TestCredentialFieldsMigrationKeepsStripeSettingsReady(t *testing.T) {
 	if _, err := pg.DB.ExecContext(ctx, `
 		INSERT INTO tenant_payment_config (tenant_id, provider, enabled, secret_key_encrypted, secret_key_hint)
 		VALUES ($1, 'stripe', false, $2, $3)
-	`, disabled.ID, secretEncrypted, secrethint.Mask(integrationSecretKey)); err != nil {
+	`, disabled.ID, disabledSecretEncrypted, secrethint.Mask(integrationSecretKey)); err != nil {
 		t.Fatalf("insert disabled settings: %v", err)
 	}
 

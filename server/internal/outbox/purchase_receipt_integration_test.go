@@ -61,7 +61,7 @@ func newPurchaseReceiptEnvOn(t *testing.T, ctx context.Context, pg *testutil.Pos
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	password, err := encryptor.EncryptString("smtp-password")
+	password, err := encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

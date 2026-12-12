@@ -5,13 +5,17 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
 const encryptedSMTPPassword = "enc:v1:k1:nonce:ciphertext"
 
+// smtpBinding is what encryptedSMTPPassword is sealed for.
+var smtpBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword)
+
 func TestDecryptPasswordNilManagerEncryptedEnvelope(t *testing.T) {
-	_, err := DecryptPassword(encryptedSMTPPassword, nil)
+	_, err := DecryptPassword(encryptedSMTPPassword, nil, smtpBinding)
 	if !errors.Is(err, ErrSecretManagerUnavailable) {
 		t.Fatalf("DecryptPassword error = %v, want ErrSecretManagerUnavailable", err)
 	}
@@ -21,7 +25,7 @@ func TestDecryptPasswordNilManagerEncryptedEnvelope(t *testing.T) {
 var savedServer = SMTPSettings{Host: "smtp.example.com", Port: 587, Username: "mailer", Encryption: "starttls"}
 
 func TestResolvePasswordForTestNilManagerEncryptedEnvelope(t *testing.T) {
-	_, err := ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Unchanged, "", nil)
+	_, err := ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Unchanged, "", nil, smtpBinding)
 	if !errors.Is(err, ErrSecretManagerUnavailable) {
 		t.Fatalf("ResolvePasswordForTest error = %v, want ErrSecretManagerUnavailable", err)
 	}
@@ -30,8 +34,12 @@ func TestResolvePasswordForTestNilManagerEncryptedEnvelope(t *testing.T) {
 // stubSecretManager opens every stored password as "saved-password".
 type stubSecretManager struct{}
 
-func (stubSecretManager) EncryptString(string) (string, error) { return encryptedSMTPPassword, nil }
-func (stubSecretManager) DecryptString(string) (string, error) { return "saved-password", nil }
+func (stubSecretManager) EncryptString(secretcrypto.Binding, string) (string, error) {
+	return encryptedSMTPPassword, nil
+}
+func (stubSecretManager) DecryptString(secretcrypto.Binding, string) (string, error) {
+	return "saved-password", nil
+}
 
 // The saved password goes only to the server it was saved for. A test that
 // names another one has to state a password of its own, and a test that names
@@ -62,7 +70,7 @@ func TestResolvePasswordForTestSendsTheSavedPasswordOnlyToItsServer(t *testing.T
 		{name: "another host with a password of its own", settings: with(func(s *SMTPSettings) { s.Host = "smtp.elsewhere.example" }), mode: secretupdate.Replace, password: "its-own-password", want: "its-own-password"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := ResolvePasswordForTest(tc.settings, savedServer, encryptedSMTPPassword, tc.mode, tc.password, stubSecretManager{})
+			got, err := ResolvePasswordForTest(tc.settings, savedServer, encryptedSMTPPassword, tc.mode, tc.password, stubSecretManager{}, smtpBinding)
 			if tc.is == nil {
 				if err != nil || got != tc.want {
 					t.Fatalf("ResolvePasswordForTest = %q, %v; want %q", got, err, tc.want)
@@ -81,7 +89,7 @@ func TestResolvePasswordForTestSendsTheSavedPasswordOnlyToItsServer(t *testing.T
 func TestResolvePasswordForTestWithNothingSaved(t *testing.T) {
 	elsewhere := savedServer
 	elsewhere.Host = "smtp.elsewhere.example"
-	if got, err := ResolvePasswordForTest(elsewhere, SMTPSettings{}, "", secretupdate.Unchanged, "", nil); got != "" || err != nil {
+	if got, err := ResolvePasswordForTest(elsewhere, SMTPSettings{}, "", secretupdate.Unchanged, "", nil, smtpBinding); got != "" || err != nil {
 		t.Fatalf("ResolvePasswordForTest = %q, %v; want an empty password", got, err)
 	}
 }
@@ -117,7 +125,7 @@ func TestEncryptUpdatedPasswordKeepsTheSavedPasswordOnlyForItsServer(t *testing.
 		{name: "another host with the password cleared", settings: elsewhere, mode: secretupdate.Clear},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, has, err := EncryptUpdatedPassword(tc.settings, savedServer, encryptedSMTPPassword, tc.mode, tc.password, sealingSecretManager{})
+			got, has, err := EncryptUpdatedPassword(tc.settings, savedServer, encryptedSMTPPassword, tc.mode, tc.password, sealingSecretManager{}, smtpBinding)
 			if tc.is == nil {
 				if err != nil || got != tc.want || has != (tc.want != "") {
 					t.Fatalf("EncryptUpdatedPassword = %q, %v, %v; want %q", got, has, err, tc.want)
@@ -136,7 +144,7 @@ func TestEncryptUpdatedPasswordKeepsTheSavedPasswordOnlyForItsServer(t *testing.
 func TestEncryptUpdatedPasswordWithNothingSaved(t *testing.T) {
 	elsewhere := savedServer
 	elsewhere.Host = "smtp.elsewhere.example"
-	if got, has, err := EncryptUpdatedPassword(elsewhere, SMTPSettings{}, "", secretupdate.Unchanged, "", nil); got != "" || has || err != nil {
+	if got, has, err := EncryptUpdatedPassword(elsewhere, SMTPSettings{}, "", secretupdate.Unchanged, "", nil, smtpBinding); got != "" || has || err != nil {
 		t.Fatalf("EncryptUpdatedPassword = %q, %v, %v; want no password", got, has, err)
 	}
 }
@@ -145,18 +153,20 @@ func TestEncryptUpdatedPasswordWithNothingSaved(t *testing.T) {
 // test can tell a new ciphertext from the saved one.
 type sealingSecretManager struct{}
 
-func (sealingSecretManager) EncryptString(plaintext string) (string, error) {
+func (sealingSecretManager) EncryptString(b secretcrypto.Binding, plaintext string) (string, error) {
 	return "sealed:" + plaintext, nil
 }
 
-func (sealingSecretManager) DecryptString(string) (string, error) { return "saved-password", nil }
+func (sealingSecretManager) DecryptString(secretcrypto.Binding, string) (string, error) {
+	return "saved-password", nil
+}
 
 func TestEncryptUpdatedPasswordRefusesABlankReplacementAsAPassword(t *testing.T) {
-	_, _, err := EncryptUpdatedPassword(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Replace, "   ", nil)
+	_, _, err := EncryptUpdatedPassword(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Replace, "   ", nil, smtpBinding)
 	if !errors.Is(err, ErrPasswordRequired) {
 		t.Fatalf("EncryptUpdatedPassword(replace, blank) error = %v, want ErrPasswordRequired", err)
 	}
-	_, err = ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Replace, "", nil)
+	_, err = ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Replace, "", nil, smtpBinding)
 	if !errors.Is(err, ErrPasswordRequired) {
 		t.Fatalf("ResolvePasswordForTest(replace, blank) error = %v, want ErrPasswordRequired", err)
 	}
@@ -291,10 +301,10 @@ func TestValidateTakesTheFromAndReplyToAddressesAlone(t *testing.T) {
 // No stored password and a cleared one are both an empty password, which
 // Validate then judges against the username.
 func TestAnAbsentPasswordResolvesToAnEmptyOne(t *testing.T) {
-	if password, err := DecryptPassword("", nil); password != "" || err != nil {
+	if password, err := DecryptPassword("", nil, smtpBinding); password != "" || err != nil {
 		t.Fatalf("DecryptPassword(empty) = %q, %v; want an empty password", password, err)
 	}
-	if password, err := ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Clear, "", nil); password != "" || err != nil {
+	if password, err := ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Clear, "", nil, smtpBinding); password != "" || err != nil {
 		t.Fatalf("ResolvePasswordForTest(clear) = %q, %v; want an empty password", password, err)
 	}
 }

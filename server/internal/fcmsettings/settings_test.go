@@ -158,7 +158,7 @@ func TestStoreSaveSealsTheKeyAndAnswersOnlyItsDescription(t *testing.T) {
 	if !secretcrypto.IsEncryptedEnvelope(row.ServiceAccountJsonEncrypted) || strings.Contains(row.ServiceAccountJsonEncrypted, "PRIVATE KEY") {
 		t.Fatalf("stored key = %q, want an encrypted envelope", row.ServiceAccountJsonEncrypted)
 	}
-	opened, err := encryptor.DecryptString(row.ServiceAccountJsonEncrypted)
+	opened, err := encryptor.DecryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeFCMServiceAccount), row.ServiceAccountJsonEncrypted)
 	if err != nil || opened != keyJSON {
 		t.Fatalf("the stored envelope does not open to the submitted key: %v", err)
 	}

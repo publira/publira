@@ -706,7 +706,7 @@ There is a foundation for encrypting secrets at rest with AES-GCM. For now, set 
   - Names a key-id contained in `PUBLIRA_SECRET_ENCRYPTION_KEYS`
   - New encryptions use this key-id
 
-A sealed value names the key that sealed it (`enc:v1:<key-id>:…`), so any key in the set opens it, and a value saved again with the same plaintext is sealed again under the primary key (`secretupdate.KeepIfSame`). `publiractl db reseal` seals every stored value again under the primary key without anyone saving it, which is what lets a rotation remove the old key. Rotating a key is an operator procedure: [Rotating the secret encryption keys](../docs/en/3-operations/12-security/1-rotating-secrets.md#rotating-the-secret-encryption-keys).
+A sealed value names its envelope's version and the key that sealed it (`enc:<version>:<key-id>:…`), so any key in the set opens it. A `v2` envelope is also bound to what it is stored for, the tenant it belongs to and the column it was sealed for (`secretcrypto.Binding`), and opens for nothing else; a `v1` envelope is bound to nothing. Every value is opened for its binding, and is still sealed as `v1`, which the previous release opens. A value saved again with the same plaintext is sealed again under the primary key (`secretupdate.KeepIfSame`). `publiractl db reseal` seals every stored value again under the primary key without anyone saving it, which is what lets a rotation remove the old key. Rotating a key is an operator procedure: [Rotating the secret encryption keys](../docs/en/3-operations/12-security/1-rotating-secrets.md#rotating-the-secret-encryption-keys).
 
 Notes:
 

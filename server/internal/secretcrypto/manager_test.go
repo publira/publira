@@ -7,6 +7,9 @@ import (
 	"testing"
 )
 
+// testBinding is what the values these tests seal are sealed for.
+var testBinding = ForPlatform(PurposePlatformSMTPPassword)
+
 func fixedKey(seed byte) []byte {
 	key := make([]byte, 32)
 	for i := range key {
@@ -24,7 +27,7 @@ func TestManagerEncryptDecrypt(t *testing.T) {
 	}
 
 	plaintext := "super-secret-value"
-	ciphertext, err := mgr.EncryptString(plaintext)
+	ciphertext, err := mgr.EncryptString(testBinding, plaintext)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -38,7 +41,7 @@ func TestManagerEncryptDecrypt(t *testing.T) {
 		t.Fatal("ciphertext is not encrypted envelope")
 	}
 
-	decrypted, err := mgr.DecryptString(ciphertext)
+	decrypted, err := mgr.DecryptString(testBinding, ciphertext)
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}
@@ -62,12 +65,12 @@ func TestManagerDecryptUnknownKey(t *testing.T) {
 		t.Fatalf("NewManager(decryptor): %v", err)
 	}
 
-	ciphertext, err := encryptor.EncryptString("secret")
+	ciphertext, err := encryptor.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
 
-	_, err = decryptor.DecryptString(ciphertext)
+	_, err = decryptor.DecryptString(testBinding, ciphertext)
 	if err == nil {
 		t.Fatal("DecryptString error = nil, want unknown key error")
 	}
@@ -84,7 +87,7 @@ func TestManagerDecryptTamperedCiphertext(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 
-	ciphertext, err := mgr.EncryptString("secret")
+	ciphertext, err := mgr.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -107,7 +110,7 @@ func TestManagerDecryptTamperedCiphertext(t *testing.T) {
 	parts[4] = base64.RawURLEncoding.EncodeToString(rawCiphertext)
 	tampered := strings.Join(parts, ":")
 
-	_, err = mgr.DecryptString(tampered)
+	_, err = mgr.DecryptString(testBinding, tampered)
 	if err == nil {
 		t.Fatal("DecryptString error = nil, want decrypt failed")
 	}
@@ -124,7 +127,7 @@ func TestManagerDecryptLegacyPlaintext(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 
-	got, err := mgr.DecryptString("legacy-plain-text")
+	got, err := mgr.DecryptString(testBinding, "legacy-plain-text")
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}
@@ -135,7 +138,7 @@ func TestManagerDecryptLegacyPlaintext(t *testing.T) {
 
 func TestNilManagerEncryptString(t *testing.T) {
 	var mgr *Manager
-	_, err := mgr.EncryptString("secret")
+	_, err := mgr.EncryptString(testBinding, "secret")
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("EncryptString error = %v, want ErrUnavailable", err)
 	}
@@ -143,7 +146,7 @@ func TestNilManagerEncryptString(t *testing.T) {
 
 func TestNilManagerDecryptEncryptedEnvelope(t *testing.T) {
 	var mgr *Manager
-	_, err := mgr.DecryptString("enc:v1:k1:nonce:ciphertext")
+	_, err := mgr.DecryptString(testBinding, "enc:v1:k1:nonce:ciphertext")
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("DecryptString error = %v, want ErrUnavailable", err)
 	}
@@ -151,7 +154,7 @@ func TestNilManagerDecryptEncryptedEnvelope(t *testing.T) {
 
 func TestNilManagerDecryptLegacyPlaintext(t *testing.T) {
 	var mgr *Manager
-	got, err := mgr.DecryptString("legacy-plain-text")
+	got, err := mgr.DecryptString(testBinding, "legacy-plain-text")
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}
@@ -185,7 +188,7 @@ func TestManagerEncryptedWithPrimary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	sealedWithOld, err := old.EncryptString("secret")
+	sealedWithOld, err := old.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -193,7 +196,7 @@ func TestManagerEncryptedWithPrimary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	sealedWithPrimary, err := rotated.EncryptString("secret")
+	sealedWithPrimary, err := rotated.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -222,7 +225,7 @@ func TestEnvelopeKeyID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	sealed, err := mgr.EncryptString("secret")
+	sealed, err := mgr.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

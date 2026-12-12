@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 )
 
@@ -78,7 +79,7 @@ func QueueAppleSignInCodeExchange(
 	tenantID, identityID uuid.UUID,
 	nonceHash, clientID, code, redirectURI string,
 ) error {
-	sealed, err := signin.Seal(encryptor, code)
+	sealed, err := signin.Seal(encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleSignInCode), code)
 	if err != nil {
 		return fmt.Errorf("seal the apple authorization code: %w", err)
 	}
@@ -145,7 +146,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 
 		queries := dbmodels.New(cfg.DB)
 		settings := signin.NewSettings(queries, cfg.Encryptor)
-		code, err := signin.Open(cfg.Encryptor, payload.CodeEncrypted)
+		code, err := signin.Open(cfg.Encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleSignInCode), payload.CodeEncrypted)
 		if err != nil {
 			return Permanent(fmt.Errorf("open the apple authorization code: %w", err))
 		}
@@ -175,7 +176,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			}
 			return nil
 		}
-		sealed, err := signin.Seal(cfg.Encryptor, refreshToken)
+		sealed, err := signin.Seal(cfg.Encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleRefreshToken), refreshToken)
 		if err != nil {
 			return Permanent(errors.Join(fmt.Errorf("seal the apple refresh token: %w", err), revokeUnkept()))
 		}
@@ -216,7 +217,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 			return err
 		}
 		settings := signin.NewSettings(dbmodels.New(cfg.DB), cfg.Encryptor)
-		refreshToken, err := signin.Open(cfg.Encryptor, payload.RefreshTokenEncrypted)
+		refreshToken, err := signin.Open(cfg.Encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleRefreshToken), payload.RefreshTokenEncrypted)
 		if err != nil {
 			return Permanent(fmt.Errorf("open the apple refresh token: %w", err))
 		}

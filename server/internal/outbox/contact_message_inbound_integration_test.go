@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider/providers"
 	"github.com/publira/publira/server/internal/inboundprovider/sendgrid"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -83,7 +84,7 @@ func TestContactMessageReplyEmailFallsBackWhileTheStoredTokenIsTooShort(t *testi
 	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXINS02", "kei@aoto.example.test", "Kei Arata")
 	entry := env.storeStaffAnswer(t, ctx, author, "We have restored your purchase.")
 
-	encrypted, err := env.encryptor.EncryptString("token")
+	encrypted, err := env.encryptor.EncryptString(secretcrypto.ForTenant(env.tenantID, secretcrypto.PurposeInboundEmailCredentials.Field(sendgrid.ID, sendgrid.FieldWebhookToken)), "token")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

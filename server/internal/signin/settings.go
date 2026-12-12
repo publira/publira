@@ -59,8 +59,8 @@ var (
 
 // SecretManager encrypts the Sign in with Apple key and the refresh tokens.
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Querier is the persistence surface [Settings] uses. Its reads return
@@ -205,34 +205,34 @@ func (s *Settings) LoadAppleCredentials(ctx context.Context, tenantID uuid.UUID)
 	if !row.TeamID.Valid || !row.KeyID.Valid || !row.PrivateKeyEncrypted.Valid {
 		return AppleCredentials{}, ErrAppleNotConfigured
 	}
-	privateKey, err := Open(s.encryptor, row.PrivateKeyEncrypted.String)
+	privateKey, err := Open(s.encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleSignInPrivateKey), row.PrivateKeyEncrypted.String)
 	if err != nil {
 		return AppleCredentials{}, err
 	}
 	return AppleCredentials{TeamID: row.TeamID.String, KeyID: row.KeyID.String, PrivateKey: privateKey}, nil
 }
 
-// Seal encrypts a credential, such as a refresh token, for storage.
-func Seal(mgr SecretManager, plaintext string) (string, error) {
+// Seal encrypts a credential, such as a refresh token, for storage as b.
+func Seal(mgr SecretManager, b secretcrypto.Binding, plaintext string) (string, error) {
 	if mgr == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	encrypted, err := mgr.EncryptString(plaintext)
+	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrEncryptFailed
 	}
 	return encrypted, nil
 }
 
-// Open decrypts a credential [Seal] encrypted.
-func Open(mgr SecretManager, sealed string) (string, error) {
+// Open decrypts a credential [Seal] encrypted for b.
+func Open(mgr SecretManager, b secretcrypto.Binding, sealed string) (string, error) {
 	if mgr == nil {
 		return "", ErrSecretManagerUnavailable
 	}
 	if !secretcrypto.IsEncryptedEnvelope(sealed) {
 		return "", ErrDecryptFailed
 	}
-	plaintext, err := mgr.DecryptString(sealed)
+	plaintext, err := mgr.DecryptString(b, sealed)
 	if err != nil || strings.TrimSpace(plaintext) == "" {
 		return "", ErrDecryptFailed
 	}
@@ -263,7 +263,7 @@ func (s *Settings) appleParams(tenantID uuid.UUID, existing dbmodels.TenantApple
 		if _, err := ParsePrivateKey(update.PrivateKey); err != nil {
 			return dbmodels.UpsertTenantAppleSignInConfigParams{}, err
 		}
-		encrypted, err = Seal(s.encryptor, strings.TrimSpace(update.PrivateKey))
+		encrypted, err = Seal(s.encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleSignInPrivateKey), strings.TrimSpace(update.PrivateKey))
 		if err != nil {
 			return dbmodels.UpsertTenantAppleSignInConfigParams{}, err
 		}

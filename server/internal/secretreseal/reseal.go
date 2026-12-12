@@ -16,8 +16,10 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
@@ -27,10 +29,11 @@ import (
 const DefaultBatchSize = 500
 
 // Sealer opens a value with whichever configured key sealed it and seals one
-// with the primary key. [*secretcrypto.Manager] is one.
+// with the primary key, each for the binding it is given.
+// [*secretcrypto.Manager] is one.
 type Sealer interface {
-	DecryptString(value string) (string, error)
-	EncryptString(plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
 	EncryptedWithPrimary(value string) bool
 }
 
@@ -54,6 +57,87 @@ func (c Column) isDocument() bool {
 	return c.Type == "jsonb"
 }
 
+// binding says what the values of a column are sealed for.
+type binding struct {
+	// tenant is the column naming the tenant a row belongs to, and empty for a
+	// table the platform holds.
+	tenant string
+	// purpose is what the value of a text column is sealed for, and for a
+	// document of provider fields what each field's purpose derives from.
+	purpose secretcrypto.Purpose
+	// provider is the column naming the provider whose fields a document
+	// holds, one sealed value to a top-level member.
+	provider string
+	// events is, for outbox payloads, the purpose of each top-level member
+	// that holds a sealed value, by event type.
+	events map[string]map[string]secretcrypto.Purpose
+}
+
+// bindings is what every column that holds sealed values is sealed for, by
+// table and column. A column holding a copy of another's values is bound to
+// the purpose of the column it copies.
+var bindings = map[string]binding{
+	"platform_search_config.password_encrypted":               {purpose: secretcrypto.PurposePlatformSearchPassword},
+	"platform_search_config.serving_password_encrypted":       {purpose: secretcrypto.PurposePlatformSearchPassword},
+	"platform_smtp_config.password_encrypted":                 {purpose: secretcrypto.PurposePlatformSMTPPassword},
+	"platform_storage_config.secret_access_key_encrypted":     {purpose: secretcrypto.PurposePlatformStorageSecretKey},
+	"platform_user_mfa_totp.secret_encrypted":                 {purpose: secretcrypto.PurposePlatformOperatorTOTP},
+	"platform_webpush_config.vapid_private_key_encrypted":     {purpose: secretcrypto.PurposePlatformWebPushPrivateKey},
+	"tenant_app_store_config.private_key_encrypted":           {tenant: "tenant_id", purpose: secretcrypto.PurposeAppStorePrivateKey},
+	"tenant_apple_sign_in_config.private_key_encrypted":       {tenant: "tenant_id", purpose: secretcrypto.PurposeAppleSignInPrivateKey},
+	"tenant_fcm_config.service_account_json_encrypted":        {tenant: "tenant_id", purpose: secretcrypto.PurposeFCMServiceAccount},
+	"tenant_google_play_config.service_account_key_encrypted": {tenant: "tenant_id", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey},
+	"tenant_inbound_email_config.credentials_encrypted":       {tenant: "tenant_id", purpose: secretcrypto.PurposeInboundEmailCredentials, provider: "provider"},
+	"tenant_payment_config.credentials_encrypted":             {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},
+	"tenant_payment_providers.credentials_encrypted":          {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},
+	"tenant_smtp_config.password_encrypted":                   {tenant: "tenant_id", purpose: secretcrypto.PurposeTenantSMTPPassword},
+	"tenant_webhook_endpoints.secret_encrypted":               {tenant: "tenant_id", purpose: secretcrypto.PurposeWebhookSecret},
+	"user_identities.refresh_token_encrypted":                 {tenant: "tenant_id", purpose: secretcrypto.PurposeAppleRefreshToken},
+	"user_mfa_totp.secret_encrypted":                          {tenant: "tenant_id", purpose: secretcrypto.PurposeTOTP},
+	"outbox_events.payload": {tenant: "tenant_id", events: map[string]map[string]secretcrypto.Purpose{
+		outbox.EventTypeAppleSignInCodeExchange: {"code_encrypted": secretcrypto.PurposeAppleSignInCode},
+		outbox.EventTypeAppleSignInTokenRevoke:  {"refresh_token_encrypted": secretcrypto.PurposeAppleRefreshToken},
+	}},
+}
+
+// sealedRow is a row of a column that holds sealed values, with what the
+// values are bound to.
+type sealedRow struct {
+	key string
+	// tenant is the tenant the row belongs to, and uuid.Nil for a row the
+	// platform holds.
+	tenant uuid.UUID
+	// kind is the provider of a document of provider fields, and the event
+	// type of an outbox payload.
+	kind  string
+	value string
+}
+
+// bindingOf is what the value at path in row is sealed for, and false for a
+// value b names no purpose for. path is empty for the value of a text column
+// and the JSON path of a string in a document.
+func (b binding) bindingOf(row sealedRow, path string) (secretcrypto.Binding, bool) {
+	member, topLevel := strings.CutPrefix(path, "$.")
+	topLevel = topLevel && !strings.ContainsAny(member, ".[")
+	switch {
+	case b.events != nil:
+		purpose, ok := b.events[row.kind][member]
+		if !topLevel || !ok {
+			return secretcrypto.Binding{}, false
+		}
+		return secretcrypto.Binding{Tenant: row.tenant, Purpose: purpose}, true
+	case b.provider != "":
+		if !topLevel || row.kind == "" {
+			return secretcrypto.Binding{}, false
+		}
+		return secretcrypto.Binding{Tenant: row.tenant, Purpose: b.purpose.Field(row.kind, member)}, true
+	case path == "":
+		return secretcrypto.Binding{Tenant: row.tenant, Purpose: b.purpose}, true
+	default:
+		return secretcrypto.Binding{}, false
+	}
+}
+
 // sealedSuffix ends the name of a column, or of a member of a document, that
 // holds sealed values.
 const sealedSuffix = "_encrypted"
@@ -75,8 +159,8 @@ type Counts struct {
 	// Current is the values sealed with the primary key already, which a run
 	// opens to prove it can and otherwise leaves alone.
 	Current int
-	// Unreadable is the values no configured key opens, which a run leaves as
-	// they are.
+	// Unreadable is the values no configured key opens, or whose binding is
+	// not known, which a run leaves as they are.
 	Unreadable int
 }
 
@@ -119,7 +203,8 @@ type Options struct {
 // convention one whose name ends in _encrypted, and the payload of an outbox
 // event, which carries a sealed value to the worker, in a member named the same
 // way, when the row it came from is gone by the time the event is sent. The convention, rather than a list,
-// is what keeps a column added later covered the day it lands.
+// is what keeps a column added later from being missed the day it lands:
+// [SealedColumns] refuses one [bindings] does not say the binding of.
 const sealedColumnsQuery = `
 SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod),
        coalesce(k.attname, ''), coalesce(format_type(k.atttypid, k.atttypmod), '')
@@ -134,9 +219,10 @@ WHERE a.attnum > 0
 ORDER BY c.relname, a.attname`
 
 // SealedColumns lists every column a sealed value is stored in. A column that
-// is neither text nor jsonb, or whose table has no single-column primary key,
-// is refused rather than skipped: a run that left it out would report a
-// database as rotated while it still held values sealed with the old key.
+// is neither text nor jsonb, whose table has no single-column primary key, or
+// whose binding is not known, is refused rather than skipped: a run that left
+// it out would report a database as rotated while it still held values sealed
+// with the old key.
 func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 	rows, err := db.QueryContext(ctx, sealedColumnsQuery)
 	if err != nil {
@@ -154,6 +240,9 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 		}
 		if c.Key == "" {
 			return nil, fmt.Errorf("%s has no single-column primary key to update a row of it by", c.Table)
+		}
+		if _, ok := bindings[c.String()]; !ok {
+			return nil, fmt.Errorf("%s holds sealed values, and what they are sealed for is not known", c)
 		}
 		columns = append(columns, c)
 	}
@@ -190,27 +279,39 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 }
 
 func resealColumn(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, c Column, report *Report) error {
+	b := bindings[c.String()]
 	table := pgx.Identifier{c.Table}.Sanitize()
 	column := pgx.Identifier{c.Name}.Sanitize()
 	key := pgx.Identifier{c.Key}.Sanitize()
+	tenant := "NULL::uuid"
+	if b.tenant != "" {
+		tenant = pgx.Identifier{b.tenant}.Sanitize()
+	}
+	kind := "''"
+	switch {
+	case b.provider != "":
+		kind = pgx.Identifier{b.provider}.Sanitize()
+	case b.events != nil:
+		kind = "event_type"
+	}
 	// Rows are walked in key order, a batch at a time, and only those whose
 	// value holds an envelope are read. A dry run takes no lock.
 	selectBatch := fmt.Sprintf(
-		`SELECT %[3]s::text, %[2]s::text FROM %[1]s
+		`SELECT %[3]s::text AS row_key, %[5]s AS row_tenant, coalesce(%[6]s::text, '') AS row_kind, %[2]s::text AS row_value FROM %[1]s
 		 WHERE ($1::text IS NULL OR %[3]s > $1::text::%[4]s) AND %[2]s::text LIKE $2
 		 ORDER BY %[3]s LIMIT $3`,
-		table, column, key, c.KeyType)
+		table, column, key, c.KeyType, tenant, kind)
 	if !opts.DryRun {
 		selectBatch += " FOR UPDATE"
 	}
 	update := fmt.Sprintf(`UPDATE %[1]s SET %[2]s = $1::text::%[4]s WHERE %[3]s = $2::text::%[5]s`,
 		table, column, key, c.Type, c.KeyType)
-	pattern := "%" + secretcrypto.EnvelopeV1Prefix + "%"
+	pattern := "%" + secretcrypto.EnvelopePrefix + "%"
 
 	var after sql.NullString
 	for {
-		n, last, err := resealBatch(ctx, db, opts, selectBatch, update, pattern, after, func(rowKey, value string) (string, bool, error) {
-			return resealValue(sealer, opts.Logger, report, c, rowKey, value)
+		n, last, err := resealBatch(ctx, db, opts, selectBatch, update, pattern, after, func(r sealedRow) (string, bool, error) {
+			return resealValue(sealer, opts.Logger, report, c, b, r)
 		})
 		if err != nil {
 			return err
@@ -231,7 +332,7 @@ func resealBatch(
 	opts Options,
 	selectBatch, update, pattern string,
 	after sql.NullString,
-	reseal func(rowKey, value string) (string, bool, error),
+	reseal func(sealedRow) (string, bool, error),
 ) (int, string, error) {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: opts.DryRun})
 	if err != nil {
@@ -239,18 +340,19 @@ func resealBatch(
 	}
 	defer tx.Rollback() //nolint:errcheck
 
-	type row struct{ key, value string }
 	rows, err := tx.QueryContext(ctx, selectBatch, after, pattern, opts.BatchSize)
 	if err != nil {
 		return 0, "", err
 	}
-	var batch []row
+	var batch []sealedRow
 	for rows.Next() {
-		var r row
-		if err := rows.Scan(&r.key, &r.value); err != nil {
+		var r sealedRow
+		var tenant uuid.NullUUID
+		if err := rows.Scan(&r.key, &tenant, &r.kind, &r.value); err != nil {
 			_ = rows.Close()
 			return 0, "", err
 		}
+		r.tenant = tenant.UUID
 		batch = append(batch, r)
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
@@ -258,7 +360,7 @@ func resealBatch(
 	}
 
 	for _, r := range batch {
-		resealed, changed, err := reseal(r.key, r.value)
+		resealed, changed, err := reseal(r)
 		if err != nil {
 			return 0, "", err
 		}
@@ -281,10 +383,11 @@ func resealBatch(
 // resealValue is value with every envelope in it sealed with the primary key,
 // and whether that changed anything. A text column holds one envelope; a jsonb
 // column holds one per sealed string value, as [Column.sealsEveryString] tells
-// them apart.
-func resealValue(sealer Sealer, logger *slog.Logger, report *Report, c Column, rowKey, value string) (string, bool, error) {
+// them apart. b says what each envelope in r is sealed for.
+func resealValue(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow) (string, bool, error) {
+	rowKey, value := r.key, r.value
 	open := func(path, envelope string) (string, error) {
-		return resealEnvelope(sealer, logger, report, c, rowKey, path, envelope)
+		return resealEnvelope(sealer, logger, report, c, b, r, path, envelope)
 	}
 	if !c.isDocument() {
 		if !secretcrypto.IsEncryptedEnvelope(value) {
@@ -358,26 +461,34 @@ func resealDocument(node any, path string, sealed bool, open func(path, envelope
 	}
 }
 
-// resealEnvelope opens envelope and returns it sealed with the primary key, or
-// as it is when the primary key sealed it already or no configured key opens
-// it.
-func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column, rowKey, path, envelope string) (string, error) {
+// resealEnvelope opens envelope, the value at path in r, and returns it sealed
+// with the primary key for the same binding, or as it is when the primary key
+// sealed it already, when no configured key opens it, or when what it is
+// sealed for is not known.
+func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow, path, envelope string) (string, error) {
+	rowKey := r.key
 	keyID, _ := secretcrypto.EnvelopeKeyID(envelope)
-	plaintext, err := sealer.DecryptString(envelope)
+	attrs := []any{"column", c.String(), c.Key, rowKey, "key_id", keyID}
+	if path != "" {
+		attrs = append(attrs, "path", path)
+	}
+	bound, ok := b.bindingOf(r, path)
+	if !ok {
+		report.add(keyID, func(c *Counts) { c.Unreadable++ })
+		logger.Warn("left a sealed value whose binding is not known as it is", attrs...)
+		return envelope, nil
+	}
+	plaintext, err := sealer.DecryptString(bound, envelope)
 	if err != nil {
 		report.add(keyID, func(c *Counts) { c.Unreadable++ })
-		attrs := []any{"column", c.String(), c.Key, rowKey, "key_id", keyID, "error", err}
-		if path != "" {
-			attrs = append(attrs, "path", path)
-		}
-		logger.Warn("left a sealed value no configured key opens as it is", attrs...)
+		logger.Warn("left a sealed value no configured key opens as it is", append(attrs, "error", err)...)
 		return envelope, nil
 	}
 	if sealer.EncryptedWithPrimary(envelope) {
 		report.add(keyID, func(c *Counts) { c.Current++ })
 		return envelope, nil
 	}
-	resealed, err := sealer.EncryptString(plaintext)
+	resealed, err := sealer.EncryptString(bound, plaintext)
 	if err != nil {
 		return "", fmt.Errorf("seal the value of row %s with the primary key: %w", rowKey, err)
 	}

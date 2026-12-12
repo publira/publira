@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -71,7 +72,7 @@ func TestDBAPurchaseOwesItsWebhookEndpointOneSignedEvent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewSecret: %v", err)
 	}
-	sealed, err := encryptor.EncryptString(secret)
+	sealed, err := encryptor.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeWebhookSecret), secret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

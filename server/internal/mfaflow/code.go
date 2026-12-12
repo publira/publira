@@ -62,7 +62,7 @@ func CheckCode(ctx context.Context, acct Account, totp *Totp, code string, allow
 
 	q := acct.Queries(ctx)
 	if totp != nil {
-		secret, err := encryptor.DecryptString(totp.SecretEncrypted)
+		secret, err := encryptor.DecryptString(acct.SecretBinding(), totp.SecretEncrypted)
 		if err != nil {
 			return Outcome{Reason: "secret_undecryptable"}, acct.InternalError(ctx, "failed to decrypt mfa totp secret", err)
 		}

@@ -64,7 +64,7 @@ func TestDBResealLetsTheOldKeyBeRemoved(t *testing.T) {
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMIN0000001", "admin@example.com", "Admin")
 
 	old := setResealKeys(t, "k1", "k1")
-	sealed, err := old.EncryptString("TOTPSECRET")
+	sealed, err := old.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTOTP), "TOTPSECRET")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestDBResealLetsTheOldKeyBeRemoved(t *testing.T) {
 	if err := pg.DB.QueryRowContext(ctx, `SELECT secret_encrypted FROM user_mfa_totp`).Scan(&stored); err != nil {
 		t.Fatalf("read user_mfa_totp: %v", err)
 	}
-	if plaintext, err := retired.DecryptString(stored); err != nil || plaintext != "TOTPSECRET" {
+	if plaintext, err := retired.DecryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTOTP), stored); err != nil || plaintext != "TOTPSECRET" {
 		t.Fatalf("the secret opens with k2 alone as %q, %v", plaintext, err)
 	}
 }
@@ -115,7 +115,7 @@ func TestDBResealExitsOneOnAValueNoKeyOpens(t *testing.T) {
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMIN0000001", "admin@example.com", "Admin")
 
 	lost := setResealKeys(t, "k0", "k0")
-	sealed, err := lost.EncryptString("TOTPSECRET")
+	sealed, err := lost.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTOTP), "TOTPSECRET")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

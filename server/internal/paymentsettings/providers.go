@@ -175,7 +175,7 @@ func (s *Store) UpsertProvider(ctx context.Context, tenantID uuid.UUID, input Pr
 		}
 	}
 
-	touched, err := s.applyFieldUpdates(declaration, stored, input.Fields)
+	touched, err := s.applyFieldUpdates(tenantID, declaration, stored, input.Fields)
 	if err != nil {
 		return Providers{}, err
 	}

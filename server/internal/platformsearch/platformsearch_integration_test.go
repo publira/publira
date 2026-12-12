@@ -494,7 +494,7 @@ func TestSaveKeepsReplacesAndClearsThePassword(t *testing.T) {
 	if saved.PasswordEncrypted.String == "first-password" {
 		t.Fatal("the password was stored in the clear")
 	}
-	if plain, err := e.secrets.DecryptString(saved.PasswordEncrypted.String); err != nil || plain != "first-password" {
+	if plain, err := e.secrets.DecryptString(platformsearch.PasswordBinding, saved.PasswordEncrypted.String); err != nil || plain != "first-password" {
 		t.Fatalf("stored password decrypts to (%q, %v)", plain, err)
 	}
 

@@ -62,7 +62,7 @@ func storedSMTPPassword(t *testing.T, pg *testutil.PostgresEnv) string {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	password, err := servers.DecryptString(encrypted)
+	password, err := servers.DecryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), encrypted)
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -29,7 +30,7 @@ func TestDBRehintWritesTheHintsAgain(t *testing.T) {
 	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
 
 	sealer := setResealKeys(t, "k1", "k1")
-	sealed, err := sealer.EncryptString("my_webhook_token_2026")
+	sealed, err := sealer.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeWebhookSecret), "my_webhook_token_2026")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -69,7 +70,7 @@ func TestDBRehintExitsOneOnASecretNoKeyOpens(t *testing.T) {
 	t.Setenv("PUBLIRA_DB_URL", pg.URL)
 	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
 
-	sealed, err := setResealKeys(t, "k0", "k0").EncryptString("whsec_abcdefghijklmnopqrstuvwxyz")
+	sealed, err := setResealKeys(t, "k0", "k0").EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeWebhookSecret), "whsec_abcdefghijklmnopqrstuvwxyz")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

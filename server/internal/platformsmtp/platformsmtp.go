@@ -20,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
@@ -210,7 +211,7 @@ func storedParams(config dbmodels.PlatformSmtpConfig) dbmodels.UpdatePlatformSMT
 // row, which is the zero row when nothing is saved yet. The stored password is
 // kept only for the server it was saved for.
 func configParams(p SaveParams, current dbmodels.PlatformSmtpConfig, encryptor emailsettings.SecretManager) (dbmodels.UpdatePlatformSMTPConfigParams, error) {
-	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(p.Settings, settingsOf(current, ""), current.PasswordEncrypted, p.PasswordMode, p.Password, encryptor)
+	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(p.Settings, settingsOf(current, ""), current.PasswordEncrypted, p.PasswordMode, p.Password, encryptor, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword))
 	if err != nil {
 		return dbmodels.UpdatePlatformSMTPConfigParams{}, passwordError(err)
 	}
@@ -283,7 +284,7 @@ func (t Tester) Send(ctx context.Context, q Querier, actor auditlog.PlatformActo
 	if err != nil {
 		return "", err
 	}
-	password, err := emailsettings.ResolvePasswordForTest(p.Settings, settingsOf(saved, ""), saved.PasswordEncrypted, p.PasswordMode, p.Password, t.Encryptor)
+	password, err := emailsettings.ResolvePasswordForTest(p.Settings, settingsOf(saved, ""), saved.PasswordEncrypted, p.PasswordMode, p.Password, t.Encryptor, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword))
 	if err != nil {
 		return "", passwordError(err)
 	}
@@ -317,7 +318,7 @@ func (t Tester) SendSaved(ctx context.Context, q Querier, actor auditlog.Platfor
 	if err != nil {
 		return &fielderr.Invalid{Field: FieldRecipientEmail, Err: err}
 	}
-	password, err := emailsettings.DecryptPassword(saved.PasswordEncrypted, t.Encryptor)
+	password, err := emailsettings.DecryptPassword(saved.PasswordEncrypted, t.Encryptor, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword))
 	if err != nil {
 		return passwordError(err)
 	}

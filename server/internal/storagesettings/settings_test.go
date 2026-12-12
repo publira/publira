@@ -164,7 +164,7 @@ func TestEncryptUpdatedSecretKeepsReplacesAndClearsTheStoredSecret(t *testing.T)
 	t.Parallel()
 
 	encryptor := testEncryptor(t)
-	stored, err := encryptor.EncryptString("stored-secret")
+	stored, err := encryptor.EncryptString(storagesettings.SecretBinding, "stored-secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestEncryptUpdatedSecretKeepsReplacesAndClearsTheStoredSecret(t *testing.T)
 	if !secretcrypto.IsEncryptedEnvelope(replaced) {
 		t.Fatalf("EncryptUpdatedSecret(replace) = %q, want an encrypted envelope", replaced)
 	}
-	plaintext, err := encryptor.DecryptString(replaced)
+	plaintext, err := encryptor.DecryptString(storagesettings.SecretBinding, replaced)
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}
@@ -217,7 +217,7 @@ func TestResolveSecretForTestAnswersTheStoredSecretAndTheAmbientCredential(t *te
 	t.Parallel()
 
 	encryptor := testEncryptor(t)
-	stored, err := encryptor.EncryptString("stored-secret")
+	stored, err := encryptor.EncryptString(storagesettings.SecretBinding, "stored-secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

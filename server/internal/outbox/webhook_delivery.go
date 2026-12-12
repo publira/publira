@@ -19,6 +19,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/publicaddr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
 
@@ -120,7 +121,7 @@ func NewWebhookDeliveryHandler(cfg WebhookDeliveryHandlerConfig) Handler {
 		if cfg.Encryptor == nil {
 			return Blocked(errors.New("webhook delivery handler has no secret encryption keys to open the endpoint's secret with"))
 		}
-		secret, err := cfg.Encryptor.DecryptString(delivery.SecretEncrypted)
+		secret, err := cfg.Encryptor.DecryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeWebhookSecret), delivery.SecretEncrypted)
 		if err != nil {
 			return Blocked(fmt.Errorf("open the endpoint's webhook secret: %w", err))
 		}

@@ -69,7 +69,7 @@ func StartEnrollmentIf(ctx context.Context, acct Account, allowed func(q dbmodel
 	if err != nil {
 		return mfa.Enrollment{}, acct.InternalError(ctx, "failed to generate mfa enrollment", err)
 	}
-	encrypted, err := encryptor.EncryptString(enrollment.Secret)
+	encrypted, err := encryptor.EncryptString(acct.SecretBinding(), enrollment.Secret)
 	if err != nil {
 		return mfa.Enrollment{}, acct.InternalError(ctx, "failed to encrypt mfa totp secret", err)
 	}

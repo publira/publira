@@ -93,7 +93,7 @@ func TestUpdatePlatformEmailSettingsKeepsExistingPassword(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	server.encryptor = newTestEncryptor(t)
 	now := time.Now()
-	existingEncrypted, err := server.encryptor.EncryptString("existing-secret")
+	existingEncrypted, err := server.encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "existing-secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

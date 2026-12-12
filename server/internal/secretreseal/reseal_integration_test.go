@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -35,9 +36,9 @@ func manager(t *testing.T, primary string, keyIDs ...string) *secretcrypto.Manag
 	return mgr
 }
 
-func seal(t *testing.T, mgr *secretcrypto.Manager, plaintext string) string {
+func seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
 	t.Helper()
-	sealed, err := mgr.EncryptString(plaintext)
+	sealed, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -60,59 +61,73 @@ func exec(t *testing.T, db *sql.DB, query string, args ...any) {
 	}
 }
 
+// bindings is what each plaintext a test seals is sealed for.
+type bindings map[string]secretcrypto.Binding
+
+// seal seals plaintext with mgr for b, and records b as what it is sealed for.
+func (bs bindings) seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
+	t.Helper()
+	bs[plaintext] = b
+	return seal(t, mgr, b, plaintext)
+}
+
 // seedEveryColumn stores a value sealed with sealer in every column that holds
-// one, the way each save path stores it.
-func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) {
+// one, the way each save path stores it, and answers what each plaintext is
+// sealed for.
+func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) bindings {
 	t.Helper()
 	db := pg.DB
 	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMIN0000001", "admin@example.com", "Admin")
 	reader := pg.SeedEndUser(t, tenant.ID, "READER000001", "reader@example.com", "Reader")
+	bs := bindings{}
+	platform := func(p secretcrypto.Purpose) secretcrypto.Binding { return secretcrypto.ForPlatform(p) }
+	tenantOf := func(p secretcrypto.Purpose) secretcrypto.Binding { return secretcrypto.ForTenant(tenant.ID, p) }
 
 	exec(t, db, `INSERT INTO platform_smtp_config (host, port, username, password_encrypted, encryption, from_address)
-		VALUES ('smtp.example.com', 587, 'mailer', $1, 'starttls', 'noreply@example.com')`, seal(t, sealer, "smtp-password"))
+		VALUES ('smtp.example.com', 587, 'mailer', $1, 'starttls', 'noreply@example.com')`, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password"))
 	exec(t, db, `INSERT INTO platform_storage_config (bucket, region, access_key_id, secret_access_key_encrypted)
-		VALUES ('publira', 'auto', 'access-key', $1)`, seal(t, sealer, "storage-secret"))
+		VALUES ('publira', 'auto', 'access-key', $1)`, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformStorageSecretKey), "storage-secret"))
 	exec(t, db, `INSERT INTO platform_search_config (engine, url, index_alias, username, password_encrypted,
 			serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted)
 		VALUES ('opensearch', 'https://search.example.com', 'catalog', 'search', $1,
 			'opensearch', 'https://search.example.com', 'catalog', 'search', $2)`,
-		seal(t, sealer, "search-password"), seal(t, sealer, "search-password"))
+		bs.seal(t, sealer, platform(secretcrypto.PurposePlatformSearchPassword), "search-password"), bs.seal(t, sealer, platform(secretcrypto.PurposePlatformSearchPassword), "search-password"))
 	exec(t, db, `INSERT INTO platform_webpush_config (vapid_public_key, vapid_private_key_encrypted)
-		VALUES ('public-key', $1)`, seal(t, sealer, "vapid-private-key"))
+		VALUES ('public-key', $1)`, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformWebPushPrivateKey), "vapid-private-key"))
 
 	exec(t, db, `INSERT INTO tenant_smtp_config (tenant_id, password_encrypted) VALUES ($1, $2)`,
-		tenant.ID, seal(t, sealer, "tenant-smtp-password"))
+		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeTenantSMTPPassword), "tenant-smtp-password"))
 	exec(t, db, `INSERT INTO tenant_payment_config (tenant_id, provider, currency, credentials_encrypted, credential_hints)
 		VALUES ($1, 'stripe', 'JPY', $2, '{"secret_key": "sk_…1234"}')`, tenant.ID, sealedJSON(t, map[string]any{
-		"secret_key":     seal(t, sealer, "sk_test_1234"),
-		"webhook_secret": seal(t, sealer, "whsec_1234"),
+		"secret_key":     bs.seal(t, sealer, tenantOf(secretcrypto.PurposePaymentCredentials.Field("stripe", "secret_key")), "sk_test_1234"),
+		"webhook_secret": bs.seal(t, sealer, tenantOf(secretcrypto.PurposePaymentCredentials.Field("stripe", "webhook_secret")), "whsec_1234"),
 	}))
 	exec(t, db, `INSERT INTO tenant_inbound_email_config (tenant_id, provider, credentials_encrypted)
 		VALUES ($1, 'postmark', $2)`, tenant.ID, sealedJSON(t, map[string]any{
-		"webhook_password": seal(t, sealer, "inbound-password"),
+		"webhook_password": bs.seal(t, sealer, tenantOf(secretcrypto.PurposeInboundEmailCredentials.Field("postmark", "webhook_password")), "inbound-password"),
 	}))
 	exec(t, db, `INSERT INTO tenant_app_store_config (tenant_id, private_key_encrypted) VALUES ($1, $2)`,
-		tenant.ID, seal(t, sealer, "app-store-key"))
+		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppStorePrivateKey), "app-store-key"))
 	exec(t, db, `INSERT INTO tenant_google_play_config (tenant_id, service_account_email, service_account_key_encrypted)
-		VALUES ($1, 'play@example.iam.gserviceaccount.com', $2)`, tenant.ID, seal(t, sealer, "play-key"))
+		VALUES ($1, 'play@example.iam.gserviceaccount.com', $2)`, tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeGooglePlayServiceAccountKey), "play-key"))
 	exec(t, db, `INSERT INTO tenant_apple_sign_in_config (tenant_id, private_key_encrypted) VALUES ($1, $2)`,
-		tenant.ID, seal(t, sealer, "apple-key"))
+		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppleSignInPrivateKey), "apple-key"))
 	exec(t, db, `INSERT INTO tenant_fcm_config (tenant_id, project_id, client_email, service_account_json_encrypted)
-		VALUES ($1, 'project', 'fcm@example.iam.gserviceaccount.com', $2)`, tenant.ID, seal(t, sealer, `{"type":"service_account"}`))
+		VALUES ($1, 'project', 'fcm@example.iam.gserviceaccount.com', $2)`, tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeFCMServiceAccount), `{"type":"service_account"}`))
 	exec(t, db, `INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
 		VALUES ($1, $2, 'https://crm.example.com/publira', $3, 'whsec_••••', ARRAY['purchase.completed'])`,
-		uuid.Must(uuid.NewV7()), tenant.ID, seal(t, sealer, "whsec_webhook-secret"))
+		uuid.Must(uuid.NewV7()), tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeWebhookSecret), "whsec_webhook-secret"))
 
 	exec(t, db, `INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted) VALUES ($1, $2, $3)`,
-		admin.ID, tenant.ID, seal(t, sealer, "TOTPSECRET"))
+		admin.ID, tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeTOTP), "TOTPSECRET"))
 	operator := pg.SeedPlatformOperator(t, "OPERATOR0001", "operator@example.com", "Operator")
 	exec(t, db, `INSERT INTO platform_user_mfa_totp (platform_user_id, secret_encrypted) VALUES ($1, $2)`,
-		operator.ID, seal(t, sealer, "OPERATORTOTPSECRET"))
+		operator.ID, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformOperatorTOTP), "OPERATORTOTPSECRET"))
 	exec(t, db, `INSERT INTO user_identities (id, tenant_id, user_id, provider, subject, email_at_link,
 			refresh_token_encrypted, refresh_token_client_id)
 		VALUES ($1, $2, $3, 'apple', 'apple-subject', 'reader@example.com', $4, 'com.example.web')`,
-		uuid.New(), tenant.ID, reader.ID, seal(t, sealer, "apple-refresh-token"))
+		uuid.New(), tenant.ID, reader.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppleRefreshToken), "apple-refresh-token"))
 
 	// A revocation the worker has not sent yet carries the token of a link
 	// that is gone, and one it has sent still holds it.
@@ -122,17 +137,26 @@ func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypt
 			uuid.New(), tenant.ID, "revoke:"+status, status, sealedJSON(t, map[string]any{
 				"tenant_id":               tenant.ID.String(),
 				"client_id":               "com.example.web",
-				"refresh_token_encrypted": seal(t, sealer, "revoked-token-"+status),
+				"refresh_token_encrypted": bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppleRefreshToken), "revoked-token-"+status),
 			}))
 	}
+	exec(t, db, `INSERT INTO outbox_events (id, tenant_id, event_type, idempotency_key, payload)
+		VALUES ($1, $2, 'apple_sign_in_code_exchange', 'exchange', $3)`,
+		uuid.New(), tenant.ID, sealedJSON(t, map[string]any{
+			"tenant_id":      tenant.ID.String(),
+			"identity_id":    uuid.NewString(),
+			"client_id":      "com.example.web",
+			"code_encrypted": bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppleSignInCode), "apple-code"),
+		}))
 	// An event that carries no secret is left as it is, even where what a
 	// tenant wrote in it looks like an envelope or is a copy of one.
 	exec(t, db, `INSERT INTO outbox_events (id, event_type, idempotency_key, payload)
 		VALUES ($1, 'announcement_notification', 'plain', $2)`, uuid.New(), sealedJSON(t, map[string]any{
 		"subject": "<b>Hello</b>",
 		"title":   "enc:v1:not-a-real-envelope",
-		"body":    seal(t, sealer, "copied into an announcement"),
+		"body":    bs.seal(t, sealer, tenantOf(secretcrypto.PurposeWebhookSecret), "copied into an announcement"),
 	}))
+	return bs
 }
 
 // sealedValues is every envelope a column holds, keyed by the row and the path
@@ -206,17 +230,39 @@ func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	return all
 }
 
-func open(t *testing.T, mgr *secretcrypto.Manager, values map[string]string) map[string]string {
+// open opens every value with mgr. A v2 envelope opens only for what it was
+// sealed for, and has to open for what bs says its plaintext was sealed for,
+// so a run that sealed one again for anything else fails here.
+func open(t *testing.T, mgr *secretcrypto.Manager, bs bindings, values map[string]string) map[string]string {
 	t.Helper()
 	plaintexts := make(map[string]string, len(values))
 	for k, v := range values {
-		p, err := mgr.DecryptString(v)
+		p, err := openFor(mgr, bs, v)
 		if err != nil {
 			t.Fatalf("open %s: %v", k, err)
 		}
 		plaintexts[k] = p
 	}
 	return plaintexts
+}
+
+func openFor(mgr *secretcrypto.Manager, bs bindings, value string) (string, error) {
+	tried := map[secretcrypto.Binding]bool{}
+	for _, b := range bs {
+		if tried[b] {
+			continue
+		}
+		tried[b] = true
+		p, err := mgr.DecryptString(b, value)
+		if err != nil {
+			continue
+		}
+		if strings.HasPrefix(value, secretcrypto.EnvelopeV2Prefix) && bs[p] != b {
+			return "", fmt.Errorf("%q opens for %+v, and was sealed for %+v", p, b, bs[p])
+		}
+		return p, nil
+	}
+	return "", errors.New("opens for nothing it was sealed for")
 }
 
 func countByKey(values map[string]string) map[string]int {
@@ -249,19 +295,42 @@ func mirroredCredentials(t *testing.T, db *sql.DB) int {
 
 // After a run with the old key and the new, every value opens with the new
 // key alone, to the plaintext it held before, and nothing names the old key.
+// Values bound to what they are stored for, which the release after this one
+// seals, are sealed again for the same, and open for nothing else.
 func TestRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		bound bool
+	}{
+		{name: "v1"},
+		{name: "bound", bound: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testRunResealsEveryStoredSecret(t, tc.bound)
+		})
+	}
+}
+
+func testRunResealsEveryStoredSecret(t *testing.T, bound bool) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 	ctx := context.Background()
-	old := manager(t, "k1", "k1")
-	rotated := manager(t, "k2", "k1", "k2")
-	retired := manager(t, "k2", "k2")
+	managerFor := func(primary string, keyIDs ...string) *secretcrypto.Manager {
+		mgr := manager(t, primary, keyIDs...)
+		if bound {
+			return mgr.SealingBound()
+		}
+		return mgr
+	}
+	old := managerFor("k1", "k1")
+	rotated := managerFor("k2", "k1", "k2")
+	retired := managerFor("k2", "k2")
 
-	seedEveryColumn(t, pg, old)
+	bs := seedEveryColumn(t, pg, old)
 	// One value saved again since k2 became the primary key.
 	staff := pg.SeedTenantAdmin(t, mustTenantID(t, pg.DB), "ADMIN0000002", "second@example.com", "Second")
 	exec(t, pg.DB, `INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted) VALUES ($1, $2, $3)`,
-		staff.ID, staff.TenantID, seal(t, rotated, "SECONDSECRET"))
+		staff.ID, staff.TenantID, bs.seal(t, rotated, secretcrypto.ForTenant(staff.TenantID, secretcrypto.PurposeTOTP), "SECONDSECRET"))
 
 	columns, err := secretreseal.SealedColumns(ctx, pg.DB)
 	if err != nil {
@@ -273,7 +342,7 @@ func TestRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
 		}
 	}
 	before := snapshot(t, pg.DB)
-	plaintexts := open(t, rotated, before)
+	plaintexts := open(t, rotated, bs, before)
 	plainEvent := outboxPayload(t, pg.DB, "plain")
 
 	// A batch of two makes every column with more rows than that page.
@@ -292,8 +361,15 @@ func TestRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
 	if got := countByKey(after); !maps.Equal(got, map[string]int{"k2": len(before)}) {
 		t.Fatalf("values by key after the run = %v, want all %d on k2", got, len(before))
 	}
-	if got := open(t, retired, after); !maps.Equal(got, plaintexts) {
+	if got := open(t, retired, bs, after); !maps.Equal(got, plaintexts) {
 		t.Fatalf("plaintexts after the run = %v, want %v", got, plaintexts)
+	}
+	if bound {
+		for k, v := range after {
+			if !strings.HasPrefix(v, secretcrypto.EnvelopeV2Prefix) {
+				t.Fatalf("%s = %q after the run, want it bound as it was", k, v)
+			}
+		}
 	}
 	if got := outboxPayload(t, pg.DB, "plain"); got != plainEvent {
 		t.Fatalf("an event that carries no secret = %s, want it left as %s", got, plainEvent)
@@ -343,10 +419,10 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 	seedEveryColumn(t, pg, old)
 
 	// Sealed with a key the configuration no longer lists.
-	lost := seal(t, manager(t, "k0", "k0"), "lost")
+	lost := seal(t, manager(t, "k0", "k0"), secretcrypto.ForTenant(mustTenantID(t, pg.DB), secretcrypto.PurposeTOTP), "lost")
 	exec(t, pg.DB, `UPDATE user_mfa_totp SET secret_encrypted = $1`, lost)
 	// Names k1, and is not what k1 sealed.
-	parts := strings.Split(seal(t, old, "tampered"), ":")
+	parts := strings.Split(seal(t, old, secretcrypto.ForTenant(mustTenantID(t, pg.DB), secretcrypto.PurposePaymentCredentials.Field("stripe", "secret_key")), "tampered"), ":")
 	ciphertext, err := base64.RawURLEncoding.DecodeString(parts[4])
 	if err != nil {
 		t.Fatalf("decode the ciphertext: %v", err)
@@ -414,7 +490,7 @@ func TestRunDoesNotOverwriteASaveItWaitedFor(t *testing.T) {
 		t.Fatalf("BeginTx: %v", err)
 	}
 	defer save.Rollback() //nolint:errcheck
-	saved := seal(t, rotated, "NEWSECRET")
+	saved := seal(t, rotated, secretcrypto.ForTenant(mustTenantID(t, pg.DB), secretcrypto.PurposeTOTP), "NEWSECRET")
 	if _, err := save.ExecContext(ctx, `UPDATE user_mfa_totp SET secret_encrypted = $1`, saved); err != nil {
 		t.Fatalf("save: %v", err)
 	}
@@ -468,4 +544,52 @@ func outboxPayload(t *testing.T, db *sql.DB, idempotencyKey string) string {
 		t.Fatalf("read the outbox event %s: %v", idempotencyKey, err)
 	}
 	return payload
+}
+
+// A sealed member of an outbox event this release knows no binding for, such
+// as one a newer release's server queued, is counted and left as it is for
+// the worker that knows it, rather than failing the run.
+func TestRunLeavesAValueWhoseBindingIsNotKnown(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
+	exec(t, pg.DB, `INSERT INTO outbox_events (id, tenant_id, event_type, idempotency_key, payload)
+		VALUES ($1, $2, 'later_release_event', 'later', $3)`,
+		uuid.New(), tenant.ID, sealedJSON(t, map[string]any{
+			"tenant_id":       tenant.ID.String(),
+			"token_encrypted": seal(t, manager(t, "k1", "k1"), secretcrypto.ForTenant(tenant.ID, "outbox_events.later_release_event.token_encrypted"), "later-token"),
+		}))
+	before := outboxPayload(t, pg.DB, "later")
+
+	var logs bytes.Buffer
+	report, err := secretreseal.Run(context.Background(), pg.DB, manager(t, "k2", "k1", "k2"), secretreseal.Options{
+		Logger: slog.New(slog.NewTextHandler(&logs, nil)),
+	})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if want := map[string]secretreseal.Counts{"k1": {Unreadable: 1}}; !maps.Equal(report.Keys, want) {
+		t.Fatalf("report = %+v, want %+v", report.Keys, want)
+	}
+	if got := outboxPayload(t, pg.DB, "later"); got != before {
+		t.Fatalf("the event = %s, want it left as %s", got, before)
+	}
+	for _, want := range []string{"binding is not known", "column=outbox_events.payload", "path=$.token_encrypted"} {
+		if !strings.Contains(logs.String(), want) {
+			t.Fatalf("log does not name %q:\n%s", want, logs.String())
+		}
+	}
+}
+
+// A column added to hold sealed values without saying what they are sealed for
+// fails the run, which could neither open the values bound to it nor seal them
+// again.
+func TestSealedColumnsRefusesAColumnWhoseBindingIsNotKnown(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	exec(t, pg.DB, `ALTER TABLE tenant_webhook_endpoints ADD COLUMN signing_key_encrypted text`)
+	_, err := secretreseal.SealedColumns(context.Background(), pg.DB)
+	if err == nil || !strings.Contains(err.Error(), "tenant_webhook_endpoints.signing_key_encrypted") {
+		t.Fatalf("SealedColumns error = %v, want one naming the column", err)
+	}
 }

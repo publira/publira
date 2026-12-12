@@ -8,6 +8,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // Account is one account's second factor, as the principal that holds it
@@ -98,6 +99,8 @@ type Account interface {
 	// Encryptor seals the authenticator's secret. It is nil on a server
 	// started without one.
 	Encryptor() Encryptor
+	// SecretBinding is what the authenticator's secret is sealed for.
+	SecretBinding() secretcrypto.Binding
 	// OTPAuthLabel is the issuer and the account name an authenticator app
 	// lists the enrollment under.
 	OTPAuthLabel() (issuer, accountName string)
@@ -128,8 +131,8 @@ type Account interface {
 
 // Encryptor seals and opens a stored secret.
 type Encryptor interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Totp is an account's authenticator, confirmed or not.

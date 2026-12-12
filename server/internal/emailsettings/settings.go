@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -45,8 +46,8 @@ var (
 )
 
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 type SMTPSettings struct {
@@ -190,8 +191,9 @@ func HasAnyValue(settings SMTPSettings, hasPassword bool) bool {
 // the primary key keeps that ciphertext. The saved password is kept only for
 // the server it was saved for, under the rule [ResolvePasswordForTest] applies,
 // so a save that names another server has to state the password again or clear
-// it.
-func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager) (string, bool, error) {
+// it. b is what the password is sealed for: the platform's settings or a
+// tenant's.
+func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager, b secretcrypto.Binding) (string, bool, error) {
 	resolved, err := secretupdate.Resolve(mode, newPassword, ErrPasswordRequired)
 	if err != nil {
 		return "", false, err
@@ -199,13 +201,13 @@ func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string,
 	switch resolved {
 	case secretupdate.Replace:
 		decrypter, _ := mgr.(secretupdate.Decrypter)
-		if secretupdate.KeepIfSame(resolved, newPassword, savedEncrypted, decrypter) == secretupdate.Unchanged {
+		if secretupdate.KeepIfSame(resolved, newPassword, savedEncrypted, decrypter, b) == secretupdate.Unchanged {
 			return savedEncrypted, true, nil
 		}
 		if mgr == nil {
 			return "", false, ErrSecretManagerUnavailable
 		}
-		encrypted, err := mgr.EncryptString(newPassword)
+		encrypted, err := mgr.EncryptString(b, newPassword)
 		if err != nil {
 			return "", false, err
 		}
@@ -229,7 +231,7 @@ func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string,
 // refused with [ErrServerChanged] on the password until it states a password
 // of its own, and one that names no username is refused as [Validate] would
 // refuse the saved password beside it, without opening it.
-func ResolvePasswordForTest(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager) (string, error) {
+func ResolvePasswordForTest(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	resolved, err := secretupdate.Resolve(mode, newPassword, ErrPasswordRequired)
 	if err != nil {
 		return "", err
@@ -246,7 +248,7 @@ func ResolvePasswordForTest(settings, saved SMTPSettings, savedEncrypted string,
 	if err := keepsSaved(settings, saved); err != nil {
 		return "", err
 	}
-	return DecryptPassword(savedEncrypted, mgr)
+	return DecryptPassword(savedEncrypted, mgr, b)
 }
 
 // keepsSaved refuses settings the password saved beside saved may not go with:
@@ -272,16 +274,16 @@ func SameServer(a, b SMTPSettings) bool {
 		a.Encryption == b.Encryption
 }
 
-// DecryptPassword opens a stored password, answering an empty one for none:
-// whether the settings need one is [Validate]'s to say.
-func DecryptPassword(encrypted string, mgr SecretManager) (string, error) {
+// DecryptPassword opens a stored password, sealed for b, answering an empty
+// one for none: whether the settings need one is [Validate]'s to say.
+func DecryptPassword(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", nil
 	}
 	if mgr == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	return mgr.DecryptString(encrypted)
+	return mgr.DecryptString(b, encrypted)
 }
 
 func ResolveRecipient(recipientType int32, customEmail, selfEmail string) (string, error) {

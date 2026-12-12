@@ -21,6 +21,7 @@ import (
 	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 	"github.com/publira/publira/server/internal/tickerjobs"
 )
@@ -253,7 +254,7 @@ func TestDBCommandsBringUpAnInstallWithoutASuperuser(t *testing.T) {
 	// alone.
 	t.Setenv("PUBLIRA_DB_URL", administrator)
 	tenantAdmin := seeder.SeedTenantAdmin(t, first.ID, "ADMIN0000001", "admin@example.com", "Admin")
-	sealed, err := setResealKeys(t, "k1", "k1").EncryptString("TOTPSECRET")
+	sealed, err := setResealKeys(t, "k1", "k1").EncryptString(secretcrypto.ForTenant(first.ID, secretcrypto.PurposeTOTP), "TOTPSECRET")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // Mode is how a save states its secret, matching the SecretUpdateMode enums of
@@ -51,7 +53,7 @@ func Resolve(mode Mode, replacement string, required error) (Mode, error) {
 // Decrypter opens a stored secret, and tells one sealed with the primary key
 // from one a key rotation still has to re-encrypt.
 type Decrypter interface {
-	DecryptString(value string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 	EncryptedWithPrimary(value string) bool
 }
 
@@ -59,12 +61,12 @@ type Decrypter interface {
 // stored under the primary key, so a save that repeats it leaves the stored
 // ciphertext alone. A secret stored under an older key or in the clear is still
 // replaced, which is how a rotation re-encrypts it. Every other mode, and a
-// stored secret that cannot be opened, is returned as it is.
-func KeepIfSame(mode Mode, replacement, storedEncrypted string, d Decrypter) Mode {
+// stored secret that cannot be opened for b, is returned as it is.
+func KeepIfSame(mode Mode, replacement, storedEncrypted string, d Decrypter, b secretcrypto.Binding) Mode {
 	if mode != Replace || storedEncrypted == "" || d == nil || !d.EncryptedWithPrimary(storedEncrypted) {
 		return mode
 	}
-	stored, err := d.DecryptString(storedEncrypted)
+	stored, err := d.DecryptString(b, storedEncrypted)
 	if err != nil || stored != replacement {
 		return mode
 	}

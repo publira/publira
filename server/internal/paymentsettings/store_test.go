@@ -527,7 +527,7 @@ func putRow(t *testing.T, queries *memoryPaymentQueries, tenantID uuid.UUID, pro
 	encrypted := map[string]string{}
 	hints := map[string]string{}
 	for name, value := range values {
-		envelope, err := mgr.EncryptString(value)
+		envelope, err := mgr.EncryptString(fieldBinding(tenantID, provider, name), value)
 		if err != nil {
 			t.Fatalf("EncryptString: %v", err)
 		}
