@@ -439,6 +439,8 @@ class GetPublishedPageResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   $0.Page ensurePage() => $_ensure(0);
 
+  /// The published version. author_user_id and status are always empty: they
+  /// describe the staff side of the page, which a public read does not show.
   @$pb.TagNumber(2)
   $0.PageVersion get version => $_getN(1);
   @$pb.TagNumber(2)

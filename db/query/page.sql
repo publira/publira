@@ -245,7 +245,9 @@ ORDER BY p.slug ASC;
 
 -- name: GetPublishedPageBySlugForTenant :one
 -- Served in the translation ListPublishedPagesForTenant lists, and names its
--- locale so the reader can be told when it is not the one asked for.
+-- locale so the reader can be told when it is not the one asked for. The
+-- version's author and workflow status are left out: they describe the staff
+-- side of the page, and this read answers anyone.
 SELECT p.id,
 	p.tenant_id,
 	p.slug,
@@ -260,8 +262,6 @@ SELECT p.id,
 	pv.page_id,
 	pv.version_number,
 	pv.content_markdown,
-	pv.author_user_id,
-	pv.status,
 	pv.publish_at,
 	pv.created_at AS version_created_at,
 	pv.published_at,

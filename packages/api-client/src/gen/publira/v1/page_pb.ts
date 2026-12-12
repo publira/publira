@@ -135,6 +135,9 @@ export type GetPublishedPageResponse = Message<"publira.v1.GetPublishedPageRespo
   page?: Page | undefined;
 
   /**
+   * The published version. author_user_id and status are always empty: they
+   * describe the staff side of the page, which a public read does not show.
+   *
    * @generated from field: publira.types.v1.PageVersion version = 2;
    */
   version?: PageVersion | undefined;

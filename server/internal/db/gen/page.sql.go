@@ -359,8 +359,6 @@ SELECT p.id,
 	pv.page_id,
 	pv.version_number,
 	pv.content_markdown,
-	pv.author_user_id,
-	pv.status,
 	pv.publish_at,
 	pv.created_at AS version_created_at,
 	pv.published_at,
@@ -401,8 +399,6 @@ type GetPublishedPageBySlugForTenantRow struct {
 	PageID               uuid.UUID     `json:"page_id"`
 	VersionNumber        int32         `json:"version_number"`
 	ContentMarkdown      string        `json:"content_markdown"`
-	AuthorUserID         uuid.NullUUID `json:"author_user_id"`
-	Status               string        `json:"status"`
 	PublishAt            sql.NullTime  `json:"publish_at"`
 	VersionCreatedAt     time.Time     `json:"version_created_at"`
 	PublishedAt          sql.NullTime  `json:"published_at"`
@@ -410,7 +406,9 @@ type GetPublishedPageBySlugForTenantRow struct {
 }
 
 // Served in the translation ListPublishedPagesForTenant lists, and names its
-// locale so the reader can be told when it is not the one asked for.
+// locale so the reader can be told when it is not the one asked for. The
+// version's author and workflow status are left out: they describe the staff
+// side of the page, and this read answers anyone.
 func (q *Queries) GetPublishedPageBySlugForTenant(ctx context.Context, arg GetPublishedPageBySlugForTenantParams) (GetPublishedPageBySlugForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, GetPublishedPageBySlugForTenant, arg.Locale, arg.TenantID, arg.Slug)
 	var i GetPublishedPageBySlugForTenantRow
@@ -429,8 +427,6 @@ func (q *Queries) GetPublishedPageBySlugForTenant(ctx context.Context, arg GetPu
 		&i.PageID,
 		&i.VersionNumber,
 		&i.ContentMarkdown,
-		&i.AuthorUserID,
-		&i.Status,
 		&i.PublishAt,
 		&i.VersionCreatedAt,
 		&i.PublishedAt,
