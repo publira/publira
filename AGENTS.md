@@ -73,6 +73,20 @@ Work on an Issue shows on the Issue for as long as it lasts: whoever takes it on
 
 No check enforces this. `gh issue edit --add-assignee @me` sets the assignee, but `gh` has no flag for the status; the `organize-github-issues` skill has the GraphQL calls that read and set it.
 
+## Fixing a security advisory: the pull request recorded on the advisory
+
+A fix for a draft security advisory lands as an ordinary public pull request that does not name the advisory — not in its title, its body, its commits, or its tests — so nothing on GitHub ties the two together unless the advisory does. Once the pull request is open, comment on the draft advisory with the pull request's URL:
+
+```bash
+gh api --method POST repos/publira/publira/security-advisories/<GHSA-ID>/comments -f body=https://github.com/publira/publira/pull/<number>
+```
+
+A fix split over several pull requests, a stack included, records every one of them. A recorded pull request closed without merging, because another replaced it, is taken out of its comment by editing the comment, and the replacement is recorded.
+
+`node scripts/advisory-fixes.ts [ref]` reads those comments and lists every draft advisory as fixed at `ref` (`origin/main` when none is given), in progress, or not started. An advisory is fixed only when every pull request recorded on it is merged into `ref`, so a stack with a layer still open leaves it in progress however much of it has merged. The `release` skill takes the advisories a release fixes from that list and publishes them once the release is out, so a fix that is not recorded leaves its advisory unpublished after the release that fixes it.
+
+No check enforces the comment: nothing can tell which pull request fixes an advisory that does not say so.
+
 ## Git commits
 
 ### A change spanning the backend and the web apps: one stacked PR per layer

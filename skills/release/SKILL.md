@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release.
+description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release, then publishes the draft security advisories the release fixes, taken from scripts/advisory-fixes.ts at the tagged commit.
 ---
 
 # Cut a Release
@@ -36,6 +36,14 @@ git log --format=%s "$previous"..origin/main | sed -nE 's/.*\(#([0-9]+)\)$/\1/p'
 ```
 
 `main` is squash-merged through its queue, so every commit subject ends in `(#N)`; a commit without one reached `main` some other way, and its change has to be judged from its diff.
+
+List the draft security advisories and how far each has got at the commit the release is cut from:
+
+```bash
+node scripts/advisory-fixes.ts origin/main
+```
+
+The ones under **Fixed** are the advisories this release fixes: every pull request recorded on each is merged into that commit. One under **In progress** is not, whatever else of it has merged — a stack whose top layer is still open is fixed by the release that carries that layer — and it stays a draft until then. The pull requests of a fix are among those listed above and are weighed like any other: their Upgrade notes count toward the version, and being a security fix makes a release neither larger nor smaller. The list is taken again at the commit that is tagged, in step 5.
 
 Then look at the diff for the changes that break an install, or the release before:
 
@@ -139,6 +147,14 @@ git tag -a vX.Y.Z -m vX.Y.Z <merge commit>
 git push origin vX.Y.Z
 ```
 
+Before pushing the tag, list the advisories at the commit it is on:
+
+```bash
+node scripts/advisory-fixes.ts <merge commit>
+```
+
+Its **Fixed** list is the one step 8 publishes. A pull request that merged after step 2 and before the release pull request can be fixed there too; when the list names an advisory step 2 did not, read that pull request's Upgrade notes as in step 2 before tagging, and stop when they change the version.
+
 Only a repository administrator can push a `v` tag; anyone else's push is rejected by the `release tags` tag ruleset, so ask one to push it. A tag without the `v` starts nothing. Do not create the GitHub Release by hand, before or after: the workflow creates it once the images are pushed, and a Release that already exists has its notes replaced.
 
 ## 6. Watch the run
@@ -222,4 +238,45 @@ gh release view vX.Y.Z --json tagName,isPrerelease,isDraft,url,body
 
   The listing is one directory, `publira-deploy-X.Y.Z/`, holding `compose.yaml`, `.env.example`, `Caddyfile` as a regular file (`-rw`, not `lrwx`), and `README.md`, and the last line is `PUBLIRA_IMAGE_TAG=X.Y.Z`; `cosign verify-blob` prints `Verified OK` before the listing. A failed download is an archive or a signature missing from the Release: re-run `Publish release`, which attaches both.
 
-Report the Release URL, the version and why it was chosen, the release pull request, and any job that had to be re-run and why.
+## 8. Publish the advisories the release fixes
+
+Once the Release is published, publish each advisory in the **Fixed** list taken at the tag in step 5. Read its description first: publishing makes it public, so it must not name another advisory still in draft or describe how to reach one; reword such a passage before publishing.
+
+Then set the version that fixes it on every package it lists, and replace its **How to land the fix** section, which is about the work rather than the fix, with `### Patches` naming the release:
+
+```bash
+version=X.Y.Z
+ghsa=GHSA-xxxx-xxxx-xxxx
+gh api "repos/publira/publira/security-advisories/$ghsa" |
+  jq --arg version "$version" '{
+    description: (.description | sub("### How to land the fix\n(?:.|\n)*?(?=\n### |\\z)";
+      "### Patches\n\nFixed in [v\($version)](https://github.com/publira/publira/releases/tag/v\($version)). Upgrade to v\($version) or later.")),
+    vulnerabilities: [.vulnerabilities[] | .patched_versions = $version]
+  }' > "/tmp/$ghsa.json"
+jq -r '.description, .vulnerabilities' "/tmp/$ghsa.json"
+```
+
+Read the output: the description ends in the new `### Patches` section with no **How to land the fix** left, and each `vulnerable_version_range` reaches `$previous` (`<= 0.7.6` for a release after `v0.7.6`). A range written before a release that did not fix the advisory still ends at an older one; edit the file to end it at `$previous`. Then write it and publish the advisory:
+
+```bash
+gh api --method PATCH "repos/publira/publira/security-advisories/$ghsa" --input "/tmp/$ghsa.json"
+gh api --method PATCH "repos/publira/publira/security-advisories/$ghsa" -f state=published
+```
+
+Last, open the Release notes with a `## Security` section listing every advisory published, above **Upgrade notes**, and keep the rest of the notes as the workflow wrote them:
+
+```bash
+gh release view vX.Y.Z --json body --jq .body > /tmp/notes.md
+```
+
+```markdown
+## Security
+
+This release fixes N vulnerabilities. Every install running $previous or earlier should upgrade.
+
+- [GHSA-xxxx-xxxx-xxxx](https://github.com/publira/publira/security/advisories/GHSA-xxxx-xxxx-xxxx) (low): The advisory's summary.
+```
+
+Each line takes the advisory's `severity` and `summary`. Write the section at the top of `/tmp/notes.md`, then `gh release edit vX.Y.Z --notes-file /tmp/notes.md`. A release that fixes no advisory gets no such section.
+
+Report the Release URL, the version and why it was chosen, the release pull request, the advisories published, and any job that had to be re-run and why.
