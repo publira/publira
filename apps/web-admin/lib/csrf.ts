@@ -8,6 +8,12 @@ const isHttpOrigin = (value: URL): boolean =>
 const sameHost = (left: string, right: string): boolean =>
   left.toLowerCase() === right.toLowerCase();
 
+/**
+ * Compares the host alone, so an `http:` Origin on the host is accepted. The
+ * scheme the browser used is known only when the edge names it, and a host
+ * served over HTTPS sends `Strict-Transport-Security`, which keeps a browser
+ * that holds its session from loading an `http:` page on it at all.
+ */
 const isMatchingOrigin = (value: string, host: string): boolean => {
   try {
     const origin = new URL(value);

@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockForbidden, mockHeaders } = vi.hoisted(() => ({
-  mockForbidden: vi.fn(),
-  mockHeaders: vi.fn(),
-}));
+const { forbiddenError, mockForbidden, mockHeaders } = vi.hoisted(() => {
+  const error = new Error("forbidden");
+
+  return {
+    forbiddenError: error,
+    // `forbidden()` throws, which is what stops the request in production.
+    mockForbidden: vi.fn((): never => {
+      throw error;
+    }),
+    mockHeaders: vi.fn(),
+  };
+});
 
 vi.mock("next/headers", () => ({ headers: mockHeaders }));
 
@@ -40,6 +48,22 @@ describe("assertSameOrigin", () => {
       requestHeaders({
         Host: "platform.example.com",
         Referer: "https://platform.example.com/settings",
+      })
+    );
+
+    const { assertSameOrigin } = await import("./csrf");
+    await assertSameOrigin();
+
+    expect(mockForbidden).not.toHaveBeenCalled();
+  });
+
+  it("accepts an http Origin on the host an https request was sent to", async () => {
+    mockHeaders.mockResolvedValue(
+      requestHeaders({
+        Host: "web-platform:4100",
+        Origin: "http://platform.example.com",
+        "X-Forwarded-Host": "platform.example.com",
+        "X-Forwarded-Proto": "https",
       })
     );
 
@@ -92,8 +116,8 @@ describe("assertSameOrigin", () => {
     );
 
     const { assertSameOrigin } = await import("./csrf");
-    await assertSameOrigin();
 
+    await expect(assertSameOrigin()).rejects.toBe(forbiddenError);
     expect(mockForbidden).toHaveBeenCalledTimes(1);
   });
 
@@ -103,23 +127,44 @@ describe("assertSameOrigin", () => {
       { Host: "platform.example.com", Origin: "https://evil.example" },
     ],
     [
+      "a mismatched Origin with a matching Referer",
+      {
+        Host: "platform.example.com",
+        Origin: "https://evil.example",
+        Referer: "https://platform.example.com/settings",
+      },
+    ],
+    ["a null Origin", { Host: "platform.example.com", Origin: "null" }],
+    [
+      "a null Origin with a matching Referer",
+      {
+        Host: "platform.example.com",
+        Origin: "null",
+        Referer: "https://platform.example.com/settings",
+      },
+    ],
+    [
       "a malformed Origin",
       { Host: "platform.example.com", Origin: "not a URL" },
     ],
     ["no Origin or Referer", { Host: "platform.example.com" }],
     [
       "a cross-site Referer",
+      { Host: "platform.example.com", Referer: "https://evil.example/form" },
+    ],
+    [
+      "no host to compare with",
       {
-        Host: "platform.example.com",
-        Referer: "https://evil.example/form",
+        Origin: "https://platform.example.com",
+        Referer: "https://platform.example.com/settings",
       },
     ],
   ])("rejects %s", async (_label, values) => {
     mockHeaders.mockResolvedValue(requestHeaders(values));
 
     const { assertSameOrigin } = await import("./csrf");
-    await assertSameOrigin();
 
+    await expect(assertSameOrigin()).rejects.toBe(forbiddenError);
     expect(mockForbidden).toHaveBeenCalledTimes(1);
   });
 });
