@@ -21,55 +21,13 @@
 # -----------------------------------------------------------------------------
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
 
-# pnpm and turbo run as the standalone executables they publish to the npm
-# registry, so the build needs neither npm nor Node.js to install them. Each
-# tarball is checked against the integrity recorded with its version below
-# before anything in it is unpacked; pnpm's executable reads the dist/ tree
-# of the `pnpm` package beside it. The `# renovate:` lines are what moves
-# each `<version>@<integrity>` pin, and the root package.json pins the same
-# pnpm and turbo releases on the same Renovate branch.
-# renovate: datasource=npm depName=pnpm
-ARG PNPM=12.28.0@sha512-Hb5zvDuXWpKAPLWLXmXnYawi5gmQ5rxbXYm3PfYW7sdKruX4MpDd1ij+wpiP6Gn7+4gRf2iiyGxdElvatzITaQ==
-# renovate: datasource=npm depName=@pnpm/exe.linux-x64
-ARG PNPM_EXE_AMD64=12.28.0@sha512-hzT0UVCGIcvN+1/kCLLmBXV0OU8xAtW7wCGEZYr+KHiotWBUIvxtLLxeuZ+lQ1RBdBxkeFn1DYSxRIR3B/PrJg==
-# renovate: datasource=npm depName=@pnpm/exe.linux-arm64
-ARG PNPM_EXE_ARM64=12.28.0@sha512-YFAAb/yB0g2xKskSnBZzL2Vp9FO8vH/VjPCEU+X0tGdcSIeSYC6E69/gtMUO6P0iC3tP1g5zgKw+IKR9VAO1bg==
-# renovate: datasource=npm depName=@turbo/linux-64
-ARG TURBO_AMD64=2.11.14@sha512-AqmDeAQy8w4ABe4PQ9letFbE6OW/2VZu+O6yG9mxTPoXtc4kMR3sG6k4oJnzrt01bc7S5csVgxL80zqbp8NMOA==
-# renovate: datasource=npm depName=@turbo/linux-arm64
-ARG TURBO_ARM64=2.11.14@sha512-iOWbqKASlqtE0hvOAgvdxZkAeC/oeZIzkGNpwjXFHZh+VpGo83PkB5e+LHY04f0/0xxOfCTD75fQ4QCKjGk6Mw==
-ARG TARGETARCH
-
-ENV PATH="/opt/pnpm:/opt/turbo/bin:${PATH}"
-
-# fetch <package> <version>@<integrity> <directory> downloads the package's
-# registry tarball, checks it, and unpacks it into the directory.
-RUN set -eu; \
-  apt-get update; \
-  apt-get install -y --no-install-recommends ca-certificates curl; \
-  rm -rf /var/lib/apt/lists/*; \
-  fetch() { \
-    version="${2%%@*}"; \
-    sha512="$(printf '%s' "${2#*@sha512-}" | base64 -d | od -An -vtx1 | tr -d ' \n')"; \
-    curl -fsSL --retry 5 -o /tmp/package.tgz \
-      "https://registry.npmjs.org/$1/-/${1##*/}-${version}.tgz"; \
-    echo "${sha512}  /tmp/package.tgz" | sha512sum -c -; \
-    mkdir -p "$3"; \
-    tar -xzf /tmp/package.tgz -C "$3" --strip-components=1; \
-    rm /tmp/package.tgz; \
-  }; \
-  case "${TARGETARCH}" in \
-    amd64) fetch @pnpm/exe.linux-x64 "${PNPM_EXE_AMD64}" /opt/pnpm; \
-           fetch @turbo/linux-64 "${TURBO_AMD64}" /opt/turbo ;; \
-    arm64) fetch @pnpm/exe.linux-arm64 "${PNPM_EXE_ARM64}" /opt/pnpm; \
-           fetch @turbo/linux-arm64 "${TURBO_ARM64}" /opt/turbo ;; \
-    *) echo "ERROR: no pnpm or turbo pinned for ${TARGETARCH}" >&2; exit 1 ;; \
-  esac; \
-  fetch pnpm "${PNPM}" /tmp/pnpm; \
-  mv /tmp/pnpm/dist /opt/pnpm/dist; \
-  rm -rf /tmp/pnpm; \
-  pnpm --version; \
-  turbo --version
+# pnpm comes from its official image the way https://pnpm.io/docker adds it
+# to an image built on another base: the whole of /opt/pnpm, which carries the
+# node-gyp pnpm bundles beside its executables, linked onto PATH. The Debian
+# image is the one whose C library matches this base. Renovate moves it on the
+# same branch as the root package.json's pnpm.
+COPY --from=ghcr.io/pnpm/pnpm:12.28.0@sha256:197e2c8e9860be69d4ce0f7dd1bc856673f1fa5419da3df474049daf2d74d024 /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/${bin}" "/usr/local/bin/${bin}"; done
 
 WORKDIR /app
 
@@ -81,8 +39,17 @@ COPY . .
 ARG APP_NAME
 RUN test -n "${APP_NAME}" || (echo "ERROR: APP_NAME is required (e.g. email-renderer)" >&2 && exit 1)
 
+# turbo is a devDependency of the root package.json, so pnpm installs it from
+# the lockfile, which records the integrity of every tarball it fetches; the
+# filter leaves the workspace packages' dependencies out. The store sits in a
+# BuildKit cache mount, as pnpm's Docker guide keeps it, so every install of
+# this build, and of the builds after it, takes the packages already
+# downloaded, and the store itself never becomes part of a layer.
+RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter @publira/monorepo
+
 # Generate a partial monorepo with a pruned lockfile for the target workspace.
-RUN turbo prune "@publira/${APP_NAME}" --docker
+RUN pnpm exec turbo prune "@publira/${APP_NAME}" --docker
 
 # -----------------------------------------------------------------------------
 # Runtime dependency tree. Installed from the manifests alone, so the layer is
@@ -97,7 +64,8 @@ RUN turbo prune "@publira/${APP_NAME}" --docker
 FROM base AS deps
 
 COPY --from=prepare /app/out/json/ .
-RUN pnpm install --frozen-lockfile --prod --no-runtime
+RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --prod --no-runtime
 
 # -----------------------------------------------------------------------------
 FROM base AS builder
@@ -106,7 +74,8 @@ ARG APP_NAME
 
 # Install dependencies first (they change less often than source)
 COPY --from=prepare /app/out/json/ .
-RUN pnpm install --frozen-lockfile --no-runtime
+RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime
 
 # Source files for the pruned workspace graph
 COPY --from=prepare /app/out/full/ .

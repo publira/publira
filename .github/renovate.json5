@@ -26,14 +26,14 @@
       matchPackageNames: ["golang-migrate/migrate"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
-    // The web and node images pin pnpm's standalone executable, published as
-    // one package per platform, beside the `pnpm` package whose dist/ tree it
-    // runs. All of them have to move with the root package.json's pnpm, which
-    // the image build would otherwise download as the pnpm it pins.
+    // The web and node images copy pnpm out of its official image, which the
+    // docker datasource updates rather than npm. It has to move with the root
+    // package.json's pnpm, which the image build would otherwise download as
+    // the pnpm it pins.
     {
       groupName: "pnpm",
-      matchDatasources: ["npm"],
-      matchPackageNames: ["pnpm", "@pnpm/exe.*"],
+      matchDatasources: ["docker", "npm"],
+      matchPackageNames: ["ghcr.io/pnpm/pnpm", "pnpm"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
   ],
