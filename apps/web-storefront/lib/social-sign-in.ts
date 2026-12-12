@@ -104,7 +104,7 @@ export const SIGN_IN_REQUEST_COOKIE_NAME = hostCookieName(
 /**
  * Where the request is kept: at `/`, which a `__Host-` name requires, under its
  * prefixed name, and at the callback's path under its plain name, where the
- * release before the prefix writes and deletes it.
+ * release before reads it.
  */
 const signInRequestPath = (name: string): string =>
   name === SIGN_IN_REQUEST_COOKIE_NAME ? "/" : "/api/v1/auth";

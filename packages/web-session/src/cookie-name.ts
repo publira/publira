@@ -44,15 +44,15 @@ const HOST_COOKIE_PREFIX = "__Host-";
  * write one. Such a cookie is written with {@link hostCookieAttributes}, or
  * the browser ignores the `Set-Cookie`.
  *
- * The release before the prefix reads and writes the plain name alone, and an
- * install runs two releases side by side while it replaces its processes one
- * at a time or rolls one back. A browser then carries what either release
- * wrote, and a cookie the release before updates or deletes under the plain
- * name leaves the prefixed one as it was. So the prefix comes in over three
- * releases: this one writes and deletes both names
- * ({@link hostCookieWrites}, {@link hostCookieDeletions}) and still reads the
- * plain one ({@link readHostCookie}); the next reads the prefixed one and
- * still writes both; the one after writes the prefixed one alone.
+ * An install runs two releases side by side while it replaces its processes
+ * one at a time or rolls one back, and a browser then carries what either
+ * release wrote. A release that read or wrote the plain name alone would
+ * leave the other's name as it was, so the prefix comes in over three
+ * releases: the first wrote and deleted both names and read the plain one;
+ * this one reads the prefixed one ({@link readHostCookie}) and still writes
+ * and deletes both ({@link hostCookieWrites}, {@link hostCookieDeletions}),
+ * so a copy of the release before, which reads the plain one, keeps working
+ * beside it; the one after writes the prefixed one alone.
  */
 export const hostCookieName = (baseName: string): string => {
   const name = profileCookieName(baseName);
@@ -62,7 +62,7 @@ export const hostCookieName = (baseName: string): string => {
 
 /**
  * The name a {@link hostCookieName} cookie had before it carried the prefix,
- * which the release before reads and writes.
+ * which the release before reads.
  */
 export const legacyCookieName = (name: string): string =>
   name.startsWith(HOST_COOKIE_PREFIX)
@@ -94,13 +94,15 @@ interface CookieReader {
 
 /**
  * The value of the {@link hostCookieName} cookie `name` among `cookies`, read
- * under its plain name: the one name the release before keeps current, which
- * this release writes and deletes beside the prefixed one.
+ * under that name alone. The release before writes and deletes the prefixed
+ * name beside the plain one, so it keeps this one current too, and a plain
+ * name is never read in its place: under it, a sibling host's cookie for a
+ * shared parent domain would pass for one this host wrote.
  */
 export const readHostCookie = (
   cookies: CookieReader,
   name: string
-): string | undefined => cookies.get(legacyCookieName(name))?.value;
+): string | undefined => cookies.get(name)?.value;
 
 /**
  * What to hand `cookies().set()` for a {@link hostCookieName} cookie: `cookie`

@@ -226,33 +226,30 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
     expect(cookieJar.get(PLAIN)?.value).toBe(cookieJar.get(PREFIXED)?.value);
   });
 
-  it("checks a callback against the request the release before started, not one this release left behind", async () => {
+  it("checks a callback against the request kept under the prefixed name, not one under the plain name", async () => {
     const { encryptPayload } = await import("@publira/web-session");
 
     const { readSignInRequest, writeSignInRequest } =
       await import("./social-sign-in");
 
-    // Started here, and answered on a copy of the release before, which
-    // spends the plain name alone.
     await writeSignInRequest(signInRequest);
-    cookieJar.delete(PLAIN);
 
-    // Started again on the release before, and answered here.
-    const restarted = { ...signInRequest, state: "restarted-state" };
+    // What a sibling host on a shared parent domain can write.
+    const planted = { ...signInRequest, state: "planted-state" };
     cookieJar.set(PLAIN, {
       options: { path: "/api/v1/auth" },
-      value: await encryptPayload(restarted, "a".repeat(32), "sign-in-request"),
+      value: await encryptPayload(planted, "a".repeat(32), "sign-in-request"),
     });
 
-    await expect(readSignInRequest()).resolves.toEqual(restarted);
+    await expect(readSignInRequest()).resolves.toEqual(signInRequest);
   });
 
-  it("finds no request once the release before spent it", async () => {
+  it("finds no request where only the plain name holds one", async () => {
     const { readSignInRequest, writeSignInRequest } =
       await import("./social-sign-in");
 
     await writeSignInRequest(signInRequest);
-    cookieJar.delete(PLAIN);
+    cookieJar.delete(PREFIXED);
 
     await expect(readSignInRequest()).resolves.toBeNull();
   });
