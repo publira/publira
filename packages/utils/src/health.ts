@@ -1,9 +1,9 @@
 /**
  * Shared liveness / readiness helpers for Next.js apps.
- * Response shape matches server/internal/health (Go).
+ * Status values match server/internal/health (Go).
  *
  * - GET /livez  — process is up (always 200 + plain "ok")
- * - GET /readyz — dependencies healthy (200 / 503 + JSON)
+ * - GET /readyz — dependencies healthy (200 / 503 + JSON `{ status }`)
  */
 
 import { setTimeout as delay } from "node:timers/promises";
@@ -11,29 +11,18 @@ import { setTimeout as delay } from "node:timers/promises";
 export const HEALTH_STATUS_OK = "ok" as const;
 export const HEALTH_STATUS_UNAVAILABLE = "unavailable" as const;
 export const HEALTH_STATUS_STARTING = "starting" as const;
-export const HEALTH_STATUS_ERROR = "error" as const;
-
-/** Fixed categories exposed on public /readyz (no internal detail). */
-export const HEALTH_ERROR_TIMEOUT = "timeout" as const;
-export const HEALTH_ERROR_DEPENDENCY_FAILED = "dependency_failed" as const;
 
 export type HealthOverallStatus =
   | typeof HEALTH_STATUS_OK
   | typeof HEALTH_STATUS_UNAVAILABLE
   | typeof HEALTH_STATUS_STARTING;
 
-export type HealthCheckStatus =
-  | typeof HEALTH_STATUS_OK
-  | typeof HEALTH_STATUS_ERROR;
-
-export interface HealthCheckResult {
-  status: HealthCheckStatus;
-  error?: string;
-}
-
+/**
+ * Only the overall status: a web app's `/readyz` is reachable on public hosts,
+ * so which dependency failed goes to the log rather than to the caller.
+ */
 export interface ReadyzBody {
   status: HealthOverallStatus;
-  checks: Record<string, HealthCheckResult>;
 }
 
 export interface HealthCheck {
@@ -46,9 +35,16 @@ export interface ReadyzOptions {
   ready?: () => boolean;
   /** Per-check timeout in ms (default 2000). */
   timeoutMs?: number;
+  /**
+   * How long in ms a finished round of checks keeps answering (default 1000).
+   * Requests arriving while a round runs share it too, so however often
+   * `/readyz` is asked, each dependency is probed at most once per round.
+   */
+  reuseMs?: number;
 }
 
 const DEFAULT_CHECK_TIMEOUT_MS = 2000;
+const DEFAULT_REUSE_MS = 1000;
 
 const noStoreHeaders = {
   "cache-control": "no-store",
@@ -77,23 +73,6 @@ const errorMessage = (cause: unknown): string => {
   return "unknown error";
 };
 
-/**
- * Map internal failures to stable public categories.
- * Never return raw Error.message (may include upstream URLs / hostnames).
- */
-const publicErrorCategory = (cause: unknown): string => {
-  if (
-    cause instanceof Error &&
-    (cause.name === "AbortError" ||
-      cause.name === "TimeoutError" ||
-      /timed out/iu.test(cause.message))
-  ) {
-    return HEALTH_ERROR_TIMEOUT;
-  }
-
-  return HEALTH_ERROR_DEPENDENCY_FAILED;
-};
-
 /** Liveness: process is accepting HTTP. */
 export const createLivezResponse = (): Response =>
   new Response("ok", {
@@ -113,10 +92,11 @@ const swallowLate = async (task: Promise<unknown>): Promise<void> => {
   }
 };
 
+/** Resolves true when the check passed within `timeoutMs`. */
 const runCheck = async (
   check: HealthCheck,
   timeoutMs: number
-): Promise<HealthCheckResult> => {
+): Promise<boolean> => {
   const controller = new AbortController();
   const timeoutGate = new AbortController();
   const checkTask = check.check(controller.signal);
@@ -141,53 +121,76 @@ const runCheck = async (
     // Race so checks that ignore AbortSignal still fail closed after timeoutMs.
     await Promise.race([checkTask, timeoutTask]);
 
-    return { status: HEALTH_STATUS_OK };
+    return true;
   } catch (error) {
     console.error(`health check ${check.name} failed`, error);
 
-    return { error: publicErrorCategory(error), status: HEALTH_STATUS_ERROR };
+    return false;
   } finally {
     timeoutGate.abort();
   }
 };
 
-/** Readiness: run dependency checks and return Kubernetes-friendly JSON. */
-export const createReadyzResponse = async (
+const runChecks = async (
+  checks: readonly HealthCheck[],
+  timeoutMs: number
+): Promise<boolean> => {
+  const results = await Promise.all(
+    checks.map((check) => runCheck(check, timeoutMs))
+  );
+
+  return results.every(Boolean);
+};
+
+/**
+ * Readiness: build the `/readyz` handler for `checks`.
+ *
+ * The handler keeps its round of checks in a closure, so create it once per
+ * process (at module scope of the route), not per request.
+ */
+export const createReadyzHandler = (
   checks: readonly HealthCheck[],
   options: ReadyzOptions = {}
-): Promise<Response> => {
+): (() => Promise<Response>) => {
   const timeoutMs = options.timeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS;
+  const reuseMs = options.reuseMs ?? DEFAULT_REUSE_MS;
+  let round: Promise<boolean> | undefined;
 
-  const results = await Promise.all(
-    checks.map(async (check) => {
-      const result = await runCheck(check, timeoutMs);
+  const currentRound = (): Promise<boolean> => {
+    if (round) {
+      return round;
+    }
 
-      return [check.name, result] as const;
-    })
-  );
+    const started = runChecks(checks, timeoutMs);
+    round = started;
 
-  const checkMap: Record<string, HealthCheckResult> =
-    Object.fromEntries(results);
-
-  if (options.ready && !options.ready()) {
-    const body: ReadyzBody = {
-      checks: checkMap,
-      status: HEALTH_STATUS_STARTING,
+    const releaseLater = async () => {
+      // runChecks never rejects.
+      await started;
+      // unref keeps the timer from holding the process open.
+      setTimeout(() => {
+        if (round === started) {
+          round = undefined;
+        }
+      }, reuseMs).unref();
     };
 
-    return jsonResponse(body, 503);
-  }
+    void releaseLater();
 
-  const failed = Object.values(checkMap).some(
-    (result) => result.status !== HEALTH_STATUS_OK
-  );
-
-  const body: ReadyzBody = {
-    checks: checkMap,
-    status: failed ? HEALTH_STATUS_UNAVAILABLE : HEALTH_STATUS_OK,
+    return started;
   };
 
-  return jsonResponse(body, failed ? 503 : 200);
+  return async () => {
+    const passed = await currentRound();
+
+    if (options.ready && !options.ready()) {
+      return jsonResponse({ status: HEALTH_STATUS_STARTING }, 503);
+    }
+
+    return passed
+      ? jsonResponse({ status: HEALTH_STATUS_OK }, 200)
+      : jsonResponse({ status: HEALTH_STATUS_UNAVAILABLE }, 503);
+  };
 };
 
 /**

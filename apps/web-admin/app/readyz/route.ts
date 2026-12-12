@@ -1,7 +1,7 @@
 import { checkRedisReady } from "@publira/next-cache-handlers";
 import {
   checkUpstreamReadyz,
-  createReadyzResponse,
+  createReadyzHandler,
 } from "@publira/utils/health";
 import type { HealthCheck } from "@publira/utils/health";
 import { connection } from "next/server";
@@ -30,9 +30,11 @@ const checks: HealthCheck[] = [
   },
 ];
 
+const readyz = createReadyzHandler(checks);
+
 // connection() keeps `next build` from prerendering this handler and running the checks.
 export const GET = async () => {
   await connection();
 
-  return createReadyzResponse(checks);
+  return readyz();
 };
