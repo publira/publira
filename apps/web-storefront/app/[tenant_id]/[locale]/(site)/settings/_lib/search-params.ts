@@ -1,25 +1,29 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
-import {
-  searchParamEnum,
-  searchParamString,
-} from "@publira/utils/search-params";
+import { searchParamEnum } from "@publira/utils/search-params";
 import { z } from "zod";
 
-interface ParseSettingsFlashSearchParamsInput {
-  message?: SearchParamValue;
-  status?: SearchParamValue;
+import { SETTINGS_NOTICES } from "#lib/settings-notice";
+import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
+
+interface ParseSettingsNoticeSearchParamsInput {
+  notice?: SearchParamValue;
+  provider?: SearchParamValue;
 }
 
-export interface SettingsFlashSearchParams {
-  message: string;
-  status: "" | "error" | "success";
-}
-
-const settingsFlashSearchParamsSchema = z.object({
-  message: searchParamString({ fallback: "" }),
-  status: searchParamEnum(["error", "success"], { fallback: "" }),
+/**
+ * The notice a redirect to a settings screen names, and the provider a
+ * linked-account notice is about. Both are codes the screen words itself, so
+ * anything outside its lists is no notice at all.
+ */
+const settingsNoticeSearchParamsSchema = z.object({
+  notice: searchParamEnum(SETTINGS_NOTICES, { fallback: "" }),
+  provider: searchParamEnum(SIGN_IN_PROVIDERS, { fallback: "" }),
 });
 
-export const parseSettingsFlashSearchParams = (
-  input: ParseSettingsFlashSearchParamsInput
-): SettingsFlashSearchParams => settingsFlashSearchParamsSchema.parse(input);
+export type SettingsNoticeSearchParams = z.output<
+  typeof settingsNoticeSearchParamsSchema
+>;
+
+export const parseSettingsNoticeSearchParams = (
+  input: ParseSettingsNoticeSearchParamsInput
+): SettingsNoticeSearchParams => settingsNoticeSearchParamsSchema.parse(input);

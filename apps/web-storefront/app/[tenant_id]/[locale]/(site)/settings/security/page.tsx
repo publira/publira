@@ -24,6 +24,7 @@ import { getTenantDisplayTimeZone, getTenantSignInClients } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 import * as PasskeyConfirmation from "../_components/passkey-confirmation";
+import { SettingsFlash } from "../_components/settings-flash";
 import { beginPasskeyConfirmationAction } from "../_lib/passkey-confirmation-actions";
 import { MfaSection } from "./_components/mfa-section";
 import * as PasskeyAddition from "./_components/passkey-addition";
@@ -992,8 +993,13 @@ const PasskeysSection = async () => {
   );
 };
 
-const SecuritySettingsPage = () => (
+const SecuritySettingsPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/settings/security">) => (
   <div className="space-y-6">
+    <Suspense fallback={null}>
+      <SettingsFlash searchParams={searchParams} />
+    </Suspense>
     <SectionErrorBoundary
       title={
         <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

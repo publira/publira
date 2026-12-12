@@ -90,21 +90,11 @@ const changePasswordForm = (
   return data;
 };
 
-/** A flash message, as a redirect carries it. */
-interface Flash {
-  message: string;
-  status: string;
-}
-
-/** The flash the Action put on the `/settings/security` redirect it took. */
-const lastFlash = (): Flash => {
+/** The notice the Action put on the `/settings/security` redirect it took. */
+const lastNotice = (): string => {
   const path = mockRedirect.mock.calls.at(-1)?.[0] ?? "";
-  const params = new URLSearchParams(path.slice(path.indexOf("?")));
 
-  return {
-    message: params.get("message") ?? "",
-    status: params.get("status") ?? "",
-  };
+  return new URLSearchParams(path.slice(path.indexOf("?"))).get("notice") ?? "";
 };
 
 const importActions = () => import("./actions");
@@ -137,11 +127,7 @@ describe("changePasswordAction", () => {
       REPLACEMENT_SESSION,
       tenantId
     );
-    expect(lastFlash()).toEqual({
-      message:
-        "Your password has been changed. Your other devices have been signed out.",
-      status: "success",
-    });
+    expect(lastNotice()).toBe("password_changed");
   });
 
   it("reports a rejected change without touching the session cookie", async () => {
@@ -153,10 +139,7 @@ describe("changePasswordAction", () => {
     );
 
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message: "Could not change your password. Please check what you entered.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("password_change_failed");
   });
 
   it("refuses a confirmation that does not match the new password", async () => {
@@ -168,11 +151,7 @@ describe("changePasswordAction", () => {
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
     expect(mockChangePublicPassword).not.toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message:
-        "The passwords do not match. Enter the same password in both fields.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("password_mismatch");
   });
 
   it("refuses a new password equal to the current one", async () => {
@@ -187,10 +166,7 @@ describe("changePasswordAction", () => {
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
     expect(mockChangePublicPassword).not.toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message: "Enter a new password that is different from your current one.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("password_unchanged");
   });
 
   it("rejects an empty submission before it reaches the session", async () => {
@@ -207,7 +183,7 @@ describe("changePasswordAction", () => {
 
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockChangePublicPassword).not.toHaveBeenCalled();
-    expect(lastFlash().status).toBe("error");
+    expect(lastNotice()).toBe("password_required");
   });
 });
 
@@ -256,10 +232,7 @@ describe("linkIdentityAction", () => {
     );
 
     expect(mockSendToProvider).not.toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message: "Could not link the account. Please try again later.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("linked_account_link_failed");
   });
 });
 
@@ -294,10 +267,7 @@ describe("unlinkIdentityAction", () => {
       { password: currentPassword },
       accessToken
     );
-    expect(lastFlash()).toEqual({
-      message: "The account was unlinked.",
-      status: "success",
-    });
+    expect(lastNotice()).toBe("linked_account_unlinked");
   });
 
   it("keeps the dialog open on a wrong password", async () => {
@@ -448,7 +418,7 @@ describe("requestEmailChangeAction", () => {
       { password: currentPassword },
       accessToken
     );
-    expect(lastFlash().status).toBe("success");
+    expect(lastNotice()).toBe("email_change_requested");
   });
 
   it("says the tenant refuses the new address", async () => {
@@ -462,11 +432,7 @@ describe("requestEmailChangeAction", () => {
       requestEmailChangeAction(emailChangeForm({ currentPassword }))
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
-    expect(lastFlash()).toEqual({
-      message:
-        "This site does not accept addresses from disposable email services. Use another email address.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("email_disposable_domain");
   });
 
   it("keeps the general failure for a refusal that is not of the address", async () => {
@@ -477,8 +443,7 @@ describe("requestEmailChangeAction", () => {
       requestEmailChangeAction(emailChangeForm({ currentPassword }))
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
-    expect(lastFlash().status).toBe("error");
-    expect(lastFlash().message).not.toContain("does not accept");
+    expect(lastNotice()).toBe("email_change_failed");
   });
 });
 
@@ -522,7 +487,7 @@ describe("confirmEmailChangeWithProviderAction", () => {
 
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockSendToProvider).not.toHaveBeenCalled();
-    expect(lastFlash().status).toBe("error");
+    expect(lastNotice()).toBe("email_invalid");
   });
 
   it("refuses a provider the site does not know", async () => {
@@ -535,7 +500,7 @@ describe("confirmEmailChangeWithProviderAction", () => {
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
     expect(mockSendToProvider).not.toHaveBeenCalled();
-    expect(lastFlash().status).toBe("error");
+    expect(lastNotice()).toBe("invalid");
   });
 });
 
@@ -565,11 +530,7 @@ describe("requestEmailChangeWithPasskeyAction", () => {
       { passkeyCredential },
       accessToken
     );
-    expect(lastFlash()).toEqual({
-      message:
-        "We sent a confirmation email to both your current and your new address. Open both links to finish the change.",
-      status: "success",
-    });
+    expect(lastNotice()).toBe("email_change_requested");
   });
 
   it("keeps a refused change on the form, with the addresses still typed", async () => {

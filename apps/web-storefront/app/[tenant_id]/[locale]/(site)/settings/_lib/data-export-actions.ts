@@ -1,7 +1,5 @@
 "use server";
 
-import type { Locale } from "@publira/i18n";
-import { sharedRpcErrorMessage } from "@publira/i18n/catalog";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -16,11 +14,11 @@ import { requestMyDataExport } from "#lib/data-export";
 import type { DataExportRequestOutcome } from "#lib/data-export";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { withLocalePrefix } from "#lib/locale-path";
-import { getMessagesFor } from "#lib/messages";
+import { rpcDispositionNotice } from "#lib/rpc-notice";
+import { settingsNoticePath, settingsNoticeQuery } from "#lib/settings-notice";
+import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
 
-import { buildSettingsPath } from "./settings-form";
-
-const SETTINGS_RETURN_TO = "/settings";
+const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
 
 const requestDataExportFormSchema = z.object({
   locale: localeFormSchema,
@@ -28,30 +26,24 @@ const requestDataExportFormSchema = z.object({
 });
 
 /**
- * The flash a refused request for the archive is worded with. A refusal the
- * shared RPC copy words — a request past the platform's limit, an outage —
+ * The notice a refused request for the archive is reported with. A refusal
+ * the shared RPC copy words — a request past the platform's limit, an outage —
  * keeps that wording.
  */
-const dataExportRefusalMessage = async (
-  locale: Locale,
+const dataExportRefusalNotice = (
   refusal: Extract<DataExportRequestOutcome, { ok: false }>["refusal"]
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
-
+): SettingsNotice => {
   switch (refusal) {
     case "in-progress": {
-      return t("storefront.settings.data_export_in_progress");
+      return "data_export_in_progress";
     }
 
     case "storage-not-configured": {
-      return t("storefront.settings.data_export_storage_unavailable");
+      return "data_export_storage_unavailable";
     }
 
     default: {
-      return (
-        sharedRpcErrorMessage(refusal, locale) ??
-        t("storefront.settings.data_export_request_failed")
-      );
+      return rpcDispositionNotice(refusal, "data_export_request_failed");
     }
   }
 };
@@ -76,15 +68,14 @@ export const requestDataExportAction = async (
   // default locale of, so the locale prefix is kept, which the proxy drops
   // again where it names the default.
   if (!parsed.success) {
-    const t = await getMessagesFor(submittedLocale);
-
-    const flash = new URLSearchParams({
-      message: t("storefront.settings.data_export_request_failed"),
-      status: "error",
-    });
+    const query = settingsNoticeQuery("data_export_request_failed");
 
     redirect(
-      withLocalePrefix(submittedLocale, null, `/settings?${flash.toString()}`)
+      withLocalePrefix(
+        submittedLocale,
+        null,
+        `${SETTINGS_RETURN_TO}?${query.toString()}`
+      )
     );
   }
 
@@ -104,23 +95,21 @@ export const requestDataExportAction = async (
   );
 
   if (!outcome.ok) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      await dataExportRefusalMessage(locale, outcome.refusal)
+      SETTINGS_RETURN_TO,
+      dataExportRefusalNotice(outcome.refusal)
     );
 
     redirect(errorPath);
   }
 
-  const t = await getMessagesFor(locale);
-
-  const successPath = await buildSettingsPath(
+  const successPath = await settingsNoticePath(
     locale,
     tenantId,
-    "success",
-    t("storefront.settings.data_export_requested")
+    SETTINGS_RETURN_TO,
+    "data_export_requested"
   );
 
   redirect(successPath);

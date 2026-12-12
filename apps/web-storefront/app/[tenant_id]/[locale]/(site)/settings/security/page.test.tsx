@@ -131,7 +131,17 @@ beforeEach(() => {
 });
 
 const renderPage = async () => {
-  render(await resolveServerTree(SecuritySettingsPage()));
+  render(
+    await resolveServerTree(
+      SecuritySettingsPage({
+        params: Promise.resolve({
+          locale: "en",
+          tenant_id: "11111111-1111-4111-8111-111111111111",
+        }),
+        searchParams: Promise.resolve({}),
+      })
+    )
+  );
 };
 
 const sectionErrors = () =>

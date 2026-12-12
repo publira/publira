@@ -87,21 +87,11 @@ const form = (values: Record<string, string>): FormData => {
   return data;
 };
 
-/** A flash message, as a redirect carries it. */
-interface Flash {
-  message: string;
-  status: string;
-}
-
-/** The flash the Action put on the `/settings/security` redirect it took. */
-const lastFlash = (): Flash => {
+/** The notice the Action put on the `/settings/security` redirect it took. */
+const lastNotice = (): string => {
   const path = mockRedirect.mock.calls.at(-1)?.[0] ?? "";
-  const params = new URLSearchParams(path.slice(path.indexOf("?")));
 
-  return {
-    message: params.get("message") ?? "",
-    status: params.get("status") ?? "",
-  };
+  return new URLSearchParams(path.slice(path.indexOf("?"))).get("notice") ?? "";
 };
 
 const importActions = () => import("./passkey-actions");
@@ -254,10 +244,7 @@ describe("beginPendingPasskeyRegistrationAction", () => {
       beginPendingPasskeyRegistrationAction(form({}))
     ).rejects.toThrow(/NEXT_REDIRECT/u);
     expect(mockBeginMyPasskeyRegistration).not.toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message: "Your sign-in could not be confirmed. Please try again.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("confirm_unconfirmed");
   });
 
   it("goes back to the page, with the sign-in spent, when the API refuses it", async () => {
@@ -272,10 +259,7 @@ describe("beginPendingPasskeyRegistrationAction", () => {
       beginPendingPasskeyRegistrationAction(form({}))
     ).rejects.toThrow(/NEXT_REDIRECT/u);
     expect(mockClearPendingPasskeyRegistration).toHaveBeenCalled();
-    expect(lastFlash()).toEqual({
-      message: "Your sign-in could not be confirmed. Please try again.",
-      status: "error",
-    });
+    expect(lastNotice()).toBe("confirm_unconfirmed");
   });
 });
 
@@ -403,10 +387,7 @@ describe("deletePasskeyAction", () => {
     expect(mockRedirect.mock.calls.at(-1)?.[0]).toMatch(
       /^\/settings\/security\?/u
     );
-    expect(lastFlash()).toEqual({
-      message: "The passkey has been removed.",
-      status: "success",
-    });
+    expect(lastNotice()).toBe("passkey_removed");
   });
 
   it("explains in the dialog why the last way in stays registered", async () => {

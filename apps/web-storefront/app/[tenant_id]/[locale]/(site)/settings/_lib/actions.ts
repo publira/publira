@@ -2,7 +2,6 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -22,12 +21,19 @@ import {
 } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
+import { NOTICE_PARAM_NAME } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
+import {
+  passwordFieldNotice,
+  settingsFormNotice,
+  settingsNoticePath,
+} from "#lib/settings-notice";
+import type { SettingsScreen } from "#lib/settings-notice";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
-import { buildSettingsPath, parseDeleteAccountForm } from "./settings-form";
+import { parseDeleteAccountForm } from "./settings-form";
 
-const SETTINGS_RETURN_TO = "/settings";
+const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
 
 const updateProfileFormSchema = async (locale: Locale) => {
   const [t, birthDate, tenantId] = await Promise.all([
@@ -58,10 +64,7 @@ export const updateProfileAction = async (
   // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    updateProfileFormSchema(submittedLocale),
-  ]);
+  const schema = await updateProfileFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -73,11 +76,15 @@ export const updateProfileAction = async (
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, { locale: submittedLocale })
+      SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {
+        birthDate: () => "birth_date_invalid",
+        name: (issue) =>
+          issue.code === "too_big" ? "name_too_long" : "name_required",
+      })
     );
 
     redirect(errorPath);
@@ -99,11 +106,11 @@ export const updateProfileAction = async (
   );
 
   if (!updated) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      t("storefront.settings.profile_update_failed")
+      SETTINGS_RETURN_TO,
+      "profile_update_failed"
     );
 
     redirect(errorPath);
@@ -112,11 +119,11 @@ export const updateProfileAction = async (
   // The site header names the reader from the private account read.
   updateTag(accountCacheTag(tenantId));
 
-  const successPath = await buildSettingsPath(
+  const successPath = await settingsNoticePath(
     locale,
     tenantId,
-    "success",
-    t("storefront.settings.profile_updated")
+    SETTINGS_RETURN_TO,
+    "profile_updated"
   );
 
   redirect(successPath);
@@ -135,17 +142,16 @@ export const deleteAccountAction = async (
   // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, parsed] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    parseDeleteAccountForm(submittedLocale, formData),
-  ]);
+  const parsed = await parseDeleteAccountForm(submittedLocale, formData);
 
   if (!parsed.success) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, { locale: submittedLocale })
+      SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {
+        password: passwordFieldNotice,
+      })
     );
 
     redirect(errorPath);
@@ -169,15 +175,13 @@ export const deleteAccountAction = async (
   );
 
   if (outcome !== "deleted") {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      t(
-        outcome === "last_tenant_admin"
-          ? "storefront.settings.delete_last_tenant_admin"
-          : "storefront.settings.delete_failed"
-      )
+      SETTINGS_RETURN_TO,
+      outcome === "last_tenant_admin"
+        ? "delete_last_tenant_admin"
+        : "delete_failed"
     );
 
     redirect(errorPath);
@@ -186,8 +190,7 @@ export const deleteAccountAction = async (
   await clearPublicSessionCookie();
 
   const params = new URLSearchParams({
-    message: t("storefront.settings.deleted"),
-    status: "success",
+    [NOTICE_PARAM_NAME]: "account_deleted",
   });
 
   const loginPath = await tenantLocalePath(tenantId, locale, "/login");
@@ -256,8 +259,7 @@ export const deleteAccountWithPasskeyAction = async (
   await clearPublicSessionCookie();
 
   const params = new URLSearchParams({
-    message: t("storefront.settings.deleted"),
-    status: "success",
+    [NOTICE_PARAM_NAME]: "account_deleted",
   });
 
   const loginPath = await tenantLocalePath(tenantId, locale, "/login");

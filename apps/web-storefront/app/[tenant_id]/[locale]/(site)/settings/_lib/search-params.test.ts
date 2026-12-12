@@ -1,27 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSettingsFlashSearchParams } from "./search-params";
+import { parseSettingsNoticeSearchParams } from "./search-params";
 
-describe("parseSettingsFlashSearchParams", () => {
-  it("reads a success flash and drops an unknown status", () => {
+describe("parseSettingsNoticeSearchParams", () => {
+  it("reads a notice code and the provider it names", () => {
     expect(
-      parseSettingsFlashSearchParams({
-        message: "  Saved  ",
-        status: "success",
+      parseSettingsNoticeSearchParams({
+        notice: "linked_account_linked",
+        provider: "google",
       })
-    ).toEqual({ message: "Saved", status: "success" });
-    expect(
-      parseSettingsFlashSearchParams({
-        message: "Something went wrong",
-        status: "nope",
-      })
-    ).toEqual({ message: "Something went wrong", status: "" });
+    ).toEqual({ notice: "linked_account_linked", provider: "google" });
   });
 
-  it("defaults to an empty flash when the query is missing", () => {
-    expect(parseSettingsFlashSearchParams({})).toEqual({
-      message: "",
-      status: "",
+  it("ignores a notice that is not one of its codes", () => {
+    expect(
+      parseSettingsNoticeSearchParams({
+        notice: "Your account has been suspended.",
+        provider: "nope",
+      })
+    ).toEqual({ notice: "", provider: "" });
+    // The sign-in screen's notice is not one a settings screen shows.
+    expect(
+      parseSettingsNoticeSearchParams({ notice: "account_deleted" }).notice
+    ).toBe("");
+  });
+
+  it("defaults to no notice when the query is missing", () => {
+    expect(parseSettingsNoticeSearchParams({})).toEqual({
+      notice: "",
+      provider: "",
     });
   });
 });

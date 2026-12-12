@@ -8,12 +8,12 @@ import {
   withPublicSessionReauth,
 } from "#lib/auth-session";
 import { openMyDataExport } from "#lib/data-export";
-import { getMessagesFor } from "#lib/messages";
+import { settingsNoticePath } from "#lib/settings-notice";
+import type { SettingsScreen } from "#lib/settings-notice";
 import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
-import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 /** The section the download is linked from, and where a reader returns to. */
-const SETTINGS_PATH = "/settings";
+const SETTINGS_PATH = "/settings" satisfies SettingsScreen;
 
 /**
  * The language the settings screen linked from, named in the `locale` query. A
@@ -71,17 +71,14 @@ export const GET = async (
   );
 
   if (!archive) {
-    const [t, settingsPath] = await Promise.all([
-      getMessagesFor(locale),
-      tenantLocalePath(tenantId, locale, SETTINGS_PATH),
-    ]);
-
-    const flash = new URLSearchParams({
-      message: t("storefront.settings.data_export_gone"),
-      status: "error",
-    });
-
-    redirect(`${settingsPath}?${flash.toString()}`);
+    redirect(
+      await settingsNoticePath(
+        locale,
+        tenantId,
+        SETTINGS_PATH,
+        "data_export_gone"
+      )
+    );
   }
 
   return new NextResponse(archive, {

@@ -65,7 +65,7 @@ describe("confirmPasswordAction", () => {
     mockIsSessionRejected.mockResolvedValueOnce(true);
     const { confirmPasswordAction } = await import("./actions");
 
-    await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
+    await expect(confirmPasswordAction(null, confirmForm())).rejects.toThrow(
       "NEXT_REDIRECT:/en/login?reset=done"
     );
 
@@ -79,7 +79,7 @@ describe("confirmPasswordAction", () => {
     mockIsSessionRejected.mockResolvedValueOnce(false);
     const { confirmPasswordAction } = await import("./actions");
 
-    await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
+    await expect(confirmPasswordAction(null, confirmForm())).rejects.toThrow(
       "NEXT_REDIRECT:/en/login?reset=done"
     );
 
@@ -93,8 +93,8 @@ describe("confirmPasswordAction", () => {
     });
     const { confirmPasswordAction } = await import("./actions");
 
-    await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
-      /NEXT_REDIRECT:\/en\/confirm-password\?/u
+    await expect(confirmPasswordAction(null, confirmForm())).resolves.toEqual(
+      expect.objectContaining({ ok: false })
     );
 
     expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
@@ -113,7 +113,7 @@ describe("confirmPasswordAction", () => {
     ],
     ["unavailable", "Could not connect to the server. Please try again later."],
   ] as const)(
-    "returns to the form saying why a %s reset did not go through",
+    "stays on the form saying why a %s reset did not go through",
     async (refusal, message) => {
       mockConfirmPublicPasswordReset.mockResolvedValueOnce({
         ok: false,
@@ -121,20 +121,28 @@ describe("confirmPasswordAction", () => {
       });
       const { confirmPasswordAction } = await import("./actions");
 
-      await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
-        /NEXT_REDIRECT:/u
+      await expect(confirmPasswordAction(null, confirmForm())).resolves.toEqual(
+        { message, ok: false }
       );
 
-      const url = new URL(
-        String(mockRedirect.mock.calls[0]?.[0]),
-        "https://storefront.example"
-      );
-
-      expect(url.pathname).toBe("/en/confirm-password");
-      expect(url.searchParams.get("error")).toBe(message);
-      expect(url.searchParams.get("token")).toBe("a".repeat(64));
+      expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
+
+  it("stays on the form when the two passwords differ", async () => {
+    const form = confirmForm();
+    form.set("confirmPassword", "another-password");
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(confirmPasswordAction(null, form)).resolves.toEqual({
+      message:
+        "The passwords do not match. Enter the same password in both fields.",
+      ok: false,
+    });
+
+    expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 
   describe("a request from another origin", () => {
     it("is refused before the reset is sent", async () => {
@@ -143,7 +151,7 @@ describe("confirmPasswordAction", () => {
       );
       const { confirmPasswordAction } = await import("./actions");
 
-      await expect(confirmPasswordAction(confirmForm())).rejects.toThrow(
+      await expect(confirmPasswordAction(null, confirmForm())).rejects.toThrow(
         "cross-origin request"
       );
 

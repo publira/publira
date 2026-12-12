@@ -11,8 +11,9 @@ import { tenantIdSchema } from "#lib/auth-input";
 import { writePublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
+import { NOTICE_PARAM_NAME } from "#lib/login-notice";
+import type { LoginNotice } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import { clearMfaChallenge, readMfaChallenge } from "#lib/mfa-challenge";
 import { mfaRefusalMessage } from "#lib/mfa-refusal-message";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -33,7 +34,6 @@ const verifyFormSchema = z.object({
  * reader still heading where they were.
  */
 const startOver = async (
-  t: StorefrontMessageAccessor,
   locale: Locale,
   tenantId: string,
   returnTo: string
@@ -41,7 +41,7 @@ const startOver = async (
   await clearMfaChallenge();
 
   const params = new URLSearchParams({
-    error: t("storefront.auth.two_step.expired"),
+    [NOTICE_PARAM_NAME]: "two_step_expired" satisfies LoginNotice,
     returnTo,
   });
 
@@ -81,7 +81,7 @@ export const verifyMfaAction = async (
   const challenge = await readMfaChallenge();
 
   if (!challenge || challenge.tenantId !== tenantId) {
-    return startOver(t, locale, tenantId, challenge?.returnTo ?? "/");
+    return startOver(locale, tenantId, challenge?.returnTo ?? "/");
   }
 
   const outcome = await verifyMfaPublic(
@@ -98,7 +98,7 @@ export const verifyMfaAction = async (
   }
 
   if (outcome.kind === "expired") {
-    return startOver(t, locale, tenantId, challenge.returnTo);
+    return startOver(locale, tenantId, challenge.returnTo);
   }
 
   await clearMfaChallenge();

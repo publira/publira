@@ -7,7 +7,6 @@ import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
 import { UntaggedPage } from "../../_components/untagged-page";
-import { SettingsFlash } from "./settings-flash";
 import { SettingsTabs } from "./settings-tabs";
 
 export const generateStaticParams = () =>
@@ -71,10 +70,6 @@ const SettingsLayout = ({
           <SettingsTabsSection />
         </Suspense>
       </header>
-
-      <Suspense fallback={null}>
-        <SettingsFlash />
-      </Suspense>
 
       {children}
     </div>

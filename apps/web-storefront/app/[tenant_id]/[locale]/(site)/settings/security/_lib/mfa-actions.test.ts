@@ -79,15 +79,14 @@ const form = (values: Record<string, string>): FormData => {
   return data;
 };
 
-/** The flash the Action put on the `/settings/security` redirect it took. */
-const lastFlash = () => {
+/** The notice the Action put on the `/settings/security` redirect it took. */
+const lastNotice = () => {
   const path = mockRedirect.mock.calls.at(-1)?.[0] ?? "";
   const params = new URLSearchParams(path.slice(path.indexOf("?")));
 
   return {
-    message: params.get("message"),
+    notice: params.get("notice"),
     path: path.slice(0, path.indexOf("?")),
-    status: params.get("status"),
   };
 };
 
@@ -233,7 +232,6 @@ describe("two-step verification under Security", () => {
 
   it("turns it off with the password and a code, back on Security", async () => {
     const { disableMfaAction } = await actions();
-    const t = await getMessagesFor("en");
     mockDisableMyMfa.mockResolvedValueOnce({ ok: true });
 
     await expect(
@@ -245,10 +243,9 @@ describe("two-step verification under Security", () => {
       { password: "pw" },
       accessToken
     );
-    expect(lastFlash()).toEqual({
-      message: t("storefront.settings.mfa_disabled"),
+    expect(lastNotice()).toEqual({
+      notice: "mfa_disabled",
       path: "/settings/security",
-      status: "success",
     });
   });
 
@@ -346,15 +343,13 @@ describe("two-step verification under Security", () => {
 
   it("returns a provider confirmation without a code to Security", async () => {
     const { disableMfaWithProviderAction } = await actions();
-    const t = await getMessagesFor("en");
 
     await expect(
       disableMfaWithProviderAction(form({ code: "", provider: "google" }))
     ).rejects.toThrow("NEXT_REDIRECT:");
-    expect(lastFlash()).toEqual({
-      message: t("storefront.settings.mfa_disable_failed"),
+    expect(lastNotice()).toEqual({
+      notice: "mfa_disable_failed",
       path: "/settings/security",
-      status: "error",
     });
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockSendToProvider).not.toHaveBeenCalled();

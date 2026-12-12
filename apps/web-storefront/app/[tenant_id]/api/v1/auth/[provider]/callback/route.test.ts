@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { buildLoginPath } from "#lib/auth-shared";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
-import { getMessagesFor } from "#lib/messages";
 import { MFA_CHALLENGE_COOKIE_NAME } from "#lib/mfa-challenge";
 
 const {
@@ -362,9 +361,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/login");
-    expect(location.searchParams.get("error")).toBe(
-      "Could not sign in. Please try again."
-    );
+    expect(location.searchParams.get("notice")).toBe("social_failed");
   });
 
   it("refuses an answer once the request has been spent", async () => {
@@ -419,9 +416,7 @@ describe("Apple and Google sign-in round trip", () => {
       "https://reader.example"
     );
 
-    expect(location.searchParams.get("error")).toBe(
-      "This account cannot sign in here. Sign in with your email address instead."
-    );
+    expect(location.searchParams.get("notice")).toBe("social_refused");
   });
 
   it("tells a first sign-in that the tenant has closed sign-up", async () => {
@@ -468,7 +463,9 @@ describe("Apple and Google sign-in round trip", () => {
       "access-token"
     );
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
-    expect(response.headers.get("Location")).toMatch(/^\/en\/login\?/u);
+    expect(response.headers.get("Location")).toBe(
+      "/en/login?notice=account_deleted"
+    );
   });
 
   it("asks for an email change with the fresh sign-in", async () => {
@@ -506,13 +503,12 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("success");
+    expect(location.searchParams.get("notice")).toBe("email_change_requested");
   });
 
   it("turns two-step verification off with the code typed before the sign-in", async () => {
     const authorization = await startMfaDisable();
     mockDisableMyMfa.mockResolvedValueOnce({ ok: true });
-    const t = await getMessagesFor("en");
 
     const response = await postAnswer("google", {
       id_token: "header.payload.signature",
@@ -537,10 +533,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("success");
-    expect(location.searchParams.get("message")).toBe(
-      t("storefront.settings.mfa_disabled")
-    );
+    expect(location.searchParams.get("notice")).toBe("mfa_disabled");
   });
 
   it("removes the passkey that waited while the reader confirmed at Google", async () => {
@@ -550,7 +543,6 @@ describe("Apple and Google sign-in round trip", () => {
     });
 
     mockDeleteMyPasskey.mockResolvedValueOnce({ ok: true });
-    const t = await getMessagesFor("en");
 
     const response = await postAnswer("google", {
       id_token: "header.payload.signature",
@@ -574,9 +566,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("message")).toBe(
-      t("storefront.settings.passkey_removed")
-    );
+    expect(location.searchParams.get("notice")).toBe("passkey_removed");
   });
 
   it("unlinks the provider that waited, confirmed by a sign-in to another", async () => {
@@ -602,8 +592,8 @@ describe("Apple and Google sign-in round trip", () => {
       new URL(
         response.headers.get("Location") ?? "",
         "https://reader.example"
-      ).searchParams.get("status")
-    ).toBe("success");
+      ).searchParams.get("notice")
+    ).toBe("linked_account_unlinked");
   });
 
   it("leaves the sign-in that confirmed adding a passkey for the page", async () => {
@@ -639,7 +629,6 @@ describe("Apple and Google sign-in round trip", () => {
   it("returns a refused code to the security settings", async () => {
     const authorization = await startMfaDisable("000000");
     mockDisableMyMfa.mockResolvedValueOnce({ code: "invalid_code", ok: false });
-    const t = await getMessagesFor("en");
 
     const response = await postAnswer("google", {
       id_token: "header.payload.signature",
@@ -652,10 +641,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(
-      t("storefront.auth.two_step.errors.invalid_code_or_recovery_code")
-    );
+    expect(location.searchParams.get("notice")).toBe("mfa_invalid_code");
   });
 
   it("returns a refused email change to the security settings", async () => {
@@ -673,10 +659,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(
-      "Could not request the email change. Please check what you entered."
-    );
+    expect(location.searchParams.get("notice")).toBe("email_change_failed");
   });
 
   it("says the tenant refuses the new address", async () => {
@@ -696,10 +679,7 @@ describe("Apple and Google sign-in round trip", () => {
       "https://reader.example"
     );
 
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(
-      "This site does not accept this email address. Use another email address."
-    );
+    expect(location.searchParams.get("notice")).toBe("email_refused");
   });
 
   it("sends a reader whose session ended to sign in again before the change", async () => {
@@ -742,10 +722,7 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings");
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(
-      "Could not delete your account. Please check what you entered."
-    );
+    expect(location.searchParams.get("notice")).toBe("delete_failed");
     expect(cookieJar.get(PUBLIC_SESSION_COOKIE_NAME)).toBe("sealed-session");
   });
 
@@ -769,9 +746,8 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings");
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(
-      "This account is the last tenant admin of this site, so it cannot be deleted. Make another member a tenant admin first."
+    expect(location.searchParams.get("notice")).toBe(
+      "delete_last_tenant_admin"
     );
     expect(cookieJar.get(PUBLIC_SESSION_COOKIE_NAME)).toBe("sealed-session");
   });
@@ -811,27 +787,23 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("success");
-    expect(location.searchParams.get("message")).toBe(
-      "Your Apple account was linked. You can now sign in with it."
-    );
+    expect(location.searchParams.get("notice")).toBe("linked_account_linked");
+    expect(location.searchParams.get("provider")).toBe("apple");
   });
 
   it.each([
     {
-      message:
-        "This Google account is already linked to another account on this site. Unlink it from that account first.",
+      notice: "linked_account_link_another_account",
       outcome: { kind: "linked_to_another_account" },
       refusal: "a provider account another reader signs in with",
     },
     {
-      message:
-        "Your account already has a Google account linked. Unlink it first to link another one.",
+      notice: "linked_account_link_already_linked",
       outcome: { kind: "provider_already_linked" },
       refusal: "a second account of a provider already linked",
     },
     {
-      message: "Could not confirm your sign-in with Google. Please try again.",
+      notice: "linked_account_link_unverified",
       outcome: {
         error: new ConnectError("invalid ID token", Code.InvalidArgument),
         kind: "refused",
@@ -839,14 +811,14 @@ describe("Apple and Google sign-in round trip", () => {
       refusal: "a sign-in the API could not verify",
     },
     {
-      message: "This sign-in method is not available right now.",
+      notice: "social_unavailable",
       outcome: {
         error: new ConnectError("provider disabled", Code.FailedPrecondition),
         kind: "refused",
       },
       refusal: "a provider the tenant stopped offering",
     },
-  ])("says why it refused $refusal", async ({ message, outcome }) => {
+  ])("says why it refused $refusal", async ({ notice, outcome }) => {
     const authorization = await startLink();
     cookieJar.set(PUBLIC_SESSION_COOKIE_NAME, "sealed-session");
     mockLinkMyIdentity.mockResolvedValueOnce(outcome);
@@ -862,8 +834,8 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.pathname).toBe("/en/settings/security");
-    expect(location.searchParams.get("status")).toBe("error");
-    expect(location.searchParams.get("message")).toBe(message);
+    expect(location.searchParams.get("notice")).toBe(notice);
+    expect(location.searchParams.get("provider")).toBe("google");
     expect(cookieJar.get(PUBLIC_SESSION_COOKIE_NAME)).toBe("sealed-session");
   });
 
@@ -905,8 +877,6 @@ describe("Apple and Google sign-in round trip", () => {
     const destination = await startSignIn();
 
     expect(destination.pathname).toBe("/en/login");
-    expect(destination.searchParams.get("error")).toBe(
-      "This sign-in method is not available right now."
-    );
+    expect(destination.searchParams.get("notice")).toBe("social_unavailable");
   });
 });

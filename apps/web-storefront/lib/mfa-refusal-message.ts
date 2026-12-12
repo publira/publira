@@ -13,6 +13,8 @@ import type {
 } from "./messages";
 import type { MfaChangeOutcome } from "./mfa";
 import type { MfaCodeRefusal } from "./mfa-shared";
+import { rpcNotice } from "./rpc-notice";
+import type { SettingsNotice } from "./settings-notice";
 
 /**
  * Which codes a field takes: one from the authenticator app alone, where the
@@ -104,4 +106,43 @@ export const mfaDisableRefusalMessage = (
             },
     }
   );
+};
+
+/**
+ * {@link mfaDisableRefusalMessage} for a refusal of the fresh sign-in, which
+ * the security settings report after the provider's redirect, as the notice
+ * they word.
+ */
+export const mfaDisableWithSignInRefusalNotice = (
+  refusal: Extract<MfaChangeOutcome, { ok: false }>
+): SettingsNotice => {
+  if ("code" in refusal) {
+    switch (refusal.code) {
+      case "locked": {
+        return "mfa_locked";
+      }
+
+      case "rate_limited": {
+        return "rate_limited";
+      }
+
+      case "invalid_code": {
+        return "mfa_invalid_code";
+      }
+
+      default: {
+        return refusal.code satisfies never;
+      }
+    }
+  }
+
+  if (
+    rpcErrorHasReason(refusal.error, RPC_ERROR_REASON.mfaLastRequiredFactor)
+  ) {
+    return "mfa_disable_in_console";
+  }
+
+  return rpcNotice(refusal.error, "mfa_disable_failed", {
+    "invalid-argument": "mfa_disable_unconfirmed",
+  });
 };

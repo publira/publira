@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 
-import { getMessagesFor } from "./messages";
 import {
   buildAuthorizationUrl,
   signInCallbackPath,
@@ -21,7 +20,7 @@ import { getTenantPublicOrigin, getTenantSignInClients } from "./tenant";
 export const sendToProvider = async (
   request: Omit<SignInRequest, "nonce" | "redirectUri" | "state">
 ): Promise<never> => {
-  const { locale, provider, tenantId } = request;
+  const { provider, tenantId } = request;
 
   const [clients, origin] = await Promise.all([
     getTenantSignInClients(tenantId),
@@ -31,13 +30,7 @@ export const sendToProvider = async (
   const clientId = clients[provider];
 
   if (!clientId || !origin) {
-    const t = await getMessagesFor(locale);
-    redirect(
-      await signInFailurePath(
-        request,
-        t("storefront.auth.social.errors.unavailable")
-      )
-    );
+    redirect(await signInFailurePath(request, "social_unavailable"));
   }
 
   const nonce = signInSecret();

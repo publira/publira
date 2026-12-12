@@ -21,6 +21,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
+import { rpcNotice } from "#lib/rpc-notice";
 import { clearPendingSignUp, readPendingSignUp } from "#lib/social-sign-in";
 import { signInFailurePath, signUpClosedPath } from "#lib/social-sign-in-paths";
 import { readConsentPageVersionIds } from "#lib/tenant";
@@ -93,7 +94,7 @@ export const continueSignUpAction = async (
     redirect(
       await signInFailurePath(
         { intent: "login", returnTo: "/", locale, tenantId },
-        t("storefront.auth.social.errors.expired")
+        "social_expired"
       )
     );
   }
@@ -147,16 +148,9 @@ export const continueSignUpAction = async (
     redirect(
       await signInFailurePath(
         { intent: "login", returnTo: pending.returnTo, locale, tenantId },
-        rpcErrorMessage(
-          outcome.error,
-          t("storefront.auth.social.errors.failed"),
-          {
-            locale,
-            overrides: {
-              precondition: t("storefront.auth.social.errors.refused"),
-            },
-          }
-        )
+        rpcNotice(outcome.error, "social_failed", {
+          precondition: "social_refused",
+        })
       )
     );
   }

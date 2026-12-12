@@ -77,11 +77,8 @@ const form = (values: Record<string, string> = {}): FormData => {
   return data;
 };
 
-const notificationsPath = (
-  status: "success" | "error",
-  message: string
-): string =>
-  `NEXT_REDIRECT:/settings/notifications?${new URLSearchParams({ message, status }).toString()}`;
+const notificationsPath = (notice: string): string =>
+  `NEXT_REDIRECT:/settings/notifications?${new URLSearchParams({ notice }).toString()}`;
 
 const importActions = () => import("./actions");
 
@@ -96,10 +93,7 @@ describe("updateNotificationSettingsAction", () => {
     const { updateNotificationSettingsAction } = await importActions();
 
     await expect(updateNotificationSettingsAction(form())).rejects.toThrow(
-      notificationsPath(
-        "success",
-        "Your notification settings have been updated."
-      )
+      notificationsPath("notification_preferences_updated")
     );
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockRequirePublicSession).toHaveBeenCalledWith(
@@ -128,21 +122,16 @@ describe("updateNotificationSettingsAction", () => {
     [
       "a switch that submits a value other than on",
       { commentsEmailEnabled: "yes" },
-      "That notification setting value is not valid.",
     ],
-    [
-      "a malformed tenant ID",
-      { tenantId: "not-a-tenant" },
-      "Tenant ID not found. Check the URL and try again.",
-    ],
+    ["a malformed tenant ID", { tenantId: "not-a-tenant" }],
   ])(
     "returns %s with the reason, before the session is read",
-    async (_case, values, message) => {
+    async (_case, values) => {
       const { updateNotificationSettingsAction } = await importActions();
 
       await expect(
         updateNotificationSettingsAction(form(values))
-      ).rejects.toThrow(notificationsPath("error", message));
+      ).rejects.toThrow(notificationsPath("notification_preferences_invalid"));
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockUpdateNotificationSettings).not.toHaveBeenCalled();
     }
@@ -153,10 +142,7 @@ describe("updateNotificationSettingsAction", () => {
     const { updateNotificationSettingsAction } = await importActions();
 
     await expect(updateNotificationSettingsAction(form())).rejects.toThrow(
-      notificationsPath(
-        "error",
-        "Could not update your notification settings. Please try again later."
-      )
+      notificationsPath("notification_preferences_update_failed")
     );
   });
 

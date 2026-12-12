@@ -2,22 +2,22 @@ import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import {
-  errorSearchParamSchema,
-  returnToSearchParamSchema,
-} from "#lib/auth-input";
+import { returnToSearchParamSchema } from "#lib/auth-input";
 import { SESSION_REVOKED_REASON } from "#lib/auth-shared";
+import { LOGIN_NOTICES } from "#lib/login-notice";
+import type { LoginNotice } from "#lib/login-notice";
 import { SIGN_UP_CLOSED_REASON } from "#lib/social-sign-in-paths";
 
 interface ParseLoginSearchParamsInput {
-  error?: SearchParamValue;
+  notice?: SearchParamValue;
   reason?: SearchParamValue;
   reset?: SearchParamValue;
   returnTo?: SearchParamValue;
 }
 
 export interface LoginSearchParams {
-  errorMessage?: string;
+  /** What the redirect here said happened, worded by the screen. */
+  notice: LoginNotice | "";
   resetDone: boolean;
   returnToPath: string;
   sessionRevoked: boolean;
@@ -26,7 +26,7 @@ export interface LoginSearchParams {
 }
 
 const loginSearchParamsSchema = z.object({
-  error: errorSearchParamSchema,
+  notice: searchParamEnum(LOGIN_NOTICES, { fallback: "" }),
   reason: searchParamEnum([SESSION_REVOKED_REASON, SIGN_UP_CLOSED_REASON], {
     fallback: "",
   }),
@@ -40,7 +40,7 @@ export const parseLoginSearchParams = (
   const parsed = loginSearchParamsSchema.parse(input);
 
   return {
-    errorMessage: parsed.error || undefined,
+    notice: parsed.notice,
     resetDone: parsed.reset === "done",
     returnToPath: parsed.returnTo,
     sessionRevoked: parsed.reason === SESSION_REVOKED_REASON,
