@@ -3670,6 +3670,9 @@ class CreateUserRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearEmail() => $_clearField(3);
 
+  /// A password of fewer than 8 characters is invalid_argument on this field,
+  /// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  /// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   @$pb.TagNumber(4)
   $core.String get password => $_getSZ(3);
   @$pb.TagNumber(4)
@@ -4652,6 +4655,9 @@ class ConfirmPasswordResetRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearToken() => $_clearField(2);
 
+  /// A password of fewer than 8 characters is invalid_argument on this field,
+  /// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  /// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   @$pb.TagNumber(3)
   $core.String get newPassword => $_getSZ(2);
   @$pb.TagNumber(3)
@@ -4801,6 +4807,9 @@ class ChangePasswordRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearCurrentPassword() => $_clearField(2);
 
+  /// A password of fewer than 8 characters is invalid_argument on this field,
+  /// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  /// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   @$pb.TagNumber(3)
   $core.String get newPassword => $_getSZ(2);
   @$pb.TagNumber(3)

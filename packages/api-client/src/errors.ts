@@ -110,6 +110,8 @@ export const RPC_FIELD_VIOLATION_REASON = {
   emailRefused: "EMAIL_REFUSED",
   pageSlugReserved: "PAGE_SLUG_RESERVED",
   pageSlugUnreachable: "PAGE_SLUG_UNREACHABLE",
+  passwordTooLong: "PASSWORD_TOO_LONG",
+  passwordTooShort: "PASSWORD_TOO_SHORT",
 } as const;
 
 export type RpcFieldViolationReason =

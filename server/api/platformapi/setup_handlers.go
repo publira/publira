@@ -74,6 +74,10 @@ func (s *platformServer) CreateInitialUser(
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name, email, and password are required")
 	}
+	if err := auth.CheckNewPassword(password); err != nil {
+		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "password")
+	}
 	if _, err := mail.ParseAddress(email); err != nil {
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")

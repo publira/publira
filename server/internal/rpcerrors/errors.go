@@ -13,6 +13,7 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/pagination"
 )
@@ -258,6 +259,14 @@ const (
 	// address matches an address or a domain the tenant refuses.
 	FieldReasonEmailRefused = "EMAIL_REFUSED"
 
+	// FieldReasonPasswordTooShort is a BadRequest field-violation reason: the
+	// new password has fewer characters than auth.MinPasswordLength.
+	FieldReasonPasswordTooShort = "PASSWORD_TOO_SHORT"
+
+	// FieldReasonPasswordTooLong is a BadRequest field-violation reason: the
+	// new password has more bytes than auth.MaxPasswordBytes.
+	FieldReasonPasswordTooLong = "PASSWORD_TOO_LONG"
+
 	// MetadataCreditCount is the ErrorInfo metadata key for how many credits
 	// still name a creator role that cannot be deleted. The value is a decimal
 	// integer in decimal digits, with no sign or thousands separator.
@@ -296,11 +305,15 @@ func NewFieldViolationError(code connect.Code, err error, field string) *connect
 }
 
 // FromFieldError reports a [fielderr.Invalid] as invalid_argument and a
-// [fielderr.Conflict] as already_exists, each naming its field. It answers nil
-// for any other error.
+// [fielderr.Conflict] as already_exists, each naming its field. A refusal a
+// client words apart from the field's other refusals, such as a password too
+// short, carries its reason as well. It answers nil for any other error.
 func FromFieldError(err error) *connect.Error {
 	var invalid *fielderr.Invalid
 	if errors.As(err, &invalid) {
+		if reason := fieldReason(invalid.Err); reason != "" {
+			return NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, invalid, invalid.Field, reason)
+		}
 		return NewFieldViolationError(connect.CodeInvalidArgument, invalid, invalid.Field)
 	}
 	var conflict *fielderr.Conflict
@@ -308,6 +321,24 @@ func FromFieldError(err error) *connect.Error {
 		return NewFieldViolationError(connect.CodeAlreadyExists, conflict, conflict.Field)
 	}
 	return nil
+}
+
+// fieldReason is the field-violation reason err is reported with, or "" for a
+// refusal that has none.
+func fieldReason(err error) string {
+	switch {
+	case errors.Is(err, auth.ErrPasswordTooShort):
+		return FieldReasonPasswordTooShort
+	case errors.Is(err, auth.ErrPasswordTooLong):
+		return FieldReasonPasswordTooLong
+	}
+	return ""
+}
+
+// NewPasswordError refuses a new password [auth.CheckNewPassword] did not
+// accept, as invalid_argument on the request field that carried it.
+func NewPasswordError(err error, field string) *connect.Error {
+	return FromFieldError(&fielderr.Invalid{Field: field, Err: err})
 }
 
 // NewFieldViolationErrorWithReason is NewFieldViolationError with the

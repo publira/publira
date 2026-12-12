@@ -311,6 +311,9 @@ message AdminAuthServiceRequestPasswordResetResponse {
 message AdminAuthServiceConfirmPasswordResetRequest {
   publira.types.v1.TenantContext tenant = 1;
   string token = 2;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string new_password = 3;
 }
 
@@ -405,6 +408,10 @@ message AdminAuthServiceAcceptTenantAdminInvitationRequest {
   // Required when the invitation's state answers account_exists false, and
   // not read otherwise.
   string name = 3;
+  // Required and read as name is.
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string password = 4;
 }
 

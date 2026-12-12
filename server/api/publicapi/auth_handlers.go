@@ -424,6 +424,10 @@ func (s *apiServer) CreateUser(
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name, email, and password are required")
 	}
+	if err := auth.CheckNewPassword(password); err != nil {
+		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "password")
+	}
 	address, err := mail.ParseAddress(email)
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "invalid_email")
@@ -1177,6 +1181,10 @@ func (s *apiServer) ConfirmPasswordReset(
 		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token and new_password are required")
 	}
+	if err := auth.CheckNewPassword(newPassword); err != nil {
+		auth.AuditEvent(ctx, "password_reset_confirm", "failure", tenant.PublicID, "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "new_password")
+	}
 
 	resetToken, err := s.queriesFor(ctx).GetUserPasswordResetTokenByHashForTenant(ctx, dbmodels.GetUserPasswordResetTokenByHashForTenantParams{
 		TenantID:  tenant.ID,
@@ -1321,6 +1329,10 @@ func (s *apiServer) ChangePassword(
 		// attacker already knows, which is the opposite of what the form is for.
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "same_password")
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("new password must be different from current password"), "new_password")
+	}
+	if err := auth.CheckNewPassword(newPassword); err != nil {
+		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "new_password")
 	}
 
 	// Charged before the transaction, so a caller who is out of allowances is

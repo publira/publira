@@ -2691,7 +2691,10 @@ type CreateUserRequest struct {
 	// list and EMAIL_REFUSED for one the tenant listed. The refusal depends on
 	// the address alone and never on whether it is registered, so it is not
 	// folded into the uniform accepted answer.
-	Email    string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
 	Password string `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
 	// The reader's birth date as YYYY-MM-DD, and empty from a form that did not
 	// ask. It is accepted here rather than only after the first sign-in because
@@ -3392,10 +3395,13 @@ func (x *RequestPasswordResetResponse) GetRequested() bool {
 }
 
 type ConfirmPasswordResetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
-	NewPassword   string                 `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Token  string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3499,9 +3505,12 @@ type ChangePasswordRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Tenant          *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	CurrentPassword string                 `protobuf:"bytes,2,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
-	NewPassword     string                 `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChangePasswordRequest) Reset() {

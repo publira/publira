@@ -463,6 +463,9 @@ message CreateUserRequest {
   // the address alone and never on whether it is registered, so it is not
   // folded into the uniform accepted answer.
   string email = 3;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string password = 4;
   // The reader's birth date as YYYY-MM-DD, and empty from a form that did not
   // ask. It is accepted here rather than only after the first sign-in because
@@ -562,6 +565,9 @@ message RequestPasswordResetResponse {
 message ConfirmPasswordResetRequest {
   publira.types.v1.TenantContext tenant = 1;
   string token = 2;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string new_password = 3;
 }
 
@@ -572,6 +578,9 @@ message ConfirmPasswordResetResponse {
 message ChangePasswordRequest {
   publira.types.v1.TenantContext tenant = 1;
   string current_password = 2;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string new_password = 3;
 }
 

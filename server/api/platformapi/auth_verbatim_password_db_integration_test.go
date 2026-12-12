@@ -8,9 +8,11 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -34,8 +36,25 @@ func TestDBConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 		t.Fatalf("RequestPasswordReset: %v", err)
 	}
 	processPasswordResetRequests(t, pg)
+	resetToken := platformOutboxToken(t, pg, outbox.EventTypePlatformPasswordResetEmail, "")
+
+	// A password of the wrong length is refused and leaves the link unspent.
+	for _, tc := range []struct {
+		password string
+		reason   string
+	}{
+		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
+		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+	} {
+		_, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+			Token:       resetToken,
+			NewPassword: tc.password,
+		})
+		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "new_password", tc.reason)
+	}
+
 	if _, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
-		Token:       platformOutboxToken(t, pg, outbox.EventTypePlatformPasswordResetEmail, ""),
+		Token:       resetToken,
 		NewPassword: spacedPassword,
 	}); err != nil {
 		t.Fatalf("ConfirmPasswordReset: %v", err)

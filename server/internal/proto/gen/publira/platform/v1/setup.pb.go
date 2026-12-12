@@ -122,10 +122,13 @@ func (x *CheckSetupStatusResponse) GetDefaultLocale() string {
 
 // Request to create the first operator account.
 type CreateInitialUserRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Name     string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Email    string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	Password string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Email string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	Password string `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
 	// UI locale code (ja, en) the platform starts on, chosen by the operator on
 	// the setup screen. Required: the settings row is created here and has no
 	// column default for the locale, so the first language is never left unstated.

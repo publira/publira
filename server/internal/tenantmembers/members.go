@@ -517,8 +517,11 @@ func (p AccountParams) Validate() error {
 	if strings.TrimSpace(p.Name) == "" {
 		return invalid(FieldName, ErrNameRequired)
 	}
-	if p.Password == "" {
+	if strings.TrimSpace(p.Password) == "" {
 		return invalid(FieldPassword, ErrPasswordRequired)
+	}
+	if err := auth.CheckNewPassword(p.Password); err != nil {
+		return invalid(FieldPassword, err)
 	}
 	_, err := normalizeRole(p.Role)
 	return err
@@ -695,6 +698,9 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User
 	}
 	if strings.TrimSpace(p.Password) == "" {
 		return dbmodels.User{}, invalid(FieldPassword, ErrPasswordRequired)
+	}
+	if err := auth.CheckNewPassword(p.Password); err != nil {
+		return dbmodels.User{}, invalid(FieldPassword, err)
 	}
 	passwordHash, err := auth.HashPassword(p.Password)
 	if err != nil {

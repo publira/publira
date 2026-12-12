@@ -336,6 +336,10 @@ func (s *adminServer) ConfirmPasswordReset(
 		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token and new_password are required")
 	}
+	if err := auth.CheckNewPassword(newPassword); err != nil {
+		auth.AuditEvent(ctx, "admin_password_reset_confirm", "failure", tenant.PublicID, "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "new_password")
+	}
 
 	resetToken, err := s.queriesFor(ctx).GetUserPasswordResetTokenByHashForTenant(ctx, dbmodels.GetUserPasswordResetTokenByHashForTenantParams{
 		TenantID:  tenant.ID,

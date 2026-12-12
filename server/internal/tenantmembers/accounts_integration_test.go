@@ -85,7 +85,7 @@ func TestCreateAccountRefusesAnAddressTheTenantHas(t *testing.T) {
 			TenantID: tenant.ID,
 			Email:    "reader@tenant-a.example.com",
 			Name:     "Reader",
-			Password: "secret",
+			Password: "a-valid-password",
 			Role:     auth.RoleTenantEditor,
 		})
 		return err
