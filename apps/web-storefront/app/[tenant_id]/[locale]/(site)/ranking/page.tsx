@@ -22,6 +22,7 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { ageVerificationCovers } from "#lib/age-rating";
+import type { NamedAgeRating } from "#lib/age-rating";
 import { resolveAccessToken } from "#lib/api-client";
 import {
   listPublishedGenres,
@@ -40,7 +41,11 @@ import { getMessagesFor } from "#lib/messages";
 import { pageOpenGraphMetadata } from "#lib/open-graph";
 import { getPageAlternates } from "#lib/page-alternates";
 import { DEFAULT_RANKING_PERIOD, rankingHref } from "#lib/ranking-href";
-import { getReaderProvenAgeRating, readerHasBirthDate } from "#lib/reader-age";
+import {
+  ageRatingLeftToConfirm,
+  getReaderProvenAgeRating,
+  readerHasBirthDate,
+} from "#lib/reader-age";
 import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 import {
   getTenantAgeVerification,
@@ -606,9 +611,9 @@ const RankingAgeRatingConfirmation = ({
   rating,
 }: {
   period: RankingPeriodName;
-  rating: RankingAgeRatingName;
+  rating: NamedAgeRating;
 }) => (
-  <AgeRatingGate.Confirmation>
+  <AgeRatingGate.Root rating={rating}>
     <AgeRatingGate.Heading>
       <AgeRatingGate.Title>
         <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-56" />}>
@@ -637,7 +642,7 @@ const RankingAgeRatingConfirmation = ({
         </Suspense>
       </AgeRatingGate.Back>
     </AgeRatingGate.Actions>
-  </AgeRatingGate.Confirmation>
+  </AgeRatingGate.Root>
 );
 
 /**
@@ -742,23 +747,21 @@ const RankingList = async ({
     result = await listRankedSeries(tenantId, query);
   }
 
+  const ageGate = await ageRatingLeftToConfirm(tenantId, rating);
+
+  if (ageGate) {
+    return <RankingAgeRatingConfirmation period={period} rating={rating} />;
+  }
+
   return (
-    <AgeRatingGate.Root
-      provenAgeRating={await getReaderProvenAgeRating(tenantId)}
+    <RankingChart
+      genre=""
+      locale={locale}
+      period={period}
       rating={rating}
-    >
-      <RankingAgeRatingConfirmation period={period} rating={rating} />
-      <AgeRatingGate.Content>
-        <RankingChart
-          genre=""
-          locale={locale}
-          period={period}
-          rating={rating}
-          result={result}
-          tenantId={tenantId}
-        />
-      </AgeRatingGate.Content>
-    </AgeRatingGate.Root>
+      result={result}
+      tenantId={tenantId}
+    />
   );
 };
 

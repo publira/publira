@@ -102,7 +102,7 @@ describe("the browser storage a tenant's privacy policy is written from", () => 
 
   it("names every localStorage and sessionStorage key the storefront writes", () => {
     const storageKeys = collect(STORAGE_KEY_PATTERN);
-    expect(storageKeys).toContain("publira.age-rating.confirmation.");
+    expect(storageKeys).toContain("publira.theme");
 
     const section = documentedSection();
     const missing = storageKeys.filter((key) => !section.includes(`\`${key}`));

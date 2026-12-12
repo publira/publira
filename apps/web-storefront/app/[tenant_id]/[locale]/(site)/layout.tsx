@@ -5,6 +5,8 @@ import {
   LocaleProvider,
   TenantLocalesProvider,
 } from "#components/locale-provider";
+import { AgeRatingConfirmationProvider } from "#lib/age-rating-confirmation";
+import { AGE_RATING_CONFIRMATION_COOKIE } from "#lib/age-rating-confirmation-cookie";
 import { pageOpenGraphMetadata } from "#lib/open-graph";
 import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 
@@ -37,7 +39,11 @@ const SiteLayout = ({ children }: LayoutProps<"/[tenant_id]/[locale]">) => (
   <LocaleProvider>
     <DocumentLocale />
     <TenantLocalesProvider>
-      <SiteChrome>{children}</SiteChrome>
+      <AgeRatingConfirmationProvider
+        cookieName={AGE_RATING_CONFIRMATION_COOKIE}
+      >
+        <SiteChrome>{children}</SiteChrome>
+      </AgeRatingConfirmationProvider>
     </TenantLocalesProvider>
   </LocaleProvider>
 );

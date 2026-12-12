@@ -11,7 +11,6 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { z } from "zod";
 
-import * as AgeRatingGate from "#components/age-rating-gate";
 import { ContentViewTracker } from "#components/content-view-tracker";
 import { CreatorCredits } from "#components/creator-credits";
 import { EpisodePrice } from "#components/episode-price";
@@ -21,7 +20,6 @@ import { PageLoadError } from "#components/page-load-error";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { adultContentMetadata } from "#lib/age-rating";
 import { getEpisodeDetail, getSeriesDetail } from "#lib/catalog";
-import type { EpisodeSeriesSummary } from "#lib/catalog";
 import { episodeDisplayTitle } from "#lib/episode-title";
 import { breadcrumbJsonLd, episodeJsonLd, jsonLdSiteIn } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
@@ -204,49 +202,6 @@ const EpisodeSkeleton = () => (
   </div>
 );
 
-/** The rating interstitial, whose way out leads back to the series. */
-const EpisodeAgeRatingConfirmation = ({
-  series,
-}: {
-  series: EpisodeSeriesSummary;
-}) => (
-  <AgeRatingGate.Confirmation>
-    <AgeRatingGate.Heading>
-      <AgeRatingGate.Title>
-        <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-56" />}>
-          {series.ageRating === "r15" && (
-            <Message
-              message="storefront.series.age_gate.r15_title"
-              values={{ title: series.title }}
-            />
-          )}
-          {series.ageRating === "r18" && (
-            <Message
-              message="storefront.series.age_gate.r18_title"
-              values={{ title: series.title }}
-            />
-          )}
-          {series.ageRating === "unknown" && (
-            <Message
-              message="storefront.series.age_gate.unknown_title"
-              values={{ title: series.title }}
-            />
-          )}
-        </Suspense>
-      </AgeRatingGate.Title>
-      <AgeRatingGate.Description />
-    </AgeRatingGate.Heading>
-    <AgeRatingGate.Actions>
-      <AgeRatingGate.Confirm />
-      <AgeRatingGate.Back href={`/series/${series.publicId}`}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-          <Message message="storefront.episode.to_series_detail" />
-        </Suspense>
-      </AgeRatingGate.Back>
-    </AgeRatingGate.Actions>
-  </AgeRatingGate.Confirmation>
-);
-
 /**
  * What the episode page takes from the series read beside its own, with the
  * answer each one falls back to when that read failed.
@@ -406,195 +361,185 @@ const EpisodeContent = async (
         freeUntil={episode.freeUntil}
         locale={locale}
         previewImages={previewImages}
-        rating={series.ageRating}
         readingDirection={episode.readingDirection}
-        seriesPublicId={series.publicId}
+        series={series}
         tenantId={tenantId}
         timeZone={timeZone}
       >
-        <EpisodeAgeRatingConfirmation series={series} />
-        <AgeRatingGate.Content>
-          <div>
-            <ContentViewTracker id={episode.id} kind="episode" />
-            {/* The reader opens the page: everything else is what the reader may
+        <div>
+          <ContentViewTracker id={episode.id} kind="episode" />
+          {/* The reader opens the page: everything else is what the reader may
             want after finishing, so it sits below the pages rather than above
             them. */}
-            <section
-              aria-label={t("storefront.episode.body_label")}
-              className="border-b border-border"
-            >
-              <SectionErrorBoundary
-                title={
-                  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-                    <Message message="storefront.episode.body_error" />
-                  </Suspense>
-                }
-              >
-                <Suspense fallback={<EpisodeBodySkeleton />}>
-                  <EpisodeBody
-                    access={access}
-                    acceptsPayments={tenant?.acceptsPayments ?? false}
-                    acceptsPromotionCodes={tenantAcceptsPromotionCodes(tenant)}
-                    appPayments={appPayments}
-                    appStoreBadge={appStoreBadge}
-                    appStoreUrl={tenant?.appStoreUrl}
-                    checkoutSessionId={checkoutSessionId}
-                    commentMode={commentMode}
-                    commentToken={commentSearchParams[COMMENT_TOKEN_PARAM]}
-                    currency={sales.currency}
-                    episode={episode}
-                    googlePlayBadge={googlePlayBadge}
-                    googlePlayUrl={tenant?.googlePlayUrl}
-                    images={images}
-                    labelPublicId={labelPublicId}
-                    nextEpisode={nextEpisode}
-                    nextFreeEpisode={nextFreeEpisode}
-                    paymentProviders={sales.paymentProviders}
-                    previewImages={previewImages}
-                    previewPages={previewPages}
-                    previousEpisode={previousEpisode}
-                    promotionCode={purchaseSearchParams.promotion_code}
-                    series={series}
-                    taxIncluded={sales.taxIncluded}
-                    tenantId={tenantId}
-                    timeZone={timeZone}
-                    tipAmounts={tipAmounts}
-                    waitFree={waitFree}
-                  />
+          <section
+            aria-label={t("storefront.episode.body_label")}
+            className="border-b border-border"
+          >
+            <SectionErrorBoundary
+              title={
+                <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                  <Message message="storefront.episode.body_error" />
                 </Suspense>
-              </SectionErrorBoundary>
-            </section>
+              }
+            >
+              <Suspense fallback={<EpisodeBodySkeleton />}>
+                <EpisodeBody
+                  access={access}
+                  acceptsPayments={tenant?.acceptsPayments ?? false}
+                  acceptsPromotionCodes={tenantAcceptsPromotionCodes(tenant)}
+                  appPayments={appPayments}
+                  appStoreBadge={appStoreBadge}
+                  appStoreUrl={tenant?.appStoreUrl}
+                  checkoutSessionId={checkoutSessionId}
+                  commentMode={commentMode}
+                  commentToken={commentSearchParams[COMMENT_TOKEN_PARAM]}
+                  currency={sales.currency}
+                  episode={episode}
+                  googlePlayBadge={googlePlayBadge}
+                  googlePlayUrl={tenant?.googlePlayUrl}
+                  images={images}
+                  labelPublicId={labelPublicId}
+                  nextEpisode={nextEpisode}
+                  nextFreeEpisode={nextFreeEpisode}
+                  paymentProviders={sales.paymentProviders}
+                  previewImages={previewImages}
+                  previewPages={previewPages}
+                  previousEpisode={previousEpisode}
+                  promotionCode={purchaseSearchParams.promotion_code}
+                  series={series}
+                  taxIncluded={sales.taxIncluded}
+                  tenantId={tenantId}
+                  timeZone={timeZone}
+                  tipAmounts={tipAmounts}
+                  waitFree={waitFree}
+                />
+              </Suspense>
+            </SectionErrorBoundary>
+          </section>
 
-            <EpisodeColumn>
-              <CheckoutNotice
-                checkout={purchaseSearchParams.checkout}
-                coinName={episode.coinName}
-                coinPack={purchaseSearchParams.coin_pack}
-                episodePublicId={episode.publicId}
-                tenantId={tenantId}
-              />
-              <CoinsNotice
-                coinName={episode.coinName}
-                coins={purchaseSearchParams.coins}
-              />
-              <WaitFreeNotice waitFree={purchaseSearchParams.wait_free} />
-              <TipNotice tip={purchaseSearchParams.tip} />
+          <EpisodeColumn>
+            <CheckoutNotice
+              checkout={purchaseSearchParams.checkout}
+              coinName={episode.coinName}
+              coinPack={purchaseSearchParams.coin_pack}
+              episodePublicId={episode.publicId}
+              tenantId={tenantId}
+            />
+            <CoinsNotice
+              coinName={episode.coinName}
+              coins={purchaseSearchParams.coins}
+            />
+            <WaitFreeNotice waitFree={purchaseSearchParams.wait_free} />
+            <TipNotice tip={purchaseSearchParams.tip} />
 
-              {/* A running head: which instalment this is. The number is part of
+            {/* A running head: which instalment this is. The number is part of
               the title line rather than a chip beside it, because a serial
               numbers its instalments the way a book numbers its chapters. The
               work is not named again here — the panel below ends on the link
               back to it. */}
-              <header className="grid gap-2">
-                <h1 className="font-serif text-3xl leading-tight">
-                  <span className="tabular-nums">
-                    <Suspense fallback={<SkeletonLine className="h-7 w-28" />}>
-                      <Message
-                        message="storefront.common.episode_number"
-                        values={{ number: episode.orderIndex }}
-                      />
-                    </Suspense>
-                  </span>{" "}
-                  <span lang={episode.locale}>{episode.title}</span>
-                </h1>
-                {/* Who made this instalment. The episode's own credits, not the
-                series' — an artist who took over part way through is on the
-                episodes they drew and on none of the ones before them. */}
-                {episode.credits.length > 0 && (
-                  <p className="text-sm">
-                    <CreatorCredits credits={episode.credits} locale={locale} />
-                  </p>
-                )}
-                {/* The colophon: what the episode costs, when it appeared, how much
-                of it there is, and how long it stays open. */}
-                <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span className="tabular-nums">
-                    <EpisodePrice
-                      campaign={episode.campaign}
-                      sales={sales}
-                      freeUntil={episode.freeUntil}
-                      locale={locale}
-                      price={episode.price}
-                      purchaseSurface={episode.purchaseSurface}
-                      timeZone={timeZone}
-                    />
-                  </span>
-                  <Suspense fallback={null}>
-                    <EpisodeAccessReason
-                      access={access}
-                      checkoutSessionId={checkoutSessionId}
-                      episodePublicId={episode.publicId}
-                      seriesPublicId={series.publicId}
-                      tenantId={tenantId}
+            <header className="grid gap-2">
+              <h1 className="font-serif text-3xl leading-tight">
+                <span className="tabular-nums">
+                  <Suspense fallback={<SkeletonLine className="h-7 w-28" />}>
+                    <Message
+                      message="storefront.common.episode_number"
+                      values={{ number: episode.orderIndex }}
                     />
                   </Suspense>
-                  {publishedAt ? (
-                    <span className="tabular-nums">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-44" />}
-                      >
-                        <Message
-                          message="storefront.episode.published"
-                          values={{ date: publishedAt }}
-                        />
-                      </Suspense>
-                    </span>
-                  ) : null}
-                  {images.length > 0 ? (
-                    <span className="tabular-nums">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
-                        <Message
-                          message="storefront.episode.page_count_value"
-                          values={{ count: images.length }}
-                        />
-                      </Suspense>
-                    </span>
-                  ) : null}
+                </span>{" "}
+                <span lang={episode.locale}>{episode.title}</span>
+              </h1>
+              {/* Who made this instalment. The episode's own credits, not the
+                series' — an artist who took over part way through is on the
+                episodes they drew and on none of the ones before them. */}
+              {episode.credits.length > 0 && (
+                <p className="text-sm">
+                  <CreatorCredits credits={episode.credits} locale={locale} />
+                </p>
+              )}
+              {/* The colophon: what the episode costs, when it appeared, how much
+                of it there is, and how long it stays open. */}
+              <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span className="tabular-nums">
+                  <EpisodePrice
+                    campaign={episode.campaign}
+                    sales={sales}
+                    freeUntil={episode.freeUntil}
+                    locale={locale}
+                    price={episode.price}
+                    purchaseSurface={episode.purchaseSurface}
+                    timeZone={timeZone}
+                  />
+                </span>
+                <Suspense fallback={null}>
+                  <EpisodeAccessReason
+                    access={access}
+                    checkoutSessionId={checkoutSessionId}
+                    episodePublicId={episode.publicId}
+                    seriesPublicId={series.publicId}
+                    tenantId={tenantId}
+                  />
+                </Suspense>
+                {publishedAt ? (
                   <span className="tabular-nums">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                      <Message message="storefront.episode.reading_period" />{" "}
-                      {episode.readingPeriodHours > 0 ? (
-                        <Message
-                          message="storefront.episode.reading_period_hours"
-                          values={{ hours: episode.readingPeriodHours }}
-                        />
-                      ) : (
-                        <Message message="storefront.episode.reading_period_unlimited" />
-                      )}
+                    <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
+                      <Message
+                        message="storefront.episode.published"
+                        values={{ date: publishedAt }}
+                      />
                     </Suspense>
                   </span>
-                  {scheduledAt ? (
-                    <span className="tabular-nums">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-44" />}
-                      >
-                        <Message message="storefront.episode.scheduled_at" />
-                      </Suspense>{" "}
-                      {scheduledAt}
-                    </span>
-                  ) : null}
-                </p>
-              </header>
+                ) : null}
+                {images.length > 0 ? (
+                  <span className="tabular-nums">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                      <Message
+                        message="storefront.episode.page_count_value"
+                        values={{ count: images.length }}
+                      />
+                    </Suspense>
+                  </span>
+                ) : null}
+                <span className="tabular-nums">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                    <Message message="storefront.episode.reading_period" />{" "}
+                    {episode.readingPeriodHours > 0 ? (
+                      <Message
+                        message="storefront.episode.reading_period_hours"
+                        values={{ hours: episode.readingPeriodHours }}
+                      />
+                    ) : (
+                      <Message message="storefront.episode.reading_period_unlimited" />
+                    )}
+                  </Suspense>
+                </span>
+                {scheduledAt ? (
+                  <span className="tabular-nums">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
+                      <Message message="storefront.episode.scheduled_at" />
+                    </Suspense>{" "}
+                    {scheduledAt}
+                  </span>
+                ) : null}
+              </p>
+            </header>
 
-              {/* Directly under the running head, because finishing the pages is
+            {/* Directly under the running head, because finishing the pages is
               when a reader decides whether to keep going. */}
-              <EpisodeEndPanel
-                sales={sales}
-                episode={episode}
-                nextEpisode={nextEpisode}
-                nextFreeEpisode={nextFreeEpisode}
-                previousEpisode={previousEpisode}
-                series={series}
-                shareText={shareText(t, locale, series.title, workCredits)}
-                shareTitle={episodeDisplayTitle(t, episode)}
-                tenantId={tenantId}
-                timeZone={timeZone}
-              />
-            </EpisodeColumn>
-          </div>
-        </AgeRatingGate.Content>
+            <EpisodeEndPanel
+              sales={sales}
+              episode={episode}
+              nextEpisode={nextEpisode}
+              nextFreeEpisode={nextFreeEpisode}
+              previousEpisode={previousEpisode}
+              series={series}
+              shareText={shareText(t, locale, series.title, workCredits)}
+              shareTitle={episodeDisplayTitle(t, episode)}
+              tenantId={tenantId}
+              timeZone={timeZone}
+            />
+          </EpisodeColumn>
+        </div>
       </EpisodeRatingGate>
     </>
   );

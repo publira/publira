@@ -2,7 +2,7 @@
 title: Pages
 description: Write the site's own pages in a rich text editor, publish and roll back their versions, translate them, delete one no reader can reach, make two of them the terms of service and privacy policy readers agree to, and know what the site stores in a reader's browser.
 published: 2026-10-07
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 **Pages**, under **Site**, holds the pages the publisher writes for the site: the terms of service, the privacy policy, a page about the publisher, submission guidelines, and anything else that is not a series. A page is written in a rich text editor, kept in versions, and can be translated into each of the site's languages.
@@ -123,11 +123,10 @@ A privacy policy says what the site keeps in its readers' browsers. These are al
 | `publira_resolved_locale` | A visit, whenever the cookie does not already hold the site's default language | The site's default language code, such as `en`, and nothing about the reader | A year |
 | `publira_web_storefront_view_actor` | A signed-out reader opens a series or an episode, once they have agreed on the consent banner where the site asks first | A random identifier that counts their views and nothing else. It is not tied to an account, and nothing on the site is personalised by it | 180 days |
 | `publira_web_storefront_analytics_consent` | The reader chooses **Accept** or **Decline** on the consent banner, which the site shows only when **Reader consent** under **Integrations** › **Google tag** is **Ask readers first** | The answer, `granted` or `denied`, and nothing else | Six months |
+| `publira_web_storefront_age_rating` | The reader confirms their age before opening a rated series or episode, with **I am 15 or older** or **I am 18 or older**, or confirms with **I am allowed to open this series** before opening one whose age rating the site does not recognize | What the reader confirmed: the highest rating, `r15` or `r18`, followed by `unknown` once they have confirmed a rating the site does not recognize, such as `r18.unknown` | A year |
 
 | Browser storage | Set when | Holds | Kept for |
 | --- | --- | --- | --- |
-| `publira.age-rating.confirmation.<tenant ID>` in `localStorage` | The reader confirms their age before opening a rated series or episode, with **I am 15 or older** or **I am 18 or older** | The highest rating confirmed, `r15` or `r18` | Until the reader clears the site's data |
-| `publira.age-rating.unknown-confirmation.<tenant ID>` in `localStorage` | The reader confirms with **I am allowed to open this series** before opening a series or episode whose age rating the site does not recognize | `confirmed`, and nothing else | Until the reader clears the site's data |
 | `publira.payment-provider.<tenant ID>` in `localStorage` | The reader chooses a provider under **Pay with** before paying, which the site shows only when the tenant takes payments through more than one | The provider chosen, such as `stripe` | Until the reader clears the site's data |
 | `publira.push-subscription-owner.<tenant ID>` in `localStorage` | The same moment as the push subscription | A value made from the account of the reader who turned notifications on, from which the account cannot be read back. The site compares it with the account signed in, and gives the push subscription up when another account signs in on the browser | Until the reader turns notifications off or signs out |
 | `publira.theme` in `localStorage` | The reader chooses **Light**, **Dark**, or **Match system** under **Theme** in the site's header, which the site shows only when the tenant has a dark palette | The choice, `light`, `dark`, or `system` | Until the reader clears the site's data |

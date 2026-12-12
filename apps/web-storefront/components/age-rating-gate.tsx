@@ -2,111 +2,70 @@
 
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 
 import { ClientMessage } from "#components/client-message";
 import { LocaleLink } from "#components/locale-link";
-import { ageRatingConfirmedBy, ageRatingSatisfiedBy } from "#lib/age-rating";
-import type { NamedAgeRating, RestrictedAgeRating } from "#lib/age-rating";
-import {
-  useConfirmedAgeRating,
-  writeConfirmedAgeRating,
-} from "#lib/age-rating-confirmation";
-import { useTenantId } from "#lib/use-tenant-id";
+import type { RestrictedAgeRating } from "#lib/age-rating";
+import { confirmAgeRatingAction } from "#lib/confirm-age-rating-action";
 
-interface AgeRatingGateState {
-  open: boolean;
-  rating?: RestrictedAgeRating;
-}
+const AgeRatingGateContext = createContext<RestrictedAgeRating | null>(null);
 
-const AgeRatingGateContext = createContext<AgeRatingGateState | null>(null);
+const useAgeRatingGateRating = (): RestrictedAgeRating => {
+  const rating = useContext(AgeRatingGateContext);
 
-const useAgeRatingGateState = (): AgeRatingGateState => {
-  const state = useContext(AgeRatingGateContext);
-
-  if (!state) {
+  if (!rating) {
     throw new Error(
       "AgeRatingGate slots must be rendered inside an AgeRatingGate."
     );
   }
 
-  return state;
+  return rating;
 };
 
 /**
- * What stands where a rated series or episode body would be, until this
- * browser confirms the rating. The confirmation stays in `localStorage`, out
- * of the request, and is read after mount: the server renders the
- * interstitial for every reader whose birth date does not prove the rating,
- * and the body is neither in that markup nor in the DOM until the reader
- * confirms.
+ * The interstitial a rated series, episode, or chart renders in place of its
+ * body until this browser confirms the rating: why the page is closed, and the
+ * two ways out.
  *
- * It is still in the response. `Content`'s children are Server Components
- * passed to a Client Component, so the server serializes them into the RSC
- * payload the page hydrates from whether or not they are shown, and the
- * titles, synopsis, and lists of a rated page can be read from its source.
- * The gate is a self-declaration and keeps nothing secret: what a reader must
- * not have, such as an episode's pages, the server refuses on its own.
- *
- * `provenAgeRating` is what the reader's own birth date already carries, so a
- * reader the tenant has verified is never asked to say it again.
+ * The page decides on the server, with `ageRatingLeftToConfirm`, and renders
+ * either this or the body, never both. A reader who has not confirmed is
+ * therefore sent neither the body's markup nor its RSC payload. `Confirm`
+ * stores the confirmation in a cookie and re-renders the route, which is
+ * where the body is first rendered for them. The confirmation is still a
+ * self-declaration: what a reader must not have, such as an episode's pages
+ * under the tenant's own age rule, the server refuses on its own.
  *
  * ```tsx
- * <AgeRatingGate.Root provenAgeRating={…} rating={…}>
- *   <AgeRatingGate.Confirmation>
- *     <AgeRatingGate.Heading>
- *       <AgeRatingGate.Title>…</AgeRatingGate.Title>
- *       <AgeRatingGate.Description />
- *     </AgeRatingGate.Heading>
- *     <AgeRatingGate.Actions>
- *       <AgeRatingGate.Confirm />
- *       <AgeRatingGate.Back href="/">…</AgeRatingGate.Back>
- *     </AgeRatingGate.Actions>
- *   </AgeRatingGate.Confirmation>
- *   <AgeRatingGate.Content>…</AgeRatingGate.Content>
+ * <AgeRatingGate.Root rating={…}>
+ *   <AgeRatingGate.Heading>
+ *     <AgeRatingGate.Title>…</AgeRatingGate.Title>
+ *     <AgeRatingGate.Description />
+ *   </AgeRatingGate.Heading>
+ *   <AgeRatingGate.Actions>
+ *     <AgeRatingGate.Confirm />
+ *     <AgeRatingGate.Back href="/">…</AgeRatingGate.Back>
+ *   </AgeRatingGate.Actions>
  * </AgeRatingGate.Root>
  * ```
  */
 const AgeRatingGate = ({
   children,
-  provenAgeRating,
   rating,
 }: {
-  /** `AgeRatingGate.Confirmation` and `AgeRatingGate.Content`. */
+  /** `AgeRatingGate.Heading` and `AgeRatingGate.Actions`. */
   children: ReactNode;
-  provenAgeRating?: NamedAgeRating;
-  rating?: RestrictedAgeRating;
-}) => {
-  const tenantId = useTenantId();
-  const confirmed = useConfirmedAgeRating(tenantId);
-
-  const open =
-    ageRatingSatisfiedBy(rating, provenAgeRating) ||
-    ageRatingConfirmedBy(rating, confirmed);
-
-  const state = useMemo(() => ({ open, rating }), [open, rating]);
-
-  return <AgeRatingGateContext value={state}>{children}</AgeRatingGateContext>;
-};
-
-/** The gated body, rendered once the rating is satisfied. */
-const AgeRatingGateContent = ({ children }: { children: ReactNode }) => {
-  const { open } = useAgeRatingGateState();
-
-  return open ? children : null;
-};
-
-/** The interstitial: why the page is closed, and the two ways out. */
-const AgeRatingGateConfirmation = ({ children }: { children: ReactNode }) => {
-  const { open } = useAgeRatingGateState();
-
-  return open ? null : (
+  /** The rating the reader is asked to confirm. */
+  rating: RestrictedAgeRating;
+}) => (
+  <AgeRatingGateContext value={rating}>
     <div className="mx-auto grid max-w-6xl px-6 py-10">
       <EmptyState.Root>{children}</EmptyState.Root>
     </div>
-  );
-};
+  </AgeRatingGateContext>
+);
 
 const AgeRatingGateHeading = ({ children }: { children: ReactNode }) => (
   <EmptyState.Heading>{children}</EmptyState.Heading>
@@ -121,7 +80,7 @@ const AgeRatingGateTitle = ({ children }: { children: ReactNode }) => (
  * front of something other than a series says it in `children`.
  */
 const AgeRatingGateDescription = ({ children }: { children?: ReactNode }) => {
-  const { rating } = useAgeRatingGateState();
+  const rating = useAgeRatingGateRating();
 
   return (
     <EmptyState.Description>
@@ -133,7 +92,7 @@ const AgeRatingGateDescription = ({ children }: { children?: ReactNode }) => {
 const SeriesAgeGateDescription = ({
   rating,
 }: {
-  rating?: RestrictedAgeRating;
+  rating: RestrictedAgeRating;
 }) => {
   switch (rating) {
     case "r18": {
@@ -162,19 +121,31 @@ const AgeRatingGateActions = ({ children }: { children: ReactNode }) => (
   </EmptyState.Actions>
 );
 
-/** Stores the reader's confirmation of the gate's rating, which opens it. */
+/**
+ * Stores the reader's confirmation of the gate's rating and re-renders the
+ * page, which opens it. A form, so it works before the page has hydrated.
+ */
 const AgeRatingGateConfirm = () => {
-  const { rating } = useAgeRatingGateState();
-  const tenantId = useTenantId();
-
-  const onConfirm = () => {
-    if (rating) {
-      writeConfirmedAgeRating(tenantId, rating);
-    }
-  };
+  const rating = useAgeRatingGateRating();
 
   return (
-    <Button onClick={onConfirm} size="lg" type="button" variant="secondary">
+    <form action={confirmAgeRatingAction}>
+      <input name="rating" type="hidden" value={rating} />
+      <AgeRatingGateConfirmButton rating={rating} />
+    </form>
+  );
+};
+
+/** Disabled while the confirmation is on its way, so it is sent once. */
+const AgeRatingGateConfirmButton = ({
+  rating,
+}: {
+  rating: RestrictedAgeRating;
+}) => {
+  const { pending } = useFormStatus();
+
+  return (
+    <Button disabled={pending} size="lg" type="submit" variant="secondary">
       <AgeRatingGateConfirmLabel rating={rating} />
     </Button>
   );
@@ -183,7 +154,7 @@ const AgeRatingGateConfirm = () => {
 const AgeRatingGateConfirmLabel = ({
   rating,
 }: {
-  rating?: RestrictedAgeRating;
+  rating: RestrictedAgeRating;
 }) => {
   switch (rating) {
     case "r18": {
@@ -220,8 +191,6 @@ export {
   AgeRatingGateActions as Actions,
   AgeRatingGateBack as Back,
   AgeRatingGateConfirm as Confirm,
-  AgeRatingGateConfirmation as Confirmation,
-  AgeRatingGateContent as Content,
   AgeRatingGateDescription as Description,
   AgeRatingGateHeading as Heading,
   AgeRatingGateTitle as Title,
