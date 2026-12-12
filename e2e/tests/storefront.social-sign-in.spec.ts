@@ -159,7 +159,7 @@ const expectSignInRefused = async (
   message: string
 ): Promise<void> => {
   await page.waitForURL(
-    (url) => url.pathname.endsWith("/login") && url.searchParams.has("error")
+    (url) => url.pathname.endsWith("/login") && url.searchParams.has("notice")
   );
   await expectLoginPage(page);
   await expect(page.getByText(message)).toBeVisible();
