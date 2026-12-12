@@ -99,7 +99,8 @@ type PublicConfig struct {
 	// Fields has one entry per field the provider declares, in its order.
 	Fields []FieldState
 	// Ready is true when the settings are enabled, a domain is stored, and
-	// every field the provider requires is stored: only then is mail accepted,
+	// every field the provider requires is stored with a value the provider
+	// accepts, which is what Fields reports: only then is mail accepted,
 	// and only then does an answer's Reply-To name [ReplyAddress].
 	Ready     bool
 	CreatedAt time.Time
