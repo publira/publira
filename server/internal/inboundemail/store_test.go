@@ -166,9 +166,10 @@ func TestStoreStoresATokenOfTheMinimumLength(t *testing.T) {
 	}
 }
 
-// A token stored before its field declared a minimum length stops
-// authenticating mail until it is replaced with a longer one.
-func TestStoreReadsATokenStoredShortAsUnavailable(t *testing.T) {
+// A token stored before its field declared a minimum length keeps
+// authenticating, and saving the other settings leaves it as it is: only a
+// replacement is held to the minimum.
+func TestStoreKeepsATokenStoredBeforeTheMinimum(t *testing.T) {
 	store, queries := newStore(t)
 	tenantID := uuid.New()
 	encrypted, err := testEncryptor(t).EncryptString("token")
@@ -186,37 +187,20 @@ func TestStoreReadsATokenStoredShortAsUnavailable(t *testing.T) {
 		Domain:               sql.NullString{String: "reply.example.com", Valid: true},
 		CredentialsEncrypted: credentials,
 	}
-	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); !errors.Is(err, ErrSecretTooShort) || !IsUnavailable(err) {
-		t.Fatalf("LoadEnabledSecrets error = %v, want %v", err, ErrSecretTooShort)
-	}
-	cfg, err := store.GetPublic(t.Context(), tenantID)
-	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
-	}
-	if field, _ := cfg.Field(sendgrid.FieldWebhookToken); cfg.Ready || field.Configured {
-		t.Fatalf("GetPublic = %+v, want the token read as not stored and the settings not ready", cfg)
-	}
-	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
-		Provider: sendgrid.ID,
-		Enabled:  true,
-		Domain:   "reply.example.com",
-	}, AuditMeta{}); !errors.Is(err, ErrFieldsRequired) {
-		t.Fatalf("Upsert keeping the short token error = %v, want %v", err, ErrFieldsRequired)
-	}
 
-	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
+	cfg, err := store.Upsert(t.Context(), tenantID, UpdateInput{
 		Provider: sendgrid.ID,
 		Enabled:  true,
-		Domain:   "reply.example.com",
-		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken)},
-	}, AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+		Domain:   "reply.example.org",
+	}, AuditMeta{})
+	if err != nil {
+		t.Fatalf("Upsert of the domain alone: %v", err)
 	}
-	if _, _, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil {
-		t.Fatalf("LoadEnabledSecrets after the token is replaced: %v", err)
+	if !cfg.Ready {
+		t.Fatalf("config = %+v, want ready", cfg)
 	}
-	if cfg, err := store.GetPublic(t.Context(), tenantID); err != nil || !cfg.Ready {
-		t.Fatalf("GetPublic after the token is replaced = %+v, %v, want ready", cfg, err)
+	if _, loaded, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil || loaded[sendgrid.FieldWebhookToken] != "token" {
+		t.Fatalf("LoadEnabledSecrets = %v, %v, want the stored token", loaded, err)
 	}
 }
 

@@ -137,7 +137,7 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("list earlier contact message entries: %w", err)
 		}
-		inbound, err := inboundemail.New(queries, cfg.Encryptor, inboundproviders.Registry(), nil, cfg.Logger).GetPublic(ctx, tenantID)
+		inbound, err := inboundemail.New(queries, nil, inboundproviders.Registry(), nil, cfg.Logger).GetPublic(ctx, tenantID)
 		if err != nil {
 			return fmt.Errorf("load tenant inbound email settings: %w", err)
 		}

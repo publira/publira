@@ -41,8 +41,8 @@ type Field struct {
 	// Required fields must be stored before the provider's mail is accepted.
 	Required bool
 	// MinLength is the fewest characters a value may have, or 0 for no
-	// bound. A shorter value is refused when it is stored, and one stored
-	// before the bound was declared is read as not configured.
+	// bound. A shorter value is refused when it is stored; one stored before
+	// the bound was declared is still read until it is replaced.
 	MinLength int
 }
 

@@ -65,35 +65,6 @@ func TestContactMessageReplyEmailNamesTheMessageAddressOnceInboundIsReady(t *tes
 	if got, want := mailer.sent[0].email.ReplyTo, "contact+ContactInb01@reply.aoto.example.test"; got != want {
 		t.Fatalf("Reply-To = %q, want %q", got, want)
 	}
-
-	// A webhook token saved before tokens had a minimum length no longer
-	// receives mail, so the reply goes back to the author until it is replaced.
-	env.storeInboundWebhookToken(t, ctx, "token")
-	mailer = &recordingMailer{}
-	if err := env.replyHandler(mailer)(ctx, env.replyEvent(t, entry.ID)); err != nil {
-		t.Fatalf("contact message reply email handler: %v", err)
-	}
-	if got := mailer.sent[0].email.ReplyTo; got != "kei@aoto.example.test" {
-		t.Fatalf("Reply-To = %q with a webhook token too short to receive mail, want the author's address", got)
-	}
-}
-
-// storeInboundWebhookToken writes token into the tenant's stored inbound email
-// settings as they are, the way a row saved before the field declared its
-// minimum length holds it.
-func (e contactMessageEnv) storeInboundWebhookToken(t *testing.T, ctx context.Context, token string) {
-	t.Helper()
-
-	sealed, err := e.encryptor.EncryptString(token)
-	if err != nil {
-		t.Fatalf("seal the webhook token: %v", err)
-	}
-	if _, err := e.pg.DB.ExecContext(ctx,
-		`UPDATE tenant_inbound_email_config SET credentials_encrypted = jsonb_build_object($2::text, $3::text) WHERE tenant_id = $1`,
-		e.tenantID, sendgrid.FieldWebhookToken, sealed,
-	); err != nil {
-		t.Fatalf("store the webhook token: %v", err)
-	}
 }
 
 // A reply the reader mailed back is announced with the mail a new message
