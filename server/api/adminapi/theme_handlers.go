@@ -129,6 +129,73 @@ func themeColorContrastRatio(firstColor string, secondColor string) float64 {
 	return (math.Max(first, second) + 0.05) / (math.Min(first, second) + 0.05)
 }
 
+// themeContrastPair is a text color and the color it is drawn on, by the
+// names of their request fields.
+type themeContrastPair struct {
+	background string
+	foreground string
+}
+
+// themeTextGrounds are the grounds the screens lay running text on: the page,
+// the surfaces and cards set on it, and the menus and dialogs that open over
+// them. Each comes with a text color of its own, and every color in
+// themeTextColorsOnGrounds is set as text on all four.
+var themeTextGrounds = []string{"background_color", "surface_color", "card_color", "popover_color"}
+
+// themeTextColorsOnGrounds are the colors the screens set as text on those
+// grounds besides each ground's own text color: muted text for secondary
+// lines, the primary color for links and emphasis, and the secondary and
+// status colors for counts, notices, and error messages.
+var themeTextColorsOnGrounds = []string{
+	"muted_foreground_color",
+	"primary_color",
+	"secondary_color",
+	"success_color",
+	"warning_color",
+	"destructive_color",
+	"info_color",
+}
+
+// themeTextContrastPairs is every pair of theme colors the screens render as
+// text over a ground, in the order a violation is looked for. The console's
+// settings form checks its own copy, THEME_TEXT_CONTRAST_PAIRS in
+// packages/utils/src/theme-contrast.ts, and both are compared with
+// packages/utils/testdata/theme-text-contrast-pairs.json, so the two refuse
+// the same palettes.
+//
+// The list is each filled color with the text color drawn on it, the text and
+// muted text drawn on the muted fill, and the colors above on each of the
+// grounds above. Left out on purpose:
+//
+//   - the accent color as text, and the border, input, and ring colors: the
+//     screens draw no text in them;
+//   - a filled color as a ground for any text but its own text color, and the
+//     muted fill for any but the text and muted text colors: the screens set
+//     no other text on them.
+var themeTextContrastPairs = func() []themeContrastPair {
+	pairs := []themeContrastPair{
+		{"primary_color", "primary_foreground_color"},
+		{"secondary_color", "secondary_foreground_color"},
+		{"accent_color", "accent_foreground_color"},
+		{"background_color", "foreground_color"},
+		{"surface_color", "surface_foreground_color"},
+		{"card_color", "card_foreground_color"},
+		{"popover_color", "popover_foreground_color"},
+		{"muted_color", "muted_foreground_color"},
+		{"success_color", "success_foreground_color"},
+		{"warning_color", "warning_foreground_color"},
+		{"destructive_color", "destructive_foreground_color"},
+		{"info_color", "info_foreground_color"},
+		{"muted_color", "foreground_color"},
+	}
+	for _, foreground := range themeTextColorsOnGrounds {
+		for _, background := range themeTextGrounds {
+			pairs = append(pairs, themeContrastPair{background, foreground})
+		}
+	}
+	return pairs
+}()
+
 // themeColors is what the light palette (TenantTheme) and the dark one
 // (TenantThemePalette) have in common: the same colors under the same names.
 type themeColors interface {
@@ -208,23 +275,7 @@ func normalizeThemeColors(colors themeColors, prefix string) ([]string, error) {
 		normalized[i] = v
 		byName[f.name] = v
 	}
-	for _, pair := range []struct {
-		background string
-		foreground string
-	}{
-		{"primary_color", "primary_foreground_color"},
-		{"secondary_color", "secondary_foreground_color"},
-		{"accent_color", "accent_foreground_color"},
-		{"background_color", "foreground_color"},
-		{"surface_color", "surface_foreground_color"},
-		{"card_color", "card_foreground_color"},
-		{"popover_color", "popover_foreground_color"},
-		{"muted_color", "muted_foreground_color"},
-		{"success_color", "success_foreground_color"},
-		{"warning_color", "warning_foreground_color"},
-		{"destructive_color", "destructive_foreground_color"},
-		{"info_color", "info_foreground_color"},
-	} {
+	for _, pair := range themeTextContrastPairs {
 		ratio := themeColorContrastRatio(byName[pair.background], byName[pair.foreground])
 		if ratio < minimumThemeTextContrastRatio {
 			background := prefix + "." + pair.background

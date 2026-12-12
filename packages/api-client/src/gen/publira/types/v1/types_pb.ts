@@ -1382,9 +1382,9 @@ export const TenantThemeSchema: GenMessage<TenantTheme> = /*@__PURE__*/
 /**
  * The colors of a tenant's dark theme, the second palette a reader reads in
  * while reading in dark. Each field means what the field of the same name in
- * TenantTheme means, and the same contrast holds between each color and its
- * foreground. The fonts and the branding images are TenantTheme's alone: the
- * two palettes share them.
+ * TenantTheme means, and the same contrast holds between each pair of colors
+ * drawn as text on one another. The fonts and the branding images are
+ * TenantTheme's alone: the two palettes share them.
  *
  * @generated from message publira.types.v1.TenantThemePalette
  */

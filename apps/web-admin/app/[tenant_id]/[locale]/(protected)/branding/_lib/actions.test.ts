@@ -1,4 +1,5 @@
 import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables";
+import type { TenantThemeColors } from "@publira/utils/theme-css-variables";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
@@ -117,6 +118,10 @@ beforeAll(async () => {
   await import("./actions");
 });
 
+/** The error a ground and the primary color set as text on it get. */
+const primaryOn = (ground: string, ratio: string) =>
+  `The contrast ratio between ${ground} and Primary color must be at least 4.5:1 (currently ${ratio}:1).`;
+
 describe("updateTenantThemeSettingsAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -148,6 +153,32 @@ describe("updateTenantThemeSettingsAction", () => {
     });
     expect(mockUpdateTenantThemeSettings).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a primary color unreadable as a link on the grounds it is set on, though its own text reads on it", async () => {
+    const { updateTenantThemeSettingsAction } = await import("./actions");
+
+    const result = await updateTenantThemeSettingsAction(
+      null,
+      themeFormData({
+        ...DEFAULT_TENANT_THEME_COLORS,
+        primaryColor: "#ffe680",
+        primaryForegroundColor: "#000000",
+      })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        backgroundColor: primaryOn("Background color", "1.14"),
+        cardColor: primaryOn("Card color", "1.24"),
+        popoverColor: primaryOn("Popover color", "1.24"),
+        primaryColor: primaryOn("Background color", "1.14"),
+        surfaceColor: primaryOn("Surface color", "1.19"),
+      },
+      message: "Check these color pairs so the text stays readable.",
+      ok: false,
+    });
+    expect(mockUpdateTenantThemeSettings).not.toHaveBeenCalled();
   });
 
   it("saves the default colors", async () => {
@@ -207,12 +238,36 @@ describe("updateTenantThemeSettingsAction", () => {
   });
 });
 
-/** A dark palette that passes the contrast check: the defaults' ink on paper. */
+/** A dark palette that passes the contrast check: the development seed's. */
 const DARK_COLORS = {
-  ...DEFAULT_TENANT_THEME_COLORS,
-  backgroundColor: "#1f1d1a",
-  foregroundColor: "#f5f5f2",
-};
+  accentColor: "#1e2a42",
+  accentForegroundColor: "#c3d2f0",
+  backgroundColor: "#171614",
+  borderColor: "#3a3934",
+  cardColor: "#23221f",
+  cardForegroundColor: "#ecebe6",
+  destructiveColor: "#e87a7a",
+  destructiveForegroundColor: "#2b0707",
+  foregroundColor: "#ecebe6",
+  infoColor: "#84acd8",
+  infoForegroundColor: "#0b1a2b",
+  inputColor: "#46453f",
+  mutedColor: "#2b2a26",
+  mutedForegroundColor: "#aaa8a1",
+  popoverColor: "#23221f",
+  popoverForegroundColor: "#ecebe6",
+  primaryColor: "#8ea9e0",
+  primaryForegroundColor: "#0f1d3a",
+  ringColor: "#8ea9e0",
+  secondaryColor: "#ea7a52",
+  secondaryForegroundColor: "#220902",
+  successColor: "#7cc796",
+  successForegroundColor: "#0b2414",
+  surfaceColor: "#1d1c19",
+  surfaceForegroundColor: "#ecebe6",
+  warningColor: "#e3b264",
+  warningForegroundColor: "#2a1a02",
+} satisfies TenantThemeColors;
 
 describe("updateTenantDarkThemeAction", () => {
   beforeEach(() => {
