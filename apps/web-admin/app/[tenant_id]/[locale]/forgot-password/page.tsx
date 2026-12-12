@@ -24,10 +24,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 interface ForgotPasswordPageProps {
   params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    email?: string;
-    requested?: string;
-  }>;
+  searchParams: Promise<{ requested?: string }>;
 }
 
 const ForgotPasswordFallback = () => (
@@ -42,9 +39,7 @@ const ForgotPasswordPageContent = async ({
 }: ForgotPasswordPageProps) => {
   const tenantId = await getTenantId();
 
-  const { defaultEmail, requested } = parseForgotPasswordSearchParams(
-    await searchParams
-  );
+  const { requested } = parseForgotPasswordSearchParams(await searchParams);
 
   return requested ? (
     <AuthScreen.Body>
@@ -89,7 +84,6 @@ const ForgotPasswordPageContent = async ({
             <Field.Content>
               <Input
                 autoComplete="email"
-                defaultValue={defaultEmail}
                 name="email"
                 placeholder="admin@example.com"
                 required

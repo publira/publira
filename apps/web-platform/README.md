@@ -10,6 +10,7 @@ The cross-tenant operations console for platform operators. Its responsibilities
 - There is no `/logout` route. Signing out goes through the header's Server Action only
 - Session cookie: `__Host-publira_web_platform_auth`, written beside `publira_web_platform_auth`, which is the one read in this release. This and the console's other sign-in cookies are named with `hostCookieName` from `@publira/web-session/cookie-name`, which leaves the prefix off under `next dev`
 - Login device cookie: `__Host-publira_web_platform_login_device` (`lib/login-device-cookie.ts`), the token a right password earns so the next password sign-in from the same browser is rate-limited on its own. Signing out leaves it in place
+- Reset request cookie: `__Host-publira_web_platform_reset_password_email` (`app/[locale]/reset-password/_lib/requested-email-cookie.ts`), the address a password reset was just requested for, which `/reset-password/requested` names. It lasts one minute and is written under the prefixed name alone
 - Roles: `platform_super_admin`, `platform_operator`, `platform_auditor` (`server/internal/auth/roles.go`; their permissions are in `server/cmd/publira/README.md`)
 - Screens are guarded in `app/[locale]/(protected)/layout.tsx`
 

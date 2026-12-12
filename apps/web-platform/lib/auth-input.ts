@@ -76,15 +76,6 @@ export const authTokenFormSchema = async (locale: Locale) => {
     });
 };
 
-/**
- * Email shown on a confirmation-pending screen. Not an input we act on, so a
- * malformed value is dropped rather than 404ing the page.
- */
-export const emailSearchParamSchema = searchParamString({
-  fallback: "",
-  maxLength: 255,
-}).transform((value) => (z.email().safeParse(value).success ? value : ""));
-
 export const emailFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
   const required = t("platform.auth.fields.email_required");

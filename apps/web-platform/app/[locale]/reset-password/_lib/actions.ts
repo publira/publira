@@ -12,6 +12,8 @@ import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { requestPlatformPasswordReset } from "#lib/password-reset";
 
+import { writeResetPasswordRequestedEmail } from "./requested-email-cookie";
+
 const requestPasswordResetFormSchema = async (locale: Locale) =>
   z.object({
     email: await emailFormSchema(locale),
@@ -46,6 +48,6 @@ export const requestPasswordResetAction = async (
     return { message: result.message, ok: false };
   }
 
-  const params = new URLSearchParams({ email });
-  redirect(`/reset-password/requested?${params.toString()}`);
+  await writeResetPasswordRequestedEmail(email);
+  redirect("/reset-password/requested");
 };
