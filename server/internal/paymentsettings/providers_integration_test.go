@@ -256,7 +256,8 @@ func TestStoreRetiresAProviderThatStillHasPayments(t *testing.T) {
 
 // A test purchase and a sale older than [paymentsettings.RefundWindow] keep no
 // retired provider's credentials, refunded or not, while a live sale younger
-// than it does.
+// than it does, and so does a refund staff asked for that the provider has yet
+// to settle, however old the sale.
 func TestStoreDeletesAProviderLeftWithTestAndOldSales(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -284,7 +285,7 @@ func TestStoreDeletesAProviderLeftWithTestAndOldSales(t *testing.T) {
 		return id
 	}
 	insertSale("pi_test_sale", time.Now(), true)
-	insertSale("pi_old_sale", time.Now().Add(-paymentsettings.RefundWindow-time.Hour), false)
+	old := insertSale("pi_old_sale", time.Now().Add(-paymentsettings.RefundWindow-time.Hour), false)
 	recent := insertSale("pi_recent_sale", time.Now(), false)
 
 	if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || !retired {
@@ -301,6 +302,24 @@ func TestStoreDeletesAProviderLeftWithTestAndOldSales(t *testing.T) {
 		recent, time.Now().Add(-paymentsettings.RefundWindow-time.Hour)); err != nil {
 		t.Fatalf("age the recent sale: %v", err)
 	}
+
+	// A refund staff asked for on the old sale, in full or in part, keeps it
+	// until the provider settles the refund.
+	for _, pending := range []struct{ name, set, clear string }{
+		{"in full", `revoked_at = now(), revocation_reason = 'staff'`, `revoked_at = NULL, revocation_reason = NULL`},
+		{"in part", `staff_refund_requested_amount = 100`, `staff_refund_requested_amount = NULL`},
+	} {
+		if _, err := pg.DB.ExecContext(ctx, `UPDATE purchases SET `+pending.set+` WHERE id = $1`, old); err != nil {
+			t.Fatalf("ask for a refund %s: %v", pending.name, err)
+		}
+		if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || !retired {
+			t.Fatalf("removing it with a refund %s waiting on an old sale: retired %v, %v; want it kept retired", pending.name, retired, err)
+		}
+		if _, err := pg.DB.ExecContext(ctx, `UPDATE purchases SET `+pending.clear+` WHERE id = $1`, old); err != nil {
+			t.Fatalf("settle the refund %s: %v", pending.name, err)
+		}
+	}
+
 	if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || retired {
 		t.Fatalf("removing it with only test and old sales left: retired %v, %v; want it deleted", retired, err)
 	}

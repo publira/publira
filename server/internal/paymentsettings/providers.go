@@ -249,8 +249,8 @@ const RefundWindow = 365 * 24 * time.Hour
 // started before it was removed and paid since. Removing a retired provider
 // again deletes it, once [RetiredProviderGrace] has passed since it was
 // retired and it has no live payment younger than [RefundWindow] that a
-// refund may reach and no subscription it bills; until then it stays
-// retired. A provider the tenant does not hold is [ErrProviderNotHeld]. Run
+// refund may reach, no refund staff asked for still waiting for it, and no
+// subscription it bills; until then it stays retired. A provider the tenant does not hold is [ErrProviderNotHeld]. Run
 // it in a transaction.
 func (s *Store) RemoveProvider(ctx context.Context, tenantID uuid.UUID, provider string, audit AuditMeta) (Providers, bool, error) {
 	provider = strings.TrimSpace(provider)
@@ -286,7 +286,8 @@ func (s *Store) RemoveProvider(ctx context.Context, tenantID uuid.UUID, provider
 
 // removable reports whether row, a provider the tenant holds, may be deleted:
 // retired for longer than [RetiredProviderGrace], with nothing of the
-// tenant's sold within [RefundWindow] or billed left for it to act on.
+// tenant's sold within [RefundWindow], refunded, or billed left for it to act
+// on.
 func (s *Store) removable(ctx context.Context, row dbmodels.TenantPaymentProvider) (bool, error) {
 	if !row.RetiredAt.Valid || time.Since(row.RetiredAt.Time) < RetiredProviderGrace {
 		return false, nil
