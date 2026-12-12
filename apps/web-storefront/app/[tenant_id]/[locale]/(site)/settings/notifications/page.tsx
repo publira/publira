@@ -18,6 +18,7 @@ import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
 import { getTenantWebPushPublicKey } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
+import { SettingsFlash } from "../_components/settings-flash";
 import { BrowserNotificationsCard } from "./_components/browser-notifications-card";
 import { NotificationPreferencesGrid } from "./_components/notification-preferences-grid";
 import { updateNotificationSettingsAction } from "./_lib/actions";
@@ -107,8 +108,13 @@ const NotificationsSectionFallback = () => (
   </section>
 );
 
-const NotificationsSettingsPage = () => (
+const NotificationsSettingsPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/settings/notifications">) => (
   <div className="space-y-6">
+    <Suspense fallback={null}>
+      <SettingsFlash searchParams={searchParams} />
+    </Suspense>
     <SectionErrorBoundary
       title={
         <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

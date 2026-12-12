@@ -2,10 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import {
-  toFormErrorMessage,
-  validationErrorMessage,
-} from "@publira/utils/field-errors";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -29,17 +26,23 @@ import {
   writePublicSessionCookie,
 } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { emailRefusalMessage } from "#lib/email-refusal-message";
+import {
+  emailRefusalMessage,
+  emailRefusalNotice,
+} from "#lib/email-refusal-message";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import {
+  emailFieldNotice,
+  passwordFieldNotice,
+  settingsFormNotice,
+  settingsNoticePath,
+} from "#lib/settings-notice";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 
 import { confirmationRefusalMessage } from "./confirmation-refusal";
-import {
-  buildSecuritySettingsPath,
-  SECURITY_SETTINGS_RETURN_TO,
-} from "./security-path";
+import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 const requestEmailChangeFormSchema = async (locale: Locale) => {
   const [currentEmail, currentPassword, newEmail, tenantId] = await Promise.all(
@@ -68,10 +71,7 @@ export const requestEmailChangeAction = async (
   // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    requestEmailChangeFormSchema(submittedLocale),
-  ]);
+  const schema = await requestEmailChangeFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -84,13 +84,14 @@ export const requestEmailChangeAction = async (
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, {
-        fallback: validationErrorMessage(submittedLocale),
-        locale: submittedLocale,
+      SECURITY_SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {
+        currentEmail: emailFieldNotice,
+        currentPassword: passwordFieldNotice,
+        newEmail: emailFieldNotice,
       })
     );
 
@@ -123,25 +124,21 @@ export const requestEmailChangeAction = async (
   );
 
   if (!emailChange.ok) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      emailRefusalMessage(
-        t,
-        emailChange.emailRefusal,
-        t("storefront.settings.email_change_failed")
-      )
+      SECURITY_SETTINGS_RETURN_TO,
+      emailRefusalNotice(emailChange.emailRefusal, "email_change_failed")
     );
 
     redirect(errorPath);
   }
 
-  const successPath = await buildSecuritySettingsPath(
+  const successPath = await settingsNoticePath(
     locale,
     tenantId,
-    "success",
-    t("storefront.settings.email_change_requested")
+    SECURITY_SETTINGS_RETURN_TO,
+    "email_change_requested"
   );
 
   redirect(successPath);
@@ -188,13 +185,13 @@ export const confirmEmailChangeWithProviderAction = async (
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, {
-        fallback: validationErrorMessage(submittedLocale),
-        locale: submittedLocale,
+      SECURITY_SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {
+        currentEmail: emailFieldNotice,
+        newEmail: emailFieldNotice,
       })
     );
 
@@ -310,11 +307,11 @@ export const requestEmailChangeWithPasskeyAction = async (
   }
 
   redirect(
-    await buildSecuritySettingsPath(
+    await settingsNoticePath(
       locale,
       tenantId,
-      "success",
-      t("storefront.settings.email_change_requested")
+      SECURITY_SETTINGS_RETURN_TO,
+      "email_change_requested"
     )
   );
 };
@@ -360,10 +357,7 @@ export const changePasswordAction = async (
   // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    changePasswordFormSchema(submittedLocale),
-  ]);
+  const schema = await changePasswordFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -376,13 +370,22 @@ export const changePasswordAction = async (
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, {
-        fallback: validationErrorMessage(submittedLocale),
-        locale: submittedLocale,
+      SECURITY_SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {
+        // The two refinements below name these fields; anything else on them
+        // is a field left empty.
+        confirmPassword: (issue) =>
+          issue.code === "custom"
+            ? "password_mismatch"
+            : passwordFieldNotice(issue),
+        currentPassword: passwordFieldNotice,
+        newPassword: (issue) =>
+          issue.code === "custom"
+            ? "password_unchanged"
+            : passwordFieldNotice(issue),
       })
     );
 
@@ -408,11 +411,11 @@ export const changePasswordAction = async (
   );
 
   if (!changed) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      t("storefront.settings.password_change_failed")
+      SECURITY_SETTINGS_RETURN_TO,
+      "password_change_failed"
     );
 
     redirect(errorPath);
@@ -423,11 +426,11 @@ export const changePasswordAction = async (
   // cookie's place before the redirect.
   await writePublicSessionCookie(changed, tenantId);
 
-  const successPath = await buildSecuritySettingsPath(
+  const successPath = await settingsNoticePath(
     locale,
     tenantId,
-    "success",
-    t("storefront.settings.password_changed")
+    SECURITY_SETTINGS_RETURN_TO,
+    "password_changed"
   );
 
   redirect(successPath);
@@ -453,10 +456,7 @@ export const linkIdentityAction = async (formData: FormData): Promise<void> => {
   await assertSameOrigin();
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    linkedAccountFormSchema(submittedLocale),
-  ]);
+  const schema = await linkedAccountFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -467,11 +467,11 @@ export const linkIdentityAction = async (formData: FormData): Promise<void> => {
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSecuritySettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      t("storefront.settings.linked_account_link_failed")
+      SECURITY_SETTINGS_RETURN_TO,
+      "linked_account_link_failed"
     );
 
     redirect(errorPath);
@@ -579,11 +579,11 @@ const unlinkIdentity = async (
   }
 
   redirect(
-    await buildSecuritySettingsPath(
+    await settingsNoticePath(
       locale,
       tenantId,
-      "success",
-      t("storefront.settings.linked_account_unlinked")
+      SECURITY_SETTINGS_RETURN_TO,
+      "linked_account_unlinked"
     )
   );
 };
@@ -628,10 +628,7 @@ export const unlinkIdentityWithProviderAction = async (
   await assertSameOrigin();
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    unlinkWithProviderFormSchema(submittedLocale),
-  ]);
+  const schema = await unlinkWithProviderFormSchema(submittedLocale);
 
   // A form that names no tenant did not come from the page, and nothing can be
   // built for it to go back to without one: it is turned away as it is.
@@ -654,11 +651,11 @@ export const unlinkIdentityWithProviderAction = async (
 
   if (!parsed.success) {
     redirect(
-      await buildSecuritySettingsPath(
+      await settingsNoticePath(
         submittedLocale,
         tenant.data,
-        "error",
-        t("storefront.settings.linked_account_unlink_failed")
+        SECURITY_SETTINGS_RETURN_TO,
+        "linked_account_unlink_failed"
       )
     );
   }

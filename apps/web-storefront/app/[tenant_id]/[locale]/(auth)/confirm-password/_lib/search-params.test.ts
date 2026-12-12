@@ -5,14 +5,8 @@ import { parseConfirmPasswordSearchParams } from "./search-params";
 const VALID_TOKEN = "b".repeat(64);
 
 describe("parseConfirmPasswordSearchParams", () => {
-  it("reads a valid token and error message", () => {
-    expect(
-      parseConfirmPasswordSearchParams({
-        error: "  Could not reset your password  ",
-        token: VALID_TOKEN,
-      })
-    ).toEqual({
-      errorMessage: "Could not reset your password",
+  it("reads a valid token", () => {
+    expect(parseConfirmPasswordSearchParams({ token: VALID_TOKEN })).toEqual({
       token: VALID_TOKEN,
     });
   });
@@ -22,9 +16,6 @@ describe("parseConfirmPasswordSearchParams", () => {
       parseConfirmPasswordSearchParams({
         token: "not-a-token",
       })
-    ).toEqual({
-      errorMessage: undefined,
-      token: "",
-    });
+    ).toEqual({ token: "" });
   });
 });

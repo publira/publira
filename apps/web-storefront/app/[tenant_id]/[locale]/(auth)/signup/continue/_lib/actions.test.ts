@@ -2,7 +2,6 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tenantSiteTag } from "#lib/cache-tags";
-import { getMessagesFor } from "#lib/messages";
 
 const {
   mockAssertSameOrigin,
@@ -203,14 +202,11 @@ describe("continueSignUpAction", () => {
       ...pending,
       tenantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     });
-    const t = await getMessagesFor("en");
 
     const destination = await redirectedTo(form());
 
     expect(destination.pathname).toBe("/en/login");
-    expect(destination.searchParams.get("error")).toBe(
-      t("storefront.auth.social.errors.expired")
-    );
+    expect(destination.searchParams.get("notice")).toBe("social_expired");
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
@@ -235,15 +231,12 @@ describe("continueSignUpAction", () => {
       error: new ConnectError("account suspended", Code.PermissionDenied),
       kind: "refused",
     });
-    const t = await getMessagesFor("en");
 
     const destination = await redirectedTo(form());
 
     expect(destination.pathname).toBe("/en/login");
     expect(destination.searchParams.get("returnTo")).toBe("/series");
-    expect(destination.searchParams.get("error")).toBe(
-      t("errors.rpc.forbidden")
-    );
+    expect(destination.searchParams.get("notice")).toBe("forbidden");
     expect(mockClearPendingSignUp).toHaveBeenCalledOnce();
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });

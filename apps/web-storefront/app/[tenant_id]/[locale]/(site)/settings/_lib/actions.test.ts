@@ -65,29 +65,19 @@ const form = (values: Record<string, string>): FormData => {
   return data;
 };
 
-const flashPath = (
-  path: string,
-  status: "success" | "error",
-  message: string
-): string =>
-  `NEXT_REDIRECT:${path}?${new URLSearchParams({ message, status }).toString()}`;
+const noticePath = (path: string, notice: string): string =>
+  `NEXT_REDIRECT:${path}?${new URLSearchParams({ notice }).toString()}`;
 
-const settingsPath = (status: "success" | "error", message: string): string =>
-  flashPath("/settings", status, message);
+const settingsPath = (notice: string): string =>
+  noticePath("/settings", notice);
 
-const deletedPath = flashPath(
-  "/login",
-  "success",
-  "Your account has been deleted. Thank you for using the site."
-);
+const deletedPath = noticePath("/login", "account_deleted");
 
 const deleteFailed =
   "Could not delete your account. Please check what you entered.";
 
 const lastTenantAdmin =
   "This account is the last tenant admin of this site, so it cannot be deleted. Make another member a tenant admin first.";
-
-const tenantMissing = "Tenant ID not found. Check the URL and try again.";
 
 const profileForm = (values: Record<string, string> = {}): FormData =>
   form({ birthDate: "1990-04-01", name: "Reader", ...values });
@@ -149,7 +139,7 @@ describe("updateProfileAction", () => {
     const { updateProfileAction } = await importActions();
 
     await expect(updateProfileAction(profileForm())).rejects.toThrow(
-      settingsPath("success", "Your profile has been updated.")
+      settingsPath("profile_updated")
     );
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockRequirePublicSession).toHaveBeenCalledWith(
@@ -178,25 +168,25 @@ describe("updateProfileAction", () => {
   });
 
   it.each([
-    ["an empty display name", { name: "  " }, "Enter a display name."],
+    ["an empty display name", { name: "  " }, "name_required"],
     [
       "a display name over 100 characters",
       { name: "a".repeat(101) },
-      "Use 100 characters or fewer for the display name.",
+      "name_too_long",
     ],
     [
       "a date of birth in the future",
       { birthDate: "2999-01-01" },
-      "Enter your date of birth as a past calendar date.",
+      "birth_date_invalid",
     ],
-    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, tenantMissing],
+    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, "invalid"],
   ])(
     "returns %s to settings with the reason, before the session is read",
-    async (_case, values, message) => {
+    async (_case, values, notice) => {
       const { updateProfileAction } = await importActions();
 
       await expect(updateProfileAction(profileForm(values))).rejects.toThrow(
-        settingsPath("error", message)
+        settingsPath(notice)
       );
       expectNothingSent();
     }
@@ -207,10 +197,7 @@ describe("updateProfileAction", () => {
     const { updateProfileAction } = await importActions();
 
     await expect(updateProfileAction(profileForm())).rejects.toThrow(
-      settingsPath(
-        "error",
-        "Could not update your profile. Please try again later."
-      )
+      settingsPath("profile_update_failed")
     );
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
@@ -249,15 +236,15 @@ describe("deleteAccountAction", () => {
   });
 
   it.each([
-    ["a missing password", { password: "" }, "Enter your password."],
-    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, tenantMissing],
+    ["a missing password", { password: "" }, "password_required"],
+    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, "invalid"],
   ])(
     "returns %s to settings with the reason, before the session is read",
-    async (_case, values, message) => {
+    async (_case, values, notice) => {
       const { deleteAccountAction } = await importActions();
 
       await expect(deleteAccountAction(passwordForm(values))).rejects.toThrow(
-        settingsPath("error", message)
+        settingsPath(notice)
       );
       expectNothingSent();
     }
@@ -268,21 +255,25 @@ describe("deleteAccountAction", () => {
 
     await expect(
       deleteAccountAction(passwordForm({ password: "a".repeat(1025) }))
-    ).rejects.toThrow(/^NEXT_REDIRECT:\/settings\?message=.+&status=error$/u);
+    ).rejects.toThrow(settingsPath("invalid"));
     expectNothingSent();
   });
 
   it.each([
-    ["a deletion the API refused", "failed", deleteFailed],
-    ["the tenant's last admin", "last_tenant_admin", lastTenantAdmin],
+    ["a deletion the API refused", "failed", "delete_failed"],
+    [
+      "the tenant's last admin",
+      "last_tenant_admin",
+      "delete_last_tenant_admin",
+    ],
   ])(
     "returns %s to settings and keeps the reader signed in",
-    async (_case, outcome, message) => {
+    async (_case, outcome, notice) => {
       mockDeleteMe.mockResolvedValueOnce(outcome);
       const { deleteAccountAction } = await importActions();
 
       await expect(deleteAccountAction(passwordForm())).rejects.toThrow(
-        settingsPath("error", message)
+        settingsPath(notice)
       );
       expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
     }

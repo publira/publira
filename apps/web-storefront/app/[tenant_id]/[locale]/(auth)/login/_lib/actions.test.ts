@@ -74,8 +74,8 @@ const loginFormData = (): FormData => {
   return data;
 };
 
-/** The message the action sent the reader back to the sign-in page with. */
-const redirectedError = async (): Promise<string | null> => {
+/** The notice the action sent the reader back to the sign-in page with. */
+const redirectedNotice = async (): Promise<string | null> => {
   const { loginAction } = await import("./actions");
 
   try {
@@ -86,7 +86,7 @@ const redirectedError = async (): Promise<string | null> => {
     return new URL(
       path.replace("NEXT_REDIRECT:", ""),
       "https://reader.example"
-    ).searchParams.get("error");
+    ).searchParams.get("notice");
   }
 
   return null;
@@ -164,11 +164,7 @@ describe("loginAction", () => {
       ok: false,
       refusal: "credentials",
     });
-    const t = await getMessagesFor("en");
-
-    await expect(redirectedError()).resolves.toBe(
-      t("storefront.auth.errors.login_failed")
-    );
+    await expect(redirectedNotice()).resolves.toBe("login_failed");
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
     expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
   });
@@ -178,9 +174,7 @@ describe("loginAction", () => {
       ok: false,
       refusal: "rate-limited",
     });
-    const t = await getMessagesFor("en");
-
-    await expect(redirectedError()).resolves.toBe(t("errors.rpc.rate-limited"));
+    await expect(redirectedNotice()).resolves.toBe("rate_limited");
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
 });

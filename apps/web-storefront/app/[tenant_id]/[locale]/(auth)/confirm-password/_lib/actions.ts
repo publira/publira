@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
@@ -18,16 +19,6 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
-
-const tokenOrEmpty = async (
-  locale: Locale,
-  value: string | undefined
-): Promise<string> => {
-  const schema = await authTokenFormSchema(locale);
-  const parsed = schema.safeParse(value);
-
-  return parsed.success ? parsed.data : "";
-};
 
 const confirmPasswordFormSchema = async (locale: Locale) => {
   const [t, confirmPassword, newPassword, tenantId, token] = await Promise.all([
@@ -52,22 +43,6 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
     });
 };
 
-const buildConfirmPasswordErrorPath = async (
-  locale: Locale,
-  tenantId: string,
-  token: string,
-  message: string
-): Promise<string> => {
-  const params = new URLSearchParams({
-    error: message,
-    token,
-  });
-
-  const path = await tenantLocalePath(tenantId, locale, "/confirm-password");
-
-  return `${path}?${params.toString()}`;
-};
-
 const buildLoginPathWithResetResult = async (
   locale: Locale,
   tenantId: string
@@ -78,9 +53,14 @@ const buildLoginPathWithResetResult = async (
   return `${path}?${params.toString()}`;
 };
 
+/**
+ * Set the password the link was mailed for. A refusal stays on the form, with
+ * the token it still holds; a password set ends on the sign-in screen.
+ */
 export const confirmPasswordAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
 
   const input = toFormDataInput(formData, {
@@ -103,16 +83,10 @@ export const confirmPasswordAction = async (
   const parsed = schema.safeParse(input);
 
   if (!parsed.success) {
-    const token = await tokenOrEmpty(submittedLocale, input.token);
-
-    const errorPath = await buildConfirmPasswordErrorPath(
-      submittedLocale,
-      String(input.tenantId ?? ""),
-      token,
-      toFormErrorMessage(parsed.error, { locale: submittedLocale })
-    );
-
-    redirect(errorPath);
+    return {
+      message: toFormErrorMessage(parsed.error, { locale: submittedLocale }),
+      ok: false,
+    };
   }
 
   const { locale, newPassword, tenantId, token } = parsed.data;
@@ -124,18 +98,14 @@ export const confirmPasswordAction = async (
   );
 
   if (!confirmed.ok) {
-    const errorPath = await buildConfirmPasswordErrorPath(
-      locale,
-      tenantId,
-      token,
-      authRequestRefusalMessage(
+    return {
+      message: authRequestRefusalMessage(
         t,
         confirmed.refusal,
         t("storefront.auth.errors.reset_confirm_failed")
-      )
-    );
-
-    redirect(errorPath);
+      ),
+      ok: false,
+    };
   }
 
   // The reset ends every session of the account. A reader who set a first

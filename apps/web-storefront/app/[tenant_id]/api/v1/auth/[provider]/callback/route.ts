@@ -1,4 +1,3 @@
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import { hostCookieDeletions } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -18,16 +17,18 @@ import {
   sealPublicSessionCookie,
 } from "#lib/auth-session";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
-import { emailRefusalMessage } from "#lib/email-refusal-message";
-import { getMessagesFor } from "#lib/messages";
+import { emailRefusalNotice } from "#lib/email-refusal-message";
+import { NOTICE_PARAM_NAME } from "#lib/login-notice";
+import type { LoginNotice } from "#lib/login-notice";
 import { disableMyMfa } from "#lib/mfa";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
-import { mfaDisableRefusalMessage } from "#lib/mfa-refusal-message";
+import { mfaDisableWithSignInRefusalNotice } from "#lib/mfa-refusal-message";
 import { writePendingPasskeyRegistration } from "#lib/pending-passkey-registration";
-import {
-  SIGN_IN_PROVIDER_NAMES,
-  SIGN_IN_PROVIDERS,
-} from "#lib/sign-in-provider";
+import { rpcNotice } from "#lib/rpc-notice";
+import { settingsNoticePath } from "#lib/settings-notice";
+import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
+import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
+import type { SignInProvider } from "#lib/sign-in-provider";
 import {
   clearSignInRequest,
   isExpectedState,
@@ -118,8 +119,22 @@ const readCallbackForm = async (request: Request) => {
 const seeOther = (location: string) =>
   new Response(null, { headers: { Location: location }, status: 303 });
 
-const failure = async (origin: SignInOrigin, message?: string) =>
-  seeOther(await signInFailurePath(origin, message));
+const failure = async (
+  origin: SignInOrigin,
+  notice?: LoginNotice | SettingsNotice,
+  provider?: SignInProvider
+) => seeOther(await signInFailurePath(origin, notice, provider));
+
+/** Back on the settings screen a step was confirmed from, with what it did. */
+const settingsOutcome = async (
+  { locale, tenantId }: SignInRequest,
+  screen: SettingsScreen,
+  notice: SettingsNotice,
+  provider?: SignInProvider
+): Promise<Response> =>
+  seeOther(
+    await settingsNoticePath(locale, tenantId, screen, notice, provider)
+  );
 
 const finishLogin = async (
   request: SignInRequest,
@@ -176,15 +191,10 @@ const finishLogin = async (
     return seeOther(await signUpClosedPath(request));
   }
 
-  const t = await getMessagesFor(request.locale);
-
   return failure(
     request,
-    rpcErrorMessage(outcome.error, t("storefront.auth.social.errors.failed"), {
-      locale: request.locale,
-      overrides: {
-        precondition: t("storefront.auth.social.errors.refused"),
-      },
+    rpcNotice(outcome.error, "social_failed", {
+      precondition: "social_refused",
     })
   );
 };
@@ -234,16 +244,12 @@ const finishDeletion = async (
     return outcome;
   }
 
-  const t = await getMessagesFor(locale);
-
   if (outcome !== "deleted") {
     return failure(
       request,
-      t(
-        outcome === "last_tenant_admin"
-          ? "storefront.settings.delete_last_tenant_admin"
-          : "storefront.settings.delete_failed"
-      )
+      outcome === "last_tenant_admin"
+        ? "delete_last_tenant_admin"
+        : "delete_failed"
     );
   }
 
@@ -256,8 +262,7 @@ const finishDeletion = async (
   const loginPath = await tenantLocalePath(tenantId, locale, "/login");
 
   const params = new URLSearchParams({
-    message: t("storefront.settings.deleted"),
-    status: "success",
+    [NOTICE_PARAM_NAME]: "account_deleted" satisfies LoginNotice,
   });
 
   return seeOther(`${loginPath}?${params.toString()}`);
@@ -267,11 +272,10 @@ const finishEmailChange = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, emailChange, locale, tenantId } = request;
-  const t = await getMessagesFor(locale);
+  const { accessToken, emailChange, tenantId } = request;
 
   if (!emailChange) {
-    return failure(request, t("storefront.settings.email_change_failed"));
+    return failure(request, "email_change_failed");
   }
 
   const requested = await withConfirmingSession(
@@ -294,26 +298,15 @@ const finishEmailChange = async (
   if (!requested.ok) {
     return failure(
       request,
-      emailRefusalMessage(
-        t,
-        requested.emailRefusal,
-        t("storefront.settings.email_change_failed")
-      )
+      emailRefusalNotice(requested.emailRefusal, "email_change_failed")
     );
   }
 
-  const path = await tenantLocalePath(
-    tenantId,
-    locale,
-    CONFIRMING_SCREENS.email_change
+  return settingsOutcome(
+    request,
+    CONFIRMING_SCREENS.email_change,
+    "email_change_requested"
   );
-
-  const params = new URLSearchParams({
-    message: t("storefront.settings.email_change_requested"),
-    status: "success",
-  });
-
-  return seeOther(`${path}?${params.toString()}`);
 };
 
 /**
@@ -324,11 +317,10 @@ const finishMfaDisable = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, locale, mfaCode, tenantId } = request;
-  const t = await getMessagesFor(locale);
+  const { accessToken, mfaCode, tenantId } = request;
 
   if (!mfaCode) {
-    return failure(request, t("storefront.settings.mfa_disable_failed"));
+    return failure(request, "mfa_disable_failed");
   }
 
   const disabled = await withConfirmingSession(
@@ -343,24 +335,14 @@ const finishMfaDisable = async (
   }
 
   if (!disabled.ok) {
-    return failure(
-      request,
-      mfaDisableRefusalMessage(t, locale, disabled, "fresh_sign_in")
-    );
+    return failure(request, mfaDisableWithSignInRefusalNotice(disabled));
   }
 
-  const path = await tenantLocalePath(
-    tenantId,
-    locale,
-    CONFIRMING_SCREENS.mfa_disable
+  return settingsOutcome(
+    request,
+    CONFIRMING_SCREENS.mfa_disable,
+    "mfa_disabled"
   );
-
-  const params = new URLSearchParams({
-    message: t("storefront.settings.mfa_disabled"),
-    status: "success",
-  });
-
-  return seeOther(`${path}?${params.toString()}`);
 };
 
 /**
@@ -371,7 +353,7 @@ const finishLink = async (
   request: SignInRequest,
   signIn: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, locale, tenantId } = request;
+  const { accessToken, tenantId } = request;
 
   const linked = await withConfirmingSession(
     request,
@@ -383,81 +365,39 @@ const finishLink = async (
     return linked;
   }
 
-  const t = await getMessagesFor(locale);
-  const provider = SIGN_IN_PROVIDER_NAMES[signIn.provider];
+  const { provider } = signIn;
 
   switch (linked.kind) {
     case "linked": {
-      const path = await tenantLocalePath(
-        tenantId,
-        locale,
-        CONFIRMING_SCREENS.link
+      return settingsOutcome(
+        request,
+        CONFIRMING_SCREENS.link,
+        "linked_account_linked",
+        provider
       );
-
-      const params = new URLSearchParams({
-        message: t("storefront.settings.linked_account_linked", { provider }),
-        status: "success",
-      });
-
-      return seeOther(`${path}?${params.toString()}`);
     }
 
     case "linked_to_another_account": {
-      return failure(
-        request,
-        t("storefront.settings.linked_account_link_another_account", {
-          provider,
-        })
-      );
+      return failure(request, "linked_account_link_another_account", provider);
     }
 
     case "provider_already_linked": {
-      return failure(
-        request,
-        t("storefront.settings.linked_account_link_already_linked", {
-          provider,
-        })
-      );
+      return failure(request, "linked_account_link_already_linked", provider);
     }
 
     default: {
       return failure(
         request,
-        rpcErrorMessage(
-          linked.error,
-          t("storefront.settings.linked_account_link_failed"),
-          {
-            locale,
-            overrides: {
-              // A token the API could not verify, or a nonce already spent.
-              "invalid-argument": t(
-                "storefront.settings.linked_account_link_unverified",
-                { provider }
-              ),
-              // The tenant stopped offering the provider meanwhile.
-              precondition: t("storefront.auth.social.errors.unavailable"),
-            },
-          }
-        )
+        rpcNotice(linked.error, "linked_account_link_failed", {
+          // A token the API could not verify, or a nonce already spent.
+          "invalid-argument": "linked_account_link_unverified",
+          // The tenant stopped offering the provider meanwhile.
+          precondition: "social_unavailable",
+        }),
+        provider
       );
     }
   }
-};
-
-/** Back on the security settings screen, with what the step did. */
-const securitySettingsOutcome = async (
-  { locale, tenantId }: SignInRequest,
-  message: string
-): Promise<Response> => {
-  const path = await tenantLocalePath(
-    tenantId,
-    locale,
-    CONFIRMING_SCREENS.passkey_add
-  );
-
-  const params = new URLSearchParams({ message, status: "success" });
-
-  return seeOther(`${path}?${params.toString()}`);
 };
 
 /**
@@ -484,11 +424,10 @@ const finishPasskeyRemove = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, locale, target, tenantId } = request;
-  const t = await getMessagesFor(locale);
+  const { accessToken, target, tenantId } = request;
 
   if (!target) {
-    return failure(request, t("storefront.settings.passkey_remove_failed"));
+    return failure(request, "passkey_remove_failed");
   }
 
   const removed = await withConfirmingSession(
@@ -510,24 +449,18 @@ const finishPasskeyRemove = async (
   if (!removed.ok) {
     return failure(
       request,
-      rpcErrorMessage(
-        removed.error,
-        t("storefront.settings.passkey_remove_failed"),
-        {
-          locale,
-          overrides: {
-            "invalid-argument": t("storefront.settings.confirm_unconfirmed"),
-            "not-found": t("storefront.settings.passkey_not_found"),
-            precondition: t("storefront.settings.passkey_last"),
-          },
-        }
-      )
+      rpcNotice(removed.error, "passkey_remove_failed", {
+        "invalid-argument": "confirm_unconfirmed",
+        "not-found": "passkey_not_found",
+        precondition: "passkey_last",
+      })
     );
   }
 
-  return securitySettingsOutcome(
+  return settingsOutcome(
     request,
-    t("storefront.settings.passkey_removed")
+    CONFIRMING_SCREENS.passkey_remove,
+    "passkey_removed"
   );
 };
 
@@ -539,15 +472,11 @@ const finishIdentityUnlink = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, locale, target, tenantId } = request;
-  const t = await getMessagesFor(locale);
+  const { accessToken, target, tenantId } = request;
   const unlinked = SIGN_IN_PROVIDERS.find((value) => value === target);
 
   if (!unlinked) {
-    return failure(
-      request,
-      t("storefront.settings.linked_account_unlink_failed")
-    );
+    return failure(request, "linked_account_unlink_failed");
   }
 
   const result = await withConfirmingSession(
@@ -569,23 +498,17 @@ const finishIdentityUnlink = async (
   if (!result.ok) {
     return failure(
       request,
-      rpcErrorMessage(
-        result.error,
-        t("storefront.settings.linked_account_unlink_failed"),
-        {
-          locale,
-          overrides: {
-            "invalid-argument": t("storefront.settings.confirm_unconfirmed"),
-            precondition: t("storefront.settings.linked_account_last"),
-          },
-        }
-      )
+      rpcNotice(result.error, "linked_account_unlink_failed", {
+        "invalid-argument": "confirm_unconfirmed",
+        precondition: "linked_account_last",
+      })
     );
   }
 
-  return securitySettingsOutcome(
+  return settingsOutcome(
     request,
-    t("storefront.settings.linked_account_unlinked")
+    CONFIRMING_SCREENS.identity_unlink,
+    "linked_account_unlinked"
   );
 };
 
@@ -620,11 +543,10 @@ export const POST = async (
   ) {
     // Nothing on hand says where the reader came from or in which language.
     const locale = await getTenantDefaultLocale(path.data.tenantId);
-    const t = await getMessagesFor(locale);
 
     return failure(
       { locale, intent: "login", returnTo: "/", tenantId: path.data.tenantId },
-      t("storefront.auth.social.errors.failed")
+      "social_failed"
     );
   }
 

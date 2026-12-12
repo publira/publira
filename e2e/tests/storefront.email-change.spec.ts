@@ -73,7 +73,7 @@ const requestEmailChange = async (
     .getByRole("button", { name: "Send confirmation emails" })
     .click();
 
-  await page.waitForURL(/[?&]status=success(?:&|$)/u);
+  await page.waitForURL(/[?&]notice=email_change_requested(?:&|$)/u);
 };
 
 /** The token out of the confirmation link mailed to `recipient`. */

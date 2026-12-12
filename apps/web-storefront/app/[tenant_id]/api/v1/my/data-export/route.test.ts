@@ -113,11 +113,7 @@ describe("GET /api/v1/my/data-export", () => {
     );
 
     await expect(download(TENANT_ID, "?locale=ja")).rejects.toThrow(
-      `NEXT_REDIRECT /ja/settings?${new URLSearchParams({
-        message:
-          "このデータはダウンロードできなくなりました。新しくリクエストしてください。",
-        status: "error",
-      })}`
+      "NEXT_REDIRECT /ja/settings?notice=data_export_gone"
     );
   });
 

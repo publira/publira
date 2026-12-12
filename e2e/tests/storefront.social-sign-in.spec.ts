@@ -159,7 +159,7 @@ const expectSignInRefused = async (
   message: string
 ): Promise<void> => {
   await page.waitForURL(
-    (url) => url.pathname.endsWith("/login") && url.searchParams.has("error")
+    (url) => url.pathname.endsWith("/login") && url.searchParams.has("notice")
   );
   await expectLoginPage(page);
   await expect(page.getByText(message)).toBeVisible();
@@ -308,7 +308,7 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     await page.waitForURL(
       (url) =>
         url.pathname.endsWith("/settings/security") &&
-        url.searchParams.get("status") === "error"
+        url.searchParams.get("notice") === "linked_account_link_another_account"
     );
     await expect(
       page.getByText(
@@ -337,7 +337,7 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     await page.waitForURL(
       (url) =>
         url.pathname.endsWith("/settings/security") &&
-        url.searchParams.get("status") === "success"
+        url.searchParams.get("notice") === "linked_account_linked"
     );
     await expect(
       page.getByText(
@@ -401,7 +401,7 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     await page.waitForURL(
       (url) =>
         url.pathname.endsWith("/settings/security") &&
-        url.searchParams.get("status") === "success"
+        url.searchParams.get("notice") === "email_change_requested"
     );
 
     // Each link only offers the confirmation; its button is what spends it.

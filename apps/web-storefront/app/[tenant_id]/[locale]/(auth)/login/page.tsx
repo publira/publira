@@ -16,10 +16,12 @@ import { SocialSignInButtons } from "#components/social-sign-in-buttons";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
+import type { LoginNotice } from "#lib/login-notice";
 import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 import { SignInPanel } from "../_components/sign-in-panel";
+import { LoginNoticeMessage } from "./_components/login-notice";
 import { PasskeySignIn } from "./_components/passkey-sign-in";
 import {
   RefusedSignUpNotice,
@@ -60,18 +62,19 @@ const LoginFormSkeleton = () => (
 
 /**
  * The form itself. Only `returnTo` and the flash messages depend on the query,
- * so nothing here resolves a catalog: each string is a `<Message>` behind the
- * boundary sized for it, and the tenant id and locale ride in through the
- * hidden fields that already exist for a Server Action.
+ * and the query names those messages by code, so nothing here resolves a
+ * catalog: each string is a `<Message>` behind the boundary sized for it, and
+ * the tenant id and locale ride in through the hidden fields that already
+ * exist for a Server Action.
  */
 const LoginForm = ({
-  errorMessage,
+  notice,
   resetDone,
   returnToPath,
   sessionRevoked,
   signUpClosed,
 }: {
-  errorMessage?: string;
+  notice: LoginNotice | "";
   resetDone?: boolean;
   returnToPath: string;
   sessionRevoked?: boolean;
@@ -138,9 +141,7 @@ const LoginForm = ({
           </FormMessage>
         ) : null}
 
-        {errorMessage ? (
-          <FormMessage variant="destructive">{errorMessage}</FormMessage>
-        ) : null}
+        {notice ? <LoginNoticeMessage notice={notice} /> : null}
 
         {resetDone ? (
           <FormMessage variant="success">
@@ -203,17 +204,12 @@ const LoginFormContent = async ({
 }: {
   searchParams: PageProps<"/[tenant_id]/[locale]/login">["searchParams"];
 }) => {
-  const {
-    errorMessage,
-    resetDone,
-    returnToPath,
-    sessionRevoked,
-    signUpClosed,
-  } = parseLoginSearchParams(await searchParams);
+  const { notice, resetDone, returnToPath, sessionRevoked, signUpClosed } =
+    parseLoginSearchParams(await searchParams);
 
   return (
     <LoginForm
-      errorMessage={errorMessage}
+      notice={notice}
       resetDone={resetDone}
       returnToPath={returnToPath}
       sessionRevoked={sessionRevoked}

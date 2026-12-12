@@ -36,6 +36,7 @@ import {
   mfaRefusalMessage,
 } from "#lib/mfa-refusal-message";
 import type { MfaCodeAccepts } from "#lib/mfa-refusal-message";
+import { settingsNoticePath } from "#lib/settings-notice";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 
@@ -43,10 +44,7 @@ import type {
   MfaEnrollmentStartState,
   MfaSettingsChangeState,
 } from "./mfa-state";
-import {
-  buildSecuritySettingsPath,
-  SECURITY_SETTINGS_RETURN_TO,
-} from "./security-path";
+import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 /**
  * A code as a form submits it. A recovery code is ten characters with a
@@ -283,11 +281,11 @@ const disableWith = async (
   }
 
   redirect(
-    await buildSecuritySettingsPath(
+    await settingsNoticePath(
       locale,
       tenantId,
-      "success",
-      t("storefront.settings.mfa_disabled")
+      SECURITY_SETTINGS_RETURN_TO,
+      "mfa_disabled"
     )
   );
 };
@@ -374,7 +372,6 @@ export const disableMfaWithProviderAction = async (
 ): Promise<void> => {
   await assertSameOrigin();
   const submittedLocale = requireFormLocale(formData.get("locale"));
-  const t = await getMessagesFor(submittedLocale);
 
   // A form that names no tenant did not come from the section, and nothing
   // can be built for it to go back to without one: it is turned away as it is.
@@ -397,11 +394,11 @@ export const disableMfaWithProviderAction = async (
 
   if (!parsed.success) {
     redirect(
-      await buildSecuritySettingsPath(
+      await settingsNoticePath(
         submittedLocale,
         tenant.data,
-        "error",
-        t("storefront.settings.mfa_disable_failed")
+        SECURITY_SETTINGS_RETURN_TO,
+        "mfa_disable_failed"
       )
     );
   }

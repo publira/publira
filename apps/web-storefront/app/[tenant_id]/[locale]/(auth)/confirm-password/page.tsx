@@ -1,7 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Button } from "@publira/ui-components/button";
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
@@ -76,20 +75,14 @@ const ConfirmPasswordInvalidLink = () => (
 );
 
 /**
- * Only the token and the rejected-submission message come from the query, so
- * the form resolves no catalog of its own: every string is a `<Message>` behind
- * the boundary sized for it.
+ * Only the token comes from the query, so the form resolves no catalog of its
+ * own: every string is a `<Message>` behind the boundary sized for it, and a
+ * refused submission is reported by the form from what the Action returns.
  */
-const ConfirmPasswordForm = ({
-  token,
-  errorMessage,
-}: {
-  token: string;
-  errorMessage?: string;
-}) => (
+const ConfirmPasswordForm = ({ token }: { token: string }) => (
   <>
     <AuthScreen.Body>
-      <form action={confirmPasswordAction} className="grid gap-4">
+      <ActionForm.Root action={confirmPasswordAction} className="grid gap-4">
         <LocaleField />
         <TenantIdField />
         <input name="token" type="hidden" value={token} />
@@ -140,16 +133,12 @@ const ConfirmPasswordForm = ({
           </Field.Content>
         </Field.Root>
 
-        {errorMessage ? (
-          <FormMessage variant="destructive">{errorMessage}</FormMessage>
-        ) : null}
-
-        <Button className="justify-self-start" type="submit">
+        <ActionForm.Submit className="justify-self-start">
           <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
             <Message message="storefront.auth.confirm_password.submit" />
           </Suspense>
-        </Button>
-      </form>
+        </ActionForm.Submit>
+      </ActionForm.Root>
     </AuthScreen.Body>
 
     <AuthScreen.Footer>
@@ -172,15 +161,13 @@ const ConfirmPasswordFormContent = async ({
 }: {
   searchParams: PageProps<"/[tenant_id]/[locale]/confirm-password">["searchParams"];
 }) => {
-  const { errorMessage, token } = parseConfirmPasswordSearchParams(
-    await searchParams
-  );
+  const { token } = parseConfirmPasswordSearchParams(await searchParams);
 
   if (!token) {
     return <ConfirmPasswordInvalidLink />;
   }
 
-  return <ConfirmPasswordForm errorMessage={errorMessage} token={token} />;
+  return <ConfirmPasswordForm token={token} />;
 };
 
 /** The tenant's own name and tagline, which only the site read can supply. */

@@ -1,7 +1,6 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -15,26 +14,11 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
-import { tenantLocalePath } from "#lib/tenant-locale-path";
+import { settingsFormNotice, settingsNoticePath } from "#lib/settings-notice";
+import type { SettingsScreen } from "#lib/settings-notice";
 
-const NOTIFICATION_SETTINGS_RETURN_TO = "/settings/notifications";
-
-const buildSettingsPath = async (
-  locale: Locale,
-  tenantId: string,
-  status: "success" | "error",
-  message: string
-): Promise<string> => {
-  const params = new URLSearchParams({ message, status });
-
-  const path = await tenantLocalePath(
-    tenantId,
-    locale,
-    NOTIFICATION_SETTINGS_RETURN_TO
-  );
-
-  return `${path}?${params.toString()}`;
-};
+const NOTIFICATION_SETTINGS_RETURN_TO =
+  "/settings/notifications" satisfies SettingsScreen;
 
 const updateNotificationSettingsFormSchema = async (locale: Locale) => {
   const [t, tenantId] = await Promise.all([
@@ -79,10 +63,7 @@ export const updateNotificationSettingsAction = async (
   // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    updateNotificationSettingsFormSchema(submittedLocale),
-  ]);
+  const schema = await updateNotificationSettingsFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -106,11 +87,11 @@ export const updateNotificationSettingsAction = async (
   );
 
   if (!parsed.success) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      "error",
-      toFormErrorMessage(parsed.error, { locale: submittedLocale })
+      NOTIFICATION_SETTINGS_RETURN_TO,
+      settingsFormNotice(parsed.error, {}, "notification_preferences_invalid")
     );
 
     redirect(errorPath);
@@ -132,21 +113,21 @@ export const updateNotificationSettingsAction = async (
   );
 
   if (!updated) {
-    const errorPath = await buildSettingsPath(
+    const errorPath = await settingsNoticePath(
       locale,
       tenantId,
-      "error",
-      t("storefront.settings.notification_preferences_update_failed")
+      NOTIFICATION_SETTINGS_RETURN_TO,
+      "notification_preferences_update_failed"
     );
 
     redirect(errorPath);
   }
 
-  const successPath = await buildSettingsPath(
+  const successPath = await settingsNoticePath(
     locale,
     tenantId,
-    "success",
-    t("storefront.settings.notification_preferences_updated")
+    NOTIFICATION_SETTINGS_RETURN_TO,
+    "notification_preferences_updated"
   );
 
   redirect(successPath);

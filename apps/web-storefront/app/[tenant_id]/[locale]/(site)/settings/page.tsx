@@ -25,6 +25,7 @@ import {
 import { getTenantId } from "#lib/tenant-id";
 
 import { AccountIconField } from "./_components/account-icon-field";
+import { SettingsFlash } from "./_components/settings-flash";
 import { deleteAccountAction, updateProfileAction } from "./_lib/actions";
 import { requestDataExportAction } from "./_lib/data-export-actions";
 import { DeleteAccountModal } from "./delete-account-modal";
@@ -367,8 +368,13 @@ const DeleteSection = () => (
   </section>
 );
 
-const BasicSettingsPage = () => (
+const BasicSettingsPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/settings">) => (
   <div className="space-y-6">
+    <Suspense fallback={null}>
+      <SettingsFlash searchParams={searchParams} />
+    </Suspense>
     <SectionErrorBoundary
       title={
         <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>

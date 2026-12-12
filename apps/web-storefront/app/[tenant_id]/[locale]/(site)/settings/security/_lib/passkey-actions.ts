@@ -28,6 +28,8 @@ import {
   clearPendingPasskeyRegistration,
   readPendingPasskeyRegistration,
 } from "#lib/pending-passkey-registration";
+import { rpcNotice } from "#lib/rpc-notice";
+import { settingsNoticePath } from "#lib/settings-notice";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -37,10 +39,7 @@ import type {
   PasskeyRegistrationStartState,
   PasskeyRegistrationState,
 } from "./passkey-state";
-import {
-  buildSecuritySettingsPath,
-  SECURITY_SETTINGS_RETURN_TO,
-} from "./security-path";
+import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 /**
  * A passkey's public id, as a row submits it. The API answers `not_found` for
@@ -189,11 +188,11 @@ export const beginPendingPasskeyRegistrationAction = async (
 
   if (!pending) {
     redirect(
-      await buildSecuritySettingsPath(
+      await settingsNoticePath(
         locale,
         tenantId,
-        "error",
-        t("storefront.settings.confirm_unconfirmed")
+        SECURITY_SETTINGS_RETURN_TO,
+        "confirm_unconfirmed"
       )
     );
   }
@@ -214,21 +213,14 @@ export const beginPendingPasskeyRegistrationAction = async (
 
   if (!started.ok) {
     redirect(
-      await buildSecuritySettingsPath(
+      await settingsNoticePath(
         locale,
         tenantId,
-        "error",
-        rpcErrorMessage(
-          started.error,
-          t("storefront.settings.passkey_add_failed"),
-          {
-            locale,
-            overrides: {
-              "invalid-argument": t("storefront.settings.confirm_unconfirmed"),
-              precondition: t("storefront.settings.passkey_limit"),
-            },
-          }
-        )
+        SECURITY_SETTINGS_RETURN_TO,
+        rpcNotice(started.error, "passkey_add_failed", {
+          "invalid-argument": "confirm_unconfirmed",
+          precondition: "passkey_limit",
+        })
       )
     );
   }
@@ -486,11 +478,11 @@ const removePasskey = async (
   }
 
   redirect(
-    await buildSecuritySettingsPath(
+    await settingsNoticePath(
       locale,
       tenantId,
-      "success",
-      t("storefront.settings.passkey_removed")
+      SECURITY_SETTINGS_RETURN_TO,
+      "passkey_removed"
     )
   );
 };
@@ -533,7 +525,6 @@ export const confirmPasskeyChangeWithProviderAction = async (
 ): Promise<void> => {
   await assertSameOrigin();
   const submittedLocale = requireFormLocale(formData.get("locale"));
-  const t = await getMessagesFor(submittedLocale);
 
   // A form that names no tenant did not come from the page, and nothing can be
   // built for it to go back to without one: it is turned away as it is.
@@ -560,13 +551,13 @@ export const confirmPasskeyChangeWithProviderAction = async (
     (parsed.data.intent === "passkey_remove" && !parsed.data.passkeyId)
   ) {
     redirect(
-      await buildSecuritySettingsPath(
+      await settingsNoticePath(
         submittedLocale,
         tenant.data,
-        "error",
+        SECURITY_SETTINGS_RETURN_TO,
         formData.get("intent") === "passkey_add"
-          ? t("storefront.settings.passkey_add_failed")
-          : t("storefront.settings.passkey_remove_failed")
+          ? "passkey_add_failed"
+          : "passkey_remove_failed"
       )
     );
   }

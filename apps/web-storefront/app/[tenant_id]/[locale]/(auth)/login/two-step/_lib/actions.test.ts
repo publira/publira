@@ -138,14 +138,11 @@ describe("verifyMfaAction", () => {
 
   it("sends the reader to sign in again once the challenge is over", async () => {
     mockVerifyMfaPublic.mockResolvedValueOnce({ kind: "expired" });
-    const t = await getMessagesFor("en");
 
     const destination = await redirectedTo();
 
     expect(destination.pathname).toBe("/login");
-    expect(destination.searchParams.get("error")).toBe(
-      t("storefront.auth.two_step.expired")
-    );
+    expect(destination.searchParams.get("notice")).toBe("two_step_expired");
     expect(destination.searchParams.get("returnTo")).toBe("/my/library");
     expect(mockClearMfaChallenge).toHaveBeenCalled();
   });
@@ -164,14 +161,11 @@ describe("verifyMfaAction", () => {
       ...CHALLENGE,
       tenantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     });
-    const t = await getMessagesFor("en");
 
     const destination = await redirectedTo();
 
     expect(destination.pathname).toBe("/login");
-    expect(destination.searchParams.get("error")).toBe(
-      t("storefront.auth.two_step.expired")
-    );
+    expect(destination.searchParams.get("notice")).toBe("two_step_expired");
     expect(mockVerifyMfaPublic).not.toHaveBeenCalled();
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
     expect(mockClearMfaChallenge).toHaveBeenCalled();

@@ -26,6 +26,8 @@ import {
   readLoginDeviceToken,
   writeLoginDeviceCookie,
 } from "#lib/login-device-cookie";
+import { NOTICE_PARAM_NAME } from "#lib/login-notice";
+import type { LoginNotice } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
 import type { StorefrontMessageAccessor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
@@ -55,11 +57,11 @@ const loginFormSchema = async (locale: Locale) => {
 const buildLoginErrorPath = async (
   locale: Locale,
   tenantId: string,
-  message: string,
+  notice: LoginNotice,
   returnToPath: string
 ): Promise<string> => {
   const params = new URLSearchParams({
-    error: message,
+    [NOTICE_PARAM_NAME]: notice,
     returnTo: returnToPath,
   });
 
@@ -74,12 +76,7 @@ export const loginAction = async (formData: FormData): Promise<void> => {
   // be worded in the reader's language even when the rest of the form is not.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(submittedLocale),
-    loginFormSchema(submittedLocale),
-  ]);
-
-  const loginFailed = t("storefront.auth.errors.login_failed");
+  const schema = await loginFormSchema(submittedLocale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -99,7 +96,7 @@ export const loginAction = async (formData: FormData): Promise<void> => {
     const errorPath = await buildLoginErrorPath(
       submittedLocale,
       String(formData.get("tenantId") ?? ""),
-      loginFailed,
+      "login_failed",
       returnToPath
     );
 
@@ -124,15 +121,10 @@ export const loginAction = async (formData: FormData): Promise<void> => {
   if (!result.ok) {
     // A refusal for too many attempts came before the password was checked,
     // so it says nothing about whether the password was right.
-    const message =
-      result.refusal === "rate-limited"
-        ? t("errors.rpc.rate-limited")
-        : loginFailed;
-
     const errorPath = await buildLoginErrorPath(
       locale,
       tenantId,
-      message,
+      result.refusal === "rate-limited" ? "rate_limited" : "login_failed",
       returnToPath
     );
 

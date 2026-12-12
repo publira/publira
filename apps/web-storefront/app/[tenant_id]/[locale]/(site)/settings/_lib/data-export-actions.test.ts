@@ -55,13 +55,9 @@ const form = (fields: Record<string, string> = {}): FormData => {
   return data;
 };
 
-/** The settings screen the Action ends on, with the flash it carries. */
-const settingsFlash = (
-  status: "error" | "success",
-  message: string,
-  prefix = ""
-): string =>
-  `NEXT_REDIRECT:${prefix}/settings?${new URLSearchParams({ message, status })}`;
+/** The settings screen the Action ends on, with the notice it carries. */
+const settingsNotice = (notice: string, prefix = ""): string =>
+  `NEXT_REDIRECT:${prefix}/settings?${new URLSearchParams({ notice })}`;
 
 describe("requestDataExportAction", () => {
   beforeEach(() => {
@@ -73,10 +69,7 @@ describe("requestDataExportAction", () => {
 
   it("asks for the archive and returns to the section, which now shows it being prepared", async () => {
     await expect(requestDataExportAction(form())).rejects.toThrow(
-      settingsFlash(
-        "success",
-        "Your request was received. You are told when your data is ready to download."
-      )
+      settingsNotice("data_export_requested")
     );
     expect(mockAssertSameOrigin).toHaveBeenCalledOnce();
     expect(mockRequestMyDataExport).toHaveBeenCalledWith(
@@ -85,52 +78,23 @@ describe("requestDataExportAction", () => {
     );
   });
 
-  it("words the outcome in the locale the screen is on", async () => {
+  it("returns to the screen in the locale it is on", async () => {
     await expect(
       requestDataExportAction(form({ locale: "ja" }))
-    ).rejects.toThrow(
-      settingsFlash(
-        "success",
-        "リクエストを受け付けました。ダウンロードできるようになったらお知らせします。",
-        "/ja"
-      )
-    );
+    ).rejects.toThrow(settingsNotice("data_export_requested", "/ja"));
   });
 
   it.each([
-    [
-      "in-progress",
-      "A copy of your data is already being prepared. You are told when it is ready.",
-    ],
-    [
-      "storage-not-configured",
-      "Copies of your data cannot be prepared on this site right now. Contact the site if this continues.",
-    ],
-    [
-      "precondition",
-      "Could not request a copy of your data. Please try again later.",
-    ],
-  ])("words the %s refusal", async (refusal, message) => {
+    ["in-progress", "data_export_in_progress"],
+    ["storage-not-configured", "data_export_storage_unavailable"],
+    ["precondition", "data_export_request_failed"],
+    // A request past the platform's limit keeps the shared wording.
+    ["rate-limited", "rate_limited"],
+  ])("reports the %s refusal", async (refusal, notice) => {
     mockRequestMyDataExport.mockResolvedValue({ ok: false, refusal });
 
     await expect(requestDataExportAction(form())).rejects.toThrow(
-      settingsFlash("error", message)
-    );
-  });
-
-  it("words a request past the platform's limit with the shared copy", async () => {
-    mockRequestMyDataExport.mockResolvedValue({
-      ok: false,
-      refusal: "rate-limited",
-    });
-
-    await expect(requestDataExportAction(form())).rejects.toThrow(
-      /^NEXT_REDIRECT:\/settings\?message=.+&status=error$/u
-    );
-    expect(mockRedirect).not.toHaveBeenCalledWith(
-      expect.stringContaining(
-        encodeURIComponent("Could not request a copy").replaceAll("%20", "+")
-      )
+      settingsNotice(notice)
     );
   });
 
@@ -141,11 +105,7 @@ describe("requestDataExportAction", () => {
     "returns a form that %s to the section without reading the tenant",
     async (_case, tenantId) => {
       await expect(requestDataExportAction(form({ tenantId }))).rejects.toThrow(
-        settingsFlash(
-          "error",
-          "Could not request a copy of your data. Please try again later.",
-          "/en"
-        )
+        settingsNotice("data_export_request_failed", "/en")
       );
       expect(mockGetTenantDefaultLocale).not.toHaveBeenCalled();
       expect(mockRequestMyDataExport).not.toHaveBeenCalled();
