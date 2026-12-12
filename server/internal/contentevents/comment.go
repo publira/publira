@@ -23,11 +23,13 @@ type commentProjectionQuerier interface {
 // public.
 //
 // It belongs in the transaction that published the comment rather than beside
-// it. The completion projection is best-effort because `batch
-// project-episode-reads` files whatever a request path lost; comments have no
-// such reconciliation run, so an event written outside the publishing
-// transaction would simply be missing, and the reader's own history would show
-// a series they wrote about as one they never touched.
+// it. The completion projection is best-effort because the
+// project-episode-reads maintenance job (the worker's
+// maintenance.project_episode_reads, or `publiractl job project-episode-reads`)
+// files whatever a request path lost; comments have no such reconciliation
+// run, so an event written outside the publishing transaction would simply be
+// missing, and the reader's own history would show a series they wrote about
+// as one they never touched.
 //
 // A comment that already carries its event — one staff approved after having
 // restored it — is a no-op, because the projection is keyed by the comment id.

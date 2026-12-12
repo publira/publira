@@ -2531,9 +2531,9 @@ type Querier interface {
 	// in reverse. The handler flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEndUsersDescAcrossTenantsParams) ([]ListEndUsersDescAcrossTenantsRow, error)
-	// Every campaign with a boundary the apply-campaign-prices batch has not
-	// dropped the site caches for yet. A campaign whose start and end both passed
-	// while the batch was down comes back with both flags set, and one
+	// Every campaign with a boundary the worker's apply-campaign-prices job has
+	// not dropped the site caches for yet. A campaign whose start and end both
+	// passed while the job was not running comes back with both flags set, and one
 	// revalidation answers for both.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
@@ -2637,10 +2637,10 @@ type Querier interface {
 	// still drives its own index. The nil UUID sorts below every UUID, so it is
 	// what the first page asks for.
 	ListEpisodeFollowerIDs(ctx context.Context, arg ListEpisodeFollowerIDsParams) ([]uuid.UUID, error)
-	// Every window with a boundary the apply-free-windows batch has not dropped
-	// the site caches for yet. A window whose start and end both passed while the
-	// batch was down comes back with both flags set, and one revalidation answers
-	// for both.
+	// Every window with a boundary the worker's apply-free-windows job has not
+	// dropped the site caches for yet. A window whose start and end both passed
+	// while the job was not running comes back with both flags set, and one
+	// revalidation answers for both.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
 	ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx context.Context) ([]ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error)
@@ -3756,7 +3756,8 @@ type Querier interface {
 	ListSeriesGenresBySeriesIDs(ctx context.Context, arg ListSeriesGenresBySeriesIDsParams) ([]ListSeriesGenresBySeriesIDsRow, error)
 	ListSeriesImageVariantsByImageIDs(ctx context.Context, arg ListSeriesImageVariantsByImageIDsParams) ([]ListSeriesImageVariantsByImageIDsRow, error)
 	// Every published series whose publication instant has passed and whose drop
-	// of the site caches the apply-series-publications batch has not recorded yet.
+	// of the site caches the worker's apply-series-publications job has not
+	// recorded yet.
 	//
 	// This spans every tenant, so the connection must bypass RLS.
 	ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]ListSeriesPublicationsDueAcrossTenantsRow, error)
@@ -5460,26 +5461,26 @@ type Querier interface {
 	UpdateSeriesListing(ctx context.Context, arg UpdateSeriesListingParams) (SeriesListing, error)
 	// The save drops the site caches itself when the instant it stores has already
 	// passed, so it marks that drop done here; an instant still ahead is left for
-	// the apply-series-publications batch to drop once it passes.
+	// the worker's apply-series-publications job to drop once it passes.
 	//
 	// applies_publication answers whether this save is the one that makes the
 	// series public: it was not public, or its instant had passed without the
-	// batch applying it yet, and the instant stored now has passed. The caller
-	// then does what the batch would have done, since the batch will not list the
-	// series any more. The old row is read through the self-join, which sees it as
+	// job applying it yet, and the instant stored now has passed. The caller then
+	// does what the job would have done, since the job will not list the series
+	// any more. The old row is read through the self-join, which sees it as
 	// it was before this statement.
 	//
 	// applied_publication_revalidated_at is the publication_revalidated_at this
 	// save stores, which names the publication it applies: it differs each time the
 	// series is made public, even with the same instant. continues_publication
 	// answers whether that publication is instead one the series was already
-	// public at, which the batch had yet to apply and may already have announced
+	// public at, which the job had yet to apply and may already have announced
 	// under its instant: the save then names it by that instant, which
-	// withdrawn_published_at carries, as the batch does.
+	// withdrawn_published_at carries, as the job does.
 	//
 	// withdraws_publication answers whether this save takes a public series off
 	// the site, and the two withdrawn_ columns are the publication it ends: its
-	// instant, and when the save or the batch applied it, null while nothing has.
+	// instant, and when the save or the job applied it, null while nothing has.
 	UpdateSeriesPublication(ctx context.Context, arg UpdateSeriesPublicationParams) (UpdateSeriesPublicationRow, error)
 	// Writes the synopsis of a translation the series already has, and changes
 	// no row when it has none in the locale: a new translation needs a title,

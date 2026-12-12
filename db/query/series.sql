@@ -351,26 +351,26 @@ RETURNING *;
 -- name: UpdateSeriesPublication :one
 -- The save drops the site caches itself when the instant it stores has already
 -- passed, so it marks that drop done here; an instant still ahead is left for
--- the apply-series-publications batch to drop once it passes.
+-- the worker's apply-series-publications job to drop once it passes.
 --
 -- applies_publication answers whether this save is the one that makes the
 -- series public: it was not public, or its instant had passed without the
--- batch applying it yet, and the instant stored now has passed. The caller
--- then does what the batch would have done, since the batch will not list the
--- series any more. The old row is read through the self-join, which sees it as
+-- job applying it yet, and the instant stored now has passed. The caller then
+-- does what the job would have done, since the job will not list the series
+-- any more. The old row is read through the self-join, which sees it as
 -- it was before this statement.
 --
 -- applied_publication_revalidated_at is the publication_revalidated_at this
 -- save stores, which names the publication it applies: it differs each time the
 -- series is made public, even with the same instant. continues_publication
 -- answers whether that publication is instead one the series was already
--- public at, which the batch had yet to apply and may already have announced
+-- public at, which the job had yet to apply and may already have announced
 -- under its instant: the save then names it by that instant, which
--- withdrawn_published_at carries, as the batch does.
+-- withdrawn_published_at carries, as the job does.
 --
 -- withdraws_publication answers whether this save takes a public series off
 -- the site, and the two withdrawn_ columns are the publication it ends: its
--- instant, and when the save or the batch applied it, null while nothing has.
+-- instant, and when the save or the job applied it, null while nothing has.
 UPDATE series s
 SET published_at = sqlc.narg(published_at)::timestamptz,
     is_published = CASE
@@ -411,7 +411,8 @@ RETURNING (
 
 -- name: ListSeriesPublicationsDueAcrossTenants :many
 -- Every published series whose publication instant has passed and whose drop
--- of the site caches the apply-series-publications batch has not recorded yet.
+-- of the site caches the worker's apply-series-publications job has not
+-- recorded yet.
 --
 -- This spans every tenant, so the connection must bypass RLS.
 SELECT s.id,
