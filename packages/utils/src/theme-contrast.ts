@@ -9,9 +9,51 @@ export interface ThemeContrastPair {
 }
 
 /**
- * Every theme token pair where the foreground is rendered as text over the
- * background. Keeping this list shared makes the settings form validate the
- * same UI pairs it previews.
+ * The grounds the screens lay running text on: the page, the surfaces and
+ * cards set on it, and the menus and dialogs that open over them. Each comes
+ * with a text color of its own, and every color below is set as text on all
+ * four.
+ */
+const THEME_TEXT_GROUNDS = [
+  "backgroundColor",
+  "surfaceColor",
+  "cardColor",
+  "popoverColor",
+] as const satisfies readonly (keyof TenantThemeColors)[];
+
+/**
+ * The colors the screens set as text on those grounds besides each ground's
+ * own text color: muted text for secondary lines, the primary color for links
+ * and emphasis, and the secondary and status colors for counts, notices, and
+ * error messages.
+ */
+const THEME_TEXT_COLORS_ON_GROUNDS = [
+  "mutedForegroundColor",
+  "primaryColor",
+  "secondaryColor",
+  "successColor",
+  "warningColor",
+  "destructiveColor",
+  "infoColor",
+] as const satisfies readonly (keyof TenantThemeColors)[];
+
+/**
+ * Every pair of theme colors the screens render as text over a ground, in the
+ * order the check reports them. The settings form checks this list and the
+ * server checks its own copy, `themeTextContrastPairs` in
+ * `server/api/adminapi/theme_handlers.go`; both are compared with
+ * `testdata/theme-text-contrast-pairs.json`, so the two refuse the same
+ * palettes.
+ *
+ * The list is each filled color with the text color drawn on it, the text and
+ * muted text drawn on the muted fill, and the colors above on each of the
+ * grounds above. Left out on purpose:
+ *
+ * - the accent color as text, and the border, input, and ring colors: the
+ *   screens draw no text in them;
+ * - a filled color as a ground for any text but its own text color, and the
+ *   muted fill for any but the text and muted text colors: the screens set no
+ *   other text on them.
  */
 export const THEME_TEXT_CONTRAST_PAIRS: readonly ThemeContrastPair[] = [
   { background: "primaryColor", foreground: "primaryForegroundColor" },
@@ -29,6 +71,10 @@ export const THEME_TEXT_CONTRAST_PAIRS: readonly ThemeContrastPair[] = [
     foreground: "destructiveForegroundColor",
   },
   { background: "infoColor", foreground: "infoForegroundColor" },
+  { background: "mutedColor", foreground: "foregroundColor" },
+  ...THEME_TEXT_COLORS_ON_GROUNDS.flatMap((foreground) =>
+    THEME_TEXT_GROUNDS.map((background) => ({ background, foreground }))
+  ),
 ];
 
 export interface ThemeContrastIssue extends ThemeContrastPair {

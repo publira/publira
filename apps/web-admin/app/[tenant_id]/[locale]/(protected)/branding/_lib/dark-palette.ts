@@ -68,15 +68,82 @@ const invertLightness = (color: string): string => {
 const WHITE = "#ffffff";
 const BLACK = "#000000";
 
+type ThemeColorKey = keyof TenantThemeColors;
+
+/** The colors each text color is drawn on, from the pairs the save checks. */
+const GROUNDS_OF = new Map<ThemeColorKey, ThemeColorKey[]>();
+
+for (const { background, foreground } of THEME_TEXT_CONTRAST_PAIRS) {
+  GROUNDS_OF.set(foreground, [
+    ...(GROUNDS_OF.get(foreground) ?? []),
+    background,
+  ]);
+}
+
+/** Text colors that are grounds too, such as the primary color, a fill that is also a link. */
+const isGround = (key: ThemeColorKey): boolean =>
+  THEME_TEXT_CONTRAST_PAIRS.some(({ background }) => background === key);
+
+/**
+ * The text colors in the order they are made readable: a color that is also a
+ * ground comes before the text drawn on it, so that text is checked against
+ * the ground it ends up on.
+ */
+const TEXT_COLORS_IN_ORDER = [...GROUNDS_OF.keys()].toSorted(
+  (first, second) => Number(isGround(second)) - Number(isGround(first))
+);
+
+const lowestContrast = (color: string, grounds: readonly string[]): number =>
+  Math.min(...grounds.map((ground) => colorContrastRatio(color, ground)));
+
+const isReadableOn = (color: string, grounds: readonly string[]): boolean =>
+  lowestContrast(color, grounds) >= THEME_TEXT_CONTRAST_MIN_RATIO;
+
+/** White or black, whichever reads better on every one of `grounds`. */
+const whiteOrBlack = (grounds: readonly string[]): string =>
+  lowestContrast(WHITE, grounds) >= lowestContrast(BLACK, grounds)
+    ? WHITE
+    : BLACK;
+
+const LIGHTNESS_STEPS = 200;
+
+/**
+ * The shade of `color`, the same hue and saturation, nearest to it in
+ * lightness that reads on every one of `grounds`; white or black when no shade
+ * does.
+ */
+const readableShade = (color: string, grounds: readonly string[]): string => {
+  const [hue, saturation, lightness] = toHsl(color);
+  let nearest: string | undefined;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+
+  for (let step = 0; step <= LIGHTNESS_STEPS; step += 1) {
+    const candidate = step / LIGHTNESS_STEPS;
+    const distance = Math.abs(candidate - lightness);
+    const shade = toHex([hue, saturation, candidate]);
+
+    if (distance < nearestDistance && isReadableOn(shade, grounds)) {
+      nearest = shade;
+      nearestDistance = distance;
+    }
+  }
+
+  return nearest ?? whiteOrBlack(grounds);
+};
+
 /**
  * A dark palette to start from, made out of a light one.
  *
  * Every color keeps its hue and saturation and takes the opposite lightness:
  * the paper becomes as dark as it was light, the ink as light as it was dark,
- * and a pale tint of the brand becomes a deep shade of the same hue. A pair the
- * inversion leaves under the contrast the save requires takes white or black
- * text, whichever reads better on it — one of the two always clears 4.5:1 — so
- * the result can be saved as it stands.
+ * and a pale tint of the brand becomes a deep shade of the same hue. A text
+ * color the inversion leaves under the contrast the save requires on any of
+ * the colors it is drawn on is then replaced, so the result can be saved as it
+ * stands wherever its grounds are all dark or all light. A color that is
+ * itself a fill, such as the primary color its links are set in, takes the
+ * nearest shade of its hue that reads on all of them, and the text drawn on it
+ * is checked after it; any other text takes white or black, whichever reads
+ * better.
  */
 export const deriveDarkPalette = (
   light: TenantThemeColors
@@ -87,20 +154,19 @@ export const deriveDarkPalette = (
   // keys are that type's keys and no others.
   for (const key of Object.keys(
     DEFAULT_TENANT_THEME_COLORS
-  ) as (keyof TenantThemeColors)[]) {
+  ) as ThemeColorKey[]) {
     dark[key] = invertLightness(light[key]);
   }
 
-  for (const { background, foreground } of THEME_TEXT_CONTRAST_PAIRS) {
-    if (
-      colorContrastRatio(dark[background], dark[foreground]) <
-      THEME_TEXT_CONTRAST_MIN_RATIO
-    ) {
-      dark[foreground] =
-        colorContrastRatio(dark[background], WHITE) >=
-        colorContrastRatio(dark[background], BLACK)
-          ? WHITE
-          : BLACK;
+  for (const foreground of TEXT_COLORS_IN_ORDER) {
+    const grounds = (GROUNDS_OF.get(foreground) ?? []).map(
+      (background) => dark[background]
+    );
+
+    if (!isReadableOn(dark[foreground], grounds)) {
+      dark[foreground] = isGround(foreground)
+        ? readableShade(dark[foreground], grounds)
+        : whiteOrBlack(grounds);
     }
   }
 

@@ -1,0 +1,166 @@
+[
+  {
+    "background": "primary_color",
+    "foreground": "primary_foreground_color"
+  },
+  {
+    "background": "secondary_color",
+    "foreground": "secondary_foreground_color"
+  },
+  {
+    "background": "accent_color",
+    "foreground": "accent_foreground_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "foreground_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "surface_foreground_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "card_foreground_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "popover_foreground_color"
+  },
+  {
+    "background": "muted_color",
+    "foreground": "muted_foreground_color"
+  },
+  {
+    "background": "success_color",
+    "foreground": "success_foreground_color"
+  },
+  {
+    "background": "warning_color",
+    "foreground": "warning_foreground_color"
+  },
+  {
+    "background": "destructive_color",
+    "foreground": "destructive_foreground_color"
+  },
+  {
+    "background": "info_color",
+    "foreground": "info_foreground_color"
+  },
+  {
+    "background": "muted_color",
+    "foreground": "foreground_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "muted_foreground_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "muted_foreground_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "muted_foreground_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "muted_foreground_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "primary_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "primary_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "primary_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "primary_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "secondary_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "secondary_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "secondary_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "secondary_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "success_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "success_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "success_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "success_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "warning_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "warning_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "warning_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "warning_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "destructive_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "destructive_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "destructive_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "destructive_color"
+  },
+  {
+    "background": "background_color",
+    "foreground": "info_color"
+  },
+  {
+    "background": "surface_color",
+    "foreground": "info_color"
+  },
+  {
+    "background": "card_color",
+    "foreground": "info_color"
+  },
+  {
+    "background": "popover_color",
+    "foreground": "info_color"
+  }
+]

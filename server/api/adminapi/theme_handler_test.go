@@ -446,6 +446,90 @@ func TestNormalizeTenantThemeRejectsInsufficientContrast(t *testing.T) {
 	}
 }
 
+// testLightTheme is the default light palette, every pair of which clears
+// the contrast the theme RPCs hold a palette to.
+func testLightTheme() *publirattypesv1.TenantTheme {
+	return &publirattypesv1.TenantTheme{
+		PrimaryColor:               "#2b4c8c",
+		SecondaryColor:             "#c63d17",
+		AccentColor:                "#e3e9f5",
+		BackgroundColor:            "#f5f5f2",
+		ForegroundColor:            "#1f1d1a",
+		SurfaceColor:               "#fafaf8",
+		SurfaceForegroundColor:     "#1f1d1a",
+		CardColor:                  "#ffffff",
+		CardForegroundColor:        "#1f1d1a",
+		PopoverColor:               "#ffffff",
+		PopoverForegroundColor:     "#1f1d1a",
+		PrimaryForegroundColor:     "#ffffff",
+		SecondaryForegroundColor:   "#ffffff",
+		AccentForegroundColor:      "#22407a",
+		MutedColor:                 "#e8e8e3",
+		MutedForegroundColor:       "#5f5e59",
+		BorderColor:                "#d6d6d0",
+		InputColor:                 "#cfcfc8",
+		RingColor:                  "#2b4c8c",
+		SuccessColor:               "#2a6b3f",
+		SuccessForegroundColor:     "#ffffff",
+		WarningColor:               "#8a5a0b",
+		WarningForegroundColor:     "#ffffff",
+		DestructiveColor:           "#8f1d1d",
+		DestructiveForegroundColor: "#ffffff",
+		InfoColor:                  "#2f5d8a",
+		InfoForegroundColor:        "#ffffff",
+	}
+}
+
+// A color the screens set as text on the page, a surface, or a card is held
+// to the contrast with each of them, not only with the text color drawn on it
+// when it is a fill: a pale primary with black text on it still sets
+// unreadable links on a light page.
+func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testing.T) {
+	tests := []struct {
+		name      string
+		change    func(*publirattypesv1.TenantTheme)
+		wantPair  string
+		wantField string
+	}{
+		{
+			name: "a pale primary with dark text on it",
+			change: func(theme *publirattypesv1.TenantTheme) {
+				theme.PrimaryColor = "#ffe680"
+				theme.PrimaryForegroundColor = "#000000"
+			},
+			wantPair:  "theme.background_color and theme.primary_color",
+			wantField: "theme.background_color",
+		},
+		{
+			name:      "muted text as pale as a card",
+			change:    func(theme *publirattypesv1.TenantTheme) { theme.CardColor = "#a09f99" },
+			wantPair:  "theme.card_color and theme.muted_foreground_color",
+			wantField: "theme.card_color",
+		},
+		{
+			name:      "a surface darker than muted text allows",
+			change:    func(theme *publirattypesv1.TenantTheme) { theme.SurfaceColor = "#d0d0cb" },
+			wantPair:  "theme.surface_color and theme.muted_foreground_color",
+			wantField: "theme.surface_color",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			theme := testLightTheme()
+			tt.change(theme)
+			_, err := normalizeTenantTheme(theme)
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tt.wantField, "")
+			if !strings.Contains(err.Error(), tt.wantPair) {
+				t.Fatalf("normalizeTenantTheme error = %q, want it to name %s", err, tt.wantPair)
+			}
+		})
+	}
+
+	if _, err := normalizeTenantTheme(testLightTheme()); err != nil {
+		t.Fatalf("normalizeTenantTheme of the default palette: %v", err)
+	}
+}
+
 // testDarkThemePalette is a dark palette every pair of which clears the
 // contrast the theme RPCs hold a palette to.
 func testDarkThemePalette() *publirattypesv1.TenantThemePalette {
