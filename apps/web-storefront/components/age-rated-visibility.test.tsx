@@ -1,18 +1,36 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  render as renderWithoutProvider,
+  screen,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { writeConfirmedAgeRating } from "#lib/age-rating-confirmation";
+import { AgeRatingConfirmationProvider } from "#lib/age-rating-confirmation";
 
 import {
   AgeRatedHiddenNotice,
   AgeRatedVisibility,
 } from "./age-rated-visibility";
 
-vi.mock("#lib/use-tenant-id", () => ({
-  useTenantId: () => "tenant-1",
-}));
+const COOKIE_NAME = "publira_web_storefront_age_rating";
+
+/** Plays the `Set-Cookie` a confirmation leaves in the browser. */
+const confirm = (value: string) => {
+  // oxlint-disable-next-line unicorn/no-document-cookie -- the test plays the browser the server writes to
+  document.cookie = `${COOKIE_NAME}=${value}; Path=/`;
+};
+
+const render = (ui: ReactNode) =>
+  renderWithoutProvider(ui, {
+    wrapper: ({ children }) => (
+      <AgeRatingConfirmationProvider cookieName={COOKIE_NAME}>
+        {children}
+      </AgeRatingConfirmationProvider>
+    ),
+  });
 
 vi.mock("#components/client-message", () => ({
   ClientMessage: ({ message }: { message: string }) => message,
@@ -25,14 +43,10 @@ vi.mock("#components/locale-context", () => ({
 
 afterEach(() => {
   cleanup();
-  window.localStorage.clear();
+  confirm("; Max-Age=0");
 });
 
 describe("AgeRatedVisibility", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
   it("Shows an unrestricted series without a confirmation", () => {
     render(
       <AgeRatedVisibility>
@@ -53,8 +67,8 @@ describe("AgeRatedVisibility", () => {
     expect(screen.queryByText("Rated series")).toBeNull();
   });
 
-  it("Shows a rated series after this browser has confirmed", async () => {
-    writeConfirmedAgeRating("tenant-1", "r18");
+  it("Shows a rated series after this browser has confirmed", () => {
+    confirm("r18");
 
     render(
       <AgeRatedVisibility rating="r18">
@@ -62,13 +76,11 @@ describe("AgeRatedVisibility", () => {
       </AgeRatedVisibility>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Rated series")).not.toBeNull();
-    });
+    expect(screen.getByText("Rated series")).not.toBeNull();
   });
 
-  it("Keeps a rating this build does not know hidden until it is confirmed itself", async () => {
-    writeConfirmedAgeRating("tenant-1", "r18");
+  it("Keeps a rating this build does not know hidden until it is confirmed itself", () => {
+    confirm("r18");
 
     const { rerender } = render(
       <AgeRatedVisibility rating="unknown">
@@ -78,24 +90,18 @@ describe("AgeRatedVisibility", () => {
 
     expect(screen.queryByText("Rated series")).toBeNull();
 
-    writeConfirmedAgeRating("tenant-1", "unknown");
+    confirm("r18.unknown");
     rerender(
       <AgeRatedVisibility rating="unknown">
         <p>Rated series</p>
       </AgeRatedVisibility>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Rated series")).not.toBeNull();
-    });
+    expect(screen.getByText("Rated series")).not.toBeNull();
   });
 });
 
 describe("AgeRatedHiddenNotice", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
   it("Says rated hits are hidden while this browser has not confirmed", () => {
     render(<AgeRatedHiddenNotice ratings={[undefined, "r15"]} />);
 
@@ -104,15 +110,11 @@ describe("AgeRatedHiddenNotice", () => {
     ).not.toBeNull();
   });
 
-  it("Stays out of the way once every rating on the page is confirmed", async () => {
-    writeConfirmedAgeRating("tenant-1", "r18");
+  it("Stays out of the way once every rating on the page is confirmed", () => {
+    confirm("r18");
 
     render(<AgeRatedHiddenNotice ratings={["r15", "r18"]} />);
 
-    await waitFor(() => {
-      expect(
-        screen.queryByText("storefront.search.age_rated_hidden")
-      ).toBeNull();
-    });
+    expect(screen.queryByText("storefront.search.age_rated_hidden")).toBeNull();
   });
 });

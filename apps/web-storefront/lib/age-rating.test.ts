@@ -6,8 +6,11 @@ import {
   ageRatingConfirmedBy,
   ageRatingSatisfiedBy,
   ageVerificationCovers,
+  formatAgeRatingConfirmation,
+  parseAgeRatingConfirmation,
   provenAgeRating,
   toRestrictedAgeRating,
+  withConfirmedAgeRating,
   withRestrictedAgeRating,
 } from "./age-rating";
 
@@ -151,5 +154,63 @@ describe("adultContentMetadata", () => {
       adultContentMetadata(toRestrictedAgeRating(SeriesAgeRating.ALL))
     ).toStrictEqual({});
     expect(adultContentMetadata()).toStrictEqual({});
+  });
+});
+
+describe("withConfirmedAgeRating", () => {
+  it("Records the rating a reader confirms", () => {
+    expect(withConfirmedAgeRating({ unknown: false }, "r15")).toStrictEqual({
+      named: "r15",
+      unknown: false,
+    });
+  });
+
+  it("Does not lower an r18 confirmation to r15", () => {
+    expect(
+      withConfirmedAgeRating({ named: "r18", unknown: false }, "r15")
+    ).toStrictEqual({ named: "r18", unknown: false });
+  });
+
+  it("Records an unknown rating beside the named one", () => {
+    expect(
+      withConfirmedAgeRating({ named: "r18", unknown: false }, "unknown")
+    ).toStrictEqual({ named: "r18", unknown: true });
+    expect(withConfirmedAgeRating({ unknown: true }, "r15")).toStrictEqual({
+      named: "r15",
+      unknown: true,
+    });
+  });
+});
+
+describe("formatAgeRatingConfirmation and parseAgeRatingConfirmation", () => {
+  it.each([
+    [{ unknown: false }, ""],
+    [{ named: "r15", unknown: false }, "r15"],
+    [{ named: "r18", unknown: true }, "r18.unknown"],
+    [{ unknown: true }, "unknown"],
+  ] as const)("Stores %o as %j and reads it back", (confirmation, value) => {
+    expect(formatAgeRatingConfirmation(confirmation)).toBe(value);
+    expect(parseAgeRatingConfirmation(value)).toStrictEqual(confirmation);
+  });
+
+  it("Reads no cookie as nothing confirmed", () => {
+    expect(parseAgeRatingConfirmation()).toStrictEqual({ unknown: false });
+  });
+
+  it("Skips a part this build does not name", () => {
+    expect(parseAgeRatingConfirmation("all")).toStrictEqual({
+      unknown: false,
+    });
+    expect(parseAgeRatingConfirmation("r21.r15")).toStrictEqual({
+      named: "r15",
+      unknown: false,
+    });
+  });
+
+  it("Takes the higher rating when a value names both", () => {
+    expect(parseAgeRatingConfirmation("r15.r18")).toStrictEqual({
+      named: "r18",
+      unknown: false,
+    });
   });
 });

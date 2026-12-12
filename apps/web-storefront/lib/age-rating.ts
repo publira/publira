@@ -87,6 +87,63 @@ export interface AgeRatingConfirmation {
   unknown: boolean;
 }
 
+/**
+ * What a reader confirming `rating` has confirmed since, given `current`.
+ * Confirming `r18` keeps covering `r15`, and confirming `r15` later does not
+ * lower an `r18` already confirmed. `unknown` is recorded beside the named
+ * rating and changes nothing about it.
+ */
+export const withConfirmedAgeRating = (
+  current: AgeRatingConfirmation,
+  rating: RestrictedAgeRating
+): AgeRatingConfirmation => {
+  if (rating === "unknown") {
+    return { ...current, unknown: true };
+  }
+
+  return {
+    ...current,
+    named: current.named === "r18" || rating === "r18" ? "r18" : "r15",
+  };
+};
+
+/**
+ * Separates the parts of a stored confirmation: a cookie value cannot hold a
+ * comma, a semicolon, or a space.
+ */
+const CONFIRMATION_SEPARATOR = ".";
+
+const UNKNOWN_CONFIRMED = "unknown";
+
+/** A confirmation as the cookie holds it: `r18`, `r15.unknown`, `unknown`. */
+export const formatAgeRatingConfirmation = (
+  confirmation: AgeRatingConfirmation
+): string =>
+  [confirmation.named, confirmation.unknown ? UNKNOWN_CONFIRMED : undefined]
+    .filter((part) => part !== undefined)
+    .join(CONFIRMATION_SEPARATOR);
+
+/**
+ * The confirmation a stored value holds. A part this build does not name is
+ * skipped, so a value opens nothing it does not spell out.
+ */
+export const parseAgeRatingConfirmation = (
+  value?: string
+): AgeRatingConfirmation => {
+  const parts = new Set(value?.split(CONFIRMATION_SEPARATOR));
+  const unknown = parts.has(UNKNOWN_CONFIRMED);
+
+  if (parts.has("r18")) {
+    return { named: "r18", unknown };
+  }
+
+  if (parts.has("r15")) {
+    return { named: "r15", unknown };
+  }
+
+  return { unknown };
+};
+
 /** Whether what this browser has confirmed is enough for `required`. */
 export const ageRatingConfirmedBy = (
   required?: RestrictedAgeRating,

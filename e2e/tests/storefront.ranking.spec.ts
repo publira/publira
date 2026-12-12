@@ -14,7 +14,7 @@ import {
   RANKING_SERIES,
   seedSeriesImageId,
 } from "../src/scenarios/ranking";
-import { storefrontMarkup } from "../src/storefront";
+import { storefrontDocument } from "../src/storefront";
 import {
   storefrontPath,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
@@ -156,16 +156,16 @@ test.describe("web-storefront ranking", () => {
     );
   });
 
-  test("the markup a first-time visitor is sent holds the gate in place of a rated chart", async ({
+  test("a first-time visitor is sent the gate in place of a rated chart, and none of the chart", async ({
     request,
   }) => {
-    const markup = await storefrontMarkup(
+    const html = await storefrontDocument(
       request,
       "/ranking?period=weekly&rating=r18"
     );
 
-    expect(markup).toContain("I am 18 or older");
-    expect(markup).not.toContain(R18_RANKED_SERIES.title);
+    expect(html).toContain("I am 18 or older");
+    expect(html).not.toContain(R18_RANKED_SERIES.title);
   });
 
   test("a genre tile draws its weekly leaderboard before its newest series", async ({

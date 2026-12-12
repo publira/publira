@@ -1,5 +1,10 @@
-import { provenAgeRating } from "./age-rating";
-import type { NamedAgeRating } from "./age-rating";
+import {
+  ageRatingConfirmedBy,
+  ageRatingSatisfiedBy,
+  provenAgeRating,
+} from "./age-rating";
+import type { NamedAgeRating, RestrictedAgeRating } from "./age-rating";
+import { readAgeRatingConfirmation } from "./age-rating-confirmation-cookie";
 import { getMe } from "./auth";
 import { getTenantDisplayTimeZone } from "./tenant";
 
@@ -44,4 +49,29 @@ export const readerHasBirthDate = async (
   } catch {
     return false;
   }
+};
+
+/**
+ * The rating a page rated `rating` still asks this reader to confirm, or
+ * `undefined` when its body may be rendered for them: the page carries no
+ * rating, this browser has confirmed it, or the reader's birth date proves it.
+ *
+ * A page renders its body only on `undefined`, so a reader who has not
+ * confirmed is sent the interstitial alone. The browser's confirmation is
+ * read first, which keeps a reader who has made it from a session read.
+ */
+export const ageRatingLeftToConfirm = async (
+  tenantId: string,
+  rating?: RestrictedAgeRating
+): Promise<RestrictedAgeRating | undefined> => {
+  if (
+    !rating ||
+    ageRatingConfirmedBy(rating, await readAgeRatingConfirmation())
+  ) {
+    return undefined;
+  }
+
+  return ageRatingSatisfiedBy(rating, await getReaderProvenAgeRating(tenantId))
+    ? undefined
+    : rating;
 };

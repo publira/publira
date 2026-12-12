@@ -1,25 +1,75 @@
 import type { Locale } from "@publira/i18n";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import * as AgeRatingGate from "#components/age-rating-gate";
+import { Message } from "#components/message";
 import type { RestrictedAgeRating } from "#lib/age-rating";
 import type {
   EpisodeAccessState,
   EpisodeDetail,
   EpisodeImageItem,
+  EpisodeSeriesSummary,
 } from "#lib/catalog";
-import { getReaderProvenAgeRating } from "#lib/reader-age";
+import { ageRatingLeftToConfirm } from "#lib/reader-age";
 
 import { getReaderAgeRestriction } from "../_lib/reader-age-restriction";
 import { EpisodeAgeGate } from "./episode-age-gate";
 import { EpisodeGateFrame } from "./episode-gate-frame";
+
+/** The rating interstitial, whose way out leads back to the series. */
+const EpisodeAgeRatingConfirmation = ({
+  rating,
+  series,
+}: {
+  rating: RestrictedAgeRating;
+  series: EpisodeSeriesSummary;
+}) => (
+  <AgeRatingGate.Root rating={rating}>
+    <AgeRatingGate.Heading>
+      <AgeRatingGate.Title>
+        <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-56" />}>
+          {rating === "r15" && (
+            <Message
+              message="storefront.series.age_gate.r15_title"
+              values={{ title: series.title }}
+            />
+          )}
+          {rating === "r18" && (
+            <Message
+              message="storefront.series.age_gate.r18_title"
+              values={{ title: series.title }}
+            />
+          )}
+          {rating === "unknown" && (
+            <Message
+              message="storefront.series.age_gate.unknown_title"
+              values={{ title: series.title }}
+            />
+          )}
+        </Suspense>
+      </AgeRatingGate.Title>
+      <AgeRatingGate.Description />
+    </AgeRatingGate.Heading>
+    <AgeRatingGate.Actions>
+      <AgeRatingGate.Confirm />
+      <AgeRatingGate.Back href={`/series/${series.publicId}`}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Message message="storefront.episode.to_series_detail" />
+        </Suspense>
+      </AgeRatingGate.Back>
+    </AgeRatingGate.Actions>
+  </AgeRatingGate.Root>
+);
 
 /**
  * Both age gates in front of the episode page, in the order a reader should
  * meet them. The tenant's rule comes first: a reader it stops would otherwise
  * declare an age that opens nothing. The rating confirmation then stands in
  * front of every other reader, and in front of the whole page, not only the
- * body.
+ * body. Either gate is rendered in place of `children`, which the server
+ * renders only for a reader who passes both.
  */
 export const EpisodeRatingGate = async ({
   access,
@@ -29,19 +79,15 @@ export const EpisodeRatingGate = async ({
   freeUntil,
   locale,
   previewImages,
-  rating,
   readingDirection,
-  seriesPublicId,
+  series,
   tenantId,
   timeZone,
 }: {
   /** The anonymous read's answer, which is the same for every reader. */
   access: EpisodeAccessState;
   checkoutSessionId: string;
-  /**
-   * The rating confirmation's `AgeRatingGate.Confirmation` and the page as
-   * `AgeRatingGate.Content`, which the tenant's rule replaces outright.
-   */
+  /** The page, rendered only once neither gate stands in front of it. */
   children: ReactNode;
   episodePublicId: string;
   /** RFC3339 end of the free reading period open on the episode, if any. */
@@ -49,9 +95,8 @@ export const EpisodeRatingGate = async ({
   locale: Locale;
   /** The blurred opening pages the tenant's rule is drawn over. */
   previewImages: EpisodeImageItem[];
-  rating?: RestrictedAgeRating;
   readingDirection: EpisodeDetail["readingDirection"];
-  seriesPublicId: string;
+  series: EpisodeSeriesSummary;
   tenantId: string;
   /** The tenant's time zone, which the end of a free period is written in. */
   timeZone: string;
@@ -64,8 +109,8 @@ export const EpisodeRatingGate = async ({
           checkoutSessionId,
           episodePublicId,
           locale,
-          seriesPublicId,
           tenantId,
+          seriesPublicId: series.publicId,
         })
       : undefined;
 
@@ -80,7 +125,7 @@ export const EpisodeRatingGate = async ({
           freeUntil={freeUntil}
           hasBirthDate={ageRestriction.hasBirthDate}
           locale={locale}
-          seriesPublicId={seriesPublicId}
+          seriesPublicId={series.publicId}
           signedIn={ageRestriction.signedIn}
           timeZone={timeZone}
         />
@@ -88,15 +133,11 @@ export const EpisodeRatingGate = async ({
     );
   }
 
-  // Read only for a series that carries a rating: an unrated page has nothing
-  // to ask the reader, so it never touches the session cookie.
-  const provenAgeRating = rating
-    ? await getReaderProvenAgeRating(tenantId)
-    : undefined;
+  const ageGate = await ageRatingLeftToConfirm(tenantId, series.ageRating);
 
-  return (
-    <AgeRatingGate.Root provenAgeRating={provenAgeRating} rating={rating}>
-      {children}
-    </AgeRatingGate.Root>
-  );
+  if (ageGate) {
+    return <EpisodeAgeRatingConfirmation rating={ageGate} series={series} />;
+  }
+
+  return children;
 };

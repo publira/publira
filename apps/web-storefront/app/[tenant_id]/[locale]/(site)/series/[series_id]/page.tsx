@@ -43,6 +43,7 @@ import { SeriesRating, MySeriesRating } from "#components/series-rating";
 import { ShareControl } from "#components/share-control";
 import { ShareMenuSkeleton } from "#components/share-menu";
 import { adultContentMetadata } from "#lib/age-rating";
+import type { RestrictedAgeRating } from "#lib/age-rating";
 import { getSeriesDetail } from "#lib/catalog";
 import type { SeriesDetail, SeriesSerializationStatus } from "#lib/catalog";
 import { breadcrumbJsonLd, jsonLdSiteIn, seriesJsonLd } from "#lib/json-ld";
@@ -53,7 +54,7 @@ import {
   resolveSeriesOpenGraphImage,
 } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
-import { getReaderProvenAgeRating } from "#lib/reader-age";
+import { ageRatingLeftToConfirm } from "#lib/reader-age";
 import { fallbackLanguage } from "#lib/served-locale";
 import { shareText } from "#lib/share-text";
 import {
@@ -273,24 +274,30 @@ const SeriesShareControl = async ({
 };
 
 /** The rating interstitial, whose way out leads back to the home page. */
-const SeriesAgeRatingConfirmation = ({ series }: { series: SeriesDetail }) => (
-  <AgeRatingGate.Confirmation>
+const SeriesAgeRatingConfirmation = ({
+  rating,
+  series,
+}: {
+  rating: RestrictedAgeRating;
+  series: SeriesDetail;
+}) => (
+  <AgeRatingGate.Root rating={rating}>
     <AgeRatingGate.Heading>
       <AgeRatingGate.Title>
         <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-56" />}>
-          {series.ageRating === "r15" && (
+          {rating === "r15" && (
             <Message
               message="storefront.series.age_gate.r15_title"
               values={{ title: series.title }}
             />
           )}
-          {series.ageRating === "r18" && (
+          {rating === "r18" && (
             <Message
               message="storefront.series.age_gate.r18_title"
               values={{ title: series.title }}
             />
           )}
-          {series.ageRating === "unknown" && (
+          {rating === "unknown" && (
             <Message
               message="storefront.series.age_gate.unknown_title"
               values={{ title: series.title }}
@@ -308,7 +315,7 @@ const SeriesAgeRatingConfirmation = ({ series }: { series: SeriesDetail }) => (
         </Suspense>
       </AgeRatingGate.Back>
     </AgeRatingGate.Actions>
-  </AgeRatingGate.Confirmation>
+  </AgeRatingGate.Root>
 );
 
 /**
@@ -368,17 +375,13 @@ const SeriesDetailContent = async (
   const sales = tenantSales(tenant);
   const waitFreeExcludedIds = new Set(series.waitFree?.excludedEpisodeIds);
 
-  // Read only for a series that carries a rating: an unrated page has nothing
-  // to ask the reader, so it never touches the session cookie.
-  const provenAgeRating = series.ageRating
-    ? await getReaderProvenAgeRating(tenantId)
-    : undefined;
+  const ageGate = await ageRatingLeftToConfirm(tenantId, series.ageRating);
 
   return (
     <>
       {/* Outside the gate, beside the metadata that already describes a rated
-      work: the gate keeps the body off a first-time visitor's page, and a
-      crawler is always one. */}
+      work: the gate keeps the body out of a first-time visitor's response,
+      and a crawler is always one. */}
       <Suspense fallback={null}>
         <JsonLd build={(site) => seriesJsonLd(site, series)} />
         <JsonLd
@@ -392,451 +395,438 @@ const SeriesDetailContent = async (
           }
         />
       </Suspense>
-      <AgeRatingGate.Root
-        provenAgeRating={provenAgeRating}
-        rating={series.ageRating}
-      >
-        <SeriesAgeRatingConfirmation series={series} />
-        <AgeRatingGate.Content>
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-10">
-            <ContentViewTracker id={series.id} kind="series" />
-            <SeriesFallbackNotice
-              language={fallbackLanguage(locale, series.locale)}
-            />
-            <Suspense fallback={null}>
-              <SeriesCheckoutNotice searchParams={props.searchParams} />
-            </Suspense>
+      {ageGate ? (
+        <SeriesAgeRatingConfirmation rating={ageGate} series={series} />
+      ) : (
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-10">
+          <ContentViewTracker id={series.id} kind="series" />
+          <SeriesFallbackNotice
+            language={fallbackLanguage(locale, series.locale)}
+          />
+          <Suspense fallback={null}>
+            <SeriesCheckoutNotice searchParams={props.searchParams} />
+          </Suspense>
 
-            <div className="grid gap-6 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-start sm:gap-8">
-              {/* The one image a series page is about, so it keeps its title as its
+          <div className="grid gap-6 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-start sm:gap-8">
+            {/* The one image a series page is about, so it keeps its title as its
               alt text: the cover is what a reader recognizes the work by. */}
-              <EyeCatchFrame
-                alt={series.title}
-                className="aspect-3/4 w-40 rounded-surface sm:w-full"
-                fetchPriority="high"
-                loading="eager"
-                preferredType="portrait"
-                sizes="(max-width: 640px) 160px, 240px"
-                variants={series.eyeCatchImageVariants}
+            <EyeCatchFrame
+              alt={series.title}
+              className="aspect-3/4 w-40 rounded-surface sm:w-full"
+              fetchPriority="high"
+              loading="eager"
+              preferredType="portrait"
+              sizes="(max-width: 640px) 160px, 240px"
+              variants={series.eyeCatchImageVariants}
+            >
+              <span
+                className="line-clamp-6 font-serif text-sm leading-tight text-muted-foreground"
+                lang={series.locale}
               >
-                <span
-                  className="line-clamp-6 font-serif text-sm leading-tight text-muted-foreground"
+                {series.title}
+              </span>
+            </EyeCatchFrame>
+
+            <div className="grid gap-5">
+              <div className="grid gap-2">
+                <h1
+                  className="font-serif text-3xl leading-tight"
                   lang={series.locale}
                 >
                   {series.title}
-                </span>
-              </EyeCatchFrame>
-
-              <div className="grid gap-5">
-                <div className="grid gap-2">
-                  <h1
-                    className="font-serif text-3xl leading-tight"
-                    lang={series.locale}
-                  >
-                    {series.title}
-                  </h1>
-                  <SeriesRating
-                    average={series.ratingAverage}
-                    count={series.ratingCount}
-                    locale={locale}
-                  >
-                    <SectionErrorBoundary
-                      title={
-                        <Suspense fallback={null}>
-                          <Message message="storefront.series.rating.failed" />
-                        </Suspense>
-                      }
-                    >
+                </h1>
+                <SeriesRating
+                  average={series.ratingAverage}
+                  count={series.ratingCount}
+                  locale={locale}
+                >
+                  <SectionErrorBoundary
+                    title={
                       <Suspense fallback={null}>
-                        <MySeriesRating
-                          tenantId={tenantId}
-                          seriesId={series.id}
-                          locale={locale}
-                        />
+                        <Message message="storefront.series.rating.failed" />
                       </Suspense>
-                    </SectionErrorBoundary>
-                  </SeriesRating>
-                  {series.credits.length > 0 && (
-                    <p>
-                      <CreatorCredits
-                        credits={series.credits}
+                    }
+                  >
+                    <Suspense fallback={null}>
+                      <MySeriesRating
+                        tenantId={tenantId}
+                        seriesId={series.id}
                         locale={locale}
                       />
-                    </p>
-                  )}
-                  <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    {series.labelName &&
-                      (series.labelPublicId ? (
-                        <LocaleLink
-                          className="text-primary underline underline-offset-4"
-                          href={`/labels/${series.labelPublicId}`}
-                        >
-                          {series.labelName}
-                        </LocaleLink>
-                      ) : (
-                        <span>{series.labelName}</span>
-                      ))}
-                    {series.ageRating ? (
-                      <AgeRatingBadge rating={series.ageRating} />
-                    ) : null}
-                    {series.status && (
-                      <Badge tone={SERIES_STATUS_TONES[series.status]}>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
-                        >
-                          <SeriesStatusText status={series.status} />
-                        </Suspense>
-                      </Badge>
-                    )}
-                    {series.scheduleWeekdays.length > 0 && (
-                      <span>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-40" />}
-                        >
-                          <Message
-                            message="storefront.series.schedule"
-                            values={{
-                              // The days are named by `Intl` and joined the way the
-                              // reader's language joins a list, so the sentence the
-                              // catalog holds is the wording around them and nothing
-                              // else.
-                              weekdays: formatList(
-                                series.scheduleWeekdays.map((weekday) =>
-                                  formatWeekdayName(weekday, { locale })
-                                ),
-                                { locale }
-                              ),
-                            }}
-                          />
-                        </Suspense>
-                      </span>
-                    )}
-                    <span className="tabular-nums">
+                    </Suspense>
+                  </SectionErrorBoundary>
+                </SeriesRating>
+                {series.credits.length > 0 && (
+                  <p>
+                    <CreatorCredits credits={series.credits} locale={locale} />
+                  </p>
+                )}
+                <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  {series.labelName &&
+                    (series.labelPublicId ? (
+                      <LocaleLink
+                        className="text-primary underline underline-offset-4"
+                        href={`/labels/${series.labelPublicId}`}
+                      >
+                        {series.labelName}
+                      </LocaleLink>
+                    ) : (
+                      <span>{series.labelName}</span>
+                    ))}
+                  {series.ageRating ? (
+                    <AgeRatingBadge rating={series.ageRating} />
+                  ) : null}
+                  {series.status && (
+                    <Badge tone={SERIES_STATUS_TONES[series.status]}>
                       <Suspense
-                        fallback={<SkeletonLine className="h-4 w-20" />}
+                        fallback={<SkeletonLine className="h-4 w-16" />}
+                      >
+                        <SeriesStatusText status={series.status} />
+                      </Suspense>
+                    </Badge>
+                  )}
+                  {series.scheduleWeekdays.length > 0 && (
+                    <span>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-40" />}
                       >
                         <Message
-                          message="storefront.series.episode_count"
-                          values={{ count: episodes.length }}
+                          message="storefront.series.schedule"
+                          values={{
+                            // The days are named by `Intl` and joined the way the
+                            // reader's language joins a list, so the sentence the
+                            // catalog holds is the wording around them and nothing
+                            // else.
+                            weekdays: formatList(
+                              series.scheduleWeekdays.map((weekday) =>
+                                formatWeekdayName(weekday, { locale })
+                              ),
+                              { locale }
+                            ),
+                          }}
                         />
                       </Suspense>
                     </span>
-                  </p>
-                </div>
+                  )}
+                  <span className="tabular-nums">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                      <Message
+                        message="storefront.series.episode_count"
+                        values={{ count: episodes.length }}
+                      />
+                    </Suspense>
+                  </span>
+                </p>
+              </div>
 
-                {/* Where a reader goes next when this work is not the one: the
+              {/* Where a reader goes next when this work is not the one: the
                 tenant's own genres first, then the words an editor wrote on the
                 series itself. Both are links out of the page rather than labels,
                 so the row is a list. */}
-                {(series.genres.length > 0 || series.tags.length > 0) && (
-                  <ul className="flex flex-wrap gap-2">
-                    {series.genres.map((genre) => (
-                      <li key={genre.publicId}>
-                        <LocaleLink
-                          className={CHIP}
-                          href={`/genres/${genre.publicId}`}
-                          lang={genre.locale}
-                        >
-                          {genre.name}
-                        </LocaleLink>
-                      </li>
-                    ))}
-                    {series.tags.map((tag) => (
-                      <li key={tag.slug}>
-                        <LocaleLink
-                          className={TAG_CHIP}
-                          href={`/tags/${tag.slug}`}
-                        >
-                          {tag.name}
-                        </LocaleLink>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {series.synopsis && (
-                  <Prose locale={series.locale}>{series.synopsis}</Prose>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {firstEpisode && (
-                    <SectionErrorBoundary
-                      title={
-                        <Suspense
-                          fallback={<SkeletonLine className="h-5 w-64" />}
-                        >
-                          <Message message="storefront.series.progress_error" />
-                        </Suspense>
-                      }
-                    >
-                      <Suspense
-                        fallback={
-                          <ReadingActionLink
-                            episodePublicId={firstEpisode.publicId}
-                            isContinuation={false}
-                            seriesPublicId={series.publicId}
-                          />
-                        }
+              {(series.genres.length > 0 || series.tags.length > 0) && (
+                <ul className="flex flex-wrap gap-2">
+                  {series.genres.map((genre) => (
+                    <li key={genre.publicId}>
+                      <LocaleLink
+                        className={CHIP}
+                        href={`/genres/${genre.publicId}`}
+                        lang={genre.locale}
                       >
-                        <SeriesReadingAction
-                          episodes={episodes}
-                          seriesId={series.id}
-                          seriesPublicId={series.publicId}
-                          tenantId={tenantId}
-                        />
-                      </Suspense>
-                    </SectionErrorBoundary>
-                  )}
+                        {genre.name}
+                      </LocaleLink>
+                    </li>
+                  ))}
+                  {series.tags.map((tag) => (
+                    <li key={tag.slug}>
+                      <LocaleLink
+                        className={TAG_CHIP}
+                        href={`/tags/${tag.slug}`}
+                      >
+                        {tag.name}
+                      </LocaleLink>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {series.synopsis && (
+                <Prose locale={series.locale}>{series.synopsis}</Prose>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                {firstEpisode && (
                   <SectionErrorBoundary
                     title={
                       <Suspense
                         fallback={<SkeletonLine className="h-5 w-64" />}
                       >
-                        <Message message="storefront.follow.control_error" />
+                        <Message message="storefront.series.progress_error" />
                       </Suspense>
                     }
                   >
-                    <Suspense fallback={<FollowControlSkeleton />}>
-                      <FollowControl
-                        targetId={series.id}
-                        returnTo={`/series/${series.publicId}`}
-                        targetKind="series"
-                        targetName={series.title}
+                    <Suspense
+                      fallback={
+                        <ReadingActionLink
+                          episodePublicId={firstEpisode.publicId}
+                          isContinuation={false}
+                          seriesPublicId={series.publicId}
+                        />
+                      }
+                    >
+                      <SeriesReadingAction
+                        episodes={episodes}
+                        seriesId={series.id}
+                        seriesPublicId={series.publicId}
                         tenantId={tenantId}
                       />
                     </Suspense>
                   </SectionErrorBoundary>
-                  <Suspense fallback={<ShareMenuSkeleton />}>
-                    <SeriesShareControl series={series} tenantId={tenantId} />
+                )}
+                <SectionErrorBoundary
+                  title={
+                    <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                      <Message message="storefront.follow.control_error" />
+                    </Suspense>
+                  }
+                >
+                  <Suspense fallback={<FollowControlSkeleton />}>
+                    <FollowControl
+                      targetId={series.id}
+                      returnTo={`/series/${series.publicId}`}
+                      targetKind="series"
+                      targetName={series.title}
+                      tenantId={tenantId}
+                    />
                   </Suspense>
-                </div>
+                </SectionErrorBoundary>
+                <Suspense fallback={<ShareMenuSkeleton />}>
+                  <SeriesShareControl series={series} tenantId={tenantId} />
+                </Suspense>
               </div>
             </div>
+          </div>
 
-            {/* Around the whole section rather than each card: every card asks
+          {/* Around the whole section rather than each card: every card asks
             the one read of what the reader holds, so a throw there reaches all
             of them at once. */}
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="storefront.series.volumes_error" />
+              </Suspense>
+            }
+          >
+            <SeriesVolumes
+              acceptsPromotionCodes={tenantAcceptsPromotionCodes(tenant)}
+              locale={locale}
+              sales={sales}
+              searchParams={props.searchParams}
+              seriesEyeCatchImageVariants={series.eyeCatchImageVariants}
+              seriesId={series.id}
+              seriesPublicId={series.publicId}
+              tenantId={tenantId}
+              volumes={volumes}
+            />
+          </SectionErrorBoundary>
+
+          <section className="grid gap-4">
+            <h2 className="border-b border-border pb-2 font-serif text-xl leading-tight">
+              <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+                <Message message="storefront.series.episodes_heading" />
+              </Suspense>
+            </h2>
             <SectionErrorBoundary
               title={
                 <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-                  <Message message="storefront.series.volumes_error" />
+                  <Message message="storefront.series.remainder_error" />
                 </Suspense>
               }
             >
-              <SeriesVolumes
-                acceptsPromotionCodes={tenantAcceptsPromotionCodes(tenant)}
-                locale={locale}
-                sales={sales}
-                searchParams={props.searchParams}
-                seriesEyeCatchImageVariants={series.eyeCatchImageVariants}
-                seriesId={series.id}
-                seriesPublicId={series.publicId}
-                tenantId={tenantId}
-                volumes={volumes}
-              />
-            </SectionErrorBoundary>
-
-            <section className="grid gap-4">
-              <h2 className="border-b border-border pb-2 font-serif text-xl leading-tight">
-                <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-                  <Message message="storefront.series.episodes_heading" />
-                </Suspense>
-              </h2>
-              <SectionErrorBoundary
-                title={
-                  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-                    <Message message="storefront.series.remainder_error" />
-                  </Suspense>
-                }
-              >
-                <Suspense fallback={null}>
-                  <SeriesRemainderOffer
-                    locale={locale}
-                    sales={sales}
-                    seriesId={series.id}
-                    seriesPublicId={series.publicId}
-                    tenantId={tenantId}
-                  />
-                </Suspense>
-              </SectionErrorBoundary>
-              {/* The rule in the reader's terms, above the list it applies to,
-              and which of the episodes below it does not reach. It is the
-              same for every reader, so it is part of the shared page; whether
-              this reader has a ticket ready is the episode gate's to say. */}
-              {series.waitFree ? (
-                <p className="text-sm text-muted-foreground">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                    <Message
-                      message="storefront.series.wait_free_rule"
-                      values={{
-                        access: formatDuration(
-                          { hours: series.waitFree.accessHours },
-                          { locale }
-                        ),
-                        recharge: formatDuration(
-                          { hours: series.waitFree.rechargeHours },
-                          { locale }
-                        ),
-                      }}
-                    />
-                    {series.waitFree.excludedEpisodeIds.length > 0 ? (
-                      <>
-                        {" "}
-                        <Message message="storefront.series.wait_free_excluded_note" />
-                      </>
-                    ) : null}
-                  </Suspense>
-                </p>
-              ) : null}
-              {episodes.length === 0 ? (
-                <EmptyState.Root>
-                  <EmptyState.Description>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                      <Message message="storefront.series.episodes_empty" />
-                    </Suspense>
-                  </EmptyState.Description>
-                </EmptyState.Root>
-              ) : (
-                <ol className="divide-y divide-border">
-                  {episodes.map((episode) => (
-                    <li key={episode.publicId}>
-                      <LocaleLink
-                        className="group flex items-center gap-3 py-3 has-data-finished:text-muted-foreground"
-                        href={`/series/${series.publicId}/episodes/${episode.publicId}`}
-                      >
-                        <Suspense fallback={<EpisodeReadMarkPlaceholder />}>
-                          <EpisodeReadMark
-                            episodePublicId={episode.publicId}
-                            episodes={episodes}
-                            seriesId={series.id}
-                            tenantId={tenantId}
-                          />
-                        </Suspense>
-                        {/* An episode without artwork of its own shows the work's,
-                        so no row is left with a gap where its picture would
-                        be. */}
-                        <EyeCatchFrame
-                          alt=""
-                          className="aspect-16/9 w-24 shrink-0 rounded-control"
-                          preferredType="landscape"
-                          sizes="96px"
-                          variants={
-                            episode.eyeCatchImageVariants ??
-                            series.eyeCatchImageVariants
-                          }
-                        />
-                        <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
-                          <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-10" />}
-                              >
-                                <Message
-                                  message="storefront.common.episode_number"
-                                  values={{ number: episode.orderIndex }}
-                                />
-                              </Suspense>
-                            </span>
-                            {/* Wrapped rather than truncated: the title is what a
-                            reader picks an episode by, and on a phone the row
-                            leaves it too little width to clip it there. The
-                            wait-for-free mark goes under it for the same
-                            reason, rather than beside it. */}
-                            <span className="grid min-w-0 justify-items-start gap-1">
-                              <span
-                                className="line-clamp-2 underline-offset-4 group-hover:underline"
-                                lang={episode.locale}
-                              >
-                                {episode.title}
-                              </span>
-                              {waitFreeExcludedIds.has(episode.id) ? (
-                                <Badge tone="muted">
-                                  <Suspense
-                                    fallback={
-                                      <SkeletonLine className="h-4 w-20" />
-                                    }
-                                  >
-                                    <Message message="storefront.series.wait_free_excluded" />
-                                  </Suspense>
-                                </Badge>
-                              ) : null}
-                            </span>
-                          </span>
-                          <span className="mt-1 flex items-baseline justify-between gap-3 text-sm text-muted-foreground sm:mt-0 sm:w-56 sm:shrink-0">
-                            <span className="flex items-baseline gap-3">
-                              <span className="tabular-nums">
-                                <EpisodePrice
-                                  campaign={episode.campaign}
-                                  sales={sales}
-                                  freeUntil={episode.freeUntil}
-                                  locale={locale}
-                                  price={episode.price}
-                                  purchaseSurface={episode.purchaseSurface}
-                                  timeZone={timeZone}
-                                />
-                              </span>
-                              <Suspense fallback={null}>
-                                <EpisodeReadMarker
-                                  episodePublicId={episode.publicId}
-                                  seriesId={series.id}
-                                  tenantId={tenantId}
-                                />
-                              </Suspense>
-                            </span>
-                            <span className="shrink-0 tabular-nums">
-                              {formatDate(episode.publishedAt, {
-                                fallback: "",
-                                locale,
-                                timeZone,
-                              })}
-                            </span>
-                          </span>
-                        </span>
-                      </LocaleLink>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-
-            {/* The section renders its own heading, because a read that fails takes
-            the whole thing with it rather than leaving a heading over nothing.
-            The boundary is still here for a throw, which is a defect rather than
-            the unreachable API the section answers by disappearing. */}
-            <SectionErrorBoundary
-              title={
-                <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-                  <Message message="storefront.related.list_error" />
-                </Suspense>
-              }
-            >
-              <Suspense
-                fallback={
-                  <RelatedSeriesSkeleton count={RELATED_SERIES_COUNT} />
-                }
-              >
-                <RelatedSeries
-                  limit={RELATED_SERIES_COUNT}
+              <Suspense fallback={null}>
+                <SeriesRemainderOffer
+                  locale={locale}
+                  sales={sales}
                   seriesId={series.id}
                   seriesPublicId={series.publicId}
                   tenantId={tenantId}
                 />
               </Suspense>
             </SectionErrorBoundary>
-
-            <p>
-              <LocaleLink
-                className="text-sm text-primary underline underline-offset-4"
-                href="/series"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                  <Message message="storefront.series.back_to_list" />
+            {/* The rule in the reader's terms, above the list it applies to,
+              and which of the episodes below it does not reach. It is the
+              same for every reader, so it is part of the shared page; whether
+              this reader has a ticket ready is the episode gate's to say. */}
+            {series.waitFree ? (
+              <p className="text-sm text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                  <Message
+                    message="storefront.series.wait_free_rule"
+                    values={{
+                      access: formatDuration(
+                        { hours: series.waitFree.accessHours },
+                        { locale }
+                      ),
+                      recharge: formatDuration(
+                        { hours: series.waitFree.rechargeHours },
+                        { locale }
+                      ),
+                    }}
+                  />
+                  {series.waitFree.excludedEpisodeIds.length > 0 ? (
+                    <>
+                      {" "}
+                      <Message message="storefront.series.wait_free_excluded_note" />
+                    </>
+                  ) : null}
                 </Suspense>
-              </LocaleLink>
-            </p>
-          </div>
-        </AgeRatingGate.Content>
-      </AgeRatingGate.Root>
+              </p>
+            ) : null}
+            {episodes.length === 0 ? (
+              <EmptyState.Root>
+                <EmptyState.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                    <Message message="storefront.series.episodes_empty" />
+                  </Suspense>
+                </EmptyState.Description>
+              </EmptyState.Root>
+            ) : (
+              <ol className="divide-y divide-border">
+                {episodes.map((episode) => (
+                  <li key={episode.publicId}>
+                    <LocaleLink
+                      className="group flex items-center gap-3 py-3 has-data-finished:text-muted-foreground"
+                      href={`/series/${series.publicId}/episodes/${episode.publicId}`}
+                    >
+                      <Suspense fallback={<EpisodeReadMarkPlaceholder />}>
+                        <EpisodeReadMark
+                          episodePublicId={episode.publicId}
+                          episodes={episodes}
+                          seriesId={series.id}
+                          tenantId={tenantId}
+                        />
+                      </Suspense>
+                      {/* An episode without artwork of its own shows the work's,
+                        so no row is left with a gap where its picture would
+                        be. */}
+                      <EyeCatchFrame
+                        alt=""
+                        className="aspect-16/9 w-24 shrink-0 rounded-control"
+                        preferredType="landscape"
+                        sizes="96px"
+                        variants={
+                          episode.eyeCatchImageVariants ??
+                          series.eyeCatchImageVariants
+                        }
+                      />
+                      <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-10" />}
+                            >
+                              <Message
+                                message="storefront.common.episode_number"
+                                values={{ number: episode.orderIndex }}
+                              />
+                            </Suspense>
+                          </span>
+                          {/* Wrapped rather than truncated: the title is what a
+                            reader picks an episode by, and on a phone the row
+                            leaves it too little width to clip it there. The
+                            wait-for-free mark goes under it for the same
+                            reason, rather than beside it. */}
+                          <span className="grid min-w-0 justify-items-start gap-1">
+                            <span
+                              className="line-clamp-2 underline-offset-4 group-hover:underline"
+                              lang={episode.locale}
+                            >
+                              {episode.title}
+                            </span>
+                            {waitFreeExcludedIds.has(episode.id) ? (
+                              <Badge tone="muted">
+                                <Suspense
+                                  fallback={
+                                    <SkeletonLine className="h-4 w-20" />
+                                  }
+                                >
+                                  <Message message="storefront.series.wait_free_excluded" />
+                                </Suspense>
+                              </Badge>
+                            ) : null}
+                          </span>
+                        </span>
+                        <span className="mt-1 flex items-baseline justify-between gap-3 text-sm text-muted-foreground sm:mt-0 sm:w-56 sm:shrink-0">
+                          <span className="flex items-baseline gap-3">
+                            <span className="tabular-nums">
+                              <EpisodePrice
+                                campaign={episode.campaign}
+                                sales={sales}
+                                freeUntil={episode.freeUntil}
+                                locale={locale}
+                                price={episode.price}
+                                purchaseSurface={episode.purchaseSurface}
+                                timeZone={timeZone}
+                              />
+                            </span>
+                            <Suspense fallback={null}>
+                              <EpisodeReadMarker
+                                episodePublicId={episode.publicId}
+                                seriesId={series.id}
+                                tenantId={tenantId}
+                              />
+                            </Suspense>
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {formatDate(episode.publishedAt, {
+                              fallback: "",
+                              locale,
+                              timeZone,
+                            })}
+                          </span>
+                        </span>
+                      </span>
+                    </LocaleLink>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          {/* The section renders its own heading, because a read that fails takes
+            the whole thing with it rather than leaving a heading over nothing.
+            The boundary is still here for a throw, which is a defect rather than
+            the unreachable API the section answers by disappearing. */}
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="storefront.related.list_error" />
+              </Suspense>
+            }
+          >
+            <Suspense
+              fallback={<RelatedSeriesSkeleton count={RELATED_SERIES_COUNT} />}
+            >
+              <RelatedSeries
+                limit={RELATED_SERIES_COUNT}
+                seriesId={series.id}
+                seriesPublicId={series.publicId}
+                tenantId={tenantId}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+
+          <p>
+            <LocaleLink
+              className="text-sm text-primary underline underline-offset-4"
+              href="/series"
+            >
+              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                <Message message="storefront.series.back_to_list" />
+              </Suspense>
+            </LocaleLink>
+          </p>
+        </div>
+      )}
     </>
   );
 };

@@ -8,15 +8,18 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { NamedAgeRating, RestrictedAgeRating } from "#lib/age-rating";
-import { writeConfirmedAgeRating } from "#lib/age-rating-confirmation";
+import type { RestrictedAgeRating } from "#lib/age-rating";
 
 import * as AgeRatingGate from "./age-rating-gate";
 
-vi.mock("#lib/use-tenant-id", () => ({
-  useTenantId: () => "tenant-1",
+const { mockConfirmAgeRatingAction } = vi.hoisted(() => ({
+  mockConfirmAgeRatingAction: vi.fn<(formData: FormData) => Promise<void>>(),
+}));
+
+vi.mock("#lib/confirm-age-rating-action", () => ({
+  confirmAgeRatingAction: mockConfirmAgeRatingAction,
 }));
 
 vi.mock("#components/locale-context", () => ({
@@ -42,46 +45,29 @@ vi.mock("next/link", () => ({
 
 afterEach(() => {
   cleanup();
-  window.localStorage.clear();
+  mockConfirmAgeRatingAction.mockReset();
 });
 
 const title = "“Night Side” is age-rated";
 
-const renderGate = (rating?: RestrictedAgeRating, proven?: NamedAgeRating) =>
+const renderGate = (rating: RestrictedAgeRating) =>
   render(
-    <AgeRatingGate.Root provenAgeRating={proven} rating={rating}>
-      <AgeRatingGate.Confirmation>
-        <AgeRatingGate.Heading>
-          <AgeRatingGate.Title>{title}</AgeRatingGate.Title>
-          <AgeRatingGate.Description />
-        </AgeRatingGate.Heading>
-        <AgeRatingGate.Actions>
-          <AgeRatingGate.Confirm />
-          <AgeRatingGate.Back href="/">Back to home</AgeRatingGate.Back>
-        </AgeRatingGate.Actions>
-      </AgeRatingGate.Confirmation>
-      <AgeRatingGate.Content>
-        <p>Series body</p>
-      </AgeRatingGate.Content>
+    <AgeRatingGate.Root rating={rating}>
+      <AgeRatingGate.Heading>
+        <AgeRatingGate.Title>{title}</AgeRatingGate.Title>
+        <AgeRatingGate.Description />
+      </AgeRatingGate.Heading>
+      <AgeRatingGate.Actions>
+        <AgeRatingGate.Confirm />
+        <AgeRatingGate.Back href="/">Back to home</AgeRatingGate.Back>
+      </AgeRatingGate.Actions>
     </AgeRatingGate.Root>
   );
 
 describe("AgeRatingGate", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  it("Shows the body of an unrestricted series without asking", () => {
-    renderGate();
-
-    expect(screen.getByText("Series body")).not.toBeNull();
-    expect(screen.queryByText(title)).toBeNull();
-  });
-
-  it("Hides a rated body behind the confirmation", () => {
+  it("Says why the page is closed, and offers both ways out", () => {
     renderGate("r18");
 
-    expect(screen.queryByText("Series body")).toBeNull();
     expect(screen.getByText(title)).not.toBeNull();
     expect(
       screen.getByRole("button", {
@@ -96,101 +82,54 @@ describe("AgeRatingGate", () => {
     ).toBe("/");
   });
 
-  it("Opens the body once the reader confirms", async () => {
-    renderGate("r15");
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "storefront.series.age_gate.confirm_r15",
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Series body")).not.toBeNull();
-    });
-    expect(
-      window.localStorage.getItem("publira.age-rating.confirmation.tenant-1")
-    ).toBe("r15");
-  });
-
-  it("Opens an r15 series after an r18 confirmation already stored", async () => {
-    writeConfirmedAgeRating("tenant-1", "r18");
-    renderGate("r15");
-
-    await waitFor(() => {
-      expect(screen.getByText("Series body")).not.toBeNull();
-    });
-  });
-
-  it("Keeps an r18 series closed after only an r15 confirmation", async () => {
-    writeConfirmedAgeRating("tenant-1", "r15");
-    renderGate("r18");
-
-    await waitFor(() => {
-      expect(screen.getByText(title)).not.toBeNull();
-    });
-    expect(screen.queryByText("Series body")).toBeNull();
-  });
-
-  it("Skips the confirmation for a reader whose birth date proves the rating", () => {
-    renderGate("r18", "r18");
-
-    expect(screen.getByText("Series body")).not.toBeNull();
-    expect(
-      screen.queryByRole("button", {
-        name: "storefront.series.age_gate.confirm_r18",
-      })
-    ).toBeNull();
-  });
-
-  it("Hides the body of a rating this build does not know behind its own confirmation", async () => {
+  it("Words the confirmation of a rating this build does not know on its own", () => {
     renderGate("unknown");
 
-    expect(screen.queryByText("Series body")).toBeNull();
-    expect(screen.getByText(title)).not.toBeNull();
     expect(
       screen.getByText("storefront.series.age_gate.unknown_description")
     ).not.toBeNull();
-
-    fireEvent.click(
+    expect(
       screen.getByRole("button", {
         name: "storefront.series.age_gate.confirm_unknown",
       })
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText("Series body")).not.toBeNull();
-    });
+    ).not.toBeNull();
   });
 
-  it("Keeps an unknown rating closed after an r18 confirmation or an r18 birth date", async () => {
-    writeConfirmedAgeRating("tenant-1", "r18");
-    renderGate("unknown", "r18");
+  it.each<RestrictedAgeRating>(["r15", "r18", "unknown"])(
+    "Sends the confirmation of %s to the server, which re-renders the page",
+    async (rating) => {
+      mockConfirmAgeRatingAction.mockResolvedValueOnce();
+      renderGate(rating);
 
-    await waitFor(() => {
-      expect(
+      fireEvent.click(
         screen.getByRole("button", {
-          name: "storefront.series.age_gate.confirm_unknown",
+          name: `storefront.series.age_gate.confirm_${rating}`,
         })
-      ).not.toBeNull();
-    });
-    expect(screen.queryByText("Series body")).toBeNull();
-  });
+      );
 
-  it("Does not open an r15 series on an unknown rating's confirmation", async () => {
-    writeConfirmedAgeRating("tenant-1", "unknown");
+      await waitFor(() => {
+        expect(mockConfirmAgeRatingAction).toHaveBeenCalledOnce();
+      });
+      expect(mockConfirmAgeRatingAction.mock.calls[0]?.[0].get("rating")).toBe(
+        rating
+      );
+    }
+  );
+
+  it("Holds the button while the confirmation is on its way", async () => {
+    // Never settles, so the form stays pending.
+    const { promise } = Promise.withResolvers<undefined>();
+    mockConfirmAgeRatingAction.mockReturnValueOnce(promise);
     renderGate("r15");
 
-    await waitFor(() => {
-      expect(screen.getByText(title)).not.toBeNull();
+    const button = screen.getByRole("button", {
+      name: "storefront.series.age_gate.confirm_r15",
     });
-    expect(screen.queryByText("Series body")).toBeNull();
-  });
 
-  it("Still asks a reader whose birth date falls short of the rating", () => {
-    renderGate("r18", "r15");
+    fireEvent.click(button);
 
-    expect(screen.getByText(title)).not.toBeNull();
-    expect(screen.queryByText("Series body")).toBeNull();
+    await waitFor(() => {
+      expect(button.hasAttribute("disabled")).toBe(true);
+    });
   });
 });

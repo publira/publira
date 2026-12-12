@@ -6,15 +6,15 @@ import { ClientMessage } from "#components/client-message";
 import { ageRatingConfirmedBy } from "#lib/age-rating";
 import type { RestrictedAgeRating } from "#lib/age-rating";
 import { useConfirmedAgeRating } from "#lib/age-rating-confirmation";
-import { useTenantId } from "#lib/use-tenant-id";
 
 /**
  * Hides a rated series until this browser has confirmed that rating.
  *
  * Home modules and search render every row the cached read returned, and this
- * is what drops the rated ones for a first-time visitor — a cookie would fork
- * the cache, and filtering on the server would too. The first paint matches
- * SSR: unconfirmed, so a rated cover never flashes on.
+ * is what drops the rated ones for a first-time visitor: filtering on the
+ * server would fork the cache per reader, so the confirmation cookie is read
+ * in the browser here. The first paint matches SSR: unconfirmed, so a rated
+ * cover never flashes on.
  */
 export const AgeRatedVisibility = ({
   children,
@@ -23,8 +23,7 @@ export const AgeRatedVisibility = ({
   children: ReactNode;
   rating?: RestrictedAgeRating;
 }) => {
-  const tenantId = useTenantId();
-  const confirmed = useConfirmedAgeRating(tenantId);
+  const confirmed = useConfirmedAgeRating();
 
   if (!ageRatingConfirmedBy(rating, confirmed)) {
     return null;
@@ -43,8 +42,7 @@ export const AgeRatedHiddenNotice = ({
 }: {
   ratings: (RestrictedAgeRating | undefined)[];
 }) => {
-  const tenantId = useTenantId();
-  const confirmed = useConfirmedAgeRating(tenantId);
+  const confirmed = useConfirmedAgeRating();
 
   const hidden = ratings.some(
     (rating) => !ageRatingConfirmedBy(rating, confirmed)

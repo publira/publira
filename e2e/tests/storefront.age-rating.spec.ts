@@ -1,19 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
-import { storefrontMarkup } from "../src/storefront";
+import { storefrontDocument } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
 
 /**
  * Public site age rating confirmation.
  *
- * Rated series and episodes stand behind a client-side gate until the
- * browser confirms the age rating in localStorage. The server renders the
- * gate in the body's place, so the body of a rated series or episode is
- * neither in the markup a first-time visitor is sent nor in their DOM. It is
- * still in the RSC payload the page hydrates from: the gate is a
- * self-declaration, not a way of keeping the body from the browser.
- * Confirming R15 opens R15 only; confirming R18 opens both R15 and R18.
+ * Rated series and episodes stand behind a gate until the browser confirms
+ * the age rating, which it keeps in a cookie the server reads. The server
+ * renders the gate in the body's place, so a first-time visitor is sent
+ * neither the body's markup nor its RSC payload, and confirming re-renders
+ * the page with the body. Confirming R15 opens R15 only; confirming R18 opens
+ * both R15 and R18.
  */
 test.describe("web-storefront age rating confirmation", () => {
   test("a first-time visitor sees the R15 confirmation gate and not the series body", async ({
@@ -55,24 +54,42 @@ test.describe("web-storefront age rating confirmation", () => {
     ).toBeVisible();
   });
 
-  test("the markup a first-time visitor is sent holds the gate in place of a rated series' body", async ({
+  test("a first-time visitor is sent the gate in place of a rated series' body, and none of the body", async ({
     request,
   }) => {
-    const series = await storefrontMarkup(
+    const html = await storefrontDocument(
       request,
       `/series/${SEED_TENANT.r15Series.publicId}`
     );
 
-    expect(series).toContain("I am 15 or older");
-    expect(series).not.toContain(SEED_TENANT.r15Series.freeEpisodeTitle);
+    expect(html).toContain("I am 15 or older");
+    expect(html).not.toContain(SEED_TENANT.r15Series.freeEpisodeTitle);
+  });
 
-    const episode = await storefrontMarkup(
-      request,
-      `/series/${SEED_TENANT.r15Series.publicId}/episodes/${SEED_TENANT.r15Series.freeEpisodeId}`
-    );
+  test("a first-time visitor is sent none of a rated episode's pages until they confirm", async ({
+    page,
+    request,
+  }) => {
+    const episodePath = `/series/${SEED_TENANT.r15Series.publicId}/episodes/${SEED_TENANT.r15Series.freeEpisodeId}`;
+    const html = await storefrontDocument(request, episodePath);
 
-    expect(episode).toContain("I am 15 or older");
-    expect(episode).not.toContain('aria-label="Episode body"');
+    expect(html).toContain("I am 15 or older");
+
+    await page.goto(storefrontPath(episodePath));
+    await page.getByRole("button", { name: "I am 15 or older" }).click();
+
+    const firstPage = page
+      .getByRole("region", { name: "Episode body" })
+      .locator("img")
+      .first();
+
+    await expect(firstPage).toBeVisible();
+
+    // The address of a page carries the token that opens it, and the server
+    // writes it into the payload only for a browser that has confirmed.
+    const source = await firstPage.getAttribute("src");
+    expect(source).toBeTruthy();
+    expect(html).not.toContain(new URL(source ?? "", page.url()).pathname);
   });
 
   test("a first-time visitor sees the R15 confirmation gate on an episode and confirming opens it", async ({

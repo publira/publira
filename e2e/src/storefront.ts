@@ -20,25 +20,21 @@ const storefrontUrl = (
   baseUrl = WEB_STOREFRONT_BASE_URL
 ): string => `${baseUrl}${storefrontPath(pathname)}`;
 
-/** Every `<script>` element, the RSC payload a page hydrates from among them. */
-const SCRIPT_ELEMENT = /<script\b[^>]*>.*?<\/script>/gsu;
-
 /**
- * The HTML the server sends for `pathname` without its `<script>` elements,
- * fetched with no cookie: the markup a first-time visitor's browser shows
- * before any client code runs. What a Client Component leaves unrendered is
- * absent from it, while the RSC payload in the scripts still carries any
- * Server Component passed to that Client Component, shown or not.
+ * The whole document the server sends for `pathname`, fetched with no cookie:
+ * what a first-time visitor's browser receives, the RSC payload in its
+ * `<script>` elements included. A Server Component the server rendered is in
+ * it whether or not a Client Component shows it, so what is absent here was
+ * never sent.
  */
-export const storefrontMarkup = async (
+export const storefrontDocument = async (
   request: APIRequestContext,
   pathname: string
 ): Promise<string> => {
   const response = await request.get(storefrontUrl(pathname));
   expect(response.status()).toBe(200);
-  const html = await response.text();
 
-  return html.replaceAll(SCRIPT_ELEMENT, "");
+  return await response.text();
 };
 
 export const signInAsMember = async (
