@@ -268,16 +268,18 @@ func TestCreateAnnouncementRefusesADeliveryItDoesNotKnow(t *testing.T) {
 }
 
 // A link an announcement carries is a path on the tenant's site or an absolute
-// http(s) URL. A path a browser would read as another site is refused before
-// anything is written: "//" and "/\" open another host, and so does a tab or a
-// line break that a browser drops from between two slashes.
-func TestCreateAnnouncementRefusesALinkThatLeavesTheSite(t *testing.T) {
+// http(s) URL, in the shape the storefront follows. A path a browser could read
+// as another site is refused before anything is written: "//" opens another
+// host, a backslash in the path reads as a slash, and a tab or a line break is
+// dropped from between two slashes.
+func TestCreateAnnouncementRefusesALinkTheSiteWouldNotFollow(t *testing.T) {
 	tests := []struct {
 		name string
 		link string
 	}{
 		{name: "two slashes", link: "//evil.example"},
 		{name: "slash and backslash", link: `/\evil.example`},
+		{name: "backslash further in the path", link: `/series\S001`},
 		{name: "tab between slashes", link: "/\t/evil.example"},
 		{name: "line break between slashes", link: "/\n/evil.example"},
 		{name: "another scheme", link: "mailto:ops@example.com"},
@@ -310,6 +312,7 @@ func TestIsValidAnnouncementLinkURLKeepsPathsAndHTTPURLs(t *testing.T) {
 		"/series/S001",
 		"/pages/maintenance?from=banner#top",
 		`/search?q=a\b`,
+		`/pages/about#a\b`,
 		"https://example.com/status",
 		"http://example.com/status",
 	} {

@@ -32,10 +32,12 @@ const (
 )
 
 // isValidAnnouncementLinkURL reports whether raw is a link an announcement may
-// carry: none, a path on the tenant's site, or an absolute http(s) URL. A path
-// that starts with "//" or "/\" is refused, and so is a link holding a control
-// character, because a browser reads "/\" as "//", drops a tab or a line break
-// wherever it stands, and then leaves the site for the host that follows.
+// carry: none, a path on the tenant's site, or an absolute http(s) URL. It is
+// the shape the storefront follows. A browser reads a backslash in a path as a
+// slash and drops a tab or a line break wherever it stands, so a path holding
+// either could turn into "//host" and leave the site: a path starting with
+// "//", a backslash before the query, and a control character anywhere are
+// refused. A backslash in the query or the fragment is literal, so it stays.
 func isValidAnnouncementLinkURL(raw string) bool {
 	if raw == "" {
 		return true
@@ -44,7 +46,9 @@ func isValidAnnouncementLinkURL(raw string) bool {
 		return false
 	}
 	if strings.HasPrefix(raw, "/") {
-		return !strings.HasPrefix(raw, "//") && !strings.HasPrefix(raw, `/\`)
+		path, _, _ := strings.Cut(raw, "?")
+		path, _, _ = strings.Cut(path, "#")
+		return !strings.HasPrefix(path, "//") && !strings.Contains(path, `\`)
 	}
 	return strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")
 }
