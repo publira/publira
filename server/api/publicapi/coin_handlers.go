@@ -482,6 +482,10 @@ func (s *apiServer) PayEpisodeWithCoins(
 	ctx context.Context,
 	req *publirav1.PayEpisodeWithCoinsRequest,
 ) (*publirav1.PayEpisodeWithCoinsResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err
@@ -499,11 +503,6 @@ func (s *apiServer) PayEpisodeWithCoins(
 	}
 	if n := utf8.RuneCountInString(req.IdempotencyKey); n == 0 || n > maxCoinIdempotencyKeyRunes {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("idempotency_key must be 1 to 200 characters"), "idempotency_key")
-	}
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
 	}
 	// Charged before anything is read: a payment is bounded by the coins the
 	// reader holds, but a refused request is not.

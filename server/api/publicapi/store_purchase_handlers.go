@@ -69,10 +69,13 @@ func (s *apiServer) StartStorePurchase(
 	ctx context.Context,
 	req *publirav1.StartStorePurchaseRequest,
 ) (*publirav1.StartStorePurchaseResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	// A request names an episode or a pack, and one naming both is refused
 	// rather than read as either.
 	var episodeID, packID uuid.UUID
-	var err error
 	switch {
 	case req.EpisodeId != "" && req.CoinPackId != "":
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("name an episode or a coin pack, not both"), "coin_pack_id")
@@ -93,10 +96,6 @@ func (s *apiServer) StartStorePurchase(
 	// off one.
 	if promotionCode != "" && packID != uuid.Nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("a coin pack takes no promotion code"), "promotion_code")
-	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
 	}
 	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
@@ -239,13 +238,13 @@ func (s *apiServer) ConfirmStorePurchase(
 	ctx context.Context,
 	req *publirav1.ConfirmStorePurchaseRequest,
 ) (*publirav1.ConfirmStorePurchaseResponse, error) {
-	signed := strings.TrimSpace(req.Transaction)
-	if signed == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction is required")
-	}
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
+	}
+	signed := strings.TrimSpace(req.Transaction)
+	if signed == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction is required")
 	}
 	readerLocale, err := readerLocaleOf(req.Locale, tenant)
 	if err != nil {

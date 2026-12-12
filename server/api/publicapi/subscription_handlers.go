@@ -139,11 +139,11 @@ func (s *apiServer) StartSubscriptionCheckout(
 	ctx context.Context,
 	req *publirav1.StartSubscriptionCheckoutRequest,
 ) (*publirav1.StartSubscriptionCheckoutResponse, error) {
-	planID, err := requestRecordID("plan_id", req.PlanId)
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	planID, err := requestRecordID("plan_id", req.PlanId)
 	if err != nil {
 		return nil, err
 	}

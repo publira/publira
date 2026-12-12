@@ -21,6 +21,10 @@ func (s *apiServer) StartVolumeCheckout(
 	ctx context.Context,
 	req *publirav1.StartVolumeCheckoutRequest,
 ) (*publirav1.StartVolumeCheckoutResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	volumeID, err := requestRecordID("volume_id", req.VolumeId)
 	if err != nil {
 		return nil, err
@@ -31,11 +35,6 @@ func (s *apiServer) StartVolumeCheckout(
 	}
 
 	promotionCode := promotionCodeOf(req.PromotionCode)
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
-	}
 	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}

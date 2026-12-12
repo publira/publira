@@ -10623,6 +10623,10 @@ class ListMyPurchasesResponse extends $pb.GeneratedMessage {
 /// `web-storefront` forwards a payment provider's raw request body and headers
 /// to this RPC. Signature verification and all purchase validation stay on the
 /// API server, which reads the signature from the header the provider declares.
+///
+/// A notification whose signature does not verify is unauthenticated, and so is
+/// one from a provider that signs nothing when it names nothing of the
+/// tenant's; one that cannot be read is invalid_argument.
 class ProcessPaymentWebhookRequest extends $pb.GeneratedMessage {
   factory ProcessPaymentWebhookRequest({
     $0.TenantContext? tenant,
@@ -11813,9 +11817,10 @@ class PromotionCodeQuote extends $pb.GeneratedMessage {
 /// nothing; a royalty statement splits it among the episode's credited Authors
 /// by their shares, on lines of their own.
 ///
-/// A guest is unauthenticated. An amount that is not one of the tenant's, a
-/// tenant that takes no tips, and an episode the calling surface does not list
-/// as published are failed_precondition. A reader whose account is linked to
+/// A guest is unauthenticated. An amount that is not one of the tenant's is
+/// invalid_argument with a field violation on `amount`, a tenant that takes no
+/// tips is failed_precondition, and an episode the calling surface does not
+/// list as published is not_found. A reader whose account is linked to
 /// an Author the episode credits is permission_denied with the ErrorInfo reason
 /// READER_CREDITED_ON_EPISODE. CLIENT_MOBILE is refused as StartEpisodeCheckout
 /// refuses it while the app sells through the stores, where a tip is
@@ -12420,9 +12425,10 @@ class ConfirmStorePurchaseResponse extends $pb.GeneratedMessage {
 /// For any other product, REFUND and REVOKE take back the purchase of the
 /// transaction they carry, holding the refund until the purchase is recorded
 /// when the app has not confirmed it yet; every other type is acknowledged and
-/// changes nothing. A payload that does not verify, or names another app, is
-/// invalid_argument, and a tenant with no iOS app, or whose App Store is not
-/// ready to be asked, is failed_precondition.
+/// changes nothing. A payload that does not verify is unauthenticated, one
+/// that cannot be read or names another app is invalid_argument, and a tenant
+/// with no iOS app, or whose App Store is not ready to be asked, is
+/// failed_precondition.
 class ProcessAppStoreNotificationRequest extends $pb.GeneratedMessage {
   factory ProcessAppStoreNotificationRequest({
     $0.TenantContext? tenant,
@@ -12569,9 +12575,9 @@ class ProcessAppStoreNotificationResponse extends $pb.GeneratedMessage {
 /// acknowledged and changes nothing.
 ///
 /// A token that does not verify, or names another audience or another service
-/// account, and a notification that names another app, are invalid_argument; a
-/// tenant with no Android app or no service account, or whose Google Play is
-/// not ready to be asked, is failed_precondition.
+/// account, is unauthenticated; a notification that names another app is
+/// invalid_argument; a tenant with no Android app or no service account, or
+/// whose Google Play is not ready to be asked, is failed_precondition.
 class ProcessGooglePlayNotificationRequest extends $pb.GeneratedMessage {
   factory ProcessGooglePlayNotificationRequest({
     $0.TenantContext? tenant,

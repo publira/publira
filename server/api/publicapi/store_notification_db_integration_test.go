@@ -172,15 +172,18 @@ func TestDBAppStoreNotificationChangesNothingItCannotTrust(t *testing.T) {
 
 	otherApp := env.refundNotification(t, transaction)
 	otherApp.Data.BundleID = "com.example.another"
-	for name, send := range map[string]func() error{
-		"a chain Apple did not issue": func() error {
+	for name, refusal := range map[string]struct {
+		send func() error
+		want connect.Code
+	}{
+		"a chain Apple did not issue": {func() error {
 			return env.notify(t, appstoretest.NewUnmarkedSigner(t), env.refundNotification(t, transaction))
-		},
-		"another app": func() error { return env.notify(t, env.signer, otherApp) },
+		}, connect.CodeUnauthenticated},
+		"another app": {func() error { return env.notify(t, env.signer, otherApp) }, connect.CodeInvalidArgument},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := send(); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("ProcessAppStoreNotification code = %v, want invalid_argument", connect.CodeOf(err))
+			if err := refusal.send(); connect.CodeOf(err) != refusal.want {
+				t.Fatalf("ProcessAppStoreNotification code = %v, want %v", connect.CodeOf(err), refusal.want)
 			}
 		})
 	}

@@ -77,7 +77,13 @@ export const answerWebhook = async <TResponse>(
       return notFound(kind);
     }
 
-    if (isRpcError(error, Code.InvalidArgument)) {
+    // A payment notification whose signature does not verify stays a 400: its
+    // sender has no HTTP credentials to answer a 401's challenge with, where
+    // an inbound email provider sends basic auth once one challenges it.
+    if (
+      isRpcError(error, Code.InvalidArgument) ||
+      (kind === "payment" && isRpcError(error, Code.Unauthenticated))
+    ) {
       return NextResponse.json({ error: "invalid webhook" }, { status: 400 });
     }
 

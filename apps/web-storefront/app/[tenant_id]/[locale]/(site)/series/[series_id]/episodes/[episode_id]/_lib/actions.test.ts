@@ -343,20 +343,25 @@ describe("startTipCheckoutAction", () => {
     );
   });
 
-  it("Say the tip did not start, and drop the amounts a refusal may have outdated", async () => {
-    mockStartTipCheckout.mockRejectedValueOnce(
-      new ConnectError("not offered", Code.FailedPrecondition)
-    );
+  it.each([
+    ["an amount the tenant no longer takes", Code.InvalidArgument],
+    ["a tenant that stopped taking tips", Code.FailedPrecondition],
+    ["an episode no longer published", Code.NotFound],
+  ])(
+    "Say the tip did not start, and drop the shared read outdated by %s",
+    async (_, code) => {
+      mockStartTipCheckout.mockRejectedValueOnce(new ConnectError("no", code));
 
-    const { startTipCheckoutAction } = await import("./actions");
+      const { startTipCheckoutAction } = await import("./actions");
 
-    await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
-    );
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${tenantId}:series:detail`
-    );
-  });
+      await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
+        "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${tenantId}:series:detail`
+      );
+    }
+  );
 
   it.each([
     ["a reader the episode credits", Code.PermissionDenied],

@@ -125,6 +125,19 @@ The exclusions are the tenant console's: a read, a write the owner undoes — su
 
 No lint covers which RPCs belong in either list; that is a review judgement.
 
+## A public RPC answers one refusal with one code
+
+The web apps and the mobile app branch on the Connect code alone, so a refusal the public API answers with one code in one RPC and another in the next is a branch every client has to get right twice. Each of these situations has one code in every `publira.v1` RPC:
+
+| Situation | Code |
+| --- | --- |
+| A record the caller cannot see — missing, of another tenant, unpublished, or not listed on the calling surface | `not_found`, as one answer for all of them, so the refusal does not say which |
+| A value outside a list the tenant keeps, such as a tip amount it does not take | `invalid_argument` with a field violation on that field, like any other value refused as malformed or out of range. `failed_precondition` is for the state of the tenant or the record, such as a tenant that takes no tips |
+| A webhook or store notification whose signature, token, or certificate chain does not verify, and an unsigned one that names nothing of the tenant's | `unauthenticated`. A payload that verifies but cannot be read, or names another app or tenant, stays `invalid_argument`. The storefront answers an inbound email provider 401 with the challenge SNS waits for, and a payment provider 400, since it has no credentials to answer a challenge with |
+| An RPC that requires a session, called without one | `unauthenticated`, whatever else is wrong with the request: `currentUserFromSession` is the first thing the handler does, before any field of the request is read |
+
+No lint covers this; the handler tests assert the code each RPC answers, and a new refusal is checked against this table in review.
+
 ## A role variable resolves on its own, and no one else's
 
 Each connection is made with the dedicated PostgreSQL login named for the work it does, read from that role's own `PUBLIRA_*_DB_URL` and falling back to its development URL. `PUBLIRA_DB_URL` is not a link in that chain: it is the migration tooling's connection and the superuser locally, so a process that falls back to it runs with more privilege than the role it was given, in exactly the deployment where the variable was forgotten. Failing to authenticate on a development password is the better outcome, and it is what every server already does.

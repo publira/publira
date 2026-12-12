@@ -60,8 +60,8 @@ func TestDBProcessPaymentWebhookIsolatesTenantSigningSecrets(t *testing.T) {
 	}
 
 	_, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenantB.ID.String(), payload, headerA))
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("tenant B with tenant A secret code = %v, want invalid_argument", connect.CodeOf(err))
+	if connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("tenant B with tenant A secret code = %v, want unauthenticated", connect.CodeOf(err))
 	}
 
 	_, err = client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenantC.ID.String(), payload, headerA))

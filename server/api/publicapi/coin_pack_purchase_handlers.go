@@ -77,6 +77,10 @@ func (s *apiServer) StartCoinPackCheckout(
 	ctx context.Context,
 	req *publirav1.StartCoinPackCheckoutRequest,
 ) (*publirav1.StartCoinPackCheckoutResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	packID, err := requestRecordID("coin_pack_id", req.CoinPackId)
 	if err != nil {
 		return nil, err
@@ -88,11 +92,6 @@ func (s *apiServer) StartCoinPackCheckout(
 		}
 	}
 	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
-	if err != nil {
-		return nil, err
-	}
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}
