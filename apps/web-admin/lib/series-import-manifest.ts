@@ -37,6 +37,15 @@ const SERIES_IMPORT_MANIFEST_VERSION = 1;
 export const SERIES_IMPORT_MAX_EPISODE_PAGES = 1000;
 
 /**
+ * The most episodes one manifest may list. The route creates them one after
+ * another within a single request that holds the whole ZIP, so this, not the
+ * size of the ZIP, is what bounds how long that request runs and how many
+ * drafts a manifest can leave behind. A 256 MiB ZIP of real pages holds far
+ * fewer episodes, and a longer series is imported over several ZIPs.
+ */
+export const SERIES_IMPORT_MAX_EPISODES = 200;
+
+/**
  * Well past a manifest listing every page a 256 MiB ZIP can hold, and a bound
  * on what a small ZIP can make the screen and the route inflate and parse.
  */
@@ -96,6 +105,7 @@ export interface SeriesImportPlan {
 /** What is wrong with a ZIP, named so the operator can find it. */
 export type SeriesImportProblem =
   | { code: "episodes_required" }
+  | { code: "episodes_too_many" }
   | { code: "manifest_duplicated" }
   | { code: "manifest_invalid" }
   | { code: "manifest_missing" }
@@ -515,6 +525,15 @@ export const checkSeriesImport = (
     problems.push({ code: "episodes_required" });
   }
 
+  // Nothing past the count is read, so a manifest over it is answered without
+  // a problem for each of its episodes.
+  if (episodes.length > SERIES_IMPORT_MAX_EPISODES) {
+    return {
+      ok: false,
+      problems: [...problems, { code: "episodes_too_many" }],
+    };
+  }
+
   const context = {
     entries,
     currency: options.currency,
@@ -565,7 +584,10 @@ export const seriesImportProblemText = (
 ): string =>
   t(`admin.series.import.problem.${problem.code}`, {
     ...problem,
-    count: SERIES_IMPORT_MAX_EPISODE_PAGES,
+    count:
+      problem.code === "episodes_too_many"
+        ? SERIES_IMPORT_MAX_EPISODES
+        : SERIES_IMPORT_MAX_EPISODE_PAGES,
   });
 
 /** The outcome of one episode of the manifest, in its order. */

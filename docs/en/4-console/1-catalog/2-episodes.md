@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-11-14
+updated: 2026-12-11
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -124,7 +124,7 @@ Choose the ZIP under **ZIP file**. The console checks it before sending anything
 
 ![The Import from a ZIP dialog: its description, the ZIP file picker with the limits under it, the message that the ZIP is ready to create a series with two episodes, and Close and Import.](./episodes-import.png)
 
-One ZIP may be up to 256 MB, an episode up to 1000 pages, and a page up to 20 MB. A larger catalog is imported over several ZIPs that name the same series by its ID. An install on Cloud Run takes at most 32 MiB in one ZIP until [#4239](https://github.com/publira/publira/issues/4239) is resolved.
+One ZIP may be up to 256 MB and list up to 200 episodes, an episode up to 1000 pages, and a page up to 20 MB. A larger catalog is imported over several ZIPs that name the same series by its ID. An install on Cloud Run takes at most 32 MiB in one ZIP until [#4239](https://github.com/publira/publira/issues/4239) is resolved.
 
 Choose **Import** and keep the window open until the result appears, which may take several minutes: the ZIP is sent whole, and the console answers once the last episode is in. The result has a row for each episode, with **Imported**, **Failed**, or **Not started**.
 

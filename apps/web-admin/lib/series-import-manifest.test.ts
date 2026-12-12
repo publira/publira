@@ -1,3 +1,5 @@
+import { bindMessages } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import type { Zippable } from "fflate";
 import { describe, expect, it } from "vitest";
@@ -7,6 +9,8 @@ import {
   readSeriesImportPages,
   SERIES_IMPORT_MANIFEST_NAME,
   SERIES_IMPORT_MAX_EPISODE_PAGES,
+  SERIES_IMPORT_MAX_EPISODES,
+  seriesImportProblemText,
 } from "./series-import-manifest";
 import type { SeriesImportProblem } from "./series-import-manifest";
 
@@ -43,6 +47,19 @@ const zipOf = (json: Manifest, files: Zippable = PAGES) =>
     ...files,
     [SERIES_IMPORT_MANIFEST_NAME]: strToU8(JSON.stringify(json)),
   });
+
+/** `count` one-page episodes, each with a page of its own. */
+const episodesOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    pages: [`e${index}.png`],
+    title: `Episode ${index + 1}`,
+  }));
+
+/** The ZIP entries the episodes list. */
+const pagesOf = (episodes: { pages: string[] }[]) =>
+  Object.fromEntries(
+    episodes.flatMap(({ pages }) => pages.map((path) => [path, page]))
+  );
 
 const check = (zip: Uint8Array, seriesPublicId?: string) =>
   checkSeriesImport(zip, { currency: "JPY", now: NOW, seriesPublicId });
@@ -514,6 +531,41 @@ describe("checkSeriesImport", () => {
     ).toEqual([{ code: "pages_too_many", episode: "E" }]);
   });
 
+  describe("on the number of episodes", () => {
+    it("takes as many episodes as a manifest may list", () => {
+      const episodes = episodesOf(SERIES_IMPORT_MAX_EPISODES);
+      const result = check(zipOf(manifest({ episodes }), pagesOf(episodes)));
+
+      expect(result.ok && result.plan.episodes).toHaveLength(
+        SERIES_IMPORT_MAX_EPISODES
+      );
+    });
+
+    it("refuses one more with that problem alone, though its episodes are wrong too", () => {
+      const episodes = [
+        ...episodesOf(SERIES_IMPORT_MAX_EPISODES),
+        { pages: ["gone.png"], title: "Last" },
+      ];
+
+      expect(
+        problemsOf(
+          zipOf(manifest({ episodes }), pagesOf(episodes.slice(0, -1)))
+        )
+      ).toEqual([{ code: "episodes_too_many" }]);
+    });
+
+    it("refuses it alongside a problem with the series", () => {
+      const episodes = episodesOf(SERIES_IMPORT_MAX_EPISODES + 1);
+
+      expect(
+        problemsOf(zipOf(manifest({ episodes, series: {} }), pagesOf(episodes)))
+      ).toEqual([
+        { code: "series_field_invalid", field: "title" },
+        { code: "episodes_too_many" },
+      ]);
+    });
+  });
+
   it("reports every problem it finds rather than the first", () => {
     expect(
       problemsOf(
@@ -560,5 +612,23 @@ describe("readSeriesImportPages", () => {
     expect(
       Object.keys(readSeriesImportPages(zip, [{ bytes: 6, path: "b.png" }]))
     ).toEqual(["b.png"]);
+  });
+});
+
+describe("seriesImportProblemText", () => {
+  const t = bindMessages(sharedCatalog("en"), "en");
+
+  it("states the limit each count problem is over", () => {
+    const problems: SeriesImportProblem[] = [
+      { code: "episodes_too_many" },
+      { code: "pages_too_many", episode: "E" },
+    ];
+
+    expect(
+      problems.map((problem) => seriesImportProblemText(t, problem))
+    ).toEqual([
+      "The manifest lists more than 200 episodes. Split the episodes over several ZIPs that name the same series by its ID.",
+      "E: more than 1,000 pages are listed.",
+    ]);
   });
 });
