@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:publira/links/app_link.dart';
 
 /// One notification as it reaches the app.
 ///
@@ -40,20 +41,11 @@ class PushMessage {
   /// The in-app location this notification points at, or an empty string when
   /// it names none the app can open.
   ///
-  /// The value arrives over the network, so only a path of this app is
-  /// accepted: anything carrying a scheme or a host would send the reader
-  /// somewhere the notification has no business opening.
-  String get route {
-    final raw = data['route']?.trim() ?? '';
-    if (!raw.startsWith('/')) {
-      return '';
-    }
-    final parsed = Uri.tryParse(raw);
-    if (parsed == null || parsed.hasScheme || parsed.hasAuthority) {
-      return '';
-    }
-    return raw;
-  }
+  /// The value arrives over the network, so it is held to the paths the app
+  /// opens from outside ([openablePaths]), as a link to the tenant site is:
+  /// anything carrying a scheme or a host, or naming a screen no notification
+  /// has a reason to open, is not followed.
+  String get route => openableLocation(data['route']?.trim() ?? '') ?? '';
 
   /// Whether there is anything to draw for a message that arrived while the
   /// app was in front.

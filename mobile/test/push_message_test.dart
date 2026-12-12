@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/push/push_message.dart';
 
 void main() {
-  test('the route of a message is the path the server sent', () {
-    const message = PushMessage(
-      data: {'route': '/series/SERIES01/episodes/EPISODE01'},
-    );
+  test('a route the server sends is followed', () {
+    const cases = ['/series/SERIES01/episodes/EPISODE01', '/announcements/a-1'];
 
-    expect(message.route, '/series/SERIES01/episodes/EPISODE01');
+    for (final route in cases) {
+      expect(PushMessage(data: {'route': route}).route, route, reason: route);
+    }
   });
 
   test('a route the app cannot open is refused', () {
@@ -17,6 +17,18 @@ void main() {
       'series/SERIES01',
       '',
     ];
+
+    for (final route in cases) {
+      expect(
+        PushMessage(data: {'route': route}).route,
+        '',
+        reason: 'route $route',
+      );
+    }
+  });
+
+  test('a route to a screen the app opens only from inside is refused', () {
+    const cases = ['/account/delete', '/account/email', '/sign-in', '/'];
 
     for (final route in cases) {
       expect(
