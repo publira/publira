@@ -186,6 +186,30 @@ describe("createAnnouncementAction", () => {
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["two leading slashes", "//evil.example"],
+    ["a backslash after the slash", "/\\evil.example"],
+    ["a tab between the slashes", "/\t/evil.example"],
+  ])(
+    "refuses a link a browser reads as another site (%s)",
+    async (_label, linkUrl) => {
+      const formData = announcementFormData([
+        { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+      ]);
+
+      formData.set("link_url", linkUrl);
+
+      const { createAnnouncementAction } = await import("./actions");
+      const state = await createAnnouncementAction(null, formData);
+
+      expect(state).toEqual({
+        message: "The link must start with / or http(s)://.",
+        ok: false,
+      });
+      expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+    }
+  );
+
   it("refuses a language this build serves no catalog for", async () => {
     const { createAnnouncementAction } = await import("./actions");
 

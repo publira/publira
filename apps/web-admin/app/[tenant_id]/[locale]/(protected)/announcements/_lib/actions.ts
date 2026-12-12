@@ -3,7 +3,11 @@
 import { getLocaleLabel, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { parseInstant, toInstantIsoString } from "@publira/utils";
+import {
+  isSameOriginPath,
+  parseInstant,
+  toInstantIsoString,
+} from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -327,12 +331,9 @@ const announcementFormSchema = (t: AdminMessageAccessor) =>
       translations: translationsSchema(t),
     })
     .superRefine((value, ctx) => {
-      const isInternalPath =
-        value.linkUrl.startsWith("/") && !value.linkUrl.startsWith("//");
-
       if (
         value.linkUrl !== "" &&
-        !isInternalPath &&
+        !isSameOriginPath(value.linkUrl) &&
         !value.linkUrl.startsWith("https://") &&
         !value.linkUrl.startsWith("http://")
       ) {

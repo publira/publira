@@ -105,6 +105,40 @@ describe("web-storefront announcements", () => {
     });
   });
 
+  it("listMyAnnouncements: drops a link that would leave the site, and keeps a path and an http(s) URL", async () => {
+    const { listMyAnnouncements } = await importAnnouncements();
+
+    mockListAnnouncements.mockResolvedValueOnce({
+      announcements: [
+        "//evil.example",
+        "/\\evil.example",
+        "/\t/evil.example",
+        "mailto:ops@example.com",
+        "",
+        " /series/S001 ",
+        "https://example.com/status",
+      ].map((linkUrl, index) => ({
+        ...rawItem,
+        id: `N00${index}`,
+        linkUrl,
+      })),
+    });
+
+    const result = await listMyAnnouncements("TENANT001", undefined, {
+      locale: "en",
+    });
+
+    expect(result.announcements.map(({ linkUrl }) => linkUrl)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "/series/S001",
+      "https://example.com/status",
+    ]);
+  });
+
   it("listMyAnnouncements: If token is not specified, pull the first page with the default number of items.", async () => {
     const { listMyAnnouncements } = await importAnnouncements();
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [] });
