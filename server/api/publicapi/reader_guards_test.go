@@ -39,6 +39,8 @@ func TestReaderRulesFollowThePlatformPolicy(t *testing.T) {
 	policy.ContentViewPerClient = platformpolicy.MinuteDay{PerMinute: 41, PerDay: 42}
 	policy.PushDevice = platformpolicy.MinuteDay{PerMinute: 43, PerDay: 44}
 	policy.PaymentWebhookPerClient = platformpolicy.MinuteDay{PerMinute: 45, PerDay: 46}
+	policy.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 47, PerDay: 48}
+	policy.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 49, PerDay: 50}
 
 	want := map[readerAction][]ratelimit.Rule{
 		actionPostComment:                    {{Limit: 3, Window: time.Minute}, {Limit: 7, Window: 24 * time.Hour}},
@@ -63,6 +65,8 @@ func TestReaderRulesFollowThePlatformPolicy(t *testing.T) {
 		actionRecordContentViewFromClient:    {{Limit: 41, Window: time.Minute}, {Limit: 42, Window: 24 * time.Hour}},
 		actionPushDevice:                     {{Limit: 43, Window: time.Minute}, {Limit: 44, Window: 24 * time.Hour}},
 		actionPaymentWebhookFromClient:       {{Limit: 45, Window: time.Minute}, {Limit: 46, Window: 24 * time.Hour}},
+		actionInboundEmailReplyPerMessage:    {{Limit: 47, Window: time.Hour}, {Limit: 48, Window: 24 * time.Hour}},
+		actionInboundEmailReplyPerTenant:     {{Limit: 49, Window: time.Hour}, {Limit: 50, Window: 24 * time.Hour}},
 	}
 	got := readerRules(policy)
 	if len(got) != len(want) {

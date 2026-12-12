@@ -326,7 +326,7 @@ type Querier interface {
 	//     -> idx_contact_message_entries_tenant_message_created_at, one index-only
 	//        count per message on the page
 	//   SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
-	//   SetContactMessageStaffNoteByIDForTenant
+	//   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
 	//     -> contact_messages_pkey
 	//   GetContactMessageAssignableStaffForTenant
 	//     -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -5056,6 +5056,11 @@ type Querier interface {
 	// the public id of each episode it reopened, which the submission is recorded
 	// under.
 	ReopenApprovedEpisodeReviews(ctx context.Context, arg ReopenApprovedEpisodeReviewsParams) ([]string, error)
+	// Puts a message the reader wrote back on among the waiting ones, and answers
+	// whether this is what moved it there. The row is locked before it is read, so
+	// of two replies arriving at once on a handled message exactly one is told it
+	// reopened it.
+	ReopenContactMessageByIDForTenant(ctx context.Context, arg ReopenContactMessageByIDForTenantParams) (bool, error)
 	// Sets a held refund to the total that stays refunded once one of the refunds
 	// it counted has failed, the one place a held amount goes down. Nothing is
 	// held for the payment in the ordinary case, and nothing changes then.

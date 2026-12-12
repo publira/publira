@@ -48,17 +48,19 @@ func ContactMessageStaffEmailIdempotencyKey(messageID uuid.UUID) string {
 }
 
 // ContactMessageReplyStaffEmailIdempotencyKey is the outbox key for the mail
-// about one reader reply. It names the entry, so each reply is announced once
-// and none of them collides with the message's own announcement.
+// about the reader reply that reopened a message. It names the entry, so each
+// reopening is announced once and none of them collides with the message's own
+// announcement.
 func ContactMessageReplyStaffEmailIdempotencyKey(entryID uuid.UUID) string {
 	return EventTypeContactMessageStaffEmail + ":entry:" + entryID.String()
 }
 
 // NewContactMessageStaffEmailHandler sends one tenant's admins, the staff who
 // can open the inbox, the message a reader addressed to them, or the reply a
-// reader mailed back to an answer, which is announced with the same mail: it
-// is the reader writing in again, and the message it reopened is waiting for
-// them as a new one would.
+// reader mailed back to an answer that reopened the message, which is
+// announced with the same mail: it is the reader writing in again, and the
+// message it reopened is waiting for them as a new one would. Replies that
+// arrive while the message is still waiting are not announced again.
 //
 // Every recipient gets the same mail, so it is composed once and delivered per
 // address, and one address failing does not keep the mail from the rest. Each

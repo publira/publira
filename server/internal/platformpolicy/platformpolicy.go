@@ -206,6 +206,17 @@ type Policy struct {
 	// per client, because the provider's own servers send every tenant's
 	// notifications from the same few addresses.
 	PaymentWebhookPerClient MinuteDay
+	// InboundEmailRepliesPerMessage bounds the replies mailed back to one
+	// contact message that the inbound email webhook stores under it. Anyone
+	// who knows a message's reply address can mail it, and each stored reply
+	// is an event for the tenant's webhook endpoints, so what this bounds is
+	// how much one such sender can put in front of the tenant.
+	InboundEmailRepliesPerMessage HourDay
+	// InboundEmailRepliesPerTenant bounds the replies the inbound email
+	// webhook stores under all of one tenant's contact messages together, so
+	// that a sender holding the reply addresses of many messages is bounded
+	// too.
+	InboundEmailRepliesPerTenant HourDay
 	// LoginAttemptsPerAccount bounds the passwords tried at sign-in for one
 	// address within its tenant, or within the platform console, at one client
 	// source or from one device the address signed in from before. The devices
@@ -293,9 +304,13 @@ func Defaults() Policy {
 		ContentViewPerClient:      MinuteDay{PerMinute: 60, PerDay: 3000},
 		PushDevice:                MinuteDay{PerMinute: 10, PerDay: 50},
 		PaymentWebhookPerClient:   MinuteDay{PerMinute: 120, PerDay: 10000},
-		LoginAttemptsPerAccount:   MinuteDay{PerMinute: 5, PerDay: 50},
-		LoginAttemptsPerSource:    HourDay{PerHour: 60, PerDay: 300},
-		DataExport:                HourDay{PerHour: 1, PerDay: 1},
+		// A reader answering an answer writes a few replies an hour at most,
+		// and a tenant's whole inbox rarely gets more than a few a minute.
+		InboundEmailRepliesPerMessage: HourDay{PerHour: 10, PerDay: 30},
+		InboundEmailRepliesPerTenant:  HourDay{PerHour: 300, PerDay: 3000},
+		LoginAttemptsPerAccount:       MinuteDay{PerMinute: 5, PerDay: 50},
+		LoginAttemptsPerSource:        HourDay{PerHour: 60, PerDay: 300},
+		DataExport:                    HourDay{PerHour: 1, PerDay: 1},
 		AnonymousReads: ReadLimits{
 			PublicAPI: readHeadroom * edge.PublicAPI,
 			Search:    readHeadroom * edge.Search,
@@ -341,6 +356,8 @@ func (p Policy) Validate() error {
 		{"content_view_per_client", "per_minute", p.ContentViewPerClient.PerMinute, p.ContentViewPerClient.PerDay},
 		{"push_device", "per_minute", p.PushDevice.PerMinute, p.PushDevice.PerDay},
 		{"payment_webhook_per_client", "per_minute", p.PaymentWebhookPerClient.PerMinute, p.PaymentWebhookPerClient.PerDay},
+		{"inbound_email_replies_per_message", "per_hour", p.InboundEmailRepliesPerMessage.PerHour, p.InboundEmailRepliesPerMessage.PerDay},
+		{"inbound_email_replies_per_tenant", "per_hour", p.InboundEmailRepliesPerTenant.PerHour, p.InboundEmailRepliesPerTenant.PerDay},
 		{"login_attempts_per_account", "per_minute", p.LoginAttemptsPerAccount.PerMinute, p.LoginAttemptsPerAccount.PerDay},
 		{"login_attempts_per_source", "per_hour", p.LoginAttemptsPerSource.PerHour, p.LoginAttemptsPerSource.PerDay},
 		{"data_export", "per_hour", p.DataExport.PerHour, p.DataExport.PerDay},
@@ -426,24 +443,26 @@ func FromConfig(config dbmodels.PlatformPolicyConfig) Policy {
 			ViewerPreferencesUpdate:    MinuteDay{PerMinute: int(config.ViewerPreferencesLimitPerMinute), PerDay: int(config.ViewerPreferencesLimitPerDay)},
 			NotificationSettingsUpdate: MinuteDay{PerMinute: int(config.NotificationSettingsLimitPerMinute), PerDay: int(config.NotificationSettingsLimitPerDay)},
 		},
-		StorePurchaseConfirmation: MinuteDay{PerMinute: int(config.StorePurchaseConfirmLimitPerMinute), PerDay: int(config.StorePurchaseConfirmLimitPerDay)},
-		WaitFreeTicketUse:         MinuteDay{PerMinute: int(config.WaitFreeTicketUseLimitPerMinute), PerDay: int(config.WaitFreeTicketUseLimitPerDay)},
-		LegalPageAgreement:        MinuteDay{PerMinute: int(config.LegalPageAgreementLimitPerMinute), PerDay: int(config.LegalPageAgreementLimitPerDay)},
-		IdentityLink:              MinuteDay{PerMinute: int(config.IdentityLinkLimitPerMinute), PerDay: int(config.IdentityLinkLimitPerDay)},
-		IconChange:                MinuteDay{PerMinute: int(config.IconChangeLimitPerMinute), PerDay: int(config.IconChangeLimitPerDay)},
-		Passkey:                   MinuteDay{PerMinute: int(config.PasskeyLimitPerMinute), PerDay: int(config.PasskeyLimitPerDay)},
-		SeriesRemainderCheckout:   MinuteDay{PerMinute: int(config.SeriesRemainderCheckoutLimitPerMinute), PerDay: int(config.SeriesRemainderCheckoutLimitPerDay)},
-		SubscriptionCheckout:      MinuteDay{PerMinute: int(config.SubscriptionCheckoutLimitPerMinute), PerDay: int(config.SubscriptionCheckoutLimitPerDay)},
-		CoinPayment:               MinuteDay{PerMinute: int(config.CoinPaymentLimitPerMinute), PerDay: int(config.CoinPaymentLimitPerDay)},
-		PurchaseCheckout:          MinuteDay{PerMinute: int(config.PurchaseCheckoutLimitPerMinute), PerDay: int(config.PurchaseCheckoutLimitPerDay)},
-		PromotionCodeAttempt:      MinuteDay{PerMinute: int(config.PromotionCodeAttemptLimitPerMinute), PerDay: int(config.PromotionCodeAttemptLimitPerDay)},
-		APIKeyRequest:             MinuteDay{PerMinute: int(config.ApiKeyRequestLimitPerMinute), PerDay: int(config.ApiKeyRequestLimitPerDay)},
-		ContentViewPerClient:      MinuteDay{PerMinute: int(config.ContentViewLimitPerClientPerMinute), PerDay: int(config.ContentViewLimitPerClientPerDay)},
-		PushDevice:                MinuteDay{PerMinute: int(config.PushDeviceLimitPerMinute), PerDay: int(config.PushDeviceLimitPerDay)},
-		PaymentWebhookPerClient:   MinuteDay{PerMinute: int(config.PaymentWebhookLimitPerClientPerMinute), PerDay: int(config.PaymentWebhookLimitPerClientPerDay)},
-		LoginAttemptsPerAccount:   MinuteDay{PerMinute: int(config.LoginAccountLimitPerMinute), PerDay: int(config.LoginAccountLimitPerDay)},
-		LoginAttemptsPerSource:    HourDay{PerHour: int(config.LoginSourceLimitPerHour), PerDay: int(config.LoginSourceLimitPerDay)},
-		DataExport:                HourDay{PerHour: int(config.DataExportLimitPerHour), PerDay: int(config.DataExportLimitPerDay)},
+		StorePurchaseConfirmation:     MinuteDay{PerMinute: int(config.StorePurchaseConfirmLimitPerMinute), PerDay: int(config.StorePurchaseConfirmLimitPerDay)},
+		WaitFreeTicketUse:             MinuteDay{PerMinute: int(config.WaitFreeTicketUseLimitPerMinute), PerDay: int(config.WaitFreeTicketUseLimitPerDay)},
+		LegalPageAgreement:            MinuteDay{PerMinute: int(config.LegalPageAgreementLimitPerMinute), PerDay: int(config.LegalPageAgreementLimitPerDay)},
+		IdentityLink:                  MinuteDay{PerMinute: int(config.IdentityLinkLimitPerMinute), PerDay: int(config.IdentityLinkLimitPerDay)},
+		IconChange:                    MinuteDay{PerMinute: int(config.IconChangeLimitPerMinute), PerDay: int(config.IconChangeLimitPerDay)},
+		Passkey:                       MinuteDay{PerMinute: int(config.PasskeyLimitPerMinute), PerDay: int(config.PasskeyLimitPerDay)},
+		SeriesRemainderCheckout:       MinuteDay{PerMinute: int(config.SeriesRemainderCheckoutLimitPerMinute), PerDay: int(config.SeriesRemainderCheckoutLimitPerDay)},
+		SubscriptionCheckout:          MinuteDay{PerMinute: int(config.SubscriptionCheckoutLimitPerMinute), PerDay: int(config.SubscriptionCheckoutLimitPerDay)},
+		CoinPayment:                   MinuteDay{PerMinute: int(config.CoinPaymentLimitPerMinute), PerDay: int(config.CoinPaymentLimitPerDay)},
+		PurchaseCheckout:              MinuteDay{PerMinute: int(config.PurchaseCheckoutLimitPerMinute), PerDay: int(config.PurchaseCheckoutLimitPerDay)},
+		PromotionCodeAttempt:          MinuteDay{PerMinute: int(config.PromotionCodeAttemptLimitPerMinute), PerDay: int(config.PromotionCodeAttemptLimitPerDay)},
+		APIKeyRequest:                 MinuteDay{PerMinute: int(config.ApiKeyRequestLimitPerMinute), PerDay: int(config.ApiKeyRequestLimitPerDay)},
+		ContentViewPerClient:          MinuteDay{PerMinute: int(config.ContentViewLimitPerClientPerMinute), PerDay: int(config.ContentViewLimitPerClientPerDay)},
+		PushDevice:                    MinuteDay{PerMinute: int(config.PushDeviceLimitPerMinute), PerDay: int(config.PushDeviceLimitPerDay)},
+		PaymentWebhookPerClient:       MinuteDay{PerMinute: int(config.PaymentWebhookLimitPerClientPerMinute), PerDay: int(config.PaymentWebhookLimitPerClientPerDay)},
+		InboundEmailRepliesPerMessage: HourDay{PerHour: int(config.InboundEmailReplyLimitPerMessagePerHour), PerDay: int(config.InboundEmailReplyLimitPerMessagePerDay)},
+		InboundEmailRepliesPerTenant:  HourDay{PerHour: int(config.InboundEmailReplyLimitPerTenantPerHour), PerDay: int(config.InboundEmailReplyLimitPerTenantPerDay)},
+		LoginAttemptsPerAccount:       MinuteDay{PerMinute: int(config.LoginAccountLimitPerMinute), PerDay: int(config.LoginAccountLimitPerDay)},
+		LoginAttemptsPerSource:        HourDay{PerHour: int(config.LoginSourceLimitPerHour), PerDay: int(config.LoginSourceLimitPerDay)},
+		DataExport:                    HourDay{PerHour: int(config.DataExportLimitPerHour), PerDay: int(config.DataExportLimitPerDay)},
 		AnonymousReads: ReadLimits{
 			PublicAPI: int(config.AnonymousReadPublicApiLimitPer10Seconds),
 			Search:    int(config.AnonymousReadSearchLimitPer10Seconds),
@@ -513,6 +532,10 @@ func (p Policy) ConfigParams() dbmodels.UpdatePlatformPolicyConfigParams {
 		PushDeviceLimitPerDay:                   int32(policy.PushDevice.PerDay),
 		PaymentWebhookLimitPerClientPerMinute:   int32(policy.PaymentWebhookPerClient.PerMinute),
 		PaymentWebhookLimitPerClientPerDay:      int32(policy.PaymentWebhookPerClient.PerDay),
+		InboundEmailReplyLimitPerMessagePerHour: int32(policy.InboundEmailRepliesPerMessage.PerHour),
+		InboundEmailReplyLimitPerMessagePerDay:  int32(policy.InboundEmailRepliesPerMessage.PerDay),
+		InboundEmailReplyLimitPerTenantPerHour:  int32(policy.InboundEmailRepliesPerTenant.PerHour),
+		InboundEmailReplyLimitPerTenantPerDay:   int32(policy.InboundEmailRepliesPerTenant.PerDay),
 		AnonymousReadPublicApiLimitPer10Seconds: int32(policy.AnonymousReads.PublicAPI),
 		AnonymousReadSearchLimitPer10Seconds:    int32(policy.AnonymousReads.Search),
 		AnonymousReadImagesLimitPer10Seconds:    int32(policy.AnonymousReads.Images),

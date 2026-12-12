@@ -228,6 +228,23 @@ message PlatformPolicy {
   // Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
   // when a request leaves it unset.
   MinuteDayLimit payment_webhook_per_client = 27;
+  // How many replies mailed back to one contact message ContactService
+  // .ProcessInboundEmailWebhook may store under it. Each stored reply is a
+  // contact_message.received event for the tenant's webhook endpoints, so
+  // this bounds what one sender who knows a message's reply address can
+  // queue there. A reply past it is acknowledged to the provider and not
+  // stored.
+  //
+  // Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+  // when a request leaves it unset.
+  HourDayLimit inbound_email_replies_per_message = 28;
+  // How many mailed replies ContactService.ProcessInboundEmailWebhook may
+  // store under all of one tenant's contact messages together, counted with
+  // inbound_email_replies_per_message and dropped the same way.
+  //
+  // Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+  // when a request leaves it unset.
+  HourDayLimit inbound_email_replies_per_tenant = 29;
 }
 
 // The reads one client may make of a storefront in 10 seconds, counted per

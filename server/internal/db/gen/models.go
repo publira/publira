@@ -920,6 +920,10 @@ type PlatformPolicyConfig struct {
 	PushDeviceLimitPerDay                   int32     `json:"push_device_limit_per_day"`
 	PaymentWebhookLimitPerClientPerMinute   int32     `json:"payment_webhook_limit_per_client_per_minute"`
 	PaymentWebhookLimitPerClientPerDay      int32     `json:"payment_webhook_limit_per_client_per_day"`
+	InboundEmailReplyLimitPerMessagePerHour int32     `json:"inbound_email_reply_limit_per_message_per_hour"`
+	InboundEmailReplyLimitPerMessagePerDay  int32     `json:"inbound_email_reply_limit_per_message_per_day"`
+	InboundEmailReplyLimitPerTenantPerHour  int32     `json:"inbound_email_reply_limit_per_tenant_per_hour"`
+	InboundEmailReplyLimitPerTenantPerDay   int32     `json:"inbound_email_reply_limit_per_tenant_per_day"`
 }
 
 type PlatformRetentionConfig struct {

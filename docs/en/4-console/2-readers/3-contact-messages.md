@@ -2,6 +2,7 @@
 title: Contact messages
 description: Assign, answer, and keep track of the messages readers send through the site's contact form, and receive their replies.
 published: 2026-10-21
+updated: 2026-12-12
 ---
 
 Readers write to the site from **Contact**, linked at the foot of every page of the site and in the app, signed in or not. They give the email address an answer should go to, an optional subject of up to 200 characters, and a message of up to 4000. A signed-in reader's address is filled in for them and can be changed.
@@ -40,7 +41,7 @@ The console does not show whether the mail was delivered. If the mail settings a
 Where a reader's reply goes depends on whether the **Inbound email** section of **Integrations** › **Email** is **Ready**, which [Readers' replies to contact messages](../3-setup/7-email.md#readers-replies-to-contact-messages) walks through setting up:
 
 - **Until it is Ready**, the answer's reply address is your own account's email address. The reader's reply arrives in your own mailbox. It is not recorded in the console, and the message stays **Handled**: answer from your mail, or from the console again.
-- **Once it is Ready**, the reply address is one of the site's own, made for that message. The reader's reply is recorded under **Answers and replies** as "Reply from" their address, the message is reopened, and the Tenant admins are mailed as for a new message.
+- **Once it is Ready**, the reply address is one of the site's own, made for that message. The reader's reply is recorded under **Answers and replies** as "Reply from" their address, the message is reopened, and the Tenant admins are mailed as for a new message. A reply that arrives after that, before anyone answers the message or marks it handled, is recorded without another mail. The replies recorded under one message, and under all of the tenant's messages together, are limited per hour and per day by the operator; a reply past the limit is not recorded, and the reader is not told.
 
 The hint under **Answer** says which of the two applies to the tenant.
 
