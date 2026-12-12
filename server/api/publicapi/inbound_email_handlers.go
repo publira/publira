@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider"
 	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
 
@@ -187,6 +188,14 @@ func (s *apiServer) storeInboundReply(
 		deliveryKey = sql.NullString{String: key, Valid: true}
 	}
 
+	spent, allowed, err := s.chargeInboundReply(ctx, tenantID, messageID)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		s.logger.WarnContext(ctx, "inbound email is past the replies the platform policy stores and was dropped", logAttrs...)
+		return nil
+	}
 	stored, err := s.storeReaderEntry(ctx, dbmodels.CreateReaderContactMessageEntryParams{
 		TenantID:         tenantID,
 		ContactMessageID: messageID,
@@ -196,14 +205,57 @@ func (s *apiServer) storeInboundReply(
 		FromEmail:        sql.NullString{String: from, Valid: true},
 	})
 	if err != nil {
+		s.refundInboundReply(ctx, spent)
 		return s.internalDBError(ctx, "failed to store an inbound email under its contact message", err, logAttrs...)
 	}
 	if !stored {
+		s.refundInboundReply(ctx, spent)
 		s.logger.InfoContext(ctx, "inbound email was delivered again and is already stored", logAttrs...)
 		return nil
 	}
 	s.logger.InfoContext(ctx, "stored an inbound email under its contact message", logAttrs...)
 	return nil
+}
+
+// chargeInboundReply spends the allowance of the message a reply is about to be
+// stored under, and then the tenant's, and answers what it spent, for
+// refundInboundReply to give back should the reply not be stored after all.
+// allowed is false once either allowance is out. A reply refused spends
+// nothing, so what each allowance counts is the replies stored.
+func (s *apiServer) chargeInboundReply(ctx context.Context, tenantID, messageID uuid.UUID) ([]ratelimit.Decision, bool, error) {
+	policy, err := s.readerPolicy(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	rules := readerRules(policy)
+	var spent []ratelimit.Decision
+	for _, charge := range []struct {
+		action  readerAction
+		subject string
+	}{
+		{actionInboundEmailReplyPerMessage, string(actionInboundEmailReplyPerMessage) + ":" + tenantID.String() + ":" + messageID.String()},
+		{actionInboundEmailReplyPerTenant, string(actionInboundEmailReplyPerTenant) + ":" + tenantID.String()},
+	} {
+		decision, err := s.guards.limiter.Allow(ctx, charge.subject, rules[charge.action]...)
+		spent = append(spent, decision)
+		if err != nil {
+			s.refundInboundReply(ctx, spent)
+			return nil, false, s.internalError(ctx, "failed to apply the inbound email reply limit", err,
+				"tenant_id", tenantID.String(), "action", string(charge.action))
+		}
+		if !decision.Allowed {
+			s.refundInboundReply(ctx, spent)
+			return nil, false, nil
+		}
+	}
+	return spent, true, nil
+}
+
+// refundInboundReply gives back what chargeInboundReply spent.
+func (s *apiServer) refundInboundReply(ctx context.Context, spent []ratelimit.Decision) {
+	for _, decision := range spent {
+		s.guards.limiter.Refund(ctx, decision)
+	}
 }
 
 // matchInboundReply answers the message msg replies to, and how it was found:
@@ -287,11 +339,14 @@ func inboundReplyBody(text string) (string, bool) {
 }
 
 // storeReaderEntry writes the entry, puts its message back among the waiting
-// ones, and queues the mail that tells staff and the webhook event the
-// tenant's endpoints are owed for it, in one transaction, so a reply staff are
-// not told about cannot be stored and a message cannot reopen for a reply that
-// was not. It reports false, having written nothing, for a mail
-// whose Message-ID or delivery key is already stored.
+// ones, and queues the webhook event the tenant's endpoints are owed for it, in
+// one transaction, so a message cannot reopen for a reply that was not stored.
+// The mail that tells staff is queued in the same transaction only when this
+// reply is what reopened the message: one already waiting has been announced,
+// by the mail of the reader's first message or of the reply that reopened it,
+// and staff find every reply after that under it. It reports false, having
+// written nothing, for a mail whose Message-ID or delivery key is already
+// stored.
 func (s *apiServer) storeReaderEntry(ctx context.Context, params dbmodels.CreateReaderContactMessageEntryParams) (bool, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -313,26 +368,28 @@ func (s *apiServer) storeReaderEntry(ctx context.Context, params dbmodels.Create
 	if err != nil {
 		return false, err
 	}
-	if _, err := txq.SetContactMessageHandledByIDForTenant(ctx, dbmodels.SetContactMessageHandledByIDForTenantParams{
+	reopened, err := txq.ReopenContactMessageByIDForTenant(ctx, dbmodels.ReopenContactMessageByIDForTenantParams{
 		TenantID: params.TenantID,
 		ID:       params.ContactMessageID,
-		Handled:  false,
-	}); err != nil {
-		return false, fmt.Errorf("reopen contact message: %w", err)
-	}
-	payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
-		TenantID:  params.TenantID.String(),
-		MessageID: params.ContactMessageID.String(),
-		EntryID:   entry.ID.String(),
 	})
 	if err != nil {
-		return false, fmt.Errorf("marshal contact message staff email event: %w", err)
+		return false, fmt.Errorf("reopen contact message: %w", err)
 	}
-	if err := insertPublicOutboxEvent(
-		ctx, txq, params.TenantID, outbox.EventTypeContactMessageStaffEmail, payload,
-		outbox.ContactMessageReplyStaffEmailIdempotencyKey(entry.ID),
-	); err != nil {
-		return false, err
+	if reopened {
+		payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
+			TenantID:  params.TenantID.String(),
+			MessageID: params.ContactMessageID.String(),
+			EntryID:   entry.ID.String(),
+		})
+		if err != nil {
+			return false, fmt.Errorf("marshal contact message staff email event: %w", err)
+		}
+		if err := insertPublicOutboxEvent(
+			ctx, txq, params.TenantID, outbox.EventTypeContactMessageStaffEmail, payload,
+			outbox.ContactMessageReplyStaffEmailIdempotencyKey(entry.ID),
+		); err != nil {
+			return false, err
+		}
 	}
 	if err := tenantwebhooks.QueueContactMessageReplyReceived(ctx, txq, params.TenantID, entry.ID); err != nil {
 		return false, err

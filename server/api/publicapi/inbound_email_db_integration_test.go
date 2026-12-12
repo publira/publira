@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider/ses"
 	"github.com/publira/publira/server/internal/inboundprovider/ses/sestest"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/secretupdate"
@@ -347,8 +349,10 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		if entries := h.readerEntries(t, seeded.tenant.ID); len(entries) != 2 {
 			t.Fatalf("stored %d reader entries after another mail, want 2", len(entries))
 		}
-		if notices := h.staffNotices(t, seeded.tenant.ID); len(notices) != 2 {
-			t.Fatalf("queued %d staff mails after another mail, want 2", len(notices))
+		// The first reply reopened the message and staff were mailed about it;
+		// this one finds it waiting already.
+		if notices := h.staffNotices(t, seeded.tenant.ID); len(notices) != 1 {
+			t.Fatalf("queued %d staff mails after another mail, want 1", len(notices))
 		}
 	})
 
@@ -535,6 +539,141 @@ func TestDBMIMEInboundEmailIsMatchedByItsEnvelopeRecipient(t *testing.T) {
 			t.Fatalf("ProcessInboundEmailWebhook error = %v, want invalid_argument", err)
 		}
 		harness.assertNothingStored(t, seeded)
+	})
+}
+
+// A message staff are already mailed about is not announced again for every
+// reply that follows, and what one message or one tenant stores is bounded by
+// the platform policy.
+func TestDBInboundEmailRepliesAreAnnouncedOnceAndBounded(t *testing.T) {
+	t.Parallel()
+
+	fixture := mimetest.Fixture{}
+	token := fixture.Credentials()[inboundmime.FieldWebhookToken]
+	newHarness := func(t *testing.T, adjust func(*platformpolicy.Policy)) *inboundHarness {
+		t.Helper()
+		harness := newInboundHarness(t)
+		harness.server.inboundProviders = inboundprovider.NewRegistry(fixture.Provider())
+		harness.server.guards = guardsWith(adjust)
+		return harness
+	}
+	replyTo := func(publicID string) []byte {
+		return mimetest.Raw(inboundprovidertest.Mail{
+			From:      "reader@example.net",
+			To:        "contact+" + publicID + "@" + inboundTestDomain,
+			Subject:   "Re: About my purchase",
+			Text:      "One more thing.\n",
+			MessageID: "reply-" + uuid.NewString() + "@example.net",
+		})
+	}
+	deliver := func(t *testing.T, harness *inboundHarness, seeded inboundTenant, raw []byte) {
+		t.Helper()
+		payload, headers := mimetest.Post(token, raw)
+		if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+			t.Fatalf("ProcessInboundEmailWebhook: %v, want it acknowledged", err)
+		}
+	}
+
+	t.Run("staff are mailed when a reply reopens the message and not for the replies after it", func(t *testing.T) {
+		harness := newHarness(t, func(*platformpolicy.Policy) {})
+		seeded := harness.newTenant(t, fixture, true)
+
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		if entries := harness.readerEntries(t, seeded.tenant.ID); len(entries) != 2 {
+			t.Fatalf("stored %d reader entries, want 2", len(entries))
+		}
+		if notices := harness.staffNotices(t, seeded.tenant.ID); len(notices) != 1 {
+			t.Fatalf("queued %d staff mails for two replies to a message, want 1", len(notices))
+		}
+		// The tenant's endpoints are owed every reply stored.
+		if deliveries := contactMessageDeliveries(t, harness.pg.DB, seeded.tenant.ID); len(deliveries) != 2 {
+			t.Fatalf("owed %d contact_message.received deliveries, want 2", len(deliveries))
+		}
+
+		// Once staff have dealt with it, the next reply reopens it again.
+		if _, err := harness.pg.DB.ExecContext(context.Background(), `
+			UPDATE contact_messages
+			SET handled_at = NOW(),
+				handled_by = (SELECT author_id FROM contact_message_entries WHERE contact_message_id = $2 AND direction = 'staff')
+			WHERE tenant_id = $1 AND id = $2
+		`, seeded.tenant.ID, seeded.messageID); err != nil {
+			t.Fatalf("mark the message handled: %v", err)
+		}
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		if notices := harness.staffNotices(t, seeded.tenant.ID); len(notices) != 2 {
+			t.Fatalf("queued %d staff mails after a reply reopened the message again, want 2", len(notices))
+		}
+	})
+
+	t.Run("replies arriving at once are all stored and announce the message once", func(t *testing.T) {
+		harness := newHarness(t, func(*platformpolicy.Policy) {})
+		seeded := harness.newTenant(t, fixture, true)
+
+		const replies = 8
+		errs := make(chan error, replies)
+		var wg sync.WaitGroup
+		for range replies {
+			payload, headers := mimetest.Post(token, replyTo(seeded.messagePublicID))
+			wg.Go(func() {
+				errs <- harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers)
+			})
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			if err != nil {
+				t.Errorf("ProcessInboundEmailWebhook: %v, want every reply acknowledged", err)
+			}
+		}
+		if entries := harness.readerEntries(t, seeded.tenant.ID); len(entries) != replies {
+			t.Fatalf("stored %d reader entries, want %d", len(entries), replies)
+		}
+		if notices := harness.staffNotices(t, seeded.tenant.ID); len(notices) != 1 {
+			t.Fatalf("queued %d staff mails for replies that reopened the message together, want 1", len(notices))
+		}
+	})
+
+	t.Run("replies past one message's allowance are acknowledged and dropped", func(t *testing.T) {
+		harness := newHarness(t, func(p *platformpolicy.Policy) {
+			p.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 2, PerDay: 2}
+		})
+		seeded := harness.newTenant(t, fixture, true)
+
+		first := replyTo(seeded.messagePublicID)
+		deliver(t, harness, seeded, first)
+		// A redelivery stores nothing, so it spends nothing either.
+		deliver(t, harness, seeded, first)
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		if entries := harness.readerEntries(t, seeded.tenant.ID); len(entries) != 2 {
+			t.Fatalf("stored %d reader entries, want the 2 the allowance holds", len(entries))
+		}
+		if deliveries := contactMessageDeliveries(t, harness.pg.DB, seeded.tenant.ID); len(deliveries) != 2 {
+			t.Fatalf("owed %d contact_message.received deliveries, want 2", len(deliveries))
+		}
+	})
+
+	t.Run("replies past the tenant's allowance are dropped whichever message they answer", func(t *testing.T) {
+		harness := newHarness(t, func(p *platformpolicy.Policy) {
+			p.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 1, PerDay: 1}
+		})
+		seeded := harness.newTenant(t, fixture, true)
+		otherID := uuid.New()
+		otherPublicID := "InbOther" + seeded.messagePublicID[len(seeded.messagePublicID)-4:]
+		if _, err := harness.pg.DB.ExecContext(context.Background(), `
+			INSERT INTO contact_messages (id, tenant_id, public_id, reply_to_email, subject, body)
+			VALUES ($1, $2, $3, 'reader@example.net', 'Another question', 'Is volume 2 out?')
+		`, otherID, seeded.tenant.ID, otherPublicID); err != nil {
+			t.Fatalf("seed another contact message: %v", err)
+		}
+
+		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
+		deliver(t, harness, seeded, replyTo(otherPublicID))
+		entries := harness.readerEntries(t, seeded.tenant.ID)
+		if len(entries) != 1 || entries[0].contactMessageID != seeded.messageID {
+			t.Fatalf("reader entries = %+v, want only the first reply, under message %s", entries, seeded.messageID)
+		}
 	})
 }
 

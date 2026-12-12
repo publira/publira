@@ -62,8 +62,9 @@ type ContactServiceClient interface {
 	// account or the one held by their client.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts
-	// the message back among the waiting ones, and queues the mail that tells
-	// staff a reply arrived.
+	// the message back among the waiting ones, and, when the reply is what
+	// moved it there, queues the mail that tells staff a reply arrived. A reply
+	// to a message that is already waiting is not announced again.
 	//
 	// The message is the one whose per-message address
 	// (`contact+<message id>@<inbound domain>`) the mail was sent to, or else
@@ -73,6 +74,12 @@ type ContactServiceClient interface {
 	// a received mail, and a mail whose Message-ID is already stored are all
 	// answered with success and store nothing, so the provider does not deliver
 	// them again.
+	//
+	// How many replies are stored under one message, and under all of one
+	// tenant's messages, is bounded by the platform policy's
+	// inbound_email_replies_per_message and inbound_email_replies_per_tenant. A
+	// reply past either is answered with success and stores nothing as well,
+	// since the provider would only deliver it again.
 	//
 	// A request of more than 33 MiB is resource_exhausted, refused while it is
 	// read and before anything else is checked. A payload over 32 MiB inside
@@ -106,8 +113,9 @@ type ContactServiceHandler interface {
 	// account or the one held by their client.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts
-	// the message back among the waiting ones, and queues the mail that tells
-	// staff a reply arrived.
+	// the message back among the waiting ones, and, when the reply is what
+	// moved it there, queues the mail that tells staff a reply arrived. A reply
+	// to a message that is already waiting is not announced again.
 	//
 	// The message is the one whose per-message address
 	// (`contact+<message id>@<inbound domain>`) the mail was sent to, or else
@@ -117,6 +125,12 @@ type ContactServiceHandler interface {
 	// a received mail, and a mail whose Message-ID is already stored are all
 	// answered with success and store nothing, so the provider does not deliver
 	// them again.
+	//
+	// How many replies are stored under one message, and under all of one
+	// tenant's messages, is bounded by the platform policy's
+	// inbound_email_replies_per_message and inbound_email_replies_per_tenant. A
+	// reply past either is answered with success and stores nothing as well,
+	// since the provider would only deliver it again.
 	//
 	// A request of more than 33 MiB is resource_exhausted, refused while it is
 	// read and before anything else is checked. A payload over 32 MiB inside

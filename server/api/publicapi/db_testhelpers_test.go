@@ -168,6 +168,8 @@ func openPolicy() platformpolicy.Policy {
 	policy.ContentViewPerClient = open
 	policy.PushDevice = open
 	policy.PaymentWebhookPerClient = open
+	policy.InboundEmailRepliesPerMessage = openHourly
+	policy.InboundEmailRepliesPerTenant = openHourly
 	policy.DataExport = platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}
 	return policy
 }

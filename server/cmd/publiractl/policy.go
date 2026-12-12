@@ -104,6 +104,10 @@ var policyFlags = slices.Concat(
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.PushDevice }),
 	minuteDayFlags("payment_webhook_per_client", "payment-webhook-per-client", "unsigned payment notifications from one client to one tenant", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.PaymentWebhookPerClient }),
+	hourDayFlags("inbound_email_replies_per_message", "inbound-email-replies-per-message", "mailed replies stored under one contact message", false,
+		func(p *policySettings) *platformpolicy.HourDay { return &p.InboundEmailRepliesPerMessage }),
+	hourDayFlags("inbound_email_replies_per_tenant", "inbound-email-replies-per-tenant", "mailed replies stored under one tenant's contact messages", false,
+		func(p *policySettings) *platformpolicy.HourDay { return &p.InboundEmailRepliesPerTenant }),
 	minuteDayFlags("login_attempts_per_account", "login-attempts-per-account", "sign-in attempts for one address", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.LoginAttemptsPerAccount }),
 	hourDayFlags("login_attempts_per_source", "login-attempts-per-source", "failed sign-ins from one source", false,
@@ -241,6 +245,8 @@ func setupPolicyShow(_ *commandFlags) func(context.Context, *commandEnv) error {
 		fmt.Fprintf(&b, "Page views recorded per client:\t%s\n", perMinute(p.ContentViewPerClient))
 		fmt.Fprintf(&b, "Push device changes per reader:\t%s\n", perMinute(p.PushDevice))
 		fmt.Fprintf(&b, "Unsigned payment notifications per client:\t%s\n", perMinute(p.PaymentWebhookPerClient))
+		fmt.Fprintf(&b, "Mailed replies stored per contact message:\t%s\n", perHour(p.InboundEmailRepliesPerMessage))
+		fmt.Fprintf(&b, "Mailed replies stored per tenant:\t%s\n", perHour(p.InboundEmailRepliesPerTenant))
 		fmt.Fprintf(&b, "Sign-in attempts per address:\t%s\n", perMinute(p.LoginAttemptsPerAccount))
 		fmt.Fprintf(&b, "Failed sign-ins per source:\t%s\n", perHour(p.LoginAttemptsPerSource))
 		fmt.Fprintf(&b, "Data exports per reader:\t%s\n", perHour(p.DataExport))

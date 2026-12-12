@@ -71,6 +71,8 @@ func tightenedPolicy() platformpolicy.Policy {
 	policy.ContentViewPerClient = platformpolicy.MinuteDay{PerMinute: 30, PerDay: 1500}
 	policy.PushDevice = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 40}
 	policy.PaymentWebhookPerClient = platformpolicy.MinuteDay{PerMinute: 30, PerDay: 900}
+	policy.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 5, PerDay: 15}
+	policy.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 100, PerDay: 1000}
 	policy.LoginAttemptsPerAccount = platformpolicy.MinuteDay{PerMinute: 4, PerDay: 20}
 	policy.LoginAttemptsPerSource = platformpolicy.HourDay{PerHour: 30, PerDay: 120}
 	policy.AnonymousReads = platformpolicy.ReadLimits{PublicAPI: 400, Search: 50, Images: 1500}
@@ -1539,5 +1541,70 @@ func TestDBPlatformPolicyRowWrittenWithoutThePaymentWebhookLimitReadsTheDefault(
 	want.PaymentWebhookPerClient = platformpolicy.Defaults().PaymentWebhookPerClient
 	if got, _ := getPolicy(t, client, operator); got != want {
 		t.Fatalf("policy = %+v, want %+v with the default payment webhook limit", got, want)
+	}
+}
+
+// The inbound email reply limits reached the policy after the console screens
+// that save it as well, so omitted ones keep what is stored too.
+func TestDBUpdatePlatformPolicyKeepsOmittedInboundEmailReplyLimits(t *testing.T) {
+	t.Parallel()
+
+	client, _, operator := newPolicyClient(t)
+	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
+		t.Helper()
+		message := platformPolicyToProto(policy)
+		message.InboundEmailRepliesPerMessage = nil
+		message.InboundEmailRepliesPerTenant = nil
+		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
+			Policy:           message,
+			ExpectedRevision: revision,
+		})
+		if err != nil {
+			t.Fatalf("UpdatePlatformPolicy without the inbound email reply limits: %v", err)
+		}
+		return resp
+	}
+
+	want := tightenedPolicy()
+	first := saveWithout(t, want, 0)
+	want.InboundEmailRepliesPerMessage = platformpolicy.Defaults().InboundEmailRepliesPerMessage
+	want.InboundEmailRepliesPerTenant = platformpolicy.Defaults().InboundEmailRepliesPerTenant
+	if got := platformPolicyFromProto(first.Policy); got != want {
+		t.Fatalf("first save = %+v, want %+v with the default inbound email reply limits", got, want)
+	}
+
+	want.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 4, PerDay: 12}
+	want.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 80, PerDay: 800}
+	second, err := updatePolicy(t, client, operator, want, first.Revision)
+	if err != nil {
+		t.Fatalf("UpdatePlatformPolicy with the inbound email reply limits: %v", err)
+	}
+
+	want.MFARequiredForTenantAdmin = false
+	third := saveWithout(t, want, second.Revision)
+	if got := platformPolicyFromProto(third.Policy); got != want {
+		t.Fatalf("save without the limits = %+v, want %+v keeping the stored inbound email reply limits", got, want)
+	}
+}
+
+// The previous release's insert does not name the inbound email reply limits
+// either.
+func TestDBPlatformPolicyRowWrittenWithoutTheInboundEmailReplyLimitsReadsTheDefaults(t *testing.T) {
+	t.Parallel()
+
+	client, pg, operator := newPolicyClient(t)
+	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
+		t.Fatalf("UpdatePlatformPolicy: %v", err)
+	}
+
+	rewritePolicyRowWithout(t, pg,
+		"inbound_email_reply_limit_per_message_per_hour", "inbound_email_reply_limit_per_message_per_day",
+		"inbound_email_reply_limit_per_tenant_per_hour", "inbound_email_reply_limit_per_tenant_per_day")
+
+	want := tightenedPolicy()
+	want.InboundEmailRepliesPerMessage = platformpolicy.Defaults().InboundEmailRepliesPerMessage
+	want.InboundEmailRepliesPerTenant = platformpolicy.Defaults().InboundEmailRepliesPerTenant
+	if got, _ := getPolicy(t, client, operator); got != want {
+		t.Fatalf("policy = %+v, want %+v with the default inbound email reply limits", got, want)
 	}
 }

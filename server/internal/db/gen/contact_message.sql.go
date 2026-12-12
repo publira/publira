@@ -65,7 +65,7 @@ type CreateContactMessageParams struct {
 //	  -> idx_contact_message_entries_tenant_message_created_at, one index-only
 //	     count per message on the page
 //	SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
-//	SetContactMessageStaffNoteByIDForTenant
+//	SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
 //	  -> contact_messages_pkey
 //	GetContactMessageAssignableStaffForTenant
 //	  -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -606,6 +606,43 @@ func (q *Queries) ListTenantAdminContactRecipients(ctx context.Context, tenantID
 		return nil, err
 	}
 	return items, nil
+}
+
+const ReopenContactMessageByIDForTenant = `-- name: ReopenContactMessageByIDForTenant :one
+WITH previous AS (
+    SELECT c.id,
+        c.handled_at
+    FROM contact_messages c
+    WHERE c.tenant_id = $1
+        AND c.id = $2
+    FOR NO KEY UPDATE
+)
+UPDATE contact_messages m
+SET handled_at = NULL,
+    handled_by = NULL
+FROM previous
+WHERE m.tenant_id = $1
+    AND m.id = previous.id
+RETURNING (previous.handled_at IS NOT NULL)::boolean AS reopened
+`
+
+type ReopenContactMessageByIDForTenantParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Puts a message the reader wrote back on among the waiting ones, and answers
+// whether this is what moved it there. The row is locked before it is read, so
+// of two replies arriving at once on a handled message exactly one is told it
+// reopened it. The lock is FOR NO KEY UPDATE, the one the UPDATE itself takes:
+// the entry each of them has just inserted holds a KEY SHARE lock on this row
+// through its foreign key, which FOR UPDATE would wait on, so two replies would
+// each wait for the other.
+func (q *Queries) ReopenContactMessageByIDForTenant(ctx context.Context, arg ReopenContactMessageByIDForTenantParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, ReopenContactMessageByIDForTenant, arg.TenantID, arg.ID)
+	var reopened bool
+	err := row.Scan(&reopened)
+	return reopened, err
 }
 
 const SetContactMessageAssigneeByIDForTenant = `-- name: SetContactMessageAssigneeByIDForTenant :one

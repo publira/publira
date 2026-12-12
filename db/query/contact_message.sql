@@ -17,7 +17,7 @@
 --     -> idx_contact_message_entries_tenant_message_created_at, one index-only
 --        count per message on the page
 --   SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
---   SetContactMessageStaffNoteByIDForTenant
+--   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
 --     -> contact_messages_pkey
 --   GetContactMessageAssignableStaffForTenant
 --     -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -234,6 +234,30 @@ SET handled_at = CASE
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
 RETURNING *;
+
+-- name: ReopenContactMessageByIDForTenant :one
+-- Puts a message the reader wrote back on among the waiting ones, and answers
+-- whether this is what moved it there. The row is locked before it is read, so
+-- of two replies arriving at once on a handled message exactly one is told it
+-- reopened it. The lock is FOR NO KEY UPDATE, the one the UPDATE itself takes:
+-- the entry each of them has just inserted holds a KEY SHARE lock on this row
+-- through its foreign key, which FOR UPDATE would wait on, so two replies would
+-- each wait for the other.
+WITH previous AS (
+    SELECT c.id,
+        c.handled_at
+    FROM contact_messages c
+    WHERE c.tenant_id = sqlc.arg('tenant_id')
+        AND c.id = sqlc.arg('id')
+    FOR NO KEY UPDATE
+)
+UPDATE contact_messages m
+SET handled_at = NULL,
+    handled_by = NULL
+FROM previous
+WHERE m.tenant_id = sqlc.arg('tenant_id')
+    AND m.id = previous.id
+RETURNING (previous.handled_at IS NOT NULL)::boolean AS reopened;
 
 -- name: SetContactMessageAssigneeByIDForTenant :one
 -- Hands a message to a member of staff, or back to nobody with a NULL. Stated

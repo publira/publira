@@ -135,6 +135,15 @@ const (
 	// allowance, and nobody is signed in to hold another. It is the platform's
 	// limit alone: a tenant has no setting of its own for it.
 	actionPaymentWebhookFromClient readerAction = "payment_webhook.client"
+	// A reply mailed back to a contact message and stored under it by
+	// ProcessInboundEmailWebhook. Nobody is signed in, and the provider's own
+	// servers post every sender's mail, so neither an account nor a client can
+	// hold the allowance: the message the reply is stored under holds one, and
+	// the tenant holds another across all of its messages, so that holding the
+	// reply addresses of many messages buys a sender no more. Both are the
+	// platform's limits alone.
+	actionInboundEmailReplyPerMessage readerAction = "inbound_email_reply.message"
+	actionInboundEmailReplyPerTenant  readerAction = "inbound_email_reply.tenant"
 )
 
 // readerGuards is the flood control the reader-writable RPCs charge against.
@@ -183,6 +192,8 @@ func readerRules(policy platformpolicy.Policy) map[readerAction][]ratelimit.Rule
 		actionRecordContentViewFromClient:    minuteDayRules(policy.ContentViewPerClient),
 		actionPushDevice:                     minuteDayRules(policy.PushDevice),
 		actionPaymentWebhookFromClient:       minuteDayRules(policy.PaymentWebhookPerClient),
+		actionInboundEmailReplyPerMessage:    hourDayRules(policy.InboundEmailRepliesPerMessage),
+		actionInboundEmailReplyPerTenant:     hourDayRules(policy.InboundEmailRepliesPerTenant),
 	}
 }
 
