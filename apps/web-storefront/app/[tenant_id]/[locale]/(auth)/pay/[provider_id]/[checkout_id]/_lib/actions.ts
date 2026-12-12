@@ -7,7 +7,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { apiClient } from "#lib/api-client";
+import { apiClient, buildClientAddressHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { tenantPurchasesTag, tenantReaderAccessTag } from "#lib/cache-tags";
 import { assertSameOrigin } from "#lib/csrf";
@@ -34,7 +34,9 @@ const completeFormSchema = z.object({
  * page shows beside its button.
  *
  * The page is reached without the reader's session, so the call carries none:
- * the server knows whose checkout it is from the checkout itself.
+ * the server knows whose checkout it is from the checkout itself. It carries
+ * the reader's address instead, so the API holds the call to its per-client
+ * limits.
  */
 export const completeBrowserCheckoutAction = async (
   formData: FormData
@@ -60,12 +62,15 @@ export const completeBrowserCheckoutAction = async (
   const { checkoutId, locale, paymentId, provider, tenantId } = parsed.data;
 
   try {
-    await apiClient.purchase.completeBrowserCheckout({
-      checkoutId,
-      paymentId,
-      provider,
-      tenant: { tenantId },
-    });
+    await apiClient.purchase.completeBrowserCheckout(
+      {
+        checkoutId,
+        paymentId,
+        provider,
+        tenant: { tenantId },
+      },
+      await buildClientAddressHeaders()
+    );
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 

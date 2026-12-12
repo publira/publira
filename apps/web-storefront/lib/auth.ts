@@ -1020,10 +1020,13 @@ export const verifyPublicEmail = async (
   tenantId: string
 ): Promise<boolean> => {
   try {
-    const response = await apiClient.auth.verifyUserEmail({
-      tenant: { tenantId },
-      token,
-    });
+    const response = await apiClient.auth.verifyUserEmail(
+      {
+        tenant: { tenantId },
+        token,
+      },
+      await buildClientAddressHeaders()
+    );
 
     return Boolean(response.verified);
   } catch (error) {

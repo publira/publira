@@ -50,6 +50,8 @@ vi.mock("./api-client", () => ({
       getTenantLegalPages: mockGetTenantLegalPages,
     },
   },
+  buildClientAddressHeaders: () =>
+    Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
 }));
 
 const tenantResponse = {
@@ -309,10 +311,10 @@ describe("tenant", () => {
     await expect(
       readConsentPageVersionIds("TENANT_001", "ja")
     ).resolves.toEqual(["t-v1", "p-v2"]);
-    expect(mockGetTenantLegalPages).toHaveBeenCalledWith({
-      locale: "ja",
-      tenant: { tenantId: "TENANT_001" },
-    });
+    expect(mockGetTenantLegalPages).toHaveBeenCalledWith(
+      { locale: "ja", tenant: { tenantId: "TENANT_001" } },
+      { headers: { "X-Forwarded-For": "203.0.113.7" } }
+    );
     expect(mockCacheTag).not.toHaveBeenCalled();
   });
 

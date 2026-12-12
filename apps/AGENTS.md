@@ -163,6 +163,12 @@ Only the session read (`getAccessTokenFromCookie`, with `cacheLife({ stale: Infi
 
 No lint covers this.
 
+## A call made for a signed-out person carries their address
+
+The API holds a call to its per-client limits by the address in `Forwarded` / `X-Forwarded-For`, and a call that carries neither is, to the API, the app's own call for every reader at once rather than one client's. `createForwardedInterceptor` adds them only to a call that carries a session, so every RPC an app sends for one person without a session — a sign-in, a sign-up and the reads it makes past the cache, a link's token, a guest's contact message, a checkout a signed-out reader completes, a view beacon — passes `await buildClientAddressHeaders()` from the app's `lib/api-client.ts` as its call options. That holds inside `"use cache: private"` as well, which may read the request's headers. A `"use cache"` or `"use cache: remote"` read is the exception, because its entry answers every client alike and its scope cannot read the request.
+
+No lint covers this. The unit test of each such call asserts the headers it was given.
+
 ## Tracing: register through `@publira/tracing`
 
 Every app's `instrumentation.ts` `register()` calls `registerTracing("publira-<app>")`. Do not call `registerOTel` (or construct an OpenTelemetry SDK) in an app: the opt-in switch, the deployment tier attribute, and the parent-based sampler are one policy shared with the Go processes, and a second copy of it drifts.

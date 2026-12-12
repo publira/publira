@@ -9,7 +9,7 @@ import type { GetBrowserCheckoutResponse } from "@publira/api-client/public/cata
 import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
-import { apiClient } from "#lib/api-client";
+import { apiClient, buildClientAddressHeaders } from "#lib/api-client";
 import { getMessagesFor } from "#lib/messages";
 
 import { jsonObjectSchema } from "./checkout-scripts";
@@ -90,11 +90,14 @@ export const readBrowserCheckout = async ({
   let response: GetBrowserCheckoutResponse;
 
   try {
-    response = await apiClient.purchase.getBrowserCheckout({
-      checkoutId,
-      provider,
-      tenant: { tenantId },
-    });
+    response = await apiClient.purchase.getBrowserCheckout(
+      {
+        checkoutId,
+        provider,
+        tenant: { tenantId },
+      },
+      await buildClientAddressHeaders()
+    );
   } catch (error) {
     if (isMissingResourceRpcError(error)) {
       return { kind: "missing" };

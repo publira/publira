@@ -7,6 +7,8 @@ const { mockGetBrowserCheckout } = vi.hoisted(() => ({
 
 vi.mock("#lib/api-client", () => ({
   apiClient: { purchase: { getBrowserCheckout: mockGetBrowserCheckout } },
+  buildClientAddressHeaders: () =>
+    Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -48,11 +50,10 @@ describe("readBrowserCheckout", () => {
       },
       kind: "open",
     });
-    expect(mockGetBrowserCheckout).toHaveBeenCalledWith({
-      checkoutId,
-      provider: "paidy",
-      tenant: { tenantId },
-    });
+    expect(mockGetBrowserCheckout).toHaveBeenCalledWith(
+      { checkoutId, provider: "paidy", tenant: { tenantId } },
+      { headers: { "X-Forwarded-For": "203.0.113.7" } }
+    );
   });
 
   it("answers a checkout the server does not hold as missing", async () => {
