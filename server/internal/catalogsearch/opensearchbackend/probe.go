@@ -46,7 +46,7 @@ type Probe struct {
 // ErrUnauthorized, or ErrUnexpectedAnswer, and is about what the engine is:
 // one that will not list its plugins answers a probe without them.
 func ProbeEngine(ctx context.Context, cfg Config) (Probe, error) {
-	client, err := newClient(cfg)
+	client, err := newCheckClient(cfg)
 	if err != nil {
 		return Probe{}, err
 	}
@@ -56,7 +56,10 @@ func ProbeEngine(ctx context.Context, cfg Config) (Probe, error) {
 			return nil, fmt.Errorf("opensearchbackend: %w", err)
 		}
 		resp, err := client.Client.Request(req)
-		if err != nil {
+		switch {
+		case errors.Is(err, errAnswerTooLarge):
+			return nil, fmt.Errorf("%w: GET %s: %w", ErrUnexpectedAnswer, path, err)
+		case err != nil:
 			return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
 		}
 		defer resp.Body.Close() //nolint:errcheck
@@ -110,8 +113,12 @@ func ProbeEngine(ctx context.Context, cfg Config) (Probe, error) {
 		} `json:"nodes"`
 	}
 	// A node that did not answer is absent from the list, and may lack a
-	// plugin every node that did answer has.
-	if _, err := request("/_nodes/plugins", &nodes); err != nil || nodes.Header.Failed > 0 {
+	// plugin every node that did answer has. Each node lists its modules
+	// beside its plugins, with a description of every one, so the answer is
+	// filtered down to what is read here, which keeps a large cluster's
+	// within maxAnswerBytes. A node's name keeps a node with no plugins in
+	// the list.
+	if _, err := request("/_nodes/plugins?filter_path=_nodes.failed,nodes.*.name,nodes.*.plugins.name", &nodes); err != nil || nodes.Header.Failed > 0 {
 		return probe, nil
 	}
 	// A plugin counts once every node has it: an index is created across the

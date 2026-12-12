@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"maps"
 	"math/big"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -103,12 +104,23 @@ func newBackend(client *opensearchapi.Client, cfg Config) *Backend {
 }
 
 func newClient(cfg Config) (*opensearchapi.Client, error) {
+	return newClientWith(cfg, tracing.Transport(nil))
+}
+
+// newCheckClient is the client a check of settings not yet saved asks the
+// engine with. The address may be any host the server reaches, so no answer
+// it reads is longer than maxAnswerBytes.
+func newCheckClient(cfg Config) (*opensearchapi.Client, error) {
+	return newClientWith(cfg, boundedTransport{base: tracing.Transport(nil)})
+}
+
+func newClientWith(cfg Config, transport http.RoundTripper) (*opensearchapi.Client, error) {
 	client, err := opensearchapi.NewClient(opensearchapi.Config{
 		Client: opensearch.Config{
 			Addresses: []string{cfg.URL},
 			Username:  cfg.Username,
 			Password:  cfg.Password,
-			Transport: tracing.Transport(nil),
+			Transport: transport,
 			// The configured URL is the only address the client sends to.
 			// Discovery would replace it with each node's publish address,
 			// which a managed service or a proxy in front of the cluster does
