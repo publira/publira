@@ -317,6 +317,59 @@ func TestDBConfirmEmailChangeRejectsAddressTakenAfterRequest(t *testing.T) {
 	}
 }
 
+// A reset link mailed to the address the operator moves away from no longer
+// resets the password once the move is confirmed.
+func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+		Email: operator.Email,
+	}); err != nil {
+		t.Fatalf("RequestPasswordReset: %v", err)
+	}
+	processPasswordResetRequests(t, pg)
+	var link string
+	if err := pg.DB.QueryRowContext(context.Background(), `
+		SELECT payload ->> 'token' FROM outbox_events WHERE event_type = $1
+	`, outbox.EventTypePlatformPasswordResetEmail).Scan(&link); err != nil {
+		t.Fatalf("read the queued reset link: %v", err)
+	}
+
+	const moved = "moved@example.com"
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+		CurrentEmail:    operator.Email,
+		NewEmail:        moved,
+		CurrentPassword: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("RequestEmailChange: %v", err)
+	}
+	for _, side := range []string{":current_email", ":new_email"} {
+		if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+			Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, side),
+		}); err != nil {
+			t.Fatalf("ConfirmEmailChange (%s): %v", side, err)
+		}
+	}
+
+	_, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+		Token:       link,
+		NewPassword: "a-password-from-the-old-link",
+	})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("ConfirmPasswordReset with the link mailed before the change code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+		Email:    moved,
+		Password: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("Login with the password the link did not replace: %v", err)
+	}
+}
+
 func TestDBRequestEmailChangeRejectsExistingAddress(t *testing.T) {
 	t.Parallel()
 

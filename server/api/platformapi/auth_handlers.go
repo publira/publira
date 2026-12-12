@@ -746,6 +746,12 @@ func (s *platformServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "email_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update platform user email", err, "platform_user_id", platformUser.ID.String())
 	}
+	// A reset link already mailed went to the address being replaced, and
+	// whoever can still read that mailbox is who the operator is moving away from.
+	if err := txq.DeletePlatformUserPasswordResetTokensByUserID(ctx, platformUser.ID); err != nil {
+		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "password_reset_revoke_failed")
+		return nil, s.internalDBError(ctx, "failed to revoke password reset links", err, "platform_user_id", platformUser.ID.String())
+	}
 	if err := txq.MarkPlatformUserEmailChangeCompleted(ctx, changeToken.ID); err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "request_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to complete email change token", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())

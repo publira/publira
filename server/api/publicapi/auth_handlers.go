@@ -1098,6 +1098,12 @@ func (s *apiServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update user email", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
+	// A reset link already mailed went to the address being replaced, and
+	// whoever can still read that mailbox is who the reader is moving away from.
+	if err := txq.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenant.ID, UserID: user.ID}); err != nil {
+		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "password_reset_revoke_failed")
+		return nil, s.internalDBError(ctx, "failed to revoke password reset links", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
 	if err := txq.MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenant.ID, ID: changeToken.ID}); err != nil {
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "request_complete_failed")
 		return nil, s.internalDBError(ctx, "failed to complete email change token", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
@@ -1367,6 +1373,12 @@ func (s *apiServer) ChangePassword(
 	}); err != nil {
 		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
 		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	// A reset link mailed before the change would otherwise replace the
+	// password the reader has just chosen.
+	if err := txq.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenant.ID, UserID: user.ID}); err != nil {
+		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_reset_revoke_failed")
+		return nil, s.internalDBError(ctx, "failed to revoke password reset links", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	bumped, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID})
 	if err != nil {

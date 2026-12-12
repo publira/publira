@@ -399,3 +399,67 @@ func TestDBAdminConfirmEmailChangeEnqueuesTheNoticeWithTheNewAddress(t *testing.
 		t.Fatalf("idempotency_key = %q", notices[0].IdempotencyKey)
 	}
 }
+
+// A reset link mailed to the address the account moves away from no longer
+// resets the password once the move is confirmed.
+func TestDBAdminConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.authClient()
+
+	if _, err := client.RequestPasswordReset(context.Background(), &publiraadminv1.AdminAuthServiceRequestPasswordResetRequest{
+		Tenant: tenant.tenantContext(),
+		Email:  tenant.User.Email,
+	}); err != nil {
+		t.Fatalf("RequestPasswordReset: %v", err)
+	}
+	env.processPasswordResetRequests(t)
+	resets := env.pendingOutboxEvents(t, outbox.EventTypeAdminPasswordResetEmail)
+	if len(resets) != 1 {
+		t.Fatalf("pending admin_password_reset_email events = %d, want 1", len(resets))
+	}
+	var reset outbox.AdminPasswordResetEmailPayload
+	if err := json.Unmarshal(resets[0].Payload, &reset); err != nil {
+		t.Fatalf("decode reset payload: %v", err)
+	}
+
+	const moved = "moved@tenant-a.example.com"
+	if _, err := client.RequestEmailChange(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.AdminAuthServiceRequestEmailChangeRequest{
+		Tenant:          tenant.tenantContext(),
+		CurrentEmail:    tenant.User.Email,
+		NewEmail:        moved,
+		CurrentPassword: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("RequestEmailChange: %v", err)
+	}
+	for _, event := range env.pendingOutboxEvents(t, outbox.EventTypeAdminEmailChangeConfirmationEmail) {
+		var payload outbox.AdminEmailChangeConfirmationEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			t.Fatalf("decode payload: %v", err)
+		}
+		if _, err := client.ConfirmEmailChange(context.Background(), &publiraadminv1.AdminAuthServiceConfirmEmailChangeRequest{
+			Tenant: tenant.tenantContext(),
+			Token:  payload.Token,
+		}); err != nil {
+			t.Fatalf("ConfirmEmailChange: %v", err)
+		}
+	}
+
+	_, err := client.ConfirmPasswordReset(context.Background(), &publiraadminv1.AdminAuthServiceConfirmPasswordResetRequest{
+		Tenant:      tenant.tenantContext(),
+		Token:       reset.Token,
+		NewPassword: "a-password-from-the-old-link",
+	})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("ConfirmPasswordReset with the link mailed before the change code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := client.Login(context.Background(), &publiraadminv1.AdminAuthServiceLoginRequest{
+		Tenant:   tenant.tenantContext(),
+		Email:    moved,
+		Password: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("Login with the password the link did not replace: %v", err)
+	}
+}

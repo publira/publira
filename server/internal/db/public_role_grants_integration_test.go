@@ -69,7 +69,7 @@ var publicRoleWrites = map[string]string{
 	"user_mfa_used_challenges":       "INSERT",
 	"user_notification_settings":     "INSERT, UPDATE",
 	"user_page_consents":             "INSERT, DELETE",
-	"user_password_reset_tokens":     "UPDATE",
+	"user_password_reset_tokens":     "UPDATE, DELETE",
 	"user_push_devices":              "INSERT, UPDATE, DELETE",
 	"user_signed_out_sessions":       "INSERT",
 	"user_viewer_preferences":        "INSERT, UPDATE",
