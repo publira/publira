@@ -2236,10 +2236,13 @@ func (x *AdminAuthServiceRequestPasswordResetResponse) GetRequested() bool {
 }
 
 type AdminAuthServiceConfirmPasswordResetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
-	NewPassword   string                 `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Token  string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	NewPassword   string `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2964,7 +2967,11 @@ type AdminAuthServiceAcceptTenantAdminInvitationRequest struct {
 	Token  string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
 	// Required when the invitation's state answers account_exists false, and
 	// not read otherwise.
-	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Required and read as name is.
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
 	Password      string `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

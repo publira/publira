@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,9 +13,12 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 func TestCheckSetupStatusNotCompleted(t *testing.T) {
@@ -240,37 +244,37 @@ func TestCreateInitialUserInvalidInput(t *testing.T) {
 		req  func() *publirasplatformv1.CreateInitialUserRequest
 	}{
 		{"empty_name", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "", Email: "a@b.com", Password: "pass", DefaultLocale: "ja"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
 		{"empty_email", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "", Password: "pass", DefaultLocale: "ja"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
 		{"empty_password", func() *publirasplatformv1.CreateInitialUserRequest {
 			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "", DefaultLocale: "ja"}
 		}},
 		{"invalid_email", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "not-an-email", Password: "pass", DefaultLocale: "ja"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "not-an-email", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
 		{"empty_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password"}
 		}},
 		{"blank_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "   "}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "   "}
 		}},
 		{"unsupported_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "fr"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "fr"}
 		}},
 		{"currency_that_is_no_code", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "en", DefaultCurrency: "EURO"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "EURO"}
 		}},
 		{"code_that_names_no_currency", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "en", DefaultCurrency: "ABC"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "ABC"}
 		}},
 		{"timezone_that_names_no_zone", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "en", DefaultTimezone: "Mars/Olympus_Mons"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Mars/Olympus_Mons"}
 		}},
 		{"timezone_of_the_server_process", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "pass", DefaultLocale: "en", DefaultTimezone: "Local"}
+			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Local"}
 		}},
 	}
 
@@ -281,6 +285,30 @@ func TestCreateInitialUserInvalidInput(t *testing.T) {
 				t.Fatalf("CreateInitialUser code = %v, want invalid_argument", connect.CodeOf(err))
 			}
 		})
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// The first operator's password is held to the length every other password
+// is, before anything is read: the setup form is reachable before anyone has
+// signed in.
+func TestCreateInitialUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+
+	for _, tc := range []struct {
+		password string
+		reason   string
+	}{
+		{password: "short", reason: rpcerrors.FieldReasonPasswordTooShort},
+		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+	} {
+		_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+			Name:          "Name",
+			Email:         "a@b.com",
+			Password:      tc.password,
+			DefaultLocale: "en",
+		})
+		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", tc.reason)
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }

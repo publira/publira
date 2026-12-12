@@ -3,10 +3,12 @@ package adminapi
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -188,6 +190,25 @@ func TestDBAcceptingAnInvitationForANewAccountRequiresANameAndAPassword(t *testi
 			if code := connect.CodeOf(err); code != connect.CodeInvalidArgument {
 				t.Fatalf("AcceptTenantAdminInvitation: code = %v, want invalid_argument (err = %v)", code, err)
 			}
+			env.requireAcceptanceLeftNothing(t, email, rolesBefore)
+			if state := env.invitationStatus(t, tenant, token); state.Status != "pending" {
+				t.Fatalf("invitation status = %q, want pending", state.Status)
+			}
+		})
+	}
+
+	// The new account's password is held to the length every new password is.
+	for _, tc := range []struct {
+		name     string
+		password string
+		reason   string
+	}{
+		{name: "a short password", password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
+		{name: "a password bcrypt cannot hash", password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := env.acceptInvitation(tenant, token, "Invitee", tc.password)
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", tc.reason)
 			env.requireAcceptanceLeftNothing(t, email, rolesBefore)
 			if state := env.invitationStatus(t, tenant, token); state.Status != "pending" {
 				t.Fatalf("invitation status = %q, want pending", state.Status)

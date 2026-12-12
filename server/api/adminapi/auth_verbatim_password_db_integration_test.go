@@ -8,8 +8,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -99,6 +101,22 @@ func TestDBAdminConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 	var reset outbox.AdminPasswordResetEmailPayload
 	if err := json.Unmarshal(events[0].Payload, &reset); err != nil {
 		t.Fatalf("decode reset payload: %v", err)
+	}
+
+	// A password of the wrong length is refused and leaves the link unspent.
+	for _, tc := range []struct {
+		password string
+		reason   string
+	}{
+		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
+		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
+	} {
+		_, err := client.ConfirmPasswordReset(ctx, &publiraadminv1.AdminAuthServiceConfirmPasswordResetRequest{
+			Tenant:      tenant.tenantContext(),
+			Token:       reset.Token,
+			NewPassword: tc.password,
+		})
+		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "new_password", tc.reason)
 	}
 
 	if _, err := client.ConfirmPasswordReset(ctx, &publiraadminv1.AdminAuthServiceConfirmPasswordResetRequest{

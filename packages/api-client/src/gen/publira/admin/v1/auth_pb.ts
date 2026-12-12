@@ -1029,6 +1029,10 @@ export type AdminAuthServiceConfirmPasswordResetRequest = Message<"publira.admin
   token: string;
 
   /**
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string new_password = 3;
    */
   newPassword: string;
@@ -1369,6 +1373,11 @@ export type AdminAuthServiceAcceptTenantAdminInvitationRequest = Message<"publir
   name: string;
 
   /**
+   * Required and read as name is.
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string password = 4;
    */
   password: string;

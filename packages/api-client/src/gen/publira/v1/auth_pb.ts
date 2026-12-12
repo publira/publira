@@ -1347,6 +1347,10 @@ export type CreateUserRequest = Message<"publira.v1.CreateUserRequest"> & {
   email: string;
 
   /**
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string password = 4;
    */
   password: string;
@@ -1674,6 +1678,10 @@ export type ConfirmPasswordResetRequest = Message<"publira.v1.ConfirmPasswordRes
   token: string;
 
   /**
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string new_password = 3;
    */
   newPassword: string;
@@ -1718,6 +1726,10 @@ export type ChangePasswordRequest = Message<"publira.v1.ChangePasswordRequest"> 
   currentPassword: string;
 
   /**
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string new_password = 3;
    */
   newPassword: string;

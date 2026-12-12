@@ -2,10 +2,41 @@ package testutil
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"testing"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectproto"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 )
+
+// AssertFieldViolation fails t unless err is code with one BadRequest field
+// violation, on field and with reason.
+func AssertFieldViolation(t testing.TB, err error, code connect.Code, field, reason string) {
+	t.Helper()
+	rpcError, ok := errors.AsType[*connect.Error](err)
+	if !ok {
+		t.Fatalf("error = %v (%T), want a *connect.Error", err, err)
+	}
+	if rpcError.Code() != code {
+		t.Fatalf("code = %v, want %v (err=%v)", rpcError.Code(), code, err)
+	}
+	for _, raw := range rpcError.Details() {
+		detail, detailErr := connectproto.UnmarshalErrorDetail(raw)
+		if detailErr != nil {
+			t.Fatalf("detail: %v", detailErr)
+		}
+		if badRequest, ok := detail.(*errdetails.BadRequest); ok {
+			violations := badRequest.GetFieldViolations()
+			if len(violations) != 1 || violations[0].GetField() != field || violations[0].GetReason() != reason {
+				t.Fatalf("field violations = %v, want %s / %s", violations, field, reason)
+			}
+			return
+		}
+	}
+	t.Fatalf("details of %v carry no BadRequest", err)
+}
 
 // NewClientContext is connect.NewClientContext for a ctx that may already
 // carry request headers from WithRequestHeader: the CallInfo it returns starts

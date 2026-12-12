@@ -26,6 +26,9 @@ message CheckSetupStatusResponse {
 message CreateInitialUserRequest {
   string name = 1;
   string email = 2;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string password = 3;
   // UI locale code (ja, en) the platform starts on, chosen by the operator on
   // the setup screen. Required: the settings row is created here and has no

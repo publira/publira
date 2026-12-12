@@ -493,6 +493,10 @@ export type PlatformAuthServiceConfirmPasswordResetRequest = Message<"publira.pl
   token: string;
 
   /**
+   * A password of fewer than 8 characters is invalid_argument on this field,
+   * with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+   * 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+   *
    * @generated from field: string new_password = 2;
    */
   newPassword: string;

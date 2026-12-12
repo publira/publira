@@ -282,9 +282,10 @@ func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
 	tenant := []string{"--tenant", "tenant-a.example.com"}
 
 	for _, tc := range []struct {
-		name string
-		args []string
-		want string
+		name  string
+		args  []string
+		stdin string
+		want  string
 	}{
 		{name: "no tenant", args: []string{"show"}, want: "--tenant: tenant is required"},
 		{name: "no such tenant", args: []string{"suspend", "--tenant", "nowhere.example.com"}, want: "tenant not found"},
@@ -304,10 +305,12 @@ func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
 		{name: "create an account with a malformed email", args: append([]string{"admin", "create", "--email", "nobody", "--name", "A", "--generate-password"}, tenant...), want: "--email: invalid email"},
 		{name: "create an account with two passwords", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--generate-password", "--password-stdin"}, tenant...), want: "--generate-password and --password-stdin cannot both be given"},
 		{name: "create an account with a generated password and a file", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--generate-password", "--password-file", "password"}, tenant...), want: "--generate-password and --password-file cannot both be given"},
+		{name: "create an account with a short password", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: "short\n", want: "--password-stdin: password must be at least 8 characters"},
+		{name: "create an account with a password bcrypt cannot hash", args: append([]string{"admin", "create", "--email", "a@example.com", "--name", "A", "--password-stdin"}, tenant...), stdin: strings.Repeat("a", 73) + "\n", want: "--password-stdin: password must be at most 72 bytes"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := runGroup(&tenantGroup, tc.args, pipedConsole("", &stderr), &stdout)
+			code := runGroup(&tenantGroup, tc.args, pipedConsole(tc.stdin, &stderr), &stdout)
 			if code != 1 {
 				t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
 			}

@@ -1143,9 +1143,12 @@ func (x *PlatformAuthServiceVerifyPasswordResetTokenResponse) GetValid() bool {
 }
 
 type PlatformAuthServiceConfirmPasswordResetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	NewPassword   string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// A password of fewer than 8 characters is invalid_argument on this field,
+	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+	// 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
+	NewPassword   string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

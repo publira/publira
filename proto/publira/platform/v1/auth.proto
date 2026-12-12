@@ -137,6 +137,9 @@ message PlatformAuthServiceVerifyPasswordResetTokenResponse {
 
 message PlatformAuthServiceConfirmPasswordResetRequest {
   string token = 1;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG.
   string new_password = 2;
 }
 

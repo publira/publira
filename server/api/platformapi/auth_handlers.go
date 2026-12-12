@@ -381,6 +381,10 @@ func (s *platformServer) ConfirmPasswordReset(
 		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token and new_password are required")
 	}
+	if err := auth.CheckNewPassword(newPassword); err != nil {
+		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "password_policy")
+		return nil, rpcerrors.NewPasswordError(err, "new_password")
+	}
 
 	resetToken, err := s.queriesFor(ctx).GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(token))
 	if err != nil {

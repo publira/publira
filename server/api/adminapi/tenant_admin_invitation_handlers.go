@@ -164,6 +164,9 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 			if errors.Is(err, tenantmembers.ErrNameRequired) || errors.Is(err, tenantmembers.ErrPasswordRequired) {
 				return nil, connect.NewError(connect.CodeInvalidArgument, "name and password are required")
 			}
+			if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {
+				return nil, connectErr
+			}
 			return nil, s.internalDBError(ctx, "failed to claim invitation user", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 		}
 		// The account may have been given a role since it was invited, and

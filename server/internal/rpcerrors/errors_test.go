@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect/v2/connectproto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -49,6 +50,37 @@ func TestNewFieldViolationErrorWithReason(t *testing.T) {
 	violation := badRequest.FieldViolations[0]
 	if violation.Field != "slug" || violation.Reason != FieldReasonPageSlugReserved {
 		t.Fatalf("violation = %#v, want slug / %s", violation, FieldReasonPageSlugReserved)
+	}
+}
+
+func TestNewPasswordErrorCarriesItsReason(t *testing.T) {
+	tests := []struct {
+		err  error
+		want string
+	}{
+		{err: auth.ErrPasswordTooShort, want: FieldReasonPasswordTooShort},
+		{err: auth.ErrPasswordTooLong, want: FieldReasonPasswordTooLong},
+	}
+	for _, tt := range tests {
+		err := NewPasswordError(tt.err, "new_password")
+		if err.Code() != connect.CodeInvalidArgument {
+			t.Fatalf("Code() = %v, want %v", err.Code(), connect.CodeInvalidArgument)
+		}
+		detail, detailErr := connectproto.UnmarshalErrorDetail(err.Details()[0])
+		if detailErr != nil {
+			t.Fatalf("detail Value(): %v", detailErr)
+		}
+		badRequest, ok := detail.(*errdetails.BadRequest)
+		if !ok {
+			t.Fatalf("detail type = %T, want *errdetails.BadRequest", detail)
+		}
+		if len(badRequest.FieldViolations) != 1 {
+			t.Fatalf("field violations = %#v, want one", badRequest.FieldViolations)
+		}
+		violation := badRequest.FieldViolations[0]
+		if violation.Field != "new_password" || violation.Reason != tt.want {
+			t.Errorf("violation = %#v, want new_password / %s", violation, tt.want)
+		}
 	}
 }
 
