@@ -10,8 +10,9 @@ import "strings"
 // change's alike, and the one the login guard counts attempts by. The lookups
 // compare addresses lowercased the same way, so John@Example.com and
 // john@example.com are one account's address whichever way it is typed to sign
-// in, and an address the release before stored as typed while an upgrade
-// replaced it still names its account.
+// in. The database refuses an account's or an operator's address that
+// lower(... COLLATE pg_c_utf8) would change, so what this answers has to be
+// what that leaves as it is.
 //
 // RFC 5321 lets a mail server tell the case of a local part apart, but no
 // provider readers use does, and an address that signs in only when typed in

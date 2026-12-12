@@ -115,8 +115,9 @@ func parseReaderSignup(event dbmodels.OutboxEvent, payload ReaderSignupRequestPa
 	if strings.TrimSpace(payload.Email) == "" || strings.TrimSpace(payload.Name) == "" || payload.PasswordHash == "" {
 		return readerSignup{}, fmt.Errorf("%s payload is missing the email, the name, or the password hash", event.EventType)
 	}
-	// Normalized again, since a request the release before recorded keeps the
-	// address as typed.
+	// Normalized again, since a request recorded by a release that stored
+	// addresses as typed keeps the address that way, which the database
+	// refuses.
 	signup := readerSignup{
 		tenantID:     tenantID,
 		userID:       userID,

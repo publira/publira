@@ -317,10 +317,10 @@ func TestDBLoginWithIdTokenLinksTheAccountWhateverTheCaseOfTheAddress(t *testing
 
 	env := newIdentityDBEnv(t)
 	env.enableProviders(t)
-	member := env.PG.SeedEndUser(t, env.tenant.ID, "ENDUSERA0001", "Member@Tenant-A.example.com", "Member")
+	member := env.PG.SeedEndUser(t, env.tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
 
 	resp := env.mustSignIn(t, publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
-		env.googleToken(t, "google-subject", "member@tenant-a.example.com", "nonce-1"), "nonce-1")
+		env.googleToken(t, "google-subject", "Member@Tenant-A.example.com", "nonce-1"), "nonce-1")
 	if resp.AccountCreated || resp.User.PublicId != member.PublicID {
 		t.Fatalf("sign-in = %+v, want the existing account %s", resp, member.PublicID)
 	}

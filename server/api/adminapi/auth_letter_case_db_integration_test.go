@@ -11,14 +11,12 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// Staff sign in to the console with their address in any case, including an
-// account stored as it was typed.
+// Staff sign in to the console with their address in any case.
 func TestDBAdminLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
-	asTyped := env.PG.SeedTenantAdmin(t, tenant.Tenant.ID, "TAUSER02", "Editor.In.Chief@Tenant-A.example.com", "Editor")
 	client := env.authClient()
 
 	for _, tc := range []struct {
@@ -27,7 +25,7 @@ func TestDBAdminLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 		publicID string
 	}{
 		{name: "stored lowercased, typed in capitals", email: "ADMIN@Tenant-A.Example.COM", publicID: tenant.User.PublicID},
-		{name: "stored as typed, typed lowercased", email: "editor.in.chief@tenant-a.example.com", publicID: asTyped.PublicID},
+		{name: "stored lowercased, typed with space around it", email: " admin@tenant-a.example.com ", publicID: tenant.User.PublicID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			loggedIn, err := client.Login(context.Background(), &publiraadminv1.AdminAuthServiceLoginRequest{
@@ -47,7 +45,7 @@ func TestDBAdminLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 
 // The request stores the new address in the form emailaddress.Normalize
 // answers, as an invitation does, and the confirmation lowercases it again for
-// a request the release before recorded as typed.
+// a request an earlier release recorded as typed.
 func TestDBAdminConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +55,7 @@ func TestDBAdminConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 		recorded string
 	}{
 		{name: "recorded by this release"},
-		{name: "recorded as typed by the release before", recorded: typed},
+		{name: "recorded as typed by an earlier release", recorded: typed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

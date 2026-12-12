@@ -13,19 +13,13 @@ import (
 // takes one matches it in any case. These cases drive the forms against a
 // real database.
 
-// A reader signs in with their address in any case, including an account
-// stored as it was typed at sign-up.
+// A reader signs in with their address in any case.
 func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	lowered := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "john@tenant-a.example.com", "John")
-	asTyped := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0002", "Jane.Doe@Tenant-A.example.com", "Jane")
-	// Two accounts holding one address in two cases, as an account the
-	// migrations could not move apart leaves them: the older one lowercased.
-	twinOlder := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0003", "twin@tenant-a.example.com", "Twin")
-	twinNewer := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0004", "Twin@tenant-a.example.com", "Twin")
 	client := env.authClient()
 
 	for _, tc := range []struct {
@@ -35,10 +29,6 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	}{
 		{name: "stored lowercased, typed in capitals", email: "JOHN@Tenant-A.Example.COM", publicID: lowered.PublicID},
 		{name: "stored lowercased, typed with space around it", email: " john@tenant-a.example.com ", publicID: lowered.PublicID},
-		{name: "stored as typed, typed lowercased", email: "jane.doe@tenant-a.example.com", publicID: asTyped.PublicID},
-		{name: "stored as typed, typed as stored", email: asTyped.Email, publicID: asTyped.PublicID},
-		{name: "two cases stored, typed as the newer one", email: "Twin@tenant-a.example.com", publicID: twinNewer.PublicID},
-		{name: "two cases stored, typed as the older one", email: "twin@tenant-a.example.com", publicID: twinOlder.PublicID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			login, err := client.Login(context.Background(), &publirav1.LoginRequest{
@@ -133,7 +123,7 @@ func TestDBCreateUserStoresTheAddressLowercased(t *testing.T) {
 	}
 }
 
-// The release before records a sign-up with the address as typed, and the
+// An earlier release recorded a sign-up with the address as typed, and the
 // worker of this one may be the one that opens its account.
 func TestDBReaderSignupRequestStoresAnAddressRecordedAsTypedLowercased(t *testing.T) {
 	t.Parallel()
@@ -181,7 +171,7 @@ func TestDBLoginWithIdTokenStoresTheAddressLowercased(t *testing.T) {
 }
 
 // The request stores the new address lowercased, and the confirmation
-// lowercases it again for a request the release before recorded as typed.
+// lowercases it again for a request an earlier release recorded as typed.
 func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 	t.Parallel()
 
@@ -190,7 +180,7 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 		recorded string
 	}{
 		{name: "recorded by this release"},
-		{name: "recorded as typed by the release before", recorded: typedInCapitals},
+		{name: "recorded as typed by an earlier release", recorded: typedInCapitals},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

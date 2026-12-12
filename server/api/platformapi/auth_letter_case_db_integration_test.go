@@ -14,18 +14,12 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// An operator signs in with their address in any case, including one stored
-// as it was typed at the initial setup.
+// An operator signs in with their address in any case.
 func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newDBIntegrationEnv(t)
 	lowered := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	asTyped := pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "First.Admin@Example.com", "First Admin")
-	// Two operators holding one address in two cases, as an operator the
-	// migrations could not move apart leaves them: the older one lowercased.
-	twinOlder := pg.SeedPlatformOperator(t, "PLATTWIN001", "twin@example.com", "Older Twin")
-	twinNewer := pg.SeedPlatformOperator(t, "PLATTWIN002", "Twin@example.com", "Newer Twin")
 	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	for _, tc := range []struct {
@@ -34,9 +28,7 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 		publicID string
 	}{
 		{name: "stored lowercased, typed in capitals", email: "Platform@EXAMPLE.com", publicID: lowered.PublicID},
-		{name: "stored as typed, typed lowercased", email: "first.admin@example.com", publicID: asTyped.PublicID},
-		{name: "two cases stored, typed as the newer one", email: "Twin@example.com", publicID: twinNewer.PublicID},
-		{name: "two cases stored, typed as the older one", email: "twin@example.com", publicID: twinOlder.PublicID},
+		{name: "stored lowercased, typed with space around it", email: " platform@example.com ", publicID: lowered.PublicID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
@@ -77,7 +69,7 @@ func TestDBCreateInitialUserStoresTheAddressLowercased(t *testing.T) {
 }
 
 // The request stores the new address lowercased, and the confirmation
-// lowercases it again for a request the release before recorded as typed.
+// lowercases it again for a request an earlier release recorded as typed.
 func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 	t.Parallel()
 
@@ -87,7 +79,7 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 		recorded string
 	}{
 		{name: "recorded by this release"},
-		{name: "recorded as typed by the release before", recorded: typed},
+		{name: "recorded as typed by an earlier release", recorded: typed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

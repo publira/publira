@@ -60,8 +60,7 @@ func TestNormalizeMatchesTheDatabaseLowercase(t *testing.T) {
 }
 
 // The lookup every sign-in and every reset makes finds the account in any
-// letter case, prefers the address exactly as given when two accounts hold it
-// in two cases, and never answers another tenant's account.
+// letter case, and never answers another tenant's account.
 func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -71,8 +70,7 @@ func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 
 	tenantA := mustInsertTenant(t, ctx, pg.DB, "TLCA", "letter-case-a.example.com", "admin-letter-case-a.example.com", "Tenant A")
 	tenantB := mustInsertTenant(t, ctx, pg.DB, "TLCB", "letter-case-b.example.com", "admin-letter-case-b.example.com", "Tenant B")
-	asTyped := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCA", "John@Example.com", "John")
-	lowered := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCB", "john@example.com", "John Again")
+	lowered := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCB", "john@example.com", "John")
 	tagged := mustInsertUser(t, ctx, pg.DB, tenantA, "ULCC", "john+news@example.com", "John News")
 	other := mustInsertUser(t, ctx, pg.DB, tenantB, "ULCD", "jane@example.com", "Jane")
 
@@ -83,9 +81,8 @@ func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 		email  string
 		want   uuid.UUID
 	}{
-		{name: "the address as stored", tenant: tenantA, email: "John@Example.com", want: asTyped},
-		{name: "the lowercased address", tenant: tenantA, email: "john@example.com", want: lowered},
-		{name: "another case answers the oldest", tenant: tenantA, email: "JOHN@EXAMPLE.COM", want: asTyped},
+		{name: "the address as stored", tenant: tenantA, email: "john@example.com", want: lowered},
+		{name: "the address in another case", tenant: tenantA, email: "JOHN@Example.COM", want: lowered},
 		{name: "a tag is another account", tenant: tenantA, email: "John+News@Example.com", want: tagged},
 		{name: "the other tenant's account", tenant: tenantB, email: "Jane@Example.com", want: other},
 	} {

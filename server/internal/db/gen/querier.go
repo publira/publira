@@ -1375,9 +1375,10 @@ type Querier interface {
 	// Returns no rows when the platform has never saved an object store, which is
 	// the "not configured" state the console shows.
 	GetPlatformStorageConfig(ctx context.Context) (PlatformStorageConfig, error)
-	// The operator who holds the address, in whatever letter case either side
-	// spells it, for the reason GetUserByEmailForTenant matches that way. The
-	// table holds a handful of rows, so the lowered comparison needs no index.
+	// The operator who holds the address, in whatever letter case the caller
+	// spells it. Every address is stored lowercased, which
+	// platform_users_email_lowercase_check holds, so at most one operator matches.
+	// The table holds a handful of rows, so the lowered comparison needs no index.
 	GetPlatformUserByEmail(ctx context.Context, email string) (PlatformUser, error)
 	GetPlatformUserByID(ctx context.Context, id uuid.UUID) (PlatformUser, error)
 	GetPlatformUserByIDForUpdate(ctx context.Context, id uuid.UUID) (PlatformUser, error)
@@ -1809,11 +1810,9 @@ type Querier interface {
 	// and the oldest among the rest after it.
 	GetUserByCanonicalEmailForTenant(ctx context.Context, arg GetUserByCanonicalEmailForTenantParams) (User, error)
 	// The account of the tenant that holds the address, in whatever letter case
-	// either side spells it. Every path that writes an address stores it
-	// lowercased, but the release before stores a reader's sign-up and an email
-	// change as typed, and its processes keep serving while an upgrade replaces
-	// them. Should two accounts ever hold one address in two cases, the one
-	// holding it exactly as given answers first, and the oldest after it.
+	// the caller spells it. Every address is stored lowercased, which
+	// users_email_lowercase_check holds, so at most one account of a tenant
+	// matches.
 	//
 	// The canonical_email predicate is implied by the lower one; it is what lets
 	// idx_users_tenant_id_canonical_email find the rows. lower uses the builtin
