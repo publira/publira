@@ -2,8 +2,8 @@
 title: 监控
 description: 通过/livez和/readyz探测每个进程，值得告警的日志行和指标，以及开启OpenTelemetry指标和链路追踪。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-12
+source_updated: 2026-12-12
 ---
 
 安装实例通过四种方式告诉您它的运行状况：每个进程都会响应存活检查和就绪检查，`publira server`和`publira worker`会写入结构化日志，这两者在开启后还会导出OpenTelemetry指标，而除`email-renderer`之外的每个进程都可以导出OpenTelemetry链路追踪。本页说明每种方式报告什么、如何将其接入编排系统和告警系统，以及哪些情况值得告警。由哪个监控系统接收这些数据由您决定；本页只说明安装实例发送什么。
@@ -15,7 +15,7 @@ source_updated: 2026-12-08
 每个进程都通过普通HTTP响应两个请求：
 
 - **`GET /livez`**：只要进程能够响应，就会以`200`和文本`ok`应答。它不检查其他任何东西，因此只有在进程挂起或停止时才会失败。
-- **`GET /readyz`**：检查进程所依赖的内容，所有检查都通过时以`200`应答，任一检查失败时以`503`应答。响应正文会列出每项检查。
+- **`GET /readyz`**：检查进程所依赖的内容，所有检查都通过时以`200`应答，任一检查失败时以`503`应答。`publira server`和`publira worker`的响应正文会列出每项检查，Web应用的响应正文则只给出结果，详见[下文](#web应用的应答)。
 
 | 进程 | 端口 | `/readyz`检查的内容 |
 | --- | --- | --- |
@@ -44,6 +44,10 @@ source_updated: 2026-12-08
 所有检查都通过时，`status`为`ok`；有检查失败时为`unavailable`；worker进程的任务队列尚未启动时为`starting`。失败的检查带有一个`error`，它只说明失败的类型——`timeout`、`dependency_failed`或`not configured`——绝不包含主机名或连接字符串，因此可以放心地向任何人展示该响应。具体原因会以注明检查名称的`readiness check failed`行写入进程的日志。
 
 每项检查有两秒时间。`publira server`和`publira worker`依次执行各项检查，因此当所有登录名都挂起时，它们的响应大约需要六秒；Web应用则并行执行检查，大约两秒内就会响应。
+
+### Web应用的应答
+
+Web应用的`/readyz`可以经由边缘从该应用所服务的每个域名访问到，因此它的应答只有`status`，例如`{"status":"ok"}`；哪项检查失败只会写入应用的日志，形如`health check api failed`的一行。出于同样的原因，Web应用的一轮检查由该轮执行期间以及结束后一秒内到达的所有请求共用：无论多么频繁地请求它的`/readyz`，它对`publira server`和共享缓存的检查大约每秒最多一次，刚刚失败的检查在这一秒内不会重试，而是直接报告为失败。
 
 ### 从编排系统探测
 

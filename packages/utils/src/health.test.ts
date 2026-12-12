@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkUpstreamReadyz,
   createLivezResponse,
-  createReadyzResponse,
-  HEALTH_ERROR_DEPENDENCY_FAILED,
-  HEALTH_ERROR_TIMEOUT,
-  HEALTH_STATUS_ERROR,
+  createReadyzHandler,
   HEALTH_STATUS_OK,
   HEALTH_STATUS_STARTING,
   HEALTH_STATUS_UNAVAILABLE,
@@ -16,6 +13,7 @@ import {
 } from "./health";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -32,42 +30,52 @@ describe("createLivezResponse", () => {
   });
 });
 
-describe("createReadyzResponse", () => {
-  it("returns 200 when all checks pass", async () => {
-    const response = await createReadyzResponse([
+describe("createReadyzHandler", () => {
+  it("returns 200 with only the overall status when all checks pass", async () => {
+    const readyz = createReadyzHandler([
       {
         check: () => Promise.resolve(),
         name: "api",
       },
     ]);
 
+    const response = await readyz();
+
     expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body).toEqual({
-      checks: { api: { status: HEALTH_STATUS_OK } },
-      status: HEALTH_STATUS_OK,
-    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ status: HEALTH_STATUS_OK });
   });
 
-  it("returns 503 with fixed error category when a check fails", async () => {
-    const response = await createReadyzResponse([
+  it("returns 503 without naming the check that failed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const readyz = createReadyzHandler([
+      {
+        check: () => Promise.resolve(),
+        name: "api",
+      },
       {
         check: () => Promise.reject(new Error("connection refused")),
-        name: "api",
+        name: "redis",
       },
     ]);
 
+    const response = await readyz();
+
     expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body.status).toBe(HEALTH_STATUS_UNAVAILABLE);
-    expect(body.checks.api).toEqual({
-      error: HEALTH_ERROR_DEPENDENCY_FAILED,
-      status: HEALTH_STATUS_ERROR,
+    expect(await response.json()).toEqual({
+      status: HEALTH_STATUS_UNAVAILABLE,
     });
+    expect(console.error).toHaveBeenCalledWith(
+      "health check redis failed",
+      expect.any(Error)
+    );
   });
 
-  it("returns timeout category when a check ignores AbortSignal", async () => {
-    const response = await createReadyzResponse(
+  it("fails a check that ignores AbortSignal once it times out", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const readyz = createReadyzHandler(
       [
         {
           // Outlasts timeoutMs and ignores AbortSignal — Promise.race must still finish.
@@ -80,20 +88,71 @@ describe("createReadyzResponse", () => {
       { timeoutMs: 30 }
     );
 
+    const response = await readyz();
+
     expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body.status).toBe(HEALTH_STATUS_UNAVAILABLE);
-    expect(body.checks.hanging).toEqual({
-      error: HEALTH_ERROR_TIMEOUT,
-      status: HEALTH_STATUS_ERROR,
+    expect(await response.json()).toEqual({
+      status: HEALTH_STATUS_UNAVAILABLE,
     });
   });
 
   it("returns starting when readiness gate is closed", async () => {
-    const response = await createReadyzResponse([], { ready: () => false });
+    const readyz = createReadyzHandler([], { ready: () => false });
+
+    const response = await readyz();
+
     expect(response.status).toBe(503);
-    const body = await response.json();
-    expect(body.status).toBe(HEALTH_STATUS_STARTING);
+    expect(await response.json()).toEqual({ status: HEALTH_STATUS_STARTING });
+  });
+
+  it("shares one round of checks among requests that arrive while it runs", async () => {
+    const check = vi.fn(async () => {
+      await delay(10);
+    });
+
+    const readyz = createReadyzHandler([{ check, name: "api" }]);
+
+    const responses = await Promise.all([readyz(), readyz(), readyz()]);
+
+    expect(responses.map((response) => response.status)).toEqual([
+      200, 200, 200,
+    ]);
+    expect(check).toHaveBeenCalledOnce();
+  });
+
+  it("reuses a finished round until reuseMs has passed", async () => {
+    vi.useFakeTimers();
+
+    const check = vi.fn(() => Promise.resolve());
+
+    const readyz = createReadyzHandler([{ check, name: "api" }], {
+      reuseMs: 1000,
+    });
+
+    await readyz();
+    await vi.advanceTimersByTimeAsync(999);
+    await readyz();
+
+    expect(check).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await readyz();
+
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it("reuses a failed round too, so a failing dependency is not probed per request", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const check = vi.fn(() => Promise.reject(new Error("connection refused")));
+    const readyz = createReadyzHandler([{ check, name: "api" }]);
+
+    const first = await readyz();
+    const second = await readyz();
+
+    expect([first.status, second.status]).toEqual([503, 503]);
+    expect(check).toHaveBeenCalledOnce();
+    expect(console.error).toHaveBeenCalledOnce();
   });
 });
 

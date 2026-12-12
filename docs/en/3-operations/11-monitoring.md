@@ -2,7 +2,7 @@
 title: Monitoring
 description: Probing every process with /livez and /readyz, the log lines and metrics worth alerting on, and turning on OpenTelemetry metrics and traces.
 published: 2026-10-07
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 An install tells you how it is doing in four ways: every process answers a liveness and a readiness check, `publira server` and `publira worker` write a structured log, the same two export OpenTelemetry metrics once you turn them on, and every process but `email-renderer` can export OpenTelemetry traces. This page says what each of them reports, how to wire them into an orchestrator and an alerting system, and what is worth an alert. Which monitoring system receives them is your choice; the page names only what an install sends.
@@ -14,7 +14,7 @@ The variables are described in full in the [`publira server` and `publira worker
 Every process answers two requests over plain HTTP:
 
 - **`GET /livez`** answers `200` with the text `ok` whenever the process can answer at all. It checks nothing else, so it fails only when the process has hung or stopped.
-- **`GET /readyz`** checks what the process depends on and answers `200` when every check passes, and `503` when any one fails. The body names each check.
+- **`GET /readyz`** checks what the process depends on and answers `200` when every check passes, and `503` when any one fails. The body of `publira server` and `publira worker` names each check, and that of a web app gives only the result, as [below](#a-web-apps-answer) says.
 
 | Process | Port | What `/readyz` checks |
 | --- | --- | --- |
@@ -43,6 +43,10 @@ A healthy answer looks like this:
 `status` is `ok` when every check passed, `unavailable` when one failed, and `starting` while the worker's job queue has not started yet. A failed check carries an `error` that says only which kind of failure it was — `timeout`, `dependency_failed`, or `not configured` — and never a host name or a connection string, so the answer is safe to show anyone. The reason itself goes to the process's log, as a `readiness check failed` line naming the check.
 
 Each check is given two seconds. `publira server` and `publira worker` run their checks one after another, so when every login hangs their answer takes about six seconds; the web apps run theirs side by side and answer within about two.
+
+### A web app's answer
+
+A web app's `/readyz` is reachable through the edge on every domain the app serves, so its answer is `status` alone, such as `{"status":"ok"}`, and which check failed goes only to the app's log, in a line such as `health check api failed`. For the same reason a web app runs one round of checks for every request that arrives while the round runs and during the second after it ends: however often its `/readyz` is asked, it asks `publira server` and the shared cache about once a second at most, and a check that has just failed is reported as failed for that second without being tried again.
 
 ### Probing from an orchestrator
 
