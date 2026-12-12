@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/image_cipher.dart';
+import 'package:publira/api/origin.dart';
 import 'package:publira/api/retry_after.dart';
 
 /// Why a body page could not be turned into image bytes.
@@ -60,6 +61,7 @@ class EpisodeImageClient {
   EpisodeImageClient({
     http.Client? httpClient,
     this.pages,
+    this.credentialOrigin,
     this.timeout = const Duration(seconds: 20),
   }) : _http = httpClient ?? http.Client();
 
@@ -75,6 +77,13 @@ class EpisodeImageClient {
   /// run with nowhere to save, which reads online only.
   final EpisodePageStore? pages;
 
+  /// The origin the reader's credential belongs to, and the only one an
+  /// `Authorization` header is sent to. A page anywhere else, or every page
+  /// when this is `null`, is asked for without it, whatever headers the caller
+  /// passed: the headers travel apart from the URLs they are sent to, so
+  /// this is the last place that sees both.
+  final Uri? credentialOrigin;
+
   final Duration timeout;
   final http.Client _http;
 
@@ -83,7 +92,7 @@ class EpisodeImageClient {
   void close() => _http.close();
 
   /// Loads [url] with [headers], which name the tenant and, when the reader
-  /// is signed in, the reader.
+  /// is signed in and [url] is on [credentialOrigin], the reader.
   ///
   /// A page that cannot be fetched at all is read from [pages] instead, so an
   /// episode already on the device turns without a network. A page
@@ -131,8 +140,9 @@ class EpisodeImageClient {
   /// network.
   Future<(Uint8List, Future<void>)> _load(
     Uri url,
-    Map<String, String> headers,
+    Map<String, String> requested,
   ) async {
+    final headers = _forOrigin(url, requested);
     late final http.Response response;
     try {
       response = await _http
@@ -172,6 +182,18 @@ class EpisodeImageClient {
   }
 
   static final Future<void> _nothing = Future<void>.value();
+
+  /// [headers] without `Authorization` unless [url] is on [credentialOrigin].
+  Map<String, String> _forOrigin(Uri url, Map<String, String> headers) {
+    final origin = credentialOrigin;
+    if (origin != null && sameOrigin(url, origin)) {
+      return headers;
+    }
+    return {
+      for (final entry in headers.entries)
+        if (entry.key.toLowerCase() != 'authorization') entry.key: entry.value,
+    };
+  }
 
   /// Hands [bytes] to [store] without letting a refusal reach the zone.
   ///

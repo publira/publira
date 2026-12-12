@@ -2528,6 +2528,108 @@ void main() {
     );
   });
 
+  group('getEpisode keeps the access token to the API origin', () {
+    late HttpCatalogRepository authenticated;
+
+    setUp(() {
+      authenticated = HttpCatalogRepository(
+        config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
+        client: ConnectClient(
+          baseUrl: server.baseUrl,
+          accessToken: () => ConnectFixtureServer.memberAccessToken,
+        ),
+      );
+    });
+
+    pb.GetEpisodeDetailResponse entitledWith({
+      List<String> images = const [],
+      List<String> previewPages = const [],
+    }) {
+      List<pb.EpisodeImage> pages(List<String> urls) => [
+        for (final (index, url) in urls.indexed)
+          pb.EpisodeImage(id: 'p$index', imageUrl: url, displayOrder: index),
+      ];
+      return pb.GetEpisodeDetailResponse(
+        episode: pb.Episode(publicId: 'EP', title: 'Pages'),
+        series: pb.Series(
+          publicId: ConnectFixtureServer.seedSeriesId,
+          title: ConnectFixtureServer.seedSeriesTitle,
+        ),
+        access: pb.EpisodeAccess.EPISODE_ACCESS_ENTITLED,
+        images: pages(images),
+        previewPages: pages(previewPages),
+      );
+    }
+
+    Future<EpisodeDetail> read() async => (await authenticated.getEpisode(
+      ConnectFixtureServer.seedSeriesId,
+      ConnectFixtureServer.seedEpisodeId,
+      locale: 'en',
+    ))!;
+
+    test('host-relative pages carry it, bound to the API origin', () async {
+      server.episodeResponse = entitledWith(
+        images: ['/images/episodes/a', '/images/episodes/b'],
+      );
+
+      final detail = await read();
+
+      expect(
+        detail.imageRequestHeaders['authorization'],
+        'Bearer ${ConnectFixtureServer.memberAccessToken}',
+      );
+      expect(detail.imageRequestOrigin, Uri.parse(server.baseUrl));
+    });
+
+    test('an absolute page on the API origin carries it', () async {
+      server.episodeResponse = entitledWith(
+        images: ['${server.baseUrl}/images/episodes/a'],
+      );
+
+      final detail = await read();
+
+      expect(
+        detail.imageRequestHeaders['authorization'],
+        'Bearer ${ConnectFixtureServer.memberAccessToken}',
+      );
+    });
+
+    // The fixture server picks its port when it starts, so each case is
+    // written against the address it was given.
+    for (final (name, elsewhere) in <(String, String Function(Uri))>[
+      ('another host', (_) => 'http://images.elsewhere.test/images/a'),
+      ('another scheme', (api) => 'https://${api.authority}/images/a'),
+      ('another port', (api) => 'http://${api.host}:1/images/a'),
+    ]) {
+      test('a body page on $name leaves it off', () async {
+        final page = elsewhere(Uri.parse(server.baseUrl));
+        server.episodeResponse = entitledWith(
+          images: ['/images/episodes/a', page],
+        );
+
+        final detail = await read();
+
+        expect(detail.images.last.url, Uri.parse(page));
+        expect(
+          detail.imageRequestHeaders.containsKey('authorization'),
+          isFalse,
+        );
+        expect(detail.imageRequestHeaders['x-forwarded-host'], 'localhost');
+      });
+    }
+
+    test('a preview page on another host leaves it off', () async {
+      server.episodeResponse = entitledWith(
+        images: ['/images/episodes/a'],
+        previewPages: ['http://images.elsewhere.test/images/episodes/p'],
+      );
+
+      final detail = await read();
+
+      expect(detail.imageRequestHeaders.containsKey('authorization'), isFalse);
+    });
+  });
+
   test(
     'the tenant is resolved once and reused by the reads after it',
     () async {

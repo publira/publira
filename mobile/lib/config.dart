@@ -1,3 +1,4 @@
+import 'package:publira/api/origin.dart';
 import 'package:publira/push/firebase_config.dart';
 
 /// Runtime connection settings for the public API.
@@ -67,29 +68,45 @@ class AppConfig {
   /// Resolves an `image_url` from the API against [baseUrl]. The API
   /// hands out a host-relative path, and keeps the media token it may carry in
   /// the query, so the whole reference has to survive the join.
-  Uri imageUri(String imageUrl) =>
-      Uri.parse(baseUrl).resolveUri(Uri.parse(imageUrl));
+  ///
+  /// An absolute `image_url` is not joined to anything and names its own
+  /// host, which is why [imageRequestHeaders] looks at where each page ended
+  /// up before it puts the reader on the request.
+  Uri imageUri(String imageUrl) => baseUri.resolveUri(Uri.parse(imageUrl));
+
+  /// [baseUrl] parsed: the origin the reader's credential belongs to.
+  Uri get baseUri => Uri.parse(baseUrl);
 
   /// Headers a public image request carries.
   ///
   /// A series eye-catch is served to every reader alike, so only the tenant
   /// travels: the reader's bearer token would unlock nothing and would turn
   /// one shared, cacheable cover into a response held per reader.
-  Map<String, String> get publicImageRequestHeaders => imageRequestHeaders('');
+  Map<String, String> get publicImageRequestHeaders =>
+      imageRequestHeaders('', const []);
 
-  /// Headers an image-server request carries for a reader holding
+  /// Headers the image-server requests for [pages] carry for a reader holding
   /// [accessToken], which is empty for an anonymous one.
   ///
   /// image-server picks the tenant from the request host, which is the ingress
   /// hostname in a deployment but an address or an emulator loopback here, so
   /// the tenant travels in `X-Forwarded-Host` the way the reverse proxy sends
   /// it.
-  Map<String, String> imageRequestHeaders(String accessToken) {
+  ///
+  /// The bearer token is the reader's session with this server, so it goes
+  /// only when every one of [pages] is on [baseUrl]'s origin. A page anywhere
+  /// else is asked for the way an anonymous reader would ask for it.
+  Map<String, String> imageRequestHeaders(
+    String accessToken,
+    Iterable<Uri> pages,
+  ) {
     final tenant = tenantHost.trim();
     final token = accessToken.trim();
+    final base = baseUri;
+    final ownOrigin = pages.every((page) => sameOrigin(page, base));
     return {
       if (tenant.isNotEmpty) 'x-forwarded-host': tenant,
-      if (token.isNotEmpty) 'authorization': 'Bearer $token',
+      if (token.isNotEmpty && ownOrigin) 'authorization': 'Bearer $token',
     };
   }
 }

@@ -44,6 +44,7 @@ void main() {
 
   testWidgets('an encrypted page is decrypted and drawn', (tester) async {
     final client = EpisodeImageClient(
+      credentialOrigin: _page.url,
       httpClient: MockClient(
         (_) async => http.Response.bytes(
           decryptImageBytes(
