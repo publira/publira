@@ -61,7 +61,7 @@ const signInSettingsSchema = async (locale: Locale) => {
       iosClientId: trimmed,
       keyId: capitalized,
       privateKey: secretKeySchema(
-        t("admin.settings.sign_in.validation.key_file_too_large")
+        t("admin.settings.sign_in.validation.key_too_large")
       ),
       servicesId: trimmed,
       teamId: capitalized,

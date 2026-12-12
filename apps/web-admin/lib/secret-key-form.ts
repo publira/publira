@@ -12,25 +12,32 @@ import {
   toSecretUpdateMode,
 } from "./secret-update";
 
-/** A key file is a few kilobytes; anything far larger is not one. */
-const MAX_SECRET_KEY_FILE_BYTES = 64 * 1024;
+/** A key is a few kilobytes; anything far larger is not one. */
+const MAX_SECRET_KEY_BYTES = 64 * 1024;
 
 /**
- * The fields `SecretKey` posts for one key. `maxFileBytes` bounds a chosen
- * file, for a key whose server holds it to a tighter bound than any key file.
+ * The fields `SecretKey` posts for one key. `maxBytes` bounds the key, for a
+ * key whose server holds it to a tighter bound than any key file. A pasted key
+ * is held to the same bound in UTF-8 bytes as a chosen file, since either one
+ * is sent to the API as the key.
  */
 export const secretKeySchema = (
-  fileTooLarge: string,
-  maxFileBytes = MAX_SECRET_KEY_FILE_BYTES
+  tooLarge: string,
+  maxBytes = MAX_SECRET_KEY_BYTES
 ) =>
   z.object({
     configured: flagOneFormSchema,
     file: optionalFileFormSchema.refine(
-      (file) => file === undefined || file.size <= maxFileBytes,
-      fileTooLarge
+      (file) => file === undefined || file.size <= maxBytes,
+      tooLarge
     ),
     mode: z.enum(SECRET_FORM_MODES),
-    text: z.preprocess((value) => (isFormText(value) ? value : ""), z.string()),
+    text: z
+      .preprocess((value) => (isFormText(value) ? value : ""), z.string())
+      .refine(
+        (text) => new TextEncoder().encode(text).byteLength <= maxBytes,
+        tooLarge
+      ),
   });
 
 type SecretKeyInput = z.output<ReturnType<typeof secretKeySchema>>;

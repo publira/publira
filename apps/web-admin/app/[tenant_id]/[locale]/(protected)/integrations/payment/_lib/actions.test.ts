@@ -1186,24 +1186,34 @@ describe("updateTenantStorePaymentSettingsAction", () => {
     expect(mockUpdateTenantStorePaymentSettings).not.toHaveBeenCalled();
   });
 
-  it("refuses a file too large to be a key", async () => {
+  it.each<{
+    files: Record<string, File>;
+    kind: string;
+    values: Record<string, string>;
+  }>([
+    {
+      files: {
+        private_key_file: new File(["x".repeat(64 * 1024 + 1)], "AuthKey.p8"),
+      },
+      kind: "a file",
+      values: {},
+    },
+    {
+      files: {},
+      kind: "pasted text",
+      values: { private_key: "x".repeat(64 * 1024 + 1) },
+    },
+  ])("refuses $kind too large to be a key", async ({ files, values }) => {
     const { updateTenantStorePaymentSettingsAction } =
       await import("./actions");
 
     const result = await updateTenantStorePaymentSettingsAction(
       null,
-      storeFormData(
-        {},
-        {
-          private_key_file: new File(["x".repeat(64 * 1024 + 1)], "AuthKey.p8"),
-        }
-      )
+      storeFormData(values, files)
     );
 
     expect(result).toEqual({
-      fieldErrors: {
-        privateKey: "This file is too large to be a key file.",
-      },
+      fieldErrors: { privateKey: "That is too large to be a key." },
       message: "Please check the information you entered.",
       ok: false,
     });
