@@ -94,8 +94,8 @@ export const ListTenantBrandMarksResponseSchema: GenMessage<ListTenantBrandMarks
  *
  * terms_accepted false is failed_precondition with the ErrorInfo reason
  * BRAND_MARK_TERMS_NOT_ACCEPTED and stores nothing. A kind that is
- * TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url that is not an
- * https URL, are invalid_argument on that field.
+ * TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url other than the
+ * guideline page of that kind's owner, are invalid_argument on that field.
  *
  * @generated from message publira.admin.v1.UploadTenantBrandMarkRequest
  */
@@ -124,7 +124,8 @@ export type UploadTenantBrandMarkRequest = Message<"publira.admin.v1.UploadTenan
 
   /**
    * The owner's guideline page the console showed beside the consent, which
-   * is recorded as the terms the mark was accepted under.
+   * is recorded as the terms the mark was accepted under. The server knows the
+   * one page of each kind and refuses any other.
    *
    * @generated from field: string terms_url = 5;
    */

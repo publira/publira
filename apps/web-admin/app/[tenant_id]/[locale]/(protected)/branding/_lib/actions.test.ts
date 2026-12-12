@@ -1,6 +1,8 @@
 import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
+
 const {
   mockAssertSameOrigin,
   mockDeleteTenantBrandMark,
@@ -884,8 +886,6 @@ const brandMarkFormData = (
   return formData;
 };
 
-const BRAND_MARK_TERMS_URL = "https://example.com/brand/guidelines";
-
 describe("updateTenantBrandMarkAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -906,7 +906,6 @@ describe("updateTenantBrandMarkAction", () => {
           kind: "line_share",
           tenant_id: "TENANT001",
           terms_accepted: "true",
-          terms_url: BRAND_MARK_TERMS_URL,
         },
         pngFile()
       )
@@ -919,7 +918,7 @@ describe("updateTenantBrandMarkAction", () => {
         imageData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
         kind: "line_share",
         tenantId: "TENANT001",
-        termsUrl: BRAND_MARK_TERMS_URL,
+        termsUrl: BRAND_MARK_GUIDELINE_URLS.line_share,
       },
       "en"
     );
@@ -940,7 +939,6 @@ describe("updateTenantBrandMarkAction", () => {
           intent: "upload",
           kind: "x_share",
           tenant_id: "TENANT001",
-          terms_url: BRAND_MARK_TERMS_URL,
         },
         file
       )
@@ -954,10 +952,12 @@ describe("updateTenantBrandMarkAction", () => {
     expect(mockUploadTenantBrandMark).not.toHaveBeenCalled();
   });
 
-  it("refuses guidelines that are not an https page", async () => {
+  it("records the kind's guidelines whatever page the form names", async () => {
+    mockUploadTenantBrandMark.mockResolvedValueOnce({ mark: null, ok: true });
+
     const { updateTenantBrandMarkAction } = await import("./actions");
 
-    const result = await updateTenantBrandMarkAction(
+    await updateTenantBrandMarkAction(
       null,
       brandMarkFormData(
         {
@@ -965,17 +965,16 @@ describe("updateTenantBrandMarkAction", () => {
           kind: "x_share",
           tenant_id: "TENANT001",
           terms_accepted: "true",
-          terms_url: "http://example.com/brand/guidelines",
+          terms_url: "https://example.com/brand/guidelines",
         },
         pngFile()
       )
     );
 
-    expect(result).toEqual({
-      message: "Accept the owner's guidelines before you upload the mark.",
-      ok: false,
-    });
-    expect(mockUploadTenantBrandMark).not.toHaveBeenCalled();
+    expect(mockUploadTenantBrandMark).toHaveBeenCalledWith(
+      expect.objectContaining({ termsUrl: BRAND_MARK_GUIDELINE_URLS.x_share }),
+      "en"
+    );
   });
 
   it("refuses a kind the console does not offer", async () => {
@@ -1037,7 +1036,6 @@ describe("updateTenantBrandMarkAction", () => {
           kind: "google_play_badge",
           tenant_id: "TENANT001",
           terms_accepted: "true",
-          terms_url: BRAND_MARK_TERMS_URL,
         },
         pngFile()
       )
@@ -1121,7 +1119,6 @@ describe("a request from another origin", () => {
               kind: "line_share",
               tenant_id: "TENANT001",
               terms_accepted: "true",
-              terms_url: BRAND_MARK_TERMS_URL,
             },
             pngFile()
           )

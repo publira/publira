@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -27,28 +29,49 @@ func TestBrandMarkRevalidateTags(t *testing.T) {
 	}
 }
 
-func TestValidateBrandMarkTermsURL(t *testing.T) {
-	accepted := map[string]string{
-		"https://example.com/guidelines":     "https://example.com/guidelines",
-		"  https://example.com/guidelines  ": "https://example.com/guidelines",
+// brandMarkGuidelineURLOf is the guideline page an upload of kind records.
+func brandMarkGuidelineURLOf(t *testing.T, kind publirattypesv1.TenantBrandMarkKind) string {
+	t.Helper()
+	stored, err := protomapper.TenantBrandMarkKindToStored(kind)
+	if err != nil {
+		t.Fatalf("TenantBrandMarkKindToStored(%s): %v", kind, err)
 	}
-	for raw, want := range accepted {
-		got, err := validateBrandMarkTermsURL(raw)
-		if err != nil || got != want {
-			t.Fatalf("validateBrandMarkTermsURL(%q) = %q, %v, want %q", raw, got, err, want)
+	return brandMarkGuidelineURLs[stored]
+}
+
+func TestEveryBrandMarkKindHasItsGuidelinePage(t *testing.T) {
+	values := publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED.Descriptor().Values()
+	for i := range values.Len() {
+		kind := publirattypesv1.TenantBrandMarkKind(values.Get(i).Number())
+		if kind == publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED {
+			continue
+		}
+		want := brandMarkGuidelineURLOf(t, kind)
+		if !strings.HasPrefix(want, "https://") {
+			t.Fatalf("guideline page of %s = %q, want an https URL", kind, want)
+		}
+		stored, _ := protomapper.TenantBrandMarkKindToStored(kind)
+		for _, raw := range []string{want, "  " + want + "  "} {
+			got, err := validateBrandMarkTermsURL(stored, raw)
+			if err != nil || got != want {
+				t.Fatalf("validateBrandMarkTermsURL(%q, %q) = %q, %v, want %q", stored, raw, got, err, want)
+			}
 		}
 	}
-	for _, raw := range []string{
-		"",
-		"http://example.com/guidelines",
-		"javascript:alert(1)",
-		"/guidelines",
-		"https:///guidelines",
-		"https://user:secret@example.com/guidelines",
-		"https://example.com/" + string(make([]byte, maxBrandMarkTermsURLLength)),
+}
+
+func TestValidateBrandMarkTermsURLRefusesAnyOtherPage(t *testing.T) {
+	xShare := brandMarkGuidelineURLs["x_share"]
+	for name, tt := range map[string]struct{ kind, raw string }{
+		"empty":                       {"x_share", ""},
+		"another https page":          {"x_share", "https://example.com/guidelines"},
+		"the page of another kind":    {"x_share", brandMarkGuidelineURLs["line_share"]},
+		"the page with a query added": {"x_share", xShare + "?from=console"},
+		"the page over plain http":    {"x_share", "http" + strings.TrimPrefix(xShare, "https")},
+		"a kind with no page":         {"facebook_share", xShare},
 	} {
-		if _, err := validateBrandMarkTermsURL(raw); err == nil {
-			t.Fatalf("validateBrandMarkTermsURL(%q) accepted it", raw)
+		if got, err := validateBrandMarkTermsURL(tt.kind, tt.raw); err == nil {
+			t.Fatalf("%s: validateBrandMarkTermsURL(%q, %q) = %q, want it refused", name, tt.kind, tt.raw, got)
 		}
 	}
 }
@@ -70,7 +93,7 @@ func TestUploadTenantBrandMarkRefusesWithoutTheTermsAccepted(t *testing.T) {
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
 		ImageData:        testSquarePNG(t, 64),
 		ImageContentType: "image/png",
-		TermsUrl:         "https://example.com/guidelines",
+		TermsUrl:         brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition || errorInfoReason(t, err) != rpcerrors.ReasonBrandMarkTermsNotAccepted {
 		t.Fatalf("UploadTenantBrandMark = %v, want failed_precondition %s", err, rpcerrors.ReasonBrandMarkTermsNotAccepted)
@@ -84,7 +107,7 @@ func TestUploadTenantBrandMarkRejectsAnInvalidField(t *testing.T) {
 			Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE,
 			ImageData:        testSquarePNG(t, 64),
 			ImageContentType: "image/png",
-			TermsUrl:         "https://example.com/guidelines",
+			TermsUrl:         brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE),
 			TermsAccepted:    true,
 		}
 	}
@@ -95,8 +118,8 @@ func TestUploadTenantBrandMarkRejectsAnInvalidField(t *testing.T) {
 		"unknown kind": func(req *publiraadminv1.UploadTenantBrandMarkRequest) {
 			req.Kind = publirattypesv1.TenantBrandMarkKind(99)
 		},
-		"plain http terms url": func(req *publiraadminv1.UploadTenantBrandMarkRequest) {
-			req.TermsUrl = "http://example.com/guidelines"
+		"terms url of a page other than the owner's guidelines": func(req *publiraadminv1.UploadTenantBrandMarkRequest) {
+			req.TermsUrl = "https://example.com/guidelines"
 		},
 		"no image": func(req *publiraadminv1.UploadTenantBrandMarkRequest) {
 			req.ImageData = nil
@@ -162,7 +185,7 @@ func TestUploadTenantBrandMarkStoresTheImageWithItsConsentAndDropsTheOneItReplac
 			int64(1024), int32(64), int32(64), now,
 		))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpsertTenantBrandMark)).
-		WithArgs(tenantID, "google_play_badge", createdImageID, "https://example.com/guidelines", sqlmock.AnyArg()).
+		WithArgs(tenantID, "google_play_badge", createdImageID, brandMarkGuidelineURLs["google_play_badge"], sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteTenantImage)).
 		WithArgs(previousImageID, tenantID).
@@ -173,7 +196,7 @@ func TestUploadTenantBrandMarkStoresTheImageWithItsConsentAndDropsTheOneItReplac
 		WillReturnRows(sqlmock.NewRows([]string{
 			"kind", "image_id", "image_updated_at", "terms_url", "terms_accepted_at",
 			"terms_accepted_by_user_public_id", "terms_accepted_by_user_name",
-		}).AddRow("google_play_badge", storedImageID, now, "https://example.com/guidelines", now, testUserPublicID, "Tenant Admin"))
+		}).AddRow("google_play_badge", storedImageID, now, brandMarkGuidelineURLs["google_play_badge"], now, testUserPublicID, "Tenant Admin"))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantImageVariantsByImageIDs)).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"tenant_image_id", "variant_type", "label", "content_type", "file_size_bytes", "width", "height",
@@ -186,7 +209,7 @@ func TestUploadTenantBrandMarkStoresTheImageWithItsConsentAndDropsTheOneItReplac
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_PLAY_BADGE,
 		ImageData:        testSquarePNG(t, 64),
 		ImageContentType: "image/png",
-		TermsUrl:         "https://example.com/guidelines",
+		TermsUrl:         brandMarkGuidelineURLs["google_play_badge"],
 		TermsAccepted:    true,
 	})
 	if err != nil {

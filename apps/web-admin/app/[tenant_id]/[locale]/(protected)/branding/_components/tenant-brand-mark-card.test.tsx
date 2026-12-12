@@ -63,8 +63,12 @@ const ACCEPTED_AT = "2026-10-20T03:04:05Z";
  * A mark as the API answers it. The image is a placeholder path drawn for the
  * test, never one of the owners' real artwork.
  */
-const uploadedMark = (termsAcceptedByName: string): TenantBrandMark => ({
+const uploadedMark = (
+  termsAcceptedByName: string,
+  termsUrl = BRAND_MARK_GUIDELINE_URLS.x_share
+): TenantBrandMark => ({
   termsAcceptedByName,
+  termsUrl,
   image: {
     updatedAt: ACCEPTED_AT,
     variants: [
@@ -81,7 +85,6 @@ const uploadedMark = (termsAcceptedByName: string): TenantBrandMark => ({
   },
   kind: "x_share",
   termsAcceptedAt: ACCEPTED_AT,
-  termsUrl: "https://example.com/brand/guidelines",
 });
 
 const renderCard = async (mark: TenantBrandMark | null) =>
@@ -140,10 +143,25 @@ describe("TenantBrandMarkCard", () => {
       screen
         .getByRole("link", { name: "Accepted guidelines" })
         .getAttribute("href")
-    ).toBe("https://example.com/brand/guidelines");
+    ).toBe(BRAND_MARK_GUIDELINE_URLS.x_share);
     expect(screen.getByRole("button", { name: "Replace" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Delete" })).toBeDefined();
     expect(screen.queryByText("No mark is uploaded.")).toBeNull();
+  });
+
+  it("does not link a recorded page other than the owner's guidelines", async () => {
+    await renderCard(
+      uploadedMark("Example Admin", "https://example.com/brand/guidelines")
+    );
+
+    expect(
+      screen.getByText(
+        `Guidelines accepted by Example Admin on ${formatDateTime(ACCEPTED_AT, { locale: "en", timeZone: "UTC" })}.`
+      )
+    ).toBeDefined();
+    expect(
+      screen.queryByRole("link", { name: "Accepted guidelines" })
+    ).toBeNull();
   });
 
   it("says when the account that accepted the guidelines no longer exists", async () => {
@@ -187,7 +205,7 @@ describe("TenantBrandMarkCard", () => {
     expect(submit.matches(":disabled")).toBe(false);
   });
 
-  it("posts the upload with the guidelines it showed and their acceptance", async () => {
+  it("posts the upload with the acceptance of the guidelines", async () => {
     await renderCard(uploadedMark("Example Admin"));
 
     const dialog = await openUploadDialog("Replace");
@@ -213,9 +231,6 @@ describe("TenantBrandMarkCard", () => {
     expect(save.calls[0]?.get("kind")).toBe("x_share");
     expect(save.calls[0]?.get("tenant_id")).toBe("TENANT001");
     expect(save.calls[0]?.get("terms_accepted")).toBe("true");
-    expect(save.calls[0]?.get("terms_url")).toBe(
-      BRAND_MARK_GUIDELINE_URLS.x_share
-    );
 
     save.current.resolve({ message: "The mark was uploaded.", ok: true });
     expect(await screen.findByText("The mark was uploaded.")).toBeDefined();

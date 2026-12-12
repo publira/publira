@@ -185,8 +185,8 @@ func (x *ListTenantBrandMarksResponse) GetBrandMarks() []*AdminTenantBrandMark {
 //
 // terms_accepted false is failed_precondition with the ErrorInfo reason
 // BRAND_MARK_TERMS_NOT_ACCEPTED and stores nothing. A kind that is
-// TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url that is not an
-// https URL, are invalid_argument on that field.
+// TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url other than the
+// guideline page of that kind's owner, are invalid_argument on that field.
 type UploadTenantBrandMarkRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -195,7 +195,8 @@ type UploadTenantBrandMarkRequest struct {
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
 	// The owner's guideline page the console showed beside the consent, which
-	// is recorded as the terms the mark was accepted under.
+	// is recorded as the terms the mark was accepted under. The server knows the
+	// one page of each kind and refuses any other.
 	TermsUrl string `protobuf:"bytes,5,opt,name=terms_url,json=termsUrl,proto3" json:"terms_url,omitempty"`
 	// Whether the administrator accepted the terms at terms_url.
 	TermsAccepted bool `protobuf:"varint,6,opt,name=terms_accepted,json=termsAccepted,proto3" json:"terms_accepted,omitempty"`
