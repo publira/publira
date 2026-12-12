@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -19,10 +18,18 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
-// maxBrandMarkTermsURLLength bounds the guideline URL a mark is recorded as
-// accepted under. The console sends one of its own constants, so the bound is
-// there for a caller that sends anything else.
-const maxBrandMarkTermsURLLength = 2048
+// brandMarkGuidelineURLs is the owner's guideline page of each stored kind:
+// the page the console shows beside the consent, and the only URL an upload of
+// that kind may record as accepted. The console's BRAND_MARK_GUIDELINE_URLS
+// lists the same pages, so a page changed there is changed here too.
+var brandMarkGuidelineURLs = map[string]string{
+	"x_share":           "https://about.x.com/en/who-we-are/brand-toolkit",
+	"line_share":        "https://www.line.me/en/logo",
+	"app_store_badge":   "https://developer.apple.com/app-store/marketing/guidelines/",
+	"google_play_badge": "https://play.google.com/intl/en_us/badges/",
+	"apple_sign_in":     "https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple",
+	"google_sign_in":    "https://developers.google.com/identity/branding-guidelines",
+}
 
 var errBrandMarkTermsNotAccepted = errors.New("the terms of the mark's owner have not been accepted")
 
@@ -75,7 +82,7 @@ func (s *adminServer) UploadTenantBrandMark(
 	if err != nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "kind")
 	}
-	termsURL, err := validateBrandMarkTermsURL(req.TermsUrl)
+	termsURL, err := validateBrandMarkTermsURL(kind, req.TermsUrl)
 	if err != nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "terms_url")
 	}
@@ -242,19 +249,13 @@ func (s *adminServer) tenantBrandMarks(ctx context.Context, tenantID uuid.UUID) 
 	return marks, nil
 }
 
-// validateBrandMarkTermsURL accepts an absolute https URL, which is what an
-// owner's guideline page is, and answers it as it was sent.
-func validateBrandMarkTermsURL(raw string) (string, error) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return "", errors.New("terms_url is required")
+// validateBrandMarkTermsURL accepts the guideline page of the stored kind's
+// owner and nothing else, so the consent record names a page the console
+// showed rather than one the caller chose.
+func validateBrandMarkTermsURL(kind, raw string) (string, error) {
+	want, ok := brandMarkGuidelineURLs[kind]
+	if !ok || strings.TrimSpace(raw) != want {
+		return "", errors.New("terms_url must be the guideline page of the mark's owner")
 	}
-	if len(trimmed) > maxBrandMarkTermsURLLength {
-		return "", fmt.Errorf("terms_url must be at most %d bytes", maxBrandMarkTermsURLLength)
-	}
-	parsed, err := url.Parse(trimmed)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-		return "", errors.New("terms_url must be an absolute https URL")
-	}
-	return trimmed, nil
+	return want, nil
 }

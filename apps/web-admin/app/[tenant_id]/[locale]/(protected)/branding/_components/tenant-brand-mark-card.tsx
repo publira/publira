@@ -186,10 +186,12 @@ export const TenantBrandMarkCard = async ({
                   )}
                 </Suspense>
               </p>
-              {mark.termsUrl ? (
+              {/* A record naming any other page was not accepted from this
+                  dialog, so it is not offered as the owner's guidelines. */}
+              {mark.termsUrl === guidelineUrl ? (
                 <a
                   className="justify-self-start text-sm text-primary underline underline-offset-4"
-                  href={mark.termsUrl}
+                  href={guidelineUrl}
                   rel="noreferrer"
                   target="_blank"
                 >
@@ -269,15 +271,6 @@ export const TenantBrandMarkCard = async ({
                             <BrandMarkGuideline kind={kind} />
                           </Suspense>
                         </a>
-                        {/* The page this dialog linked to is what the upload
-                            records as accepted. */}
-                        <input
-                          form={formId}
-                          name="terms_url"
-                          type="hidden"
-                          value={guidelineUrl}
-                        />
-
                         <BrandMarkConsent.Accept form={formId}>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-64" />}

@@ -46,6 +46,7 @@ import type {
   ThemeSettingsActionState,
   ThemeSettingsFieldErrors,
 } from "../branding-types";
+import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
 
 const hexColorCodeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -303,9 +304,9 @@ const tenantSignInImageSchema = async (locale: Locale) => {
 
 /**
  * Upload and delete share one Action, told apart by `intent`. An upload carries
- * the guideline page the dialog showed and the box the administrator ticked
- * there; the API refuses one without the acceptance, and the check here keeps
- * the file from being read and sent first.
+ * the box the administrator ticked beside the guidelines; the API refuses one
+ * without the acceptance, and the check here keeps the file from being read and
+ * sent first.
  */
 const tenantBrandMarkSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -324,10 +325,6 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
       intent: z.literal("upload"),
       termsAccepted: z.literal("true", {
         error: t("admin.settings.brand_marks.terms_required"),
-      }),
-      termsUrl: z.url({
-        error: t("admin.settings.brand_marks.terms_required"),
-        protocol: /^https$/u,
       }),
     }),
     z.object({
@@ -846,7 +843,6 @@ export const updateTenantBrandMarkAction = async (
       kind: { kind: "value", name: "kind" },
       tenantId: { kind: "value", name: "tenant_id" },
       termsAccepted: { kind: "value", name: "terms_accepted" },
-      termsUrl: { kind: "value", name: "terms_url" },
     })
   );
 
@@ -875,7 +871,9 @@ export const updateTenantBrandMarkAction = async (
         imageData: new Uint8Array(await input.image.arrayBuffer()),
         kind: input.kind,
         tenantId: input.tenantId,
-        termsUrl: input.termsUrl,
+        // The page the dialog showed for this kind, so the record never names
+        // a page the administrator was not shown.
+        termsUrl: BRAND_MARK_GUIDELINE_URLS[input.kind],
       },
       locale
     );

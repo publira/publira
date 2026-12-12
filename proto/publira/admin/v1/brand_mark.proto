@@ -35,8 +35,8 @@ message ListTenantBrandMarksResponse {
 //
 // terms_accepted false is failed_precondition with the ErrorInfo reason
 // BRAND_MARK_TERMS_NOT_ACCEPTED and stores nothing. A kind that is
-// TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url that is not an
-// https URL, are invalid_argument on that field.
+// TENANT_BRAND_MARK_KIND_UNSPECIFIED or unknown, and a terms_url other than the
+// guideline page of that kind's owner, are invalid_argument on that field.
 message UploadTenantBrandMarkRequest {
   publira.types.v1.TenantContext tenant = 1;
   publira.types.v1.TenantBrandMarkKind kind = 2;
@@ -44,7 +44,8 @@ message UploadTenantBrandMarkRequest {
   // Empty is detected from image_data.
   string image_content_type = 4;
   // The owner's guideline page the console showed beside the consent, which
-  // is recorded as the terms the mark was accepted under.
+  // is recorded as the terms the mark was accepted under. The server knows the
+  // one page of each kind and refuses any other.
   string terms_url = 5;
   // Whether the administrator accepted the terms at terms_url.
   bool terms_accepted = 6;

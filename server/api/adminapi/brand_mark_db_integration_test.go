@@ -16,11 +16,6 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-const (
-	testBadgeGuidelinesURL        = "https://example.com/badge-guidelines"
-	testRevisedBadgeGuidelinesURL = "https://example.com/badge-guidelines/2026"
-)
-
 func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	t.Parallel()
 
@@ -28,6 +23,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	marks := env.brandMarkClient()
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	badgeGuidelinesURL := brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE)
 
 	empty, err := marks.ListTenantBrandMarks(ctx, &publiraadminv1.ListTenantBrandMarksRequest{Tenant: tenant.tenantContext()})
 	if err != nil {
@@ -43,7 +39,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 		ImageData:        brandingSourcePNG(t, 120, 20),
 		ImageContentType: "image/png",
-		TermsUrl:         testBadgeGuidelinesURL,
+		TermsUrl:         badgeGuidelinesURL,
 		TermsAccepted:    true,
 	})
 	if err != nil {
@@ -57,8 +53,8 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	if !strings.HasPrefix(firstURL, "/images/tenants/") || !strings.HasSuffix(firstURL, "/app_store_badge") {
 		t.Fatalf("variant url = %q, want a /images/tenants/{id}/app_store_badge URL", firstURL)
 	}
-	if first.GetMark().GetTermsUrl() != testBadgeGuidelinesURL {
-		t.Fatalf("terms_url = %q, want %q", first.GetMark().GetTermsUrl(), testBadgeGuidelinesURL)
+	if first.GetMark().GetTermsUrl() != badgeGuidelinesURL {
+		t.Fatalf("terms_url = %q, want %q", first.GetMark().GetTermsUrl(), badgeGuidelinesURL)
 	}
 	acceptedAt, err := time.Parse(time.RFC3339, first.GetMark().GetTermsAcceptedAt())
 	if err != nil || acceptedAt.Before(before) {
@@ -73,15 +69,15 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 		t.Fatalf("app_store_badge variants stored as a 120x20 PNG = %d, want 1", got)
 	}
 
-	// A second administrator replaces the badge under revised guidelines: the
-	// image and the whole consent record are theirs now.
+	// A second administrator replaces the badge: the image and the whole
+	// consent record are theirs now.
 	other := tenant.as(env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER02", "second@tenant-a.example.com", "Second Admin", auth.RoleTenantAdmin))
 	replaced, err := marks.UploadTenantBrandMark(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           other.tenantContext(),
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 		ImageData:        brandingSourcePNG(t, 360, 120),
 		ImageContentType: "image/png",
-		TermsUrl:         testRevisedBadgeGuidelinesURL,
+		TermsUrl:         badgeGuidelinesURL,
 		TermsAccepted:    true,
 	})
 	if err != nil {
@@ -89,9 +85,6 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	}
 	if got := brandingImageURL(replaced.BrandMark.GetMark().GetImageVariants()); got == firstURL {
 		t.Fatalf("variant url did not change on replace: %q", got)
-	}
-	if replaced.BrandMark.GetMark().GetTermsUrl() != testRevisedBadgeGuidelinesURL {
-		t.Fatalf("terms_url after replace = %q, want %q", replaced.BrandMark.GetMark().GetTermsUrl(), testRevisedBadgeGuidelinesURL)
 	}
 	if replaced.BrandMark.GetTermsAcceptedByUserPublicId() != "TAUSER02" {
 		t.Fatalf("accepted by after replace = %q, want TAUSER02", replaced.BrandMark.GetTermsAcceptedByUserPublicId())
@@ -169,7 +162,7 @@ func TestDBTenantBrandMarkOfEveryKindIsStored(t *testing.T) {
 				Kind:             kind,
 				ImageData:        brandingSourcePNG(t, width, 40),
 				ImageContentType: "image/png",
-				TermsUrl:         testBadgeGuidelinesURL,
+				TermsUrl:         brandMarkGuidelineURLOf(t, kind),
 				TermsAccepted:    true,
 			})
 			if err != nil {
@@ -214,7 +207,7 @@ func TestDBTenantBrandMarkUploadWithoutTheTermsAcceptedStoresNothing(t *testing.
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
 		ImageData:        brandingSourcePNG(t, 64, 64),
 		ImageContentType: "image/png",
-		TermsUrl:         testBadgeGuidelinesURL,
+		TermsUrl:         brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition || errorInfoReason(t, err) != rpcerrors.ReasonBrandMarkTermsNotAccepted {
 		t.Fatalf("UploadTenantBrandMark without the terms accepted = %v, want failed_precondition %s", err, rpcerrors.ReasonBrandMarkTermsNotAccepted)
@@ -244,7 +237,7 @@ func TestDBTenantBrandMarksAreKeptPerKindAndPerTenant(t *testing.T) {
 			Kind:             kind,
 			ImageData:        brandingSourcePNG(t, 64, 64),
 			ImageContentType: "image/png",
-			TermsUrl:         testBadgeGuidelinesURL,
+			TermsUrl:         brandMarkGuidelineURLOf(t, kind),
 			TermsAccepted:    true,
 		}); err != nil {
 			t.Fatalf("UploadTenantBrandMark(%s): %v", kind, err)
@@ -282,13 +275,14 @@ func TestDBTenantBrandMarkOutlivesTheAccountThatAcceptedIt(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	departing := tenant.as(env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER02", "departing@tenant-a.example.com", "Departing Admin", auth.RoleTenantAdmin))
 	marks := env.brandMarkClient()
+	guidelinesURL := brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN)
 
 	if _, err := marks.UploadTenantBrandMark(testutil.WithBearer(context.Background(), departing.token()), &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           departing.tenantContext(),
 		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN,
 		ImageData:        brandingSourcePNG(t, 64, 64),
 		ImageContentType: "image/png",
-		TermsUrl:         testBadgeGuidelinesURL,
+		TermsUrl:         guidelinesURL,
 		TermsAccepted:    true,
 	}); err != nil {
 		t.Fatalf("UploadTenantBrandMark: %v", err)
@@ -312,7 +306,7 @@ func TestDBTenantBrandMarkOutlivesTheAccountThatAcceptedIt(t *testing.T) {
 	if mark.GetTermsAcceptedByUserPublicId() != "" || mark.GetTermsAcceptedByUserName() != "" {
 		t.Fatalf("accepted by = %q (%q), want no one", mark.GetTermsAcceptedByUserPublicId(), mark.GetTermsAcceptedByUserName())
 	}
-	if mark.GetMark().GetTermsUrl() != testBadgeGuidelinesURL || mark.GetMark().GetTermsAcceptedAt() == "" {
+	if mark.GetMark().GetTermsUrl() != guidelinesURL || mark.GetMark().GetTermsAcceptedAt() == "" {
 		t.Fatalf("consent = %q at %q, want the URL and the time kept", mark.GetMark().GetTermsUrl(), mark.GetMark().GetTermsAcceptedAt())
 	}
 }

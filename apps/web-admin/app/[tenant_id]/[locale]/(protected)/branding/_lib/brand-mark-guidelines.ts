@@ -2,9 +2,8 @@ import type { BrandMarkKind } from "#lib/brand-marks";
 
 /**
  * The owner's guideline page an administrator is shown, and accepts, before
- * uploading each mark. The upload records the URL the dialog showed, so
- * changing one here applies to the next acceptance and leaves the marks
- * already accepted under the old page as they were.
+ * uploading each mark. The upload records the URL of the kind's page, and the
+ * API refuses any other: its own list of these pages changes with this one.
  */
 export const BRAND_MARK_GUIDELINE_URLS: Record<BrandMarkKind, string> = {
   app_store_badge:
