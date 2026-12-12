@@ -1,8 +1,10 @@
-import { cn } from "@publira/utils";
+import { cn, isSameOriginPath } from "@publira/utils";
 import type { CSSProperties, ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { LocaleLink } from "./locale-link";
 
 interface MarkdownContentProps {
   content: string;
@@ -45,17 +47,27 @@ const horizontalAlignClassName = (
   return undefined;
 };
 
+const LINK_CLASS_NAME = "text-primary underline underline-offset-4";
+
 const markdownComponents: Components = {
-  a: ({ href, children }) => (
-    <a
-      className="text-primary underline underline-offset-4"
-      href={href}
-      rel="noreferrer"
-      target="_blank"
-    >
-      {children}
-    </a>
-  ),
+  // A path on this site is a page of the site, so it keeps the reader's
+  // language and tab the way the site's own links do. Anything else leaves
+  // the site and opens beside it.
+  a: ({ href, children }) =>
+    href !== undefined && isSameOriginPath(href) ? (
+      <LocaleLink className={LINK_CLASS_NAME} href={href}>
+        {children}
+      </LocaleLink>
+    ) : (
+      <a
+        className={LINK_CLASS_NAME}
+        href={href}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {children}
+      </a>
+    ),
   // An indented paragraph behind a hairline. Italic would be a second signal
   // saying the same thing, and in a CJK face it is a slant applied to letter-
   // forms that were never drawn with one.
@@ -158,8 +170,8 @@ const markdownComponents: Components = {
 };
 
 /**
- * Rich text meant to be read from beginning to end: an episode body, a page a
- * tenant writes.
+ * The body of a page a tenant writes, such as its terms or its help, meant to
+ * be read from beginning to end.
  *
  * It is set the way the design sets reading text — the serif face, the forty-
  * character measure, and the reading line height — and one step larger once
