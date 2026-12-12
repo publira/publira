@@ -71,25 +71,29 @@ test.describe("web-storefront age rating confirmation", () => {
     request,
   }) => {
     const episodePath = `/series/${SEED_TENANT.r15Series.publicId}/episodes/${SEED_TENANT.r15Series.freeEpisodeId}`;
-    const html = await storefrontDocument(request, episodePath);
 
-    expect(html).toContain("I am 15 or older");
+    // The viewer names each page after the episode. The pages travel in the
+    // payload with the addresses and the tokens that open them, so the name
+    // marks whether they were sent at all.
+    const firstPageName = `${SEED_TENANT.r15Series.freeEpisodeTitle}, page 1`;
+
+    const unconfirmed = await storefrontDocument(request, episodePath);
+
+    expect(unconfirmed).toContain("I am 15 or older");
+    expect(unconfirmed).not.toContain(firstPageName);
 
     await page.goto(storefrontPath(episodePath));
     await page.getByRole("button", { name: "I am 15 or older" }).click();
 
-    const firstPage = page
-      .getByRole("region", { name: "Episode body" })
-      .locator("img")
-      .first();
+    await expect(
+      page.locator('canvas[data-page-status="loaded"]').first()
+    ).toBeVisible();
 
-    await expect(firstPage).toBeVisible();
+    // `page.request` carries the browser's cookies, the confirmation included.
+    const confirmed = await page.request.get(page.url());
 
-    // The address of a page carries the token that opens it, and the server
-    // writes it into the payload only for a browser that has confirmed.
-    const source = await firstPage.getAttribute("src");
-    expect(source).toBeTruthy();
-    expect(html).not.toContain(new URL(source ?? "", page.url()).pathname);
+    expect(confirmed.status()).toBe(200);
+    expect(await confirmed.text()).toContain(firstPageName);
   });
 
   test("a first-time visitor sees the R15 confirmation gate on an episode and confirming opens it", async ({
