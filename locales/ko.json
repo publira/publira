@@ -4096,11 +4096,11 @@
         "remove_description": "이제부터 {$provider}은(는) 새 Checkout을 시작하지 않습니다. 이미 받은 결제의 알림, 환불, 대사를 위해 인증 정보는 남겨 둡니다. 삭제 전에 시작되어 나중에 결제된 Checkout도 포함됩니다.",
         "delete": "완전히 삭제",
         "delete_title": "{$provider}을(를) 완전히 삭제할까요?",
-        "delete_description": "삭제한 지 90일이 지나고, 받은 결제 중 환불될 수 있는 것이 없고, 청구 중인 구독도 없으면 {$provider}와(과) 그 인증 정보를 삭제합니다. 그때까지는 삭제됨 상태로 남습니다.",
+        "delete_description": "삭제한 지 90일이 지나고, 최근 1년 동안 받은 결제 중 환불될 수 있는 것이 없고, 청구 중인 구독도 없으면 {$provider}와(과) 그 인증 정보를 삭제합니다. 그때까지는 삭제됨 상태로 남습니다.",
         "provider_added": "{$provider}을(를) 추가했습니다.",
         "provider_saved": "{$provider} 설정을 저장했습니다.",
         "provider_removed": "{$provider}을(를) 삭제했습니다. 이미 받은 결제를 위해 인증 정보는 남겨 둡니다.",
-        "provider_kept": "{$provider}은(는) 삭제됨 상태로 남습니다. 삭제한 지 90일이 지나지 않았거나, 환불될 수 있는 결제나 청구 중인 구독이 있습니다.",
+        "provider_kept": "{$provider}은(는) 삭제됨 상태로 남습니다. 삭제한 지 90일이 지나지 않았거나, 최근 1년 동안 받은 결제 중 환불될 수 있는 것이 있거나, 청구 중인 구독이 있습니다.",
         "provider_deleted": "{$provider}와(과) 그 인증 정보를 삭제했습니다.",
         "remove_failed": "결제 제공자를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요."
       },

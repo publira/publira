@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -221,7 +221,7 @@ The public key opens Paidy's checkout in the reader's browser, so the console sh
 
 **Remove** on a provider's card, once confirmed, stops new checkouts through it at once and leaves the other providers as they are. The provider stays on the screen as **Removed**, with its credentials: a checkout a reader started before the removal can still be paid, and the provider's notifications, the refunds from **Purchases**, and the reconciliation of what it took go on working, as do the subscriptions it bills. **Add back** on its card sells through it again.
 
-**Delete** on a removed provider's card deletes it and its credentials, once 90 days have passed since it was removed, nothing it took can still be refunded, and it bills no subscription. Until then it stays **Removed**, and **Delete** says so. 90 days is the longest Stripe documents waiting for a bank transfer it cannot match to a payment.
+**Delete** on a removed provider's card deletes it and its credentials, once 90 days have passed since it was removed, nothing it sold in the last year can still be refunded, and it bills no subscription. A test purchase does not count. Until then it stays **Removed**, and **Delete** says so. 90 days is the longest Stripe documents waiting for a bank transfer it cannot match to a payment. A year is the longest a provider documents refunding a payment: Stripe and Paidy state no limit, so without one a provider that ever sold anything would keep its credentials for good. Once a provider is deleted, **Purchases** no longer refunds what it sold.
 
 ### When a payment does not open the episode
 

@@ -4096,11 +4096,11 @@
         "remove_description": "从现在起，{$provider}不会再发起新的Checkout。为处理已收款项的通知、退款和对账，其凭据仍会保留，包括在移除前发起、之后才付款的Checkout。",
         "delete": "彻底删除",
         "delete_title": "彻底删除{$provider}？",
-        "delete_description": "在移除满90天、已收款项均无法再退款且没有正在计费的订阅后，{$provider}及其凭据将被删除。在此之前，它会保持已移除状态。",
+        "delete_description": "在移除满90天、过去一年所收款项均无法再退款且没有正在计费的订阅后，{$provider}及其凭据将被删除。在此之前，它会保持已移除状态。",
         "provider_added": "已添加{$provider}。",
         "provider_saved": "{$provider}的设置已保存。",
         "provider_removed": "已移除{$provider}。为处理已收款项，其凭据仍会保留。",
-        "provider_kept": "{$provider}保持已移除状态：移除未满90天，或仍有可退款的款项或正在计费的订阅。",
+        "provider_kept": "{$provider}保持已移除状态：移除未满90天，或过去一年所收款项中仍有可退款的款项，或有正在计费的订阅。",
         "provider_deleted": "已删除{$provider}及其凭据。",
         "remove_failed": "无法移除支付服务商。请稍后再试。"
       },

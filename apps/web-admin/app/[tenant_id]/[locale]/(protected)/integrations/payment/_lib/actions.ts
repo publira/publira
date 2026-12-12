@@ -251,7 +251,7 @@ const removePaymentProviderSchema = async (locale: Locale) => {
 
 /**
  * Removes one of the providers the tenant holds, or deletes one it removed
- * before once nothing it took can still be refunded.
+ * before once nothing it sold in the last year can still be refunded.
  */
 export const removeTenantPaymentProviderAction = async (
   _prevState: TenantPaymentProviderRemoveFormState,

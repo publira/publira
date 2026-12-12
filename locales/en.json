@@ -4096,11 +4096,11 @@
         "remove_description": "{$provider} starts no new checkout from now on. Its credentials are kept for the notifications, refunds, and reconciliation of what it already took, including a checkout started before now and paid later.",
         "delete": "Delete",
         "delete_title": "Delete {$provider}?",
-        "delete_description": "{$provider} and its credentials are deleted once 90 days have passed since it was removed, nothing it took can still be refunded, and it bills no subscription. Until then it stays removed.",
+        "delete_description": "{$provider} and its credentials are deleted once 90 days have passed since it was removed, nothing it sold in the last year can still be refunded, and it bills no subscription. Until then it stays removed.",
         "provider_added": "{$provider} was added.",
         "provider_saved": "The {$provider} settings were saved.",
         "provider_removed": "{$provider} was removed. Its credentials are kept for what it already took.",
-        "provider_kept": "{$provider} stays removed: it was removed less than 90 days ago, something it took can still be refunded, or it bills a subscription.",
+        "provider_kept": "{$provider} stays removed: it was removed less than 90 days ago, something it sold in the last year can still be refunded, or it bills a subscription.",
         "provider_deleted": "{$provider} and its credentials were deleted.",
         "remove_failed": "Could not remove the payment provider. Please try again later."
       },

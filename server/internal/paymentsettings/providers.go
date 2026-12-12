@@ -236,14 +236,22 @@ func (s *Store) UpsertProvider(ctx context.Context, tenantID uuid.UUID, input Pr
 // the money up, the longest wait either provider documents.
 const RetiredProviderGrace = 90 * 24 * time.Hour
 
+// RefundWindow is how long after a sale a retired provider keeps its
+// credentials for a refund of it. Stripe and Paidy state no age past which a
+// payment cannot be refunded, so without an end a provider that ever sold
+// anything would keep its secret key for good. A year is the longest any
+// provider states: PAY.JP refunds a charge for 180 days and PayPay for 365.
+const RefundWindow = 365 * 24 * time.Hour
+
 // RemoveProvider retires provider, one of the ones tenantID holds, and reports
 // whether the tenant still holds it. A retired provider sells no more and
 // keeps its credentials for what it already took, which includes a checkout
 // started before it was removed and paid since. Removing a retired provider
 // again deletes it, once [RetiredProviderGrace] has passed since it was
-// retired and it has no payment a refund may reach and no subscription it
-// bills; until then it stays retired. A provider the tenant does not hold is
-// [ErrProviderNotHeld]. Run it in a transaction.
+// retired and it has no live payment younger than [RefundWindow] that a
+// refund may reach and no subscription it bills; until then it stays
+// retired. A provider the tenant does not hold is [ErrProviderNotHeld]. Run
+// it in a transaction.
 func (s *Store) RemoveProvider(ctx context.Context, tenantID uuid.UUID, provider string, audit AuditMeta) (Providers, bool, error) {
 	provider = strings.TrimSpace(provider)
 	if err := s.queries.LockTenantCurrency(ctx, tenantID); err != nil {
@@ -278,12 +286,16 @@ func (s *Store) RemoveProvider(ctx context.Context, tenantID uuid.UUID, provider
 
 // removable reports whether row, a provider the tenant holds, may be deleted:
 // retired for longer than [RetiredProviderGrace], with nothing of the
-// tenant's left for it to act on.
+// tenant's sold within [RefundWindow] or billed left for it to act on.
 func (s *Store) removable(ctx context.Context, row dbmodels.TenantPaymentProvider) (bool, error) {
 	if !row.RetiredAt.Valid || time.Since(row.RetiredAt.Time) < RetiredProviderGrace {
 		return false, nil
 	}
-	open, err := s.queries.TenantPaymentProviderHasOpenPayments(ctx, dbmodels.TenantPaymentProviderHasOpenPaymentsParams{TenantID: row.TenantID, Provider: row.Provider})
+	open, err := s.queries.TenantPaymentProviderHasOpenPayments(ctx, dbmodels.TenantPaymentProviderHasOpenPaymentsParams{
+		TenantID:  row.TenantID,
+		Provider:  row.Provider,
+		SoldSince: time.Now().Add(-RefundWindow),
+	})
 	if err != nil {
 		return false, err
 	}
