@@ -158,7 +158,9 @@ screenshot_in_browser() {
   sign_in_reader
   mapfile -t defines < <(mobile_dart_defines "${origin}")
   defines+=("${session_define}")
-  flutter build web "${defines[@]}"
+  # A release build, which `flutter build web` makes by default, never reads
+  # the session define.
+  flutter build web --profile "${defines[@]}"
 
   dart run scripts/web_app_server.dart \
     --port "${port}" --server "${server_url}" --root build/web &

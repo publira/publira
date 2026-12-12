@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../scripts/app_manifest/flutter_build.dart';
@@ -12,22 +14,33 @@ const _manifest = AppManifest(
 
 const _addresses = {'PUBLIRA_BASE_URL': 'https://reader.example.com'};
 
+/// The define files a build may name, by path.
+const _defineFiles = {
+  'firebase.json': '{"PUBLIRA_FIREBASE_PROJECT_ID": "reader"}',
+  'firebase.env': 'PUBLIRA_FIREBASE_PROJECT_ID=reader\n',
+};
+
 List<String> _build(
   List<String> arguments, [
   Map<String, String> environment = _addresses,
+  Map<String, String> defineFiles = _defineFiles,
 ]) => flutterBuildArguments(
   BuildRequest.parse(['app.yaml', ...arguments]),
   _manifest,
   environment,
+  readDefineFile: (path) =>
+      defineFiles[path] ??
+      (throw FileSystemException('Cannot open file', path)),
 );
 
 /// The problems [arguments] are refused with.
 List<String> _problemsOf(
   List<String> arguments, [
   Map<String, String> environment = _addresses,
+  Map<String, String> defineFiles = _defineFiles,
 ]) {
   try {
-    _build(arguments, environment);
+    _build(arguments, environment, defineFiles);
   } on BuildException catch (error) {
     return error.problems;
   }
@@ -162,6 +175,7 @@ void main() {
             iosGoogleSignInClientId: '1234-abc.apps.googleusercontent.com',
           ),
           _addresses,
+          readDefineFile: (path) => fail('read $path'),
         ),
         contains(
           '--dart-define=PUBLIRA_GOOGLE_IOS_CLIENT_ID='
@@ -193,6 +207,74 @@ void main() {
     });
   });
 
+  group('a define file', () {
+    test('is passed on as it was given', () {
+      expect(
+        _build(['apk', '--dart-define-from-file', 'firebase.json']),
+        containsAllInOrder(['--dart-define-from-file', 'firebase.json']),
+      );
+      expect(
+        _build(['apk', '--dart-define-from-file=firebase.env']),
+        contains('--dart-define-from-file=firebase.env'),
+      );
+    });
+
+    test('cannot give the defines the command sets', () {
+      expect(
+        _problemsOf(
+          ['apk', '--dart-define-from-file=tenant.json'],
+          _addresses,
+          const {
+            'tenant.json':
+                '{"PUBLIRA_TENANT_HOST": "other.example", '
+                '"PUBLIRA_BASE_URL": "https://other.example", '
+                '"PUBLIRA_GOOGLE_IOS_CLIENT_ID": '
+                '"1-a.apps.googleusercontent.com"}',
+          },
+        ),
+        [
+          "PUBLIRA_TENANT_HOST in tenant.json is the manifest's tenant.host; "
+              'leave it out',
+          'PUBLIRA_BASE_URL in tenant.json is read from the environment; '
+              'export PUBLIRA_BASE_URL instead',
+          'PUBLIRA_GOOGLE_IOS_CLIENT_ID in tenant.json is the manifest\'s '
+              'ios.googleSignInClientId; leave it out',
+        ],
+      );
+    });
+
+    test('is read the way Flutter reads a .env file', () {
+      expect(
+        defineFileNames(
+          '# PUBLIRA_SESSION_TOKEN=commented out\n'
+          '\n'
+          'PUBLIRA_FIREBASE_PROJECT_ID=reader\r\n'
+          '  PUBLIRA_TENANT_HOST = "other.example" # a comment\n'
+          'not a property\n',
+        ),
+        ['PUBLIRA_FIREBASE_PROJECT_ID', 'PUBLIRA_TENANT_HOST'],
+      );
+    });
+
+    test('that cannot be read is refused', () {
+      expect(
+        _problemsOf(
+          [
+            'apk',
+            '--dart-define-from-file=missing.json',
+            '--dart-define-from-file=broken.json',
+          ],
+          _addresses,
+          const {'broken.json': '{"a": 1'},
+        ),
+        [
+          startsWith('--dart-define-from-file=missing.json cannot be read: '),
+          startsWith('--dart-define-from-file=broken.json cannot be parsed: '),
+        ],
+      );
+    });
+  });
+
   group('a tenant build', () {
     test('never carries a session', () {
       expect(
@@ -206,6 +288,27 @@ void main() {
               'account; leave it out',
         ],
       );
+    });
+
+    test('never carries a session from a define file', () {
+      for (final (path, contents) in [
+        ('session.json', '{"PUBLIRA_SESSION_TOKEN": "token"}'),
+        ('session.env', 'PUBLIRA_SESSION_TOKEN=token\n'),
+        ('empty.env', 'PUBLIRA_SESSION_TOKEN=\n'),
+      ]) {
+        expect(
+          _problemsOf(
+            ['apk', '--dart-define-from-file=$path'],
+            _addresses,
+            {path: contents},
+          ),
+          [
+            'PUBLIRA_SESSION_TOKEN in $path signs every reader in as one '
+                'account; leave it out',
+          ],
+          reason: path,
+        );
+      }
     });
   });
 }

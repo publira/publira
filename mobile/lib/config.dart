@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:publira/api/origin.dart';
 import 'package:publira/push/firebase_config.dart';
 
@@ -29,11 +30,18 @@ class AppConfig {
       googleIosClientId: const String.fromEnvironment(
         'PUBLIRA_GOOGLE_IOS_CLIENT_ID',
       ),
-      sessionToken: const bool.hasEnvironment('PUBLIRA_SESSION_TOKEN')
-          ? const String.fromEnvironment('PUBLIRA_SESSION_TOKEN')
-          : null,
+      sessionToken: _givenSessionToken,
     );
   }
+
+  /// `PUBLIRA_SESSION_TOKEN`, which a release build never reads: a store
+  /// binary given it would start every install signed in as the one account
+  /// the token belongs to. The whole expression is constant, so a release
+  /// build does not carry the token at all, not even unused.
+  static const String? _givenSessionToken =
+      !kReleaseMode && bool.hasEnvironment('PUBLIRA_SESSION_TOKEN')
+      ? String.fromEnvironment('PUBLIRA_SESSION_TOKEN')
+      : null;
 
   /// `publira server` itself, which serves the public API under `/rpc` and the
   /// images under `/images`.
@@ -61,8 +69,9 @@ class AppConfig {
 
   /// The public-audience JWT the app starts signed in with instead of the
   /// session in the credential store, empty to start signed out without
-  /// reading that store, or `null` for a build given neither. `task
-  /// mobile:screenshot` gives it so every launch starts as the reader it names.
+  /// reading that store, or `null` for a build given neither and for every
+  /// release build. `task mobile:screenshot` gives it so every launch starts
+  /// as the reader it names.
   final String? sessionToken;
 
   /// Resolves an `image_url` from the API against [baseUrl]. The API

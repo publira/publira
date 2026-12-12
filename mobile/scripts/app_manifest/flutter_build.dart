@@ -1,6 +1,9 @@
 // The `flutter build` command line a tenant build runs, composed from the app
 // manifest it was generated from and the arguments the builder gave.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'manifest.dart';
 
 /// The `flutter build` subcommands that produce an app a store takes.
@@ -72,7 +75,8 @@ class BuildException implements Exception {
 }
 
 /// The arguments after `flutter` that build [request] for [manifest], with
-/// the address the app connects to read from [environment].
+/// the address the app connects to read from [environment] and every file
+/// given as `--dart-define-from-file` read through [readDefineFile].
 ///
 /// A production build is refused without the address, since the app's default
 /// is a loopback stack no reader's device has. Every problem is reported at
@@ -80,37 +84,59 @@ class BuildException implements Exception {
 List<String> flutterBuildArguments(
   BuildRequest request,
   AppManifest manifest,
-  Map<String, String> environment,
-) {
+  Map<String, String> environment, {
+  required String Function(String path) readDefineFile,
+}) {
   final problems = <String>[];
-  final given = _optionValues(
+
+  // Where each define was given, as the problems name it: Flutter adds the
+  // entries of a define file to the same defines a `--dart-define` sets, so a
+  // name refused on the command line is refused in a file as well.
+  final given = <String, Set<String>>{};
+  for (final define in _optionValues(request.flutterArguments, 'dart-define')) {
+    final name = define.split('=').first;
+    (given[name] ??= {}).add('--dart-define=$name');
+  }
+  for (final path in _optionValues(
     request.flutterArguments,
-    'dart-define',
-  ).map((define) => define.split('=').first).toSet();
+    'dart-define-from-file',
+  )) {
+    final Iterable<String> names;
+    try {
+      names = defineFileNames(readDefineFile(path));
+    } on FileSystemException catch (error) {
+      problems.add(
+        '--dart-define-from-file=$path cannot be read: ${error.message}',
+      );
+      continue;
+    } on FormatException catch (error) {
+      problems.add(
+        '--dart-define-from-file=$path cannot be parsed: ${error.message}',
+      );
+      continue;
+    }
+    for (final name in names) {
+      (given[name] ??= {}).add('$name in $path');
+    }
+  }
+
   for (final name in [
     tenantHostDefine,
     baseUrlDefine,
     googleIosClientIdDefine,
+    sessionTokenDefine,
   ]) {
-    if (given.contains(name)) {
+    for (final source in given[name] ?? const <String>{}) {
       problems.add(switch (name) {
         tenantHostDefine =>
-          '--dart-define=$name is the manifest\'s tenant.host; leave it out',
+          '$source is the manifest\'s tenant.host; leave it out',
         googleIosClientIdDefine =>
-          '--dart-define=$name is the manifest\'s ios.googleSignInClientId; '
-              'leave it out',
-        _ =>
-          '--dart-define=$name is read from the environment; '
-              'export $name instead',
+          '$source is the manifest\'s ios.googleSignInClientId; leave it out',
+        sessionTokenDefine =>
+          '$source signs every reader in as one account; leave it out',
+        _ => '$source is read from the environment; export $name instead',
       });
     }
-  }
-
-  if (given.contains(sessionTokenDefine)) {
-    problems.add(
-      '--dart-define=$sessionTokenDefine signs every reader in as one '
-      'account; leave it out',
-    );
   }
 
   final production = request.flavor == defaultBuildFlavor;
@@ -163,6 +189,28 @@ List<String> flutterBuildArguments(
     ...request.flutterArguments,
   ];
 }
+
+/// The names the define file [contents] sets, read as Flutter reads a
+/// `--dart-define-from-file`: a JSON object when it starts with `{`, else
+/// `.env` lines of `NAME=value`.
+///
+/// A line Flutter would refuse to parse names nothing here, since Flutter
+/// stops the build on it anyway.
+Iterable<String> defineFileNames(String contents) {
+  if (contents.trim().startsWith('{')) {
+    final decoded = jsonDecode(contents);
+    if (decoded is! Map<String, Object?>) {
+      throw const FormatException('not a JSON object');
+    }
+    return decoded.keys;
+  }
+  return [
+    for (final line in const LineSplitter().convert(contents))
+      if (_envName.firstMatch(line) case final match?) match.group(1)!,
+  ];
+}
+
+final _envName = RegExp(r'^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*=');
 
 /// Every value [arguments] give the option [name], written either as
 /// `--name=value` or as `--name value`.
