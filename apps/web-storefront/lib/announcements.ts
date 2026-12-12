@@ -26,6 +26,7 @@ import {
   tenantPinnedAnnouncementTag,
 } from "./cache-tags";
 import { getMessagesFor } from "./messages";
+import { toSafeOperatorLinkUrl } from "./operator-link";
 import { localizedReadFailure } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
 
@@ -33,7 +34,12 @@ export interface MemberAnnouncementItem {
   id: string;
   title: string;
   body: string;
-  linkUrl: string;
+  /**
+   * Where the row's link goes, or null when the announcement has none or its
+   * link is not one this site may follow — the decision the announcement's own
+   * page, the banner, and the mark-read Action take too.
+   */
+  linkUrl: string | null;
   isRead: boolean;
   createdAt: string;
   /**
@@ -85,7 +91,7 @@ const mapAnnouncementItem = (
   createdAt: item.createdAt,
   id: item.id,
   isRead: item.isRead,
-  linkUrl: item.linkUrl,
+  linkUrl: toSafeOperatorLinkUrl(item.linkUrl),
   locale: servedLocaleFrom(item.locale, requestedLocale),
   title: item.title,
 });
