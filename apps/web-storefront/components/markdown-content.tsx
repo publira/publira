@@ -5,7 +5,7 @@ import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { splitLocalePathname } from "#lib/locale-path";
+import { isLocaleExemptPathname, splitLocalePathname } from "#lib/locale-path";
 
 import { LocaleLink } from "./locale-link";
 
@@ -52,15 +52,17 @@ const horizontalAlignClassName = (
 
 const LINK_CLASS_NAME = "text-primary underline underline-offset-4";
 
-// Whether a path on the site already starts with a locale, so its author chose
-// the language it opens in.
-const namesLocale = (href: string): boolean =>
-  splitLocalePathname(href.split(/[?#]/u, 1)[0] ?? href).locale !== null;
+const pathnameOf = (href: string): string => href.split(/[?#]/u, 1)[0] ?? href;
 
 /**
- * A path on this site is a page of the site, so it stays in the reader's tab
- * and, unless its author named a language, in the reader's language, the way
- * the site's own links do. Anything else leaves the site and opens beside it.
+ * A path on this site stays in the reader's tab, and a page of the site also
+ * stays in the reader's language, the way the site's own links do. Anything
+ * else leaves the site and opens beside it.
+ *
+ * A path is left as written when a prefix would break it: one served outside
+ * the locale tree, such as a download from `/api/…`, which is a request rather
+ * than a page to navigate to client-side, and one that already names a
+ * locale, whose author chose the language it opens in.
  */
 const MarkdownLink = ({
   children,
@@ -82,7 +84,17 @@ const MarkdownLink = ({
     );
   }
 
-  if (namesLocale(href)) {
+  const pathname = pathnameOf(href);
+
+  if (isLocaleExemptPathname(pathname)) {
+    return (
+      <a className={LINK_CLASS_NAME} href={href}>
+        {children}
+      </a>
+    );
+  }
+
+  if (splitLocalePathname(pathname).locale !== null) {
     return (
       <Link className={LINK_CLASS_NAME} href={href}>
         {children}

@@ -61,6 +61,19 @@ describe("MarkdownContent", () => {
     }
   });
 
+  it("leaves a path served outside the locale tree unprefixed, in the same tab", () => {
+    render(
+      <MarkdownContent content="[Download your data](/api/v1/my/data-export?format=zip)." />
+    );
+
+    const download = screen.getByRole("link", { name: "Download your data" });
+
+    expect(download.getAttribute("href")).toBe(
+      "/api/v1/my/data-export?format=zip"
+    );
+    expect(download.getAttribute("target")).toBeNull();
+  });
+
   it("opens a link that leaves the site in a new tab, as written", () => {
     render(
       <MarkdownContent
