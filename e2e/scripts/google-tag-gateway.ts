@@ -116,6 +116,7 @@ const server = createServer(async (request, response) => {
         "FPLC=e2e-stand-in; Path=/; Max-Age=72000",
         "_ga=GA1.1.e2e-stand-in; Path=/; Max-Age=63072000",
         "publira_web_storefront_auth=; Path=/; Max-Age=0",
+        "__Host-publira_web_storefront_auth=; Path=/; Max-Age=0; Secure",
         "e2e_stand_in=1; Path=/",
       ],
     });

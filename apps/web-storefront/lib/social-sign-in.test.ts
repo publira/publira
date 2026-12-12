@@ -122,7 +122,7 @@ describe("social sign-in", () => {
     expect(stored?.value).not.toContain("nonce-value");
     expect(stored?.options).toMatchObject({
       httpOnly: true,
-      path: "/api/v1/auth",
+      path: "/",
       sameSite: "none",
       secure: true,
     });
@@ -196,5 +196,75 @@ describe("social sign-in", () => {
 
     expect(signInSecret()).not.toBe(signInSecret());
     expect(signInSecret()).toMatch(/^[\w-]{43}$/u);
+  });
+});
+
+describe("social sign-in beside the release before the __Host- prefix", () => {
+  const PREFIXED = "__Host-publira_web_storefront_sign_in";
+  const PLAIN = "publira_web_storefront_sign_in";
+
+  beforeEach(() => {
+    cookieJar.clear();
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
+    vi.stubEnv("PUBLIRA_COOKIE_SUFFIX", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("keeps the request under both names, the plain one where the release before keeps it", async () => {
+    const { writeSignInRequest } = await import("./social-sign-in");
+
+    await writeSignInRequest(signInRequest);
+
+    expect(cookieJar.get(PREFIXED)?.options.path).toBe("/");
+    expect(cookieJar.get(PLAIN)?.options.path).toBe("/api/v1/auth");
+    expect(cookieJar.get(PLAIN)?.value).toBe(cookieJar.get(PREFIXED)?.value);
+  });
+
+  it("checks a callback against the request the release before started, not one this release left behind", async () => {
+    const { encryptPayload } = await import("@publira/web-session");
+
+    const { readSignInRequest, writeSignInRequest } =
+      await import("./social-sign-in");
+
+    // Started here, and answered on a copy of the release before, which
+    // spends the plain name alone.
+    await writeSignInRequest(signInRequest);
+    cookieJar.delete(PLAIN);
+
+    // Started again on the release before, and answered here.
+    const restarted = { ...signInRequest, state: "restarted-state" };
+    cookieJar.set(PLAIN, {
+      options: { path: "/api/v1/auth" },
+      value: await encryptPayload(restarted, "a".repeat(32), "sign-in-request"),
+    });
+
+    await expect(readSignInRequest()).resolves.toEqual(restarted);
+  });
+
+  it("finds no request once the release before spent it", async () => {
+    const { readSignInRequest, writeSignInRequest } =
+      await import("./social-sign-in");
+
+    await writeSignInRequest(signInRequest);
+    cookieJar.delete(PLAIN);
+
+    await expect(readSignInRequest()).resolves.toBeNull();
+  });
+
+  it("spends the request under both names", async () => {
+    const { clearSignInRequest, writeSignInRequest } =
+      await import("./social-sign-in");
+
+    await writeSignInRequest(signInRequest);
+    await clearSignInRequest();
+
+    expect(cookieJar.has(PREFIXED)).toBe(false);
+    expect(cookieJar.has(PLAIN)).toBe(false);
   });
 });

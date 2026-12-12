@@ -11,7 +11,7 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | Import | What it provides |
 | --- | --- |
 | `@publira/web-session` | Sealing, opening, and the cookie attributes for the session cookie, and the login device cookie beside it |
-| `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name |
+| `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name, and `hostCookieName` with the attributes beside it for a cookie no other host may write |
 
 `./cookie-name` is separate because it has nothing to do with sessions and is imported from places that have no business pulling in `jose` — `@publira/i18n` names the locale cookies through it.
 
@@ -29,12 +29,21 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
 | `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
 | `resolveAuthSecret()` | Reads `PUBLIRA_AUTH_SECRET`, or the file `PUBLIRA_AUTH_SECRET_FILE` names, and rejects one shorter than 32 bytes |
-| `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` in production |
+| `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` in production, which a `hostCookieName` cookie needs |
 | `LoginDevice` | The login device token a `Login` response carries, with its expiry as a `Temporal.Instant` |
 | `toLoginDevice(device)` | Reads the `device` of a `Login` response, or `null` when it is absent, its token is empty, or its expiry is not an instant |
 | `loginDeviceCookie(name, device)` | The cookie that keeps the token: the session cookie's attributes, expiring with the device. Each app names its own and leaves it in place on sign-out |
 | `buildBearerHeaders(accessToken)` | The per-call options that put `Authorization: Bearer …` on a ConnectRPC call |
 | `profileCookieName(baseName)` | `baseName` with the local development profile suffix appended |
+| `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build |
+| `hostCookieName(baseName)` | `profileCookieName(baseName)` with `__Host-` in front whenever `secureCookies()`. A browser takes a `__Host-` cookie only from the host itself, never one a sibling host wrote for a shared parent domain. Every cookie that carries or guards a sign-in is named with it |
+| `hostCookieAttributes()` | `path: "/"` and `secure`, which a browser requires before it takes a `__Host-` cookie |
+| `legacyCookieName(name)` | The name a `hostCookieName` cookie had before it carried the prefix |
+| `readHostCookie(cookies, name)` | The cookie's value, read under its legacy name in this release |
+| `hostCookieWrites(cookie)` | What to hand `cookies().set()`: the cookie under its prefixed name and under its legacy one |
+| `hostCookieDeletions(name)` | What to hand `cookies().delete()`, once per name, with `Secure` and `Path=/`. Deleting by name alone sends no `Secure`, and a browser ignores it for a `__Host-` name |
+
+The release before the prefix reads and writes only the legacy name, and an install runs two releases side by side while it replaces its processes one at a time or rolls one back. A cookie the release before updates or deletes under the legacy name leaves the prefixed one as it was, so the prefix comes in over three releases: this one writes and deletes both names and reads the legacy one, the next reads the prefixed one and still writes both, and the one after writes the prefixed one alone.
 
 ## Environment variables
 
@@ -53,6 +62,7 @@ import {
   resolveAuthSecret,
   sessionCookieOptions,
 } from "@publira/web-session";
+import { hostCookieWrites } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
 const sealed = await encryptSessionPayload(
@@ -65,11 +75,14 @@ const sealed = await encryptSessionPayload(
 );
 
 const cookieStore = await cookies();
-cookieStore.set({
+
+for (const cookie of hostCookieWrites({
   ...sessionCookieOptions(result.expiresAt),
   name: PUBLIC_SESSION_COOKIE_NAME,
   value: sealed,
-});
+})) {
+  cookieStore.set(cookie);
+}
 ```
 
 ### Reading it back
@@ -80,8 +93,10 @@ import {
   isSessionExpired,
   resolveAuthSecret,
 } from "@publira/web-session";
+import { readHostCookie } from "@publira/web-session/cookie-name";
 
-const raw = cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value?.trim() ?? "";
+const raw =
+  readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)?.trim() ?? "";
 if (!raw) {
   return "";
 }
@@ -110,14 +125,29 @@ await apiClient.auth.getMe(
 ### Naming a cookie
 
 ```ts
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import {
+  hostCookieDeletions,
+  hostCookieName,
+  profileCookieName,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 
-export const PUBLIC_SESSION_COOKIE_NAME = profileCookieName(
+export const PUBLIC_SESSION_COOKIE_NAME = hostCookieName(
   "publira_web_storefront_auth"
 );
+
+export const DISMISSED_ANNOUNCEMENT_COOKIE = profileCookieName(
+  "publira_web_storefront_dismissed_announcement"
+);
+
+const session = readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME);
+
+for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
+  cookieStore.delete(cookie);
+}
 ```
 
-Every cookie the apps set goes through this, not only the session one.
+Every cookie the apps set goes through one of the two, not only the session one: `hostCookieName` for a cookie that carries or guards a sign-in, written with `hostCookieAttributes()` (`sessionCookieOptions` includes them) through `hostCookieWrites`, and `profileCookieName` for the rest.
 
 ## Commands
 

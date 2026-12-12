@@ -93,7 +93,7 @@ A password that is accepted but still owes a second factor earns a short-lived c
 
 | Part | Where it lives |
 | --- | --- |
-| The challenge and its `publira_web_admin_mfa` cookie | `lib/mfa-challenge.ts` |
+| The challenge and its `__Host-publira_web_admin_mfa` cookie | `lib/mfa-challenge.ts` |
 | The console's MFA RPCs | `lib/admin-mfa.ts` |
 | The `verify` and `enroll` screens | `app/[tenant_id]/[locale]/mfa/` |
 | The operator's own factor | `app/[tenant_id]/[locale]/(protected)/settings/_components/mfa-settings-card.tsx` |

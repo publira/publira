@@ -14,7 +14,11 @@ import {
   STOREFRONT_GOOGLE_TAG_SERIES,
   STOREFRONT_GOOGLE_TAG_TENANT,
 } from "../src/scenarios/storefront-google-tag";
-import { fillLoginForm } from "../src/session";
+import {
+  fillLoginForm,
+  HOST_SESSION_COOKIE_NAME,
+  signInCookie,
+} from "../src/session";
 import { signInAsMember } from "../src/storefront";
 import {
   GOOGLE_TAG_GATEWAY_BASE_URL,
@@ -920,7 +924,7 @@ test.describe("the Google tag gateway on the site's own origin", () => {
   }) => {
     const site = siteUrl("/");
     await context.addCookies([
-      { name: "publira_web_storefront_auth", url: site, value: "e2e-sealed" },
+      signInCookie(HOST_SESSION_COOKIE_NAME, site, "e2e-sealed"),
       { name: "publira_e2e_marker", url: site, value: "kept" },
       { name: "_ga", url: site, value: "GA1.1.e2e-reader" },
     ]);
@@ -964,7 +968,7 @@ test.describe("the Google tag gateway on the site's own origin", () => {
       FPLC: "e2e-stand-in",
       _ga: "GA1.1.e2e-stand-in",
       publira_e2e_marker: "kept",
-      publira_web_storefront_auth: "e2e-sealed",
+      [HOST_SESSION_COOKIE_NAME]: "e2e-sealed",
     });
     expect(cookies).not.toHaveProperty("e2e_stand_in");
   });

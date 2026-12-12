@@ -1,6 +1,9 @@
 import { readSecretEnv } from "@publira/secret-env";
 import { base64url, CompactEncrypt, compactDecrypt } from "jose";
 
+import type { HostCookieAttributes } from "./cookie-name";
+import { hostCookieAttributes } from "./cookie-name";
+
 export interface WebSessionPayload {
   accessToken: string;
   expiresAt: string;
@@ -268,22 +271,23 @@ export const buildBearerHeaders = (accessToken: string) => ({
 });
 
 /** The attributes {@link sessionCookieOptions} writes a session cookie with. */
-interface SessionCookieOptions {
+interface SessionCookieOptions extends HostCookieAttributes {
   expires: Date;
   httpOnly: true;
-  path: "/";
   sameSite: "lax";
-  secure: boolean;
 }
 
+/**
+ * The attributes of a session cookie, which is named with `hostCookieName`
+ * from `@publira/web-session/cookie-name`.
+ */
 export const sessionCookieOptions = (
   expiresAt: Date
 ): SessionCookieOptions => ({
+  ...hostCookieAttributes(),
   expires: expiresAt,
   httpOnly: true,
-  path: "/",
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
 });
 
 /**

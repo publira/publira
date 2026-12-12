@@ -54,10 +54,16 @@ describe("logoutAction", () => {
 
     expect(mockResolveAccessToken).toHaveBeenCalledOnce();
     expect(mockLogoutPlatform).toHaveBeenCalledWith("tok_abc");
-    expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_platform_auth");
-    expect(mockDeleteCookie).toHaveBeenCalledWith(
-      "publira_web_platform_step_up"
-    );
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_platform_auth",
+      path: "/",
+      secure: false,
+    });
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_platform_step_up",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
@@ -69,7 +75,11 @@ describe("logoutAction", () => {
 
     await logoutAction();
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith("publira_web_platform_auth");
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_platform_auth",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-session-cookie");
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });

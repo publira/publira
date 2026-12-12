@@ -6,9 +6,9 @@ import {
   resolveAuthSecret,
   verifySessionRejection,
 } from "@publira/web-session";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import { hostCookieName } from "@publira/web-session/cookie-name";
 
-export const ADMIN_SESSION_COOKIE_NAME = profileCookieName(
+export const ADMIN_SESSION_COOKIE_NAME = hostCookieName(
   "publira_web_admin_auth"
 );
 

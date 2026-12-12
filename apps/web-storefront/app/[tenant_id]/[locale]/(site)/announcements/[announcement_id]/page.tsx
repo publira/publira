@@ -6,6 +6,7 @@ import {
   parseRouteParams,
   routeParamString,
 } from "@publira/utils/route-params";
+import { readHostCookie } from "@publira/web-session/cookie-name";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -51,7 +52,10 @@ const readAnnouncement = async (
   locale: Locale
 ) => {
   const cookieStore = await cookies();
-  const signedIn = Boolean(cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value);
+
+  const signedIn = Boolean(
+    readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)
+  );
 
   return withPublicSessionReauth(
     locale,

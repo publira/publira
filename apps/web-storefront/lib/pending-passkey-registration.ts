@@ -16,14 +16,20 @@ import {
   encryptPayload,
   resolveAuthSecret,
 } from "@publira/web-session";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import {
+  hostCookieAttributes,
+  hostCookieDeletions,
+  hostCookieName,
+  hostCookieWrites,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { SIGN_IN_PROVIDERS } from "./sign-in-provider";
 import { isTenantIdFormat } from "./tenant-id-format";
 
-export const PENDING_PASSKEY_REGISTRATION_COOKIE_NAME = profileCookieName(
+export const PENDING_PASSKEY_REGISTRATION_COOKIE_NAME = hostCookieName(
   "publira_web_storefront_passkey_registration"
 );
 
@@ -54,15 +60,17 @@ export const writePendingPasskeyRegistration = async (
   );
 
   const cookieStore = await cookies();
-  cookieStore.set({
+
+  for (const cookie of hostCookieWrites({
     httpOnly: true,
     maxAge: PENDING_PASSKEY_REGISTRATION_MAX_AGE_SECONDS,
+    ...hostCookieAttributes(),
     name: PENDING_PASSKEY_REGISTRATION_COOKIE_NAME,
-    path: "/",
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
     value: sealed,
-  });
+  })) {
+    cookieStore.set(cookie);
+  }
 };
 
 /**
@@ -74,9 +82,10 @@ export const readPendingPasskeyRegistration = async (
 ): Promise<PendingPasskeyRegistration | null> => {
   const cookieStore = await cookies();
 
-  const raw = cookieStore
-    .get(PENDING_PASSKEY_REGISTRATION_COOKIE_NAME)
-    ?.value?.trim();
+  const raw = readHostCookie(
+    cookieStore,
+    PENDING_PASSKEY_REGISTRATION_COOKIE_NAME
+  )?.trim();
 
   if (!raw) {
     return null;
@@ -98,8 +107,10 @@ export const readPendingPasskeyRegistration = async (
 /** Spend the waiting sign-in, which confirms one registration at most. */
 export const clearPendingPasskeyRegistration = async (): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.delete({
-    name: PENDING_PASSKEY_REGISTRATION_COOKIE_NAME,
-    path: "/",
-  });
+
+  for (const cookie of hostCookieDeletions(
+    PENDING_PASSKEY_REGISTRATION_COOKIE_NAME
+  )) {
+    cookieStore.delete(cookie);
+  }
 };

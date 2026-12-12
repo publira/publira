@@ -64,9 +64,11 @@ describe("logoutAction", () => {
 
     expect(mockResolveAccessToken).toHaveBeenCalledOnce();
     expect(mockLogoutPublic).toHaveBeenCalledWith("tok_abc", "TENANT001");
-    expect(mockDeleteCookie).toHaveBeenCalledWith(
-      "publira_web_storefront_auth"
-    );
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_storefront_auth",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "public-session-cookie-publira_web_storefront_auth"
     );
@@ -80,9 +82,11 @@ describe("logoutAction", () => {
 
     await logoutAction("TENANT001", "en");
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith(
-      "publira_web_storefront_auth"
-    );
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_storefront_auth",
+      path: "/",
+      secure: false,
+    });
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "public-session-cookie-publira_web_storefront_auth"
     );

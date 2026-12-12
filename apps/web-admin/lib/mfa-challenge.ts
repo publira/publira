@@ -19,7 +19,12 @@ import {
   resolveAuthSecret,
   sessionCookieOptions,
 } from "@publira/web-session";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import {
+  hostCookieDeletions,
+  hostCookieName,
+  hostCookieWrites,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -27,7 +32,7 @@ import { sanitizeRedirectPath } from "./admin-auth-shared";
 import { toCookieExpires } from "./cookie-expiry";
 import { isTenantIdFormat } from "./tenant-id-format";
 
-export const MFA_CHALLENGE_COOKIE_NAME = profileCookieName(
+export const MFA_CHALLENGE_COOKIE_NAME = hostCookieName(
   "publira_web_admin_mfa"
 );
 
@@ -100,7 +105,7 @@ export type StoredMfaChallenge = z.infer<typeof storedMfaChallengeSchema>;
 export const readStoredMfaChallenge =
   async (): Promise<StoredMfaChallenge | null> => {
     const cookieStore = await cookies();
-    const raw = cookieStore.get(MFA_CHALLENGE_COOKIE_NAME)?.value?.trim();
+    const raw = readHostCookie(cookieStore, MFA_CHALLENGE_COOKIE_NAME)?.trim();
 
     if (!raw) {
       return null;
@@ -154,11 +159,14 @@ export const writeMfaChallenge = async (
   );
 
   const cookieStore = await cookies();
-  cookieStore.set({
+
+  for (const cookie of hostCookieWrites({
     ...sessionCookieOptions(toCookieExpires(expiresAt)),
     name: MFA_CHALLENGE_COOKIE_NAME,
     value: sealed,
-  });
+  })) {
+    cookieStore.set(cookie);
+  }
 };
 
 /**
@@ -182,5 +190,8 @@ export const finishMfaChallenge = async ({
  */
 export const clearMfaChallenge = async (): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.delete(MFA_CHALLENGE_COOKIE_NAME);
+
+  for (const cookie of hostCookieDeletions(MFA_CHALLENGE_COOKIE_NAME)) {
+    cookieStore.delete(cookie);
+  }
 };

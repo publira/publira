@@ -1,10 +1,20 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { profileCookieName } from "./cookie-name";
+import {
+  hostCookieAttributes,
+  hostCookieDeletions,
+  hostCookieName,
+  hostCookieWrites,
+  legacyCookieName,
+  profileCookieName,
+  readHostCookie,
+} from "./cookie-name";
 
 const originalSuffix = process.env.PUBLIRA_COOKIE_SUFFIX;
 
 afterEach(() => {
+  vi.unstubAllEnvs();
+
   if (originalSuffix === undefined) {
     delete process.env.PUBLIRA_COOKIE_SUFFIX;
 
@@ -37,5 +47,138 @@ describe("profileCookieName", () => {
     expect(() => profileCookieName("publira_web_storefront_auth")).toThrow(
       /PUBLIRA_COOKIE_SUFFIX/u
     );
+  });
+});
+
+describe("hostCookieName", () => {
+  it("puts __Host- in front of a cookie a production build writes", () => {
+    delete process.env.PUBLIRA_COOKIE_SUFFIX;
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(hostCookieName("publira_web_storefront_auth")).toBe(
+      "__Host-publira_web_storefront_auth"
+    );
+  });
+
+  it("keeps a profile's suffix after the prefix", () => {
+    process.env.PUBLIRA_COOKIE_SUFFIX = "-issue-1178";
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(hostCookieName("publira_web_storefront_auth")).toBe(
+      "__Host-publira_web_storefront_auth-issue-1178"
+    );
+  });
+
+  it("leaves the prefix off where cookies are not Secure, as a browser refuses it there", () => {
+    delete process.env.PUBLIRA_COOKIE_SUFFIX;
+    vi.stubEnv("NODE_ENV", "development");
+
+    expect(hostCookieName("publira_web_storefront_auth")).toBe(
+      "publira_web_storefront_auth"
+    );
+  });
+});
+
+describe("hostCookieAttributes", () => {
+  it("asks for what a browser requires of a __Host- cookie", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(hostCookieAttributes()).toEqual({ path: "/", secure: true });
+  });
+
+  it("writes a development cookie without Secure", () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    expect(hostCookieAttributes()).toEqual({ path: "/", secure: false });
+  });
+});
+
+describe("legacyCookieName", () => {
+  it("takes the prefix off", () => {
+    expect(legacyCookieName("__Host-publira_web_storefront_auth")).toBe(
+      "publira_web_storefront_auth"
+    );
+  });
+
+  it("keeps a name that has none", () => {
+    expect(legacyCookieName("publira_web_storefront_auth")).toBe(
+      "publira_web_storefront_auth"
+    );
+  });
+});
+
+const cookieJar = (values: Record<string, string>) => ({
+  get: (name: string) =>
+    name in values ? { value: values[name] ?? "" } : undefined,
+});
+
+describe("readHostCookie", () => {
+  const name = "__Host-publira_web_storefront_auth";
+
+  it("reads the plain name, which the release before keeps current", () => {
+    expect(
+      readHostCookie(cookieJar({ publira_web_storefront_auth: "plain" }), name)
+    ).toBe("plain");
+  });
+
+  it("reads what the release before wrote over a prefixed value it left behind", () => {
+    expect(
+      readHostCookie(
+        cookieJar({
+          [name]: "written-before",
+          publira_web_storefront_auth: "written-since",
+        }),
+        name
+      )
+    ).toBe("written-since");
+  });
+
+  it("answers undefined once the release before deleted the plain name, whatever the prefixed one still holds", () => {
+    expect(
+      readHostCookie(cookieJar({ [name]: "written-before" }), name)
+    ).toBeUndefined();
+  });
+});
+
+describe("hostCookieWrites", () => {
+  it("writes the prefixed name, and the plain one for the release before", () => {
+    expect(
+      hostCookieWrites({
+        name: "__Host-publira_web_storefront_auth",
+        path: "/",
+        secure: true,
+        value: "sealed",
+      })
+    ).toEqual([
+      {
+        name: "__Host-publira_web_storefront_auth",
+        path: "/",
+        secure: true,
+        value: "sealed",
+      },
+      {
+        name: "publira_web_storefront_auth",
+        path: "/",
+        secure: true,
+        value: "sealed",
+      },
+    ]);
+  });
+
+  it("writes once where the name carries no prefix", () => {
+    expect(
+      hostCookieWrites({ name: "publira_web_storefront_auth", value: "sealed" })
+    ).toEqual([{ name: "publira_web_storefront_auth", value: "sealed" }]);
+  });
+});
+
+describe("hostCookieDeletions", () => {
+  it("deletes both names with Secure and Path=/, which a browser needs before it drops a __Host- cookie", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    expect(hostCookieDeletions("__Host-publira_web_storefront_auth")).toEqual([
+      { name: "__Host-publira_web_storefront_auth", path: "/", secure: true },
+      { name: "publira_web_storefront_auth", path: "/", secure: true },
+    ]);
   });
 });

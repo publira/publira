@@ -1,6 +1,7 @@
 import { UserIcon } from "@publira/icons";
 import * as SiteLayout from "@publira/layouts/site-layout";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -239,7 +240,7 @@ const HeaderActions = async () => {
   const defaultLocale = await getTenantLinkDefaultLocale(tenantId);
 
   const hasSession = Boolean(
-    cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value
+    readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)
   );
 
   const moreHref = withLocalePrefix(locale, defaultLocale, "/notifications");
@@ -500,7 +501,7 @@ const MobileNavigationAccountActions = async () => {
     tenantDefaultLocale(),
   ]);
 
-  if (cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value) {
+  if (readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)) {
     return null;
   }
 

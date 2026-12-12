@@ -72,8 +72,10 @@ describe("clearStepUpCookie", () => {
 
     await clearStepUpCookie();
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith(
-      "publira_web_platform_step_up"
-    );
+    expect(mockDeleteCookie).toHaveBeenCalledWith({
+      name: "publira_web_platform_step_up",
+      path: "/",
+      secure: false,
+    });
   });
 });

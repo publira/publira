@@ -12,6 +12,10 @@ import {
   suspendedTenantLocale,
   suspendedTenantResponse,
 } from "@publira/utils/suspended-tenant";
+import {
+  hostCookieDeletions,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -161,7 +165,11 @@ const routeRequest = async (request: NextRequest) => {
     rewriteUrl.pathname = consoleLocalePathname(pathname, locale, tenantId);
   }
 
-  const sessionCookie = request.cookies.get(ADMIN_SESSION_COOKIE_NAME)?.value;
+  const sessionCookie = readHostCookie(
+    request.cookies,
+    ADMIN_SESSION_COOKIE_NAME
+  );
+
   const hasStoredSessionCookie = Boolean(sessionCookie?.trim());
 
   if (PUBLIC_PATHS.has(pathname)) {
@@ -176,7 +184,9 @@ const routeRequest = async (request: NextRequest) => {
       hasStoredSessionCookie &&
       (await isSessionRevokedRedirect(request.nextUrl, sessionCookie ?? ""))
     ) {
-      response.cookies.delete(ADMIN_SESSION_COOKIE_NAME);
+      for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
+        response.cookies.delete(cookie);
+      }
     }
 
     return withLocale(response);
@@ -204,7 +214,9 @@ const routeRequest = async (request: NextRequest) => {
   // A cookie that no longer decrypts or has run out is not worth carrying to
   // the login page, where it would only be rejected again.
   if (hasStoredSessionCookie) {
-    response.cookies.delete(ADMIN_SESSION_COOKIE_NAME);
+    for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
+      response.cookies.delete(cookie);
+    }
   }
 
   return withLocale(response);

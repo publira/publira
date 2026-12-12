@@ -5,6 +5,11 @@ import {
   resolveAuthSecret,
   sessionCookieOptions,
 } from "@publira/web-session";
+import {
+  hostCookieDeletions,
+  hostCookieWrites,
+  readHostCookie,
+} from "@publira/web-session/cookie-name";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -40,11 +45,14 @@ export const sealPublicSessionCookie = async (
   });
 
   const cookieStore = await cookies();
-  cookieStore.set({
+
+  for (const cookie of hostCookieWrites({
     ...sessionCookieOptions(session.expiresAt),
     name: PUBLIC_SESSION_COOKIE_NAME,
     value: sealed,
-  });
+  })) {
+    cookieStore.set(cookie);
+  }
 };
 
 /**
@@ -79,7 +87,11 @@ export const writePublicSessionCookie = async (
  */
 export const clearPublicSessionCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
-  cookieStore.delete(PUBLIC_SESSION_COOKIE_NAME);
+
+  for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
+    cookieStore.delete(cookie);
+  }
+
   updateTag(getPublicSessionCacheTag(PUBLIC_SESSION_COOKIE_NAME));
 };
 
@@ -94,7 +106,9 @@ export const buildRejectedSessionLoginPath = async (
   returnTo: string | null | undefined
 ): Promise<string> => {
   const cookieStore = await cookies();
-  const cookieValue = cookieStore.get(PUBLIC_SESSION_COOKIE_NAME)?.value ?? "";
+
+  const cookieValue =
+    readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME) ?? "";
 
   return buildLoginPath(locale, defaultLocale, returnTo, {
     revoked: true,

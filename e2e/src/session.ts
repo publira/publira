@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Cookie, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { SignJWT } from "jose";
@@ -6,9 +6,46 @@ import { SignJWT } from "jose";
 import { runSql } from "./db";
 import { fillField, statusMessage } from "./forms";
 
-export const HOST_SESSION_COOKIE_NAME = "publira_web_storefront_auth";
-export const ADMIN_SESSION_COOKIE_NAME = "publira_web_admin_auth";
-export const PLATFORM_SESSION_COOKIE_NAME = "publira_web_platform_auth";
+/**
+ * The name an app gives a cookie that carries a sign-in: a production build
+ * puts `__Host-` in front (`hostCookieName` in
+ * `@publira/web-session/cookie-name`), and `next dev` leaves it off.
+ */
+const signInCookieName = (baseName: string): string =>
+  process.env.PUBLIRA_E2E_WEB_MODE === "dev" ? baseName : `__Host-${baseName}`;
+
+export const HOST_SESSION_COOKIE_NAME = signInCookieName(
+  "publira_web_storefront_auth"
+);
+
+export const ADMIN_SESSION_COOKIE_NAME = signInCookieName(
+  "publira_web_admin_auth"
+);
+
+export const PLATFORM_SESSION_COOKIE_NAME = signInCookieName(
+  "publira_web_platform_auth"
+);
+
+/**
+ * A cookie for `addCookies` that the app at `baseUrl` could have written under
+ * one of the names above. Playwright's `url` form writes a cookie `Secure`
+ * only on HTTPS, and a browser refuses a `__Host-` cookie without it, so the
+ * host and the path are given instead.
+ */
+export const signInCookie = (
+  name: string,
+  baseUrl: string,
+  value: string
+): Cookie => ({
+  domain: new URL(baseUrl).hostname,
+  expires: -1,
+  httpOnly: true,
+  path: "/",
+  sameSite: "Lax",
+  secure: true,
+  name,
+  value,
+});
 
 /**
  * Sign-in failure copy of the admin and platform consoles. The Host site words
@@ -37,6 +74,26 @@ const resolveJwtSecret = (): Uint8Array => {
   }
 
   return textEncoder.encode(secret);
+};
+
+/**
+ * A sign-in cookie's names: the apps write and delete one under its `__Host-`
+ * name and under the plain name it had before, which is the one they read.
+ */
+const signInCookieNames = (name: string): string[] => [
+  ...new Set([name, name.replace(/^__Host-/u, "")]),
+];
+
+/** Drop the sign-in cookie `name` from `context`, under both its names. */
+export const clearSignInCookie = async (
+  context: BrowserContext,
+  name: string
+): Promise<void> => {
+  await Promise.all(
+    signInCookieNames(name).map((cookieName) =>
+      context.clearCookies({ name: cookieName })
+    )
+  );
 };
 
 export const sessionCookieValue = (
@@ -117,16 +174,14 @@ export const replaceSessionCookie = async (
   }
 ): Promise<void> => {
   const value = await encryptSessionPayload(payload, resolveAuthSecret());
-  await page.context().clearCookies({ name: cookieName });
-  await page.context().addCookies([
-    {
-      httpOnly: true,
-      name: cookieName,
-      sameSite: "Lax",
-      url: baseUrl,
-      value,
-    },
-  ]);
+  await clearSignInCookie(page.context(), cookieName);
+  await page
+    .context()
+    .addCookies(
+      signInCookieNames(cookieName).map((name) =>
+        signInCookie(name, baseUrl, value)
+      )
+    );
 };
 
 /**
