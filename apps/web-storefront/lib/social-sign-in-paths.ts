@@ -3,6 +3,7 @@ import type { Locale } from "@publira/i18n";
 import { SESSION_REVOKED_PARAM_NAME } from "./auth-shared";
 import { isLoginNotice, NOTICE_PARAM_NAME } from "./login-notice";
 import type { LoginNotice } from "./login-notice";
+import { rpcNotice } from "./rpc-notice";
 import { isSettingsNotice, settingsNoticePath } from "./settings-notice";
 import type { SettingsNotice, SettingsScreen } from "./settings-notice";
 import type { SignInProvider } from "./sign-in-provider";
@@ -59,6 +60,17 @@ export const signInFailurePath = async (
 
   return `${path}?${params.toString()}`;
 };
+
+/**
+ * What the sign-in screen is told about a sign-in `LoginWithIdToken` refused.
+ * Its `unauthenticated` is a token the API could not verify, not a session:
+ * the reader has none yet, so it is the sign-in that failed.
+ */
+export const signInRefusalNotice = (cause: unknown) =>
+  rpcNotice(cause, "social_failed", {
+    precondition: "social_refused",
+    unauthenticated: "social_failed",
+  });
 
 /**
  * The `reason` a first sign-in refused because the tenant has closed sign-up

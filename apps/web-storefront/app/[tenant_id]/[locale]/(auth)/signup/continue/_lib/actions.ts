@@ -21,9 +21,12 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
-import { rpcNotice } from "#lib/rpc-notice";
 import { clearPendingSignUp, readPendingSignUp } from "#lib/social-sign-in";
-import { signInFailurePath, signUpClosedPath } from "#lib/social-sign-in-paths";
+import {
+  signInFailurePath,
+  signInRefusalNotice,
+  signUpClosedPath,
+} from "#lib/social-sign-in-paths";
 import { readConsentPageVersionIds } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
@@ -148,9 +151,7 @@ export const continueSignUpAction = async (
     redirect(
       await signInFailurePath(
         { intent: "login", returnTo: pending.returnTo, locale, tenantId },
-        rpcNotice(outcome.error, "social_failed", {
-          precondition: "social_refused",
-        })
+        signInRefusalNotice(outcome.error)
       )
     );
   }
