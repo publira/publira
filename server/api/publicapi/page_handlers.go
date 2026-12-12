@@ -40,11 +40,7 @@ func pageVersionFromPublishedRow(row dbmodels.GetPublishedPageBySlugForTenantRow
 		PageId:          row.PageID.String(),
 		VersionNumber:   row.VersionNumber,
 		ContentMarkdown: row.ContentMarkdown,
-		Status:          row.Status,
 		CreatedAt:       row.VersionCreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
-	}
-	if row.AuthorUserID.Valid {
-		item.AuthorUserId = row.AuthorUserID.UUID.String()
 	}
 	if row.PublishAt.Valid {
 		item.PublishAt = row.PublishAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")

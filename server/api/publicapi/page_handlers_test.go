@@ -115,10 +115,10 @@ func TestPagesGetPublishedPageSuccess(t *testing.T) {
 		WithArgs("ja", tenantID, "/privacy").
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "tenant_id", "slug", "locale", "title", "published_version_id", "display_in_footer", "created_at", "updated_at", "translation_updated_at",
-			"version_id", "page_id", "version_number", "content_markdown", "author_user_id", "status", "publish_at", "version_created_at", "published_at", "published_locales",
+			"version_id", "page_id", "version_number", "content_markdown", "publish_at", "version_created_at", "published_at", "published_locales",
 		}).AddRow(
 			pageID, tenantID, "/privacy", "ja", "Privacy Policy", versionID, true, now, now, retitledAt,
-			versionID, pageID, int32(2), "# Privacy", nil, "published", nil, now, now, "{en,ja}",
+			versionID, pageID, int32(2), "# Privacy", nil, now, now, "{en,ja}",
 		))
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -191,7 +191,7 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 			WithArgs("ja", tenantID, "/missing").
 			WillReturnRows(sqlmock.NewRows([]string{
 				"id", "tenant_id", "slug", "locale", "title", "published_version_id", "display_in_footer", "created_at", "updated_at", "translation_updated_at",
-				"version_id", "page_id", "version_number", "content_markdown", "author_user_id", "status", "publish_at", "version_created_at", "published_at", "published_locales",
+				"version_id", "page_id", "version_number", "content_markdown", "publish_at", "version_created_at", "published_at", "published_locales",
 			}))
 
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

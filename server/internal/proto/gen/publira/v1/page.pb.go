@@ -275,9 +275,11 @@ func (x *GetPublishedPageRequest) GetLocale() string {
 }
 
 type GetPublishedPageResponse struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Page    *v1.Page               `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
-	Version *v1.PageVersion        `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Page               `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	// The published version. author_user_id and status are always empty: they
+	// describe the staff side of the page, which a public read does not show.
+	Version *v1.PageVersion `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
 	// Every locale the page has a published translation in, the served one
 	// included, in code order: the language alternates of the page.
 	PublishedLocales []string `protobuf:"bytes,3,rep,name=published_locales,json=publishedLocales,proto3" json:"published_locales,omitempty"`

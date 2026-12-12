@@ -1418,7 +1418,9 @@ type Querier interface {
 	// return no row.
 	GetPublishedLabelByPublicID(ctx context.Context, arg GetPublishedLabelByPublicIDParams) (GetPublishedLabelByPublicIDRow, error)
 	// Served in the translation ListPublishedPagesForTenant lists, and names its
-	// locale so the reader can be told when it is not the one asked for.
+	// locale so the reader can be told when it is not the one asked for. The
+	// version's author and workflow status are left out: they describe the staff
+	// side of the page, and this read answers anyone.
 	GetPublishedPageBySlugForTenant(ctx context.Context, arg GetPublishedPageBySlugForTenantParams) (GetPublishedPageBySlugForTenantRow, error)
 	// A currently public series and the rating the tenant's age rule is applied
 	// to, for a read that decides access to its episodes.

@@ -115,12 +115,17 @@ func TestDBGetPublishedPageServesTheStoredVersion(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{
+	page := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{
 		Slug:            "legal/terms",
 		Title:           "Terms Of Service",
 		ContentMarkdown: "# Terms\n\nThe stored body.",
 		Published:       true,
 	})
+	// Written by a staff member, as every version the console saves is.
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "EDITOR000001", "editor@tenant-a.example.com", "Page Editor")
+	if _, err := env.PG.DB.Exec(`UPDATE page_versions SET author_user_id = $1 WHERE id = $2`, staff.ID, page.VersionID); err != nil {
+		t.Fatalf("credit the version to its author: %v", err)
+	}
 
 	client := env.pagesClient()
 	// The storefront may ask with or without the leading slash, and with the
@@ -138,6 +143,9 @@ func TestDBGetPublishedPageServesTheStoredVersion(t *testing.T) {
 		}
 		if resp.Version.ContentMarkdown != "# Terms\n\nThe stored body." {
 			t.Fatalf("GetPublishedPage %q content = %q, want the stored body", slug, resp.Version.ContentMarkdown)
+		}
+		if resp.Version.AuthorUserId != "" || resp.Version.Status != "" {
+			t.Fatalf("GetPublishedPage %q author_user_id = %q, status = %q, want both empty", slug, resp.Version.AuthorUserId, resp.Version.Status)
 		}
 	}
 }
