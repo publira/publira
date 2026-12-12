@@ -93,6 +93,7 @@ const renderBothForms = async () => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 it("keeps the ids unique when it is mounted twice", async () => {
@@ -115,8 +116,7 @@ it("points each label at its own input when it is mounted twice", async () => {
   expect(names.map((input) => input.value)).toEqual(["", creator.name]);
 });
 
-/** Picks an icon file and reports its size the way a browser would. */
-const pickIcon = (container: HTMLElement, width: number, height: number) => {
+const iconFileInput = (container: HTMLElement) => {
   const fileInput =
     container.querySelector<HTMLInputElement>('input[type="file"]');
 
@@ -124,7 +124,12 @@ const pickIcon = (container: HTMLElement, width: number, height: number) => {
     throw new Error("the form has no icon file input");
   }
 
-  fireEvent.change(fileInput, {
+  return fileInput;
+};
+
+/** Picks an icon file and reports its size the way a browser would. */
+const pickIcon = (container: HTMLElement, width: number, height: number) => {
+  fireEvent.change(iconFileInput(container), {
     target: { files: [new File(["x"], "icon.jpg", { type: "image/jpeg" })] },
   });
 
@@ -255,4 +260,90 @@ it("posts the removal of the saved icon while its box is ticked", async () => {
   );
 
   expect(new FormData(form).get("clear_icon_image")).toBe("1");
+});
+
+const creatorWithIcon: CreatorListItem = {
+  ...creator,
+  iconImageUpdatedAt: "2030-01-01T00:00:00Z",
+  iconImageUrl: "https://cdn.example.com/creators/CREATOR001/icon.webp",
+};
+
+const updateForm = () => {
+  const { form } = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Update author",
+  });
+
+  if (!form) {
+    throw new Error("the update button belongs to no form");
+  }
+
+  return form;
+};
+
+const removalBox = () =>
+  screen.getByRole("checkbox", { name: "Remove the current icon image" });
+
+const framedPreview = () =>
+  screen.queryByAltText("The selected image, framed as the icon will be cut");
+
+// `UpdateCreator` refuses a new icon sent together with the removal, so the
+// form never holds both.
+it("unticks the removal when a file is picked after it", async () => {
+  // The saved icon goes through next/image, which needs `URL` itself, so only
+  // the object URL methods are replaced.
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picked-file");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+
+  const { container } = await renderForm({
+    action,
+    initialCreator: creatorWithIcon,
+    mode: "update",
+  });
+
+  fireEvent.click(removalBox());
+  expect(new FormData(updateForm()).get("clear_icon_image")).toBe("1");
+
+  pickIcon(container, 600, 400);
+  // The frame opens over the form as a picked file's does; closing it keeps
+  // the frame it starts at.
+  fireEvent.keyDown(document, { key: "Escape" });
+
+  expect(removalBox().getAttribute("aria-checked")).toBe("false");
+  expect(new FormData(updateForm()).get("clear_icon_image")).toBe("0");
+  expect(framedPreview()).not.toBeNull();
+});
+
+it("discards a picked file when the removal is ticked after it", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picked-file");
+  const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+
+  const { container } = await renderForm({
+    action,
+    initialCreator: creatorWithIcon,
+    mode: "update",
+  });
+
+  pickIcon(container, 600, 400);
+
+  // jsdom keeps the files `fireEvent` hands an input apart from its value, so
+  // the input is given the browser's rule: emptying the value empties the list.
+  const fileInput = iconFileInput(container);
+  Object.defineProperty(fileInput, "value", {
+    configurable: true,
+    get: () => (fileInput.files?.length ? "C:\\fakepath\\icon.jpg" : ""),
+    set: (value: string) => {
+      if (value === "") {
+        Object.defineProperty(fileInput, "files", { value: [] });
+      }
+    },
+  });
+
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.click(removalBox());
+
+  expect(new FormData(updateForm()).get("clear_icon_image")).toBe("1");
+  expect(fileInput.files).toHaveLength(0);
+  expect(revokeObjectURL).toHaveBeenCalledWith("blob:picked-file");
+  expect(framedPreview()).toBeNull();
+  expect(container.querySelector('input[name="crop"]')).toBeNull();
 });
