@@ -58,10 +58,11 @@ class EpisodeDownloader extends ChangeNotifier {
   /// under.
   final ReaderIdReader _readerId;
 
-  /// Opens the client one save fetches its pages with, which a test replaces
-  /// to answer the requests itself. The client has to keep what it fetches in
-  /// the same library, which the default one does.
-  final EpisodeImageClient Function()? _openImages;
+  /// Opens the client one save fetches its pages with, held to the origin the
+  /// episode's image headers were issued for, which a test replaces to answer
+  /// the requests itself. The client has to keep what it fetches in the same
+  /// library, which the default one does.
+  final EpisodeImageClient Function(Uri? credentialOrigin)? _openImages;
 
   /// The longest `Retry-After` a save waits out on a refused page.
   ///
@@ -112,7 +113,7 @@ class EpisodeDownloader extends ChangeNotifier {
   ) async {
     _progress[key] = 0;
     notifyListeners();
-    final images = _openImages?.call() ?? EpisodeImageClient(pages: _library);
+    EpisodeImageClient? images;
     // Read in the same turn as the catalog reads it, so the body is looked for
     // under the reader it was filed for.
     final reader = _readerId();
@@ -143,13 +144,18 @@ class EpisodeDownloader extends ChangeNotifier {
       // series behind an age rating. Fetching the pages of such a body would
       // only leave them unclaimed.
       await _ensureKept(seriesPublicId, episodePublicId, reader);
+      final origin = detail.imageRequestOrigin;
+      final client =
+          _openImages?.call(origin) ??
+          EpisodeImageClient(pages: _library, credentialOrigin: origin);
+      images = client;
       final pages = detail.images;
       for (var index = 0; index < pages.length; index++) {
         final url = pages[index].url;
         // An episode the reader turned through part of holds those pages
         // already, and finishing it fetches only the rest.
         if (await _library.readPage(episodePageKey(url)) == null) {
-          await _keep(images, url, detail.imageRequestHeaders);
+          await _keep(client, url, detail.imageRequestHeaders);
         }
         _progress[key] = (index + 1) / pages.length;
         notifyListeners();
@@ -158,7 +164,7 @@ class EpisodeDownloader extends ChangeNotifier {
       // longer holds for this reader is not one to report as saved.
       await _ensureKept(seriesPublicId, episodePublicId, reader);
     } finally {
-      images.close();
+      images?.close();
       _progress.remove(key);
       unawaited(_running.remove(key));
       notifyListeners();

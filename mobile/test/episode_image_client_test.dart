@@ -52,7 +52,12 @@ void main() {
   EpisodeImageClient clientAnswering(
     Future<http.Response> Function(http.Request request) handler, {
     EpisodePageStore? pages,
-  }) => EpisodeImageClient(httpClient: MockClient(handler), pages: pages);
+    Uri? credentialOrigin,
+  }) => EpisodeImageClient(
+    httpClient: MockClient(handler),
+    pages: pages,
+    credentialOrigin: credentialOrigin ?? Uri.parse(_pageUrl),
+  );
 
   /// Lets the write the client did not wait for land before it is asserted on.
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -221,6 +226,103 @@ void main() {
 
     expect(sent?['x-forwarded-host'], 'localhost');
     expect(sent?['authorization'], 'Bearer $readerToken');
+  });
+
+  group('fetch keeps Authorization to its credential origin', () {
+    Future<Map<String, String>?> sentTo(
+      String page, {
+      Uri? credentialOrigin,
+    }) async {
+      Map<String, String>? sent;
+      final client = clientAnswering((request) async {
+        sent = request.headers;
+        return http.Response.bytes(_plaintext, 200);
+      }, credentialOrigin: credentialOrigin);
+      await client.fetch(
+        Uri.parse(page),
+        headers: {
+          'x-forwarded-host': 'localhost',
+          'Authorization': 'Bearer $readerToken',
+        },
+      );
+      return sent;
+    }
+
+    test('sends it to another page on that origin', () async {
+      final sent = await sentTo(
+        'http://IMAGES.test:80/images/episodes/PAGE0002',
+      );
+
+      expect(sent?['authorization'], 'Bearer $readerToken');
+    });
+
+    for (final (name, page) in [
+      ('another host', 'http://images.elsewhere.test/media/PAGE0001'),
+      ('another scheme', 'https://images.test/media/PAGE0001'),
+      ('another port', 'http://images.test:8080/media/PAGE0001'),
+    ]) {
+      test('leaves it off a page on $name', () async {
+        final sent = await sentTo(page);
+
+        expect(
+          sent?.keys.map((key) => key.toLowerCase()),
+          isNot(contains('authorization')),
+        );
+        expect(sent?['x-forwarded-host'], 'localhost');
+      });
+    }
+
+    test('leaves it off every page when it was given no origin', () async {
+      Map<String, String>? sent;
+      final client = EpisodeImageClient(
+        httpClient: MockClient((request) async {
+          sent = request.headers;
+          return http.Response.bytes(_plaintext, 200);
+        }),
+      );
+
+      await client.fetch(
+        Uri.parse(_pageUrl),
+        headers: {'authorization': 'Bearer $readerToken'},
+      );
+
+      expect(sent?.containsKey('authorization'), isFalse);
+    });
+
+    test('decrypts with the media token when it left the bearer off', () async {
+      // The bearer it did not send is not the key the server encrypted under,
+      // so the page decrypts with the material the request did carry.
+      final client = clientAnswering(
+        (_) async => http.Response.bytes(
+          encrypted(freeToken, _freeSubject),
+          200,
+          headers: encryptionHeaders(),
+        ),
+        credentialOrigin: Uri.parse('http://api.test'),
+      );
+
+      final bytes = await client.fetch(
+        Uri.parse('$_pageUrl?$mediaTokenQueryParam=$freeToken'),
+        headers: {'authorization': 'Bearer $readerToken'},
+      );
+
+      expect(bytes, _plaintext);
+    });
+
+    test('keep leaves it off a page on another origin', () async {
+      Map<String, String>? sent;
+      final client = clientAnswering((request) async {
+        sent = request.headers;
+        return http.Response.bytes(_plaintext, 200);
+      }, pages: InMemoryOfflineLibrary());
+
+      await client.keep(
+        Uri.parse('http://images.elsewhere.test/media/PAGE0001'),
+        headers: {'authorization': 'Bearer $readerToken'},
+      );
+
+      expect(sent?.containsKey('authorization'), isFalse);
+    });
   });
 
   test(

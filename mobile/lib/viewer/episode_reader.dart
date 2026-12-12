@@ -41,6 +41,7 @@ class EpisodeReader extends StatefulWidget {
     super.key,
     required this.images,
     required this.imageHeaders,
+    this.imageOrigin,
     this.initialPageIndex = 0,
     this.opensOnEndScreen = false,
     this.onPageChanged,
@@ -56,6 +57,10 @@ class EpisodeReader extends StatefulWidget {
 
   final List<EpisodeImageItem> images;
   final Map<String, String> imageHeaders;
+
+  /// The origin the reader's credential in [imageHeaders] may be sent to,
+  /// which the client the reader opens is held to.
+  final Uri? imageOrigin;
 
   /// The page the reader opens on, which is where they stopped last time.
   /// Read once: a reader who signs in halfway through an episode stays on the
@@ -143,7 +148,12 @@ class _EpisodeReaderState extends State<EpisodeReader> {
         widget.images.isNotEmpty;
     _index = _atEnd ? widget.images.length - 1 : widget.initialPageIndex;
     _ownsClient = widget.imageClient == null;
-    _client = widget.imageClient ?? EpisodeImageClient(pages: widget.pageStore);
+    _client =
+        widget.imageClient ??
+        EpisodeImageClient(
+          pages: widget.pageStore,
+          credentialOrigin: widget.imageOrigin,
+        );
   }
 
   @override

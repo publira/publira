@@ -748,6 +748,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       child: EpisodeReader(
         images: detail.images,
         imageHeaders: detail.imageRequestHeaders,
+        imageOrigin: detail.imageRequestOrigin,
         readingDirection: detail.readingDirection,
         spreadStartIndex: detail.spreadStartIndex,
         initialPageIndex: open.startPage,
@@ -1068,6 +1069,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         key: const ValueKey('episode-preview'),
         images: detail.previewPages,
         imageHeaders: detail.imageRequestHeaders,
+        imageOrigin: detail.imageRequestOrigin,
         readingDirection: detail.readingDirection,
         spreadStartIndex: detail.spreadStartIndex,
         opensOnEndScreen: widget.checkout != null,

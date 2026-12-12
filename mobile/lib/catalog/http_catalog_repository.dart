@@ -1522,6 +1522,8 @@ class HttpCatalogRepository implements CatalogRepository {
       return null;
     }
     final episode = body.episode;
+    final images = _parseEpisodeImages(body.images, 'images');
+    final previewPages = _parseEpisodeImages(body.previewPages, 'previewPages');
     return EpisodeDetail(
       episode: _episode(episode, 'episode'),
       seriesId: seriesId,
@@ -1533,9 +1535,9 @@ class HttpCatalogRepository implements CatalogRepository {
         'series',
       ),
       access: EpisodeAccess.fromWire(body.access),
-      images: _parseEpisodeImages(body.images, 'images'),
+      images: images,
       previewImages: _parseEpisodeImages(body.previewImages, 'previewImages'),
-      previewPages: _parseEpisodeImages(body.previewPages, 'previewPages'),
+      previewPages: previewPages,
       entitlementSource: EpisodeEntitlementSource.fromWire(
         body.entitlementSource,
       ),
@@ -1548,7 +1550,10 @@ class HttpCatalogRepository implements CatalogRepository {
         body.hasNextFreeEpisode(),
         body.nextFreeEpisode,
       ),
-      imageRequestHeaders: config.imageRequestHeaders(accessToken),
+      imageRequestHeaders: config.imageRequestHeaders(accessToken, [
+        for (final page in [...images, ...previewPages]) page.url,
+      ]),
+      imageRequestOrigin: config.baseUri,
       previewImageRequestHeaders: config.publicImageRequestHeaders,
       ageRating: _parseAgeRating(series),
       creators: _parseCreators(episode.creators),

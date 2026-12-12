@@ -326,8 +326,9 @@ void main() {
           catalog: catalog,
           library: library,
           readerId: () => auth.session?.userPublicId ?? '',
-          openImages: () => EpisodeImageClient(
+          openImages: (credentialOrigin) => EpisodeImageClient(
             pages: library,
+            credentialOrigin: credentialOrigin,
             httpClient: MockClient((request) async {
               imageRequests.add(request.url);
               await imageGate?.future;

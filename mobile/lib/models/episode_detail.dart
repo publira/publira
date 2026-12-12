@@ -184,6 +184,7 @@ class EpisodeDetail {
     this.nextEpisode,
     this.nextFreeEpisode,
     this.imageRequestHeaders = const {},
+    this.imageRequestOrigin,
     this.previewImageRequestHeaders = const {},
     this.ageRating,
     this.creators = const [],
@@ -252,6 +253,11 @@ class EpisodeDetail {
   /// with the pages because the same read decided both which pages exist and
   /// who is asking for them.
   final Map<String, String> imageRequestHeaders;
+
+  /// The origin [imageRequestHeaders] were issued for, and the only one the
+  /// reader's credential in them may be sent to; `null` on a copy read off the
+  /// device, whose headers carry none.
+  final Uri? imageRequestOrigin;
 
   /// Headers [previewImages] are fetched with. A preview is the same for every
   /// reader and its route reads no credential, so they never carry the
