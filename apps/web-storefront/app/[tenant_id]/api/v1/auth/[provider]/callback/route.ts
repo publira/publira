@@ -39,6 +39,7 @@ import type { SignInRequest } from "#lib/social-sign-in";
 import {
   CONFIRMING_SCREENS,
   signInFailurePath,
+  signInRefusalNotice,
   signUpClosedPath,
 } from "#lib/social-sign-in-paths";
 import type { SignInOrigin } from "#lib/social-sign-in-paths";
@@ -191,12 +192,7 @@ const finishLogin = async (
     return seeOther(await signUpClosedPath(request));
   }
 
-  return failure(
-    request,
-    rpcNotice(outcome.error, "social_failed", {
-      precondition: "social_refused",
-    })
-  );
+  return failure(request, signInRefusalNotice(outcome.error));
 };
 
 /**

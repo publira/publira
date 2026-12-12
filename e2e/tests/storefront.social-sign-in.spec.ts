@@ -140,12 +140,10 @@ const openMailedLink = async (
 };
 
 /**
- * What the sign-in screen says of a token the API cannot verify: the shared
- * copy for an ended session, which a reader who has none yet should not be
- * shown (#7341).
+ * What the sign-in screen says of a token the API cannot verify: that the
+ * sign-in failed, not that a session the reader never had has ended.
  */
-const UNVERIFIABLE_TOKEN_MESSAGE =
-  "Your session is no longer valid. Please sign in again.";
+const UNVERIFIABLE_TOKEN_MESSAGE = "Could not sign in. Please try again.";
 
 const currentSession = async (page: Page): Promise<string | undefined> =>
   sessionCookieValue(await page.context().cookies(), HOST_SESSION_COOKIE_NAME);

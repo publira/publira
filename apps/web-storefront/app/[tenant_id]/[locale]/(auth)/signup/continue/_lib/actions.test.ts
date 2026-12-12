@@ -241,6 +241,20 @@ describe("continueSignUpAction", () => {
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
 
+  it("says the sign-in failed, not that a session ended, for a held token the API no longer verifies", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      error: new ConnectError("invalid ID token", Code.Unauthenticated),
+      kind: "refused",
+    });
+
+    const destination = await redirectedTo(form());
+
+    expect(destination.pathname).toBe("/en/login");
+    expect(destination.searchParams.get("notice")).toBe("social_failed");
+    expect(mockClearPendingSignUp).toHaveBeenCalledOnce();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+  });
+
   it("asks for the code before writing a session when the account has an authenticator", async () => {
     mockLoginWithIdToken.mockResolvedValueOnce({
       challenge: { expiresAt: "2030-01-01T00:05:00Z", token: "chl" },
