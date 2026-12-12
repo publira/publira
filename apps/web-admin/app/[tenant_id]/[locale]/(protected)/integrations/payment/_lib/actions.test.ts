@@ -631,7 +631,7 @@ describe("removeTenantPaymentProviderAction", () => {
 
     expect(result).toEqual({
       message:
-        "Stripe stays removed: it was removed less than 90 days ago, something it took can still be refunded, or it bills a subscription.",
+        "Stripe stays removed: it was removed less than 90 days ago, something it sold in the last year can still be refunded, or it bills a subscription.",
       ok: true,
     });
   });

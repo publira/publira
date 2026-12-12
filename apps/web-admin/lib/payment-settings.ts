@@ -588,8 +588,8 @@ export const upsertTenantPaymentProvider = async (
 
 /**
  * Removes a provider the tenant holds: the first time it is kept, removed, for
- * what it already took, and again it is deleted once nothing it took can still
- * be refunded.
+ * what it already took, and again it is deleted once nothing it sold in the
+ * last year can still be refunded.
  */
 export const removeTenantPaymentProvider = async (
   input: { tenantId: string; provider: string },

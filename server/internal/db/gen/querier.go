@@ -5335,9 +5335,14 @@ type Querier interface {
 	// test ones included, which keeps the tenant currency from changing.
 	TenantHasPurchases(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// Whether the provider still has something of the tenant's to act on: a
-	// payment of a purchase that is neither refunded in full nor lost to a
-	// dispute, which a refund may still reach, or a subscription it goes on
-	// billing.
+	// payment that is neither refunded in full nor lost to a dispute, which a
+	// refund may still reach, of a live purchase made at or after sold_since or
+	// of any purchase whose refund staff asked for and the provider has yet to
+	// settle, or a subscription it goes on billing. A test purchase moved no
+	// money, so no refund of it is owed, but a refund already asked for is
+	// followed to its end with the provider's credentials however old the sale.
+	// A staff revocation is made only for a refund in full and lifted if it does
+	// not happen, so one on a purchase not yet refunded is such a refund.
 	TenantPaymentProviderHasOpenPayments(ctx context.Context, arg TenantPaymentProviderHasOpenPaymentsParams) (bool, error)
 	// Records that the image changed after one of its ratios was replaced.
 	TouchCampaignBannerImage(ctx context.Context, arg TouchCampaignBannerImageParams) error

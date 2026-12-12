@@ -254,6 +254,80 @@ func TestStoreRetiresAProviderThatStillHasPayments(t *testing.T) {
 	}
 }
 
+// A test purchase and a sale older than [paymentsettings.RefundWindow] keep no
+// retired provider's credentials, refunded or not, while a live sale younger
+// than it does, and so does a refund staff asked for that the provider has yet
+// to settle, however old the sale.
+func TestStoreDeletesAProviderLeftWithTestAndOldSales(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	tenant := pg.SeedTenant(t, "PAYOLDSALE01", "pay-old-sale.example.com", "Pay Old Sale")
+	reader := pg.SeedEndUser(t, tenant.ID, "PAYOLDSALEU1", "old-sale@example.com", "Reader")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "PAYOLDSALES1"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "PAYOLDSALEE1", Price: 500})
+
+	store := newIntegrationStore(t, pg.DB, &bytes.Buffer{})
+	if _, err := store.UpsertProvider(ctx, tenant.ID, stripeProvider(true), paymentsettings.AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider stripe: %v", err)
+	}
+	insertSale := func(paymentID string, purchasedAt time.Time, isTest bool) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		if _, err := pg.DB.ExecContext(ctx, `
+			INSERT INTO purchases (id, tenant_id, user_id, episode_id, price_at_purchase, currency, purchased_at,
+				provider, provider_checkout_id, provider_payment_id, is_test)
+			VALUES ($1, $2, $3, $4, 500, 'JPY', $5, 'stripe', $6, $6, $7)
+		`, id, tenant.ID, reader.ID, episode.ID, purchasedAt, paymentID, isTest); err != nil {
+			t.Fatalf("insert purchase %s: %v", paymentID, err)
+		}
+		return id
+	}
+	insertSale("pi_test_sale", time.Now(), true)
+	old := insertSale("pi_old_sale", time.Now().Add(-paymentsettings.RefundWindow-time.Hour), false)
+	recent := insertSale("pi_recent_sale", time.Now(), false)
+
+	if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || !retired {
+		t.Fatalf("RemoveProvider stripe: retired %v, %v; want it retired", retired, err)
+	}
+	retireLongAgo(t, ctx, pg.DB, tenant.ID, stripe.ID)
+	if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || !retired {
+		t.Fatalf("removing it past the grace with a live sale younger than the refund window: retired %v, %v; want it kept retired", retired, err)
+	}
+
+	// Once the young live sale is older than the window too, the test sale and
+	// the old sale left unrefunded beside it no longer keep the provider.
+	if _, err := pg.DB.ExecContext(ctx, `UPDATE purchases SET purchased_at = $2 WHERE id = $1`,
+		recent, time.Now().Add(-paymentsettings.RefundWindow-time.Hour)); err != nil {
+		t.Fatalf("age the recent sale: %v", err)
+	}
+
+	// A refund staff asked for on the old sale, in full or in part, keeps it
+	// until the provider settles the refund.
+	for _, pending := range []struct{ name, set, clear string }{
+		{"in full", `revoked_at = now(), revocation_reason = 'staff'`, `revoked_at = NULL, revocation_reason = NULL`},
+		{"in part", `staff_refund_requested_amount = 100`, `staff_refund_requested_amount = NULL`},
+	} {
+		if _, err := pg.DB.ExecContext(ctx, `UPDATE purchases SET `+pending.set+` WHERE id = $1`, old); err != nil {
+			t.Fatalf("ask for a refund %s: %v", pending.name, err)
+		}
+		if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || !retired {
+			t.Fatalf("removing it with a refund %s waiting on an old sale: retired %v, %v; want it kept retired", pending.name, retired, err)
+		}
+		if _, err := pg.DB.ExecContext(ctx, `UPDATE purchases SET `+pending.clear+` WHERE id = $1`, old); err != nil {
+			t.Fatalf("settle the refund %s: %v", pending.name, err)
+		}
+	}
+
+	if _, retired, err := store.RemoveProvider(ctx, tenant.ID, stripe.ID, paymentsettings.AuditMeta{}); err != nil || retired {
+		t.Fatalf("removing it with only test and old sales left: retired %v, %v; want it deleted", retired, err)
+	}
+	if _, _, err := store.LoadProvider(ctx, tenant.ID, stripe.ID); !errors.Is(err, paymentsettings.ErrProviderNotHeld) {
+		t.Fatalf("LoadProvider of the deleted provider: %v; want ErrProviderNotHeld", err)
+	}
+}
+
 // Every provider the tenant sells through charges in the tenant's currency,
 // so a provider that does not is refused beside it, and a currency one of
 // them does not charge in is refused for all of them.

@@ -8,6 +8,7 @@ package dbmodels
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -147,6 +148,11 @@ SELECT (
                 AND p.provider_payment_id IS NOT NULL
                 AND p.refunded_at IS NULL
                 AND p.dispute_lost_at IS NULL
+                AND (
+                    (NOT p.is_test AND p.purchased_at >= $3::timestamptz)
+                    OR p.staff_refund_requested_amount IS NOT NULL
+                    OR p.revocation_reason = 'staff'
+                )
         )
         OR EXISTS (
             SELECT 1
@@ -159,16 +165,22 @@ SELECT (
 `
 
 type TenantPaymentProviderHasOpenPaymentsParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	Provider string    `json:"provider"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	Provider  string    `json:"provider"`
+	SoldSince time.Time `json:"sold_since"`
 }
 
 // Whether the provider still has something of the tenant's to act on: a
-// payment of a purchase that is neither refunded in full nor lost to a
-// dispute, which a refund may still reach, or a subscription it goes on
-// billing.
+// payment that is neither refunded in full nor lost to a dispute, which a
+// refund may still reach, of a live purchase made at or after sold_since or
+// of any purchase whose refund staff asked for and the provider has yet to
+// settle, or a subscription it goes on billing. A test purchase moved no
+// money, so no refund of it is owed, but a refund already asked for is
+// followed to its end with the provider's credentials however old the sale.
+// A staff revocation is made only for a refund in full and lifted if it does
+// not happen, so one on a purchase not yet refunded is such a refund.
 func (q *Queries) TenantPaymentProviderHasOpenPayments(ctx context.Context, arg TenantPaymentProviderHasOpenPaymentsParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, TenantPaymentProviderHasOpenPayments, arg.TenantID, arg.Provider)
+	row := q.db.QueryRowContext(ctx, TenantPaymentProviderHasOpenPayments, arg.TenantID, arg.Provider, arg.SoldSince)
 	var open bool
 	err := row.Scan(&open)
 	return open, err
