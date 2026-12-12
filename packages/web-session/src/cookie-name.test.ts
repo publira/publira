@@ -115,28 +115,40 @@ const cookieJar = (values: Record<string, string>) => ({
 describe("readHostCookie", () => {
   const name = "__Host-publira_web_storefront_auth";
 
-  it("reads the plain name, which the release before keeps current", () => {
-    expect(
-      readHostCookie(cookieJar({ publira_web_storefront_auth: "plain" }), name)
-    ).toBe("plain");
+  it("reads the prefixed name", () => {
+    expect(readHostCookie(cookieJar({ [name]: "prefixed" }), name)).toBe(
+      "prefixed"
+    );
   });
 
-  it("reads what the release before wrote over a prefixed value it left behind", () => {
+  it("reads the prefixed name over a plain one beside it", () => {
     expect(
       readHostCookie(
         cookieJar({
-          [name]: "written-before",
-          publira_web_storefront_auth: "written-since",
+          [name]: "written-here",
+          publira_web_storefront_auth: "written-by-a-sibling",
         }),
         name
       )
-    ).toBe("written-since");
+    ).toBe("written-here");
   });
 
-  it("answers undefined once the release before deleted the plain name, whatever the prefixed one still holds", () => {
+  it("answers undefined for a plain name alone, which a sibling host can write", () => {
     expect(
-      readHostCookie(cookieJar({ [name]: "written-before" }), name)
+      readHostCookie(
+        cookieJar({ publira_web_storefront_auth: "written-by-a-sibling" }),
+        name
+      )
     ).toBeUndefined();
+  });
+
+  it("reads the name it is given where the name carries no prefix", () => {
+    expect(
+      readHostCookie(
+        cookieJar({ publira_web_storefront_auth: "plain" }),
+        "publira_web_storefront_auth"
+      )
+    ).toBe("plain");
   });
 });
 

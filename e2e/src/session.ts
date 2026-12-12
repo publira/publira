@@ -78,7 +78,8 @@ const resolveJwtSecret = (): Uint8Array => {
 
 /**
  * A sign-in cookie's names: the apps write and delete one under its `__Host-`
- * name and under the plain name it had before, which is the one they read.
+ * name, which is the one they read, and under the plain name it had before,
+ * which the release before reads.
  */
 const signInCookieNames = (name: string): string[] => [
   ...new Set([name, name.replace(/^__Host-/u, "")]),
