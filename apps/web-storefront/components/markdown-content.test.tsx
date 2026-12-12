@@ -40,6 +40,27 @@ describe("MarkdownContent", () => {
     expect(contact.getAttribute("rel")).toBeNull();
   });
 
+  it("keeps a link whose author named a locale on that locale, in the same tab", () => {
+    render(
+      <MarkdownContent
+        content={[
+          "Read it [in English](/en/contact?topic=help)",
+          "or [in Japanese](/ja/contact#form).",
+        ].join(" ")}
+      />
+    );
+
+    for (const [name, href] of [
+      ["in English", "/en/contact?topic=help"],
+      ["in Japanese", "/ja/contact#form"],
+    ]) {
+      const link = screen.getByRole("link", { name });
+
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.getAttribute("target")).toBeNull();
+    }
+  });
+
   it("opens a link that leaves the site in a new tab, as written", () => {
     render(
       <MarkdownContent

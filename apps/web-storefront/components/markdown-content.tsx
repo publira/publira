@@ -1,8 +1,11 @@
 import { cn, isSameOriginPath } from "@publira/utils";
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { splitLocalePathname } from "#lib/locale-path";
 
 import { LocaleLink } from "./locale-link";
 
@@ -49,16 +52,25 @@ const horizontalAlignClassName = (
 
 const LINK_CLASS_NAME = "text-primary underline underline-offset-4";
 
-const markdownComponents: Components = {
-  // A path on this site is a page of the site, so it keeps the reader's
-  // language and tab the way the site's own links do. Anything else leaves
-  // the site and opens beside it.
-  a: ({ href, children }) =>
-    href !== undefined && isSameOriginPath(href) ? (
-      <LocaleLink className={LINK_CLASS_NAME} href={href}>
-        {children}
-      </LocaleLink>
-    ) : (
+// Whether a path on the site already starts with a locale, so its author chose
+// the language it opens in.
+const namesLocale = (href: string): boolean =>
+  splitLocalePathname(href.split(/[?#]/u, 1)[0] ?? href).locale !== null;
+
+/**
+ * A path on this site is a page of the site, so it stays in the reader's tab
+ * and, unless its author named a language, in the reader's language, the way
+ * the site's own links do. Anything else leaves the site and opens beside it.
+ */
+const MarkdownLink = ({
+  children,
+  href,
+}: {
+  children?: ReactNode;
+  href?: string;
+}) => {
+  if (href === undefined || !isSameOriginPath(href)) {
+    return (
       <a
         className={LINK_CLASS_NAME}
         href={href}
@@ -67,7 +79,28 @@ const markdownComponents: Components = {
       >
         {children}
       </a>
-    ),
+    );
+  }
+
+  if (namesLocale(href)) {
+    return (
+      <Link className={LINK_CLASS_NAME} href={href}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <LocaleLink className={LINK_CLASS_NAME} href={href}>
+      {children}
+    </LocaleLink>
+  );
+};
+
+const markdownComponents: Components = {
+  a: ({ href, children }) => (
+    <MarkdownLink href={href}>{children}</MarkdownLink>
+  ),
   // An indented paragraph behind a hairline. Italic would be a second signal
   // saying the same thing, and in a CJK face it is a slant applied to letter-
   // forms that were never drawn with one.
