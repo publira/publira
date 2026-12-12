@@ -112,6 +112,13 @@ http:
       headers:
         customRequestHeaders:
           X-Forwarded-CountryRegion: ""
+    # A payment notification is tens of kilobytes, and web-storefront reads at
+    # most 64 KiB of one, so a body past 1 MiB is answered 413 here and never
+    # reaches it. Traefik holds the body it reads for this, which it does on
+    # this router alone.
+    limit-payment-webhook-body:
+      buffering:
+        maxRequestBodyBytes: 1048576
 {{- range $allowances }}
     rate-limit-{{ .name }}:{{ template "rateLimit" (dict "average" .average "burst" .burst) }}
 {{- if $hops }}
@@ -157,6 +164,16 @@ http:
       service: web-storefront
       middlewares: [rate-limit-search-page-trusted-hop]
 {{- end }}
+
+    # The payment webhooks, with a bound on the body of their own. Priority 104
+    # puts it above the routers of the site's pages, the trusted hop's
+    # included, since a notification carries no region.
+    web-storefront-payment-webhook:
+      rule: '({{ template "hosts" $site }}) && PathPrefix(`/api/v1/webhook/payment/`)'
+      priority: 104
+      entryPoints: [web]
+      service: web-storefront
+      middlewares: [strip-country-region, limit-payment-webhook-body]
 
     # The public API on a tenant's site, and rpc-console below on a console
     # host, so priority 105 puts it above the host routers. The prefix ends at

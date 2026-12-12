@@ -134,6 +134,13 @@ assert_webhook_delivered "SendGrid post reaches web-storefront intact" localhost
 assert_webhook_delivered "Resend post reaches web-storefront intact" localhost /api/v1/webhook/email/resend web-storefront 1024 "${PUBLIRA_ROUTING_RESEND_HEADERS[@]}"
 assert_webhook_delivered "SendGrid post of 32 MiB reaches web-storefront whole" localhost /api/v1/webhook/email/sendgrid web-storefront 33554432 "${PUBLIRA_ROUTING_SENDGRID_HEADERS[@]}"
 
+# A payment notification is tens of kilobytes. The edge passes one of up to
+# 1 MiB on to web-storefront and answers one that declares more itself, and
+# no more than 1 MiB of one sent without a length reaches web-storefront.
+assert_webhook_delivered "payment notification of 1 MiB reaches web-storefront whole" localhost /api/v1/webhook/payment/stripe web-storefront 1048576
+assert_body_refused "payment notification past 1 MiB is refused by the edge" localhost /api/v1/webhook/payment/stripe 1048577
+assert_chunked_body_bounded "chunked payment notification past 1 MiB stops at the edge" localhost /api/v1/webhook/payment/stripe 2097152 1048576
+
 # A reader's icon upload is the largest request the public API reads: an image
 # of up to 10 MiB in the base64 of the JSON encoding, and the fields beside it.
 # It has to reach the api backend whole on the tenant site.

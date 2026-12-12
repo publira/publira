@@ -131,6 +131,22 @@ server {
     include /etc/nginx/templates/snippets/proxy-headers.conf;
 
     include /etc/nginx/templates/snippets/app-routes.conf;
+
+    # An inbound email webhook carries a whole mail with its attachments, which
+    # SendGrid accepts up to 30 MB and web-storefront reads up to 32 MiB of. A
+    # longer prefix than app-routes.conf's /, so it wins.
+    location ^~ /api/v1/webhook/email/ {
+        client_max_body_size 33m;
+        proxy_pass http://$publira_app;
+    }
+
+    # A payment notification is tens of kilobytes, and web-storefront reads at
+    # most 64 KiB of one, so a body past 1 MiB is answered 413 here and never
+    # reaches it.
+    location ^~ /api/v1/webhook/payment/ {
+        client_max_body_size 1m;
+        proxy_pass http://$publira_app;
+    }
 }
 
 # The tenant console.

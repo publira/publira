@@ -231,6 +231,7 @@ PUBLIRA_ROUTING_CADDY_ROOT="${RUN_DIR}/caddy-root.crt"
 PUBLIRA_ROUTING_ROUTERS=(
   web-storefront
   web-storefront-search
+  web-storefront-payment-webhook
   web-admin
   rpc
   rpc-search
@@ -243,9 +244,10 @@ if [[ -n "${PUBLIRA_ROUTING_PLATFORM_HOSTS// /}" ]]; then
 fi
 
 # Middleware names from the same file. The first two are attached to the
-# `web` entrypoint in the static configuration, the third to every router, and
-# the rate limits to the routers of a tenant's site and image hosts, so a
-# router refuses requests until the file provider has advertised them;
+# `web` entrypoint in the static configuration, the third to every router, the
+# rate limits to the routers of a tenant's site and image hosts, and the bound
+# on a body to the payment webhooks' router, so a router refuses requests
+# until the file provider has advertised them;
 # waiting for them turns that into one readable message instead of a wall of
 # failing probes.
 PUBLIRA_ROUTING_MIDDLEWARES=(
@@ -256,6 +258,7 @@ PUBLIRA_ROUTING_MIDDLEWARES=(
   rate-limit-search-rpc
   rate-limit-search-page
   rate-limit-images
+  limit-payment-webhook-body
 )
 
 # W3C Trace Context a caller could forge. echo.ts reports each of these
@@ -1031,6 +1034,68 @@ assert_upload_delivered() {
   done
 
   routing_log "ok: ${name} → ${want_backend}${path} with ${bytes} bytes and its headers intact"
+}
+
+# A POST whose Content-Length declares more than the edge admits on its path,
+# which the edge has to answer 413 itself without passing any of it on.
+assert_body_refused() {
+  local name="$1" host="$2" path="$3" bytes="$4"
+  local payload response code body actual_backend
+  payload="$(mktemp)"
+  response="$(mktemp)"
+  head -c "${bytes}" /dev/zero > "${payload}"
+  code="$(
+    curl -sS -o "${response}" -w '%{http_code}' --max-time 60 \
+      -X POST \
+      -H "Host: ${host}" \
+      --data-binary "@${payload}" \
+      "http://127.0.0.1:${PUBLIRA_ROUTING_EDGE_PORT}${path}" 2> /dev/null || true
+  )"
+  body="$(cat "${response}" 2> /dev/null || true)"
+  rm -f "${payload}" "${response}"
+
+  actual_backend="$(json_string_field "${body}" backend)"
+  if [[ -n "${actual_backend}" ]]; then
+    routing_fail "${name}: reached backend '${actual_backend}' (want none) host=${host} POST ${path} bytes=${bytes} body=${body}"
+  fi
+  if [[ "${code}" != "413" ]]; then
+    routing_fail "${name}: HTTP ${code} (want 413 from the edge) host=${host} POST ${path} bytes=${bytes} body=${body}"
+  fi
+
+  routing_log "ok: ${name} → 413 from the edge for ${bytes} bytes"
+}
+
+# The same POST sent chunked, with no length for the edge to refuse it by up
+# front. No more than `limit` bytes of it may reach a backend: an edge that
+# reads the body ahead of the backend answers it 413 itself, and one that
+# streams it on cuts it off at `limit`, so the backend never answers it.
+assert_chunked_body_bounded() {
+  local name="$1" host="$2" path="$3" bytes="$4" limit="$5"
+  local payload response code body actual_backend actual_bytes
+  payload="$(mktemp)"
+  response="$(mktemp)"
+  head -c "${bytes}" /dev/zero > "${payload}"
+  code="$(
+    curl -sS -o "${response}" -w '%{http_code}' --max-time 60 \
+      -X POST \
+      -H "Host: ${host}" \
+      -H "Transfer-Encoding: chunked" \
+      --data-binary "@${payload}" \
+      "http://127.0.0.1:${PUBLIRA_ROUTING_EDGE_PORT}${path}" 2> /dev/null || true
+  )"
+  body="$(cat "${response}" 2> /dev/null || true)"
+  rm -f "${payload}" "${response}"
+
+  actual_backend="$(json_string_field "${body}" backend)"
+  actual_bytes="$(json_number_field "${body}" bytes)"
+  if [[ -n "${actual_backend}" ]] && ((${actual_bytes:-0} > limit)); then
+    routing_fail "${name}: backend '${actual_backend}' received ${actual_bytes} bytes (want at most ${limit}) host=${host} POST ${path} bytes=${bytes} body=${body}"
+  fi
+  if [[ "${code}" == "200" ]]; then
+    routing_fail "${name}: HTTP 200 (want the body refused or cut off) host=${host} POST ${path} bytes=${bytes} body=${body}"
+  fi
+
+  routing_log "ok: ${name} → HTTP ${code}, no more than ${limit} bytes passed on"
 }
 
 # A POST whose answer the backend sends a newline at a time over `seconds`
