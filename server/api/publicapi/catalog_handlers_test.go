@@ -724,7 +724,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIESPUB", tenantID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "is_published", "published_at", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}).
 			AddRow(
 				seriesID,
 				"SERIESPUB",
@@ -739,8 +739,6 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 				[]byte("{1,4}"),
 				"r15",
 				"immediate",
-				true,
-				now,
 				// The one episode is priced, so this is the count of a free
 				// window standing open on it.
 				int32(1),
@@ -944,30 +942,6 @@ func TestCatalogGetEpisodeDetailFailsOnAStoredRatingItDoesNotKnow(t *testing.T) 
 	assertPublicExpectations(t, mock)
 }
 
-func TestCatalogGetSeriesDetailReturnsPermissionDeniedForUnpublishedSeries(t *testing.T) {
-	testServer, mock := newTestPublicServer(t)
-
-	tenantID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC()
-	expectTenantLookup(mock, tenantID, "TENANT", now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
-		WithArgs("web", "ja", "SERIES_DRAFT", tenantID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "is_published", "published_at", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}).
-			AddRow(uuid.Must(uuid.NewV7()), "SERIES_DRAFT", "Draft Series", nil, nil, nil, nil, "", "ja", "ongoing", []byte("{}"), "all", nil, false, nil, int32(0), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte("{ja}")))
-
-	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
-	_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		PublicId: "SERIES_DRAFT",
-	})
-
-	if connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("GetSeriesDetail code = %v, want %v", connect.CodeOf(err), connect.CodePermissionDenied)
-	}
-
-	assertPublicExpectations(t, mock)
-}
-
 func TestCatalogGetSeriesDetailReturnsNotFoundForMissingSeries(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
@@ -976,7 +950,7 @@ func TestCatalogGetSeriesDetailReturnsNotFoundForMissingSeries(t *testing.T) {
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIES_MISSING", tenantID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "is_published", "published_at", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "label_public_id", "label_name", "eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale", "status", "schedule_weekdays", "age_rating", "comment_mode", "free_episode_count", "creators", "genres", "tags", "episodes", "published_locales"}))
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{

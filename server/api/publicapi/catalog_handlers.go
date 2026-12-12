@@ -908,10 +908,6 @@ func (s *apiServer) GetSeriesDetail(
 		}
 		return nil, s.internalDBError(ctx, "failed to get series detail", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
-	if !row.IsPublished || !row.PublishedAt.Valid || row.PublishedAt.Time.After(time.Now()) {
-		return nil, connect.NewError(connect.CodePermissionDenied, "series is not published")
-	}
-
 	creators := make([]creatorJSON, 0)
 	if len(row.Creators) > 0 {
 		if err := json.Unmarshal(row.Creators, &creators); err != nil {

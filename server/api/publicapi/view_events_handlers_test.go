@@ -579,11 +579,11 @@ func TestGetSeriesDetailRecordsNoViewEvent(t *testing.T) {
 			"id", "public_id", "title", "label_public_id", "label_name",
 			"eye_catch_image_id", "eye_catch_image_updated_at", "synopsis", "title_locale",
 			"status", "schedule_weekdays", "age_rating", "comment_mode",
-			"is_published", "published_at", "free_episode_count", "creators",
+			"free_episode_count", "creators",
 			"genres", "tags", "episodes", "published_locales",
 		}).AddRow(
 			seriesID, "SERIES001", "Series Title", nil, nil, nil, nil,
-			"Synopsis", "ja", "ongoing", []byte("{}"), "all", nil, true, now.UTC(), int32(0), []byte(`[]`),
+			"Synopsis", "ja", "ongoing", []byte("{}"), "all", nil, int32(0), []byte(`[]`),
 			[]byte(`[]`), []byte(`[]`), []byte(`[]`), []byte("{ja}"),
 		))
 	// The series states no comment mode, so the tenant's own is what the

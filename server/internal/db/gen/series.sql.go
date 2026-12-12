@@ -454,8 +454,6 @@ SELECT s.id,
     -- caller resolves the two, so this read carries the override rather than
     -- the answer.
     sl.comment_mode,
-    s.is_published,
-    s.published_at,
     (
         SELECT COUNT(*)
         FROM published_free_episodes fe
@@ -627,8 +625,12 @@ FROM series s
     LEFT JOIN creator_images ci ON ci.id = c.icon_image_id
 WHERE s.public_id = $3
     AND s.tenant_id = $4
-    -- A series the calling surface may not show is no row, which the caller
-    -- answers exactly as it answers an unpublished one.
+    -- A series that is unpublished, scheduled, or one the calling surface may
+    -- not show is no row, so the caller answers it exactly as it answers a
+    -- public id that names nothing.
+    AND s.is_published = true
+    AND s.published_at IS NOT NULL
+    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
         FROM series_surfaces ss
@@ -668,8 +670,6 @@ type GetSeriesDetailRow struct {
 	ScheduleWeekdays       []int32         `json:"schedule_weekdays"`
 	AgeRating              sql.NullString  `json:"age_rating"`
 	CommentMode            sql.NullString  `json:"comment_mode"`
-	IsPublished            bool            `json:"is_published"`
-	PublishedAt            sql.NullTime    `json:"published_at"`
 	FreeEpisodeCount       int32           `json:"free_episode_count"`
 	Creators               json.RawMessage `json:"creators"`
 	Genres                 json.RawMessage `json:"genres"`
@@ -704,8 +704,6 @@ func (q *Queries) GetSeriesDetail(ctx context.Context, arg GetSeriesDetailParams
 		pq.Array(&i.ScheduleWeekdays),
 		&i.AgeRating,
 		&i.CommentMode,
-		&i.IsPublished,
-		&i.PublishedAt,
 		&i.FreeEpisodeCount,
 		&i.Creators,
 		&i.Genres,
