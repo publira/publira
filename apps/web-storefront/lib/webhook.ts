@@ -53,7 +53,9 @@ const unavailable = () =>
 /**
  * The tenant the host of a webhook request names, or the answer for a host
  * that names none: 404 for a host no tenant has, and 503, which every sender
- * retries, while the lookup fails or the tenant is suspended.
+ * retries, while the API cannot answer the lookup or the tenant is suspended.
+ * A failure no RPC code accounts for is thrown, so that it is logged as the
+ * defect it is rather than answered as an outage.
  *
  * The webhooks are left out of `proxy.ts`, which resolves the tenant for every
  * other path, because Next.js copies the body of every request the proxy sees
@@ -69,7 +71,9 @@ export const resolveWebhookTenantId = async (
     tenant = await resolveTenantByDomain(
       getTenantDomainCandidates(request.headers)
     );
-  } catch {
+  } catch (error) {
+    rethrowUnclassifiedRpcError(error);
+
     return unavailable();
   }
 

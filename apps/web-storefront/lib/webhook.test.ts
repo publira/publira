@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockResolveTenant } = vi.hoisted(() => ({
@@ -68,12 +69,23 @@ describe("resolveWebhookTenantId", () => {
     expect(response.headers.get("Retry-After")).toBe("30");
   });
 
-  it("answers a retryable 503 when the lookup fails", async () => {
-    mockResolveTenant.mockRejectedValue(new Error("unavailable"));
+  it("answers a retryable 503 while the API cannot answer the lookup", async () => {
+    mockResolveTenant.mockRejectedValue(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
 
     const response = await answerOf(notification());
 
     expect(response.status).toBe(503);
     expect(response.headers.get("Retry-After")).toBe("30");
+  });
+
+  it.each([
+    ["an internal RPC error", new ConnectError("broken", Code.Internal)],
+    ["a throw that is not an RPC error", new TypeError("bad mapping")],
+  ])("throws %s rather than answer it as an outage", async (_, error) => {
+    mockResolveTenant.mockRejectedValue(error);
+
+    await expect(resolveWebhookTenantId(notification())).rejects.toBe(error);
   });
 });
