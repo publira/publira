@@ -49,7 +49,7 @@ func (s *apiServer) tippableEpisode(
 		return dbmodels.GetTippableEpisodeForTenantRow{}, connect.NewError(connect.CodeFailedPrecondition, "the tenant takes no tips")
 	}
 	if !slices.Contains(amounts, amount) {
-		return dbmodels.GetTippableEpisodeForTenantRow{}, rpcerrors.NewFieldViolationError(connect.CodeFailedPrecondition,
+		return dbmodels.GetTippableEpisodeForTenantRow{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument,
 			errors.New("amount is not one of the tenant's tip amounts"), "amount")
 	}
 	episode, err := s.queriesFor(ctx).GetTippableEpisodeForTenant(ctx, dbmodels.GetTippableEpisodeForTenantParams{
@@ -59,7 +59,7 @@ func (s *apiServer) tippableEpisode(
 		Locale:   readerLocale,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
-		return dbmodels.GetTippableEpisodeForTenantRow{}, connect.NewError(connect.CodeFailedPrecondition, "episode is not published")
+		return dbmodels.GetTippableEpisodeForTenantRow{}, connect.NewError(connect.CodeNotFound, "episode not found")
 	}
 	if err != nil {
 		return dbmodels.GetTippableEpisodeForTenantRow{}, s.internalDBError(ctx, "failed to get the episode to tip", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
@@ -74,16 +74,15 @@ func (s *apiServer) StartTipCheckout(
 	ctx context.Context,
 	req *publirav1.StartTipCheckoutRequest,
 ) (*publirav1.StartTipCheckoutResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err
 	}
 	surface, err := checkoutSurface(req.Client)
-	if err != nil {
-		return nil, err
-	}
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -207,6 +206,10 @@ func (s *apiServer) StartStoreTip(
 	ctx context.Context,
 	req *publirav1.StartStoreTipRequest,
 ) (*publirav1.StartStoreTipResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err
@@ -218,10 +221,6 @@ func (s *apiServer) StartStoreTip(
 	store := req.Store
 	if store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE && store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "store is required")
-	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
 	}
 	// An intent is written again on every start, as a purchase's is, so a tip
 	// spends the allowance a store purchase does.

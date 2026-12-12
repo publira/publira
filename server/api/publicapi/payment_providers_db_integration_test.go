@@ -158,8 +158,8 @@ func TestDBATenantHoldingTwoProvidersSellsThroughTheOneTheReaderNames(t *testing
 	// A notification is verified against the credentials of the provider its
 	// route names, never another the tenant holds.
 	payload, headers := payjpFixture.CheckoutCompleted(t, payjpFixture.Credentials(), paid[1].checkout)
-	if _, err := purchases.ProcessPaymentWebhook(ctx, paymentWebhookRequest(tenant.ID.String(), stripe.ID, payload, headers)); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("PAY.JP's notification on Stripe's route: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+	if _, err := purchases.ProcessPaymentWebhook(ctx, paymentWebhookRequest(tenant.ID.String(), stripe.ID, payload, headers)); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("PAY.JP's notification on Stripe's route: code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
 	// PAY.JP switched off is a provider the tenant holds that cannot take a

@@ -48,8 +48,8 @@ func TestDBAnUnsignedNotificationOfNothingTheTenantStartedIsNotRead(t *testing.T
 			payment := api.Pay(env.credentials, never, "payment_never", 500, "USD", false, time.Now())
 			refunds := env.fixture.Provider().(paymentprovider.RefundFollower).RefundNotification(api.PaymentID(never, "payment_never"))
 			for name, payload := range map[string][]byte{"payment": payment, "refunds": refunds} {
-				if err := env.deliver(t, payload); connect.CodeOf(err) != connect.CodeInvalidArgument {
-					t.Fatalf("%s: delivery error = %v, want InvalidArgument", name, err)
+				if err := env.deliver(t, payload); connect.CodeOf(err) != connect.CodeUnauthenticated {
+					t.Fatalf("%s: delivery error = %v, want Unauthenticated", name, err)
 				}
 			}
 			if got := api.NotificationReads(); got != 0 {
@@ -112,8 +112,8 @@ func TestDBAnUnsignedNotificationOfAnUnknownPaymentIsReadOnlyWhileACheckoutAwait
 			t.Fatalf("payment: %v", err)
 		}
 		stray := api.Authorize(env.credentials, checkoutID, "payment_stray", 500, "USD", false, time.Now())
-		if err := env.deliver(t, stray); connect.CodeOf(err) != connect.CodeInvalidArgument {
-			t.Fatalf("delivery error = %v, want InvalidArgument", err)
+		if err := env.deliver(t, stray); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("delivery error = %v, want Unauthenticated", err)
 		}
 		if got := api.NotificationReads(); got != 1 {
 			t.Fatalf("notifications read from the provider = %d, want 1, the payment kept", got)
@@ -133,8 +133,8 @@ func TestDBAnUnsignedNotificationOfAnUnknownPaymentIsReadOnlyWhileACheckoutAwait
 			t.Fatalf("lapse the checkout: %v", err)
 		}
 		late := api.Authorize(env.credentials, checkoutID, "payment_late", 500, "USD", false, time.Now())
-		if err := env.deliver(t, late); connect.CodeOf(err) != connect.CodeInvalidArgument {
-			t.Fatalf("delivery error = %v, want InvalidArgument", err)
+		if err := env.deliver(t, late); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("delivery error = %v, want Unauthenticated", err)
 		}
 		if got := api.NotificationReads(); got != 0 {
 			t.Fatalf("notifications read from the provider = %d, want 0", got)
