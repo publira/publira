@@ -4,7 +4,6 @@ import {
   authTokenFormSchema,
   authTokenSearchParamSchema,
   emailFormSchema,
-  emailSearchParamSchema,
   nextPathFormSchema,
   nextPathSearchParamSchema,
   passwordFormSchema,
@@ -102,16 +101,6 @@ describe("authTokenFormSchema", () => {
     expect(firstIssue(authTokenEN.safeParse("short"))).toBe(
       "This confirmation link is invalid. Request a new confirmation email."
     );
-  });
-});
-
-describe("emailSearchParamSchema", () => {
-  it("keeps a well-formed email and hides anything else", () => {
-    expect(emailSearchParamSchema.parse("operator@example.com")).toBe(
-      "operator@example.com"
-    );
-    expect(emailSearchParamSchema.parse("not-an-email")).toBe("");
-    expect(emailSearchParamSchema.parse(null)).toBe("");
   });
 });
 

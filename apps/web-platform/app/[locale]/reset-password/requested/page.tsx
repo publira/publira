@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
-import { parseResetPasswordRequestedSearchParams } from "./_lib/search-params";
+import { readResetPasswordRequestedEmail } from "../_lib/requested-email-cookie";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -21,16 +21,12 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 /**
  * The address the mail went to is the only part of this screen that depends on
- * the query, so it is the only part behind a boundary of its own. It is absent
- * as often as it is present, which is why its fallback is nothing rather than a
- * skeleton.
+ * the request, so it is the only part behind a boundary of its own. It is
+ * absent as often as it is present, which is why its fallback is nothing rather
+ * than a skeleton.
  */
-const SentTo = async ({
-  searchParams,
-}: {
-  searchParams: Promise<{ email?: string | string[] }>;
-}) => {
-  const { email } = parseResetPasswordRequestedSearchParams(await searchParams);
+const SentTo = async () => {
+  const email = await readResetPasswordRequestedEmail();
 
   if (!email) {
     return null;
@@ -48,11 +44,7 @@ const SentTo = async ({
   );
 };
 
-const ResetPasswordRequestedPage = ({
-  searchParams,
-}: {
-  searchParams: Promise<{ email?: string | string[] }>;
-}) => (
+const ResetPasswordRequestedPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
@@ -72,7 +64,7 @@ const ResetPasswordRequestedPage = ({
         </FormMessage>
 
         <Suspense fallback={null}>
-          <SentTo searchParams={searchParams} />
+          <SentTo />
         </Suspense>
 
         <AuthScreen.Note>

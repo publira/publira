@@ -41,37 +41,16 @@ const LoginPageFallback = () => (
   </AuthScreen.Body>
 );
 
-const FORGOT_PASSWORD_PATH = "/forgot-password";
-
-const ForgotPasswordLink = ({ href }: { href: string }) => (
-  <Link className="text-primary underline underline-offset-4" href={href}>
+const ForgotPasswordLink = () => (
+  <Link
+    className="text-primary underline underline-offset-4"
+    href="/forgot-password"
+  >
     <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
       <Message message="admin.auth.login.forgot_password" />
     </Suspense>
   </Link>
 );
-
-/**
- * The reset link, carrying the address the query arrived with.
- *
- * Only the `href` waits for the query: the boundary around this falls back to
- * the same link without the address, so the link's copy is in the static shell.
- */
-const ForgotPasswordLinkForQuery = async ({
-  searchParams,
-}: Pick<LoginPageProps, "searchParams">) => {
-  const { defaultEmail } = parseLoginSearchParams(await searchParams);
-
-  return (
-    <ForgotPasswordLink
-      href={
-        defaultEmail
-          ? `${FORGOT_PASSWORD_PATH}?${new URLSearchParams({ email: defaultEmail }).toString()}`
-          : FORGOT_PASSWORD_PATH
-      }
-    />
-  );
-};
 
 const LoginPageContent = async ({
   searchParams,
@@ -185,11 +164,7 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
 
       <AuthScreen.Footer>
         <p>
-          <Suspense
-            fallback={<ForgotPasswordLink href={FORGOT_PASSWORD_PATH} />}
-          >
-            <ForgotPasswordLinkForQuery searchParams={searchParams} />
-          </Suspense>
+          <ForgotPasswordLink />
         </p>
       </AuthScreen.Footer>
     </AuthScreen.Main>
