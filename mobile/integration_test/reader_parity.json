@@ -1007,7 +1007,6 @@
     {
       "name": "The App Store's server notifications",
       "web": {
-        "routes": ["api/v1/webhook/payment/app-store"],
         "rpcs": ["ProcessAppStoreNotification"]
       },
       "exception": "Apple's servers call it; no reader reaches it."
@@ -1015,7 +1014,6 @@
     {
       "name": "Google Play's real-time developer notifications",
       "web": {
-        "routes": ["api/v1/webhook/payment/google-play"],
         "rpcs": ["ProcessGooglePlayNotification"]
       },
       "exception": "Google's servers call it; no reader reaches it."
@@ -1023,7 +1021,6 @@
     {
       "name": "The payment providers' webhooks",
       "web": {
-        "routes": ["api/v1/webhook/payment/[provider]"],
         "rpcs": ["ProcessPaymentWebhook"]
       },
       "exception": "The payment provider's servers call it; no reader reaches it. A purchase made from the app lands here too."
@@ -1031,10 +1028,6 @@
     {
       "name": "The inbound email providers' webhooks",
       "web": {
-        "routes": [
-          "api/v1/webhook/email/[provider]",
-          "api/v1/webhook/email/mailgun/json"
-        ],
         "rpcs": ["ProcessInboundEmailWebhook"]
       },
       "exception": "The inbound email provider's servers call it with a reader's emailed reply; no reader reaches it."

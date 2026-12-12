@@ -4,10 +4,16 @@ import {
   isRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
+import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { apiClient } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
+import { createTenantResolver, SUSPENDED_TENANT } from "#lib/tenant-resolution";
+import type { ResolvedTenant } from "#lib/tenant-resolution";
+
+const resolveTenantByDomain = createTenantResolver(apiClient);
 
 /** The shape the API server's provider registries accept as an id. */
 const providerIdSchema = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/u);
@@ -37,6 +43,46 @@ export const invalidTenantPath = () =>
 /** The answer for a body larger than the API server would read. */
 export const payloadTooLarge = () =>
   NextResponse.json({ error: "webhook payload too large" }, { status: 413 });
+
+const unavailable = () =>
+  NextResponse.json(
+    { error: "webhook processing is unavailable" },
+    { headers: { "Retry-After": "30" }, status: 503 }
+  );
+
+/**
+ * The tenant the host of a webhook request names, or the answer for a host
+ * that names none: 404 for a host no tenant has, and 503, which every sender
+ * retries, while the API cannot answer the lookup or the tenant is suspended.
+ * A failure no RPC code accounts for is thrown, so that it is logged as the
+ * defect it is rather than answered as an outage.
+ *
+ * The webhooks are left out of `proxy.ts`, which resolves the tenant for every
+ * other path, because Next.js copies the body of every request the proxy sees
+ * before the route reads any of it; out of it, a route holds no more of a body
+ * than the bound it reads it up to.
+ */
+export const resolveWebhookTenantId = async (
+  request: Request
+): Promise<string | NextResponse> => {
+  let tenant: ResolvedTenant | typeof SUSPENDED_TENANT | null;
+
+  try {
+    tenant = await resolveTenantByDomain(
+      getTenantDomainCandidates(request.headers)
+    );
+  } catch (error) {
+    rethrowUnclassifiedRpcError(error);
+
+    return unavailable();
+  }
+
+  if (!tenant) {
+    return NextResponse.json({ error: "tenant not found" }, { status: 404 });
+  }
+
+  return tenant === SUSPENDED_TENANT ? unavailable() : tenant.tenantId;
+};
 
 /**
  * The provider and tenant of a webhook path, or the answer for a path that

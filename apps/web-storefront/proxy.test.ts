@@ -563,28 +563,6 @@ describe("web-storefront proxy locale routing", () => {
     }
   );
 
-  it.each([
-    "/api/v1/webhook/payment/stripe",
-    "/api/v1/webhook/payment/pay_jp",
-    "/api/v1/webhook/payment/app-store",
-    "/api/v1/webhook/payment/google-play",
-    "/api/v1/webhook/email/sendgrid",
-    "/api/v1/webhook/email/resend",
-  ])(
-    "rewrites the webhook %s to the tenant without a locale",
-    async (pathname) => {
-      const { proxy } = await import("./proxy");
-
-      const response = await proxy(
-        request(`https://shop.example.com${pathname}`)
-      );
-
-      expect(response.headers.get("x-middleware-rewrite")).toContain(
-        `/${TENANT_ID}${pathname}`
-      );
-    }
-  );
-
   it("serves every /.well-known path on the tenant without a locale or a redirect", async () => {
     const { proxy } = await import("./proxy");
 
@@ -1048,7 +1026,7 @@ describe("web-storefront proxy Google tag gateway", () => {
   });
 });
 
-describe("web-storefront proxy internal revalidation", () => {
+describe("web-storefront proxy matcher", () => {
   it("Exclude revalidation paths from proxy matcher", async () => {
     const { config } = await import("./proxy");
 
@@ -1058,6 +1036,29 @@ describe("web-storefront proxy internal revalidation", () => {
     expect(
       unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })
     ).toBe(false);
+  });
+
+  it.each([
+    "/api/v1/webhook/payment/stripe",
+    "/api/v1/webhook/payment/app-store",
+    "/api/v1/webhook/payment/google-play",
+    "/api/v1/webhook/email/sendgrid",
+    "/api/v1/webhook/email/mailgun/json",
+  ])("Exclude the webhook %s from proxy matcher", async (url) => {
+    const { config } = await import("./proxy");
+
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+  });
+
+  it("Keep the paths beside the webhooks in proxy matcher", async () => {
+    const { config } = await import("./proxy");
+
+    expect(unstable_doesMiddlewareMatch({ config, url: "/api/v1/views" })).toBe(
+      true
+    );
+    expect(
+      unstable_doesMiddlewareMatch({ config, url: "/api/v1/webhooks" })
+    ).toBe(true);
   });
 });
 

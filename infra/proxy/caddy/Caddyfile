@@ -123,6 +123,12 @@
 	# private network, so no host needs them.
 	@console_api path /rpc /rpc/*
 
+	# The payment webhooks on a tenant's site.
+	@payment_webhook {
+		host no/host {$PUBLIRA_EDGE_SITE_HOSTS}
+		path /api/v1/webhook/payment/*
+	}
+
 	route {
 		# How many requests one client may send, as infra/proxy/README.md
 		# lists them. The rate_limit handler is github.com/mholt/caddy-ratelimit,
@@ -226,6 +232,19 @@
 		# empty, and this block then answers nothing.
 		handle @platform {
 			reverse_proxy {$PUBLIRA_UPSTREAM_WEB_PLATFORM:app:4100} {
+				import publira_forwarded
+			}
+		}
+
+		# A payment notification is tens of kilobytes, and web-storefront
+		# reads at most 64 KiB of one. A body whose Content-Length declares
+		# more than 1 MiB is answered 413 here and never reaches it, and one
+		# sent without a length is cut off once 1 MiB of it has passed.
+		handle @payment_webhook {
+			request_body {
+				max_size 1MiB
+			}
+			reverse_proxy {$PUBLIRA_UPSTREAM_WEB_STOREFRONT:app:3000} {
 				import publira_forwarded
 			}
 		}

@@ -196,8 +196,9 @@ const redirectMovedPathname = (
  *
  * It names the site's state and nothing else, since a reader has nothing to do
  * about a suspension but come back. The machine-facing paths answer the same
- * way: a payment provider retries a `503` on its own schedule, and a crawler
- * reads one on `robots.txt` as "not now" rather than "nothing here".
+ * way: a crawler reads a `503` on `robots.txt` as "not now" rather than
+ * "nothing here". The webhooks, which the proxy does not run on, answer a
+ * `503` of their own, which their senders retry on their own schedule.
  */
 const suspendedSiteResponse = (
   request: NextRequest,
@@ -508,7 +509,10 @@ export const proxy = async (request: NextRequest) =>
   applyStrictTransportSecurity(request, await routeRequest(request));
 
 export const config = {
+  // The webhooks are left out because Next.js copies the body of every request
+  // the proxy sees, up to `proxyClientMaxBodySize`, before the route reads any
+  // of it; they resolve the tenant themselves (`resolveWebhookTenantId`).
   matcher: [
-    "/((?!api/v1/revalidate(?:/|$)|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api/v1/revalidate(?:/|$)|api/v1/webhook(?:/|$)|_next/static|_next/image|favicon.ico).*)",
   ],
 };

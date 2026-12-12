@@ -2,7 +2,7 @@
 title: Edge
 description: What the load balancer, proxy, or CDN in front of an install has to do.
 published: 2026-10-06
-updated: 2026-12-10
+updated: 2026-12-12
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -172,7 +172,9 @@ Outside services post to a URL on the tenant's site, under `/api/v1/webhook/`:
 
 - **The provider reaches the path from the internet.** An IP allowlist, a sign-in prompt, or a bot challenge in front of the tenant's site has to let these requests through, or payments are taken and never recorded, and replies never reach the console.
 - **The body arrives as the provider sent it.** Each notification is signed over its exact bytes, so a hop that rewrites the body on this path makes Publira refuse it.
-- **A body of up to 33 MiB** under `/api/v1/`, on every host, except on the two paths of [Uploads in the tenant console](#uploads-in-the-tenant-console), which take more. The inbound email webhooks are what need it: SendGrid posts a reply with its attachments, up to its own 30 MB limit for a mail. A smaller limit turns a reply with a large attachment into a failed delivery the provider retries for days and then drops.
+- **A body of up to 33 MiB** under `/api/v1/webhook/email/`. SendGrid posts a reply with its attachments, up to its own 30 MB limit for a mail. A smaller limit turns a reply with a large attachment into a failed delivery the provider retries for days and then drops.
+
+The payment webhooks need far less. A notification is tens of kilobytes, and Publira reads no more than 64 KiB of one, so a hop that can limit a body per path should refuse one past 1 MiB under `/api/v1/webhook/payment/`, as every [sample configuration](./1-sample-configurations.md) does. A larger body there is never a real notification, and refusing it at the edge keeps `web-storefront` from receiving it at all.
 
 ## A WAF and rate limits
 
