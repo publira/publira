@@ -206,11 +206,11 @@ func expectWebhookPaymentProvider(t *testing.T, mock sqlmock.Sqlmock, tenantID u
 
 func encryptedStripeProviderRow(t *testing.T, tenantID uuid.UUID, encryptor *secretcrypto.Manager, secretKey, webhookSecret string, now time.Time) *sqlmock.Rows {
 	t.Helper()
-	secretEnc, err := encryptor.EncryptString(secretKey)
+	secretEnc, err := encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldSecretKey)), secretKey)
 	if err != nil {
 		t.Fatalf("EncryptString secret: %v", err)
 	}
-	webhookEnc, err := encryptor.EncryptString(webhookSecret)
+	webhookEnc, err := encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldWebhookSecret)), webhookSecret)
 	if err != nil {
 		t.Fatalf("EncryptString webhook: %v", err)
 	}

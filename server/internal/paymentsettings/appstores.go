@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storepurchase"
@@ -294,7 +295,7 @@ func (a *AppStores) LoadAppStoreCredentials(ctx context.Context, tenantID uuid.U
 	if !appStoreKeyed(current.appStore.IssuerID, current.appStore.KeyID, current.appStore.PrivateKeyEncrypted) || current.bundleIdentifier == "" {
 		return AppStoreCredentials{}, ErrStoreNotConfigured
 	}
-	privateKey, err := decryptEnvelope(nullStringValue(current.appStore.PrivateKeyEncrypted), a.encryptor)
+	privateKey, err := decryptEnvelope(nullStringValue(current.appStore.PrivateKeyEncrypted), a.encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppStorePrivateKey))
 	if err != nil {
 		return AppStoreCredentials{}, err
 	}
@@ -317,7 +318,7 @@ func (a *AppStores) LoadGooglePlayCredentials(ctx context.Context, tenantID uuid
 	if !googlePlayKeyed(current.googlePlay.ServiceAccountKeyEncrypted) || current.packageName == "" {
 		return GooglePlayCredentials{}, ErrStoreNotConfigured
 	}
-	key, err := decryptEnvelope(nullStringValue(current.googlePlay.ServiceAccountKeyEncrypted), a.encryptor)
+	key, err := decryptEnvelope(nullStringValue(current.googlePlay.ServiceAccountKeyEncrypted), a.encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeGooglePlayServiceAccountKey))
 	if err != nil {
 		return GooglePlayCredentials{}, err
 	}
@@ -344,6 +345,7 @@ func (a *AppStores) appStoreParams(tenantID uuid.UUID, existing dbmodels.TenantA
 		update.PrivateKeyUpdateMode,
 		update.PrivateKey,
 		a.encryptor,
+		secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppStorePrivateKey),
 	)
 	if err != nil {
 		return dbmodels.UpsertTenantAppStoreConfigParams{}, err
@@ -379,6 +381,7 @@ func (a *AppStores) googlePlayParams(tenantID uuid.UUID, existing dbmodels.Tenan
 		update.ServiceAccountKeyUpdateMode,
 		update.ServiceAccountKey,
 		a.encryptor,
+		secretcrypto.ForTenant(tenantID, secretcrypto.PurposeGooglePlayServiceAccountKey),
 	)
 	if err != nil {
 		return dbmodels.UpsertTenantGooglePlayConfigParams{}, err

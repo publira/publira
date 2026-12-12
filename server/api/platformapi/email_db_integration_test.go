@@ -68,7 +68,7 @@ func readStoredSMTPRow(t *testing.T, pg *testutil.PostgresEnv) storedSMTPRow {
 
 func decryptStoredPassword(t *testing.T, encryptor *secretcrypto.Manager, row storedSMTPRow) string {
 	t.Helper()
-	password, err := encryptor.DecryptString(row.passwordEncrypted)
+	password, err := encryptor.DecryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), row.passwordEncrypted)
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}

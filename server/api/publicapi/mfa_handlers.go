@@ -20,6 +20,7 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantmembers"
 	"github.com/publira/publira/server/internal/tenantwebauthn"
 )
@@ -266,6 +267,10 @@ func (a mfaAccount) Encryptor() mfaflow.Encryptor {
 		return nil
 	}
 	return a.s.encryptor
+}
+
+func (a mfaAccount) SecretBinding() secretcrypto.Binding {
+	return secretcrypto.ForTenant(a.actor.Tenant.ID, secretcrypto.PurposeTOTP)
 }
 
 func (a mfaAccount) OTPAuthLabel() (string, string) {

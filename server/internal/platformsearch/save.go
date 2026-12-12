@@ -15,6 +15,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -40,11 +41,15 @@ type Querier interface {
 	GetPlatformSearchConfig(ctx context.Context) (dbmodels.PlatformSearchConfig, error)
 }
 
+// PasswordBinding is what the search password is sealed for. The serving
+// password is a copy of a saved one, so it is sealed for the same.
+var PasswordBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformSearchPassword)
+
 // SecretManager encrypts the password a save stores and decrypts the one a
 // process connects with.
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Get reads the saved row, reporting false when there is none.
@@ -336,7 +341,7 @@ func (p SaveParams) checkAnalyses(ctx context.Context, settings Settings, params
 		if encryptor == nil {
 			return ErrSecretManagerUnavailable
 		}
-		password, err := encryptor.DecryptString(encrypted)
+		password, err := encryptor.DecryptString(PasswordBinding, encrypted)
 		if err != nil {
 			return fmt.Errorf("decrypt the search engine password: %w", err)
 		}
@@ -443,13 +448,13 @@ func resolvePassword(settings Settings, mode secretupdate.Mode, password string,
 	// The same password sent again keeps the stored ciphertext, so a form
 	// that always sends it does not move the revision.
 	decrypter, _ := encryptor.(secretupdate.Decrypter)
-	if username == current.Username.String && secretupdate.KeepIfSame(resolved, strings.TrimSpace(password), existing, decrypter) == secretupdate.Unchanged {
+	if username == current.Username.String && secretupdate.KeepIfSame(resolved, strings.TrimSpace(password), existing, decrypter, PasswordBinding) == secretupdate.Unchanged {
 		return existing, nil
 	}
 	if encryptor == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	encrypted, err := encryptor.EncryptString(strings.TrimSpace(password))
+	encrypted, err := encryptor.EncryptString(PasswordBinding, strings.TrimSpace(password))
 	if err != nil {
 		return "", fmt.Errorf("encrypt the search engine password: %w", err)
 	}

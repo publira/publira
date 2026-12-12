@@ -16,10 +16,12 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
 	paymentproviders "github.com/publira/publira/server/internal/paymentprovider/providers"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 )
 
@@ -31,7 +33,7 @@ const DefaultBatchSize = 500
 // Opener opens a value with whichever configured key sealed it.
 // [*secretcrypto.Manager] is one.
 type Opener interface {
-	DecryptString(value string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Counts is what a run did with the hints of one table.
@@ -84,13 +86,17 @@ type Options struct {
 // table whose rows are keyed by a uuid. A text column holds one secret and its
 // hint; a jsonb one holds a document of field names to sealed values, beside
 // a document of the same names to hints, and names the provider whose
-// declaration says which of the fields are secret.
+// declaration says which of the fields are secret. Every table here belongs
+// to a tenant, which its tenant_id column names.
 type column struct {
 	table    string
 	key      string
 	sealed   string
 	hint     string
 	provider string
+	// purpose is what the column's secrets are sealed for, and in a document
+	// what each field's purpose is derived from.
+	purpose secretcrypto.Purpose
 	// derive is the hint a save stores for plaintext, and false for a value
 	// it cannot derive one from, whose hint is left as it is.
 	derive func(plaintext string) (string, bool)
@@ -109,12 +115,12 @@ func (c column) isDocument() bool {
 // first payment provider, which the trigger on tenant_payment_providers
 // writes again when that row's hints are.
 var columns = []column{
-	{table: "tenant_app_store_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", derive: privateKeyHint},
-	{table: "tenant_apple_sign_in_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", derive: privateKeyHint},
-	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", derive: serviceAccountKeyHint},
-	{table: "tenant_inbound_email_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", derive: maskHint, secret: inboundFieldSecret},
-	{table: "tenant_payment_providers", key: "id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", derive: maskHint, secret: paymentFieldSecret},
-	{table: "tenant_webhook_endpoints", key: "id", sealed: "secret_encrypted", hint: "secret_hint", derive: maskHint},
+	{table: "tenant_app_store_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppStorePrivateKey, derive: privateKeyHint},
+	{table: "tenant_apple_sign_in_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppleSignInPrivateKey, derive: privateKeyHint},
+	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey, derive: serviceAccountKeyHint},
+	{table: "tenant_inbound_email_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposeInboundEmailCredentials, derive: maskHint, secret: inboundFieldSecret},
+	{table: "tenant_payment_providers", key: "id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposePaymentCredentials, derive: maskHint, secret: paymentFieldSecret},
+	{table: "tenant_webhook_endpoints", key: "id", sealed: "secret_encrypted", hint: "secret_hint", purpose: secretcrypto.PurposeWebhookSecret, derive: maskHint},
 }
 
 func maskHint(plaintext string) (string, bool) {
@@ -186,6 +192,7 @@ func Run(ctx context.Context, db *sql.DB, opener Opener, opts Options) (Report, 
 
 type row struct {
 	key      string
+	tenant   uuid.UUID
 	provider string
 	sealed   string
 	hint     string
@@ -201,7 +208,8 @@ func rehintColumn(ctx context.Context, db *sql.DB, opener Opener, opts Options, 
 		provider = pgx.Identifier{c.provider}.Sanitize()
 	}
 	selectBatch := fmt.Sprintf(
-		`SELECT %[2]s::text, %[5]s::text, %[3]s::text, coalesce(%[4]s::text, '') FROM %[1]s
+		`SELECT %[2]s::text AS row_key, tenant_id AS row_tenant, %[5]s::text AS row_provider, %[3]s::text AS row_sealed,
+		        coalesce(%[4]s::text, '') AS row_hint FROM %[1]s
 		 WHERE ($1::uuid IS NULL OR %[2]s > $1::uuid) AND %[3]s IS NOT NULL
 		 ORDER BY %[2]s LIMIT $2`,
 		table, key, sealed, hint, provider)
@@ -252,7 +260,7 @@ func rehintBatch(
 	var batch []row
 	for rows.Next() {
 		var r row
-		if err := rows.Scan(&r.key, &r.provider, &r.sealed, &r.hint); err != nil {
+		if err := rows.Scan(&r.key, &r.tenant, &r.provider, &r.sealed, &r.hint); err != nil {
 			_ = rows.Close()
 			return 0, "", err
 		}
@@ -287,7 +295,8 @@ func rehintBatch(
 // differs from what it holds.
 func rehintRow(opener Opener, logger *slog.Logger, report *Report, c column, r row) (string, bool, error) {
 	if !c.isDocument() {
-		hint, ok := deriveHint(opener, logger, report, c, r.key, "", r.sealed, r.hint)
+		b := secretcrypto.ForTenant(r.tenant, c.purpose)
+		hint, ok := deriveHint(opener, logger, report, c, b, r.key, "", r.sealed, r.hint)
 		if !ok || hint == r.hint {
 			return r.hint, false, nil
 		}
@@ -311,7 +320,8 @@ func rehintRow(opener Opener, logger *slog.Logger, report *Report, c column, r r
 		if !c.secret(r.provider, field) {
 			continue
 		}
-		hint, ok := deriveHint(opener, logger, report, c, r.key, field, sealed[field], hints[field])
+		b := secretcrypto.ForTenant(r.tenant, c.purpose.Field(r.provider, field))
+		hint, ok := deriveHint(opener, logger, report, c, b, r.key, field, sealed[field], hints[field])
 		if !ok || hint == hints[field] {
 			continue
 		}
@@ -328,14 +338,14 @@ func rehintRow(opener Opener, logger *slog.Logger, report *Report, c column, r r
 	return string(encoded), true, nil
 }
 
-// deriveHint opens envelope and derives its hint, counting whether it differs
-// from stored, the hint the row holds for it.
-func deriveHint(opener Opener, logger *slog.Logger, report *Report, c column, rowKey, field, envelope, stored string) (string, bool) {
+// deriveHint opens envelope, sealed for b, and derives its hint, counting
+// whether it differs from stored, the hint the row holds for it.
+func deriveHint(opener Opener, logger *slog.Logger, report *Report, c column, b secretcrypto.Binding, rowKey, field, envelope, stored string) (string, bool) {
 	attrs := []any{"table", c.table, c.key, rowKey}
 	if field != "" {
 		attrs = append(attrs, "field", field)
 	}
-	plaintext, err := opener.DecryptString(envelope)
+	plaintext, err := opener.DecryptString(b, envelope)
 	if err != nil {
 		report.add(c.table, func(c *Counts) { c.Unreadable++ })
 		logger.Warn("left the hint of a secret no configured key opens as it is", append(attrs, "error", err)...)

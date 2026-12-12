@@ -195,7 +195,7 @@ func storeRow(t *testing.T, queries *memoryQueries, tenantID uuid.UUID, encrypte
 func TestStoreReadsATokenStoredBeforeTheMinimumAsNotSet(t *testing.T) {
 	store, queries := newStore(t)
 	tenantID := uuid.New()
-	encrypted, err := testEncryptor(t).EncryptString("token")
+	encrypted, err := testEncryptor(t).EncryptString(fieldBinding(tenantID, sendgrid.ID, sendgrid.FieldWebhookToken), "token")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -250,12 +250,12 @@ func TestStoreReadsAnUndecryptableTokenAsNotSet(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	encrypted, err := other.EncryptString(webhookToken)
+	store, queries := newStore(t)
+	tenantID := uuid.New()
+	encrypted, err := other.EncryptString(fieldBinding(tenantID, sendgrid.ID, sendgrid.FieldWebhookToken), webhookToken)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	store, queries := newStore(t)
-	tenantID := uuid.New()
 	storeRow(t, queries, tenantID, encrypted)
 
 	cfg, err := store.GetPublic(t.Context(), tenantID)
@@ -272,7 +272,7 @@ func TestStoreReadsAnUndecryptableTokenAsNotSet(t *testing.T) {
 func TestStoreGetPublicWithoutAnEncryptor(t *testing.T) {
 	queries := newMemoryQueries()
 	tenantID := uuid.New()
-	encrypted, err := testEncryptor(t).EncryptString(webhookToken)
+	encrypted, err := testEncryptor(t).EncryptString(fieldBinding(tenantID, sendgrid.ID, sendgrid.FieldWebhookToken), webhookToken)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

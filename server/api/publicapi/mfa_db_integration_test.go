@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantmembers"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -349,7 +350,7 @@ func seedConsoleAuthenticator(t *testing.T, env *mfaDBEnv, user testutil.TenantU
 	if err != nil {
 		t.Fatalf("GenerateEnrollment: %v", err)
 	}
-	sealed, err := newPublicTestEncryptor(t).EncryptString(enrollment.Secret)
+	sealed, err := newPublicTestEncryptor(t).EncryptString(secretcrypto.ForTenant(env.tenant.ID, secretcrypto.PurposeTOTP), enrollment.Secret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

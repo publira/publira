@@ -47,7 +47,7 @@ func (e webhookEnv) endpoint(t *testing.T, ctx context.Context, url string) (uui
 	if err != nil {
 		t.Fatalf("NewSecret: %v", err)
 	}
-	sealed, err := e.encryptor.EncryptString(secret)
+	sealed, err := e.encryptor.EncryptString(secretcrypto.ForTenant(e.tenantID, secretcrypto.PurposeWebhookSecret), secret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

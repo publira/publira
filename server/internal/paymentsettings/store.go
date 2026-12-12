@@ -201,7 +201,7 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 		retiring = existing.Provider
 	}
 
-	updated, err := s.applyFieldUpdates(declaration, stored, input.Fields)
+	updated, err := s.applyFieldUpdates(tenantID, declaration, stored, input.Fields)
 	if err != nil {
 		return PublicConfig{}, err
 	}
@@ -259,7 +259,7 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 
 // applyFieldUpdates applies updates to stored, the fields of declaration's
 // provider, and answers the fields it replaced or cleared as provider.field.
-func (s *Store) applyFieldUpdates(declaration paymentprovider.Declaration, stored storedFields, updates []FieldUpdate) ([]string, error) {
+func (s *Store) applyFieldUpdates(tenantID uuid.UUID, declaration paymentprovider.Declaration, stored storedFields, updates []FieldUpdate) ([]string, error) {
 	var touched []string
 	seen := make(map[string]bool, len(updates))
 	for _, update := range updates {
@@ -278,7 +278,7 @@ func (s *Store) applyFieldUpdates(declaration paymentprovider.Declaration, store
 		switch mode {
 		case secretupdate.Replace:
 			value := strings.TrimSpace(update.Value)
-			encrypted, err := encryptValue(value, s.encryptor)
+			encrypted, err := encryptValue(value, s.encryptor, fieldBinding(tenantID, declaration.ID, field.Name))
 			if err != nil {
 				return nil, err
 			}
@@ -349,7 +349,7 @@ func (s *Store) decryptCredentials(ctx context.Context, tenantID uuid.UUID, decl
 			}
 			continue
 		}
-		value, err := decryptEnvelope(encrypted, s.encryptor)
+		value, err := decryptEnvelope(encrypted, s.encryptor, fieldBinding(tenantID, declaration.ID, field.Name))
 		if err != nil {
 			s.logger.ErrorContext(ctx, "failed to decrypt tenant payment credential",
 				"tenant_id", tenantID,

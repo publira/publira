@@ -16,6 +16,7 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
@@ -129,7 +130,7 @@ func (s *adminServer) sealWebhookSecret(ctx context.Context, tenantID uuid.UUID)
 	if secret, err = tenantwebhooks.NewSecret(); err != nil {
 		return "", "", "", s.internalError(ctx, "failed to generate a webhook secret", err, "tenant_id", tenantID.String())
 	}
-	if sealed, err = s.encryptor.EncryptString(secret); err != nil {
+	if sealed, err = s.encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeWebhookSecret), secret); err != nil {
 		return "", "", "", s.internalError(ctx, "failed to seal a webhook secret", err, "tenant_id", tenantID.String())
 	}
 	return secret, sealed, secrethint.Mask(secret), nil

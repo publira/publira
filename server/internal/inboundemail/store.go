@@ -182,7 +182,7 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 			if field.TooShort(value) {
 				return PublicConfig{}, fmt.Errorf("%s: %w: it needs at least %d characters", field.Name, ErrValueTooShort, field.MinLength)
 			}
-			encrypted, err := encryptValue(value, s.encryptor)
+			encrypted, err := encryptValue(value, s.encryptor, fieldBinding(tenantID, declaration.ID, field.Name))
 			if err != nil {
 				return PublicConfig{}, err
 			}
@@ -276,7 +276,7 @@ func (s *Store) LoadEnabledSecrets(ctx context.Context, tenantID uuid.UUID) (Pub
 			}
 			continue
 		}
-		value, err := decryptEnvelope(encrypted, s.encryptor)
+		value, err := decryptEnvelope(encrypted, s.encryptor, fieldBinding(tenantID, row.Provider, field.Name))
 		if err != nil {
 			s.logger.ErrorContext(ctx, "failed to decrypt tenant inbound email credential",
 				"tenant_id", tenantID,
@@ -315,7 +315,7 @@ func (s *Store) unusableFields(ctx context.Context, tenantID uuid.UUID, declarat
 		if !ok || field.MinLength == 0 {
 			continue
 		}
-		value, err := decryptEnvelope(encrypted, s.encryptor)
+		value, err := decryptEnvelope(encrypted, s.encryptor, fieldBinding(tenantID, declaration.ID, field.Name))
 		if errors.Is(err, ErrSecretManagerUnavailable) {
 			return nil, err
 		}
@@ -433,18 +433,24 @@ func decodeStoredFields(row dbmodels.TenantInboundEmailConfig) (storedFields, er
 	return stored, nil
 }
 
-func encryptValue(plaintext string, mgr SecretManager) (string, error) {
+// fieldBinding is what the value of field of provider is sealed for in
+// tenantID's settings.
+func fieldBinding(tenantID uuid.UUID, provider, field string) secretcrypto.Binding {
+	return secretcrypto.ForTenant(tenantID, secretcrypto.PurposeInboundEmailCredentials.Field(provider, field))
+}
+
+func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	if mgr == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	encrypted, err := mgr.EncryptString(plaintext)
+	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrEncryptFailed
 	}
 	return encrypted, nil
 }
 
-func decryptEnvelope(encrypted string, mgr SecretManager) (string, error) {
+func decryptEnvelope(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", ErrSecretMissing
 	}
@@ -454,7 +460,7 @@ func decryptEnvelope(encrypted string, mgr SecretManager) (string, error) {
 	if !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrInvalidCiphertext
 	}
-	plaintext, err := mgr.DecryptString(encrypted)
+	plaintext, err := mgr.DecryptString(b, encrypted)
 	if err != nil {
 		return "", ErrDecryptFailed
 	}

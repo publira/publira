@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
@@ -138,7 +139,7 @@ func resolveSMTPSettings(ctx context.Context, queries *dbmodels.Queries, tenant 
 		return emailsettings.SMTPSettings{}, err
 	}
 	if err == nil && tenantConfig.SmtpOverrideEnabled {
-		password, err := emailsettings.DecryptPassword(tenantConfig.PasswordEncrypted.String, encryptor)
+		password, err := emailsettings.DecryptPassword(tenantConfig.PasswordEncrypted.String, encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
 		if err != nil {
 			return emailsettings.SMTPSettings{}, Blocked(fmt.Errorf("open the tenant's smtp password: %w", err))
 		}

@@ -64,8 +64,8 @@ func IsUnavailable(err error) bool {
 }
 
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // FieldState is what is stored for one field the provider declares.
@@ -145,14 +145,14 @@ func hintFor(field paymentprovider.Field, value string) string {
 	return value
 }
 
-func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate.Mode, newPlaintext string, mgr SecretManager) (string, string, error) {
+func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate.Mode, newPlaintext string, mgr SecretManager, b secretcrypto.Binding) (string, string, error) {
 	resolved, err := secretupdate.Resolve(mode, newPlaintext, ErrSecretRequired)
 	if err != nil {
 		return "", "", err
 	}
 	switch resolved {
 	case secretupdate.Replace:
-		return encryptSecret(newPlaintext, mgr)
+		return encryptSecret(newPlaintext, mgr, b)
 	case secretupdate.Clear:
 		return "", "", nil
 	default:
@@ -160,19 +160,25 @@ func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate
 	}
 }
 
-func encryptSecret(plaintext string, mgr SecretManager) (string, string, error) {
-	encrypted, err := encryptValue(plaintext, mgr)
+func encryptSecret(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, string, error) {
+	encrypted, err := encryptValue(plaintext, mgr, b)
 	if err != nil {
 		return "", "", err
 	}
 	return encrypted, secrethint.Mask(plaintext), nil
 }
 
-func encryptValue(plaintext string, mgr SecretManager) (string, error) {
+// fieldBinding is what the value of field of provider is sealed for in
+// tenantID's payment settings.
+func fieldBinding(tenantID uuid.UUID, provider, field string) secretcrypto.Binding {
+	return secretcrypto.ForTenant(tenantID, secretcrypto.PurposePaymentCredentials.Field(provider, field))
+}
+
+func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	if mgr == nil {
 		return "", ErrSecretManagerUnavailable
 	}
-	encrypted, err := mgr.EncryptString(plaintext)
+	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
 		return "", ErrEncryptFailed
 	}
@@ -182,7 +188,7 @@ func encryptValue(plaintext string, mgr SecretManager) (string, error) {
 	return encrypted, nil
 }
 
-func decryptEnvelope(encrypted string, mgr SecretManager) (string, error) {
+func decryptEnvelope(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", ErrSecretMissing
 	}
@@ -192,7 +198,7 @@ func decryptEnvelope(encrypted string, mgr SecretManager) (string, error) {
 	if !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrInvalidCiphertext
 	}
-	plaintext, err := mgr.DecryptString(encrypted)
+	plaintext, err := mgr.DecryptString(b, encrypted)
 	if err != nil {
 		return "", ErrDecryptFailed
 	}

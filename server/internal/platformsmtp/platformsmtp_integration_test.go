@@ -135,7 +135,7 @@ func TestSaveWithoutARevisionWritesOverTheStoredRow(t *testing.T) {
 	if saved.FromAddress != "mail@example.net" || saved.Revision != 2 {
 		t.Fatalf("saved = %s at revision %d, want mail@example.net at 2", saved.FromAddress, saved.Revision)
 	}
-	if password, err := encryptor.DecryptString(saved.PasswordEncrypted); err != nil || password != "smtp-password" {
+	if password, err := encryptor.DecryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), saved.PasswordEncrypted); err != nil || password != "smtp-password" {
 		t.Fatalf("stored password = %q, %v; want the first one kept", password, err)
 	}
 

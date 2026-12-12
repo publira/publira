@@ -8,6 +8,7 @@ import (
 	"time"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
 )
 
@@ -42,7 +43,7 @@ func (q *fakeQuerier) save(bucket string, revision int64) {
 
 type fakeSecrets struct{}
 
-func (fakeSecrets) DecryptString(value string) (string, error) {
+func (fakeSecrets) DecryptString(b secretcrypto.Binding, value string) (string, error) {
 	return "decrypted:" + value, nil
 }
 

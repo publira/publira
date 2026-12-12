@@ -182,7 +182,7 @@ func build(ctx context.Context, p BuildParams, row dbmodels.PlatformSearchConfig
 		if p.Secrets == nil {
 			return nil, nil, ErrSecretManagerUnavailable
 		}
-		password, err := p.Secrets.DecryptString(encrypted)
+		password, err := p.Secrets.DecryptString(PasswordBinding, encrypted)
 		if err != nil {
 			return nil, nil, fmt.Errorf("decrypt the search engine password: %w", err)
 		}

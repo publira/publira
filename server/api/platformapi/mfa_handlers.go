@@ -21,6 +21,7 @@ import (
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // The actions an operator's second factor writes to platform_audit_logs.
@@ -266,6 +267,10 @@ func (a operatorMfaAccount) Encryptor() mfaflow.Encryptor {
 		return nil
 	}
 	return a.s.encryptor
+}
+
+func (a operatorMfaAccount) SecretBinding() secretcrypto.Binding {
+	return secretcrypto.ForPlatform(secretcrypto.PurposePlatformOperatorTOTP)
 }
 
 func (a operatorMfaAccount) OTPAuthLabel() (string, string) {

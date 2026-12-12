@@ -52,7 +52,7 @@ func TestWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	password, err := encryptor.EncryptString("smtp-password")
+	password, err := encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -222,7 +222,7 @@ func seedPlatformSMTPConfig(t *testing.T, pg *testutil.PostgresEnv, encryptor em
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	password, err := encryptor.EncryptString("smtp-password")
+	password, err := encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -626,7 +626,7 @@ func TestTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
 			tenant := pg.SeedTenant(t, tc.publicID, strings.ToLower(tc.publicID)+".example.com", "Outbox Sender Tenant")
 			server := testutil.StartSMTPServer(t)
 			encryptor := newInvitationEncryptor(t)
-			password, err := encryptor.EncryptString("smtp-password")
+			password, err := encryptor.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword), "smtp-password")
 			if err != nil {
 				t.Fatalf("EncryptString: %v", err)
 			}

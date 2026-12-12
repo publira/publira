@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 var errKeyRequired = errors.New("key is required")
@@ -67,7 +69,7 @@ func (reversingDecrypter) EncryptedWithPrimary(value string) bool {
 	return !strings.HasPrefix(value, "old:") && !strings.HasPrefix(value, "plain:")
 }
 
-func (reversingDecrypter) DecryptString(value string) (string, error) {
+func (reversingDecrypter) DecryptString(b secretcrypto.Binding, value string) (string, error) {
 	if value == "unreadable" {
 		return "", errors.New("unknown key")
 	}
@@ -99,7 +101,7 @@ func TestKeepIfSameKeepsOnlyARepeatedSecret(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := KeepIfSame(tt.mode, tt.replacement, tt.stored, tt.d); got != tt.want {
+			if got := KeepIfSame(tt.mode, tt.replacement, tt.stored, tt.d, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword)); got != tt.want {
 				t.Fatalf("KeepIfSame = %d, want %d", got, tt.want)
 			}
 		})

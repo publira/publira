@@ -19,6 +19,7 @@ import (
 	"golang.org/x/net/idna"
 
 	"github.com/publira/publira/server/internal/publicid"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 const (
@@ -74,8 +75,8 @@ func IsUnavailable(err error) bool {
 }
 
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // FieldState is what is stored for one field the provider declares.

@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/payjp"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/testutil"
@@ -374,7 +375,7 @@ func previousReleaseSave(t *testing.T, ctx context.Context, conn dbmodels.DBTX, 
 	}
 	mgr := integrationEncryptor(t)
 	for name, value := range typed {
-		envelope, err := mgr.EncryptString(value)
+		envelope, err := mgr.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposePaymentCredentials.Field(provider, name)), value)
 		if err != nil {
 			t.Fatalf("EncryptString: %v", err)
 		}
@@ -539,11 +540,11 @@ func TestPaymentProvidersMigrationCopiesTheTenantsProvider(t *testing.T) {
 
 	tenant := pg.SeedTenantOnOlderSchema(t, "PAYMIGPRV001", "pay-migrate.example.com", "Pay Migrate")
 	mgr := integrationEncryptor(t)
-	secretEncrypted, err := mgr.EncryptString(integrationSecretKey)
+	secretEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldSecretKey)), integrationSecretKey)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	webhookEncrypted, err := mgr.EncryptString(integrationWebhookSecret)
+	webhookEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldWebhookSecret)), integrationWebhookSecret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -627,11 +628,11 @@ func TestRetiredProviderMigrationShowsTheRetiredProvidersCredentials(t *testing.
 
 	tenant := pg.SeedTenantOnOlderSchema(t, "PAYMIGRET001", "pay-migrate-retired.example.com", "Pay Migrate Retired")
 	mgr := integrationEncryptor(t)
-	secretEncrypted, err := mgr.EncryptString(integrationSecretKey)
+	secretEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldSecretKey)), integrationSecretKey)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	webhookEncrypted, err := mgr.EncryptString(integrationWebhookSecret)
+	webhookEncrypted, err := mgr.EncryptString(secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposePaymentCredentials.Field(stripe.ID, stripe.FieldWebhookSecret)), integrationWebhookSecret)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

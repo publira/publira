@@ -22,6 +22,7 @@ import (
 	"time"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
 	"github.com/publira/publira/server/internal/storagesettings"
@@ -44,7 +45,7 @@ type Querier interface {
 
 // SecretManager decrypts the stored secret access key.
 type SecretManager interface {
-	DecryptString(value string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Snapshot is one saved configuration with its secret decrypted.
@@ -228,7 +229,7 @@ func (r *Resolver[T]) snapshot(row dbmodels.PlatformStorageConfig) (Snapshot, er
 	if r.secrets == nil {
 		return Snapshot{}, ErrSecretManagerUnavailable
 	}
-	secret, err := r.secrets.DecryptString(strings.TrimSpace(row.SecretAccessKeyEncrypted.String))
+	secret, err := r.secrets.DecryptString(storagesettings.SecretBinding, strings.TrimSpace(row.SecretAccessKeyEncrypted.String))
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("decrypt platform storage secret access key: %w", err)
 	}

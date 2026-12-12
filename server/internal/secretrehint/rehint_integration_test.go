@@ -32,9 +32,9 @@ func manager(t *testing.T, id string) *secretcrypto.Manager {
 	return mgr
 }
 
-func seal(t *testing.T, mgr *secretcrypto.Manager, plaintext string) string {
+func seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
 	t.Helper()
-	sealed, err := mgr.EncryptString(plaintext)
+	sealed, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
@@ -97,14 +97,18 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) 
 		webhookSecret: "whsec_abcdefghijklmnopqrstuvwxyz234567abcdefghijklmnop",
 		webhookID:     uuid.Must(uuid.NewV7()),
 	}
+	tenant := func(p secretcrypto.Purpose) secretcrypto.Binding { return secretcrypto.ForTenant(s.tenant.ID, p) }
+	payment := func(field string) secretcrypto.Binding {
+		return tenant(secretcrypto.PurposePaymentCredentials.Field(paypay.ID, field))
+	}
 	// The trigger on tenant_payment_config adds the provider to
 	// tenant_payment_providers, as a save of the previous release does.
 	exec(t, db, `INSERT INTO tenant_payment_config (tenant_id, provider, currency, credentials_encrypted, credential_hints)
 		VALUES ($1, 'paypay', 'JPY', $2, $3)`, s.tenant.ID,
 		document(t, map[string]string{
-			paypay.FieldAPIKey:     seal(t, sealer, s.paypayKey),
-			paypay.FieldAPISecret:  seal(t, sealer, s.paypaySecret),
-			paypay.FieldMerchantID: seal(t, sealer, "123456789"),
+			paypay.FieldAPIKey:     seal(t, sealer, payment(paypay.FieldAPIKey), s.paypayKey),
+			paypay.FieldAPISecret:  seal(t, sealer, payment(paypay.FieldAPISecret), s.paypaySecret),
+			paypay.FieldMerchantID: seal(t, sealer, payment(paypay.FieldMerchantID), "123456789"),
 		}),
 		document(t, map[string]string{
 			paypay.FieldAPIKey:     "a_0123456789_••••",
@@ -113,18 +117,18 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) 
 		}))
 	exec(t, db, `INSERT INTO tenant_inbound_email_config (tenant_id, provider, credentials_encrypted, credential_hints)
 		VALUES ($1, 'resend', $2, $3)`, s.tenant.ID,
-		document(t, map[string]string{"api_key": seal(t, sealer, s.resendKey)}),
+		document(t, map[string]string{"api_key": seal(t, sealer, tenant(secretcrypto.PurposeInboundEmailCredentials.Field("resend", "api_key")), s.resendKey)}),
 		document(t, map[string]string{"api_key": "re_abc123_••••••••wxyz"}))
 	exec(t, db, `INSERT INTO tenant_app_store_config (tenant_id, private_key_encrypted, private_key_hint) VALUES ($1, $2, '••••••••wIBAQQg')`,
-		s.tenant.ID, seal(t, sealer, s.appStoreKey))
+		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeAppStorePrivateKey), s.appStoreKey))
 	exec(t, db, `INSERT INTO tenant_apple_sign_in_config (tenant_id, private_key_encrypted, private_key_hint) VALUES ($1, $2, '••••••••wIBAQQg')`,
-		s.tenant.ID, seal(t, sealer, strings.TrimSpace(s.appleKey)))
+		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeAppleSignInPrivateKey), strings.TrimSpace(s.appleKey)))
 	exec(t, db, `INSERT INTO tenant_google_play_config (tenant_id, service_account_email, service_account_key_encrypted, service_account_key_hint)
 		VALUES ($1, 'play@example.iam.gserviceaccount.com', $2, '••••••••4567')`,
-		s.tenant.ID, seal(t, sealer, `{"type":"service_account","private_key_id":"0123456789abcdef0123456789abcdef01234567"}`))
+		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeGooglePlayServiceAccountKey), `{"type":"service_account","private_key_id":"0123456789abcdef0123456789abcdef01234567"}`))
 	exec(t, db, `INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
 		VALUES ($1, $2, 'https://crm.example.com/publira', $3, $4, ARRAY['purchase.completed'])`,
-		s.webhookID, s.tenant.ID, seal(t, sealer, s.webhookSecret), secrethint.Mask(s.webhookSecret))
+		s.webhookID, s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeWebhookSecret), s.webhookSecret), secrethint.Mask(s.webhookSecret))
 	return s
 }
 
@@ -161,10 +165,30 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 	return out
 }
 
+// Secrets bound to what they are stored for, which the release after this one
+// seals, open for the hint to be derived as well.
 func TestRunDerivesEveryHintAgain(t *testing.T) {
 	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		bound bool
+	}{
+		{name: "v1"},
+		{name: "bound", bound: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			sealer := manager(t, "k1")
+			if tc.bound {
+				sealer = sealer.SealingBound()
+			}
+			testRunDerivesEveryHintAgain(t, sealer)
+		})
+	}
+}
+
+func testRunDerivesEveryHintAgain(t *testing.T, sealer *secretcrypto.Manager) {
 	pg := testutil.StartIsolatedPostgres(t)
-	sealer := manager(t, "k1")
 	s := seed(t, pg, sealer)
 
 	report, err := Run(context.Background(), pg.DB, sealer, Options{BatchSize: 1})
@@ -239,7 +263,7 @@ func TestRunLeavesTheHintOfWhatNoKeyOpens(t *testing.T) {
 	s := seed(t, pg, manager(t, "k2"))
 	sealer := manager(t, "k1")
 	exec(t, pg.DB, `UPDATE tenant_app_store_config SET private_key_encrypted = $1 WHERE tenant_id = $2`,
-		seal(t, sealer, s.appStoreKey), s.tenant.ID)
+		seal(t, sealer, secretcrypto.ForTenant(s.tenant.ID, secretcrypto.PurposeAppStorePrivateKey), s.appStoreKey), s.tenant.ID)
 
 	report, err := Run(context.Background(), pg.DB, sealer, Options{})
 	if err != nil {

@@ -46,7 +46,7 @@ func newEpisodeReviewReturnedEnvOn(t *testing.T, ctx context.Context, pg *testut
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	password, err := encryptor.EncryptString("smtp-password")
+	password, err := encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}

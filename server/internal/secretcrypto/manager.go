@@ -15,11 +15,18 @@ import (
 const (
 	envelopePrefix = "enc"
 	envelopeV1     = "v1"
+	envelopeV2     = "v2"
 	separator      = ":"
 
-	// EnvelopeV1Prefix starts every value [Manager.EncryptString] seals, so a
-	// search for it finds every sealed value a column or a document holds.
+	// EnvelopeV1Prefix starts every value sealed unbound to what it is stored
+	// for, which [Manager.DecryptString] still opens.
 	EnvelopeV1Prefix = envelopePrefix + separator + envelopeV1 + separator
+	// EnvelopeV2Prefix starts every value sealed for a [Binding], which only
+	// that binding opens.
+	EnvelopeV2Prefix = envelopePrefix + separator + envelopeV2 + separator
+	// EnvelopePrefix starts every envelope of either version, so a search for
+	// it finds every sealed value a column or a document holds.
+	EnvelopePrefix = envelopePrefix + separator + "v"
 )
 
 var (
@@ -30,11 +37,17 @@ var (
 	ErrInvalidCiphertext = errors.New("secretcrypto: invalid ciphertext envelope")
 	ErrDecryptFailed     = errors.New("secretcrypto: decrypt failed")
 	ErrUnavailable       = errors.New("secretcrypto: manager is not configured")
+	ErrNoPurpose         = errors.New("secretcrypto: a binding names no purpose")
 )
 
 type Manager struct {
 	primaryKeyID string
 	aeadByKeyID  map[string]cipher.AEAD
+	// sealVersion is the envelope version EncryptString seals. It stays v1
+	// for one release after v2 can be opened, so that a process of the
+	// release before, which opens v1 alone, can still open every value a
+	// process of this one seals while the two run side by side.
+	sealVersion string
 }
 
 func NewManager(keys map[string][]byte, primaryKeyID string) (*Manager, error) {
@@ -70,42 +83,82 @@ func NewManager(keys map[string][]byte, primaryKeyID string) (*Manager, error) {
 	return &Manager{
 		primaryKeyID: primaryKeyID,
 		aeadByKeyID:  aeadByKeyID,
+		sealVersion:  envelopeV1,
 	}, nil
 }
 
-func (m *Manager) EncryptString(plaintext string) (string, error) {
+// SealingBound is a copy of m whose EncryptString seals v2 envelopes, bound
+// to the binding it is given. The release after this one seals them by
+// default; until then tests seal with it, to prove that this release opens
+// what the next one stores.
+func (m *Manager) SealingBound() *Manager {
+	if m == nil {
+		return nil
+	}
+	bound := *m
+	bound.sealVersion = envelopeV2
+	return &bound
+}
+
+// EncryptString seals plaintext with the primary key for b. Only
+// DecryptString given the same binding opens a v2 envelope; a v1 envelope,
+// which is what EncryptString seals for now, opens for any binding.
+func (m *Manager) EncryptString(b Binding, plaintext string) (string, error) {
 	if m == nil {
 		return "", ErrUnavailable
+	}
+	if b.Purpose == "" {
+		return "", ErrNoPurpose
 	}
 	aead := m.aeadByKeyID[m.primaryKeyID]
 	nonce := make([]byte, aead.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return "", fmt.Errorf("secretcrypto: failed to create nonce: %w", err)
 	}
+	return m.seal(m.sealVersion, b, nonce, plaintext), nil
+}
 
-	ciphertext := aead.Seal(nil, nonce, []byte(plaintext), nil)
+func (m *Manager) seal(version string, b Binding, nonce []byte, plaintext string) string {
+	aead := m.aeadByKeyID[m.primaryKeyID]
+	var additionalData []byte
+	if version == envelopeV2 {
+		additionalData = b.additionalData(m.primaryKeyID)
+	}
+	ciphertext := aead.Seal(nil, nonce, []byte(plaintext), additionalData)
 	return strings.Join([]string{
 		envelopePrefix,
-		envelopeV1,
+		version,
 		m.primaryKeyID,
 		base64.RawURLEncoding.EncodeToString(nonce),
 		base64.RawURLEncoding.EncodeToString(ciphertext),
-	}, separator), nil
+	}, separator)
 }
 
-func (m *Manager) DecryptString(value string) (string, error) {
+// DecryptString opens value, sealed for b, with whichever configured key
+// sealed it, and returns a value that is no envelope as it is. A v2 envelope
+// sealed for any other binding does not open.
+func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 	if !IsEncryptedEnvelope(value) {
 		return value, nil
 	}
 	if m == nil {
 		return "", ErrUnavailable
 	}
+	if b.Purpose == "" {
+		return "", ErrNoPurpose
+	}
 
 	parts := strings.Split(value, separator)
-	if len(parts) != 5 {
+	if len(parts) != 5 || parts[0] != envelopePrefix {
 		return "", ErrInvalidCiphertext
 	}
-	if parts[0] != envelopePrefix || parts[1] != envelopeV1 {
+	version := parts[1]
+	var additionalData []byte
+	switch version {
+	case envelopeV1:
+	case envelopeV2:
+		additionalData = b.additionalData(parts[2])
+	default:
 		return "", ErrInvalidCiphertext
 	}
 
@@ -128,15 +181,17 @@ func (m *Manager) DecryptString(value string) (string, error) {
 		return "", ErrInvalidCiphertext
 	}
 
-	plaintext, err := aead.Open(nil, nonce, ciphertext, nil)
+	plaintext, err := aead.Open(nil, nonce, ciphertext, additionalData)
 	if err != nil {
 		return "", ErrDecryptFailed
 	}
 	return string(plaintext), nil
 }
 
+// IsEncryptedEnvelope reports whether value is an envelope of either
+// version.
 func IsEncryptedEnvelope(value string) bool {
-	return strings.HasPrefix(value, EnvelopeV1Prefix)
+	return strings.HasPrefix(value, EnvelopeV1Prefix) || strings.HasPrefix(value, EnvelopeV2Prefix)
 }
 
 // EnvelopeKeyID is the ID of the key an envelope names as the one that sealed

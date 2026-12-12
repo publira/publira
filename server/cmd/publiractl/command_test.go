@@ -17,6 +17,9 @@ const testSecretValue = "hunter2-do-not-echo"
 
 // testGroup is a settings group whose one command stores a password, recording
 // what it was given rather than writing anywhere.
+// exampleBinding is what the example group seals its password for.
+var exampleBinding = secretcrypto.ForPlatform("example.password_encrypted")
+
 type testGroup struct {
 	stored   string
 	wrote    bool
@@ -45,7 +48,7 @@ func (tg *testGroup) group() *commandGroup {
 					if err != nil {
 						return err
 					}
-					encrypted, err := secrets.EncryptString(value)
+					encrypted, err := secrets.EncryptString(exampleBinding, value)
 					if err != nil {
 						return err
 					}
@@ -95,7 +98,7 @@ func TestRunGroupStoresASecretReadFromStdin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	if got, err := servers.DecryptString(tg.stored); err != nil || got != testSecretValue {
+	if got, err := servers.DecryptString(exampleBinding, tg.stored); err != nil || got != testSecretValue {
 		t.Fatalf("decrypted = %q, %v; want %q", got, err, testSecretValue)
 	}
 }

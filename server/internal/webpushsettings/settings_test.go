@@ -145,7 +145,7 @@ func TestEnsureGeneratesAndSealsAKeyPair(t *testing.T) {
 	if config.Subject.Valid {
 		t.Fatalf("subject = %q, want none until an operator saves one", config.Subject.String)
 	}
-	privateKey, err := encryptor.DecryptString(config.VapidPrivateKeyEncrypted)
+	privateKey, err := encryptor.DecryptString(privateKeyBinding, config.VapidPrivateKeyEncrypted)
 	if err != nil {
 		t.Fatalf("DecryptString: %v", err)
 	}

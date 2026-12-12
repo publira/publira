@@ -19,6 +19,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -47,8 +48,8 @@ var (
 
 // SecretManager encrypts and decrypts the stored secret access key.
 type SecretManager interface {
-	EncryptString(plaintext string) (string, error)
-	DecryptString(value string) (string, error)
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Settings addresses one bucket. Nothing here is secret, so it is what a read
@@ -213,6 +214,9 @@ func ConfigParams(settings Settings, accessKeyID, secretAccessKeyEncrypted strin
 	}
 }
 
+// SecretBinding is what the platform's secret access key is sealed for.
+var SecretBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformStorageSecretKey)
+
 // EncryptUpdatedSecret answers what the secret column holds after a save:
 // the ciphertext already there, a newly encrypted one, or nothing at all when
 // the operator chose the ambient credential.
@@ -226,7 +230,7 @@ func EncryptUpdatedSecret(existingEncrypted string, mode secretupdate.Mode, newS
 		if mgr == nil {
 			return "", ErrSecretManagerUnavailable
 		}
-		encrypted, err := mgr.EncryptString(strings.TrimSpace(newSecret))
+		encrypted, err := mgr.EncryptString(SecretBinding, strings.TrimSpace(newSecret))
 		if err != nil {
 			return "", fmt.Errorf("encrypt secret access key: %w", err)
 		}
@@ -259,7 +263,7 @@ func ResolveSecretForTest(existingEncrypted string, mode secretupdate.Mode, newS
 		if mgr == nil {
 			return "", ErrSecretManagerUnavailable
 		}
-		secret, err := mgr.DecryptString(existingEncrypted)
+		secret, err := mgr.DecryptString(SecretBinding, existingEncrypted)
 		if err != nil {
 			return "", fmt.Errorf("decrypt secret access key: %w", err)
 		}

@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/fielderr"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
@@ -156,7 +157,7 @@ func (s *adminServer) UpdateTenantEmailSettings(
 	// so it stays with the server it was saved for whether or not the override
 	// is on: one kept beside another host while the override is off would be
 	// sent there once it is turned on.
-	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(settings, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor)
+	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(settings, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
 	if err != nil {
 		return nil, tenantEmailSettingsError(err)
 	}
@@ -341,7 +342,7 @@ func (s *adminServer) resolveTenantSMTPSettingsForTest(ctx context.Context, tena
 		return emailsettings.SMTPSettings{}, err
 	}
 	stated := tenantEmailSettingsFromTestRequest(req, "")
-	password, err := emailsettings.ResolvePasswordForTest(stated, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor)
+	password, err := emailsettings.ResolvePasswordForTest(stated, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
 	if err != nil {
 		return emailsettings.SMTPSettings{}, tenantEmailSettingsError(err)
 	}

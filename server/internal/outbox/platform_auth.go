@@ -20,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/platformconfig"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // The platform console's own auth mail. These events carry no tenant_id: the
@@ -554,7 +555,7 @@ func resolvePlatformSMTPSettings(
 	if err != nil {
 		return emailsettings.SMTPSettings{}, err
 	}
-	password, err := emailsettings.DecryptPassword(config.PasswordEncrypted, encryptor)
+	password, err := emailsettings.DecryptPassword(config.PasswordEncrypted, encryptor, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword))
 	if err != nil {
 		return emailsettings.SMTPSettings{}, Blocked(fmt.Errorf("open the platform's smtp password: %w", err))
 	}

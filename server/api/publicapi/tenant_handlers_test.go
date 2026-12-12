@@ -25,6 +25,7 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 func tenantThemeSelectColumns() []string {
@@ -1391,11 +1392,11 @@ func expectTenantChromeAfterPayments(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 func TestGetTenantLeavesOutAStoreWhoseKeyDoesNotDecrypt(t *testing.T) {
 	encryptor := newPublicTestEncryptor(t)
 	env := newPublicPaymentServer(t, encryptor)
-	googlePlayKey, err := encryptor.EncryptString(`{"type":"service_account"}`)
+	tenantID := uuid.Must(uuid.NewV7())
+	googlePlayKey, err := encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeGooglePlayServiceAccountKey), `{"type":"service_account"}`)
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
 	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 	expectTenantConfigWithAppPurchaseRoute(env.mock, tenantID, now, "store")
