@@ -34,6 +34,10 @@ const notFound = (kind: WebhookKind) =>
 export const invalidTenantPath = () =>
   NextResponse.json({ error: "invalid tenant path" }, { status: 400 });
 
+/** The answer for a body larger than the API server would read. */
+export const payloadTooLarge = () =>
+  NextResponse.json({ error: "webhook payload too large" }, { status: 413 });
+
 /**
  * The provider and tenant of a webhook path, or the answer for a path that
  * cannot name one: 404 for a provider id the API server could never have

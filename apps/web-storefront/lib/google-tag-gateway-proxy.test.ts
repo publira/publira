@@ -13,6 +13,7 @@ import {
   gatewayResponseHeaders,
   GOOGLE_TAG_GATEWAY_URL_ENV,
   isGoogleCookieName,
+  MAX_GATEWAY_REQUEST_BODY_BYTES,
 } from "./google-tag-gateway-proxy";
 
 const GATEWAY_PATH = "_abcdefghijklmnop";
@@ -286,6 +287,27 @@ describe("forwardToGoogleTagGateway", () => {
       "x-forwarded-for": "203.0.113.7",
     });
     expect(hit?.headers).not.toHaveProperty("authorization");
+  });
+
+  it("answers 413 for a body past the limit without reaching the upstream", async () => {
+    const upstream = await startUpstream((response) => {
+      response.end("ok");
+    });
+
+    vi.stubEnv(GOOGLE_TAG_GATEWAY_URL_ENV, upstream.origin);
+
+    const response = await forwardToGoogleTagGateway(
+      siteRequest(`/${GATEWAY_PATH}/g/collect?v=2&tid=G-TEST1`, {
+        body: "e".repeat(MAX_GATEWAY_REQUEST_BODY_BYTES + 1),
+        headers: { "content-type": "text/plain;charset=UTF-8" },
+        method: "POST",
+      }),
+      GOOGLE_GATEWAY,
+      "203.0.113.7"
+    );
+
+    expect(response.status).toBe(413);
+    expect(upstream.received).toHaveLength(0);
   });
 
   it("passes a redirect back to the browser rather than following it", async () => {

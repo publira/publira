@@ -9,6 +9,7 @@ import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readBoundedBody } from "./bounded-body";
 import type { GoogleTagGateway } from "./google-tag-gateway";
 import { resolvePublicAddress } from "./public-address";
 
@@ -255,6 +256,13 @@ const upstreamTarget = ({ upstream }: GoogleTagGateway): UpstreamTarget => {
     : { host, checkAddress: true, origin: new URL(`https://${host}`) };
 };
 
+/**
+ * The largest body forwarded upstream. A browser sends a tag's hits with
+ * `sendBeacon` or a `keepalive` fetch, which carry at most 64 KiB, and the
+ * Measurement Protocol takes a body under 130 kB; this holds both.
+ */
+export const MAX_GATEWAY_REQUEST_BODY_BYTES = 128 * 1024;
+
 /** How long the upstream may stay silent, before its answer and within it. */
 const UPSTREAM_IDLE_TIMEOUT_MS = 10_000;
 
@@ -268,11 +276,31 @@ class UpstreamTimeoutError extends Error {
 const bodylessStatus = (method: string, status: number): boolean =>
   method === "HEAD" || status === 204 || status === 304;
 
-const textResponse = (status: 502 | 504, body: string): NextResponse =>
+const textResponse = (status: 413 | 502 | 504, body: string): NextResponse =>
   new NextResponse(body, {
     headers: { "cache-control": "no-store", "content-type": "text/plain" },
     status,
   });
+
+/**
+ * The body sent upstream: none for a `GET` or a `HEAD`, and `undefined` for
+ * one past {@link MAX_GATEWAY_REQUEST_BODY_BYTES}.
+ */
+const upstreamBody = async (
+  request: Request,
+  method: string
+): Promise<Buffer | null | undefined> => {
+  if (method === "GET" || method === "HEAD") {
+    return null;
+  }
+
+  const payload = await readBoundedBody(
+    request,
+    MAX_GATEWAY_REQUEST_BODY_BYTES
+  );
+
+  return payload ? Buffer.from(payload) : undefined;
+};
 
 /**
  * Forwards a request to the gateway's path upstream, path and query
@@ -286,10 +314,11 @@ const textResponse = (status: 502 | 504, body: string): NextResponse =>
  * back to the browser rather than followed, so every connection this makes is
  * to an address that passed the check.
  *
- * An upstream that cannot be reached, or resolves to no public address,
- * answers `502`; one that stays silent answers `504`. Silence after the
- * headers, or a reader who leaves, fails the body stream alone.
- * `idleTimeoutMs` is how long that silence may last.
+ * A body past {@link MAX_GATEWAY_REQUEST_BODY_BYTES} answers `413` without
+ * reaching the upstream. An upstream that cannot be reached, or resolves to
+ * no public address, answers `502`; one that stays silent answers `504`.
+ * Silence after the headers, or a reader who leaves, fails the body stream
+ * alone. `idleTimeoutMs` is how long that silence may last.
  */
 export const forwardToGoogleTagGateway = async (
   request: Request,
@@ -307,10 +336,11 @@ export const forwardToGoogleTagGateway = async (
 
   const method = request.method.toUpperCase();
 
-  const body =
-    method === "GET" || method === "HEAD"
-      ? null
-      : Buffer.from(await request.arrayBuffer());
+  const body = await upstreamBody(request, method);
+
+  if (body === undefined) {
+    return textResponse(413, "Content Too Large");
+  }
 
   const headers = gatewayRequestHeaders(request.headers, {
     clientAddress,

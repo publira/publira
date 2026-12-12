@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { apiClient } from "#lib/api-client";
+import { readBoundedBody } from "#lib/bounded-body";
 import { answerWebhook, parseWebhookPath } from "#lib/webhook";
 
 /**
@@ -24,54 +25,6 @@ export const MAX_INBOUND_EMAIL_PAYLOAD_BYTES = 32 * 1024 * 1024;
  * challenges it for them, and RFC 9110 has every 401 carry a challenge anyway.
  */
 export const INBOUND_EMAIL_AUTH_CHALLENGE = 'Basic realm="inbound email"';
-
-class PayloadTooLargeError extends Error {
-  constructor() {
-    super("inbound email webhook body exceeds the payload limit");
-    this.name = "PayloadTooLargeError";
-  }
-}
-
-/**
- * The request body, or `null` once it runs past `maxBytes`. Reading stops at
- * that point, so the route never holds more than the API server would read.
- */
-const readBoundedBody = async (
-  request: Request,
-  maxBytes: number
-): Promise<Uint8Array | null> => {
-  if (!request.body) {
-    return new Uint8Array();
-  }
-
-  let length = 0;
-
-  const bounded = request.body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        length += chunk.byteLength;
-
-        if (length > maxBytes) {
-          controller.error(new PayloadTooLargeError());
-
-          return;
-        }
-
-        controller.enqueue(chunk);
-      },
-    })
-  );
-
-  try {
-    return new Uint8Array(await new Response(bounded).arrayBuffer());
-  } catch (error) {
-    if (error instanceof PayloadTooLargeError) {
-      return null;
-    }
-
-    throw error;
-  }
-};
 
 /**
  * Forward an inbound email provider's request to the API server without
