@@ -5059,7 +5059,10 @@ type Querier interface {
 	// Puts a message the reader wrote back on among the waiting ones, and answers
 	// whether this is what moved it there. The row is locked before it is read, so
 	// of two replies arriving at once on a handled message exactly one is told it
-	// reopened it.
+	// reopened it. The lock is FOR NO KEY UPDATE, the one the UPDATE itself takes:
+	// the entry each of them has just inserted holds a KEY SHARE lock on this row
+	// through its foreign key, which FOR UPDATE would wait on, so two replies would
+	// each wait for the other.
 	ReopenContactMessageByIDForTenant(ctx context.Context, arg ReopenContactMessageByIDForTenantParams) (bool, error)
 	// Sets a held refund to the total that stays refunded once one of the refunds
 	// it counted has failed, the one place a held amount goes down. Nothing is

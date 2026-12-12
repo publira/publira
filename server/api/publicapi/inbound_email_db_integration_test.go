@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -602,6 +603,34 @@ func TestDBInboundEmailRepliesAreAnnouncedOnceAndBounded(t *testing.T) {
 		deliver(t, harness, seeded, replyTo(seeded.messagePublicID))
 		if notices := harness.staffNotices(t, seeded.tenant.ID); len(notices) != 2 {
 			t.Fatalf("queued %d staff mails after a reply reopened the message again, want 2", len(notices))
+		}
+	})
+
+	t.Run("replies arriving at once are all stored and announce the message once", func(t *testing.T) {
+		harness := newHarness(t, func(*platformpolicy.Policy) {})
+		seeded := harness.newTenant(t, fixture, true)
+
+		const replies = 8
+		errs := make(chan error, replies)
+		var wg sync.WaitGroup
+		for range replies {
+			payload, headers := mimetest.Post(token, replyTo(seeded.messagePublicID))
+			wg.Go(func() {
+				errs <- harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers)
+			})
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			if err != nil {
+				t.Errorf("ProcessInboundEmailWebhook: %v, want every reply acknowledged", err)
+			}
+		}
+		if entries := harness.readerEntries(t, seeded.tenant.ID); len(entries) != replies {
+			t.Fatalf("stored %d reader entries, want %d", len(entries), replies)
+		}
+		if notices := harness.staffNotices(t, seeded.tenant.ID); len(notices) != 1 {
+			t.Fatalf("queued %d staff mails for replies that reopened the message together, want 1", len(notices))
 		}
 	})
 
