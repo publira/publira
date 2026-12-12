@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"slices"
 	"testing"
@@ -427,7 +428,7 @@ func TestDBGetEpisodeDetailCarriesTheSeriesAgeRating(t *testing.T) {
 	}
 }
 
-func TestDBGetSeriesDetailRefusesUnpublishedSeries(t *testing.T) {
+func TestDBGetSeriesDetailAnswersUnpublishedSeriesAsMissing(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
@@ -442,13 +443,29 @@ func TestDBGetSeriesDetailRefusesUnpublishedSeries(t *testing.T) {
 	})
 
 	client := env.catalogClient()
-	for _, publicID := range []string{draft.PublicID, embargoed.PublicID} {
+	getDetail := func(publicID string) *connect.Error {
+		t.Helper()
 		_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
 			Tenant:   tenantContext(tenant),
 			PublicId: publicID,
 		})
-		if connect.CodeOf(err) != connect.CodePermissionDenied {
-			t.Fatalf("GetSeriesDetail %s code = %v, want permission_denied (err=%v)", publicID, connect.CodeOf(err), err)
+		var connectErr *connect.Error
+		if !errors.As(err, &connectErr) {
+			t.Fatalf("GetSeriesDetail %s err = %v, want a connect error", publicID, err)
+		}
+		return connectErr
+	}
+
+	// A series nobody may read yet answers exactly as a public id that names
+	// nothing, so the answer says nothing about which of the two it was.
+	missing := getDetail("SERIESNONE01")
+	if missing.Code() != connect.CodeNotFound {
+		t.Fatalf("GetSeriesDetail of a missing series code = %v, want not_found", missing.Code())
+	}
+	for _, publicID := range []string{draft.PublicID, embargoed.PublicID} {
+		got := getDetail(publicID)
+		if got.Code() != missing.Code() || got.Message() != missing.Message() {
+			t.Fatalf("GetSeriesDetail %s = %v %q, want %v %q as for a missing series", publicID, got.Code(), got.Message(), missing.Code(), missing.Message())
 		}
 	}
 }
