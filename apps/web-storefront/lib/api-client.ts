@@ -55,8 +55,6 @@ export const sealSessionCookieValue = (
   payload: WebSessionPayload
 ): Promise<string> => encryptSessionPayload(payload, resolveAuthSecret());
 
-const looksLikeJwt = (value: string): boolean => value.split(".").length === 3;
-
 /**
  * The access token in the session cookie, deduplicated within a request.
  *
@@ -86,10 +84,6 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
     }
 
     return payload.accessToken.trim();
-  }
-
-  if (looksLikeJwt(raw)) {
-    return raw;
   }
 
   return "";

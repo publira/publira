@@ -118,8 +118,6 @@ export const withServiceHeaders = (): CallOptions => ({
  */
 export const SHARED_READ_CACHE_LIFE = "minutes";
 
-const looksLikeJwt = (value: string): boolean => value.split(".").length === 3;
-
 /**
  * The access token in the session cookie, deduplicated within a request.
  *
@@ -149,10 +147,6 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
     }
 
     return payload.accessToken.trim();
-  }
-
-  if (looksLikeJwt(raw)) {
-    return raw;
   }
 
   return "";
