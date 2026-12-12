@@ -7,6 +7,7 @@ import type { Locale } from "@publira/i18n";
 
 import { apiClient, buildClientAddressHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
+import { passwordRefusalMessage } from "./password-refusal";
 
 export type PlatformPasswordResetRequestResult =
   | {
@@ -26,7 +27,8 @@ export type PlatformPasswordResetConfirmResult =
   | {
       ok: false;
       message: string;
-      reason: "expired" | "invalid" | "system";
+      /** `password` is a new password the API refused for its length. */
+      reason: "expired" | "invalid" | "password" | "system";
     };
 
 export const requestPlatformPasswordReset = async (
@@ -139,6 +141,13 @@ export const confirmPlatformPasswordReset = async (
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
     const disposition = rpcErrorDisposition(error);
+    // Checked before the link: the API refuses the password before it reads
+    // the link, and leaves the link unspent for a second try.
+    const passwordRefusal = passwordRefusalMessage(t, error, "new_password");
+
+    if (passwordRefusal) {
+      return { message: passwordRefusal, ok: false, reason: "password" };
+    }
 
     if (disposition === "precondition") {
       return {

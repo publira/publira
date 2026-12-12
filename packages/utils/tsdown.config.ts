@@ -14,6 +14,7 @@ export default defineConfig({
     "src/health.ts",
     "src/image-loader.ts",
     "src/next-static-params.ts",
+    "src/password.ts",
     "src/request-host.ts",
     "src/resolved-locale.ts",
     "src/revalidate.ts",

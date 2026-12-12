@@ -65,6 +65,8 @@ export const CREDENTIAL_NOTICES = [
   "password_changed",
   "password_mismatch",
   "password_required",
+  "password_too_long",
+  "password_too_short",
   "password_unchanged",
 ] as const;
 

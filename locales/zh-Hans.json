@@ -1132,6 +1132,9 @@
         "invalid_token": "此确认链接无效。",
         "password_label": "密码",
         "password_required": "请输入密码。",
+        "password_requirement": "请输入至少{$count :integer}个字符。",
+        "password_too_long": "密码过长，请输入更短的密码。",
+        "password_too_short": "请输入至少{$count :integer}个字符的密码。",
         "tenant_missing": "找不到租户ID。"
       },
       "forgot_password": {
@@ -5975,6 +5978,9 @@
         "invalid_token": "此确认链接无效。",
         "password_label": "密码",
         "password_required": "请输入密码。",
+        "password_requirement": "请输入至少{$count :integer}个字符。",
+        "password_too_long": "密码过长，请输入更短的密码。",
+        "password_too_short": "请输入至少{$count :integer}个字符的密码。",
         "sent_to": "发送至：{$email}",
         "tenant_missing": "找不到租户ID。",
         "to_login": "返回登录"
@@ -8501,7 +8507,10 @@
         "email_required": "请输入邮箱地址。",
         "invalid_token": "此确认链接无效。",
         "password_label": "密码",
-        "password_required": "请输入密码。"
+        "password_required": "请输入密码。",
+        "password_requirement": "请输入至少{$count :integer}个字符。",
+        "password_too_long": "密码过长，请输入更短的密码。",
+        "password_too_short": "请输入至少{$count :integer}个字符的密码。"
       },
       "login": {
         "eyebrow": "平台控制台登录",

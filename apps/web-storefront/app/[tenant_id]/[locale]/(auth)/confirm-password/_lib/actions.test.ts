@@ -39,14 +39,14 @@ vi.mock("#lib/tenant-locale-path", () => ({
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const password = "new-password";
 
-const confirmForm = (): FormData => {
+const confirmForm = (newPassword = password): FormData => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries({
+    newPassword,
     tenantId,
-    confirmPassword: password,
+    confirmPassword: newPassword,
     locale: "en",
-    newPassword: password,
     token: "a".repeat(64),
   })) {
     data.set(name, value);
@@ -142,6 +142,40 @@ describe("confirmPasswordAction", () => {
 
     expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["too_short", "Enter a password of at least 8 characters."],
+    ["too_long", "This password is too long. Enter a shorter one."],
+  ] as const)(
+    "stays on the form saying why the API refused the password (%s)",
+    async (passwordRefusal, message) => {
+      mockConfirmPublicPasswordReset.mockResolvedValueOnce({
+        passwordRefusal,
+        ok: false,
+        refusal: "rejected",
+      });
+      const { confirmPasswordAction } = await import("./actions");
+
+      await expect(confirmPasswordAction(null, confirmForm())).resolves.toEqual(
+        { message, ok: false }
+      );
+
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses a password under the minimum before the reset is sent", async () => {
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmForm("short12"))
+    ).resolves.toEqual({
+      message: "Enter a password of at least 8 characters.",
+      ok: false,
+    });
+
+    expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
   });
 
   describe("a request from another origin", () => {

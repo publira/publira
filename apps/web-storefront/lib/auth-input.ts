@@ -19,9 +19,15 @@
 
 import type { Locale } from "@publira/i18n";
 import { plainDateOrNull } from "@publira/utils";
+import {
+  isPasswordTooLong,
+  isPasswordTooShort,
+  PASSWORD_MIN_LENGTH,
+} from "@publira/utils/password";
 import { searchParamString } from "@publira/utils/search-params";
 import { z } from "zod";
 
+import type { PasswordRefusal } from "./auth";
 import { sanitizeRedirectPath } from "./auth-shared";
 import { getMessagesFor } from "./messages";
 import { isTenantIdFormat } from "./tenant-id-format";
@@ -166,4 +172,49 @@ export const passwordFormSchema = async (locale: Locale) => {
   const required = t("storefront.auth.fields.password_required");
 
   return z.string({ error: required }).min(1, required).max(1024);
+};
+
+/**
+ * A password the account is being given, by a sign-up, a reset, or a change.
+ * The API refuses one outside the length `@publira/utils/password` states;
+ * checking it here says why before the request is sent. A password typed to
+ * sign in or to confirm the current one stays {@link passwordFormSchema}: an
+ * account given a shorter one before the rule still has to be able to use it.
+ */
+export const newPasswordFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+  const required = t("storefront.auth.fields.password_required");
+
+  return z
+    .string({ error: required })
+    .min(1, required)
+    .refine((value) => !isPasswordTooShort(value), {
+      error: t("storefront.auth.fields.password_too_short", {
+        count: PASSWORD_MIN_LENGTH,
+      }),
+      params: { passwordRefusal: "too_short" },
+    })
+    .refine((value) => !isPasswordTooLong(value), {
+      error: t("storefront.auth.fields.password_too_long"),
+      params: { passwordRefusal: "too_long" },
+    });
+};
+
+/**
+ * Which length rule an issue of {@link newPasswordFormSchema} refused the
+ * password for, for a caller that answers with a code rather than with the
+ * issue's own sentence.
+ */
+export const newPasswordRefusalOf = (
+  issue: z.core.$ZodIssue
+): PasswordRefusal | undefined => {
+  if (issue.code !== "custom") {
+    return undefined;
+  }
+
+  const refusal: unknown = issue.params?.passwordRefusal;
+
+  return refusal === "too_long" || refusal === "too_short"
+    ? refusal
+    : undefined;
 };

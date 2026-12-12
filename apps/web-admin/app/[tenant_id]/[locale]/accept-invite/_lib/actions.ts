@@ -13,13 +13,20 @@ import {
   acceptTenantAdminInvitation,
   tenantAdminInvitationCacheTag,
 } from "#lib/admin-auth";
-import { inviteTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import {
+  inviteTokenFormSchema,
+  newPasswordFormSchema,
+  tenantIdFormSchema,
+} from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { optionalTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
 const acceptInviteFormSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, newPassword] = await Promise.all([
+    getMessagesFor(locale),
+    newPasswordFormSchema(locale),
+  ]);
 
   return z
     .object({
@@ -39,6 +46,21 @@ const acceptInviteFormSchema = async (locale: Locale) => {
         ctx.addIssue({
           code: "custom",
           message: t("admin.auth.errors.name_and_password_required"),
+        });
+
+        return;
+      }
+
+      // Only a new account is given the password, so its length is checked
+      // only when the form asks for one.
+      const [passwordIssue] =
+        newPassword.safeParse(value.password).error?.issues ?? [];
+
+      if (passwordIssue) {
+        ctx.addIssue({
+          code: "custom",
+          message: passwordIssue.message,
+          path: ["password"],
         });
 
         return;

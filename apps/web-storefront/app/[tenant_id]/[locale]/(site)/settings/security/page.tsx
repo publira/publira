@@ -4,6 +4,7 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate } from "@publira/utils";
+import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { cache, Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -401,6 +402,7 @@ const PasswordChangeSection = async () => {
           </label>
           <PasswordInput.Root>
             <PasswordInput.Control
+              aria-describedby="passwordChangeNewRequirement"
               autoComplete="new-password"
               className={fieldClassName}
               id="passwordChangeNew"
@@ -414,6 +416,17 @@ const PasswordChangeSection = async () => {
               </Suspense>
             </PasswordInput.Toggle>
           </PasswordInput.Root>
+          <p
+            className="text-xs text-muted-foreground"
+            id="passwordChangeNewRequirement"
+          >
+            <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+              <Message
+                message="storefront.auth.fields.password_requirement"
+                values={{ count: PASSWORD_MIN_LENGTH }}
+              />
+            </Suspense>
+          </p>
         </div>
 
         <div className="space-y-2">

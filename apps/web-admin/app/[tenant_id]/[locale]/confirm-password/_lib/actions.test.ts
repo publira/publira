@@ -77,6 +77,37 @@ describe("confirmPasswordAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it("refuses a password under the minimum before the reset is sent", async () => {
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmFormData("short12"))
+    ).resolves.toEqual({
+      message: "Enter a password of at least 8 characters.",
+      ok: false,
+    });
+    expect(mockConfirmPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("keeps the form open with the API's refusal of the password", async () => {
+    mockConfirmPasswordReset.mockResolvedValueOnce({
+      message: "Enter a password of at least 8 characters.",
+      ok: false,
+      reason: "password",
+    });
+
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(
+      confirmPasswordAction(null, confirmFormData("correct horse"))
+    ).resolves.toEqual({
+      message: "Enter a password of at least 8 characters.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("answers a refusal on the form instead of carrying its wording in the URL", async () => {
     mockConfirmPasswordReset.mockResolvedValueOnce({
       message: "Could not set the new password.",

@@ -15,6 +15,8 @@ import {
 import type { AccountConfirmation } from "#lib/auth";
 import {
   emailFormSchema,
+  newPasswordFormSchema,
+  newPasswordRefusalOf,
   passkeyCredentialFormSchema,
   passwordFormSchema,
   tenantIdFormSchema,
@@ -32,6 +34,7 @@ import {
 } from "#lib/email-refusal-message";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { passwordRefusalNotice } from "#lib/password-refusal-message";
 import {
   emailFieldNotice,
   passwordFieldNotice,
@@ -322,7 +325,7 @@ const changePasswordFormSchema = async (locale: Locale) => {
       getMessagesFor(locale),
       passwordFormSchema(locale),
       passwordFormSchema(locale),
-      passwordFormSchema(locale),
+      newPasswordFormSchema(locale),
       tenantIdFormSchema(locale),
     ]);
 
@@ -375,17 +378,24 @@ export const changePasswordAction = async (
       String(formData.get("tenantId") ?? ""),
       SECURITY_SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
-        // The two refinements below name these fields; anything else on them
-        // is a field left empty.
+        // The two refinements above name these fields, and the new password's
+        // own schema its length; anything else on them is a field left empty.
         confirmPassword: (issue) =>
           issue.code === "custom"
             ? "password_mismatch"
             : passwordFieldNotice(issue),
         currentPassword: passwordFieldNotice,
-        newPassword: (issue) =>
-          issue.code === "custom"
+        newPassword: (issue) => {
+          const refusal = newPasswordRefusalOf(issue);
+
+          if (refusal) {
+            return passwordRefusalNotice(refusal, "invalid");
+          }
+
+          return issue.code === "custom"
             ? "password_unchanged"
-            : passwordFieldNotice(issue),
+            : passwordFieldNotice(issue);
+        },
       })
     );
 
@@ -410,12 +420,12 @@ export const changePasswordAction = async (
     tenantId
   );
 
-  if (!changed) {
+  if (!changed.ok) {
     const errorPath = await settingsNoticePath(
       locale,
       tenantId,
       SECURITY_SETTINGS_RETURN_TO,
-      "password_change_failed"
+      passwordRefusalNotice(changed.passwordRefusal, "password_change_failed")
     );
 
     redirect(errorPath);
@@ -424,7 +434,7 @@ export const changePasswordAction = async (
   // The change ended the token this request arrived with, so the browser that
   // made it is signed out too unless the replacement the API minted takes the
   // cookie's place before the redirect.
-  await writePublicSessionCookie(changed, tenantId);
+  await writePublicSessionCookie(changed.session, tenantId);
 
   const successPath = await settingsNoticePath(
     locale,

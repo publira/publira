@@ -1,5 +1,9 @@
 import { MfaChallengeKind, MfaMethod } from "@publira/api-client/admin/auth";
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  BadRequestSchema,
+  Code,
+  ConnectError,
+} from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -514,6 +518,15 @@ describe("isTenantEditorRole", () => {
   );
 });
 
+/** The API's refusal of the new password in `field`, for `reason`. */
+const passwordLengthError = (field: string, reason: string): ConnectError =>
+  new ConnectError("refused", Code.InvalidArgument, undefined, [
+    {
+      desc: BadRequestSchema,
+      value: { fieldViolations: [{ field, reason }] },
+    },
+  ]);
+
 describe("tenant admin invitation", () => {
   it("reads the state of an invitation", async () => {
     mockGetTenantAdminInvitationState.mockResolvedValueOnce({
@@ -626,6 +639,38 @@ describe("tenant admin invitation", () => {
     );
   });
 
+  it.each([
+    ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
+    ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+  ])("says why the API refused the password (%s)", async (reason, message) => {
+    mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
+      passwordLengthError("password", reason)
+    );
+
+    await expect(
+      acceptTenantAdminInvitation(
+        "tenant_001",
+        "token_001",
+        "en",
+        "Jane Doe",
+        "short"
+      )
+    ).resolves.toEqual({ message, ok: false });
+  });
+
+  it("keeps the shared wording for another field the API refused", async () => {
+    mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
+      passwordLengthError("name", "")
+    );
+
+    await expect(
+      acceptTenantAdminInvitation("tenant_001", "token_001", "en", "", "")
+    ).resolves.toEqual({
+      message: "The submitted values are invalid. Check them and try again.",
+      ok: false,
+    });
+  });
+
   it("translates an expired error", async () => {
     mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
       new ConnectError("invitation expired", Code.FailedPrecondition)
@@ -710,6 +755,25 @@ describe("admin password reset", () => {
       reason: "expired",
     });
   });
+
+  // The API refuses the password before it reads the link, so a refusal for
+  // the password keeps the operator on the form rather than the invalid-link
+  // screen.
+  it.each([
+    ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
+    ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+  ])(
+    "keeps the form open saying why the API refused the password (%s)",
+    async (reason, message) => {
+      mockConfirmPasswordReset.mockRejectedValueOnce(
+        passwordLengthError("new_password", reason)
+      );
+
+      await expect(
+        confirmAdminPasswordReset("tenant_001", "token_001", "short", "en")
+      ).resolves.toEqual({ message, ok: false, reason: "password" });
+    }
+  );
 
   it("turns an invalid token into the invalid path", async () => {
     mockConfirmPasswordReset.mockRejectedValueOnce(

@@ -15,7 +15,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { emailFormSchema, passwordFormSchema } from "#lib/auth-input";
+import {
+  emailFormSchema,
+  newPasswordFormSchema,
+  passwordFormSchema,
+} from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
 import { getInitialLocaleCandidate } from "#lib/initial-locale";
@@ -42,7 +46,7 @@ const setupFormSchema = async (locale: Locale) => {
     getMessagesFor(locale),
     passwordFormSchema(locale),
     emailFormSchema(locale),
-    passwordFormSchema(locale),
+    newPasswordFormSchema(locale),
   ]);
 
   return z

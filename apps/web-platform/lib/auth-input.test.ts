@@ -1,3 +1,5 @@
+import { getLocales } from "@publira/i18n";
+import type { Locale } from "@publira/i18n";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +8,7 @@ import {
   emailFormSchema,
   nextPathFormSchema,
   nextPathSearchParamSchema,
+  newPasswordFormSchema,
   passwordFormSchema,
 } from "./auth-input";
 
@@ -146,4 +149,58 @@ describe("passwordFormSchema", () => {
     );
     expect(firstIssue(passwordEN.safeParse(""))).toBe("Enter your password.");
   });
+});
+
+const passwordTooShortByLocale: Record<Locale, string> = {
+  en: "Enter a password of at least 8 characters.",
+  ja: "パスワードは8文字以上で入力してください。",
+  ko: "비밀번호는 8자 이상 입력해 주세요.",
+  "zh-Hans": "请输入至少8个字符的密码。",
+  "zh-Hant": "請輸入至少8個字元的密碼。",
+};
+
+const passwordTooLongByLocale: Record<Locale, string> = {
+  en: "This password is too long. Enter a shorter one.",
+  ja: "パスワードが長すぎます。短いパスワードを入力してください。",
+  ko: "비밀번호가 너무 깁니다. 더 짧은 비밀번호를 입력해 주세요.",
+  "zh-Hans": "密码过长，请输入更短的密码。",
+  "zh-Hant": "密碼過長，請輸入更短的密碼。",
+};
+
+describe("newPasswordFormSchema", () => {
+  it("accepts a password of the minimum length, untrimmed", async () => {
+    const schema = await newPasswordFormSchema("en");
+
+    expect(schema.parse(" secret ")).toBe(" secret ");
+  });
+
+  it("asks for a password when none was typed", async () => {
+    const schema = await newPasswordFormSchema("en");
+
+    expect(schema.safeParse("").error?.issues[0]?.message).toBe(
+      "Enter your password."
+    );
+  });
+
+  it.each(getLocales())(
+    "names the minimum for a password one character short, in %s",
+    async (locale) => {
+      const schema = await newPasswordFormSchema(locale);
+
+      expect(schema.safeParse("short12").error?.issues).toEqual([
+        expect.objectContaining({ message: passwordTooShortByLocale[locale] }),
+      ]);
+    }
+  );
+
+  it.each(getLocales())(
+    "says a password over 72 bytes is too long, in %s",
+    async (locale) => {
+      const schema = await newPasswordFormSchema(locale);
+
+      expect(schema.safeParse("a".repeat(73)).error?.issues).toEqual([
+        expect.objectContaining({ message: passwordTooLongByLocale[locale] }),
+      ]);
+    }
+  );
 });

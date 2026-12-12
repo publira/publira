@@ -3,6 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -107,6 +108,14 @@ const ConfirmPasswordForm = ({ token }: { token: string }) => (
                 </Suspense>
               </PasswordInput.Toggle>
             </PasswordInput.Root>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                <Message
+                  message="storefront.auth.fields.password_requirement"
+                  values={{ count: PASSWORD_MIN_LENGTH }}
+                />
+              </Suspense>
+            </Field.Description>
           </Field.Content>
         </Field.Root>
 

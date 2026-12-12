@@ -310,6 +310,60 @@ describe("signupAction", () => {
     }
   );
 
+  it.each([
+    ["too_short", "Enter a password of at least 8 characters."],
+    ["too_long", "This password is too long. Enter a shorter one."],
+  ] as const)(
+    "says why the API refused the password (%s)",
+    async (passwordRefusal, message) => {
+      mockSignupPublic.mockResolvedValueOnce({
+        passwordRefusal,
+        ok: false,
+        refusal: "rejected",
+      });
+
+      const { signupAction } = await import("./actions");
+
+      const result = await signupAction(
+        { message: "", ok: false },
+        formData(validSignupFields)
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      "under the minimum",
+      "short12",
+      "Enter a password of at least 8 characters.",
+    ],
+    [
+      "over the byte limit",
+      "a".repeat(73),
+      "This password is too long. Enter a shorter one.",
+    ],
+  ])(
+    "refuses a password %s before the account is created",
+    async (_case, refused, message) => {
+      const { signupAction } = await import("./actions");
+
+      const result = await signupAction(
+        { message: "", ok: false },
+        formData({
+          ...validSignupFields,
+          confirmPassword: refused,
+          password: refused,
+        })
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockSignupPublic).not.toHaveBeenCalled();
+    }
+  );
+
   // What was entered may be right, so the reader is told to wait rather than
   // to change it.
   it.each([

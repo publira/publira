@@ -109,7 +109,10 @@ describe("changePasswordAction", () => {
   });
 
   it("re-seals the session cookie with the token the change hands back", async () => {
-    mockChangePublicPassword.mockResolvedValueOnce(REPLACEMENT_SESSION);
+    mockChangePublicPassword.mockResolvedValueOnce({
+      ok: true,
+      session: REPLACEMENT_SESSION,
+    });
 
     const { changePasswordAction } = await importActions();
     await expect(changePasswordAction(changePasswordForm())).rejects.toThrow(
@@ -131,7 +134,7 @@ describe("changePasswordAction", () => {
   });
 
   it("reports a rejected change without touching the session cookie", async () => {
-    mockChangePublicPassword.mockResolvedValueOnce(null);
+    mockChangePublicPassword.mockResolvedValueOnce({ ok: false });
 
     const { changePasswordAction } = await importActions();
     await expect(changePasswordAction(changePasswordForm())).rejects.toThrow(
@@ -141,6 +144,48 @@ describe("changePasswordAction", () => {
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
     expect(lastNotice()).toBe("password_change_failed");
   });
+
+  it.each([
+    ["too_short", "password_too_short"],
+    ["too_long", "password_too_long"],
+  ] as const)(
+    "says why the API refused the new password (%s)",
+    async (passwordRefusal, notice) => {
+      mockChangePublicPassword.mockResolvedValueOnce({
+        ok: false,
+        passwordRefusal,
+      });
+
+      const { changePasswordAction } = await importActions();
+      await expect(changePasswordAction(changePasswordForm())).rejects.toThrow(
+        /NEXT_REDIRECT/u
+      );
+
+      expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+      expect(lastNotice()).toBe(notice);
+    }
+  );
+
+  it.each([
+    ["under the minimum", "short12", "password_too_short"],
+    ["over the maximum", "a".repeat(73), "password_too_long"],
+  ])(
+    "refuses a new password %s before it reaches the API",
+    async (_case, password, notice) => {
+      const { changePasswordAction } = await importActions();
+      await expect(
+        changePasswordAction(
+          changePasswordForm({
+            confirmPassword: password,
+            newPassword: password,
+          })
+        )
+      ).rejects.toThrow(/NEXT_REDIRECT/u);
+
+      expect(mockChangePublicPassword).not.toHaveBeenCalled();
+      expect(lastNotice()).toBe(notice);
+    }
+  );
 
   it("refuses a confirmation that does not match the new password", async () => {
     const { changePasswordAction } = await importActions();

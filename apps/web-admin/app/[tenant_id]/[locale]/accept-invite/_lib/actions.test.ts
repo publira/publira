@@ -111,6 +111,29 @@ describe("acceptInviteAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/login?invited=done&next=%2F");
   });
 
+  it.each([
+    [
+      "under the minimum",
+      "short12",
+      "Enter a password of at least 8 characters.",
+    ],
+    [
+      "over the byte limit",
+      "a".repeat(73),
+      "This password is too long. Enter a shorter one.",
+    ],
+  ])(
+    "refuses a password %s before anything is sent",
+    async (_case, password, message) => {
+      const { acceptInviteAction } = await import("./actions");
+
+      await expect(
+        acceptInviteAction(null, acceptFormData(password))
+      ).resolves.toEqual({ message, ok: false });
+      expect(mockAcceptInvitation).not.toHaveBeenCalled();
+    }
+  );
+
   it("clears the invitation read before sending the invitee to sign in", async () => {
     mockAcceptInvitation.mockResolvedValueOnce({
       accepted: true,

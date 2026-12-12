@@ -931,6 +931,41 @@ const emailRefusalOf = (
 };
 
 /**
+ * Why the API refused a password the account was being given: one shorter than
+ * the minimum it holds every new password to, or one longer than bcrypt can
+ * hash. The form words each so the reader knows what to change.
+ */
+export type PasswordRefusal = "too_long" | "too_short";
+
+/** The refusal of the new password in `field`, if that is what the API refused. */
+const passwordRefusalOf = (
+  cause: unknown,
+  field: string
+): PasswordRefusal | undefined => {
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      field,
+      RPC_FIELD_VIOLATION_REASON.passwordTooShort
+    )
+  ) {
+    return "too_short";
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      field,
+      RPC_FIELD_VIOLATION_REASON.passwordTooLong
+    )
+  ) {
+    return "too_long";
+  }
+
+  return undefined;
+};
+
+/**
  * Why the API did not take a request a signed-out form sent: it held the
  * request off for coming too often (`rate-limited`), the request did not reach
  * it (`unavailable`), or it refused what was sent — the address, the link, the
@@ -960,8 +995,16 @@ const authRequestRefusal = (cause: unknown): AuthRequestRefusal => {
 
 export type SignupOutcome =
   | { ok: true }
-  /** `emailRefusal` names the address when that is what was `rejected`. */
-  | { emailRefusal?: EmailRefusal; ok: false; refusal: AuthRequestRefusal }
+  /**
+   * `emailRefusal` names the address, and `passwordRefusal` the password, when
+   * that is what was `rejected`.
+   */
+  | {
+      emailRefusal?: EmailRefusal;
+      ok: false;
+      passwordRefusal?: PasswordRefusal;
+      refusal: AuthRequestRefusal;
+    }
   /** The tenant has closed sign-up, whatever address was given. */
   | { ok: false; signUpClosed: true };
 
@@ -1005,7 +1048,12 @@ export const signupPublic = async ({
     const refusal = authRequestRefusal(error);
 
     return refusal === "rejected"
-      ? { emailRefusal: emailRefusalOf(error, "email"), ok: false, refusal }
+      ? {
+          emailRefusal: emailRefusalOf(error, "email"),
+          ok: false,
+          passwordRefusal: passwordRefusalOf(error, "password"),
+          refusal,
+        }
       : { ok: false, refusal };
   }
 };
@@ -1120,11 +1168,23 @@ export const requestPublicPasswordReset = async (
   }
 };
 
+/**
+ * Whether the API took a password reset, and why not. `passwordRefusal` names
+ * the new password when that is what was `rejected`.
+ */
+export type PasswordResetOutcome =
+  | { ok: true }
+  | {
+      ok: false;
+      passwordRefusal?: PasswordRefusal;
+      refusal: AuthRequestRefusal;
+    };
+
 export const confirmPublicPasswordReset = async (
   token: string,
   newPassword: string,
   tenantId: string
-): Promise<AuthRequestOutcome> => {
+): Promise<PasswordResetOutcome> => {
   try {
     const response = await apiClient.auth.confirmPasswordReset(
       {
@@ -1139,9 +1199,26 @@ export const confirmPublicPasswordReset = async (
       ? { ok: true }
       : { ok: false, refusal: "rejected" };
   } catch (error) {
-    return { ok: false, refusal: authRequestRefusal(error) };
+    const refusal = authRequestRefusal(error);
+
+    return refusal === "rejected"
+      ? {
+          ok: false,
+          passwordRefusal: passwordRefusalOf(error, "new_password"),
+          refusal,
+        }
+      : { ok: false, refusal };
   }
 };
+
+/**
+ * What became of a password change: the session that replaces the one it
+ * ended, or a refusal, with `passwordRefusal` naming the new password when
+ * that is what the API refused.
+ */
+export type PasswordChangeOutcome =
+  | { ok: true; session: PublicSession }
+  | { ok: false; passwordRefusal?: PasswordRefusal };
 
 /**
  * Change the signed-in reader's password and hand back the session that
@@ -1153,7 +1230,7 @@ export const confirmPublicPasswordReset = async (
  * keep the browser that made the change signed in.
  *
  * A wrong current password is `invalid_argument` rather than `unauthenticated`,
- * so it comes back as `null` for the form to word. A rejected session still
+ * so it comes back as a refusal for the form to word. A rejected session still
  * throws, because that one is not a typo.
  */
 export const changePublicPassword = async (
@@ -1161,11 +1238,11 @@ export const changePublicPassword = async (
   currentPassword: string,
   newPassword: string,
   accessToken?: string
-): Promise<PublicSession | null> => {
+): Promise<PasswordChangeOutcome> => {
   const sid = await resolveAccessToken(accessToken);
 
   if (!sid) {
-    return null;
+    return { ok: false };
   }
 
   try {
@@ -1181,10 +1258,13 @@ export const changePublicPassword = async (
     const { token, expiresAt } = response.accessToken ?? {};
 
     if (!token || !expiresAt) {
-      return null;
+      return { ok: false };
     }
 
-    return { accessToken: token, expiresAt: new Date(expiresAt) };
+    return {
+      ok: true,
+      session: { accessToken: token, expiresAt: new Date(expiresAt) },
+    };
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
       throw error;
@@ -1192,7 +1272,10 @@ export const changePublicPassword = async (
 
     rethrowUnclassifiedRpcError(error);
 
-    return null;
+    return {
+      ok: false,
+      passwordRefusal: passwordRefusalOf(error, "new_password"),
+    };
   }
 };
 

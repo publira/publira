@@ -1,3 +1,5 @@
+import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
+
 import { Message } from "#components/message";
 import { RpcNoticeMessage } from "#components/rpc-notice-message";
 import {
@@ -161,6 +163,19 @@ const CredentialNoticeText = ({
 
     case "password_required": {
       return <Message message="storefront.auth.fields.password_required" />;
+    }
+
+    case "password_too_long": {
+      return <Message message="storefront.auth.fields.password_too_long" />;
+    }
+
+    case "password_too_short": {
+      return (
+        <Message
+          message="storefront.auth.fields.password_too_short"
+          values={{ count: PASSWORD_MIN_LENGTH }}
+        />
+      );
     }
 
     case "password_unchanged": {

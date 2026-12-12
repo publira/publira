@@ -7,6 +7,7 @@ import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { Suspense } from "react";
 
 import { CurrencyCombobox } from "#components/currency-combobox";
@@ -101,6 +102,14 @@ export const SetupForm = async () => {
               </Suspense>
             </PasswordInput.Toggle>
           </PasswordInput.Root>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+              <Message
+                message="platform.auth.fields.password_requirement"
+                values={{ count: PASSWORD_MIN_LENGTH }}
+              />
+            </Suspense>
+          </Field.Description>
         </Field.Content>
       </Field.Root>
 

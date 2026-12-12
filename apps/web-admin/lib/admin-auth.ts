@@ -1,5 +1,6 @@
 import { MfaChallengeKind, MfaMethod } from "@publira/api-client/admin/auth";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
   isExpectedNullableRpcError,
   isMissingResourceRpcError,
@@ -26,6 +27,7 @@ import { apiClient, withClientAddressHeaders, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
+import { passwordRefusalMessage } from "./password-refusal";
 import { getAccessToken } from "./session";
 
 export {
@@ -121,7 +123,8 @@ export type AdminPasswordResetConfirmResult =
   | {
       ok: false;
       message: string;
-      reason: "expired" | "invalid" | "system";
+      /** `password` is a new password the API refused for its length. */
+      reason: "expired" | "invalid" | "password" | "system";
     };
 
 export type AdminEmailChangeRequestResult =
@@ -558,22 +561,27 @@ export const acceptTenantAdminInvitation = async (
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 
+    const overrides: RpcErrorMessageOverrides = {
+      "not-found": t("admin.auth.accept_invite.not_found"),
+      precondition: rpcErrorHasReason(
+        error,
+        RPC_ERROR_REASON.invitationCanceled
+      )
+        ? t("admin.auth.accept_invite.canceled")
+        : t("admin.auth.accept_invite.expired_action"),
+    };
+
+    const passwordRefusal = passwordRefusalMessage(t, error, "password");
+
+    if (passwordRefusal) {
+      overrides["invalid-argument"] = passwordRefusal;
+    }
+
     return {
       message: rpcErrorMessage(
         error,
         t("admin.auth.errors.accept_invite_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.auth.accept_invite.not_found"),
-            precondition: rpcErrorHasReason(
-              error,
-              RPC_ERROR_REASON.invitationCanceled
-            )
-              ? t("admin.auth.accept_invite.canceled")
-              : t("admin.auth.accept_invite.expired_action"),
-          },
-        }
+        { locale, overrides }
       ),
       ok: false,
     };
@@ -669,6 +677,13 @@ export const confirmAdminPasswordReset = async (
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
     const disposition = rpcErrorDisposition(error);
+    // Checked before the link: the API refuses the password before it reads
+    // the link, and leaves the link unspent for a second try.
+    const passwordRefusal = passwordRefusalMessage(t, error, "new_password");
+
+    if (passwordRefusal) {
+      return { message: passwordRefusal, ok: false, reason: "password" };
+    }
 
     if (disposition === "precondition") {
       return {

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { confirmPublicPasswordReset, isSessionRejected } from "#lib/auth";
 import {
   authTokenFormSchema,
+  newPasswordFormSchema,
   passwordFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
@@ -18,13 +19,14 @@ import { clearPublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { passwordRefusalMessage } from "#lib/password-refusal-message";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const confirmPasswordFormSchema = async (locale: Locale) => {
   const [t, confirmPassword, newPassword, tenantId, token] = await Promise.all([
     getMessagesFor(locale),
     passwordFormSchema(locale),
-    passwordFormSchema(locale),
+    newPasswordFormSchema(locale),
     tenantIdFormSchema(locale),
     authTokenFormSchema(locale),
   ]);
@@ -102,7 +104,11 @@ export const confirmPasswordAction = async (
       message: authRequestRefusalMessage(
         t,
         confirmed.refusal,
-        t("storefront.auth.errors.reset_confirm_failed")
+        passwordRefusalMessage(
+          t,
+          confirmed.passwordRefusal,
+          t("storefront.auth.errors.reset_confirm_failed")
+        )
       ),
       ok: false,
     };

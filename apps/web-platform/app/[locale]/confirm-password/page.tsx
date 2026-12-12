@@ -5,6 +5,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -119,6 +120,14 @@ const ConfirmPasswordPageContent = async ({
                 </Suspense>
               </PasswordInput.Toggle>
             </PasswordInput.Root>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
+                <Message
+                  message="platform.auth.fields.password_requirement"
+                  values={{ count: PASSWORD_MIN_LENGTH }}
+                />
+              </Suspense>
+            </Field.Description>
           </Field.Content>
         </Field.Root>
 
