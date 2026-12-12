@@ -166,17 +166,16 @@ func TestStoreStoresATokenOfTheMinimumLength(t *testing.T) {
 	}
 }
 
-// A token stored before its field declared a minimum length keeps
-// authenticating, and saving the other settings leaves it as it is: only a
-// replacement is held to the minimum.
-func TestStoreKeepsATokenStoredBeforeTheMinimum(t *testing.T) {
-	store, queries := newStore(t)
-	tenantID := uuid.New()
-	encrypted, err := testEncryptor(t).EncryptString("token")
-	if err != nil {
-		t.Fatalf("EncryptString: %v", err)
-	}
+// storeRow saves an enabled SendGrid row whose webhook token is stored as
+// encrypted, the way a row saved before the token's minimum length was
+// declared, or under another key, looks.
+func storeRow(t *testing.T, queries *memoryQueries, tenantID uuid.UUID, encrypted string) {
+	t.Helper()
 	credentials, err := json.Marshal(map[string]string{sendgrid.FieldWebhookToken: encrypted})
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	hints, err := json.Marshal(map[string]string{sendgrid.FieldWebhookToken: "****"})
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
@@ -186,21 +185,105 @@ func TestStoreKeepsATokenStoredBeforeTheMinimum(t *testing.T) {
 		Enabled:              true,
 		Domain:               sql.NullString{String: "reply.example.com", Valid: true},
 		CredentialsEncrypted: credentials,
+		CredentialHints:      hints,
 	}
+}
 
-	cfg, err := store.Upsert(t.Context(), tenantID, UpdateInput{
+// A token stored before its field declared a minimum length reads as not set
+// until a tenant admin replaces it: the webhook refuses it, the settings are
+// not ready, and saving them enabled asks for a new one.
+func TestStoreReadsATokenStoredBeforeTheMinimumAsNotSet(t *testing.T) {
+	store, queries := newStore(t)
+	tenantID := uuid.New()
+	encrypted, err := testEncryptor(t).EncryptString("token")
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	storeRow(t, queries, tenantID, encrypted)
+
+	if _, loaded, err := store.LoadEnabledSecrets(t.Context(), tenantID); !errors.Is(err, ErrSecretMissing) || loaded != nil {
+		t.Fatalf("LoadEnabledSecrets = %v, %v, want %v", loaded, err, ErrSecretMissing)
+	}
+	cfg, err := store.GetPublic(t.Context(), tenantID)
+	if err != nil {
+		t.Fatalf("GetPublic: %v", err)
+	}
+	if field, _ := cfg.Field(sendgrid.FieldWebhookToken); cfg.Ready || field.Configured || field.Hint != "" {
+		t.Fatalf("config = %+v, want the token read as not set", cfg)
+	}
+	if _, err := store.Upsert(t.Context(), tenantID, UpdateInput{
 		Provider: sendgrid.ID,
 		Enabled:  true,
 		Domain:   "reply.example.org",
+	}, AuditMeta{}); !errors.Is(err, ErrFieldsRequired) {
+		t.Fatalf("Upsert of the domain alone error = %v, want %v", err, ErrFieldsRequired)
+	}
+	cfg, err = store.Upsert(t.Context(), tenantID, UpdateInput{Provider: sendgrid.ID, Domain: "reply.example.org"}, AuditMeta{})
+	if err != nil {
+		t.Fatalf("Upsert of a disabled draft: %v", err)
+	}
+	if field, _ := cfg.Field(sendgrid.FieldWebhookToken); field.Configured {
+		t.Fatalf("config = %+v, want the token read as not set", cfg)
+	}
+
+	cfg, err = store.Upsert(t.Context(), tenantID, UpdateInput{
+		Provider: sendgrid.ID,
+		Enabled:  true,
+		Domain:   "reply.example.org",
+		Fields:   []FieldUpdate{replace(sendgrid.FieldWebhookToken, webhookToken)},
 	}, AuditMeta{})
 	if err != nil {
-		t.Fatalf("Upsert of the domain alone: %v", err)
+		t.Fatalf("Upsert of a replacement: %v", err)
 	}
 	if !cfg.Ready {
 		t.Fatalf("config = %+v, want ready", cfg)
 	}
-	if _, loaded, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil || loaded[sendgrid.FieldWebhookToken] != "token" {
-		t.Fatalf("LoadEnabledSecrets = %v, %v, want the stored token", loaded, err)
+	if _, loaded, err := store.LoadEnabledSecrets(t.Context(), tenantID); err != nil || loaded[sendgrid.FieldWebhookToken] != webhookToken {
+		t.Fatalf("LoadEnabledSecrets = %v, %v, want the replacement", loaded, err)
+	}
+}
+
+// A stored token the store cannot decrypt authenticates nothing either, so it
+// reads as not set rather than ready.
+func TestStoreReadsAnUndecryptableTokenAsNotSet(t *testing.T) {
+	other, err := secretcrypto.NewManager(map[string][]byte{"k2": bytes.Repeat([]byte{7}, 32)}, "k2")
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	encrypted, err := other.EncryptString(webhookToken)
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	store, queries := newStore(t)
+	tenantID := uuid.New()
+	storeRow(t, queries, tenantID, encrypted)
+
+	cfg, err := store.GetPublic(t.Context(), tenantID)
+	if err != nil {
+		t.Fatalf("GetPublic: %v", err)
+	}
+	if field, _ := cfg.Field(sendgrid.FieldWebhookToken); cfg.Ready || field.Configured {
+		t.Fatalf("config = %+v, want the token read as not set", cfg)
+	}
+}
+
+// GetPublic needs the encryptor to tell a usable token from one the webhook
+// refuses, and says so rather than guess.
+func TestStoreGetPublicWithoutAnEncryptor(t *testing.T) {
+	queries := newMemoryQueries()
+	tenantID := uuid.New()
+	encrypted, err := testEncryptor(t).EncryptString(webhookToken)
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	storeRow(t, queries, tenantID, encrypted)
+
+	store := New(queries, nil, providers.Registry(), nil, nil)
+	if _, err := store.GetPublic(t.Context(), tenantID); !errors.Is(err, ErrSecretManagerUnavailable) {
+		t.Fatalf("GetPublic error = %v, want %v", err, ErrSecretManagerUnavailable)
+	}
+	if _, err := store.GetPublic(t.Context(), uuid.New()); err != nil {
+		t.Fatalf("GetPublic of a tenant with no row: %v", err)
 	}
 }
 

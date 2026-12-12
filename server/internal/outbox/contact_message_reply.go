@@ -137,7 +137,13 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("list earlier contact message entries: %w", err)
 		}
-		inbound, err := inboundemail.New(queries, nil, inboundproviders.Registry(), nil, cfg.Logger).GetPublic(ctx, tenantID)
+		// The encryptor lets GetPublic read a webhook token the inbound webhook
+		// refuses as not set, so the Reply-To does not name an address whose
+		// mail is never accepted.
+		inbound, err := inboundemail.New(queries, cfg.Encryptor, inboundproviders.Registry(), nil, cfg.Logger).GetPublic(ctx, tenantID)
+		if errors.Is(err, inboundemail.ErrSecretManagerUnavailable) {
+			return Blocked(fmt.Errorf("read the tenant's inbound email settings: %w", err))
+		}
 		if err != nil {
 			return fmt.Errorf("load tenant inbound email settings: %w", err)
 		}

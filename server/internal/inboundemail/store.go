@@ -63,8 +63,8 @@ type Store struct {
 }
 
 // New answers a Store that validates settings against the providers in
-// registry. The encryptor and the recorder may be nil for a caller that only
-// reads [Store.GetPublic].
+// registry. The recorder may be nil for a caller that only reads
+// [Store.GetPublic].
 func New(queries Querier, encryptor SecretManager, registry *inboundprovider.Registry, recorder auditlog.Recorder, logger *slog.Logger) *Store {
 	if logger == nil {
 		logger = slog.Default()
@@ -85,7 +85,9 @@ type storedFields struct {
 }
 
 // GetPublic returns the non-secret configuration for tenantID. A missing row
-// is an empty disabled config with no provider, not an error.
+// is an empty disabled config with no provider, not an error. A stored value
+// that [Store.LoadEnabledSecrets] would not hand the webhook reads as not set,
+// so settings that cannot receive mail are never reported ready.
 func (s *Store) GetPublic(ctx context.Context, tenantID uuid.UUID) (PublicConfig, error) {
 	row, err := s.queries.GetTenantInboundEmailConfigByTenantID(ctx, tenantID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -101,6 +103,13 @@ func (s *Store) GetPublic(ctx context.Context, tenantID uuid.UUID) (PublicConfig
 	stored, err := decodeStoredFields(row)
 	if err != nil {
 		return PublicConfig{}, err
+	}
+	if provider, ok := s.providers.Lookup(row.Provider); ok {
+		unusable, err := s.unusableFields(ctx, tenantID, provider.Declaration(), stored)
+		if err != nil {
+			return PublicConfig{}, err
+		}
+		stored = stored.without(unusable)
 	}
 	return s.publicConfig(row, stored), nil
 }
@@ -129,9 +138,15 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 		return PublicConfig{}, err
 	}
 	stored := storedFields{encrypted: map[string]string{}, hints: map[string]string{}}
+	// unusable names the stored fields that read as not set until they are
+	// replaced. They stay in the row, as fields the input leaves out do.
+	unusable := map[string]bool{}
 	var touched []string
 	if found && existing.Provider == declaration.ID {
 		if stored, err = decodeStoredFields(existing); err != nil {
+			return PublicConfig{}, err
+		}
+		if unusable, err = s.unusableFields(ctx, tenantID, declaration, stored); err != nil {
 			return PublicConfig{}, err
 		}
 	} else if found {
@@ -173,19 +188,22 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 			}
 			stored.encrypted[field.Name] = encrypted
 			stored.hints[field.Name] = hintFor(field, value)
+			delete(unusable, field.Name)
 			touched = append(touched, declaration.ID+"."+field.Name)
 		case secretupdate.Clear:
 			delete(stored.encrypted, field.Name)
 			delete(stored.hints, field.Name)
+			delete(unusable, field.Name)
 			touched = append(touched, declaration.ID+"."+field.Name)
 		}
 	}
+	usable := stored.without(unusable)
 
 	if input.Enabled {
 		if domain == "" {
 			return PublicConfig{}, ErrDomainRequired
 		}
-		if missing := missingRequired(declaration, stored); len(missing) > 0 {
+		if missing := missingRequired(declaration, usable); len(missing) > 0 {
 			return PublicConfig{}, fmt.Errorf("%w: %s", ErrFieldsRequired, strings.Join(missing, ", "))
 		}
 	}
@@ -215,13 +233,16 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 	}
 
 	s.recordUpdate(ctx, tenantID, audit, touchedReason(touched))
-	return s.publicConfig(row, stored), nil
+	return s.publicConfig(row, usable), nil
 }
 
 // LoadEnabledSecrets decrypts the tenant's enabled credentials, keyed by the
 // field names the stored provider declares. This is the only method that
 // returns plaintext. Missing, disabled, incomplete, or undecryptable
-// configuration yields a sentinel error with no secret material.
+// configuration yields a sentinel error with no secret material. A value
+// shorter than its field allows, stored before the field declared its bound,
+// is read as not set: it would otherwise go on authenticating requests the
+// bound exists to refuse.
 func (s *Store) LoadEnabledSecrets(ctx context.Context, tenantID uuid.UUID) (PublicConfig, inboundprovider.Credentials, error) {
 	row, err := s.queries.GetEnabledTenantInboundEmailConfigByTenantID(ctx, tenantID)
 	if err != nil {
@@ -265,9 +286,54 @@ func (s *Store) LoadEnabledSecrets(ctx context.Context, tenantID uuid.UUID) (Pub
 			)
 			return PublicConfig{}, nil, err
 		}
+		if field.TooShort(value) {
+			s.logger.WarnContext(ctx, "tenant inbound email credential is shorter than its provider allows",
+				"tenant_id", tenantID,
+				"provider", row.Provider,
+				"field", field.Name,
+			)
+			if field.Required {
+				return PublicConfig{}, nil, ErrSecretMissing
+			}
+			stored = stored.without(map[string]bool{field.Name: true})
+			continue
+		}
 		credentials[field.Name] = value
 	}
 	return s.publicConfig(row, stored), credentials, nil
+}
+
+// unusableFields names the stored fields of declaration with a lower bound
+// whose value [Store.LoadEnabledSecrets] would not hand the webhook: one
+// shorter than the field allows, stored before the bound was declared, and
+// one that cannot be decrypted. Only those fields are decrypted, and the
+// values are dropped here; the store needs its encryptor for them.
+func (s *Store) unusableFields(ctx context.Context, tenantID uuid.UUID, declaration inboundprovider.Declaration, stored storedFields) (map[string]bool, error) {
+	unusable := map[string]bool{}
+	for _, field := range declaration.Fields {
+		encrypted, ok := stored.encrypted[field.Name]
+		if !ok || field.MinLength == 0 {
+			continue
+		}
+		value, err := decryptEnvelope(encrypted, s.encryptor)
+		if errors.Is(err, ErrSecretManagerUnavailable) {
+			return nil, err
+		}
+		if err != nil {
+			s.logger.WarnContext(ctx, "failed to decrypt tenant inbound email credential",
+				"tenant_id", tenantID,
+				"provider", declaration.ID,
+				"field", field.Name,
+				"error", err,
+			)
+			unusable[field.Name] = true
+			continue
+		}
+		if field.TooShort(value) {
+			unusable[field.Name] = true
+		}
+	}
+	return unusable, nil
 }
 
 func (s *Store) recordUpdate(ctx context.Context, tenantID uuid.UUID, audit AuditMeta, reason string) {
@@ -340,6 +406,16 @@ func hintFor(field inboundprovider.Field, value string) string {
 		return secrethint.Mask(value)
 	}
 	return value
+}
+
+// without answers a copy of f with the fields in names left out.
+func (f storedFields) without(names map[string]bool) storedFields {
+	kept := storedFields{encrypted: maps.Clone(f.encrypted), hints: maps.Clone(f.hints)}
+	for name := range names {
+		delete(kept.encrypted, name)
+		delete(kept.hints, name)
+	}
+	return kept
 }
 
 func decodeStoredFields(row dbmodels.TenantInboundEmailConfig) (storedFields, error) {

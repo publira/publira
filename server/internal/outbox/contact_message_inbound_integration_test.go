@@ -3,6 +3,7 @@ package outbox_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"strings"
 	"testing"
@@ -64,6 +65,49 @@ func TestContactMessageReplyEmailNamesTheMessageAddressOnceInboundIsReady(t *tes
 	}
 	if got, want := mailer.sent[0].email.ReplyTo, "contact+ContactInb01@reply.aoto.example.test"; got != want {
 		t.Fatalf("Reply-To = %q, want %q", got, want)
+	}
+}
+
+// A webhook token stored before the minimum length is refused by the webhook,
+// so the answer does not name an address whose mail would never be accepted:
+// the reader's reply goes to the author, as while inbound email is disabled.
+func TestContactMessageReplyEmailFallsBackWhileTheStoredTokenIsTooShort(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnv(t, ctx, "OUTBOXIN002", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "ContactInb02",
+		ReplyToEmail: "reader@example.test",
+		Body:         "Episode 4 is still locked.",
+	})
+	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXINS02", "kei@aoto.example.test", "Kei Arata")
+	entry := env.storeStaffAnswer(t, ctx, author, "We have restored your purchase.")
+
+	encrypted, err := env.encryptor.EncryptString("token")
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	credentials, err := json.Marshal(map[string]string{sendgrid.FieldWebhookToken: encrypted})
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	if _, err := env.queries.UpsertTenantInboundEmailConfig(ctx, dbmodels.UpsertTenantInboundEmailConfigParams{
+		TenantID:             env.tenantID,
+		Provider:             sendgrid.ID,
+		Enabled:              true,
+		Domain:               sql.NullString{String: "reply.aoto.example.test", Valid: true},
+		CredentialsEncrypted: credentials,
+		CredentialHints:      []byte(`{}`),
+	}); err != nil {
+		t.Fatalf("store inbound email settings: %v", err)
+	}
+
+	mailer := &recordingMailer{}
+	if err := env.replyHandler(mailer)(ctx, env.replyEvent(t, entry.ID)); err != nil {
+		t.Fatalf("contact message reply email handler: %v", err)
+	}
+	if got := mailer.sent[0].email.ReplyTo; got != "kei@aoto.example.test" {
+		t.Fatalf("Reply-To = %q with a short stored token, want the author's address", got)
 	}
 }
 
