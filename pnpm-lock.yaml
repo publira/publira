@@ -205,8 +205,8 @@ catalogs:
       specifier: 1.1.1
       version: 1.1.1
     '@simplewebauthn/browser':
-      specifier: 14.0.0
-      version: 14.0.0
+      specifier: 14.2.0
+      version: 14.2.0
     '@tailwindcss/postcss':
       specifier: 4.3.5
       version: 4.3.5
@@ -431,7 +431,7 @@ importers:
         version: link:../../packages/web-session
       '@simplewebauthn/browser':
         specifier: 'catalog:'
-        version: 14.0.0
+        version: 14.2.0
       '@tiptap/extension-image':
         specifier: 3.35.2
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))
@@ -673,7 +673,7 @@ importers:
         version: link:../../packages/web-session
       '@simplewebauthn/browser':
         specifier: 'catalog:'
-        version: 14.0.0
+        version: 14.2.0
       lru-cache:
         specifier: 'catalog:'
         version: 11.5.4
@@ -2866,8 +2866,8 @@ packages:
     resolution: {integrity: sha512-8mpfsoPeRhesY3pOrzNZBL8uG6N5GVX1EHLBYbd4gzKs+c7vaEIqpTNK5VrffU33qQN4cwpP2v3u4aPPBU32sw==}
     engines: {node: '>=16'}
 
-  '@simplewebauthn/browser@14.0.0':
-    resolution: {integrity: sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==}
+  '@simplewebauthn/browser@14.2.0':
+    resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
 
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
@@ -7297,7 +7297,7 @@ snapshots:
 
   '@shaderfrog/glsl-parser@7.0.1': {}
 
-  '@simplewebauthn/browser@14.0.0': {}
+  '@simplewebauthn/browser@14.2.0': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
