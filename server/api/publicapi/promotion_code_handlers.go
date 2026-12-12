@@ -599,6 +599,10 @@ func (s *apiServer) PreviewPromotionCode(
 	ctx context.Context,
 	req *publirav1.PreviewPromotionCodeRequest,
 ) (*publirav1.PreviewPromotionCodeResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	code := promotionCodeOf(req.Code)
 	if code == "" {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("code is required"), "code")
@@ -608,11 +612,6 @@ func (s *apiServer) PreviewPromotionCode(
 		return nil, err
 	}
 	surface, err := checkoutSurface(req.Client)
-	if err != nil {
-		return nil, err
-	}
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}

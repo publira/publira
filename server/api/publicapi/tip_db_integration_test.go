@@ -253,18 +253,23 @@ func TestDBStartTipCheckoutRefusals(t *testing.T) {
 	if err := env.tip(context.Background(), env.episode.ID, 300); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("a guest's tip = %v, want unauthenticated", err)
 	}
-	if err := env.tip(ctx, env.episode.ID, 200); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("a tip of an amount not offered = %v, want failed_precondition", err)
-	}
-	if err := env.tip(ctx, draft.ID, 300); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("a tip on a draft = %v, want failed_precondition", err)
-	}
+	err := env.tip(ctx, env.episode.ID, 200)
+	assertConnectCode(t, err, connect.CodeInvalidArgument)
+	assertPublicBadRequestField(t, err, "amount")
+	// An episode the reader cannot see is not_found to a tip as it is to a
+	// purchase of the same episode.
+	assertConnectCode(t, env.tip(ctx, draft.ID, 300), connect.CodeNotFound)
+	_, err = env.client.StartEpisodeCheckout(ctx, &publirav1.StartEpisodeCheckoutRequest{
+		Tenant:    tenantContext(env.tenant),
+		EpisodeId: draft.ID.String(),
+	})
+	assertConnectCode(t, err, connect.CodeNotFound)
 
 	creator := env.pg.SeedCreator(t, env.tenant.ID, testutil.CreatorSeed{PublicID: "TIPREFCREATR", Name: "Author"})
 	env.pg.SeedEpisodeCreator(t, env.tenant.ID, env.episode.ID, creator.ID, "Artist")
 	author := env.pg.SeedEndUser(t, env.tenant.ID, "TIPREFAUTHOR", "author@tipref.example.com", "Author")
 	env.pg.SeedCreatorAccount(t, env.tenant.ID, creator.ID, author.ID)
-	err := env.tip(testutil.WithBearer(context.Background(), tokenFor(t, env.tenant, author)), env.episode.ID, 300)
+	err = env.tip(testutil.WithBearer(context.Background(), tokenFor(t, env.tenant, author)), env.episode.ID, 300)
 	assertPermissionDeniedReason(t, err, rpcerrors.ReasonReaderCreditedOnEpisode)
 
 	takeTips(t, env.pg, env.tenant.ID)
@@ -304,9 +309,23 @@ func TestDBStoreTipIsRecordedAsATip(t *testing.T) {
 		})
 	}
 
-	if _, err := start(500); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("a store tip of an amount not offered = %v, want failed_precondition", err)
-	}
+	_, err := start(500)
+	assertConnectCode(t, err, connect.CodeInvalidArgument)
+	assertPublicBadRequestField(t, err, "amount")
+	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "STORETIPSERS", Published: true})
+	draft := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{
+		PublicID: "STORETIPDRFT",
+		Title:    "Draft episode",
+		Price:    500,
+		Status:   testutil.EpisodeStatusDraft,
+	})
+	_, err = env.client.StartStoreTip(ctx, &publirav1.StartStoreTipRequest{
+		Tenant:    tenantContext(env.tenant),
+		Store:     publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE,
+		EpisodeId: draft.ID.String(),
+		Amount:    300,
+	})
+	assertConnectCode(t, err, connect.CodeNotFound)
 	intent, err := start(300)
 	if err != nil {
 		t.Fatalf("StartStoreTip: %v", err)

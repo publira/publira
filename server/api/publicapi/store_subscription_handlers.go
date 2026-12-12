@@ -26,6 +26,10 @@ func (s *apiServer) StartStoreSubscription(
 	ctx context.Context,
 	req *publirav1.StartStoreSubscriptionRequest,
 ) (*publirav1.StartStoreSubscriptionResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	planID, err := requestRecordID("plan_id", req.PlanId)
 	if err != nil {
 		return nil, err
@@ -33,10 +37,6 @@ func (s *apiServer) StartStoreSubscription(
 	store := req.Store
 	if store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE && store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "store is required")
-	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
 	}
 	if err := s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
@@ -168,13 +168,13 @@ func (s *apiServer) ConfirmStoreSubscription(
 	ctx context.Context,
 	req *publirav1.ConfirmStoreSubscriptionRequest,
 ) (*publirav1.ConfirmStoreSubscriptionResponse, error) {
-	signed := strings.TrimSpace(req.Transaction)
-	if signed == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction is required")
-	}
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
+	}
+	signed := strings.TrimSpace(req.Transaction)
+	if signed == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction is required")
 	}
 	if err := s.chargeReaderAction(ctx, actionConfirmStorePurchase, tenant.ID, user.ID); err != nil {
 		return nil, err

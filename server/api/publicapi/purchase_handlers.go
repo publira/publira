@@ -58,6 +58,10 @@ func (s *apiServer) StartEpisodeCheckout(
 	ctx context.Context,
 	req *publirav1.StartEpisodeCheckoutRequest,
 ) (*publirav1.StartEpisodeCheckoutResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err
@@ -72,11 +76,6 @@ func (s *apiServer) StartEpisodeCheckout(
 	}
 
 	promotionCode := promotionCodeOf(req.PromotionCode)
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
-	if err != nil {
-		return nil, err
-	}
 	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
@@ -773,7 +772,7 @@ func (s *apiServer) ProcessPaymentWebhook(
 	switch {
 	case errors.Is(err, paymentprovider.ErrInvalidSignature):
 		s.logger.WarnContext(ctx, "invalid payment webhook signature", "tenant_id", tenant.ID, "provider", providerID)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook signature")
+		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid payment webhook signature")
 	case errors.Is(err, paymentprovider.ErrMalformedNotification):
 		s.logger.WarnContext(ctx, "malformed payment webhook", "tenant_id", tenant.ID, "provider", providerID, "error", err)
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook")
@@ -870,7 +869,7 @@ func (s *apiServer) holdUnsignedNotification(ctx context.Context, tenantID uuid.
 	}
 	if !known {
 		s.logger.WarnContext(ctx, "an unsigned payment notification names nothing the tenant knows", keyvals...)
-		return connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook signature")
+		return connect.NewError(connect.CodeUnauthenticated, "invalid payment webhook signature")
 	}
 	return nil
 }

@@ -142,16 +142,15 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 	ctx context.Context,
 	req *publirav1.StartSeriesRemainderCheckoutRequest,
 ) (*publirav1.StartSeriesRemainderCheckoutResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	seriesID, err := requestRecordID("series_id", req.SeriesId)
 	if err != nil {
 		return nil, err
 	}
 	surface, err := checkoutSurface(req.Client)
-	if err != nil {
-		return nil, err
-	}
-
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}

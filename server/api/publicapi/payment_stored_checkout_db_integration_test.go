@@ -219,8 +219,8 @@ func TestDBANotificationOfACheckoutTheTenantDidNotStartCreatesNothing(t *testing
 
 	env := newStoredCheckoutEnv(t)
 	payload := env.fixture.API().Pay(env.credentials, paymentprovider.StoredCheckoutID("never started"), "payment_unknown", 500, "JPY", false, time.Now())
-	if err := env.deliver(t, payload); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("delivery error = %v, want InvalidArgument", err)
+	if err := env.deliver(t, payload); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("delivery error = %v, want Unauthenticated", err)
 	}
 	if got := env.count(t, "SELECT count(*) FROM purchases WHERE tenant_id = $1"); got != 0 {
 		t.Fatalf("purchases = %d, want 0", got)

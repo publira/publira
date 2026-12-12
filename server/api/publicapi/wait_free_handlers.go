@@ -67,15 +67,15 @@ func (s *apiServer) GetMyTicketState(
 	ctx context.Context,
 	req *publirav1.GetMyTicketStateRequest,
 ) (*publirav1.GetMyTicketStateResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	seriesID, err := requestRecordID("series_id", req.SeriesId)
 	if err != nil {
 		return nil, err
 	}
 	surface, err := callingSurface(req.Surface)
-	if err != nil {
-		return nil, err
-	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -135,15 +135,15 @@ func (s *apiServer) UseTicket(
 	ctx context.Context,
 	req *publirav1.UseTicketRequest,
 ) (*publirav1.UseTicketResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err
 	}
 	surface, err := callingSurface(req.Surface)
-	if err != nil {
-		return nil, err
-	}
-	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}

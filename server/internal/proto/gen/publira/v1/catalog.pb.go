@@ -8390,6 +8390,10 @@ func (x *ListMyPurchasesResponse) GetNextToken() string {
 // `web-storefront` forwards a payment provider's raw request body and headers
 // to this RPC. Signature verification and all purchase validation stay on the
 // API server, which reads the signature from the header the provider declares.
+//
+// A notification whose signature does not verify is unauthenticated, and so is
+// one from a provider that signs nothing when it names nothing of the
+// tenant's; one that cannot be read is invalid_argument.
 type ProcessPaymentWebhookRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -9268,9 +9272,10 @@ func (x *PromotionCodeQuote) GetRefusal() PromotionCodeQuote_Refusal {
 // nothing; a royalty statement splits it among the episode's credited Authors
 // by their shares, on lines of their own.
 //
-// A guest is unauthenticated. An amount that is not one of the tenant's, a
-// tenant that takes no tips, and an episode the calling surface does not list
-// as published are failed_precondition. A reader whose account is linked to
+// A guest is unauthenticated. An amount that is not one of the tenant's is
+// invalid_argument with a field violation on `amount`, a tenant that takes no
+// tips is failed_precondition, and an episode the calling surface does not
+// list as published is not_found. A reader whose account is linked to
 // an Author the episode credits is permission_denied with the ErrorInfo reason
 // READER_CREDITED_ON_EPISODE. CLIENT_MOBILE is refused as StartEpisodeCheckout
 // refuses it while the app sells through the stores, where a tip is
@@ -9710,9 +9715,10 @@ func (x *ConfirmStorePurchaseResponse) GetPurchase() *MyPurchase {
 // For any other product, REFUND and REVOKE take back the purchase of the
 // transaction they carry, holding the refund until the purchase is recorded
 // when the app has not confirmed it yet; every other type is acknowledged and
-// changes nothing. A payload that does not verify, or names another app, is
-// invalid_argument, and a tenant with no iOS app, or whose App Store is not
-// ready to be asked, is failed_precondition.
+// changes nothing. A payload that does not verify is unauthenticated, one
+// that cannot be read or names another app is invalid_argument, and a tenant
+// with no iOS app, or whose App Store is not ready to be asked, is
+// failed_precondition.
 type ProcessAppStoreNotificationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -9817,9 +9823,9 @@ func (*ProcessAppStoreNotificationResponse) Descriptor() ([]byte, []int) {
 // acknowledged and changes nothing.
 //
 // A token that does not verify, or names another audience or another service
-// account, and a notification that names another app, are invalid_argument; a
-// tenant with no Android app or no service account, or whose Google Play is
-// not ready to be asked, is failed_precondition.
+// account, is unauthenticated; a notification that names another app is
+// invalid_argument; a tenant with no Android app or no service account, or
+// whose Google Play is not ready to be asked, is failed_precondition.
 type ProcessGooglePlayNotificationRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Tenant  *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
