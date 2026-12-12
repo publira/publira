@@ -35,6 +35,20 @@ func newReaderRequestEnv(t *testing.T) readerRequestEnv {
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return readerRequestEnvOn(t, pg)
+}
+
+// newIsolatedReaderRequestEnv is [newReaderRequestEnv] on a database of the
+// test's own, for a test that calls t.Parallel.
+func newIsolatedReaderRequestEnv(t *testing.T) readerRequestEnv {
+	t.Helper()
+
+	return readerRequestEnvOn(t, testutil.StartIsolatedPostgres(t))
+}
+
+func readerRequestEnvOn(t *testing.T, pg *testutil.PostgresEnv) readerRequestEnv {
+	t.Helper()
+
 	tenant := pg.SeedTenant(t, "READERREQ001", "reader-request.example.com", "Reader Request Tenant")
 	return readerRequestEnv{
 		pg:     pg,
@@ -583,5 +597,188 @@ func TestReaderSignupRequestsForOneAddressOpenOneAccountUnderConcurrentProcessin
 	}
 	if notices := env.count(t, `SELECT count(*) FROM outbox_events WHERE event_type = 'reader_signup_attempt_notice_email'`); notices != testutil.ConcurrentRequests-1 {
 		t.Fatalf("queued notices = %d, want %d", notices, testutil.ConcurrentRequests-1)
+	}
+}
+
+// otherTenantReader seeds a second tenant whose reader holds the address the
+// test sends requests for, unconfirmed so that every request type would write
+// something for it if the lookup reached across tenants.
+func (e readerRequestEnv) otherTenantReader(t *testing.T, email string) (testutil.Tenant, testutil.TenantUser) {
+	t.Helper()
+
+	other := e.pg.SeedTenant(t, "READERREQ002", "other-request.example.com", "Other Tenant")
+	reader := e.pg.SeedUnverifiedEndUser(t, other.ID, "READERREQU91", email, "Other Reader")
+	return other, reader
+}
+
+// An address belongs to a tenant: one held only in another tenant is a free
+// address here, so the sign-up opens its account and nobody is told of a
+// collision that did not happen.
+func TestReaderSignupRequestForAnAddressHeldOnlyInAnotherTenantOpensTheAccount(t *testing.T) {
+	t.Parallel()
+	env := newIsolatedReaderRequestEnv(t)
+	const email = "shared@reader-request.example.com"
+	_, otherReader := env.otherTenantReader(t, email)
+	userID := uuid.Must(uuid.NewV7())
+
+	env.process(t, outbox.NewReaderSignupRequestHandler(env.cfg), env.signupEvent(t, outbox.ReaderSignupRequestPayload{
+		UserID: userID.String(),
+		Email:  email,
+	}))
+
+	if accounts := env.count(t, `SELECT count(*) FROM users WHERE id = $1 AND tenant_id = $2 AND email = $3`, userID, env.tenant.ID, email); accounts != 1 {
+		t.Fatalf("accounts opened in the event's tenant = %d, want 1", accounts)
+	}
+	if notices := env.count(t, `SELECT count(*) FROM outbox_events WHERE event_type = 'reader_signup_attempt_notice_email'`); notices != 0 {
+		t.Fatalf("queued notices = %d, want none", notices)
+	}
+	if mails := env.count(t, `
+		SELECT count(*) FROM outbox_events event
+		JOIN user_email_verification_tokens token ON token.id = (event.payload ->> 'token_id')::uuid
+		WHERE event.event_type = 'reader_email_verification_email' AND event.tenant_id = $1 AND token.user_id = $2
+	`, env.tenant.ID, userID); mails != 1 {
+		t.Fatalf("queued verification mails for the new account = %d, want 1", mails)
+	}
+	if tokens := env.count(t, `SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1`, otherReader.ID); tokens != 0 {
+		t.Fatalf("verification tokens for the other tenant's reader = %d, want none", tokens)
+	}
+}
+
+// A reset or a fresh activation link asked for in one tenant is never issued to
+// the account another tenant holds under the same address.
+func TestReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name      string
+		eventType string
+		handler   func(outbox.EmailHandlerConfig) outbox.Handler
+		tokens    string
+	}{
+		{
+			name:      "password reset",
+			eventType: outbox.EventTypeReaderPasswordResetRequest,
+			handler:   outbox.NewReaderPasswordResetRequestHandler,
+			tokens:    `SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1`,
+		},
+		{
+			name:      "email verification",
+			eventType: outbox.EventTypeReaderEmailVerificationRequest,
+			handler:   outbox.NewReaderEmailVerificationRequestHandler,
+			tokens:    `SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			env := newIsolatedReaderRequestEnv(t)
+			_, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
+
+			env.process(t, tc.handler(env.cfg), env.addressEvent(t, tc.eventType, otherReader.Email))
+
+			if tokens := env.count(t, tc.tokens, otherReader.ID); tokens != 0 {
+				t.Fatalf("tokens for the other tenant's reader = %d, want none", tokens)
+			}
+			if rows := env.count(t, `SELECT count(*) FROM outbox_events`); rows != 0 {
+				t.Fatalf("queued events = %d, want none", rows)
+			}
+		})
+	}
+}
+
+// One tenant's event must never reach another tenant's rows, so a request
+// whose payload names a different tenant than its row is refused outright,
+// before the payload's tenant is looked into.
+func TestReaderRequestsRejectAMismatchedTenant(t *testing.T) {
+	t.Parallel()
+	hash, err := auth.HashPassword("newcomer-password")
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+	cases := []struct {
+		name      string
+		eventType string
+		handler   func(outbox.EmailHandlerConfig) outbox.Handler
+		payload   func(otherTenantID uuid.UUID, email string) any
+	}{
+		{
+			name:      "sign-up",
+			eventType: outbox.EventTypeReaderSignupRequest,
+			handler:   outbox.NewReaderSignupRequestHandler,
+			payload: func(otherTenantID uuid.UUID, email string) any {
+				return outbox.ReaderSignupRequestPayload{
+					TenantID:     otherTenantID.String(),
+					UserID:       uuid.Must(uuid.NewV7()).String(),
+					Email:        email,
+					Name:         "Newcomer",
+					PasswordHash: hash,
+				}
+			},
+		},
+		{
+			name:      "password reset",
+			eventType: outbox.EventTypeReaderPasswordResetRequest,
+			handler:   outbox.NewReaderPasswordResetRequestHandler,
+			payload: func(otherTenantID uuid.UUID, email string) any {
+				return outbox.ReaderPasswordResetRequestPayload{TenantID: otherTenantID.String(), Email: email}
+			},
+		},
+		{
+			name:      "email verification",
+			eventType: outbox.EventTypeReaderEmailVerificationRequest,
+			handler:   outbox.NewReaderEmailVerificationRequestHandler,
+			payload: func(otherTenantID uuid.UUID, email string) any {
+				return outbox.ReaderEmailVerificationRequestPayload{TenantID: otherTenantID.String(), Email: email}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			env := newIsolatedReaderRequestEnv(t)
+			other, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
+			event := newReaderOutboxEvent(t, env.tenant.ID, tc.eventType, tc.payload(other.ID, otherReader.Email), "test:"+tc.eventType)
+
+			err := tc.handler(env.cfg)(context.Background(), event)
+			if err == nil {
+				t.Fatal("handler returned no error for a payload naming another tenant")
+			}
+			if !outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want a permanent failure", err)
+			}
+			if accounts := env.count(t, `SELECT count(*) FROM users`); accounts != 1 {
+				t.Fatalf("accounts = %d, want only the other tenant's reader", accounts)
+			}
+			for _, table := range []string{"user_password_reset_tokens", "user_email_verification_tokens", "outbox_events"} {
+				if rows := env.count(t, `SELECT count(*) FROM `+table); rows != 0 {
+					t.Fatalf("%s rows = %d, want none", table, rows)
+				}
+			}
+		})
+	}
+}
+
+// The worker is at-least-once, so a resend request whose writes committed can
+// be handed over again; the retry finds its mail queued and leaves the link it
+// issued in place rather than replacing it.
+func TestReaderEmailVerificationRequestRetriedAfterItCommittedChangesNothing(t *testing.T) {
+	t.Parallel()
+	env := newIsolatedReaderRequestEnv(t)
+	pending := env.pg.SeedUnverifiedEndUser(t, env.tenant.ID, "READERREQU01", "pending@reader-request.example.com", "Pending")
+	handler := outbox.NewReaderEmailVerificationRequestHandler(env.cfg)
+	event := env.addressEvent(t, outbox.EventTypeReaderEmailVerificationRequest, pending.Email)
+
+	env.process(t, handler, event)
+	env.process(t, handler, event)
+
+	if tokens := env.count(t, `
+		SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1 AND id = $2
+	`, pending.ID, event.ID); tokens != 1 {
+		t.Fatalf("verification tokens named after the request = %d, want 1", tokens)
+	}
+	if all := env.count(t, `SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1`, pending.ID); all != 1 {
+		t.Fatalf("verification tokens = %d, want 1", all)
+	}
+	if mails := env.count(t, `SELECT count(*) FROM outbox_events WHERE event_type = 'reader_email_verification_email'`); mails != 1 {
+		t.Fatalf("queued verification mails = %d, want 1", mails)
 	}
 }
