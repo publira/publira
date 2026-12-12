@@ -282,8 +282,9 @@ const tipFormSchema = episodeFormSchema.extend({
  *
  * The provider returns them to the episode with `tip` in the query. A refusal
  * comes back to the episode saying the tip did not start, because nothing else
- * on it would change: the amounts a tenant changed since the shared read are
- * the one thing it could show differently, so that read is dropped first.
+ * on it would change: the amounts a tenant changed since the shared read, and
+ * an episode it no longer publishes, are what it could show differently, so
+ * that read is dropped first.
  */
 export const startTipCheckoutAction = async (
   formData: FormData
@@ -348,7 +349,14 @@ export const startTipCheckoutAction = async (
 
     rethrowUnclassifiedRpcError(error);
 
-    if (isRpcError(error, Code.FailedPrecondition)) {
+    // The amount is invalid_argument, a tenant taking no tips
+    // failed_precondition, and the episode not_found; the release before
+    // answers all three with failed_precondition.
+    if (
+      isRpcError(error, Code.InvalidArgument) ||
+      isRpcError(error, Code.FailedPrecondition) ||
+      isRpcError(error, Code.NotFound)
+    ) {
       updateTag(tenantSeriesDetailTag(tenantId));
     }
   }

@@ -798,11 +798,17 @@ func TestStartEpisodeCheckoutRefusesTheRentalOfAnEpisodeThatIsNotRented(t *testi
 
 func TestStartEpisodeCheckoutRefusesAKindItDoesNotKnow(t *testing.T) {
 	env := newPublicPaymentServer(t, nil)
+	now := time.Now()
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	expectTenantLookup(env.mock, tenantID, "TENANT", now)
+	expectAuthSession(env.mock, tenantID, userID, now)
+	expectLegalPagesAgreed(env.mock, tenantID, userID)
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
-	_, err := client.StartEpisodeCheckout(context.Background(), &publirav1.StartEpisodeCheckoutRequest{
+	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: uuid.NewString(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: uuid.NewString()},
+		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 		Kind:      publirattypesv1.PurchaseKind(99),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -916,8 +922,8 @@ func TestProcessPaymentWebhookRejectsOtherTenantSigningSecret(t *testing.T) {
 	payload, header := stripetest.SignedEvent(t, testOtherWebhookSecret, "ping", map[string]any{"id": "cs_other"})
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenantID.String(), payload, header))
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("ProcessPaymentWebhook code = %v, want invalid_argument", connect.CodeOf(err))
+	if connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("ProcessPaymentWebhook code = %v, want unauthenticated", connect.CodeOf(err))
 	}
 	if strings.Contains(err.Error(), testCheckoutWebhookSecret) || strings.Contains(err.Error(), testOtherWebhookSecret) {
 		t.Fatalf("error leaked a webhook secret: %v", err)

@@ -423,16 +423,17 @@ func TestDBGooglePlayNotificationRefusesAPushNotMeantForTheTenant(t *testing.T) 
 	for name, push := range map[string]struct {
 		authorization string
 		notification  map[string]any
+		want          connect.Code
 	}{
-		"no token":                   {"", playSubscriptionNotification(playExpired, purchaseToken)},
-		"another audience":           {env.playIssuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken)},
-		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience(t), "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken)},
-		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience(t), storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken)},
-		"another app":                {env.pushAuthorization(t), otherApp},
+		"no token":                   {"", playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
+		"another audience":           {env.playIssuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
+		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience(t), "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
+		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience(t), storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
+		"another app":                {env.pushAuthorization(t), otherApp, connect.CodeInvalidArgument},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := env.notifyGooglePlay(t, push.authorization, push.notification); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("ProcessGooglePlayNotification code = %v, want invalid_argument", connect.CodeOf(err))
+			if err := env.notifyGooglePlay(t, push.authorization, push.notification); connect.CodeOf(err) != push.want {
+				t.Fatalf("ProcessGooglePlayNotification code = %v, want %v", connect.CodeOf(err), push.want)
 			}
 		})
 	}

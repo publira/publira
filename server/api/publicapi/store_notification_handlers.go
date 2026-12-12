@@ -19,6 +19,17 @@ import (
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
+// appStoreNotificationRefusal answers a notification, or the transaction it
+// carries, that the App Store verifier refused: unauthenticated when its
+// signature or chain does not verify, and invalid_argument when it verifies
+// but cannot be read.
+func appStoreNotificationRefusal(err error) error {
+	if errors.Is(err, appstore.ErrInvalidSignature) {
+		return connect.NewError(connect.CodeUnauthenticated, "the App Store notification does not verify")
+	}
+	return connect.NewError(connect.CodeInvalidArgument, "invalid App Store notification payload")
+}
+
 func (s *apiServer) ProcessAppStoreNotification(
 	ctx context.Context,
 	req *publirav1.ProcessAppStoreNotificationRequest,
@@ -39,7 +50,7 @@ func (s *apiServer) ProcessAppStoreNotification(
 	notification, err := s.stores.appStoreVerifier.VerifyNotification(body.SignedPayload)
 	if err != nil {
 		s.logger.WarnContext(ctx, "App Store notification does not verify", "tenant_id", tenant.ID, "error", err)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "the App Store notification does not verify")
+		return nil, appStoreNotificationRefusal(err)
 	}
 
 	// The app is read from the association rather than from the App Store
@@ -66,7 +77,7 @@ func (s *apiServer) ProcessAppStoreNotification(
 	transaction, err := s.stores.appStoreVerifier.VerifyTransaction(notification.Data.SignedTransactionInfo)
 	if err != nil {
 		s.logger.WarnContext(ctx, "App Store notification carries a transaction that does not verify", "tenant_id", tenant.ID, "notification_uuid", notification.NotificationUUID, "error", err)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "the App Store notification does not verify")
+		return nil, appStoreNotificationRefusal(err)
 	}
 	if transaction.BundleID != bundleIdentifier {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "the App Store notification names another app")
@@ -167,7 +178,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 	switch {
 	case errors.Is(err, googleplay.ErrInvalidPushToken):
 		s.logger.WarnContext(ctx, "Google Play notification does not verify", "tenant_id", tenant.ID, "error", err)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "the Google Play notification does not verify")
+		return nil, connect.NewError(connect.CodeUnauthenticated, "the Google Play notification does not verify")
 	case err != nil:
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err

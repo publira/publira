@@ -113,6 +113,7 @@ describe("forwardPaymentWebhook", () => {
   it.each([
     [Code.NotFound, 404],
     [Code.InvalidArgument, 400],
+    [Code.Unauthenticated, 400],
     [Code.FailedPrecondition, 503],
     [Code.Unavailable, 503],
     [Code.PermissionDenied, 500],
@@ -198,6 +199,7 @@ describe("forwardAppStoreNotification", () => {
 
   it.each([
     [Code.InvalidArgument, 400],
+    [Code.Unauthenticated, 400],
     [Code.FailedPrecondition, 503],
     [Code.Unavailable, 503],
   ])("maps the RPC code %s to %i", async (code, status) => {
@@ -262,6 +264,7 @@ describe("forwardGooglePlayNotification", () => {
 
   it.each([
     [Code.InvalidArgument, 400],
+    [Code.Unauthenticated, 400],
     [Code.FailedPrecondition, 503],
     [Code.Unavailable, 503],
   ])("maps the RPC code %s to %i", async (code, status) => {
