@@ -1,8 +1,13 @@
-import { cn } from "@publira/utils";
+import { cn, isSameOriginPath } from "@publira/utils";
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import { isLocaleExemptPathname, splitLocalePathname } from "#lib/locale-path";
+
+import { LocaleLink } from "./locale-link";
 
 interface MarkdownContentProps {
   content: string;
@@ -45,16 +50,68 @@ const horizontalAlignClassName = (
   return undefined;
 };
 
+const LINK_CLASS_NAME = "text-primary underline underline-offset-4";
+
+const pathnameOf = (href: string): string => href.split(/[?#]/u, 1)[0] ?? href;
+
+/**
+ * A path on this site stays in the reader's tab, and a page of the site also
+ * stays in the reader's language, the way the site's own links do. Anything
+ * else leaves the site and opens beside it.
+ *
+ * A path is left as written when a prefix would break it: one served outside
+ * the locale tree, such as a download from `/api/…`, which is a request rather
+ * than a page to navigate to client-side, and one that already names a
+ * locale, whose author chose the language it opens in.
+ */
+const MarkdownLink = ({
+  children,
+  href,
+}: {
+  children?: ReactNode;
+  href?: string;
+}) => {
+  if (href === undefined || !isSameOriginPath(href)) {
+    return (
+      <a
+        className={LINK_CLASS_NAME}
+        href={href}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {children}
+      </a>
+    );
+  }
+
+  const pathname = pathnameOf(href);
+
+  if (isLocaleExemptPathname(pathname)) {
+    return (
+      <a className={LINK_CLASS_NAME} href={href}>
+        {children}
+      </a>
+    );
+  }
+
+  if (splitLocalePathname(pathname).locale !== null) {
+    return (
+      <Link className={LINK_CLASS_NAME} href={href}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <LocaleLink className={LINK_CLASS_NAME} href={href}>
+      {children}
+    </LocaleLink>
+  );
+};
+
 const markdownComponents: Components = {
   a: ({ href, children }) => (
-    <a
-      className="text-primary underline underline-offset-4"
-      href={href}
-      rel="noreferrer"
-      target="_blank"
-    >
-      {children}
-    </a>
+    <MarkdownLink href={href}>{children}</MarkdownLink>
   ),
   // An indented paragraph behind a hairline. Italic would be a second signal
   // saying the same thing, and in a CJK face it is a slant applied to letter-
@@ -158,8 +215,8 @@ const markdownComponents: Components = {
 };
 
 /**
- * Rich text meant to be read from beginning to end: an episode body, a page a
- * tenant writes.
+ * The body of a page a tenant writes, such as its terms or its help, meant to
+ * be read from beginning to end.
  *
  * It is set the way the design sets reading text — the serif face, the forty-
  * character measure, and the reading line height — and one step larger once
