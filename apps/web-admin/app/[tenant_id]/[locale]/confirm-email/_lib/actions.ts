@@ -2,13 +2,17 @@
 
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormDataInput } from "@publira/utils/form-data";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
 import { confirmAdminEmailChange } from "#lib/admin-auth";
 import type { AdminEmailChangeConfirmResult } from "#lib/admin-auth";
+import { ADMIN_SESSION_CACHE_TAG } from "#lib/admin-auth-shared";
 import { authTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
+import { tenantMembersCacheTag } from "#lib/tenant-members";
 
 import type { ConfirmEmailStatus } from "./search-params";
 
@@ -49,24 +53,31 @@ export const confirmEmailAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const input = toFormDataInput(formData, {
-    tenantId: { kind: "value", name: "tenant_id" },
-    token: "value",
-  });
-
-  const [tenantIdSchema, tokenSchema] = await Promise.all([
+  const [tenantId, token] = await Promise.all([
     tenantIdFormSchema(locale),
     authTokenFormSchema(locale),
   ]);
 
-  const tenantId = tenantIdSchema.safeParse(input.tenantId);
-  const token = tokenSchema.safeParse(input.token);
+  const parsed = z.object({ tenantId, token }).safeParse(
+    toFormDataInput(formData, {
+      tenantId: { kind: "value", name: "tenant_id" },
+      token: "value",
+    })
+  );
 
-  if (!(tenantId.success && token.success)) {
+  if (!parsed.success) {
     redirect(buildConfirmEmailPath());
   }
 
-  const result = await confirmAdminEmailChange(tenantId.data, token.data);
+  const result = await confirmAdminEmailChange(
+    parsed.data.tenantId,
+    parsed.data.token
+  );
+
+  // The operator's address is on their own account read and the tenant's
+  // member list.
+  updateTag(tenantMembersCacheTag(parsed.data.tenantId));
+  updateTag(ADMIN_SESSION_CACHE_TAG);
 
   redirect(buildConfirmEmailPath(confirmEmailStatus(result)));
 };

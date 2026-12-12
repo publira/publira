@@ -1,15 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockConfirmEmailChange, mockRedirect } =
-  vi.hoisted(() => ({
-    mockAssertSameOrigin: vi.fn(),
-    mockConfirmEmailChange: vi.fn(),
-    mockRedirect: vi.fn((path: string) => {
-      throw new Error(`NEXT_REDIRECT:${path}`);
-    }),
-  }));
+const {
+  mockAssertSameOrigin,
+  mockConfirmEmailChange,
+  mockRedirect,
+  mockUpdateTag,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockConfirmEmailChange: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
+  mockUpdateTag: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+
+vi.mock("#lib/audit-logs", () => ({
+  platformAuditLogsCacheTag: "platform:audit-logs",
+}));
+
+vi.mock("#lib/auth-shared", () => ({
+  PLATFORM_SESSION_CACHE_TAG: "platform-session-cookie",
+}));
+
+vi.mock("#lib/operators", () => ({
+  platformOperatorsCacheTag: "platform:operators",
+}));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
@@ -48,6 +67,23 @@ describe("confirmEmailAction", () => {
       "NEXT_REDIRECT:/confirm-email?status=changed"
     );
     expect(mockConfirmEmailChange).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it("clears every read that reports the address or the audit log before redirecting", async () => {
+    mockConfirmEmailChange.mockResolvedValueOnce({
+      changed: true,
+      confirmed: true,
+      pendingConfirmationFor: "",
+    });
+
+    const { confirmEmailAction } = await import("./actions");
+
+    await expect(confirmEmailAction(null, confirmFormData())).rejects.toThrow(
+      "NEXT_REDIRECT"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform:operators");
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform:audit-logs");
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform-session-cookie");
   });
 
   it("names the address whose confirmation is still missing", async () => {

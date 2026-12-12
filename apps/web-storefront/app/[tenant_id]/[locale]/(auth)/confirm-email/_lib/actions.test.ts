@@ -1,17 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockConfirmPublicEmailChange, mockRedirect } =
-  vi.hoisted(() => ({
-    mockAssertSameOrigin: vi.fn(),
-    mockConfirmPublicEmailChange: vi.fn(),
-    mockRedirect: vi.fn((path: string) => {
-      throw new Error(`NEXT_REDIRECT:${path}`);
-    }),
-  }));
+const {
+  mockAssertSameOrigin,
+  mockConfirmPublicEmailChange,
+  mockRedirect,
+  mockUpdateTag,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockConfirmPublicEmailChange: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
+  mockUpdateTag: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth", () => ({
+  accountCacheTag: (tenantId: string) => `tenant:${tenantId}:account`,
   confirmPublicEmailChange: mockConfirmPublicEmailChange,
 }));
 
@@ -52,6 +60,7 @@ describe("confirmEmailAction", () => {
       "NEXT_REDIRECT:/en/confirm-email?status=changed"
     );
     expect(mockConfirmPublicEmailChange).toHaveBeenCalledWith(token, tenantId);
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:account`);
   });
 
   it("names the address whose confirmation is still missing", async () => {

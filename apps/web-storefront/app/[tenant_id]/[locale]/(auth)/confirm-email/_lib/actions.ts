@@ -4,10 +4,11 @@ import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { confirmPublicEmailChange } from "#lib/auth";
+import { accountCacheTag, confirmPublicEmailChange } from "#lib/auth";
 import type { PublicEmailChangeConfirmResult } from "#lib/auth";
 import { authTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
@@ -74,6 +75,11 @@ export const confirmEmailAction = async (
 
   const { locale, tenantId, token } = parsed.data;
   const result = await confirmPublicEmailChange(token, tenantId);
+
+  // The reader's address is on their account read, which the settings
+  // screen shows.
+  updateTag(accountCacheTag(tenantId));
+
   const status = confirmEmailStatus(result);
   const path = await tenantLocalePath(tenantId, locale, "/confirm-email");
 
