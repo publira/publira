@@ -25,11 +25,11 @@ func (Fixture) Provider() inboundprovider.Provider {
 }
 
 func (Fixture) Credentials() inboundprovider.Credentials {
-	return inboundprovider.Credentials{mime.FieldWebhookToken: "contract-token"}
+	return inboundprovider.Credentials{mime.FieldWebhookToken: "contract-token-0123456789abcdefghij"}
 }
 
 func (Fixture) OtherCredentials() inboundprovider.Credentials {
-	return inboundprovider.Credentials{mime.FieldWebhookToken: "another-token"}
+	return inboundprovider.Credentials{mime.FieldWebhookToken: "another-token-0123456789abcdefghij"}
 }
 
 // Received posts mail with its To as the envelope recipient.

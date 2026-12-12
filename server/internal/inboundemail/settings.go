@@ -49,6 +49,7 @@ var (
 	ErrInvalidProvider          = errors.New("provider is not registered")
 	ErrUnknownField             = errors.New("credential field is not declared by the provider")
 	ErrDuplicateField           = errors.New("credential field is updated twice")
+	ErrValueTooShort            = errors.New("credential is shorter than the provider allows")
 	ErrEncryptFailed            = errors.New("failed to encrypt inbound email credential")
 	ErrDecryptFailed            = errors.New("failed to decrypt inbound email credential")
 	ErrInvalidCiphertext        = errors.New("inbound email credential is not an encrypted envelope")

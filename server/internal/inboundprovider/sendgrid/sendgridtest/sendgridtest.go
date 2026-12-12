@@ -27,11 +27,11 @@ func (Fixture) Provider() inboundprovider.Provider {
 }
 
 func (Fixture) Credentials() inboundprovider.Credentials {
-	return inboundprovider.Credentials{sendgrid.FieldWebhookToken: "contract-token"}
+	return inboundprovider.Credentials{sendgrid.FieldWebhookToken: "contract-token-0123456789abcdefghij"}
 }
 
 func (Fixture) OtherCredentials() inboundprovider.Credentials {
-	return inboundprovider.Credentials{sendgrid.FieldWebhookToken: "another-token"}
+	return inboundprovider.Credentials{sendgrid.FieldWebhookToken: "another-token-0123456789abcdefghij"}
 }
 
 // Received posts mail in Inbound Parse's default form, with its header block

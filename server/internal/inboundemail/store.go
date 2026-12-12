@@ -164,6 +164,9 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 		switch mode {
 		case secretupdate.Replace:
 			value := strings.TrimSpace(update.Value)
+			if field.TooShort(value) {
+				return PublicConfig{}, fmt.Errorf("%s: %w: it needs at least %d characters", field.Name, ErrValueTooShort, field.MinLength)
+			}
 			encrypted, err := encryptValue(value, s.encryptor)
 			if err != nil {
 				return PublicConfig{}, err

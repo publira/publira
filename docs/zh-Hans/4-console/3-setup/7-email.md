@@ -74,10 +74,10 @@ source_updated: 2026-12-11
 
 1. 打开**集成** › **邮件**。在**收件**部分中，于**收件服务商**下选择服务提供方，勾选**在控制台接收回信**下的**启用**，并在**收件域名**中输入回信用域名。
 2. 设置服务提供方。该部分会显示网站域名下的**Webhook URL**，并附有复制按钮。
-   - **SendGrid**：自行生成一个足够长的随机字符串，填入**Webhook令牌**。在DNS中，将该域名的MX记录指向`mx.sendgrid.net`，优先级为10。在SendGrid中，于**Settings** › **Inbound Parse**下添加该域名，以**Webhook URL**作为目标URL，并用令牌替换其中的`<token>`：SendGrid不做任何签名，因此网站要靠URL中的令牌来区分来自SendGrid的请求和其他任何人的请求。
+   - **SendGrid**：自行生成一个至少32个字符的随机字符串，填入**Webhook令牌**。在DNS中，将该域名的MX记录指向`mx.sendgrid.net`，优先级为10。在SendGrid中，于**Settings** › **Inbound Parse**下添加该域名，以**Webhook URL**作为目标URL，并用令牌替换其中的`<token>`：SendGrid不做任何签名，因此网站要靠URL中的令牌来区分来自SendGrid的请求和其他任何人的请求。
    - **Resend**：在**API Keys**下创建一个具有**Full access**权限的API密钥，并填入**API密钥**；回信将使用它从Resend读取。在**Domains**下添加该域名，为其开启接收功能，并将Resend显示的MX记录添加到DNS中。在**Webhooks**下，为`email.received`事件添加**Webhook URL**，并将Resend为其显示的签名密钥（`whsec_…`）填入**Webhook签名密钥**。
-   - **Amazon SES**：自行生成一个足够长的随机字符串，填入**Webhook令牌**，并将邮件所发布到的SNS主题的ARN填入**SNS主题ARN**。在AWS中设置域名、主题和接收规则，然后保存，再按下文[通过Amazon SES接收](#通过amazon-ses接收)所述，将该主题订阅到**Webhook URL**。
-   - **Raw MIME over HTTPS**：自行生成一个足够长的随机字符串，填入**Webhook令牌**。将该域名的MX记录指向接收邮件的服务或服务器，并让它将该域名上的每封邮件完整且不做改动地发送到**Webhook URL**，内容类型为`message/rfc822`，用令牌替换`<token>`，并在`X-Envelope-To`标头中写上邮件被投递到的地址。读者一侧的转发或别名常常会导致回信的**To**中不含该消息自己的地址，而这个标头仍然可以与之匹配。下文的[Cloudflare Email Routing](#从cloudflare-email-routing发送原始邮件)和[Postfix](#从postfix发送原始邮件)完成了所有这些操作。
+   - **Amazon SES**：自行生成一个至少32个字符的随机字符串，填入**Webhook令牌**，并将邮件所发布到的SNS主题的ARN填入**SNS主题ARN**。在AWS中设置域名、主题和接收规则，然后保存，再按下文[通过Amazon SES接收](#通过amazon-ses接收)所述，将该主题订阅到**Webhook URL**。
+   - **Raw MIME over HTTPS**：自行生成一个至少32个字符的随机字符串，填入**Webhook令牌**。将该域名的MX记录指向接收邮件的服务或服务器，并让它将该域名上的每封邮件完整且不做改动地发送到**Webhook URL**，内容类型为`message/rfc822`，用令牌替换`<token>`，并在`X-Envelope-To`标头中写上邮件被投递到的地址。读者一侧的转发或别名常常会导致回信的**To**中不含该消息自己的地址，而这个标头仍然可以与之匹配。下文的[Cloudflare Email Routing](#从cloudflare-email-routing发送原始邮件)和[Postfix](#从postfix发送原始邮件)完成了所有这些操作。
    - **Mailgun**：从**Settings** › **API Security**中复制**HTTP webhook signing key**，并填入同名的字段；Mailgun会用它为发送的每封回信签名，签名不匹配的请求会被拒绝。对于子账户下的域名，子账户的密钥和主账户的密钥都可以使用。在**Domains**下添加该域名，并将Mailgun显示的用于接收的MX记录添加到DNS中。在**Receiving**下创建一条路由，表达式类型为**Match Recipient**，收件人涵盖该域名上的所有地址，例如`.*@reply.comics.example.com`，并勾选**Forward**，填入与显示完全一致、以`/json`结尾的**Webhook URL**：Mailgun只会对以此结尾的URL签名并发送整封邮件，发送到其他任何URL的请求都会被拒绝。Mailgun欧盟区域的账户也适用同样的步骤。
 3. 选择**保存**。该部分会变为**就绪**，并显示**回复地址**，即`contact+*@`后接该域名：从此以后，每份答复都会请读者回复到这种形式的地址，其中`*`是该消息的ID，回信会显示在该消息下方。
 

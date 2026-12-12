@@ -51,7 +51,7 @@ const INBOUND_DISABLED_MESSAGE =
   "The settings are stored, but inbound email is off. Readers' replies go to the address of the staff member who answered.";
 
 const INBOUND_DOMAIN = "reply.aset.example";
-const INBOUND_WEBHOOK_TOKEN = "e2e-inbound-webhook-token";
+const INBOUND_WEBHOOK_TOKEN = "e2e-inbound-webhook-token-0123456789";
 
 const signIn = (page: Page, nextPath: string): Promise<void> =>
   signInAsAdmin(

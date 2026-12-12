@@ -98,7 +98,7 @@ func (*Provider) Declaration() inboundprovider.Declaration {
 		ID:          ID,
 		DisplayName: "Amazon SES",
 		Fields: []inboundprovider.Field{
-			{Name: FieldWebhookToken, Secret: true, Required: true},
+			{Name: FieldWebhookToken, Secret: true, Required: true, MinLength: inboundprovider.MinWebhookTokenLength},
 			{Name: FieldTopicARN, Required: true},
 			{Name: FieldAccessKeyID},
 			{Name: FieldSecretAccessKey, Secret: true},
