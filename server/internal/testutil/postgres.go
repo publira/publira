@@ -24,6 +24,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dbmigrate"
 	"github.com/publira/publira/server/internal/dbroles"
+	"github.com/publira/publira/server/internal/emailaddress"
 )
 
 const (
@@ -543,7 +544,9 @@ func (e *PostgresEnv) seedPlatformUser(t *testing.T, publicID, email, name, role
 	}
 
 	publicID = defaultIfEmpty(publicID, "PLATUSER001")
-	email = defaultIfEmpty(email, "platform@example.com")
+	// Stored as every path that writes an address stores it, which the
+	// database holds it to.
+	email = emailaddress.Normalize(defaultIfEmpty(email, "platform@example.com"))
 	name = defaultIfEmpty(name, "Platform Operator")
 
 	passwordHash, err := seededPasswordHash()

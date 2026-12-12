@@ -203,10 +203,8 @@ func (s *platformServer) Login(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceLoginRequest,
 ) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
-	// Looked up as typed rather than normalized: the lookup matches any letter
-	// case and, should two accounts ever hold the address in two cases,
-	// prefers the one spelled exactly as given. The guard normalizes the
-	// address for its own key.
+	// Looked up as typed: the lookup matches any letter case, and the guard
+	// normalizes the address for its own key.
 	email := strings.TrimSpace(req.Email)
 	password := req.Password
 	if email == "" || strings.TrimSpace(password) == "" {
@@ -737,8 +735,9 @@ func (s *platformServer) ConfirmEmailChange(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	// Normalized again, since a request the release before recorded keeps the
-	// address as typed.
+	// Normalized again, since a request recorded by a release that stored
+	// addresses as typed keeps the address that way, which the database
+	// refuses.
 	if _, err := txq.UpdatePlatformUserEmailByID(ctx, dbmodels.UpdatePlatformUserEmailByIDParams{
 		ID:    platformUser.ID,
 		Email: emailaddress.Normalize(changeToken.NewEmail),

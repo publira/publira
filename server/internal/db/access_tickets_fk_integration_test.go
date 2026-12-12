@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/creatorroles"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -95,10 +96,12 @@ func mustInsertUser(t *testing.T, ctx context.Context, db *sql.DB, tenantID uuid
 	if err != nil {
 		t.Fatalf("uuid: %v", err)
 	}
+	// Stored as every path that writes an address stores it, which the
+	// database holds it to.
 	_, err = db.ExecContext(ctx, `
 		INSERT INTO users (id, tenant_id, public_id, email, password_hash, name, status)
 		VALUES ($1, $2, $3, $4, 'hash', $5, 'active')
-	`, id, tenantID, publicID, email, name)
+	`, id, tenantID, publicID, emailaddress.Normalize(email), name)
 	if err != nil {
 		t.Fatalf("insert user %s: %v", publicID, err)
 	}

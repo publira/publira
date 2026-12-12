@@ -157,10 +157,8 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", "", "", "tenant_not_found")
 		return nil, err
 	}
-	// Looked up as typed rather than normalized: the lookup matches any letter
-	// case and, should two accounts ever hold the address in two cases,
-	// prefers the one spelled exactly as given. The guard normalizes the
-	// address for its own key.
+	// Looked up as typed: the lookup matches any letter case, and the guard
+	// normalizes the address for its own key.
 	email := strings.TrimSpace(req.Email)
 	// Charged before the address is looked up, so the refusal is the same
 	// whether or not it holds an account and costs no bcrypt. The storefront
@@ -921,8 +919,9 @@ func (s *adminServer) ConfirmEmailChange(
 		}, nil
 	}
 
-	// Normalized again, since a request the release before recorded keeps the
-	// address as typed.
+	// Normalized again, since a request recorded by a release that stored
+	// addresses as typed keeps the address that way, which the database
+	// refuses.
 	if _, err := txq.UpdateUserEmailByID(ctx, dbmodels.UpdateUserEmailByIDParams{
 		TenantID: tenant.ID,
 		ID:       user.ID,

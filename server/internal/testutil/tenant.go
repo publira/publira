@@ -12,6 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/creatorroles"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
@@ -320,7 +321,9 @@ func (e *PostgresEnv) seedUser(t *testing.T, tenantID uuid.UUID, publicID, email
 	}
 
 	publicID = defaultIfEmpty(publicID, "TENANTUSER01")
-	email = defaultIfEmpty(email, "admin@example.com")
+	// Stored as every path that writes an address stores it, which the
+	// database holds it to.
+	email = emailaddress.Normalize(defaultIfEmpty(email, "admin@example.com"))
 	name = defaultIfEmpty(name, "Tenant Admin")
 
 	passwordHash, err := seededPasswordHash()

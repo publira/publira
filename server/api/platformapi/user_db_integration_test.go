@@ -82,7 +82,7 @@ func TestDBListEndUsersFiltersByEmailAcrossTenants(t *testing.T) {
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	readersID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	writersID := seedTenant(t, pg, "TENANT000002", "writers.example.com", "Writers")
-	onReaders := seedEndUser(t, pg, readersID, "ENDUSER00001", "Reader@Example.com", "Reader on Readers")
+	onReaders := seedEndUser(t, pg, readersID, "ENDUSER00001", "reader@example.com", "Reader on Readers")
 	onWriters := seedEndUser(t, pg, writersID, "ENDUSER00002", "reader+news@example.com", "Reader on Writers")
 	_ = seedEndUser(t, pg, readersID, "ENDUSER00003", "another@example.com", "Another Reader")
 	_ = seedEndUser(t, pg, writersID, "ENDUSER00004", "reader@example.org", "Reader on Another Domain")
