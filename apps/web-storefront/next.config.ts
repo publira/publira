@@ -16,15 +16,15 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     // Unmatched URLs skip the [tenant_id] layout tree.
     globalNotFound: true,
-    // `proxy.ts` runs ahead of the webhook Route Handlers, and Next.js buffers
-    // each body it sees up to this size, cutting a longer one short without an
-    // error. The inbound email webhook takes a whole mail, so this sits one MiB
-    // above `MAX_INBOUND_EMAIL_PAYLOAD_BYTES` in `lib/inbound-email-webhook.ts`,
-    // which explains the margin.
-    proxyClientMaxBodySize: "33mb",
     // A reader's icon reaches its Server Action as an image of up to 10 MiB
     // (`ACCOUNT_ICON_MAX_BYTES` in `lib/account-icon.ts`); the extra MiB holds
-    // the multipart framing and the fields sent beside it.
+    // the multipart framing and the fields sent beside it. Both limits below
+    // apply to the whole body. `proxy.ts` runs ahead of the page the action
+    // posts to, and Next.js buffers each body it sees up to
+    // `proxyClientMaxBodySize`, cutting a longer one short without an error,
+    // so that limit has to admit the same body as the Server Action's. The
+    // webhooks, whose inbound mail is larger, are outside the proxy's matcher.
+    proxyClientMaxBodySize: "11mb",
     serverActions: {
       bodySizeLimit: "11mb",
     },

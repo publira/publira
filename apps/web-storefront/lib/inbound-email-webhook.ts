@@ -9,12 +9,6 @@ import { answerWebhook, parseWebhookPath } from "#lib/webhook";
  * `ProcessInboundEmailWebhook` reads. SendGrid posts a mail with its
  * attachments, and with "POST the raw, full MIME message" on, the whole MIME
  * of a mail of up to its 30 MB limit.
- *
- * `experimental.proxyClientMaxBodySize` in `next.config.ts` sits one MiB above
- * this. `proxy.ts` runs on this route, and Next.js hands the route only the
- * part of a body it buffered for the proxy, cut at a chunk boundary without an
- * error; the margin keeps a cut body larger than this, so it is recognised
- * here rather than forwarded as a truncated mail.
  */
 export const MAX_INBOUND_EMAIL_PAYLOAD_BYTES = 32 * 1024 * 1024;
 
