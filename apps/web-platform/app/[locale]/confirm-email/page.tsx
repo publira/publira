@@ -1,4 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import type { Metadata } from "next";
@@ -6,9 +7,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { confirmPlatformEmailChange } from "#lib/email-change";
 import { getMessages } from "#lib/get-messages";
 
+import { confirmEmailAction } from "./_lib/actions";
+import type { ConfirmEmailStatus } from "./_lib/search-params";
 import { parseConfirmEmailSearchParams } from "./_lib/search-params";
 
 const CONFIRM_EMAIL_LINK_CLASS_NAME = cn(
@@ -26,12 +28,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
  * what happened; the sentence and the link for each outcome are written, key
  * and all, in the two components below.
  */
-type ConfirmEmailOutcome =
-  | "changed"
-  | "failed"
-  | "invalid_link"
-  | "pending_current_email"
-  | "pending_new_email";
+type ConfirmEmailOutcome = ConfirmEmailStatus | "invalid_link";
 
 const ConfirmEmailSentence = ({
   outcome,
@@ -111,43 +108,62 @@ const ConfirmationSkeleton = () => (
   </>
 );
 
-/** Which sentence this screen shows is the RPC's answer. */
+/**
+ * Opening the link only offers the confirmation: the token is spent by the
+ * form's Action, so the change waits for the operator to submit it.
+ */
+const ConfirmationPrompt = ({ token }: { token: string }) => (
+  <AuthScreen.Body>
+    <AuthScreen.Note>
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <Message message="platform.auth.confirm_email.description" />
+      </Suspense>
+    </AuthScreen.Note>
+
+    <ActionForm.Root action={confirmEmailAction} className="grid gap-4">
+      <input name="token" type="hidden" value={token} />
+
+      <ActionForm.Submit className="justify-self-start">
+        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+          <Message message="platform.auth.confirm_email.submit" />
+        </Suspense>
+      </ActionForm.Submit>
+    </ActionForm.Root>
+  </AuthScreen.Body>
+);
+
+/**
+ * The query decides between the outcome the Action reported, the
+ * confirmation the link offers, and a link that carried no usable token.
+ */
 const ConfirmationResult = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    token?: string | string[];
+  }>;
 }) => {
-  const { token } = parseConfirmEmailSearchParams(await searchParams);
+  const { status, token } = parseConfirmEmailSearchParams(await searchParams);
+
+  if (status) {
+    return <ConfirmationBody outcome={status} />;
+  }
 
   if (!token) {
     return <ConfirmationBody outcome="invalid_link" />;
   }
 
-  const result = await confirmPlatformEmailChange(token);
-
-  if (result?.changed) {
-    return <ConfirmationBody outcome="changed" />;
-  }
-
-  if (result?.confirmed) {
-    return (
-      <ConfirmationBody
-        outcome={
-          result.pendingConfirmationFor === "current_email"
-            ? "pending_current_email"
-            : "pending_new_email"
-        }
-      />
-    );
-  }
-
-  return <ConfirmationBody outcome="failed" />;
+  return <ConfirmationPrompt token={token} />;
 };
 
 const ConfirmEmailPage = ({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    token?: string | string[];
+  }>;
 }) => (
   <AuthScreen.Root>
     <AuthScreen.Main>

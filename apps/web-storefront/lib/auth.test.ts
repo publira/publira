@@ -1729,7 +1729,7 @@ describe("web-storefront auth", () => {
     );
   });
 
-  it("verifyPublicEmail: returns the API's answer, kept out of prefetches", async () => {
+  it("verifyPublicEmail: returns the API's answer", async () => {
     const { verifyPublicEmail } = await importAuth();
     mockVerifyUserEmail.mockResolvedValueOnce({ verified: true });
 
@@ -1740,14 +1740,9 @@ describe("web-storefront auth", () => {
       tenant: { tenantId: "TENANT001" },
       token: "token_abc",
     });
-    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 0 });
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:email-verification"
-    );
-    expect(mockCacheLife).not.toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
-  it("verifyPublicEmail: answers false and drops the entry when the API refuses the token", async () => {
+  it("verifyPublicEmail: answers false when the API refuses the token", async () => {
     const { verifyPublicEmail } = await importAuth();
     mockVerifyUserEmail.mockRejectedValueOnce(
       new ConnectError("expired", Code.InvalidArgument)
@@ -1756,22 +1751,19 @@ describe("web-storefront auth", () => {
     await expect(verifyPublicEmail("token_abc", "TENANT001")).resolves.toBe(
       false
     );
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
-  it("verifyPublicEmail: throws an unexpected failure outside the cache scope, with the entry dropped", async () => {
+  it("verifyPublicEmail: lets a failure no screen copy describes reach the error boundary", async () => {
     const { verifyPublicEmail } = await importAuth();
-    mockVerifyUserEmail.mockRejectedValueOnce(
-      new ConnectError("boom", Code.Internal)
-    );
+    const failure = new ConnectError("boom", Code.Internal);
+    mockVerifyUserEmail.mockRejectedValueOnce(failure);
 
-    await expect(verifyPublicEmail("token_abc", "TENANT001")).rejects.toThrow(
-      "The email verification failed unexpectedly."
+    await expect(verifyPublicEmail("token_abc", "TENANT001")).rejects.toBe(
+      failure
     );
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
-  it("confirmPublicEmailChange: returns the API's answer, kept out of prefetches", async () => {
+  it("confirmPublicEmailChange: returns the API's answer", async () => {
     const { confirmPublicEmailChange } = await importAuth();
     mockConfirmEmailChange.mockResolvedValueOnce({
       changed: false,
@@ -1790,14 +1782,9 @@ describe("web-storefront auth", () => {
       { tenant: { tenantId: "TENANT001" }, token: "token_abc" },
       { headers: { "X-Forwarded-For": "203.0.113.7" } }
     );
-    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 0 });
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:email-change-confirmation"
-    );
-    expect(mockCacheLife).not.toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
-  it("confirmPublicEmailChange: answers null and drops the entry when the API refuses the token", async () => {
+  it("confirmPublicEmailChange: answers null when the API refuses the token", async () => {
     const { confirmPublicEmailChange } = await importAuth();
     mockConfirmEmailChange.mockRejectedValueOnce(
       new ConnectError("expired", Code.InvalidArgument)
@@ -1806,18 +1793,15 @@ describe("web-storefront auth", () => {
     await expect(
       confirmPublicEmailChange("token_abc", "TENANT001")
     ).resolves.toBeNull();
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
-  it("confirmPublicEmailChange: throws a failure the reader cannot act on outside the cache scope, with the entry dropped", async () => {
+  it("confirmPublicEmailChange: lets a failure the reader cannot act on reach the error boundary", async () => {
     const { confirmPublicEmailChange } = await importAuth();
-    mockConfirmEmailChange.mockRejectedValueOnce(
-      new ConnectError("down", Code.Unavailable)
-    );
+    const failure = new ConnectError("down", Code.Unavailable);
+    mockConfirmEmailChange.mockRejectedValueOnce(failure);
 
     await expect(
       confirmPublicEmailChange("token_abc", "TENANT001")
-    ).rejects.toThrow("The email change confirmation failed unexpectedly.");
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
+    ).rejects.toBe(failure);
   });
 });

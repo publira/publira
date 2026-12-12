@@ -26,8 +26,10 @@ const CONFIRM_EMAIL_PATH = "/confirm-email";
 
 const CHANGED_MESSAGE = "Your email address has been changed.";
 
-const PENDING_NEW_EMAIL_MESSAGE =
-  "This confirmation is complete. The change takes effect once the new address is confirmed as well.";
+const PENDING_CURRENT_EMAIL_MESSAGE =
+  "This confirmation is complete. The change takes effect once the current address is confirmed as well.";
+
+const CONFIRM_BUTTON_LABEL = "Confirm the change";
 
 const FAILED_MESSAGE =
   "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.";
@@ -93,6 +95,15 @@ const openConfirmation = (
   );
 
 /**
+ * Open a confirmation link and confirm what it offers, which is what spends
+ * its token: opening it alone changes nothing.
+ */
+const confirmFromLink = async (page: Page, token: string): Promise<void> => {
+  await openConfirmation(page, token);
+  await page.getByRole("button", { name: CONFIRM_BUTTON_LABEL }).click();
+};
+
+/**
  * Changing a reader's email address, from the request to the address the
  * account signs in with afterwards.
  *
@@ -141,7 +152,7 @@ test.describe("web-storefront email address change", () => {
       WHERE new_email = '${EMAIL_CHANGE_EXPIRED_EMAIL}';
     `);
 
-    await openConfirmation(page, token);
+    await confirmFromLink(page, token);
 
     await expect(page.getByText(FAILED_MESSAGE)).toBeVisible();
     expect(memberEmail()).toBe(EMAIL_CHANGE_MEMBER.email);
@@ -167,17 +178,24 @@ test.describe("web-storefront email address change", () => {
 
     const newEmailToken = await confirmationTokenFor(EMAIL_CHANGE_NEW_EMAIL);
 
+    // Opening a link only offers the confirmation, so the current address
+    // stays unconfirmed until its button is pressed.
     await openConfirmation(page, currentEmailToken);
-    await expect(page.getByText(PENDING_NEW_EMAIL_MESSAGE)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: CONFIRM_BUTTON_LABEL })
+    ).toBeVisible();
+
+    await confirmFromLink(page, newEmailToken);
+    await expect(page.getByText(PENDING_CURRENT_EMAIL_MESSAGE)).toBeVisible();
     expect(memberEmail()).toBe(EMAIL_CHANGE_MEMBER.email);
 
-    await openConfirmation(page, newEmailToken);
+    await confirmFromLink(page, currentEmailToken);
     await expect(page.getByText(CHANGED_MESSAGE)).toBeVisible();
     expect(memberEmail()).toBe(EMAIL_CHANGE_NEW_EMAIL);
 
-    // A link a reader opens twice reports the change it completed, rather than
-    // reading as a failure the second time.
-    await openConfirmation(page, newEmailToken);
+    // A link a reader confirms twice reports the change it completed, rather
+    // than reading as a failure the second time.
+    await confirmFromLink(page, currentEmailToken);
     await expect(page.getByText(CHANGED_MESSAGE)).toBeVisible();
   });
 

@@ -1085,6 +1085,7 @@
       "confirm_email": {
         "changed": "您的邮箱地址已变更。",
         "changed_help": "您可以使用新的邮箱地址登录。",
+        "description": "请点击下方按钮确认邮箱地址变更。",
         "failed": "无法变更您的邮箱地址。链接可能已失效或无效。",
         "failure_help": "请重新申请变更邮箱地址。",
         "invalid_link": "此确认链接无效。",
@@ -1092,6 +1093,7 @@
         "pending_current_email": "此确认已完成。待当前邮箱地址也完成确认后，变更即会生效。",
         "pending_new_email": "此确认已完成。待新的邮箱地址也完成确认后，变更即会生效。",
         "processing": "正在确认您的邮箱地址变更。",
+        "submit": "确认变更",
         "title": "确认邮箱地址变更",
         "to_login": "前往登录"
       },
@@ -5927,9 +5929,11 @@
     "auth": {
       "confirm_email": {
         "changed": "您的邮箱地址已变更。",
+        "description": "请点击下方按钮确认邮箱地址变更。",
         "failed": "无法变更您的邮箱地址。链接可能已失效或无效。",
         "pending_current_email": "此确认已完成。待当前邮箱地址也完成确认后，变更即会生效。",
         "pending_new_email": "此确认已完成。待新的邮箱地址也完成确认后，变更即会生效。",
+        "submit": "确认变更",
         "title": "邮箱地址变更确认",
         "to_my": "前往个人中心",
         "to_settings": "返回设置"
@@ -6064,7 +6068,9 @@
         }
       },
       "verify": {
+        "description": "请点击下方按钮完成邮箱地址确认。",
         "failed": "无法确认您的邮箱地址。链接可能已失效或无效。",
+        "submit": "确认邮箱地址",
         "title": "邮箱地址确认",
         "to_login": "前往登录",
         "to_resend_verification": "重新发送确认邮件",
@@ -8454,10 +8460,12 @@
       "confirm_email": {
         "back_to_settings": "返回设置",
         "changed": "您的邮箱地址已变更。",
+        "description": "请点击下方按钮确认邮箱地址变更。",
         "failed": "无法变更您的邮箱地址。链接可能已失效或无效。",
         "invalid_link": "此确认链接无效。",
         "pending_current_email": "此确认已完成。待当前邮箱地址也完成确认后，变更即会生效。",
         "pending_new_email": "此确认已完成。待新的邮箱地址也完成确认后，变更即会生效。",
+        "submit": "确认变更",
         "title": "确认邮箱地址变更",
         "to_dashboard": "前往仪表盘"
       },

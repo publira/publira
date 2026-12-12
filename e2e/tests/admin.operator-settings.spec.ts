@@ -33,6 +33,11 @@ const REQUESTED_MESSAGE =
 const CHANGED_MESSAGE = "Your email address has been changed.";
 const PENDING_MESSAGE = "Confirmation is complete.";
 
+const PENDING_CURRENT_EMAIL_MESSAGE =
+  "This confirmation is complete. The change applies once the current email address is confirmed as well.";
+
+const CONFIRM_BUTTON_LABEL = "Confirm the change";
+
 const FAILED_MESSAGE =
   "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.";
 
@@ -197,6 +202,15 @@ const confirmationLinkFor = async (recipient: string): Promise<string> => {
 };
 
 /**
+ * Open a confirmation link and confirm what it offers, which is what spends
+ * its token: opening it alone changes nothing.
+ */
+const confirmFromLink = async (page: Page, link: string): Promise<void> => {
+  await page.goto(link);
+  await page.getByRole("button", { name: CONFIRM_BUTTON_LABEL }).click();
+};
+
+/**
  * The administrator's own account and this tenant's SMTP settings.
  *
  * `/settings/account` is the email-address change, not a display-name or
@@ -301,7 +315,7 @@ test.describe("web-admin operator settings", () => {
       WHERE new_email = '${ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL}';
     `);
 
-    await page.goto(link);
+    await confirmFromLink(page, link);
 
     await expect(page.getByText(FAILED_MESSAGE)).toBeVisible();
     expect(adminEmail()).toBe(ADMIN_OPERATOR_SETTINGS_ADMIN.email);
@@ -330,21 +344,29 @@ test.describe("web-admin operator settings", () => {
       ADMIN_OPERATOR_SETTINGS_NEW_EMAIL
     );
 
+    // Opening a link only offers the confirmation, so the current address
+    // stays unconfirmed until its button is pressed.
     await page.goto(currentEmailLink);
+    await expect(
+      page.getByRole("button", { name: CONFIRM_BUTTON_LABEL })
+    ).toBeVisible();
+
+    await confirmFromLink(page, newEmailLink);
     await expect(
       page.getByText(PENDING_MESSAGE, { exact: true })
     ).toBeVisible();
+    await expect(page.getByText(PENDING_CURRENT_EMAIL_MESSAGE)).toBeVisible();
     expect(adminEmail()).toBe(ADMIN_OPERATOR_SETTINGS_ADMIN.email);
 
-    await page.goto(newEmailLink);
+    await confirmFromLink(page, currentEmailLink);
     await expect(
       page.getByText(CHANGED_MESSAGE, { exact: true })
     ).toBeVisible();
     expect(adminEmail()).toBe(ADMIN_OPERATOR_SETTINGS_NEW_EMAIL);
 
-    // A link an operator opens twice reports the change it completed, rather
-    // than reading as a failure the second time.
-    await page.goto(newEmailLink);
+    // A link an operator confirms twice reports the change it completed,
+    // rather than reading as a failure the second time.
+    await confirmFromLink(page, currentEmailLink);
     await expect(
       page.getByText(CHANGED_MESSAGE, { exact: true })
     ).toBeVisible();

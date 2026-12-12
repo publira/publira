@@ -404,8 +404,12 @@ test.describe("Sign in with Apple and Google on the public site", () => {
         url.searchParams.get("status") === "success"
     );
 
+    // Each link only offers the confirmation; its button is what spends it.
     await openMailedLink(page, MOVER.email, "/confirm-email");
+    await page.getByRole("button", { name: "Confirm the change" }).click();
+    await page.waitForURL((url) => url.searchParams.has("status"));
     await openMailedLink(page, MOVER_NEW_EMAIL, "/confirm-email");
+    await page.getByRole("button", { name: "Confirm the change" }).click();
     await expect(
       page.getByText("Your email address has been changed.")
     ).toBeVisible();

@@ -1085,6 +1085,7 @@
       "confirm_email": {
         "changed": "您的電子郵件地址已變更。",
         "changed_help": "您可以使用新的電子郵件地址登入。",
+        "description": "請點擊下方按鈕確認電子郵件地址變更。",
         "failed": "無法變更您的電子郵件地址。連結可能已失效或無效。",
         "failure_help": "請重新申請變更電子郵件地址。",
         "invalid_link": "此確認連結無效。",
@@ -1092,6 +1093,7 @@
         "pending_current_email": "此確認已完成。待目前的電子郵件地址也完成確認後，變更才會生效。",
         "pending_new_email": "此確認已完成。待新的電子郵件地址也完成確認後，變更才會生效。",
         "processing": "正在確認您的電子郵件地址變更。",
+        "submit": "確認變更",
         "title": "確認電子郵件地址變更",
         "to_login": "前往登入"
       },
@@ -5927,9 +5929,11 @@
     "auth": {
       "confirm_email": {
         "changed": "您的電子郵件地址已變更。",
+        "description": "請點擊下方按鈕確認電子郵件地址變更。",
         "failed": "無法變更您的電子郵件地址。連結可能已失效或無效。",
         "pending_current_email": "此確認已完成。待目前的電子郵件地址也完成確認後，變更才會生效。",
         "pending_new_email": "此確認已完成。待新的電子郵件地址也完成確認後，變更才會生效。",
+        "submit": "確認變更",
         "title": "電子郵件地址變更確認",
         "to_my": "前往我的頁面",
         "to_settings": "返回設定"
@@ -6064,7 +6068,9 @@
         }
       },
       "verify": {
+        "description": "請點擊下方按鈕完成電子郵件地址確認。",
         "failed": "無法確認您的電子郵件地址。連結可能已失效或無效。",
+        "submit": "確認電子郵件地址",
         "title": "電子郵件地址確認",
         "to_login": "前往登入",
         "to_resend_verification": "重新寄送確認郵件",
@@ -8454,10 +8460,12 @@
       "confirm_email": {
         "back_to_settings": "返回設定",
         "changed": "您的電子郵件地址已變更。",
+        "description": "請點擊下方按鈕確認電子郵件地址變更。",
         "failed": "無法變更您的電子郵件地址。連結可能已失效或無效。",
         "invalid_link": "此確認連結無效。",
         "pending_current_email": "此確認已完成。待目前的電子郵件地址也完成確認後，變更才會生效。",
         "pending_new_email": "此確認已完成。待新的電子郵件地址也完成確認後，變更才會生效。",
+        "submit": "確認變更",
         "title": "確認電子郵件地址變更",
         "to_dashboard": "前往儀表板"
       },
