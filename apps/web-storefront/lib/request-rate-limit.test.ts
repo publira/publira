@@ -6,12 +6,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   configuredRedisUrl,
+  createRedisCounter,
   createRequestRateLimiter,
+  createSharedCounterConnection,
   parseRedisUrl,
   RATE_LIMIT_WINDOW_SECONDS,
   REDIS_URL_ENV,
 } from "./request-rate-limit";
-import type { SharedCounter } from "./request-rate-limit";
+import type {
+  SharedCounter,
+  SharedCounterClient,
+  SharedCounterTransaction,
+} from "./request-rate-limit";
 
 const WINDOW_MILLISECONDS = RATE_LIMIT_WINDOW_SECONDS * 1000;
 
@@ -139,6 +145,117 @@ describe("createRequestRateLimiter", () => {
     await charge("reader");
 
     expect(calls).toEqual([["3:reader", 1]]);
+  });
+});
+
+/**
+ * A client of the shared store that answers `reply` to every `MULTI` and
+ * records the commands queued in it.
+ */
+const storeClient = ({
+  ready = true,
+  reply = () => Promise.resolve([1, 1]),
+}: {
+  ready?: boolean;
+  reply?: () => Promise<number[]>;
+} = {}) => {
+  const queued: unknown[][] = [];
+
+  const transaction: SharedCounterTransaction = {
+    execTyped: reply,
+    expire: (...command) => {
+      queued.push(["expire", ...command]);
+
+      return transaction;
+    },
+    incr: (key) => {
+      queued.push(["incr", key]);
+
+      return transaction;
+    },
+  };
+
+  const client: SharedCounterClient = {
+    connect: () => Promise.resolve(client),
+    isReady: ready,
+    multi: () => transaction,
+    on: () => client,
+  };
+
+  return { client, queued };
+};
+
+/** Points the shared counters at `url`. */
+const configure = (url: string) => {
+  vi.stubEnv(REDIS_URL_ENV, url);
+  vi.stubEnv(`${REDIS_URL_ENV}_FILE`, undefined);
+};
+
+/** An answer that never comes. */
+const never = Promise.withResolvers<never>().promise;
+
+describe("createRedisCounter", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("Set the expiry only on the request that creates the key", async () => {
+    configure("redis://valkey:6379");
+    const { client, queued } = storeClient();
+    const open = vi.fn(() => client);
+
+    const count = createRedisCounter(
+      "test",
+      createSharedCounterConnection(open)
+    );
+
+    expect(await count("3:reader", 7)).toBe(1);
+    expect(open).toHaveBeenCalledWith("redis://valkey:6379");
+    expect(queued).toEqual([
+      ["incr", "publira:rl:test:3:reader"],
+      ["expire", "publira:rl:test:3:reader", 7, "NX"],
+    ]);
+  });
+
+  it("Count nothing in the store while the client is not ready", async () => {
+    configure("redis://valkey:6379");
+    const { client, queued } = storeClient({ ready: false });
+
+    const count = createRedisCounter(
+      "test",
+      createSharedCounterConnection(() => client)
+    );
+
+    expect(await count("3:reader", 7)).toBeNull();
+    expect(queued).toEqual([]);
+  });
+
+  it("Count nothing in the store when it has not answered within a second", async () => {
+    configure("redis://valkey:6379");
+    const { client } = storeClient({ reply: () => never });
+
+    const count = createRedisCounter(
+      "test",
+      createSharedCounterConnection(() => client)
+    );
+
+    expect(await count("3:reader", 7)).toBeNull();
+  });
+
+  it("Keep limiting in the process when the store's URL is refused", async () => {
+    configure("redis://:secret@valkey:6379");
+    const refused = vi.spyOn(console, "error").mockReturnValue();
+    const open = vi.fn(() => storeClient().client);
+
+    const charge = limiter({
+      now: () => 0,
+      shared: createRedisCounter("test", createSharedCounterConnection(open)),
+    });
+
+    expect(await admitted(charge, "198.51.100.1", LIMIT + 1)).toBe(LIMIT);
+    expect(open).not.toHaveBeenCalled();
+    expect(refused).toHaveBeenCalledOnce();
   });
 });
 

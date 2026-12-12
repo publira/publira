@@ -68,7 +68,30 @@ export const parseRedisUrl = (raw: string | undefined): string | null => {
 export const configuredRedisUrl = (): string | null =>
   parseRedisUrl(readSecretEnv(REDIS_URL_ENV));
 
-type RedisClient = ReturnType<typeof createClient>;
+/**
+ * The part of a `redis` client the shared counters use, which a test stands a
+ * client of its own in for.
+ */
+export interface SharedCounterClient {
+  readonly isReady: boolean;
+  connect: () => Promise<SharedCounterClient>;
+  multi: () => SharedCounterTransaction;
+  on: (
+    event: "error" | "ready",
+    listener: (error: Error) => void
+  ) => SharedCounterClient;
+}
+
+/** The commands one count queues in a `MULTI`. */
+export interface SharedCounterTransaction {
+  execTyped: () => Promise<number[]>;
+  expire: (
+    key: string,
+    seconds: number,
+    mode: "NX"
+  ) => SharedCounterTransaction;
+  incr: (key: string) => SharedCounterTransaction;
+}
 
 /**
  * `work`'s answer, or `null` once {@link SHARED_COUNTER_TIMEOUT_MILLISECONDS}
@@ -88,61 +111,70 @@ const withinTimeout = async <T>(work: Promise<T>): Promise<T | null> => {
   }
 };
 
-let redisClient: RedisClient | null | undefined;
-let redisUnreachable = false;
-
 /**
- * The one connection every limit in this process counts through, or `null`
- * while it is not ready or when there is no store to connect to.
+ * A connection to the store {@link REDIS_URL_ENV} names, opened by `open`, as
+ * a function answering the client, or `null` while it is not ready or when
+ * there is no store to connect to.
  *
  * The client connects in the background on first use and reconnects on its
  * own, and a request never waits for it: until it is ready, and whenever it is
  * not, the request is counted in the process alone.
  */
-const connectedRedis = (): RedisClient | null => {
-  if (redisClient === undefined) {
-    let url: string | null = null;
+export const createSharedCounterConnection = (
+  open: (url: string) => SharedCounterClient
+): (() => SharedCounterClient | null) => {
+  let client: SharedCounterClient | null | undefined;
+  let unreachable = false;
 
-    try {
-      url = configuredRedisUrl();
-    } catch (error) {
-      console.error(
-        "[web-storefront] the shared rate limit counters are refused; counting in this process",
-        error
-      );
-    }
+  return () => {
+    if (client === undefined) {
+      let url: string | null = null;
 
-    redisClient = url ? createClient({ disableOfflineQueue: true, url }) : null;
-
-    redisClient?.on("error", (error: Error) => {
-      if (!redisUnreachable) {
-        redisUnreachable = true;
-        console.warn(
-          "[web-storefront] the shared rate limit counters are unreachable; counting in this process",
+      try {
+        url = configuredRedisUrl();
+      } catch (error) {
+        console.error(
+          "[web-storefront] the shared rate limit counters are refused; counting in this process",
           error
         );
       }
-    });
-    redisClient?.on("ready", () => {
-      redisUnreachable = false;
-    });
-    // A failed connect is reported by the error event above.
-    redisClient?.connect().catch(() => null);
-  }
 
-  return redisClient?.isReady ? redisClient : null;
+      client = url ? open(url) : null;
+
+      client?.on("error", (error: Error) => {
+        if (!unreachable) {
+          unreachable = true;
+          console.warn(
+            "[web-storefront] the shared rate limit counters are unreachable; counting in this process",
+            error
+          );
+        }
+      });
+      client?.on("ready", () => {
+        unreachable = false;
+      });
+      // A failed connect is reported by the error event above.
+      client?.connect().catch(() => null);
+    }
+
+    return client?.isReady ? client : null;
+  };
 };
 
+/** The one connection every limit in this process counts through. */
+const connectedRedis = createSharedCounterConnection((url) =>
+  createClient({ disableOfflineQueue: true, url })
+);
+
 /**
- * The counters of one limit in the Valkey or Redis {@link REDIS_URL_ENV}
- * names, under a key prefix of its own. The expiry is set only on the request
- * that creates a key, so a later one in the same window cannot push its end
- * further out.
+ * The counters of one limit in the store `connect` answers, under a key
+ * prefix of its own. The expiry is set only on the request that creates a
+ * key, so a later one in the same window cannot push its end further out.
  */
-const createRedisCounter =
-  (name: string): SharedCounter =>
+export const createRedisCounter =
+  (name: string, connect = connectedRedis): SharedCounter =>
   async (key, ttlSeconds) => {
-    const redis = connectedRedis();
+    const redis = connect();
 
     if (!redis) {
       return null;
