@@ -35,6 +35,20 @@ func newReaderRequestEnv(t *testing.T) readerRequestEnv {
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return readerRequestEnvOn(t, pg)
+}
+
+// newIsolatedReaderRequestEnv is [newReaderRequestEnv] on a database of the
+// test's own, for a test that calls t.Parallel.
+func newIsolatedReaderRequestEnv(t *testing.T) readerRequestEnv {
+	t.Helper()
+
+	return readerRequestEnvOn(t, testutil.StartIsolatedPostgres(t))
+}
+
+func readerRequestEnvOn(t *testing.T, pg *testutil.PostgresEnv) readerRequestEnv {
+	t.Helper()
+
 	tenant := pg.SeedTenant(t, "READERREQ001", "reader-request.example.com", "Reader Request Tenant")
 	return readerRequestEnv{
 		pg:     pg,
@@ -601,7 +615,8 @@ func (e readerRequestEnv) otherTenantReader(t *testing.T, email string) (testuti
 // address here, so the sign-up opens its account and nobody is told of a
 // collision that did not happen.
 func TestReaderSignupRequestForAnAddressHeldOnlyInAnotherTenantOpensTheAccount(t *testing.T) {
-	env := newReaderRequestEnv(t)
+	t.Parallel()
+	env := newIsolatedReaderRequestEnv(t)
 	const email = "shared@reader-request.example.com"
 	_, otherReader := env.otherTenantReader(t, email)
 	userID := uuid.Must(uuid.NewV7())
@@ -632,6 +647,7 @@ func TestReaderSignupRequestForAnAddressHeldOnlyInAnotherTenantOpensTheAccount(t
 // A reset or a fresh activation link asked for in one tenant is never issued to
 // the account another tenant holds under the same address.
 func TestReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name      string
 		eventType string
@@ -653,7 +669,8 @@ func TestReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			env := newReaderRequestEnv(t)
+			t.Parallel()
+			env := newIsolatedReaderRequestEnv(t)
 			_, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
 
 			env.process(t, tc.handler(env.cfg), env.addressEvent(t, tc.eventType, otherReader.Email))
@@ -672,6 +689,7 @@ func TestReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
 // whose payload names a different tenant than its row is refused outright,
 // before the payload's tenant is looked into.
 func TestReaderRequestsRejectAMismatchedTenant(t *testing.T) {
+	t.Parallel()
 	hash, err := auth.HashPassword("newcomer-password")
 	if err != nil {
 		t.Fatalf("hash password: %v", err)
@@ -715,7 +733,8 @@ func TestReaderRequestsRejectAMismatchedTenant(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			env := newReaderRequestEnv(t)
+			t.Parallel()
+			env := newIsolatedReaderRequestEnv(t)
 			other, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
 			event := newReaderOutboxEvent(t, env.tenant.ID, tc.eventType, tc.payload(other.ID, otherReader.Email), "test:"+tc.eventType)
 
@@ -742,7 +761,8 @@ func TestReaderRequestsRejectAMismatchedTenant(t *testing.T) {
 // be handed over again; the retry finds its mail queued and leaves the link it
 // issued in place rather than replacing it.
 func TestReaderEmailVerificationRequestRetriedAfterItCommittedChangesNothing(t *testing.T) {
-	env := newReaderRequestEnv(t)
+	t.Parallel()
+	env := newIsolatedReaderRequestEnv(t)
 	pending := env.pg.SeedUnverifiedEndUser(t, env.tenant.ID, "READERREQU01", "pending@reader-request.example.com", "Pending")
 	handler := outbox.NewReaderEmailVerificationRequestHandler(env.cfg)
 	event := env.addressEvent(t, outbox.EventTypeReaderEmailVerificationRequest, pending.Email)
