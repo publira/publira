@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import type { ReactNode } from "react";
@@ -31,6 +32,7 @@ export const PolicyLimitField = ({
         required
         type="number"
       />
+      <ActionForm.FieldError name={name} />
     </Field.Content>
   </Field.Root>
 );

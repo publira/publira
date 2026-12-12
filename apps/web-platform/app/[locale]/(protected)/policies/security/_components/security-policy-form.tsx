@@ -374,6 +374,42 @@ export const SecurityPolicyForm = ({
             </Suspense>
           </PolicyLimitField>
           <PolicyLimitField
+            defaultValue={values.inboundEmailRepliesPerMessage.perHour}
+            disabled={Boolean(loadErrorMessage)}
+            name="inbound_email_replies_per_message_per_hour"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.inbound_email_replies_per_message_per_hour" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.inboundEmailRepliesPerMessage.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="inbound_email_replies_per_message_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.inbound_email_replies_per_message_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.inboundEmailRepliesPerTenant.perHour}
+            disabled={Boolean(loadErrorMessage)}
+            name="inbound_email_replies_per_tenant_per_hour"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.inbound_email_replies_per_tenant_per_hour" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.inboundEmailRepliesPerTenant.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="inbound_email_replies_per_tenant_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.inbound_email_replies_per_tenant_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
             defaultValue={values.apiKeyRequest.perMinute}
             disabled={Boolean(loadErrorMessage)}
             name="api_key_request_per_minute"
@@ -533,6 +569,7 @@ export const SecurityPolicyForm = ({
               spellCheck={false}
               type="url"
             />
+            <ActionForm.FieldError name="disposable_email_domains_url" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-80" />}>

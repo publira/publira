@@ -81,6 +81,10 @@ const securityForm = (extra: Record<string, string> = {}): FormData => {
     icon_change_per_minute: "5",
     identity_link_per_day: "20",
     identity_link_per_minute: "5",
+    inbound_email_replies_per_message_per_day: "30",
+    inbound_email_replies_per_message_per_hour: "10",
+    inbound_email_replies_per_tenant_per_day: "3000",
+    inbound_email_replies_per_tenant_per_hour: "300",
     legal_page_agreement_per_day: "50",
     legal_page_agreement_per_minute: "10",
     login_attempts_per_account_per_day: "50",
@@ -167,6 +171,8 @@ describe("updatePlatformSecurityPolicyAction", () => {
         dataExport: { perDay: 1, perHour: 1 },
         iconChange: { perDay: 20, perMinute: 5 },
         identityLink: { perDay: 20, perMinute: 5 },
+        inboundEmailRepliesPerMessage: { perDay: 30, perHour: 10 },
+        inboundEmailRepliesPerTenant: { perDay: 3000, perHour: 300 },
         legalPageAgreement: { perDay: 50, perMinute: 10 },
         passkey: { perDay: 50, perMinute: 10 },
         promotionCodeAttempt: { perDay: 30, perMinute: 5 },
@@ -202,6 +208,28 @@ describe("updatePlatformSecurityPolicyAction", () => {
       3n,
       "en"
     );
+  });
+
+  it("refuses a daily limit below its hourly one beside the daily field, and saves nothing", async () => {
+    const { updatePlatformSecurityPolicyAction } = await import("./actions");
+
+    const refusal =
+      "The daily limit for Mailed replies stored per contact message must be at least its per-hour limit.";
+
+    await expect(
+      updatePlatformSecurityPolicyAction(
+        null,
+        securityForm({
+          inbound_email_replies_per_message_per_day: "9",
+          inbound_email_replies_per_message_per_hour: "10",
+        })
+      )
+    ).resolves.toEqual({
+      fieldErrors: { inbound_email_replies_per_message_per_day: refusal },
+      message: refusal,
+      ok: false,
+    });
+    expect(mockUpdatePlatformSecurityPolicy).not.toHaveBeenCalled();
   });
 
   it("clears nothing when the save is refused", async () => {

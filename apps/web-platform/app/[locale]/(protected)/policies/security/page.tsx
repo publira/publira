@@ -29,6 +29,8 @@ const emptyValues: PlatformSecurityPolicy = {
   disposableEmailDomainsUrl: "",
   iconChange: { perDay: 1, perMinute: 1 },
   identityLink: { perDay: 1, perMinute: 1 },
+  inboundEmailRepliesPerMessage: { perDay: 1, perHour: 1 },
+  inboundEmailRepliesPerTenant: { perDay: 1, perHour: 1 },
   legalPageAgreement: { perDay: 1, perMinute: 1 },
   loginAttemptsPerAccount: { perDay: 1, perMinute: 1 },
   loginAttemptsPerSource: { perDay: 1, perHour: 1 },

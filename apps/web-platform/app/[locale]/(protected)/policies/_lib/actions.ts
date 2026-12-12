@@ -1,9 +1,12 @@
 "use server";
 
+import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import type { FormDataFieldOptions } from "@publira/utils/form-data";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
+import type { z } from "zod";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import { withPlatformSessionReauth } from "#lib/auth-session";
@@ -32,6 +35,30 @@ import {
   securityPolicyFormSchema,
 } from "./form-schemas";
 
+/**
+ * A refused form, with each field's refusal keyed by the input it was read
+ * from: that is the name `PolicyLimitField` shows it under, so a daily limit
+ * below its shorter window is reported beside the daily field.
+ */
+const refusedForm = <T extends Record<string, unknown>>(
+  error: z.ZodError<T>,
+  fields: Partial<Record<string, FormDataFieldOptions>>,
+  locale: Locale
+): ActionForm.State => {
+  const fieldErrors: ActionForm.FieldErrors = {};
+  const refusals: ActionForm.FieldErrors = toFieldErrors(error);
+
+  for (const [key, message] of Object.entries(refusals)) {
+    fieldErrors[fields[key]?.name ?? key] = message;
+  }
+
+  return {
+    fieldErrors,
+    message: toFormErrorMessage(error, { locale }),
+    ok: false,
+  };
+};
+
 export const updatePlatformSecurityPolicyAction = async (
   _prevState: ActionForm.State,
   formData: FormData
@@ -45,7 +72,7 @@ export const updatePlatformSecurityPolicyAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, securityPolicyFormFields, locale);
   }
 
   const { data } = parsed;
@@ -83,6 +110,14 @@ export const updatePlatformSecurityPolicyAction = async (
           identityLink: {
             perDay: data.identityLinkPerDay,
             perMinute: data.identityLinkPerMinute,
+          },
+          inboundEmailRepliesPerMessage: {
+            perDay: data.inboundEmailRepliesPerMessagePerDay,
+            perHour: data.inboundEmailRepliesPerMessagePerHour,
+          },
+          inboundEmailRepliesPerTenant: {
+            perDay: data.inboundEmailRepliesPerTenantPerDay,
+            perHour: data.inboundEmailRepliesPerTenantPerHour,
           },
           legalPageAgreement: {
             perDay: data.legalPageAgreementPerDay,
@@ -186,7 +221,7 @@ export const updatePlatformCommunityLimitsAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, communityLimitsFormFields, locale);
   }
 
   const { data } = parsed;
@@ -260,7 +295,7 @@ export const updatePlatformRetentionDefaultsAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, retentionDefaultsFormFields, locale);
   }
 
   const { revision, ...defaults } = parsed.data;
