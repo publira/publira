@@ -5,8 +5,13 @@ import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import Image from "next/image";
-import type { ChangeEventHandler, ReactEventHandler, ReactNode } from "react";
-import { createContext, use, useMemo, useState } from "react";
+import type {
+  ChangeEventHandler,
+  ReactEventHandler,
+  ReactNode,
+  RefObject,
+} from "react";
+import { createContext, use, useMemo, useRef, useState } from "react";
 
 import { useClientMessages } from "#components/client-message";
 import type { CropAspect, CropSource } from "#components/image-crop/crop";
@@ -33,6 +38,7 @@ const ICON_ASPECT: CropAspect = {
 interface CreatorIconContextValue {
   clearIconImage: boolean;
   crop: CropRect | null;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   iconImageUrl: string;
   isFraming: boolean;
   localPreviewUrl: string;
@@ -70,7 +76,14 @@ const CreatorIcon = ({
   iconImageUrl: string;
 }) => {
   const [clearIconImage, setClearIconImage] = useState(false);
-  const { show: showPreview, url: localPreviewUrl } = useObjectUrl();
+
+  const {
+    clear: clearPreview,
+    show: showPreview,
+    url: localPreviewUrl,
+  } = useObjectUrl();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
   /** The picked file's own size, and the part of it the editor framed. */
   const [source, setSource] = useState<CropSource | null>(null);
   const [crop, setCrop] = useState<CropRect | null>(null);
@@ -80,11 +93,31 @@ const CreatorIcon = ({
     () => ({
       clearIconImage,
       crop,
+      fileInputRef,
       iconImageUrl,
       isFraming,
       localPreviewUrl,
       source,
-      onClearIconImageChange: setClearIconImage,
+      /**
+       * The API refuses a new icon sent together with the removal, so ticking
+       * the box discards the picked file, and picking a file unticks it.
+       */
+      onClearIconImageChange: (checked) => {
+        setClearIconImage(checked);
+
+        if (!checked) {
+          return;
+        }
+
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+
+        clearPreview();
+        setSource(null);
+        setCrop(null);
+        setIsFraming(false);
+      },
       onCropChange: setCrop,
       /**
        * The frame starts where the API would have cut on its own, so an editor
@@ -110,6 +143,7 @@ const CreatorIcon = ({
         }
 
         showPreview(file);
+        setClearIconImage(false);
         // Both belong to the file that was just replaced. The new one reports
         // its own size when it is decoded, and the frame is derived from that.
         setSource(null);
@@ -119,6 +153,7 @@ const CreatorIcon = ({
     }),
     [
       clearIconImage,
+      clearPreview,
       crop,
       iconImageUrl,
       isFraming,
@@ -187,13 +222,14 @@ const CreatorIconPreview = () => {
 
 /** The file a new icon is cut from, posted as `icon_image`. */
 const CreatorIconFileInput = () => {
-  const { onImageFileChange } = useCreatorIcon();
+  const { fileInputRef, onImageFileChange } = useCreatorIcon();
 
   return (
     <Input
       accept="image/jpeg,image/png,image/webp"
       name="icon_image"
       onChange={onImageFileChange}
+      ref={fileInputRef}
       type="file"
     />
   );
