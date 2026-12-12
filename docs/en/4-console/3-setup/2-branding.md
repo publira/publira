@@ -2,7 +2,7 @@
 title: Branding
 description: Give the site the publisher's logo, browser icon, sign-in image, colors, and typefaces, design a dark palette beside the light one, upload other companies' marks under their guidelines, and check the theme in the preview before readers see it.
 published: 2026-10-07
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 **Branding**, under **Administration**, decides how the site looks: the logo in its header, the icon in the browser's tab, the image beside its sign-in form, the marks of other companies, its colors, and the faces its text is set in. The screen has **Logo**, **Icon**, **Sign-in image**, **Brand marks**, and the theme's colors and typefaces, with a dark palette beside them. Each is saved on its own, and saving one leaves the others as they are.
@@ -75,7 +75,7 @@ The theme has 27 colors on the **Light** tab, each entered as `#RRGGBB` or chose
 
 ![The Brand colors group: the Primary, Secondary, and Accent colors, each with the text color drawn on it, entered as #RRGGBB or chosen with the swatch beside it.](./branding-colors.png)
 
-Each color and the text color drawn on it must contrast by at least 4.5:1, the WCAG AA level for normal text. A pair below that is refused, with the ratio it reached, under "Check these color pairs so the text stays readable." Border, input field, and focus ring colors are not checked, since no text is drawn on them.
+Each color and the text color drawn on it must contrast by at least 4.5:1, the WCAG AA level for normal text. So must the other colors the site and the consoles set text in, on each of the background, surface, card, and popover colors: the muted text color, the primary color that links are set in, and the secondary and status colors that counts, notices, and error messages are set in. The text color must also reach 4.5:1 on the muted color. A pair below that is refused, with the ratio it reached, under "Check these color pairs so the text stays readable." Border, input field, and focus ring colors are not checked, since no text is drawn on them, and neither is the accent color against the background, since no text is set in it.
 
 ### Dark palette
 
@@ -85,7 +85,7 @@ A tenant starts with no dark palette. Until one is saved, the tab says "No dark 
 
 ![The top of the Dark tab with a dark palette saved: Derive from light with what it does.](./branding-dark-palette.png)
 
-**Derive from light** replaces every color on the tab with one made from the colors on the **Light** tab, including ones not saved yet. Each color keeps its hue and takes the opposite lightness, so the background turns dark, the text turns light, and a pale tint of a brand color becomes a deep shade of it. A pair that would then contrast by less than 4.5:1 gets white or black text instead, so the result can be saved as it stands. Choose it again to start over from the light palette.
+**Derive from light** replaces every color on the tab with one made from the colors on the **Light** tab, including ones not saved yet. Each color keeps its hue and takes the opposite lightness, so the background turns dark, the text turns light, and a pale tint of a brand color becomes a deep shade of it. A text color that would then contrast by less than 4.5:1 with a color it is drawn on is replaced, so the result can be saved as it stands: a brand or status color takes the nearest shade of its own hue that reaches 4.5:1, and any other text color takes white or black. Choose it again to start over from the light palette.
 
 Once a dark palette is saved, **Delete** beside **Save the dark palette** removes it after you confirm, and the tab shows the derived colors again.
 

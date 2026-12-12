@@ -9,6 +9,27 @@ import { deriveDarkPalette } from "./dark-palette";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/u;
 
+/** One channel of a #rrggbb color, from 0 to 1. */
+const channelOf = (color: string, start: number): number =>
+  Number.parseInt(color.slice(start, start + 2), 16) / 255;
+
+/** The hue of a #rrggbb color, in degrees. */
+const hueOf = (color: string): number => {
+  const red = channelOf(color, 1);
+  const green = channelOf(color, 3);
+  const blue = channelOf(color, 5);
+  const max = Math.max(red, green, blue);
+  const chroma = max - Math.min(red, green, blue);
+
+  if (max === red) {
+    return (((green - blue) / chroma) * 60 + 360) % 360;
+  }
+
+  return max === green
+    ? ((blue - red) / chroma + 2) * 60
+    : ((red - green) / chroma + 4) * 60;
+};
+
 describe("deriveDarkPalette", () => {
   it("turns the paper dark and the ink light", () => {
     const dark = deriveDarkPalette(DEFAULT_TENANT_THEME_COLORS);
@@ -49,5 +70,24 @@ describe("deriveDarkPalette", () => {
     expect(
       colorContrastRatio(dark.primaryColor, dark.primaryForegroundColor)
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives a brand color the inversion leaves too dark to read as a link a lighter shade of its hue", () => {
+    // A pale blue primary turns into a navy as dark as the dark page, on which
+    // its links could not be read.
+    const light = {
+      ...DEFAULT_TENANT_THEME_COLORS,
+      primaryColor: "#c0d0f0",
+      primaryForegroundColor: "#1f1d1a",
+    };
+
+    const dark = deriveDarkPalette(light);
+
+    expect(findThemeTextContrastIssues(dark)).toEqual([]);
+    expect(
+      colorContrastRatio(dark.primaryColor, dark.backgroundColor)
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(dark.primaryColor).not.toBe("#ffffff");
+    expect(hueOf(dark.primaryColor)).toBeCloseTo(hueOf(light.primaryColor), 0);
   });
 });

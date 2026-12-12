@@ -297,8 +297,10 @@ func (x *GetTenantDarkThemeResponse) GetDarkTheme() *v1.TenantThemePalette {
 
 // Every color is required and held to the rules UpsertTenantThemeRequest
 // holds the light palette to: a #RRGGBB code, and a contrast of at least 4.5:1
-// between each color and its foreground. A violation is invalid_argument on
-// the field, named under dark_theme.
+// between each pair of colors the screens draw as text on one another, such as
+// each color and its foreground, and the muted foreground and the primary color
+// on the background. A violation is invalid_argument on the field, named under
+// dark_theme.
 type UpsertTenantDarkThemeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

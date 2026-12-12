@@ -7,8 +7,8 @@ import {
   findThemeTextContrastIssues,
   THEME_TEXT_CONTRAST_MIN_RATIO,
 } from "@publira/utils/theme-contrast";
-import type { ThemeContrastPair } from "@publira/utils/theme-contrast";
 import { tenantThemeFontFamilySchema } from "@publira/utils/theme-css-variables";
+import type { TenantThemeColors } from "@publira/utils/theme-css-variables";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
@@ -22,7 +22,7 @@ import {
 } from "#lib/brand-marks";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
-import type { AdminMessageAccessor } from "#lib/messages";
+import type { AdminMessageAccessor, AdminMessageKey } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import {
   deleteTenantDarkThemeSettings,
@@ -108,113 +108,43 @@ const tenantThemeSchema = async (locale: Locale) => {
   });
 };
 
-/** The labels the two fields of a contrast pair carry on the form. */
-interface ThemeContrastPairLabels {
-  background: string;
-  foreground: string;
-}
-
-/**
- * The labels the two fields of a contrast pair carry on the form, keyed by the
- * pair's background. Every pair `findThemeTextContrastIssues` reports has a
- * case here; a pair it does not know is named by its field names.
- */
-const themeContrastPairLabels = (
-  pair: ThemeContrastPair,
-  t: AdminMessageAccessor
-): ThemeContrastPairLabels => {
-  switch (pair.background) {
-    case "primaryColor": {
-      return {
-        background: t("admin.settings.theme.colors.primary.label"),
-        foreground: t("admin.settings.theme.colors.primary_foreground.label"),
-      };
-    }
-
-    case "secondaryColor": {
-      return {
-        background: t("admin.settings.theme.colors.secondary.label"),
-        foreground: t("admin.settings.theme.colors.secondary_foreground.label"),
-      };
-    }
-
-    case "accentColor": {
-      return {
-        background: t("admin.settings.theme.colors.accent.label"),
-        foreground: t("admin.settings.theme.colors.accent_foreground.label"),
-      };
-    }
-
-    case "backgroundColor": {
-      return {
-        background: t("admin.settings.theme.colors.background.label"),
-        foreground: t("admin.settings.theme.colors.foreground.label"),
-      };
-    }
-
-    case "surfaceColor": {
-      return {
-        background: t("admin.settings.theme.colors.surface.label"),
-        foreground: t("admin.settings.theme.colors.surface_foreground.label"),
-      };
-    }
-
-    case "cardColor": {
-      return {
-        background: t("admin.settings.theme.colors.card.label"),
-        foreground: t("admin.settings.theme.colors.card_foreground.label"),
-      };
-    }
-
-    case "popoverColor": {
-      return {
-        background: t("admin.settings.theme.colors.popover.label"),
-        foreground: t("admin.settings.theme.colors.popover_foreground.label"),
-      };
-    }
-
-    case "mutedColor": {
-      return {
-        background: t("admin.settings.theme.colors.muted.label"),
-        foreground: t("admin.settings.theme.colors.muted_foreground.label"),
-      };
-    }
-
-    case "successColor": {
-      return {
-        background: t("admin.settings.theme.colors.success.label"),
-        foreground: t("admin.settings.theme.colors.success_foreground.label"),
-      };
-    }
-
-    case "warningColor": {
-      return {
-        background: t("admin.settings.theme.colors.warning.label"),
-        foreground: t("admin.settings.theme.colors.warning_foreground.label"),
-      };
-    }
-
-    case "destructiveColor": {
-      return {
-        background: t("admin.settings.theme.colors.destructive.label"),
-        foreground: t(
-          "admin.settings.theme.colors.destructive_foreground.label"
-        ),
-      };
-    }
-
-    case "infoColor": {
-      return {
-        background: t("admin.settings.theme.colors.info.label"),
-        foreground: t("admin.settings.theme.colors.info_foreground.label"),
-      };
-    }
-
-    default: {
-      return { background: pair.background, foreground: pair.foreground };
-    }
-  }
-};
+/** The label of each color's field on the form, by which a contrast error names it. */
+const THEME_COLOR_LABEL_KEYS = {
+  accentColor: "admin.settings.theme.colors.accent.label",
+  accentForegroundColor: "admin.settings.theme.colors.accent_foreground.label",
+  backgroundColor: "admin.settings.theme.colors.background.label",
+  borderColor: "admin.settings.theme.colors.border.label",
+  cardColor: "admin.settings.theme.colors.card.label",
+  cardForegroundColor: "admin.settings.theme.colors.card_foreground.label",
+  destructiveColor: "admin.settings.theme.colors.destructive.label",
+  destructiveForegroundColor:
+    "admin.settings.theme.colors.destructive_foreground.label",
+  foregroundColor: "admin.settings.theme.colors.foreground.label",
+  infoColor: "admin.settings.theme.colors.info.label",
+  infoForegroundColor: "admin.settings.theme.colors.info_foreground.label",
+  inputColor: "admin.settings.theme.colors.input.label",
+  mutedColor: "admin.settings.theme.colors.muted.label",
+  mutedForegroundColor: "admin.settings.theme.colors.muted_foreground.label",
+  popoverColor: "admin.settings.theme.colors.popover.label",
+  popoverForegroundColor:
+    "admin.settings.theme.colors.popover_foreground.label",
+  primaryColor: "admin.settings.theme.colors.primary.label",
+  primaryForegroundColor:
+    "admin.settings.theme.colors.primary_foreground.label",
+  ringColor: "admin.settings.theme.colors.ring.label",
+  secondaryColor: "admin.settings.theme.colors.secondary.label",
+  secondaryForegroundColor:
+    "admin.settings.theme.colors.secondary_foreground.label",
+  successColor: "admin.settings.theme.colors.success.label",
+  successForegroundColor:
+    "admin.settings.theme.colors.success_foreground.label",
+  surfaceColor: "admin.settings.theme.colors.surface.label",
+  surfaceForegroundColor:
+    "admin.settings.theme.colors.surface_foreground.label",
+  warningColor: "admin.settings.theme.colors.warning.label",
+  warningForegroundColor:
+    "admin.settings.theme.colors.warning_foreground.label",
+} as const satisfies Record<keyof TenantThemeColors, AdminMessageKey>;
 
 /**
  * The icon, the logo, and the sign-in image accept the same file. They differ
@@ -412,23 +342,24 @@ const mapThemeContrastFieldErrors = async (
 ): Promise<ThemeSettingsFieldErrors> => {
   const t = await getMessagesFor(locale);
 
-  return Object.fromEntries(
-    issues.flatMap((issue) => {
-      const labels = themeContrastPairLabels(issue, t);
+  const fieldErrors: ThemeSettingsFieldErrors = {};
 
-      const message = t("admin.settings.theme.validation.contrast", {
-        actual: issue.ratio.toFixed(2),
-        background: labels.background,
-        foreground: labels.foreground,
-        minimum: String(THEME_TEXT_CONTRAST_MIN_RATIO),
-      });
+  // A color can fail more than one pair, such as a primary color that is
+  // unreadable both under its own text and as a link on the page. Its field
+  // shows the first, in the order the server looks for one.
+  for (const issue of issues) {
+    const message = t("admin.settings.theme.validation.contrast", {
+      actual: issue.ratio.toFixed(2),
+      background: t(THEME_COLOR_LABEL_KEYS[issue.background]),
+      foreground: t(THEME_COLOR_LABEL_KEYS[issue.foreground]),
+      minimum: String(THEME_TEXT_CONTRAST_MIN_RATIO),
+    });
 
-      return [
-        [issue.background, message],
-        [issue.foreground, message],
-      ];
-    })
-  );
+    fieldErrors[issue.background] ??= message;
+    fieldErrors[issue.foreground] ??= message;
+  }
+
+  return fieldErrors;
 };
 
 export const updateTenantThemeSettingsAction = async (
