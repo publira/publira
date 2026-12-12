@@ -4194,7 +4194,7 @@
           "private_key_invalid": "该私钥不是App Store Connect签发的 .p8文件。",
           "service_account_key_required": "请选择或粘贴服务账户密钥。",
           "service_account_key_invalid": "这不是服务账户的JSON密钥文件。",
-          "key_file_too_large": "该文件过大，不可能是密钥文件。",
+          "key_too_large": "内容过大，不可能是密钥。",
           "app_store_subscriptions_outstanding": "通过App Store售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都要用此密钥读取，因此无法删除密钥。如要停止通过App Store销售，请关闭“使用App Store”，待这些订阅结束后再删除密钥。",
           "google_play_subscriptions_outstanding": "通过Google Play售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都要用此密钥读取，因此无法删除密钥。如要停止通过Google Play销售，请关闭“使用Google Play”，待这些订阅结束后再删除密钥。"
         }
@@ -4576,7 +4576,7 @@
           "key_id_invalid": "请按2X9R4HXF34的形式，以10位大写字母和数字输入密钥ID。",
           "private_key_required": "要提供通过Apple登录，请选择或粘贴私钥。",
           "private_key_invalid": "该密钥未被接受。请选择Apple Developer账户为通过Apple登录签发的 .p8文件。",
-          "key_file_too_large": "该文件过大，不可能是密钥文件。",
+          "key_too_large": "内容过大，不可能是密钥。",
           "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。",
           "client_id_required": "要提供通过Google登录，请至少输入一个客户端ID。"
         }

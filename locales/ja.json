@@ -4194,7 +4194,7 @@
           "private_key_invalid": "秘密鍵がApp Store Connectの発行する .p8ファイルではありません。",
           "service_account_key_required": "サービスアカウントキーを選ぶか貼り付けてください。",
           "service_account_key_invalid": "サービスアカウントのJSONキーファイルではありません。",
-          "key_file_too_large": "キーファイルとしては大きすぎるファイルです。",
+          "key_too_large": "キーとしては大きすぎます。",
           "app_store_subscriptions_outstanding": "App Storeで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのキーで読み取るため、キーを削除できません。App Storeでの販売をやめるには「App Storeを使う」をオフにし、それらのサブスクリプションが終了してからキーを削除してください。",
           "google_play_subscriptions_outstanding": "Google Playで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのキーで読み取るため、キーを削除できません。Google Playでの販売をやめるには「Google Playを使う」をオフにし、それらのサブスクリプションが終了してからキーを削除してください。"
         }
@@ -4576,7 +4576,7 @@
           "key_id_invalid": "キーIDは2X9R4HXF34のように、英大文字と数字の10文字で入力してください。",
           "private_key_required": "Appleでサインインを提供するには、秘密鍵を選ぶか貼り付けてください。",
           "private_key_invalid": "キーが受け付けられませんでした。Apple DeveloperアカウントがAppleでサインイン用に発行した .p8ファイルを選んでください。",
-          "key_file_too_large": "キーファイルとしては大きすぎるファイルです。",
+          "key_too_large": "キーとしては大きすぎます。",
           "client_id_invalid": "クライアントIDは、Google Cloudコンソールに表示される .apps.googleusercontent.comで終わる値を入力してください。",
           "client_id_required": "Googleでログインを提供するには、クライアントIDを1つ以上入力してください。"
         }

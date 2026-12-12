@@ -513,8 +513,8 @@ export const updateTenantTipSettingsAction = async (
 const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  const fileTooLarge = t(
-    "admin.settings.store_payment.validation.key_file_too_large"
+  const keyTooLarge = t(
+    "admin.settings.store_payment.validation.key_too_large"
   );
 
   return z
@@ -526,7 +526,7 @@ const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
       googlePlayEnabled: checkboxOnFormSchema,
       issuerId: optionalSecretSchema.transform((value) => value.trim()),
       keyId: optionalSecretSchema.transform((value) => value.trim()),
-      privateKey: secretKeySchema(fileTooLarge),
+      privateKey: secretKeySchema(keyTooLarge),
       serviceAccountKey: secretKeySchema(
         t(SERVICE_ACCOUNT_KEY_TOO_LARGE),
         MAX_SERVICE_ACCOUNT_KEY_BYTES

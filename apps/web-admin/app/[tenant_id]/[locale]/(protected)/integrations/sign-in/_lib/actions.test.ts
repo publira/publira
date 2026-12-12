@@ -242,24 +242,43 @@ describe("updateTenantSignInSettingsAction", () => {
     expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
   });
 
-  it("refuses a file too large to be a key", async () => {
+  // A pasted key is held to the bound a chosen file is, counted in UTF-8 bytes:
+  // 21,846 three-byte characters are 65,538 bytes in 21,846 UTF-16 code units.
+  it.each<{
+    files: Record<string, File>;
+    kind: string;
+    values: Record<string, string>;
+  }>([
+    {
+      files: {
+        apple_private_key_file: new File(
+          ["x".repeat(64 * 1024 + 1)],
+          "AuthKey.p8"
+        ),
+      },
+      kind: "a file",
+      values: {},
+    },
+    {
+      files: {},
+      kind: "pasted text",
+      values: { apple_private_key: "x".repeat(64 * 1024 + 1) },
+    },
+    {
+      files: {},
+      kind: "pasted text over the bound only in UTF-8 bytes",
+      values: { apple_private_key: "\u3042".repeat(21_846) },
+    },
+  ])("refuses $kind too large to be a key", async ({ files, values }) => {
     const { updateTenantSignInSettingsAction } = await import("./actions");
 
     const result = await updateTenantSignInSettingsAction(
       null,
-      signInFormData(
-        {},
-        {
-          apple_private_key_file: new File(
-            ["x".repeat(64 * 1024 + 1)],
-            "AuthKey.p8"
-          ),
-        }
-      )
+      signInFormData(values, files)
     );
 
     expect(result).toEqual({
-      fieldErrors: { privateKey: "This file is too large to be a key file." },
+      fieldErrors: { privateKey: "That is too large to be a key." },
       message: VALIDATION,
       ok: false,
     });
