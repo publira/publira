@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -133,14 +135,33 @@ void main() {
       );
     });
 
-    test('http is accepted the same way https is', () {
+    test('http is accepted only where it is allowed', () {
+      final uri = Uri.parse('http://shop.example/series/SERIES01');
+
       expect(
-        appLocationFor(
-          Uri.parse('http://shop.example/series/SERIES01'),
-          tenantHost: host,
-        ),
+        appLocationFor(uri, tenantHost: host, allowHttp: true),
         '/series/SERIES01',
       );
+      expect(appLocationFor(uri, tenantHost: host, allowHttp: false), isNull);
+      expect(
+        appLocationFor(
+          Uri.parse('https://shop.example/verify?token=t'),
+          tenantHost: host,
+          allowHttp: false,
+        ),
+        '/verify?token=t',
+      );
+    });
+
+    test('a path only a notification opens is not opened by a link', () {
+      expect(
+        appLocationFor(
+          Uri.parse('https://shop.example/announcements/a-1'),
+          tenantHost: host,
+        ),
+        isNull,
+      );
+      expect(openableLocation('/announcements/a-1'), '/announcements/a-1');
     });
 
     test('a host this build is not pinned to is refused', () {
@@ -249,6 +270,91 @@ void main() {
     });
   });
 
+  group('openableLocation', () {
+    test('a path the app opens from outside is kept with its query', () {
+      const cases = [
+        '/series/SERIES01',
+        '/series/SERIES01/episodes/EPISODE01',
+        '/series/SERIES01/episodes/EPISODE01/comments',
+        '/announcements',
+        '/announcements/a-1',
+        '/checkout/return?episode=EPISODE01&status=success',
+        '/verify?token=t',
+        '/confirm-email?token=t',
+      ];
+
+      for (final location in cases) {
+        expect(openableLocation(location), location, reason: location);
+      }
+    });
+
+    test('a screen nothing outside the app opens is refused', () {
+      const cases = [
+        '/',
+        AppRoutes.account,
+        AppRoutes.accountDelete,
+        AppRoutes.accountEmail,
+        AppRoutes.accountPassword,
+        AppRoutes.signIn,
+        '/agreement/delete',
+        '/series/SERIES01/episodes',
+        '/announcements/a-1/more',
+      ];
+
+      for (final location in cases) {
+        expect(openableLocation(location), isNull, reason: location);
+      }
+    });
+
+    test('a location that is not a path of this app is refused', () {
+      const cases = [
+        '',
+        'series/SERIES01',
+        '//evil.example/series/SERIES01',
+        r'/\evil.example/series/SERIES01',
+        'https://shop.example/series/SERIES01',
+      ];
+
+      for (final location in cases) {
+        expect(openableLocation(location), isNull, reason: location);
+      }
+    });
+  });
+
+  group('the Android manifest', () {
+    test('claims as App Links exactly the openable paths that are App Links, '
+        'bare and under every locale prefix, over https alone', () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      final filter = RegExp(
+        r'<intent-filter android:autoVerify="true">(.*?)</intent-filter>',
+        dotAll: true,
+      ).firstMatch(manifest)!.group(1)!;
+      final claimed = {
+        for (final data in RegExp(r'<data\b([^>]*)/>').allMatches(filter))
+          _claimOf(data.group(1)!),
+      };
+
+      final claims = [
+        for (final openable in openablePaths)
+          if (openable.appLink) openable.manifestClaim,
+      ];
+      final prefixes = [
+        '',
+        for (final locale in AppMessages.supportedLocales)
+          '/${locale.toLanguageTag()}',
+      ];
+      final expected = {
+        for (final prefix in prefixes)
+          for (final claim in claims)
+            'https ${claim.attribute} $prefix${claim.value}',
+      };
+
+      expect(claimed, expected);
+    });
+  });
+
   group('PublicSite.uriFor', () {
     test('the default locale is unprefixed', () {
       expect(
@@ -302,4 +408,20 @@ void main() {
       'Seed Series',
     );
   });
+}
+
+/// A `<data>` entry of the App Links filter as `<scheme> <attribute> <value>`,
+/// with its host required to be the one the build is pinned to.
+String _claimOf(String attributes) {
+  final values = {
+    for (final match in RegExp(
+      r'android:(\w+)="([^"]*)"',
+    ).allMatches(attributes))
+      match.group(1)!: match.group(2)!,
+  };
+  expect(values['host'], r'${tenantHost}', reason: attributes);
+  final path = values.entries.singleWhere(
+    (entry) => entry.key != 'scheme' && entry.key != 'host',
+  );
+  return '${values['scheme']} ${path.key} ${path.value}';
 }

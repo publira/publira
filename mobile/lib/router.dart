@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:publira/auth/legal_page_agreements.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/signed_out_notice.dart';
 import 'package:publira/auth/two_step_verification.dart';
+import 'package:publira/links/app_link.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/purchase/purchase_repository.dart';
@@ -526,7 +528,8 @@ bool isHeldByEveryTab(String location) =>
 /// [GoRouter] without sharing navigation state across tests.
 ///
 /// With no [initialLocation], the app opens on the route it was launched
-/// with: the `route` extra of an Android intent, or the fragment of a web URL.
+/// with, as [launchLocation] reads it: the `route` extra of an Android
+/// intent, or the fragment of a web URL.
 ///
 /// Each [AppTab] is a branch rooted at [AppTab.root], and every tab holds
 /// these paths under its own root:
@@ -879,8 +882,21 @@ String? inAppLocation(String? location) {
   return location;
 }
 
-/// Where a launch on [defaultRouteName] opens: that route when it is a path
-/// inside this app, and the catalog otherwise, such as for a tenant link's
+/// Where a launch on [defaultRouteName] opens: that route when the app opens
+/// it from outside, and the catalog otherwise, such as for a tenant link's
 /// raw URL.
-String launchLocation(String defaultRouteName) =>
-    inAppLocation(defaultRouteName) ?? AppRoutes.catalog;
+///
+/// On Android the route is the `route` extra of the intent that started the
+/// app, which reaches it from outside as a link does, so it is held to
+/// [openablePaths] as well. [anyInAppPath] lets it name any screen instead,
+/// which is what a development build is launched on by
+/// `task mobile:screenshot`, and what the fragment of the web build's own
+/// address names.
+String launchLocation(
+  String defaultRouteName, {
+  bool anyInAppPath = kIsWeb || !kReleaseMode,
+}) =>
+    (anyInAppPath
+        ? inAppLocation(defaultRouteName)
+        : openableLocation(defaultRouteName)) ??
+    AppRoutes.catalog;

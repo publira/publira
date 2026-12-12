@@ -253,6 +253,26 @@ void main() {
     );
   });
 
+  test('a release build opens a launch route only on a path the app opens '
+      'from outside', () {
+    expect(
+      launchLocation('/series/SERIES01', anyInAppPath: false),
+      '/series/SERIES01',
+    );
+    expect(
+      launchLocation(AppRoutes.accountDelete, anyInAppPath: false),
+      AppRoutes.catalog,
+    );
+    expect(
+      launchLocation(AppRoutes.accountDelete, anyInAppPath: true),
+      AppRoutes.accountDelete,
+    );
+    expect(
+      launchLocation('//evil.example/series/S', anyInAppPath: true),
+      AppRoutes.catalog,
+    );
+  });
+
   testWidgets('a launch route that is a tenant URL opens the catalog', (
     tester,
   ) async {

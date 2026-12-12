@@ -44,25 +44,131 @@ class PublicSite {
   int get hashCode => Object.hash(host, defaultLocale);
 }
 
+/// A path the app opens when something outside it names the path, written
+/// as its segments with `:name` standing for any one non-empty segment.
+///
+/// [appLink] says whether the tenant site claims the path as an App Link and
+/// a Universal Link, which is what lets a link on the site open it. A path
+/// that is not claimed reaches the app only from a push notification.
+@immutable
+class OpenablePath {
+  const OpenablePath(this.pattern, {this.appLink = true});
+
+  final String pattern;
+  final bool appLink;
+
+  /// Whether [path], a pathname without a locale prefix, has this shape.
+  bool matches(String path) {
+    final expected = _segments(pattern);
+    final actual = _segments(path);
+    if (expected.length != actual.length) {
+      return false;
+    }
+    for (var index = 0; index < expected.length; index++) {
+      if (!expected[index].startsWith(':') &&
+          expected[index] != actual[index]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// The `<data>` attribute the Android manifest claims this path by, and its
+  /// value: `path` for a fixed path, and for one with a parameter
+  /// `pathPrefix` up to the first parameter, which the platform matches
+  /// across segments as the apple-app-site-association's `*` does.
+  ({String attribute, String value}) get manifestClaim {
+    final segments = _segments(pattern);
+    final fixed = segments.takeWhile((segment) => !segment.startsWith(':'));
+    if (fixed.length == segments.length) {
+      return (attribute: 'path', value: pattern);
+    }
+    return (attribute: 'pathPrefix', value: '${_join(fixed.toList())}/');
+  }
+}
+
+/// Every path the app opens when something outside it names the path: a link
+/// to the tenant site, the route the app is launched on, and the route of a
+/// push notification.
+///
+/// The App Links these claim are declared again by the Android manifest's
+/// `<data>` entries and by `web-storefront`'s apple-app-site-association,
+/// bare and under each locale prefix, and `test/app_link_test.dart` holds the
+/// manifest to this list.
+const openablePaths = [
+  OpenablePath('/series/:seriesId'),
+  OpenablePath('/series/:seriesId/episodes/:episodeId'),
+  OpenablePath('/series/:seriesId/episodes/:episodeId/comments'),
+  OpenablePath('/checkout/return'),
+  // The account mails' links: a confirmation, a password reset request, the
+  // reset link itself, and either link of an email change. A token rides
+  // along in the query, which is kept.
+  OpenablePath('/verify'),
+  OpenablePath('/reset-password'),
+  OpenablePath('/confirm-password'),
+  OpenablePath('/confirm-email'),
+  OpenablePath('/announcements'),
+  // The announcement a notification of a new one opens.
+  OpenablePath('/announcements/:announcementId', appLink: false),
+];
+
 /// In-app location for a tenant-site [uri], or `null` when it is not one
 /// this app opens.
 ///
 /// The host must be [tenantHost], which is `PUBLIRA_TENANT_HOST`. A locale
 /// prefix the catalogs know is stripped, so `/en/series/SR01` and
-/// `/series/SR01` are the same series, and the remainder is an in-app path
-/// `go_router` already has.
+/// `/series/SR01` are the same series, and the remainder must be a path of
+/// [openablePaths] that the site claims as an App Link.
 /// Query strings ride along, which is how a checkout return still names the
 /// episode it was started for and a confirmation or reset link still carries
 /// its token.
-String? appLocationFor(Uri uri, {required String tenantHost}) {
-  if (uri.scheme != 'https' && uri.scheme != 'http') {
+///
+/// The site is served over `https`, which is the only scheme its App Links
+/// claim, so a release build takes no other. [allowHttp] also takes `http`,
+/// which a development stack serves on, and which a link the tenant wrote
+/// into its own content may still carry.
+String? appLocationFor(
+  Uri uri, {
+  required String tenantHost,
+  bool allowHttp = !kReleaseMode,
+}) {
+  if (uri.scheme != 'https' && !(allowHttp && uri.scheme == 'http')) {
     return null;
   }
   if (!_hostMatches(uri.host, tenantHost)) {
     return null;
   }
-  final path = stripLocalePrefix(uri.path);
-  if (!_isOpenablePath(path)) {
+  return _openableLocation(
+    stripLocalePrefix(uri.path),
+    uri,
+    appLinksOnly: true,
+  );
+}
+
+/// [location] when it is an in-app path of [openablePaths], and `null`
+/// otherwise: a path that is not this app's, one naming a scheme or a host,
+/// or one of a screen nothing outside the app has a reason to open.
+///
+/// This is how the route a push notification names and the route the app is
+/// launched on are read, because both are handed over from outside the app.
+String? openableLocation(String location) {
+  if (!location.startsWith('/') ||
+      location.startsWith('//') ||
+      location.startsWith(r'/\')) {
+    return null;
+  }
+  final uri = Uri.tryParse(location);
+  if (uri == null || uri.hasScheme || uri.hasAuthority) {
+    return null;
+  }
+  return _openableLocation(_normalizePath(uri.path), uri, appLinksOnly: false);
+}
+
+String? _openableLocation(String path, Uri uri, {required bool appLinksOnly}) {
+  final openable = openablePaths.any(
+    (openable) => (openable.appLink || !appLinksOnly) && openable.matches(path),
+  );
+  if (!openable) {
     return null;
   }
   if (!uri.hasQuery) {
@@ -120,46 +226,6 @@ bool _hostMatches(String incomingHost, String tenantHost) {
   }
   final configuredHost = configured.split(':').first;
   return incomingHost.toLowerCase() == configuredHost;
-}
-
-bool _isOpenablePath(String path) {
-  final segments = _segments(path);
-  if (segments.length == 2 &&
-      segments[0] == 'checkout' &&
-      segments[1] == 'return') {
-    return true;
-  }
-  // The account mails' links: a confirmation, a password reset request, the
-  // reset link itself, and either link of an email change. A token rides
-  // along in the query, which `appLocationFor` keeps.
-  if (segments.length == 1 &&
-      const {
-        'verify',
-        'reset-password',
-        'confirm-password',
-        'confirm-email',
-      }.contains(segments[0])) {
-    return true;
-  }
-  if (segments.length == 1 && segments[0] == 'announcements') {
-    return true;
-  }
-  if (segments.length >= 2 &&
-      segments[0] == 'series' &&
-      segments[1].isNotEmpty) {
-    if (segments.length == 2) {
-      return true;
-    }
-    if (segments.length >= 4 &&
-        segments[2] == 'episodes' &&
-        segments[3].isNotEmpty) {
-      if (segments.length == 4) {
-        return true;
-      }
-      return segments.length == 5 && segments[4] == 'comments';
-    }
-  }
-  return false;
 }
 
 String _normalizePath(String path) {

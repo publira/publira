@@ -86,7 +86,9 @@ TenantLinkDestination? tenantLinkDestination(
   if (url == null || url.host.isEmpty) {
     return null;
   }
-  final location = appLocationFor(url, tenantHost: site.host);
+  // The tenant wrote this link into its own content rather than another app
+  // handing it over, so an `http` one to its site still opens in the app.
+  final location = appLocationFor(url, tenantHost: site.host, allowHttp: true);
   if (location != null) {
     return InAppDestination(location);
   }
