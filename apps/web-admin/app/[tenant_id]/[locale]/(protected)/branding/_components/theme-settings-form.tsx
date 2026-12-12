@@ -75,12 +75,12 @@ const ThemeColorGroups = () => (
       </ConsoleSection.Header>
       <div className="grid gap-5 sm:max-w-3xl">
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.primary.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="primaryColor" name="primary_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -88,13 +88,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.primary_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="primaryForegroundColor"
               name="primary_foreground_color"
@@ -105,15 +105,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.secondary.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="secondaryColor" name="secondary_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -121,13 +121,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.secondary_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="secondaryForegroundColor"
               name="secondary_foreground_color"
@@ -138,15 +138,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.accent.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="accentColor" name="accent_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -154,13 +154,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.accent_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="accentForegroundColor"
               name="accent_foreground_color"
@@ -171,7 +171,7 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
       </div>
     </ConsoleSection.Root>
@@ -193,12 +193,12 @@ const ThemeColorGroups = () => (
       </ConsoleSection.Header>
       <div className="grid gap-5 sm:max-w-3xl">
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.background.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="backgroundColor" name="background_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -206,13 +206,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="foregroundColor" name="foreground_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -220,15 +220,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.surface.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="surfaceColor" name="surface_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -236,13 +236,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.surface_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="surfaceForegroundColor"
               name="surface_foreground_color"
@@ -253,15 +253,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.card.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="cardColor" name="card_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -269,13 +269,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.card_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="cardForegroundColor"
               name="card_foreground_color"
@@ -286,15 +286,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.popover.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="popoverColor" name="popover_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -302,13 +302,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.popover_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="popoverForegroundColor"
               name="popover_foreground_color"
@@ -319,15 +319,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.muted.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="mutedColor" name="muted_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -335,13 +335,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.muted_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="mutedForegroundColor"
               name="muted_foreground_color"
@@ -352,7 +352,7 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
       </div>
     </ConsoleSection.Root>
@@ -373,12 +373,12 @@ const ThemeColorGroups = () => (
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
       <div className="grid gap-5 sm:max-w-3xl">
-        <Field.Root>
-          <Field.Label required>
+        <ThemeSettings.ColorField>
+          <ThemeSettings.ColorLabel required>
             <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
               <Message message="admin.settings.theme.colors.border.label" />
             </Suspense>
-          </Field.Label>
+          </ThemeSettings.ColorLabel>
           <ThemeColorControl field="borderColor" name="border_color">
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -386,13 +386,13 @@ const ThemeColorGroups = () => (
               </Suspense>
             </Field.Description>
           </ThemeColorControl>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label required>
+        </ThemeSettings.ColorField>
+        <ThemeSettings.ColorField>
+          <ThemeSettings.ColorLabel required>
             <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
               <Message message="admin.settings.theme.colors.input.label" />
             </Suspense>
-          </Field.Label>
+          </ThemeSettings.ColorLabel>
           <ThemeColorControl field="inputColor" name="input_color">
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -400,13 +400,13 @@ const ThemeColorGroups = () => (
               </Suspense>
             </Field.Description>
           </ThemeColorControl>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label required>
+        </ThemeSettings.ColorField>
+        <ThemeSettings.ColorField>
+          <ThemeSettings.ColorLabel required>
             <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
               <Message message="admin.settings.theme.colors.ring.label" />
             </Suspense>
-          </Field.Label>
+          </ThemeSettings.ColorLabel>
           <ThemeColorControl field="ringColor" name="ring_color">
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -414,7 +414,7 @@ const ThemeColorGroups = () => (
               </Suspense>
             </Field.Description>
           </ThemeColorControl>
-        </Field.Root>
+        </ThemeSettings.ColorField>
       </div>
     </ConsoleSection.Root>
 
@@ -435,12 +435,12 @@ const ThemeColorGroups = () => (
       </ConsoleSection.Header>
       <div className="grid gap-5 sm:max-w-3xl">
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.success.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="successColor" name="success_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -448,13 +448,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.success_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="successForegroundColor"
               name="success_foreground_color"
@@ -465,15 +465,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.warning.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="warningColor" name="warning_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -481,13 +481,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.warning_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="warningForegroundColor"
               name="warning_foreground_color"
@@ -498,15 +498,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.destructive.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="destructiveColor"
               name="destructive_color"
@@ -517,13 +517,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.destructive_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="destructiveForegroundColor"
               name="destructive_foreground_color"
@@ -534,15 +534,15 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field.Root>
-            <Field.Label required>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.info.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl field="infoColor" name="info_color">
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -550,13 +550,13 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
+          </ThemeSettings.ColorField>
+          <ThemeSettings.ColorField>
+            <ThemeSettings.ColorLabel required>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.theme.colors.info_foreground.label" />
               </Suspense>
-            </Field.Label>
+            </ThemeSettings.ColorLabel>
             <ThemeColorControl
               field="infoForegroundColor"
               name="info_foreground_color"
@@ -567,7 +567,7 @@ const ThemeColorGroups = () => (
                 </Suspense>
               </Field.Description>
             </ThemeColorControl>
-          </Field.Root>
+          </ThemeSettings.ColorField>
         </div>
       </div>
     </ConsoleSection.Root>
