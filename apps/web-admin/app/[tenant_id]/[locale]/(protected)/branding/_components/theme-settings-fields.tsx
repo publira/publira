@@ -2,6 +2,7 @@
 
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
+import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import {
   DEFAULT_TENANT_THEME,
@@ -383,6 +384,35 @@ const useThemeField = (field: ThemeKey) => {
   return { onChange, value: theme[field] };
 };
 
+/** The id of the label of the color field around it, which also names its swatch. */
+const ColorLabelIdContext = createContext<string | null>(null);
+
+const useColorLabelId = () => {
+  const labelId = use(ColorLabelIdContext);
+
+  if (!labelId) {
+    throw new Error("ThemeSettings.ColorField is required.");
+  }
+
+  return labelId;
+};
+
+/** A color of the palette: a `Field` whose label names both the text input and the swatch. */
+const ThemeSettingsColorField = ({ children }: { children: ReactNode }) => {
+  const labelId = useId();
+
+  return (
+    <ColorLabelIdContext value={labelId}>
+      <Field.Root>{children}</Field.Root>
+    </ColorLabelIdContext>
+  );
+};
+
+/** The label of a color field, which the swatch's `aria-labelledby` names it by. */
+const ThemeSettingsColorLabel = (props: Omit<Field.LabelProps, "id">) => (
+  <Field.Label {...props} id={useColorLabelId()} />
+);
+
 /** A color of the palette, typed as `#RRGGBB` or picked from the swatch. */
 const ThemeSettingsColorInput = ({
   field,
@@ -392,30 +422,46 @@ const ThemeSettingsColorInput = ({
   name: string;
 }) => {
   const t = useClientMessages();
+  const labelId = useColorLabelId();
   const pickerId = useId();
   const { onChange, value } = useThemeField(field);
+
+  // `type="color"` turns anything short of a whole `#RRGGBB` into `#000000`,
+  // so while a code is half typed the swatch and the picker hold the last
+  // whole color the field had instead.
+  const [heldColor, setHeldColor] = useState(value);
+  const typedColor = value.trim();
+  const swatchColor = isTenantThemeColor(typedColor) ? typedColor : heldColor;
+
+  const onColorChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (isTenantThemeColor(typedColor)) {
+      setHeldColor(typedColor);
+    }
+
+    onChange(event);
+  };
 
   return (
     <div className="relative flex max-w-48 items-center">
       <label
-        aria-label={t("admin.settings.theme.color_picker")}
-        className="absolute left-2 h-6 w-6 shrink-0 cursor-pointer overflow-hidden rounded-sm border"
+        className="absolute left-2 h-6 w-6 shrink-0 cursor-pointer overflow-hidden rounded-control border has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-not-allowed"
         htmlFor={pickerId}
-        style={{ backgroundColor: value }}
+        style={{ backgroundColor: swatchColor }}
       >
         <input
+          aria-label={t("admin.settings.theme.color_picker")}
+          aria-labelledby={`${labelId} ${pickerId}`}
           className="sr-only"
           id={pickerId}
-          onChange={onChange}
-          tabIndex={-1}
+          onChange={onColorChange}
           type="color"
-          value={value}
+          value={swatchColor.toLowerCase()}
         />
       </label>
       <Input
         className="pl-10"
         name={name}
-        onChange={onChange}
+        onChange={onColorChange}
         pattern="#[0-9a-fA-F]{6}"
         placeholder="#000000"
         required
@@ -452,6 +498,8 @@ const ThemeSettingsFontFamilyInput = ({
 
 export {
   ThemeSettingsScope as Root,
+  ThemeSettingsColorField as ColorField,
+  ThemeSettingsColorLabel as ColorLabel,
   ThemeSettingsColorInput as ColorInput,
   ThemeSettingsFontFamilyInput as FontFamilyInput,
   ThemeSettingsSaved as Saved,

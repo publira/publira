@@ -159,6 +159,12 @@ const previewFrame = (container: HTMLElement, index = 0): HTMLElement => {
 const colorField = (name: RegExp): HTMLInputElement =>
   screen.getByRole<HTMLInputElement>("textbox", { name });
 
+/** The swatch that opens the color picker of the color named `name`. */
+const colorSwatch = (name: RegExp): HTMLInputElement =>
+  screen.getByLabelText<HTMLInputElement>(name, {
+    selector: 'input[type="color"]',
+  });
+
 /** The theme properties written on the document itself, over `/theme.css`. */
 const documentThemeProperties = (): string[] =>
   [...document.documentElement.style].filter((property) =>
@@ -407,6 +413,70 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(colorField(/^Background color/u).value).toBe("#12");
     expect(documentColor("--publira-color-background")).toBe("#000000");
     expect(documentColor("--publira-color-primary")).toBe("#ff0000");
+  });
+
+  it("lets the keyboard reach every swatch, named after the color it sets", async () => {
+    const container = await renderForm();
+
+    const swatches = [
+      ...container.querySelectorAll<HTMLInputElement>('input[type="color"]'),
+    ];
+
+    expect(swatches).toHaveLength(27);
+
+    // The name is the color's label followed by the swatch's own `aria-label`,
+    // which `aria-labelledby` reaches by naming the swatch itself.
+    for (const swatch of swatches) {
+      expect(swatch.tabIndex).toBe(0);
+      expect(swatch.getAttribute("aria-labelledby")?.split(" ")[1]).toBe(
+        swatch.id
+      );
+      expect(swatch.getAttribute("aria-label")).toBe("Color picker");
+    }
+
+    expect(colorSwatch(/^Primary color\b/u)).not.toBe(
+      colorSwatch(/^Primary text color\b/u)
+    );
+    expect(
+      new Set(
+        swatches.map(
+          (swatch) =>
+            container.querySelector(
+              `[id="${swatch.getAttribute("aria-labelledby")?.split(" ")[0]}"]`
+            )?.textContent
+        )
+      ).size
+    ).toBe(swatches.length);
+
+    await act(() => {
+      fireEvent.change(colorSwatch(/^Primary color\b/u), {
+        target: { value: "#00ff00" },
+      });
+    });
+
+    expect(colorField(/^Primary color/u).value).toBe("#00ff00");
+  });
+
+  it("keeps the swatch on the last whole color while a code is half typed", async () => {
+    await renderForm();
+
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#FF0000" },
+      });
+    });
+    await act(() => {
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#ff" },
+      });
+    });
+
+    const swatch = colorSwatch(/^Primary color\b/u);
+
+    expect(swatch.value).toBe("#ff0000");
+    expect(swatch.closest("label")?.style.backgroundColor).toBe(
+      "rgb(255, 0, 0)"
+    );
   });
 
   // The document's `/theme.css` was read before the save, so handing the
