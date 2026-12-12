@@ -80,8 +80,8 @@ describe("getAccessToken", () => {
     await expect(getAccessToken()).resolves.toBe("");
   });
 
-  it("answers no token for a value that is neither sealed nor a JWT", async () => {
-    mockCookies.mockResolvedValueOnce(cookieStore("not-a-session-cookie"));
+  it("answers no token for a value that does not decrypt, whatever its shape", async () => {
+    mockCookies.mockResolvedValueOnce(cookieStore("header.payload.signature"));
 
     await expect(getAccessToken()).resolves.toBe("");
   });

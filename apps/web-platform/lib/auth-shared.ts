@@ -135,9 +135,6 @@ export const rethrowUnauthenticatedRpcError = (cause: unknown): void => {
  * A session cookie is usable only when it decrypts and its local expiry has not
  * elapsed — the same two checks `resolveAccessToken()` makes before it hands the
  * token to an RPC, so the proxy never admits a request the console will reject.
- *
- * The raw-JWT fallback in `lib/api-client.ts` is deliberately not honoured here:
- * it is transitional, and no cookie the login Action writes today has that shape.
  */
 export const hasActivePlatformSessionCookie = async (
   value?: string | null

@@ -57,4 +57,10 @@ describe("resolveAccessToken", () => {
 
     await expect(resolveAccessToken()).resolves.toBe("");
   });
+
+  it("answers no token for a value that does not decrypt, whatever its shape", async () => {
+    mockCookies.mockResolvedValueOnce(cookieStore("header.payload.signature"));
+
+    await expect(resolveAccessToken()).resolves.toBe("");
+  });
 });
