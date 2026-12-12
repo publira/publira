@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"log/slog"
-	"net/http/httptest"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -42,7 +41,7 @@ func newChangeAuditEnv(t *testing.T) *changeAuditEnv {
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), newTestEncryptor(t), nil, testutil.TokenManager(), discardRecorder{}, openMailGuard(), nil)
-	server := httptest.NewServer(handlerFromServer(api.server))
+	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
 
 	transport := connecthttp.NewTransport(server.Client(), server.URL)

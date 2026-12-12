@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -29,7 +28,7 @@ func newWebPushClient(t *testing.T, pg *testutil.PostgresEnv, encryptor emailset
 	t.Helper()
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), encryptor, nil, testutil.TokenManager(), droppingRecorder{}, openMailGuard(), &recordingTester{})
-	ts := httptest.NewServer(handlerFromServer(api.server))
+	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 	return publirasplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 }

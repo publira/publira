@@ -151,7 +151,7 @@ func TestDBLoginLetsAKnownDeviceInPastWhatStrangersSpent(t *testing.T) {
 	api.server.login = loginGuardWith(platformpolicy.MinuteDay{PerMinute: 1, PerDay: 1}, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000})
 	// The origins below are told apart the way the edge tells the server
 	// them, through X-Forwarded-For from a proxy it trusts.
-	ts := httptest.NewServer(clientip.New(clientip.Config{TrustedProxies: clientip.DefaultTrustedProxies}).Middleware(handlerFromServer(api.server)))
+	ts := newPlatformTestServer(clientip.New(clientip.Config{TrustedProxies: clientip.DefaultTrustedProxies}).Middleware(handlerFromServer(api.server)))
 	t.Cleanup(ts.Close)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 

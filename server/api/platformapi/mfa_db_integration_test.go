@@ -46,7 +46,7 @@ func newOperatorMfaEnv(t *testing.T) *operatorMfaEnv {
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), newTestEncryptor(t), nil, testutil.TokenManager(), nil, openMailGuard(), nil)
-	server := httptest.NewServer(handlerFromServer(api.server))
+	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
 	return &operatorMfaEnv{
 		server:   server,

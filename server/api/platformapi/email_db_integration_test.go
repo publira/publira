@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"log/slog"
-	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -32,7 +31,7 @@ func newEmailSettingsClient(t *testing.T) (
 
 	encryptor := storageTestEncryptor(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), encryptor, nil, testutil.TokenManager(), nil, openMailGuard(), nil)
-	ts := httptest.NewServer(handlerFromServer(api.server))
+	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")

@@ -70,7 +70,7 @@ func newDBIntegrationEnvWith(t *testing.T, mail *mailguard.Guard, serviceToken *
 	if login != nil {
 		api.server.login = login
 	}
-	server := httptest.NewServer(handlerFromServer(api.server))
+	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
 	return server, pg
 }

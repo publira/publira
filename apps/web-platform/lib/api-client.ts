@@ -58,7 +58,8 @@ const STEP_UP_HEADER_NAME = "Publira-Step-Up";
 /**
  * Call options for one of the RPCs that ask for a recent re-authentication:
  * the session, and the step-up token `Reauthenticate` answered on it. An
- * empty token sends the session alone.
+ * empty token sends the session alone, which those RPCs refuse with the reason
+ * `REAUTHENTICATION_REQUIRED`.
  */
 export const buildStepUpHeaders = (accessToken: string, stepUpToken: string) =>
   stepUpToken

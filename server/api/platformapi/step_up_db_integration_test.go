@@ -193,3 +193,22 @@ func TestDBStepUpLeavesAWeakerRoleToTheHandler(t *testing.T) {
 		t.Fatal("CreateOperator as a platform_operator asked for a re-authentication, want the role's refusal")
 	}
 }
+
+// A session alone, however fresh, does not admit an operation that asks for a
+// re-authentication, and the operation changes nothing.
+func TestDBStepUpProceduresRefuseASessionAlone(t *testing.T) {
+	t.Parallel()
+
+	env := newStepUpEnv(t)
+	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(sessionOnlyClient(env.server), env.server.URL)))
+
+	_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(env.operator)), &publirasplatformv1.CreateOperatorRequest{
+		Name:  "New Operator",
+		Email: "new@example.com",
+		Role:  auth.RolePlatformOperator,
+	})
+	assertReauthenticationRequired(t, err, "CreateOperator on a session alone")
+	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_users WHERE email = 'new@example.com'"); got != 0 {
+		t.Fatalf("operators created = %d, want none", got)
+	}
+}

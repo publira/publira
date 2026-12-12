@@ -79,10 +79,8 @@ func reauthenticationRequiredError(err error) error {
 	return rpcerrors.NewErrorInfoError(connect.CodePermissionDenied, err, rpcerrors.ReasonReauthenticationRequired)
 }
 
-// checkStepUp refuses a request to a procedure in stepUpProcedures whose
-// step-up token is not one earned on the session claims holds. A request
-// that sends none is still taken on the session alone, so a console that does
-// not ask for the token yet keeps working.
+// checkStepUp refuses a request to a procedure in stepUpProcedures that does
+// not carry a step-up token earned on the session claims holds.
 func (s *platformServer) checkStepUp(procedure, role string, claims *auth.AccessTokenClaims, headers *connect.Header) error {
 	least, ok := stepUpProcedures[procedure]
 	if !ok || !platformRoleAtLeast(role, least) {
@@ -90,7 +88,7 @@ func (s *platformServer) checkStepUp(procedure, role string, claims *auth.Access
 	}
 	token := strings.TrimSpace(headers.Get(StepUpHeader))
 	if token == "" {
-		return nil
+		return reauthenticationRequiredError(errors.New("a recent re-authentication is required"))
 	}
 	if err := s.tokens.VerifyPlatformStepUpToken(token, claims); err != nil {
 		return reauthenticationRequiredError(err)
