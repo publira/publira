@@ -183,42 +183,46 @@ test.describe("web-storefront auth", () => {
     expect(await currentSession(page)).toBeUndefined();
   });
 
-  test("an expired JWT shows the sign-in-again notice", async ({ page }) => {
-    await signInAsSeedMember(page, "/my");
-    await plantExpiredAccessTokenCookie(
+  // `/settings` reaches login through `withPublicSessionReauth` around GetMe;
+  // `/notifications` reaches it through the `requiresSignIn` its cached list
+  // read returns.
+  for (const pathname of ["/settings", "/notifications"]) {
+    test(`an expired JWT on ${pathname} shows the sign-in-again notice`, async ({
       page,
-      HOST_SESSION_COOKIE_NAME,
-      WEB_STOREFRONT_BASE_URL,
-      {
-        audience: "public",
-        subject: SEED_MEMBER_PUBLIC_ID,
-        tenantId: SEED_TENANT_ID,
-      }
-    );
+    }) => {
+      await signInAsSeedMember(page, "/my");
+      await plantExpiredAccessTokenCookie(
+        page,
+        HOST_SESSION_COOKIE_NAME,
+        WEB_STOREFRONT_BASE_URL,
+        {
+          audience: "public",
+          subject: SEED_MEMBER_PUBLIC_ID,
+          tenantId: SEED_TENANT_ID,
+        }
+      );
 
-    // `/settings` calls GetMe through `withPublicSessionReauth`. `/notifications`
-    // caches the RPC error inside `"use cache: private"` and rethrows it as an
-    // unclassified digest in the standalone server, so it never reaches login.
-    await page.goto(storefrontUrl("/settings"));
-    await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
-  });
+      await page.goto(storefrontUrl(pathname));
+      await expectSessionRevokedFlash(page);
+      expect(await currentSession(page)).toBeUndefined();
+    });
 
-  test("a credentials_version revocation shows the sign-in-again notice", async ({
-    page,
-  }) => {
-    applyScenarioSql(AUTH_E2E_SCENARIO);
-    await signInAsMember(page, SCENARIO_AUTH_MEMBER, "/my");
-    await expect(
-      page.getByRole("heading", { name: "Reading history" })
-    ).toBeVisible();
+    test(`a credentials_version revocation on ${pathname} shows the sign-in-again notice`, async ({
+      page,
+    }) => {
+      applyScenarioSql(AUTH_E2E_SCENARIO);
+      await signInAsMember(page, SCENARIO_AUTH_MEMBER, "/my");
+      await expect(
+        page.getByRole("heading", { name: "Reading history" })
+      ).toBeVisible();
 
-    bumpUserCredentialsVersion(SCENARIO_AUTH_MEMBER.email);
+      bumpUserCredentialsVersion(SCENARIO_AUTH_MEMBER.email);
 
-    await page.goto(storefrontUrl("/settings"));
-    await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
-  });
+      await page.goto(storefrontUrl(pathname));
+      await expectSessionRevokedFlash(page);
+      expect(await currentSession(page)).toBeUndefined();
+    });
+  }
 
   test("GET /logout keeps the session instead of signing out", async ({
     page,
