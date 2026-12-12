@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -30,12 +31,24 @@ const (
 	announcementTypeAdmin        = "announcement"
 )
 
+// isValidAnnouncementLinkURL reports whether raw is a link an announcement may
+// carry: none, a path on the tenant's site, or an absolute http(s) URL. It is
+// the shape the storefront follows. A browser reads a backslash in a path as a
+// slash and drops a tab or a line break wherever it stands, so a path holding
+// either could turn into "//host" and leave the site: a path starting with
+// "//", a backslash before the query, and a control character anywhere are
+// refused. A backslash in the query or the fragment is literal, so it stays.
 func isValidAnnouncementLinkURL(raw string) bool {
 	if raw == "" {
 		return true
 	}
+	if strings.ContainsFunc(raw, unicode.IsControl) {
+		return false
+	}
 	if strings.HasPrefix(raw, "/") {
-		return true
+		path, _, _ := strings.Cut(raw, "?")
+		path, _, _ = strings.Cut(path, "#")
+		return !strings.HasPrefix(path, "//") && !strings.Contains(path, `\`)
 	}
 	return strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")
 }
