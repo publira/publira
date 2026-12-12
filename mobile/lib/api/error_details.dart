@@ -115,23 +115,35 @@ const promotionCodeAlreadyRedeemedReason = 'PROMOTION_CODE_ALREADY_REDEEMED';
 const promotionCodeNotApplicableReason = 'PROMOTION_CODE_NOT_APPLICABLE';
 const promotionCodeNoStoreProductReason = 'PROMOTION_CODE_NO_STORE_PRODUCT';
 
-/// The fields the `google.rpc.BadRequest` details of a Connect error body's
-/// `details` name.
+/// The field-violation reasons the API refuses a new password with, on the
+/// request field that carried it: fewer characters than it takes, or more
+/// bytes. They are `BadRequest` reasons, not `ErrorInfo` ones.
+const passwordTooShortReason = 'PASSWORD_TOO_SHORT';
+const passwordTooLongReason = 'PASSWORD_TOO_LONG';
+
+/// One violation of a `google.rpc.BadRequest` detail: the request field it
+/// names, spelled as the proto spells it, and the reason it carries, empty
+/// for a violation that carries none.
+typedef FieldViolation = ({String field, String reason});
+
+/// The violations the `google.rpc.BadRequest` details of a Connect error
+/// body's `details` carry, each with its field and its reason.
 ///
 /// A detail's `value` is the message in protobuf binary, base64 without
 /// padding. Only `BadRequest.field_violations` (1) and each violation's
-/// `field` (1) are read; a detail that does not decode is skipped.
+/// `field` (1) and `reason` (3) are read; a detail that does not decode is
+/// skipped.
 ///
 /// The wire format is walked by hand because there is no generated
 /// `google.rpc` message to parse it with: those types come from googleapis,
 /// which the `proto/` module does not depend on, and `task gen` generates them
 /// for the web apps' TypeScript alone. The fields read here are all the app
 /// needs of them.
-List<String> fieldViolationsOf(Object? details) {
+List<FieldViolation> fieldViolationDetailsOf(Object? details) {
   if (details is! List) {
     return const [];
   }
-  final fields = <String>[];
+  final violations = <FieldViolation>[];
   for (final detail in details) {
     if (detail is! Map || detail['type'] != _badRequestType) {
       continue;
@@ -142,23 +154,28 @@ List<String> fieldViolationsOf(Object? details) {
     }
     try {
       final message = base64.decode(base64.normalize(value));
+      final decoded = <FieldViolation>[];
       for (final violation in _lengthDelimited(message, 1)) {
+        final reason =
+            _lengthDelimited(violation, 3).map(utf8.decode).lastOrNull ?? '';
         for (final field in _lengthDelimited(violation, 1)) {
-          fields.add(utf8.decode(field));
+          decoded.add((field: utf8.decode(field), reason: reason));
         }
       }
+      violations.addAll(decoded);
     } on FormatException {
       continue;
     }
   }
-  return fields;
+  return violations;
 }
 
 /// The reasons the API's own `google.rpc.ErrorInfo` details in a Connect
 /// error body's `details` name.
 ///
-/// Read the way [fieldViolationsOf] reads its detail: `ErrorInfo.reason` (1)
-/// and `ErrorInfo.domain` (2), and a detail that does not decode is skipped.
+/// Read the way [fieldViolationDetailsOf] reads its detail:
+/// `ErrorInfo.reason` (1) and `ErrorInfo.domain` (2), and a detail that does
+/// not decode is skipped.
 List<String> errorReasonsOf(Object? details) {
   if (details is! List) {
     return const [];

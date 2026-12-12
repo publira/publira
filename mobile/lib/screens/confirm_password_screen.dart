@@ -49,6 +49,10 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
       ? AuthFailureKind.linkInvalid
       : null;
 
+  /// The password the API last refused for its length, which the password
+  /// field says is refused for as long as it holds it.
+  PasswordLengthRefusal? _refusedPassword;
+
   @override
   void dispose() {
     _passwordController.dispose();
@@ -61,6 +65,7 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
       return;
     }
     final auth = AuthScope.of(context);
+    final password = _passwordController.text;
     setState(() {
       _submitting = true;
       _failure = null;
@@ -69,7 +74,7 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
     try {
       await auth.confirmPasswordReset(
         token: widget.token,
-        newPassword: _passwordController.text,
+        newPassword: password,
       );
     } on AuthFailure catch (error) {
       failure = error.kind;
@@ -79,11 +84,18 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
     if (!mounted) {
       return;
     }
+    // A refusal for the password's length is said on the password field,
+    // and leaves the link unspent for a longer one.
+    final refused = passwordLengthRefusal(failure, password);
     setState(() {
       _submitting = false;
-      _failure = failure;
+      _failure = refused == null ? failure : null;
+      _refusedPassword = refused ?? _refusedPassword;
       _done = failure == null;
     });
+    if (refused != null) {
+      _formKey.currentState?.validate();
+    }
   }
 
   @override
@@ -161,7 +173,12 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
               label: messages.confirmPasswordPasswordLabel,
               autofillHints: const [AutofillHints.newPassword],
               textInputAction: TextInputAction.next,
-              validator: (value) => validateNewPassword(messages, value ?? ''),
+              helper: newPasswordRequirement(messages),
+              validator: (value) => validateNewPassword(
+                messages,
+                value ?? '',
+                refused: _refusedPassword,
+              ),
             ),
             const SizedBox(height: 16),
             PasswordField(

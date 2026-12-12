@@ -62,6 +62,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   /// build rather than as the copy of the locale it failed under.
   AuthFailureKind? _failure;
 
+  /// The password the API last refused for its length, which the password
+  /// field says is refused for as long as it holds it.
+  PasswordLengthRefusal? _refusedPassword;
+
   /// Set when the pages to agree to changed between the form being read and
   /// being sent, which asks the reader for the consent again.
   var _legalPagesChanged = false;
@@ -118,6 +122,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final auth = AuthScope.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final email = _emailController.text.trim();
+    final password = _passwordController.text;
     final birthDate = _birthDate;
     final shown = _requirements;
     setState(() {
@@ -151,7 +156,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       await auth.signUp(
         name: _nameController.text.trim(),
         email: email,
-        password: _passwordController.text,
+        password: password,
         birthDate: birthDate == null ? '' : formatBirthDate(birthDate),
         agreedPageVersionIds: agreedPageVersionIds,
       );
@@ -164,12 +169,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
     // A refusal leaves every field as the reader wrote it, so a retry is one
-    // correction rather than the whole form again.
+    // correction rather than the whole form again. One the API made for the
+    // password's length is said on the password field instead of above the
+    // form.
+    final refused = passwordLengthRefusal(failure, password);
     setState(() {
       _submitting = false;
-      _failure = failure;
+      _failure = refused == null ? failure : null;
+      _refusedPassword = refused ?? _refusedPassword;
       _pendingEmail = failure == null ? email : null;
     });
+    if (refused != null) {
+      _formKey.currentState?.validate();
+    }
   }
 
   Future<void> _pickBirthDate() async {
@@ -263,7 +275,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
             label: messages.authPasswordLabel,
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.next,
-            validator: (value) => validateNewPassword(messages, value ?? ''),
+            helper: newPasswordRequirement(messages),
+            validator: (value) => validateNewPassword(
+              messages,
+              value ?? '',
+              refused: _refusedPassword,
+            ),
           ),
           const SizedBox(height: 16),
           PasswordField(

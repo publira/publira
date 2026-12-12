@@ -4589,11 +4589,21 @@ class ConnectFixtureServer {
     };
   }
 
-  /// A Connect `google.rpc.BadRequest` detail naming [field], as connect-go
-  /// writes one: the message in protobuf binary, base64 without padding.
-  static Map<String, Object?> badRequestDetail(String field) {
+  /// A Connect `google.rpc.BadRequest` detail naming [field], and [reason]
+  /// where one is given, as connect-go writes one: the message in protobuf
+  /// binary, base64 without padding.
+  static Map<String, Object?> badRequestDetail(
+    String field, {
+    String reason = '',
+  }) {
     final name = utf8.encode(field);
-    final violation = [0x0a, name.length, ...name];
+    final reasonBytes = utf8.encode(reason);
+    final violation = [
+      0x0a,
+      name.length,
+      ...name,
+      if (reasonBytes.isNotEmpty) ...[0x1a, reasonBytes.length, ...reasonBytes],
+    ];
     final message = [0x0a, violation.length, ...violation];
     return {
       'type': 'google.rpc.BadRequest',
@@ -4614,6 +4624,13 @@ class ConnectFixtureServer {
         signupErrorCode,
         signupErrorCode,
       );
+      return;
+    }
+    if (!await _writeUnlessPasswordAccepted(
+      request,
+      body.password,
+      'password',
+    )) {
       return;
     }
     signups.putIfAbsent(
@@ -4676,6 +4693,13 @@ class ConnectFixtureServer {
         request,
         'token and new_password are required',
       );
+      return;
+    }
+    if (!await _writeUnlessPasswordAccepted(
+      request,
+      body.newPassword,
+      'new_password',
+    )) {
       return;
     }
     if (token == expiredPasswordResetToken) {
@@ -4982,6 +5006,13 @@ class ConnectFixtureServer {
     final next = body.newPassword.trim();
     if (current != memberCurrentPassword || next.isEmpty || next == current) {
       await _writeInvalidArgument(request, 'invalid password change');
+      return;
+    }
+    if (!await _writeUnlessPasswordAccepted(
+      request,
+      body.newPassword,
+      'new_password',
+    )) {
       return;
     }
     memberCurrentPassword = next;
@@ -5340,6 +5371,32 @@ class ConnectFixtureServer {
 
   Future<void> _writeInvalidArgument(HttpRequest request, String message) =>
       _writeError(request, HttpStatus.badRequest, 'invalid_argument', message);
+
+  /// Refuses [password], sent on [field] to be set as an account's, as the
+  /// API's `CheckNewPassword` does: fewer than 8 characters or more than 72
+  /// bytes. Answers whether it went on to be accepted.
+  Future<bool> _writeUnlessPasswordAccepted(
+    HttpRequest request,
+    String password,
+    String field,
+  ) async {
+    final reason = password.runes.length < 8
+        ? 'PASSWORD_TOO_SHORT'
+        : utf8.encode(password).length > 72
+        ? 'PASSWORD_TOO_LONG'
+        : null;
+    if (reason == null) {
+      return true;
+    }
+    await _writeError(
+      request,
+      HttpStatus.badRequest,
+      'invalid_argument',
+      'password refused for its length',
+      details: [badRequestDetail(field, reason: reason)],
+    );
+    return false;
+  }
 
   /// Answers [status] as the API answers a dependency it cannot reach.
   Future<void> _writeUnavailable(HttpRequest request, int status) =>

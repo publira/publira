@@ -18,6 +18,15 @@ enum AuthFailureKind {
   /// it was.
   invalidInput,
 
+  /// The API would not set a new password with fewer characters than it
+  /// takes: a field violation with the reason `PASSWORD_TOO_SHORT` on the
+  /// field that carried it.
+  passwordTooShort,
+
+  /// The API would not set a new password with more bytes than it takes: a
+  /// field violation with the reason `PASSWORD_TOO_LONG`.
+  passwordTooLong,
+
   /// The API would not take the birth date as a past calendar date.
   birthDateInvalid,
 

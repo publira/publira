@@ -811,7 +811,8 @@ class HttpAuthRepository implements AuthRepository {
         );
       }
     } on ConnectException catch (error) {
-      throw _toMailFailure(error);
+      throw _toPasswordLengthFailure(error, 'password') ??
+          _toMailFailure(error);
     }
   }
 
@@ -891,6 +892,9 @@ class HttpAuthRepository implements AuthRepository {
         );
       }
     } on ConnectException catch (error) {
+      if (_toPasswordLengthFailure(error, 'new_password') case final failure?) {
+        throw failure;
+      }
       // The screen never sends an empty token, so what the API calls missing
       // here is a password that trimmed down to nothing.
       if (error.code == 'invalid_argument') {
@@ -1410,7 +1414,8 @@ class HttpAuthRepository implements AuthRepository {
         expiresAt: DateTime.tryParse(accessToken.expiresAt.trim())?.toUtc(),
       );
     } on ConnectException catch (error) {
-      throw _toAccountFailure(error);
+      throw _toPasswordLengthFailure(error, 'new_password') ??
+          _toAccountFailure(error);
     }
   }
 
@@ -1876,6 +1881,28 @@ class HttpAuthRepository implements AuthRepository {
       ),
       _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
     };
+  }
+
+  /// The refusal of a new password the API would not set for its length,
+  /// named on [field], the request field that carried it; `null` for any
+  /// other refusal.
+  AuthFailure? _toPasswordLengthFailure(ConnectException error, String field) {
+    if (error.code != 'invalid_argument') {
+      return null;
+    }
+    if (error.refusedField(field, passwordTooShortReason)) {
+      return AuthFailure(
+        AuthFailureKind.passwordTooShort,
+        message: error.message,
+      );
+    }
+    if (error.refusedField(field, passwordTooLongReason)) {
+      return AuthFailure(
+        AuthFailureKind.passwordTooLong,
+        message: error.message,
+      );
+    }
+    return null;
   }
 
   /// What the RPCs that answer by sending mail refuse with. Login's own

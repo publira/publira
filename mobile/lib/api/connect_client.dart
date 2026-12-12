@@ -384,10 +384,15 @@ class ConnectClient implements RpcClient {
   }) {
     final code = _readString(error, 'code');
     final message = _readString(error, 'message');
+    final violations = fieldViolationDetailsOf(error['details']);
     return ConnectException(
       code: code.isEmpty ? fallbackCode : code,
       message: message.isEmpty ? fallbackMessage : message,
-      fieldViolations: fieldViolationsOf(error['details']),
+      fieldViolations: [for (final violation in violations) violation.field],
+      fieldViolationReasons: [
+        for (final violation in violations)
+          if (violation.reason.isNotEmpty) violation,
+      ],
       reasons: errorReasonsOf(error['details']),
       retryAfter: retryAfter,
     );

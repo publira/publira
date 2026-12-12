@@ -22,6 +22,7 @@ class PasswordField extends StatefulWidget {
     required this.autofillHints,
     required this.textInputAction,
     required this.validator,
+    this.helper,
     this.onFieldSubmitted,
   });
 
@@ -30,6 +31,10 @@ class PasswordField extends StatefulWidget {
   final Iterable<String> autofillHints;
   final TextInputAction textInputAction;
   final FormFieldValidator<String> validator;
+
+  /// What the field says beneath it until an error takes its place, such as
+  /// the length a new password has to have.
+  final String? helper;
   final ValueChanged<String>? onFieldSubmitted;
 
   @override
@@ -49,6 +54,10 @@ class _PasswordFieldState extends State<PasswordField> {
       controller: widget.controller,
       decoration: InputDecoration(
         label: AutospacedText(widget.label),
+        helper: switch (widget.helper) {
+          final helper? => AutospacedText(helper),
+          null => null,
+        },
         border: const OutlineInputBorder(),
         suffixIcon: AutospacedTooltip(
           message: toggleLabel,

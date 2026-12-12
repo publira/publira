@@ -59,7 +59,8 @@ void main() {
   Future<void> fillSignUpForm(
     WidgetTester tester, {
     String name = 'New Reader',
-    String confirmPassword = password,
+    String password = password,
+    String? confirmPassword,
   }) async {
     await tester.enterText(find.byKey(const ValueKey('sign-up-name')), name);
     await tester.enterText(find.byKey(const ValueKey('sign-up-email')), email);
@@ -69,7 +70,7 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const ValueKey('sign-up-password-confirm')),
-      confirmPassword,
+      confirmPassword ?? password,
     );
     final submit = find.byKey(const ValueKey('sign-up-submit'));
     // Let the scroll a focused field starts finish before aiming at the
@@ -371,6 +372,89 @@ void main() {
     );
 
     expect(repository.lastSignUp, isNull);
+  });
+
+  group('the password length', () {
+    final passwordField = find.byKey(const ValueKey('sign-up-password'));
+
+    testWidgets('is stated beneath the password before anything is typed', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('sign-up-submit')),
+      );
+
+      expect(
+        find.descendant(
+          of: passwordField,
+          matching: find.text('Use at least 8 characters.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+    });
+
+    testWidgets('refuses 7 characters before the API is called', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      await fillSignUpForm(tester, password: 'seven77');
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: passwordField,
+          matching: find.text(
+            'This password is too short. Use at least 8 characters.',
+          ),
+        ),
+      );
+
+      expect(repository.lastSignUp, isNull);
+    });
+
+    testWidgets('refuses more than 72 bytes before the API is called', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      // 25 characters, but 75 bytes.
+      await fillSignUpForm(tester, password: 'パスワード' * 5);
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: passwordField,
+          matching: find.textContaining('This password is too long.'),
+        ),
+      );
+
+      expect(repository.lastSignUp, isNull);
+    });
+
+    testWidgets('the API refused is said on the password field', (
+      tester,
+    ) async {
+      repository.signUpFailure = const AuthFailure(
+        AuthFailureKind.passwordTooShort,
+      );
+      await pumpApp(tester);
+
+      await fillSignUpForm(tester);
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: passwordField,
+          matching: find.text(
+            'This password is too short. Use at least 8 characters.',
+          ),
+        ),
+      );
+
+      expect(repository.lastSignUp?.password, password);
+      expect(find.byKey(const ValueKey('sign-up-error')), findsNothing);
+    });
   });
 
   testWidgets('a refused sign-up keeps the form and says why', (tester) async {

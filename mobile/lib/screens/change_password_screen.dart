@@ -37,6 +37,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   var _submitting = false;
   AuthFailureKind? _failure;
 
+  /// The new password the API last refused for its length, which the new
+  /// password field says is refused for as long as it holds it.
+  PasswordLengthRefusal? _refusedPassword;
+
   /// Whether the account has a password, `null` until it has been read.
   _Password? _password;
   var _loadFailed = false;
@@ -100,6 +104,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final auth = AuthScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final messages = AppMessages.of(context);
+    final newPassword = _newController.text;
     setState(() {
       _submitting = true;
       _failure = null;
@@ -108,7 +113,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     try {
       await auth.changePassword(
         currentPassword: _currentController.text,
-        newPassword: _newController.text,
+        newPassword: newPassword,
       );
     } on AuthFailure catch (error) {
       failure = error.kind;
@@ -125,10 +130,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       leaveAccountSettings(context);
       return;
     }
+    // A refusal for the new password's length is said on its field.
+    final refused = passwordLengthRefusal(failure, newPassword);
     setState(() {
       _submitting = false;
-      _failure = failure;
+      _failure = refused == null ? failure : null;
+      _refusedPassword = refused ?? _refusedPassword;
     });
+    if (refused != null) {
+      _formKey.currentState?.validate();
+    }
   }
 
   @override
@@ -237,9 +248,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             label: messages.changePasswordNewLabel,
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.next,
+            helper: newPasswordRequirement(messages),
             validator: (value) {
               final password = value ?? '';
-              final invalid = validateNewPassword(messages, password);
+              final invalid = validateNewPassword(
+                messages,
+                password,
+                refused: _refusedPassword,
+              );
               if (invalid != null) {
                 return invalid;
               }

@@ -1053,6 +1053,68 @@ void main() {
     );
   });
 
+  group('a new password the API refuses for its length', () {
+    // 25 characters, but 75 bytes: past the 72 bcrypt hashes.
+    final tooLong = 'パスワード' * 5;
+
+    test('is told apart on a sign-up', () {
+      expect(
+        () => auth.signUp(
+          name: 'New Reader',
+          email: 'new@example.com',
+          password: 'seven77',
+        ),
+        failsWith(AuthFailureKind.passwordTooShort),
+      );
+      expect(
+        () => auth.signUp(
+          name: 'New Reader',
+          email: 'new@example.com',
+          password: tooLong,
+        ),
+        failsWith(AuthFailureKind.passwordTooLong),
+      );
+    });
+
+    test('is told apart on a reset, which leaves the link unspent', () async {
+      await expectLater(
+        () => auth.confirmPasswordReset(
+          token: ConnectFixtureServer.passwordResetToken,
+          newPassword: 'seven77',
+        ),
+        failsWith(AuthFailureKind.passwordTooShort),
+      );
+      await expectLater(
+        () => auth.confirmPasswordReset(
+          token: ConnectFixtureServer.passwordResetToken,
+          newPassword: tooLong,
+        ),
+        failsWith(AuthFailureKind.passwordTooLong),
+      );
+      expect(server.memberCurrentPassword, ConnectFixtureServer.memberPassword);
+    });
+
+    test('is told apart on a change', () async {
+      await expectLater(
+        () => auth.changePassword(
+          stored,
+          currentPassword: ConnectFixtureServer.memberPassword,
+          newPassword: 'seven77',
+        ),
+        failsWith(AuthFailureKind.passwordTooShort),
+      );
+      await expectLater(
+        () => auth.changePassword(
+          stored,
+          currentPassword: ConnectFixtureServer.memberPassword,
+          newPassword: tooLong,
+        ),
+        failsWith(AuthFailureKind.passwordTooLong),
+      );
+      expect(server.memberCurrentPassword, ConnectFixtureServer.memberPassword);
+    });
+  });
+
   test('requestEmailChange sends both addresses and the password', () async {
     await auth.requestEmailChange(
       stored,

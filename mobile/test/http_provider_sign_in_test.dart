@@ -68,25 +68,37 @@ void main() {
     await server.close();
   });
 
-  group('fieldViolationsOf', () {
+  group('fieldViolationDetailsOf', () {
     test('reads the fields a BadRequest detail names', () {
       expect(
-        fieldViolationsOf([
+        fieldViolationDetailsOf([
           {'type': 'google.rpc.ErrorInfo', 'value': 'CgA'},
           ConnectFixtureServer.badRequestDetail('agreed_page_version_ids'),
         ]),
-        ['agreed_page_version_ids'],
+        [(field: 'agreed_page_version_ids', reason: '')],
+      );
+    });
+
+    test('reads the reason a violation carries', () {
+      expect(
+        fieldViolationDetailsOf([
+          ConnectFixtureServer.badRequestDetail(
+            'new_password',
+            reason: passwordTooShortReason,
+          ),
+        ]),
+        [(field: 'new_password', reason: passwordTooShortReason)],
       );
     });
 
     test('skips a detail that does not decode', () {
       expect(
-        fieldViolationsOf([
+        fieldViolationDetailsOf([
           {'type': 'google.rpc.BadRequest', 'value': 'CgUKA2Zv'},
         ]),
         isEmpty,
       );
-      expect(fieldViolationsOf(null), isEmpty);
+      expect(fieldViolationDetailsOf(null), isEmpty);
     });
   });
 

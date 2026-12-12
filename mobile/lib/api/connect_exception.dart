@@ -6,6 +6,7 @@ class ConnectException implements Exception {
     required this.code,
     required this.message,
     this.fieldViolations = const [],
+    this.fieldViolationReasons = const [],
     this.reasons = const [],
     this.retryAfter,
   });
@@ -18,6 +19,15 @@ class ConnectException implements Exception {
   /// The request fields a `google.rpc.BadRequest` detail names, spelled as
   /// the proto spells them (`agreed_page_version_ids`).
   final List<String> fieldViolations;
+
+  /// The violations behind [fieldViolations] that carry a reason, such as
+  /// `PASSWORD_TOO_SHORT`, which tells apart the refusals of one field.
+  final List<FieldViolation> fieldViolationReasons;
+
+  /// Whether the API refused [field] for [reason].
+  bool refusedField(String field, String reason) => fieldViolationReasons.any(
+    (violation) => violation.field == field && violation.reason == reason,
+  );
 
   /// The reasons the API's own `google.rpc.ErrorInfo` details carry, such as
   /// `READER_CREDITED_ON_EPISODE`, which tell apart refusals that share a

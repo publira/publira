@@ -855,14 +855,24 @@ final class AppMessages {
     return _format('mobile.auth.password_required');
   }
 
+  /// `mobile.auth.password_requirement`
+  String authPasswordRequirement({required num min}) {
+    return _format('mobile.auth.password_requirement', {'min': min});
+  }
+
   /// `mobile.auth.password_show`
   String get authPasswordShow {
     return _format('mobile.auth.password_show');
   }
 
   /// `mobile.auth.password_too_long`
-  String get authPasswordTooLong {
-    return _format('mobile.auth.password_too_long');
+  String authPasswordTooLong({required num max}) {
+    return _format('mobile.auth.password_too_long', {'max': max});
+  }
+
+  /// `mobile.auth.password_too_short`
+  String authPasswordTooShort({required num min}) {
+    return _format('mobile.auth.password_too_short', {'min': min});
   }
 
   /// `mobile.auth.resend_failed`
@@ -5135,8 +5145,12 @@ const _jaSources = <String, String>{
   'mobile.auth.password_label': 'パスワード',
   'mobile.auth.password_mismatch': 'パスワード確認が一致しません。同じパスワードを入力してください。',
   'mobile.auth.password_required': 'パスワードを入力してください',
+  'mobile.auth.password_requirement': '{\$min :integer}文字以上で設定してください。',
   'mobile.auth.password_show': 'パスワードを表示',
-  'mobile.auth.password_too_long': 'パスワードは1024文字以内で入力してください。',
+  'mobile.auth.password_too_long':
+      'パスワードが長すぎます。半角の英数字と記号だけなら{\$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。',
+  'mobile.auth.password_too_short':
+      'パスワードが短すぎます。{\$min :integer}文字以上で入力してください。',
   'mobile.auth.resend_failed': '確認メールを送信できませんでした。再試行してください。',
   'mobile.auth.resend_verification': '確認メールを再送する',
   'mobile.auth.sent_to': '送信先は{\$email}です。',
@@ -6247,9 +6261,13 @@ const _enSources = <String, String>{
   'mobile.auth.password_mismatch':
       'The passwords do not match. Enter the same password in both fields.',
   'mobile.auth.password_required': 'Enter your password.',
+  'mobile.auth.password_requirement':
+      'Use at least {\$min :integer} characters.',
   'mobile.auth.password_show': 'Show password',
   'mobile.auth.password_too_long':
-      'Use 1024 characters or fewer for the password.',
+      'This password is too long. Use up to {\$max :integer} characters if it has only unaccented letters, digits, and symbols, and fewer if it has any other character.',
+  'mobile.auth.password_too_short':
+      'This password is too short. Use at least {\$min :integer} characters.',
   'mobile.auth.resend_failed':
       'Could not send the confirmation email. Try again.',
   'mobile.auth.resend_verification': 'Send a new confirmation email',
@@ -7478,8 +7496,12 @@ const _koSources = <String, String>{
   'mobile.auth.password_label': '비밀번호',
   'mobile.auth.password_mismatch': '비밀번호가 일치하지 않습니다.',
   'mobile.auth.password_required': '비밀번호를 입력해 주세요.',
+  'mobile.auth.password_requirement': '{\$min :integer}자 이상으로 설정해 주세요.',
   'mobile.auth.password_show': '비밀번호 표시',
-  'mobile.auth.password_too_long': '비밀번호는 1024자 이내로 입력해 주세요.',
+  'mobile.auth.password_too_long':
+      '비밀번호가 너무 깁니다. 영문, 숫자, 기호만 쓰면 {\$max :integer}자까지이며, 그 밖의 문자가 들어가면 더 짧게 입력해 주세요.',
+  'mobile.auth.password_too_short':
+      '비밀번호가 너무 짧습니다. {\$min :integer}자 이상으로 입력해 주세요.',
   'mobile.auth.resend_failed': '확인 메일을 보내지 못했습니다. 다시 시도해 주세요.',
   'mobile.auth.resend_verification': '확인 메일 다시 보내기',
   'mobile.auth.sent_to': '받는 사람: {\$email}',
@@ -8549,8 +8571,11 @@ const _zhHansSources = <String, String>{
   'mobile.auth.password_label': '密码',
   'mobile.auth.password_mismatch': '两次输入的密码不一致。',
   'mobile.auth.password_required': '请输入密码。',
+  'mobile.auth.password_requirement': '请设置至少{\$min :integer}个字符的密码。',
   'mobile.auth.password_show': '显示密码',
-  'mobile.auth.password_too_long': '密码请控制在1024个字符以内。',
+  'mobile.auth.password_too_long':
+      '密码过长。仅含英文字母、数字和符号时最多{\$max :integer}个字符，含其他字符时请更短。',
+  'mobile.auth.password_too_short': '密码过短。请至少输入{\$min :integer}个字符。',
   'mobile.auth.resend_failed': '无法发送确认邮件。请重试。',
   'mobile.auth.resend_verification': '重新发送确认邮件',
   'mobile.auth.sent_to': '发送至：{\$email}',
@@ -9527,8 +9552,11 @@ const _zhHantSources = <String, String>{
   'mobile.auth.password_label': '密碼',
   'mobile.auth.password_mismatch': '兩次輸入的密碼不一致。',
   'mobile.auth.password_required': '請輸入密碼。',
+  'mobile.auth.password_requirement': '請設定至少{\$min :integer}個字元的密碼。',
   'mobile.auth.password_show': '顯示密碼',
-  'mobile.auth.password_too_long': '密碼請控制在1024個字元以內。',
+  'mobile.auth.password_too_long':
+      '密碼過長。僅含英文字母、數字和符號時最多{\$max :integer}個字元，含其他字元時請更短。',
+  'mobile.auth.password_too_short': '密碼過短。請至少輸入{\$min :integer}個字元。',
   'mobile.auth.resend_failed': '無法寄送確認郵件。請重試。',
   'mobile.auth.resend_verification': '重新寄送確認郵件',
   'mobile.auth.sent_to': '寄送至：{\$email}',
