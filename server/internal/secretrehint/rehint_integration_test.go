@@ -19,6 +19,7 @@ import (
 
 	"github.com/publira/publira/server/internal/paymentprovider/paypay"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/secretcrypto/secretcryptotest"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -32,7 +33,13 @@ func manager(t *testing.T, id string) *secretcrypto.Manager {
 	return mgr
 }
 
-func seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
+// encrypter seals a value: a [*secretcrypto.Manager], or a
+// [secretcryptotest.V1Sealer] that seals it as the previous release did.
+type encrypter interface {
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+}
+
+func seal(t *testing.T, mgr encrypter, b secretcrypto.Binding, plaintext string) string {
 	t.Helper()
 	sealed, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
@@ -84,7 +91,7 @@ type stored struct {
 	webhookID     uuid.UUID
 }
 
-func seed(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) stored {
+func seed(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) stored {
 	t.Helper()
 	db := pg.DB
 	s := stored{
@@ -165,31 +172,30 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 	return out
 }
 
-// Secrets bound to what they are stored for, which the release after this one
-// seals, open for the hint to be derived as well.
+// Secrets the previous release stored, unbound, open for the hint to be
+// derived as well as the ones bound to what they are stored for.
 func TestRunDerivesEveryHintAgain(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		name  string
-		bound bool
+		name   string
+		sealer func(t *testing.T) encrypter
 	}{
-		{name: "v1"},
-		{name: "bound", bound: true},
+		{name: "bound", sealer: func(t *testing.T) encrypter { return manager(t, "k1") }},
+		{name: "previous release", sealer: func(*testing.T) encrypter {
+			return secretcryptotest.V1Sealer{KeyID: "k1", Key: bytes.Repeat([]byte{'1'}, 32)}
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			sealer := manager(t, "k1")
-			if tc.bound {
-				sealer = sealer.SealingBound()
-			}
-			testRunDerivesEveryHintAgain(t, sealer)
+			testRunDerivesEveryHintAgain(t, tc.sealer(t))
 		})
 	}
 }
 
-func testRunDerivesEveryHintAgain(t *testing.T, sealer *secretcrypto.Manager) {
+func testRunDerivesEveryHintAgain(t *testing.T, seedSealer encrypter) {
 	pg := testutil.StartIsolatedPostgres(t)
-	s := seed(t, pg, sealer)
+	s := seed(t, pg, seedSealer)
+	sealer := manager(t, "k1")
 
 	report, err := Run(context.Background(), pg.DB, sealer, Options{BatchSize: 1})
 	if err != nil {

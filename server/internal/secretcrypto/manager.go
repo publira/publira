@@ -19,7 +19,9 @@ const (
 	separator      = ":"
 
 	// EnvelopeV1Prefix starts every value sealed unbound to what it is stored
-	// for, which [Manager.DecryptString] still opens.
+	// for, as releases before bound envelopes sealed every value.
+	// [Manager.DecryptString] still opens one, and a save or
+	// publiractl db reseal seals it again as v2.
 	EnvelopeV1Prefix = envelopePrefix + separator + envelopeV1 + separator
 	// EnvelopeV2Prefix starts every value sealed for a [Binding], which only
 	// that binding opens.
@@ -43,11 +45,6 @@ var (
 type Manager struct {
 	primaryKeyID string
 	aeadByKeyID  map[string]cipher.AEAD
-	// sealVersion is the envelope version EncryptString seals. It stays v1
-	// for one release after v2 can be opened, so that a process of the
-	// release before, which opens v1 alone, can still open every value a
-	// process of this one seals while the two run side by side.
-	sealVersion string
 }
 
 func NewManager(keys map[string][]byte, primaryKeyID string) (*Manager, error) {
@@ -83,26 +80,11 @@ func NewManager(keys map[string][]byte, primaryKeyID string) (*Manager, error) {
 	return &Manager{
 		primaryKeyID: primaryKeyID,
 		aeadByKeyID:  aeadByKeyID,
-		sealVersion:  envelopeV1,
 	}, nil
 }
 
-// SealingBound is a copy of m whose EncryptString seals v2 envelopes, bound
-// to the binding it is given. The release after this one seals them by
-// default; until then tests seal with it, to prove that this release opens
-// what the next one stores.
-func (m *Manager) SealingBound() *Manager {
-	if m == nil {
-		return nil
-	}
-	bound := *m
-	bound.sealVersion = envelopeV2
-	return &bound
-}
-
-// EncryptString seals plaintext with the primary key for b. Only
-// DecryptString given the same binding opens a v2 envelope; a v1 envelope,
-// which is what EncryptString seals for now, opens for any binding.
+// EncryptString seals plaintext with the primary key in a v2 envelope bound
+// to b, which only DecryptString given the same binding opens.
 func (m *Manager) EncryptString(b Binding, plaintext string) (string, error) {
 	if m == nil {
 		return "", ErrUnavailable
@@ -115,7 +97,7 @@ func (m *Manager) EncryptString(b Binding, plaintext string) (string, error) {
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return "", fmt.Errorf("secretcrypto: failed to create nonce: %w", err)
 	}
-	return m.seal(m.sealVersion, b, nonce, plaintext), nil
+	return m.seal(envelopeV2, b, nonce, plaintext), nil
 }
 
 func (m *Manager) seal(version string, b Binding, nonce []byte, plaintext string) string {
@@ -207,11 +189,12 @@ func EnvelopeKeyID(value string) (string, bool) {
 	return parts[2], true
 }
 
-// EncryptedWithPrimary reports whether value is an envelope sealed with the
+// EncryptedWithPrimary reports whether value is a v2 envelope sealed with the
 // primary key, so that re-storing its plaintext would write nothing a key
-// rotation still needs rewritten.
+// rotation still needs rewritten. A v1 envelope never is, whichever key sealed
+// it: sealing it again is what binds it to what it is stored for.
 func (m *Manager) EncryptedWithPrimary(value string) bool {
-	if m == nil || !IsEncryptedEnvelope(value) {
+	if m == nil || !strings.HasPrefix(value, EnvelopeV2Prefix) {
 		return false
 	}
 	parts := strings.Split(value, separator)

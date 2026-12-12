@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -40,7 +40,7 @@ Run `publiractl db reseal` on the administrative login's connection, with the sa
 publiractl db reseal
 ```
 
-It opens every sealed value in the database with the keys in the list and seals each one that names a key other than the primary again with the primary key: the platform's and every tenant's credentials, the two-step verification secret of every member of staff and operator, the token each Sign in with Apple link holds, the Web Push private key, the signing secret of every webhook endpoint, and the ones that outbox entries carry to the worker. The values themselves stay the same, so nobody is signed out and nobody has to enter anything again, and the install keeps serving while it runs: a save that arrives meanwhile waits for it, or it for the save, and neither is lost.
+It opens every sealed value in the database with the keys in the list and seals each one that names a key other than the primary again with the primary key: the platform's and every tenant's credentials, the two-step verification secret of every member of staff and operator, the token each Sign in with Apple link holds, the Web Push private key, the signing secret of every webhook endpoint, and the ones that outbox entries carry to the worker. A value stored by a release from before every value was bound to the tenant and the setting it belongs to is sealed again as well, even one the primary key sealed, so that it opens nowhere else; it is counted under `RESEALED` on the primary key's line. The values themselves stay the same, so nobody is signed out and nobody has to enter anything again, and the install keeps serving while it runs: a save that arrives meanwhile waits for it, or it for the save, and neither is lost.
 
 It prints one line per key ID that a stored value names:
 

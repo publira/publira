@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/secretcrypto/secretcryptotest"
 	"github.com/publira/publira/server/internal/secretreseal"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -36,7 +37,19 @@ func manager(t *testing.T, primary string, keyIDs ...string) *secretcrypto.Manag
 	return mgr
 }
 
-func seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
+// encrypter seals a value: a [*secretcrypto.Manager], or a
+// [secretcryptotest.V1Sealer] that seals it as the previous release did.
+type encrypter interface {
+	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
+}
+
+// sealedByPreviousRelease seals with key id in a v1 envelope, as releases before bound
+// envelopes stored every value.
+func sealedByPreviousRelease(id string) secretcryptotest.V1Sealer {
+	return secretcryptotest.V1Sealer{KeyID: id, Key: bytes.Repeat([]byte{id[len(id)-1]}, 32)}
+}
+
+func seal(t *testing.T, mgr encrypter, b secretcrypto.Binding, plaintext string) string {
 	t.Helper()
 	sealed, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
@@ -65,7 +78,7 @@ func exec(t *testing.T, db *sql.DB, query string, args ...any) {
 type bindings map[string]secretcrypto.Binding
 
 // seal seals plaintext with mgr for b, and records b as what it is sealed for.
-func (bs bindings) seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.Binding, plaintext string) string {
+func (bs bindings) seal(t *testing.T, mgr encrypter, b secretcrypto.Binding, plaintext string) string {
 	t.Helper()
 	bs[plaintext] = b
 	return seal(t, mgr, b, plaintext)
@@ -74,7 +87,7 @@ func (bs bindings) seal(t *testing.T, mgr *secretcrypto.Manager, b secretcrypto.
 // seedEveryColumn stores a value sealed with sealer in every column that holds
 // one, the way each save path stores it, and answers what each plaintext is
 // sealed for.
-func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer *secretcrypto.Manager) bindings {
+func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) bindings {
 	t.Helper()
 	db := pg.DB
 	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
@@ -294,43 +307,40 @@ func mirroredCredentials(t *testing.T, db *sql.DB) int {
 }
 
 // After a run with the old key and the new, every value opens with the new
-// key alone, to the plaintext it held before, and nothing names the old key.
-// Values bound to what they are stored for, which the release after this one
-// seals, are sealed again for the same, and open for nothing else.
+// key alone, to the plaintext it held before, nothing names the old key, and
+// every value is bound to what it is stored for and opens for nothing else.
+// The values the previous release stored, unbound, are bound by the run, the
+// ones its primary key sealed included.
 func TestRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		bound bool
+		name            string
+		previousRelease bool
 	}{
-		{name: "v1"},
-		{name: "bound", bound: true},
+		{name: "bound"},
+		{name: "previous release", previousRelease: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			testRunResealsEveryStoredSecret(t, tc.bound)
+			testRunResealsEveryStoredSecret(t, tc.previousRelease)
 		})
 	}
 }
 
-func testRunResealsEveryStoredSecret(t *testing.T, bound bool) {
+func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 	ctx := context.Background()
-	managerFor := func(primary string, keyIDs ...string) *secretcrypto.Manager {
-		mgr := manager(t, primary, keyIDs...)
-		if bound {
-			return mgr.SealingBound()
-		}
-		return mgr
+	var old, saved encrypter = manager(t, "k1", "k1"), manager(t, "k2", "k1", "k2")
+	if previousRelease {
+		old, saved = sealedByPreviousRelease("k1"), sealedByPreviousRelease("k2")
 	}
-	old := managerFor("k1", "k1")
-	rotated := managerFor("k2", "k1", "k2")
-	retired := managerFor("k2", "k2")
+	rotated := manager(t, "k2", "k1", "k2")
+	retired := manager(t, "k2", "k2")
 
 	bs := seedEveryColumn(t, pg, old)
 	// One value saved again since k2 became the primary key.
 	staff := pg.SeedTenantAdmin(t, mustTenantID(t, pg.DB), "ADMIN0000002", "second@example.com", "Second")
 	exec(t, pg.DB, `INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted) VALUES ($1, $2, $3)`,
-		staff.ID, staff.TenantID, bs.seal(t, rotated, secretcrypto.ForTenant(staff.TenantID, secretcrypto.PurposeTOTP), "SECONDSECRET"))
+		staff.ID, staff.TenantID, bs.seal(t, saved, secretcrypto.ForTenant(staff.TenantID, secretcrypto.PurposeTOTP), "SECONDSECRET"))
 
 	columns, err := secretreseal.SealedColumns(ctx, pg.DB)
 	if err != nil {
@@ -353,6 +363,9 @@ func testRunResealsEveryStoredSecret(t *testing.T, bound bool) {
 	k1 := countByKey(before)["k1"]
 	mirrored := mirroredCredentials(t, pg.DB)
 	want := map[string]secretreseal.Counts{"k1": {Resealed: k1 - mirrored}, "k2": {Current: 1 + mirrored}}
+	if previousRelease {
+		want["k2"] = secretreseal.Counts{Resealed: 1, Current: mirrored}
+	}
 	if !maps.Equal(report.Keys, want) {
 		t.Fatalf("report = %+v, want %+v", report.Keys, want)
 	}
@@ -364,11 +377,9 @@ func testRunResealsEveryStoredSecret(t *testing.T, bound bool) {
 	if got := open(t, retired, bs, after); !maps.Equal(got, plaintexts) {
 		t.Fatalf("plaintexts after the run = %v, want %v", got, plaintexts)
 	}
-	if bound {
-		for k, v := range after {
-			if !strings.HasPrefix(v, secretcrypto.EnvelopeV2Prefix) {
-				t.Fatalf("%s = %q after the run, want it bound as it was", k, v)
-			}
+	for k, v := range after {
+		if !strings.HasPrefix(v, secretcrypto.EnvelopeV2Prefix) {
+			t.Fatalf("%s = %q after the run, want it bound", k, v)
 		}
 	}
 	if got := outboxPayload(t, pg.DB, "plain"); got != plainEvent {
