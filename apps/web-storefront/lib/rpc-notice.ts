@@ -1,8 +1,6 @@
 import type { RpcErrorDisposition } from "@publira/api-client/errors";
 import { rpcErrorDisposition } from "@publira/api-client/errors";
 
-import type { StorefrontMessageAccessor } from "./messages";
-
 /** The RPC failures the shared catalog words (`errors.rpc.*`). */
 export const RPC_NOTICES = [
   "conflict",
@@ -54,43 +52,3 @@ export const rpcNotice = <const Notice extends string>(
   overrides?: Partial<Record<RpcErrorDisposition, Notice>>
 ): Notice | RpcNotice =>
   rpcDispositionNotice(rpcErrorDisposition(cause), fallback, overrides);
-
-/** The shared wording of an {@link RpcNotice}. */
-export const rpcNoticeMessage = (
-  t: StorefrontMessageAccessor,
-  notice: RpcNotice
-): string => {
-  switch (notice) {
-    case "conflict": {
-      return t("errors.rpc.conflict");
-    }
-
-    case "forbidden": {
-      return t("errors.rpc.forbidden");
-    }
-
-    case "invalid_argument": {
-      return t("errors.rpc.invalid-argument");
-    }
-
-    case "not_found": {
-      return t("errors.rpc.not-found");
-    }
-
-    case "rate_limited": {
-      return t("errors.rpc.rate-limited");
-    }
-
-    case "unauthenticated": {
-      return t("errors.rpc.unauthenticated");
-    }
-
-    case "unavailable": {
-      return t("errors.rpc.unavailable");
-    }
-
-    default: {
-      return notice satisfies never;
-    }
-  }
-};

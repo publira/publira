@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,13 +11,18 @@ import { resolveServerTree } from "#components/resolve-server-tree.testing";
 
 import { SettingsFlash } from "./settings-flash";
 
-// The accessor reads `next/root-params`, which only the Next.js compiler can
-// provide. The catalog is the real one.
-vi.mock("#lib/get-messages", async () => {
-  const { getMessagesFor } = await import("#lib/messages");
-
-  return { getMessages: () => getMessagesFor("en") };
-});
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
+vi.mock("#components/message", () => ({
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
+}));
 
 afterEach(cleanup);
 

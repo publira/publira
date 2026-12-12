@@ -1,33 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  LOGIN_NOTICES,
-  isLoginNotice,
-  loginNoticeMessage,
-  loginNoticeTone,
-} from "./login-notice";
-import { getMessagesFor } from "./messages";
-
-describe("loginNoticeMessage", () => {
-  it.each(["en", "ja"] as const)(
-    "words every notice from the %s catalog",
-    async (locale) => {
-      const t = await getMessagesFor(locale);
-
-      for (const notice of LOGIN_NOTICES) {
-        expect(loginNoticeMessage(t, notice), notice).toMatch(/\S/u);
-      }
-    }
-  );
-
-  it("words a refused sign-in", async () => {
-    const t = await getMessagesFor("en");
-
-    expect(loginNoticeMessage(t, "login_failed")).toBe(
-      t("storefront.auth.errors.login_failed")
-    );
-  });
-});
+import { isLoginNotice, loginNoticeTone } from "./login-notice";
 
 describe("isLoginNotice", () => {
   it("accepts a code and refuses anything else", () => {

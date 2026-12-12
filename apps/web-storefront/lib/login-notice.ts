@@ -1,5 +1,4 @@
-import type { StorefrontMessageAccessor } from "./messages";
-import { RPC_NOTICES, rpcNoticeMessage } from "./rpc-notice";
+import { RPC_NOTICES } from "./rpc-notice";
 
 /**
  * The query parameter a redirect to the sign-in screen, or to a settings
@@ -31,43 +30,3 @@ export const isLoginNotice = (value: string): value is LoginNotice =>
 /** A deleted account is the one outcome the sign-in screen reports as done. */
 export const loginNoticeTone = (notice: LoginNotice): "error" | "success" =>
   notice === "account_deleted" ? "success" : "error";
-
-/** The wording of a {@link LoginNotice}. */
-export const loginNoticeMessage = (
-  t: StorefrontMessageAccessor,
-  notice: LoginNotice
-): string => {
-  switch (notice) {
-    case "account_deleted": {
-      return t("storefront.settings.deleted");
-    }
-
-    case "login_failed": {
-      return t("storefront.auth.errors.login_failed");
-    }
-
-    case "social_expired": {
-      return t("storefront.auth.social.errors.expired");
-    }
-
-    case "social_failed": {
-      return t("storefront.auth.social.errors.failed");
-    }
-
-    case "social_refused": {
-      return t("storefront.auth.social.errors.refused");
-    }
-
-    case "social_unavailable": {
-      return t("storefront.auth.social.errors.unavailable");
-    }
-
-    case "two_step_expired": {
-      return t("storefront.auth.two_step.expired");
-    }
-
-    default: {
-      return rpcNoticeMessage(t, notice);
-    }
-  }
-};

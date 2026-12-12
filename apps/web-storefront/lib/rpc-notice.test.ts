@@ -1,8 +1,7 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { describe, expect, it } from "vitest";
 
-import { getMessagesFor } from "./messages";
-import { RPC_NOTICES, rpcNotice, rpcNoticeMessage } from "./rpc-notice";
+import { rpcNotice } from "./rpc-notice";
 
 describe("rpcNotice", () => {
   it("names the shared category of a classified failure", () => {
@@ -27,15 +26,5 @@ describe("rpcNotice", () => {
         }
       )
     ).toBe("refused");
-  });
-});
-
-describe("rpcNoticeMessage", () => {
-  it("words every shared category", async () => {
-    const t = await getMessagesFor("en");
-
-    for (const notice of RPC_NOTICES) {
-      expect(rpcNoticeMessage(t, notice), notice).toMatch(/\S/u);
-    }
   });
 });

@@ -1,12 +1,11 @@
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { SearchParamValue } from "@publira/utils/search-params";
+import { Suspense } from "react";
 
-import { getMessages } from "#lib/get-messages";
-import {
-  settingsNoticeMessage,
-  settingsNoticeTone,
-} from "#lib/settings-notice";
+import { isProviderNotice, settingsNoticeTone } from "#lib/settings-notice";
 
 import { parseSettingsNoticeSearchParams } from "../_lib/search-params";
+import { SettingsNoticeText } from "./settings-notice-text";
 
 /**
  * What the Action or the sign-in that redirected to a settings screen said
@@ -29,14 +28,7 @@ export const SettingsFlash = async ({
     await searchParams
   );
 
-  if (!notice) {
-    return null;
-  }
-
-  const t = await getMessages();
-  const message = settingsNoticeMessage(t, notice, provider);
-
-  if (!message) {
+  if (!notice || (isProviderNotice(notice) && !provider)) {
     return null;
   }
 
@@ -51,7 +43,9 @@ export const SettingsFlash = async ({
       }`}
       role={success ? "status" : "alert"}
     >
-      {message}
+      <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+        <SettingsNoticeText notice={notice} provider={provider} />
+      </Suspense>
     </p>
   );
 };

@@ -1,52 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { getMessagesFor } from "./messages";
 import {
-  SETTINGS_NOTICES,
   emailFieldNotice,
+  isProviderNotice,
   isSettingsNotice,
   passwordFieldNotice,
   settingsFormNotice,
-  settingsNoticeMessage,
   settingsNoticeQuery,
   settingsNoticeTone,
 } from "./settings-notice";
-
-describe("settingsNoticeMessage", () => {
-  it.each(["en", "ja"] as const)(
-    "words every notice from the %s catalog",
-    async (locale) => {
-      const t = await getMessagesFor(locale);
-
-      for (const notice of SETTINGS_NOTICES) {
-        expect(settingsNoticeMessage(t, notice, "google"), notice).toMatch(
-          /\S/u
-        );
-      }
-    }
-  );
-
-  it("names the provider a linked-account notice is about", async () => {
-    const t = await getMessagesFor("en");
-
-    expect(settingsNoticeMessage(t, "linked_account_linked", "apple")).toBe(
-      "Your Apple account was linked. You can now sign in with it."
-    );
-  });
-
-  it("has nothing to say about a provider it was not given", async () => {
-    const t = await getMessagesFor("en");
-
-    expect(settingsNoticeMessage(t, "linked_account_linked", "")).toBeNull();
-  });
-});
 
 describe("isSettingsNotice", () => {
   it("accepts a code and refuses anything else", () => {
     expect(isSettingsNotice("profile_updated")).toBe(true);
     expect(isSettingsNotice("Your profile has been updated.")).toBe(false);
     expect(isSettingsNotice("login_failed")).toBe(false);
+  });
+});
+
+describe("isProviderNotice", () => {
+  it("picks the notices whose wording names a provider", () => {
+    expect(isProviderNotice("linked_account_linked")).toBe(true);
+    expect(isProviderNotice("linked_account_unlinked")).toBe(false);
   });
 });
 
