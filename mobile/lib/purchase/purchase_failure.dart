@@ -19,7 +19,8 @@ enum PurchaseFailureKind {
   storeUnavailable,
 
   /// The tenant does not sell the episode through the store right now: the
-  /// store is not ready, or has no product for the episode's price.
+  /// store is not ready, or has no product for the episode's price. For a
+  /// tip, the amount the reader picked is not one the tenant takes.
   notSold,
 
   /// The store has not settled the transaction yet (Ask to Buy, a Play

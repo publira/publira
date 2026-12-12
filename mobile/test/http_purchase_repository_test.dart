@@ -202,25 +202,56 @@ void main() {
     expect(request.client, pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE);
   });
 
-  test('a tip the tenant no longer takes is not sold', () async {
-    accessToken = ConnectFixtureServer.memberAccessToken;
-    server.tipStatus = HttpStatus.badRequest;
+  group('a tip refused', () {
+    Future<void> expectTipsFailWith(PurchaseFailureKind kind) async {
+      await expectLater(
+        repository().startStoreTip(
+          ConnectFixtureServer.internalIdOf(paidEpisodeId),
+          amount: 300,
+          store: InAppPurchaseStore.googlePlay,
+        ),
+        failsWith(kind),
+      );
+      await expectLater(
+        repository().startTipCheckout(
+          ConnectFixtureServer.internalIdOf(paidEpisodeId),
+          amount: 300,
+          locale: 'en',
+        ),
+        failsWith(kind),
+      );
+    }
 
-    await expectLater(
-      repository().startStoreTip(
-        ConnectFixtureServer.internalIdOf(paidEpisodeId),
-        amount: 300,
-        store: InAppPurchaseStore.googlePlay,
-      ),
-      failsWith(PurchaseFailureKind.notSold),
-    );
-    await expectLater(
-      repository().startTipCheckout(
-        ConnectFixtureServer.internalIdOf(paidEpisodeId),
-        amount: 300,
-        locale: 'en',
-      ),
-      failsWith(PurchaseFailureKind.notSold),
+    setUp(() {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server.tipStatus = HttpStatus.badRequest;
+    });
+
+    // The release before refuses an amount the tenant does not take as a
+    // failed_precondition, which is also how a tenant that takes no tips is
+    // refused.
+    for (final (refusal, code, field) in [
+      ('as a precondition', 'failed_precondition', null),
+      ('as an invalid amount', 'invalid_argument', 'amount'),
+    ]) {
+      test('$refusal is an amount not offered', () async {
+        server
+          ..tipErrorCode = code
+          ..tipRefusedField = field;
+
+        await expectTipsFailWith(PurchaseFailureKind.notSold);
+      });
+    }
+
+    test(
+      'as invalid for a field other than the amount is unexpected',
+      () async {
+        server
+          ..tipErrorCode = 'invalid_argument'
+          ..tipRefusedField = 'episode_id';
+
+        await expectTipsFailWith(PurchaseFailureKind.unexpected);
+      },
     );
   });
 

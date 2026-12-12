@@ -1,18 +1,27 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/error_details.dart';
+import 'package:publira/api/gen/publira/v1/domain.pb.dart' as pb;
+import 'package:publira/api/tenant_resolver.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/models/episode_detail.dart';
+import 'package:publira/purchase/http_purchase_repository.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 
+import 'support/connect_fixture_server.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_in_app_purchase.dart';
@@ -490,4 +499,129 @@ void main() {
       expect(router.routerDelegate.currentConfiguration.uri.path, viewerPath);
     });
   });
+
+  group('an amount the tenant does not take', () {
+    const notTaken =
+        'This amount cannot be given in the app right now. Try again later.';
+
+    // The release before refuses the amount as a failed_precondition, the
+    // release after as an invalid_argument on the amount.
+    for (final (refusal, code, field) in [
+      ('as a precondition', 'failed_precondition', null),
+      ('as an invalid amount', 'invalid_argument', 'amount'),
+    ]) {
+      for (final route in AppPurchaseRoute.values) {
+        testWidgets('refused $refusal through ${route.name} says so', (
+          tester,
+        ) async {
+          purchases = _RefusedTipRepository(
+            code: code,
+            field: field,
+            route: route,
+            seriesByEpisode: {episodeId: seriesId},
+          );
+          purchaser = StorePurchaser(
+            platform: platform,
+            store: InAppPurchaseStore.appStore,
+            repository: purchases,
+            readerId: () => fakeSession.userPublicId,
+          );
+          addTearDown(purchaser.dispose);
+          await pumpApp(tester, session: fakeSession);
+          await turnToEnd(tester);
+
+          await give(tester, 300);
+          await pumpUntilFound(tester, snackBar(notTaken));
+
+          expect(launcher.opened, isEmpty);
+          expect(platform.bought, isEmpty);
+        });
+      }
+    }
+
+    testWidgets('refused as invalid for another field says the tip failed', (
+      tester,
+    ) async {
+      purchases = _RefusedTipRepository(
+        code: 'invalid_argument',
+        field: 'episode_id',
+        seriesByEpisode: {episodeId: seriesId},
+      );
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+
+      await give(tester, 300);
+      await pumpUntilFound(
+        tester,
+        snackBar('Could not start the tip. Try again later.'),
+      );
+    });
+  });
+}
+
+/// A [FakePurchaseRepository] whose tips start through
+/// [HttpPurchaseRepository], against an API that refuses every one with the
+/// code it is given and, where one is given, a violation on that field, so the
+/// button is shown what the app makes of the code rather than a failure a test
+/// chose.
+class _RefusedTipRepository extends FakePurchaseRepository {
+  _RefusedTipRepository({
+    required String code,
+    String? field,
+    super.route,
+    super.seriesByEpisode,
+  }) : _api = _refusingApi(code, field);
+
+  final HttpPurchaseRepository _api;
+
+  static HttpPurchaseRepository _refusingApi(String code, String? field) {
+    final client = ConnectClient(
+      baseUrl: 'https://api.publira.test',
+      accessToken: () => fakeSession.accessToken,
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/GetTenantByDomain')) {
+          return http.Response.bytes(
+            pb.GetTenantByDomainResponse(tenantId: 'tenant-1').writeToBuffer(),
+            HttpStatus.ok,
+            headers: const {'content-type': 'application/proto'},
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'code': code,
+            'message': 'refused',
+            'details': [
+              if (field != null) ConnectFixtureServer.badRequestDetail(field),
+            ],
+          }),
+          HttpStatus.badRequest,
+          headers: const {'content-type': 'application/json'},
+        );
+      }),
+    );
+    return HttpPurchaseRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+  }
+
+  @override
+  Future<Uri> startTipCheckout(
+    String episodeInternalId, {
+    required int amount,
+    required String locale,
+    String provider = '',
+  }) => _api.startTipCheckout(
+    episodeInternalId,
+    amount: amount,
+    locale: locale,
+    provider: provider,
+  );
+
+  @override
+  Future<StorePurchaseIntent> startStoreTip(
+    String episodeInternalId, {
+    required int amount,
+    required InAppPurchaseStore store,
+  }) => _api.startStoreTip(episodeInternalId, amount: amount, store: store);
 }
