@@ -164,7 +164,7 @@ gh run list --workflow release-notes.yml --branch vX.Y.Z --limit 1 --json databa
 gh run watch <run id> --exit-status
 ```
 
-The jobs run in order — `Check version`, then `Images` (one `Images / Build / <name> (<arch>)` per image and architecture, then `Images / Scan`, then `Images / Publish`), then `Publish release` — and each one starts only once the one before it succeeds.
+The jobs run in order — `Check version`, then `Images` (one `Images / Build / <name> (<arch>)` per image and architecture, then `Images / Scan`, then `Images / Publish`), with `Write notes` running beside `Images`, then `Publish release` — and each one starts only once the ones before it succeed.
 
 ### When `Check version` refuses the tag
 
