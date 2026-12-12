@@ -35,9 +35,12 @@ export const apiClient = createPublicApiClient({
 });
 
 /**
- * Call options for a sessionless call the API holds against the client's
- * address: sign-in, sign-up, a password reset, a guest's contact message. Only a call
- * with a session gets the address from the interceptor.
+ * Call options for every call sent for one person without a session, outside
+ * a shared `"use cache"` scope: sign-in, sign-up, a password reset, a link's
+ * token, a guest's contact message, a signed-out checkout. Without them the
+ * API takes the call for the app's own, made for every reader at once, and
+ * holds no one client to it; only a call with a session gets the address from
+ * the interceptor.
  */
 export const buildClientAddressHeaders = async () => {
   const forwarded = await readForwardedHeaders();

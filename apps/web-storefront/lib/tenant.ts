@@ -24,7 +24,7 @@ import type {
 } from "@publira/utils/theme-css-variables";
 import { cacheLife } from "next/cache";
 
-import { apiClient } from "./api-client";
+import { apiClient, buildClientAddressHeaders } from "./api-client";
 import { toTenantAppPayments, toTenantSales } from "./app-payments";
 import type { TenantAppPayments, TenantSales } from "./app-payments";
 import { applyCacheTag, tenantSiteTag, tenantThemeTag } from "./cache-tags";
@@ -976,10 +976,13 @@ export const readConsentPageVersionIds = async (
   tenantId: string,
   locale: Locale
 ): Promise<string[]> => {
-  const response = await apiClient.tenant.getTenantLegalPages({
-    locale,
-    tenant: { tenantId: tenantId.trim() },
-  });
+  const response = await apiClient.tenant.getTenantLegalPages(
+    {
+      locale,
+      tenant: { tenantId: tenantId.trim() },
+    },
+    await buildClientAddressHeaders()
+  );
 
   return consentPages({
     privacyPage: toTenantLegalPage(response.privacyPage),

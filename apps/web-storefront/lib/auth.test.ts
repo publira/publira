@@ -1736,10 +1736,10 @@ describe("web-storefront auth", () => {
     await expect(verifyPublicEmail("token_abc", "TENANT001")).resolves.toBe(
       true
     );
-    expect(mockVerifyUserEmail).toHaveBeenCalledWith({
-      tenant: { tenantId: "TENANT001" },
-      token: "token_abc",
-    });
+    expect(mockVerifyUserEmail).toHaveBeenCalledWith(
+      { tenant: { tenantId: "TENANT001" }, token: "token_abc" },
+      { headers: { "X-Forwarded-For": "203.0.113.7" } }
+    );
   });
 
   it("verifyPublicEmail: answers false when the API refuses the token", async () => {

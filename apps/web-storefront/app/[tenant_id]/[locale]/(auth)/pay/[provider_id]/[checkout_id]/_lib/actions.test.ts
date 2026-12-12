@@ -16,6 +16,8 @@ vi.mock("#lib/api-client", () => ({
   apiClient: {
     purchase: { completeBrowserCheckout: mockCompleteBrowserCheckout },
   },
+  buildClientAddressHeaders: () =>
+    Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -53,12 +55,15 @@ describe("completeBrowserCheckoutAction", () => {
     const result = await completeBrowserCheckoutAction(formData());
 
     expect(mockAssertSameOrigin).toHaveBeenCalled();
-    expect(mockCompleteBrowserCheckout).toHaveBeenCalledWith({
-      checkoutId,
-      paymentId: "pay_0001",
-      provider: "paidy",
-      tenant: { tenantId },
-    });
+    expect(mockCompleteBrowserCheckout).toHaveBeenCalledWith(
+      {
+        checkoutId,
+        paymentId: "pay_0001",
+        provider: "paidy",
+        tenant: { tenantId },
+      },
+      { headers: { "X-Forwarded-For": "203.0.113.7" } }
+    );
     expect(result).toStrictEqual({ message: "", ok: true });
     expect(mockUpdateTag).toHaveBeenCalledWith(tenantReaderAccessTag(tenantId));
     expect(mockUpdateTag).toHaveBeenCalledWith(tenantPurchasesTag(tenantId));
