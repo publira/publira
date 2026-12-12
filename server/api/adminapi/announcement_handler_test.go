@@ -267,6 +267,58 @@ func TestCreateAnnouncementRefusesADeliveryItDoesNotKnow(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
+// A link an announcement carries is a path on the tenant's site or an absolute
+// http(s) URL. A path a browser would read as another site is refused before
+// anything is written: "//" and "/\" open another host, and so does a tab or a
+// line break that a browser drops from between two slashes.
+func TestCreateAnnouncementRefusesALinkThatLeavesTheSite(t *testing.T) {
+	tests := []struct {
+		name string
+		link string
+	}{
+		{name: "two slashes", link: "//evil.example"},
+		{name: "slash and backslash", link: `/\evil.example`},
+		{name: "tab between slashes", link: "/\t/evil.example"},
+		{name: "line break between slashes", link: "/\n/evil.example"},
+		{name: "another scheme", link: "mailto:ops@example.com"},
+	}
+
+	for _, test := range tests {
+		link := test.link
+		t.Run(test.name, func(t *testing.T) {
+			tenantID := uuid.Must(uuid.NewV7())
+			client, mock, sessionToken := newAnnouncementClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC().Truncate(time.Microsecond))
+
+			_, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{
+				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Update", Body: "Body"}},
+				LinkUrl:      link,
+			})
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("CreateAnnouncement(link %q) error = %v, want invalid_argument", link, err)
+			}
+
+			assertExpectations(t, mock)
+		})
+	}
+}
+
+func TestIsValidAnnouncementLinkURLKeepsPathsAndHTTPURLs(t *testing.T) {
+	for _, link := range []string{
+		"",
+		"/",
+		"/series/S001",
+		"/pages/maintenance?from=banner#top",
+		`/search?q=a\b`,
+		"https://example.com/status",
+		"http://example.com/status",
+	} {
+		if !isValidAnnouncementLinkURL(link) {
+			t.Errorf("isValidAnnouncementLinkURL(%q) = false, want true", link)
+		}
+	}
+}
+
 // What CreateAnnouncement refuses before it writes anything: a locale the
 // tenant does not offer, a locale named twice, a translation missing its title
 // or body, and copy with nothing in the default locale, which is what a reader

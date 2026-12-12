@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -30,12 +31,20 @@ const (
 	announcementTypeAdmin        = "announcement"
 )
 
+// isValidAnnouncementLinkURL reports whether raw is a link an announcement may
+// carry: none, a path on the tenant's site, or an absolute http(s) URL. A path
+// that starts with "//" or "/\" is refused, and so is a link holding a control
+// character, because a browser reads "/\" as "//", drops a tab or a line break
+// wherever it stands, and then leaves the site for the host that follows.
 func isValidAnnouncementLinkURL(raw string) bool {
 	if raw == "" {
 		return true
 	}
+	if strings.ContainsFunc(raw, unicode.IsControl) {
+		return false
+	}
 	if strings.HasPrefix(raw, "/") {
-		return true
+		return !strings.HasPrefix(raw, "//") && !strings.HasPrefix(raw, `/\`)
 	}
 	return strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")
 }
