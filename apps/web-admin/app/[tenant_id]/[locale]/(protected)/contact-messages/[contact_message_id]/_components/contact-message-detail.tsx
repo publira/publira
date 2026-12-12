@@ -14,6 +14,7 @@ import {
   contactMessageStatusTone,
 } from "../../_components/contact-message-status-label";
 import type { ContactMessageItem } from "../../contact-message-types";
+import { mailtoHref } from "../_lib/mailto-href";
 import { MarkHandledButton } from "./mark-handled-button";
 import { ReopenMessageButton } from "./reopen-message-button";
 
@@ -141,7 +142,7 @@ export const ContactMessageDetail = ({
               answer from their own. */}
           <a
             className="underline underline-offset-4"
-            href={`mailto:${contactMessage.replyToEmail}`}
+            href={mailtoHref(contactMessage.replyToEmail)}
           >
             {contactMessage.replyToEmail}
           </a>
