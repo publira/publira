@@ -13,6 +13,7 @@ import {
   CREATOR_PAGES_OTHER_AUTHORS_COMMENT,
   CREATOR_PAGES_OTHER_AUTHORS_SERIES,
   CREATOR_PAGES_SCENARIO,
+  CREATOR_PAGES_UNLINKED_AUTHOR,
 } from "../src/scenarios/creator-pages";
 import { CREATOR_READER } from "../src/scenarios/creator-reader";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
@@ -25,7 +26,34 @@ const AUTHOR_PAGES_LINK = "Your author pages";
 
 const authorPath = (id: string) => `/my/creators/${id}`;
 
-const statementPath = `${authorPath(FIRST_AUTHOR.id)}/statements/${CREATOR_PAGES_DECEMBER.period}`;
+const statementPathOf = (id: string) =>
+  `${authorPath(id)}/statements/${CREATOR_PAGES_DECEMBER.period}`;
+
+const statementPath = statementPathOf(FIRST_AUTHOR.id);
+
+/** The Route Handler the statement's **Download CSV** link points at. */
+const statementCsvUrl = (id: string) =>
+  `${WEB_STOREFRONT_BASE_URL}/api/v1/my/creators/${id}/statements/${CREATOR_PAGES_DECEMBER.period}/csv?locale=en`;
+
+/**
+ * The status the statement CSV answers the signed-in browser with, without
+ * following a redirect: a refusal has to be the 404 itself, not a sign-in
+ * screen the request was sent on to.
+ */
+const statementCsvStatus = async (page: Page, id: string) => {
+  const response = await page.request.get(statementCsvUrl(id), {
+    maxRedirects: 0,
+  });
+
+  return response.status();
+};
+
+const expectNotFound = async (page: Page, path: string) => {
+  await page.goto(`${WEB_STOREFRONT_BASE_URL}${path}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" })
+  ).toBeVisible();
+};
 
 const commentsPath = `${authorPath(FIRST_AUTHOR.id)}/comments`;
 
@@ -52,7 +80,9 @@ const lineRows = (page: Page) =>
 /**
  * What a reader linked to Authors reads of them from My Page: each Author's
  * figures, the closed months with the lines that name them, the download of
- * those lines, and the comments on their episodes. The pages and the sales are tenant settings, so the suite
+ * those lines, and the comments on their episodes. Another Author's page,
+ * statement, and download are not found, for a linked reader and an unlinked
+ * one alike. The pages and the sales are tenant settings, so the suite
  * applies them itself and runs in order.
  */
 test.describe.configure({ mode: "serial" });
@@ -213,6 +243,33 @@ test.describe("web-storefront Author pages", () => {
     await page.waitForURL(`**${members.episodePath}`);
   });
 
+  test("a linked reader finds the page, the statement, and the CSV of an Author they are not linked to not found", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      CREATOR_READER,
+      authorPath(FIRST_AUTHOR.id),
+      WEB_STOREFRONT_BASE_URL
+    );
+    await expect(
+      page.getByRole("navigation", { name: "Your authors" })
+    ).not.toContainText(CREATOR_PAGES_UNLINKED_AUTHOR.name);
+
+    // December credits the unlinked Author too, so the month exists for them,
+    // and the same request for the reader's own Author is answered.
+    expect(await statementCsvStatus(page, FIRST_AUTHOR.id)).toBe(200);
+    expect(
+      await statementCsvStatus(page, CREATOR_PAGES_UNLINKED_AUTHOR.id)
+    ).toBe(404);
+
+    await expectNotFound(page, authorPath(CREATOR_PAGES_UNLINKED_AUTHOR.id));
+    await expectNotFound(
+      page,
+      statementPathOf(CREATOR_PAGES_UNLINKED_AUTHOR.id)
+    );
+  });
+
   test("with sales hidden, the pages show no amount and no statement", async ({
     page,
   }) => {
@@ -240,10 +297,7 @@ test.describe("web-storefront Author pages", () => {
       await expect(statementsSection(page)).toHaveCount(0);
       await expect(page.getByText("¥")).toHaveCount(0);
 
-      await page.goto(`${WEB_STOREFRONT_BASE_URL}${statementPath}`);
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Page not found" })
-      ).toBeVisible();
+      await expectNotFound(page, statementPath);
     } finally {
       showSales(true);
     }
@@ -269,9 +323,8 @@ test.describe("web-storefront Author pages", () => {
     await page.goto(`${WEB_STOREFRONT_BASE_URL}/my/creators`);
     await page.waitForURL((url) => url.pathname.endsWith("/my"));
 
-    await page.goto(`${WEB_STOREFRONT_BASE_URL}${commentsPath}`);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Page not found" })
-    ).toBeVisible();
+    await expectNotFound(page, commentsPath);
+    await expectNotFound(page, statementPath);
+    expect(await statementCsvStatus(page, FIRST_AUTHOR.id)).toBe(404);
   });
 });

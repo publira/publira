@@ -17,6 +17,7 @@ import {
 import {
   EPISODE_COMMENTS_AUTHOR,
   EPISODE_COMMENTS_EPISODE,
+  EPISODE_COMMENTS_PAID_PATH,
   EPISODE_COMMENTS_PATH,
   EPISODE_COMMENTS_READER,
   EPISODE_COMMENTS_SCENARIO,
@@ -272,6 +273,69 @@ test.describe("web-storefront episode comments", () => {
     // list holds it too. Poll for the reload, the way the reader-side
     // assertion above does.
     await pollEpisodePage(page, () => page.getByText(body).count()).toBe(0);
+  });
+
+  test("a reader is offered no deletion of another reader's comment", async ({
+    browser,
+    page,
+  }) => {
+    const body = uniqueCommentBody("A comment only its author may delete.");
+    await signInAsMember(
+      page,
+      EPISODE_COMMENTS_AUTHOR,
+      EPISODE_COMMENTS_PATH,
+      WEB_STOREFRONT_EPISODE_COMMENTS_BASE_URL
+    );
+    await page.goto(episodeUrl);
+    await postComment(page, body);
+    await expect(page.getByText("Your comment has been posted.")).toBeVisible();
+
+    const readerContext = await browser.newContext();
+    const readerPage = await readerContext.newPage();
+
+    try {
+      await signInAsMember(
+        readerPage,
+        EPISODE_COMMENTS_READER,
+        EPISODE_COMMENTS_PATH,
+        WEB_STOREFRONT_EPISODE_COMMENTS_BASE_URL
+      );
+      await pollEpisodePage(readerPage, () =>
+        readerPage.getByText(body).count()
+      ).toBe(1);
+
+      const comment = readerPage
+        .getByRole("listitem")
+        .filter({ hasText: body });
+
+      // The report control is there, so the row's controls have rendered and
+      // the missing deletion is an answer rather than a row still loading.
+      await expect(
+        comment.getByRole("button", { name: /^Report the comment/u })
+      ).toBeVisible();
+      await expect(
+        comment.getByRole("button", { name: /^Delete/u })
+      ).toHaveCount(0);
+    } finally {
+      await readerContext.close();
+    }
+  });
+
+  test("a reader who has not bought a paid episode is offered no comment form on it", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      EPISODE_COMMENTS_READER,
+      EPISODE_COMMENTS_PAID_PATH,
+      WEB_STOREFRONT_EPISODE_COMMENTS_BASE_URL
+    );
+
+    // The gate stands where the episode's pages would be, and the comments
+    // are what follows the last of those pages.
+    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(commentsTrigger(page)).toHaveCount(0);
+    await expect(commentBox(page)).toHaveCount(0);
   });
 
   test("a reader reports another reader's comment once, however many times they send it", async ({
