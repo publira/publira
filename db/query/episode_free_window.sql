@@ -238,10 +238,10 @@ RETURNING w.id,
     )::uuid AS series_id;
 
 -- name: ListEpisodeFreeWindowBoundariesDueAcrossTenants :many
--- Every window with a boundary the apply-free-windows batch has not dropped
--- the site caches for yet. A window whose start and end both passed while the
--- batch was down comes back with both flags set, and one revalidation answers
--- for both.
+-- Every window with a boundary the worker's apply-free-windows job has not
+-- dropped the site caches for yet. A window whose start and end both passed
+-- while the job was not running comes back with both flags set, and one
+-- revalidation answers for both.
 --
 -- This spans every tenant, so the connection must bypass RLS.
 SELECT w.id,
