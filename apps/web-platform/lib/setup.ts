@@ -15,6 +15,7 @@ import { cacheTag } from "next/cache";
 
 import { apiClient, buildInitialSetupHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
+import { passwordRefusalMessage } from "./password-refusal";
 import { platformSetupStatusCacheTag } from "./setup-status";
 
 /**
@@ -225,6 +226,12 @@ export const createInitialUser = async ({
     // the operator can pick another from the same list.
     if (rpcErrorHasFieldViolation(error, "default_timezone")) {
       overrides["invalid-argument"] = t("platform.auth.setup.timezone_invalid");
+    }
+
+    const passwordRefusal = passwordRefusalMessage(t, error, "password");
+
+    if (passwordRefusal) {
+      overrides["invalid-argument"] = passwordRefusal;
     }
 
     return {

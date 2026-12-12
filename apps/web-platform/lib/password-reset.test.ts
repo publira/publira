@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  BadRequestSchema,
+  Code,
+  ConnectError,
+} from "@publira/api-client/errors";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -109,6 +113,30 @@ describe("confirmPlatformPasswordReset", () => {
       reason: "expired",
     });
   });
+
+  // The API refuses the password before it reads the link, so a refusal for
+  // the password keeps the operator on the form rather than the invalid-link
+  // screen.
+  it.each([
+    ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
+    ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+  ])(
+    "keeps the form open saying why the API refused the password (%s)",
+    async (reason, message) => {
+      mockConfirmPasswordReset.mockRejectedValueOnce(
+        new ConnectError("refused", Code.InvalidArgument, undefined, [
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field: "new_password", reason }] },
+          },
+        ])
+      );
+
+      await expect(
+        confirmPlatformPasswordReset(TOKEN, "short", "en")
+      ).resolves.toEqual({ message, ok: false, reason: "password" });
+    }
+  );
 
   it("treats not_found as an invalid link", async () => {
     mockConfirmPasswordReset.mockRejectedValueOnce(

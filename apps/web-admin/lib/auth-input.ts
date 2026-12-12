@@ -12,6 +12,11 @@
  */
 
 import type { Locale } from "@publira/i18n";
+import {
+  isPasswordTooLong,
+  isPasswordTooShort,
+  PASSWORD_MIN_LENGTH,
+} from "@publira/utils/password";
 import { searchParamString } from "@publira/utils/search-params";
 import { z } from "zod";
 
@@ -156,4 +161,28 @@ export const passwordFormSchema = async (locale: Locale) => {
   const required = t("admin.auth.fields.password_required");
 
   return z.string({ error: required }).min(1, required).max(1024);
+};
+
+/**
+ * A password the account is being given, by accepting an invitation or by a
+ * reset. The API refuses one outside the length `@publira/utils/password`
+ * states; checking it here says why before the request is sent. A password
+ * typed to sign in stays {@link passwordFormSchema}: an account given a shorter
+ * one before the rule still has to be able to use it.
+ */
+export const newPasswordFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+  const required = t("admin.auth.fields.password_required");
+
+  return z
+    .string({ error: required })
+    .min(1, required)
+    .refine((value) => !isPasswordTooShort(value), {
+      error: t("admin.auth.fields.password_too_short", {
+        count: PASSWORD_MIN_LENGTH,
+      }),
+    })
+    .refine((value) => !isPasswordTooLong(value), {
+      error: t("admin.auth.fields.password_too_long"),
+    });
 };

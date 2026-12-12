@@ -437,6 +437,31 @@ describe("createInitialUser", () => {
     });
   });
 
+  it.each([
+    ["PASSWORD_TOO_SHORT", "Enter a password of at least 8 characters."],
+    ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
+  ])("says why the API refused the password (%s)", async (reason, message) => {
+    mockCreateInitialUser.mockRejectedValueOnce(
+      new ConnectError("refused", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "password", reason }] },
+        },
+      ])
+    );
+
+    await expect(
+      createInitialUser({
+        defaultLocale: "en",
+        defaultTimezone: "UTC",
+        email: "admin@example.com",
+        locale: "en",
+        name: "Admin",
+        password: "short",
+      })
+    ).resolves.toEqual({ message, alreadyCompleted: false, ok: false });
+  });
+
   it("renders the failure copy in the locale it was given, so locale=ja is Japanese", async () => {
     mockCreateInitialUser.mockRejectedValueOnce(
       new ConnectError("setup already completed", Code.AlreadyExists)

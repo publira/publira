@@ -14,7 +14,7 @@ import { signupPublic } from "#lib/auth";
 import {
   birthDateFormSchema,
   emailFormSchema,
-  passwordFormSchema,
+  newPasswordFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
 import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
@@ -27,6 +27,7 @@ import {
 import { emailRefusalMessage } from "#lib/email-refusal-message";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { passwordRefusalMessage } from "#lib/password-refusal-message";
 import { readConsentPageVersionIds } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
@@ -37,7 +38,7 @@ const signupFormSchema = async (locale: Locale) => {
     getMessagesFor(locale),
     birthDateFormSchema(locale),
     emailFormSchema(locale),
-    passwordFormSchema(locale),
+    newPasswordFormSchema(locale),
     tenantIdFormSchema(locale),
   ]);
 
@@ -189,7 +190,11 @@ export const signupAction = async (
         emailRefusalMessage(
           t,
           signup.emailRefusal,
-          t("storefront.auth.errors.signup_failed")
+          passwordRefusalMessage(
+            t,
+            signup.passwordRefusal,
+            t("storefront.auth.errors.signup_failed")
+          )
         )
       ),
       ok: false,

@@ -1132,6 +1132,9 @@
         "invalid_token": "此確認連結無效。",
         "password_label": "密碼",
         "password_required": "請輸入密碼。",
+        "password_requirement": "請輸入至少{$count :integer}個字元。",
+        "password_too_long": "密碼過長，請輸入更短的密碼。",
+        "password_too_short": "請輸入至少{$count :integer}個字元的密碼。",
         "tenant_missing": "找不到租戶ID。"
       },
       "forgot_password": {
@@ -5975,6 +5978,9 @@
         "invalid_token": "此確認連結無效。",
         "password_label": "密碼",
         "password_required": "請輸入密碼。",
+        "password_requirement": "請輸入至少{$count :integer}個字元。",
+        "password_too_long": "密碼過長，請輸入更短的密碼。",
+        "password_too_short": "請輸入至少{$count :integer}個字元的密碼。",
         "sent_to": "寄送至：{$email}",
         "tenant_missing": "找不到租戶ID。",
         "to_login": "返回登入"
@@ -8501,7 +8507,10 @@
         "email_required": "請輸入電子郵件地址。",
         "invalid_token": "此確認連結無效。",
         "password_label": "密碼",
-        "password_required": "請輸入密碼。"
+        "password_required": "請輸入密碼。",
+        "password_requirement": "請輸入至少{$count :integer}個字元。",
+        "password_too_long": "密碼過長，請輸入更短的密碼。",
+        "password_too_short": "請輸入至少{$count :integer}個字元的密碼。"
       },
       "login": {
         "eyebrow": "平台主控台登入",

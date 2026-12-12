@@ -224,6 +224,33 @@ describe("setupAction", () => {
     expect(mockCreateInitialUser).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "under the minimum",
+      "short12",
+      "Enter a password of at least 8 characters.",
+    ],
+    [
+      "over the byte limit",
+      "a".repeat(73),
+      "This password is too long. Enter a shorter one.",
+    ],
+  ])(
+    "rejects a password %s before saving anything",
+    async (_case, password, message) => {
+      mockLocaleCookie.mockReturnValue("en");
+      const { setupAction } = await import("./actions");
+
+      const result = await setupAction(
+        null,
+        setupFormData({ confirmPassword: password, password })
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockCreateInitialUser).not.toHaveBeenCalled();
+    }
+  );
+
   it("words its failures in the language a supported locale cookie chose", async () => {
     mockLocaleCookie.mockReturnValue("en");
     mockCreateInitialUser.mockResolvedValueOnce({

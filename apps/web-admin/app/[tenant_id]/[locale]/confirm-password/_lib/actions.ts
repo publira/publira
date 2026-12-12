@@ -11,6 +11,7 @@ import { getActionLocale } from "#lib/action-messages";
 import { confirmAdminPasswordReset } from "#lib/admin-auth";
 import {
   authTokenFormSchema,
+  newPasswordFormSchema,
   passwordFormSchema,
   tenantIdFormSchema,
 } from "#lib/auth-input";
@@ -33,7 +34,7 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
   return z
     .object({
       confirmPassword: await passwordFormSchema(locale),
-      password: await passwordFormSchema(locale),
+      password: await newPasswordFormSchema(locale),
       tenantId: await tenantIdFormSchema(locale),
       token: await authTokenFormSchema(locale),
     })

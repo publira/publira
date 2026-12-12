@@ -1132,6 +1132,9 @@
         "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
         "password_label": "パスワード",
         "password_required": "パスワードを入力してください。",
+        "password_requirement": "{$count :integer}文字以上で入力してください。",
+        "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
+        "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
         "tenant_missing": "テナントIDが見つかりません。URLを確認してください。"
       },
       "forgot_password": {
@@ -5975,6 +5978,9 @@
         "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
         "password_label": "パスワード",
         "password_required": "パスワードを入力してください。",
+        "password_requirement": "{$count :integer}文字以上で入力してください。",
+        "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
+        "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
         "sent_to": "送信先は{$email}です。",
         "tenant_missing": "テナントIDが見つかりません。URLを確認してください。",
         "to_login": "ログイン画面へ戻る"
@@ -8501,7 +8507,10 @@
         "email_required": "メールアドレスを入力してください。",
         "invalid_token": "確認リンクが無効です。新しい確認メールをリクエストしてください。",
         "password_label": "パスワード",
-        "password_required": "パスワードを入力してください。"
+        "password_required": "パスワードを入力してください。",
+        "password_requirement": "{$count :integer}文字以上で入力してください。",
+        "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
+        "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。"
       },
       "login": {
         "eyebrow": "プラットフォーム管理画面ログイン",

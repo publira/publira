@@ -16,6 +16,7 @@ const {
   mockRenamePasskey,
   mockBeginPasskeyLogin,
   mockCacheLife,
+  mockChangePassword,
   mockCacheTag,
   mockConfirmEmailChange,
   mockConfirmPasswordReset,
@@ -47,6 +48,7 @@ const {
   mockBeginPasskeyRegistration: vi.fn(),
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockChangePassword: vi.fn(),
   mockConfirmEmailChange: vi.fn(),
   mockConfirmPasswordReset: vi.fn(),
   mockCreateUser: vi.fn(),
@@ -90,6 +92,7 @@ vi.mock("./api-client", () => ({
       beginPasskeyConfirmation: mockBeginPasskeyConfirmation,
       beginPasskeyLogin: mockBeginPasskeyLogin,
       beginPasskeyRegistration: mockBeginPasskeyRegistration,
+      changePassword: mockChangePassword,
       confirmEmailChange: mockConfirmEmailChange,
       confirmPasswordReset: mockConfirmPasswordReset,
       createUser: mockCreateUser,
@@ -169,6 +172,15 @@ const ICON_USER = {
   publicId: "U001",
   role: "reader",
 };
+
+/** The API's refusal of the new password in `field`, for `reason`. */
+const passwordLengthError = (field: string, reason: string): ConnectError =>
+  new ConnectError("refused", Code.InvalidArgument, undefined, [
+    {
+      desc: BadRequestSchema,
+      value: { fieldViolations: [{ field, reason }] },
+    },
+  ]);
 
 describe("web-storefront auth", () => {
   beforeEach(() => {
@@ -1028,6 +1040,35 @@ describe("web-storefront auth", () => {
     }
   );
 
+  it.each([
+    ["PASSWORD_TOO_SHORT", "too_short"],
+    ["PASSWORD_TOO_LONG", "too_long"],
+  ] as const)(
+    "signupPublic: reports a password refused for its length (%s)",
+    async (reason, passwordRefusal) => {
+      const { signupPublic } = await importAuth();
+      mockCreateUser.mockRejectedValueOnce(
+        new ConnectError("refused", Code.InvalidArgument, undefined, [
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field: "password", reason }] },
+          },
+        ])
+      );
+
+      await expect(
+        signupPublic({
+          agreedPageVersionIds: [],
+          birthDate: "",
+          email: "reader@example.com",
+          name: "Reader",
+          password: "pw",
+          tenantId: "TENANT001",
+        })
+      ).resolves.toEqual({ passwordRefusal, ok: false, refusal: "rejected" });
+    }
+  );
+
   it("signupPublic: names no refusal for another invalid field", async () => {
     const { signupPublic } = await importAuth();
     mockCreateUser.mockRejectedValueOnce(
@@ -1176,6 +1217,68 @@ describe("web-storefront auth", () => {
 
       await expect(call()).rejects.toThrow("boom");
     });
+  });
+
+  it.each([
+    ["PASSWORD_TOO_SHORT", "too_short"],
+    ["PASSWORD_TOO_LONG", "too_long"],
+  ] as const)(
+    "confirmPublicPasswordReset: reports a new password refused for its length (%s)",
+    async (reason, passwordRefusal) => {
+      const { confirmPublicPasswordReset } = await importAuth();
+      mockConfirmPasswordReset.mockRejectedValueOnce(
+        passwordLengthError("new_password", reason)
+      );
+
+      await expect(
+        confirmPublicPasswordReset("token", "short", "TENANT001")
+      ).resolves.toEqual({ passwordRefusal, ok: false, refusal: "rejected" });
+    }
+  );
+
+  it("changePublicPassword: hands back the session that replaces the ended one", async () => {
+    const { changePublicPassword } = await importAuth();
+    mockChangePassword.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2026-12-13T00:00:00Z", token: "replacement" },
+    });
+
+    await expect(
+      changePublicPassword("TENANT001", "current-pass", "new-pass", "sid_001")
+    ).resolves.toEqual({
+      ok: true,
+      session: {
+        accessToken: "replacement",
+        expiresAt: new Date("2026-12-13T00:00:00Z"),
+      },
+    });
+  });
+
+  it.each([
+    ["PASSWORD_TOO_SHORT", "too_short"],
+    ["PASSWORD_TOO_LONG", "too_long"],
+  ] as const)(
+    "changePublicPassword: reports a new password refused for its length (%s)",
+    async (reason, passwordRefusal) => {
+      const { changePublicPassword } = await importAuth();
+      mockChangePassword.mockRejectedValueOnce(
+        passwordLengthError("new_password", reason)
+      );
+
+      await expect(
+        changePublicPassword("TENANT001", "current-pass", "short", "sid_001")
+      ).resolves.toEqual({ ok: false, passwordRefusal });
+    }
+  );
+
+  it("changePublicPassword: names no refusal for a wrong current password", async () => {
+    const { changePublicPassword } = await importAuth();
+    mockChangePassword.mockRejectedValueOnce(
+      passwordLengthError("current_password", "")
+    );
+
+    await expect(
+      changePublicPassword("TENANT001", "wrong-pass", "new-pass", "sid_001")
+    ).resolves.toEqual({ ok: false });
   });
 
   it("requestPublicEmailChange: confirms an account without a password with a passkey", async () => {

@@ -7,7 +7,11 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { authTokenFormSchema, passwordFormSchema } from "#lib/auth-input";
+import {
+  authTokenFormSchema,
+  newPasswordFormSchema,
+  passwordFormSchema,
+} from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -27,7 +31,7 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
   const [t, confirmPassword, password, token] = await Promise.all([
     getMessagesFor(locale),
     passwordFormSchema(locale),
-    passwordFormSchema(locale),
+    newPasswordFormSchema(locale),
     authTokenFormSchema(locale),
   ]);
 
