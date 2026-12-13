@@ -127,3 +127,22 @@ func TestAppleClientTellsARefusedGrantFromARefusedClient(t *testing.T) {
 		}
 	}
 }
+
+func TestAppleClientRefusesAUsableAnswerWithoutARefreshToken(t *testing.T) {
+	creds := signin.AppleCredentials{TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: signintest.PrivateKeyPEM(t)}
+	client, _ := newAppleServer(t, http.StatusOK, `{"access_token":"a","id_token":"i"}`)
+
+	if refreshToken, err := client.ExchangeCode(context.Background(), creds, servicesID, "code", ""); err == nil || refreshToken != "" {
+		t.Fatalf("ExchangeCode = (%q, %v), want an error and no refresh token", refreshToken, err)
+	}
+}
+
+func TestAppleClientReportsAnUnusableNonJSONAnswer(t *testing.T) {
+	creds := signin.AppleCredentials{TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: signintest.PrivateKeyPEM(t)}
+	client, _ := newAppleServer(t, http.StatusBadGateway, "<html>upstream unavailable</html>")
+
+	_, err := client.ExchangeCode(context.Background(), creds, servicesID, "code", "")
+	if err == nil || errors.Is(err, signin.ErrInvalidGrant) || errors.Is(err, signin.ErrInvalidClient) {
+		t.Fatalf("ExchangeCode error = %v, want an unclassified HTTP error", err)
+	}
+}

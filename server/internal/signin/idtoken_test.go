@@ -82,17 +82,25 @@ func TestVerifyRefusesATokenThatIsNotForThisSignIn(t *testing.T) {
 	valid := signintest.Token{Issuer: signin.GoogleIssuer, Subject: "google-subject", Audience: webClientID, Email: "reader@example.com", Nonce: nonce}
 
 	for _, tc := range []struct {
-		name     string
-		provider string
-		signer   *signintest.Provider
-		change   func(*signintest.Token)
-		nonce    string
+		name       string
+		provider   string
+		signer     *signintest.Provider
+		change     func(*signintest.Token)
+		nonce      string
+		blankNonce bool
+		audiences  []string
 	}{
 		{name: "another client's token", signer: google, change: func(tok *signintest.Token) { tok.Audience = "999-other.apps.googleusercontent.com" }},
 		{name: "another issuer", signer: google, change: func(tok *signintest.Token) { tok.Issuer = "https://evil.example.com" }},
+		{name: "HS256", signer: google, change: func(tok *signintest.Token) { tok.SigningMethod = "HS256" }},
+		{name: "none", signer: google, change: func(tok *signintest.Token) { tok.SigningMethod = "none" }},
 		{name: "expired", signer: google, change: func(tok *signintest.Token) { tok.ExpiresAt = time.Now().Add(-time.Hour) }},
+		{name: "no expiry", signer: google, change: func(tok *signintest.Token) { tok.OmitExpiresAt = true }},
+		{name: "issued in the future", signer: google, change: func(tok *signintest.Token) { tok.IssuedAt = time.Now().Add(time.Hour) }},
+		{name: "no audiences", signer: google, change: func(*signintest.Token) {}, audiences: []string{}},
 		{name: "another nonce", signer: google, change: func(*signintest.Token) {}, nonce: "another-nonce"},
 		{name: "no nonce", signer: google, change: func(tok *signintest.Token) { tok.Nonce = "" }},
+		{name: "blank nonce argument", signer: google, change: func(*signintest.Token) {}, blankNonce: true},
 		{name: "no subject", signer: google, change: func(tok *signintest.Token) { tok.Subject = "" }},
 		{name: "signed by another key", signer: apple, change: func(*signintest.Token) {}},
 		{name: "a google token handed in as apple's", provider: signin.ProviderApple, signer: google, change: func(*signintest.Token) {}},
@@ -105,10 +113,14 @@ func TestVerifyRefusesATokenThatIsNotForThisSignIn(t *testing.T) {
 				provider = signin.ProviderGoogle
 			}
 			given := tc.nonce
-			if given == "" {
+			if given == "" && !tc.blankNonce {
 				given = nonce
 			}
-			_, err := verifier.Verify(context.Background(), provider, tc.signer.Sign(t, token), []string{webClientID}, given)
+			audiences := tc.audiences
+			if audiences == nil {
+				audiences = []string{webClientID}
+			}
+			_, err := verifier.Verify(context.Background(), provider, tc.signer.Sign(t, token), audiences, given)
 			if !errors.Is(err, signin.ErrInvalidToken) {
 				t.Fatalf("Verify error = %v, want ErrInvalidToken", err)
 			}
