@@ -226,6 +226,9 @@ const (
 	// ReasonTenantDeleting refuses resuming a tenant an operator asked to
 	// delete: the worker is erasing it.
 	ReasonTenantDeleting = "TENANT_DELETING"
+	// ReasonTenantSettingsChanged refuses a tenant settings save based on an
+	// older revision of the whole setting.
+	ReasonTenantSettingsChanged = "TENANT_SETTINGS_CHANGED"
 	// ReasonTenantNotSuspended refuses deleting a tenant that is not
 	// suspended: only a tenant already refused everywhere may be deleted.
 	ReasonTenantNotSuspended = "TENANT_NOT_SUSPENDED"

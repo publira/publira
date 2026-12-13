@@ -13,7 +13,7 @@ import (
 )
 
 const GetTenantCrawlerSettings = `-- name: GetTenantCrawlerSettings :one
-SELECT tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at
+SELECT tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at, revision
 FROM tenant_crawler_settings
 WHERE tenant_id = $1
 `
@@ -29,6 +29,88 @@ func (q *Queries) GetTenantCrawlerSettings(ctx context.Context, tenantID uuid.UU
 		pq.Array(&i.ExcludedPaths),
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
+const InsertTenantCrawlerSettings = `-- name: InsertTenantCrawlerSettings :one
+INSERT INTO tenant_crawler_settings (tenant_id, excluded_user_agents, excluded_paths)
+VALUES (
+    $1,
+    $2::text[],
+    $3::text[]
+)
+RETURNING tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at, revision
+`
+
+type InsertTenantCrawlerSettingsParams struct {
+	TenantID           uuid.UUID `json:"tenant_id"`
+	ExcludedUserAgents []string  `json:"excluded_user_agents"`
+	ExcludedPaths      []string  `json:"excluded_paths"`
+}
+
+func (q *Queries) InsertTenantCrawlerSettings(ctx context.Context, arg InsertTenantCrawlerSettingsParams) (TenantCrawlerSetting, error) {
+	row := q.db.QueryRowContext(ctx, InsertTenantCrawlerSettings, arg.TenantID, pq.Array(arg.ExcludedUserAgents), pq.Array(arg.ExcludedPaths))
+	var i TenantCrawlerSetting
+	err := row.Scan(
+		&i.TenantID,
+		pq.Array(&i.ExcludedUserAgents),
+		pq.Array(&i.ExcludedPaths),
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
+const LockTenantCrawlerSettings = `-- name: LockTenantCrawlerSettings :one
+SELECT tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at, revision
+FROM tenant_crawler_settings
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+func (q *Queries) LockTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (TenantCrawlerSetting, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantCrawlerSettings, tenantID)
+	var i TenantCrawlerSetting
+	err := row.Scan(
+		&i.TenantID,
+		pq.Array(&i.ExcludedUserAgents),
+		pq.Array(&i.ExcludedPaths),
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
+const UpdateTenantCrawlerSettings = `-- name: UpdateTenantCrawlerSettings :one
+UPDATE tenant_crawler_settings
+SET excluded_user_agents = $1::text[],
+    excluded_paths = $2::text[],
+    revision = revision + 1,
+    updated_at = NOW()
+WHERE tenant_id = $3
+RETURNING tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at, revision
+`
+
+type UpdateTenantCrawlerSettingsParams struct {
+	ExcludedUserAgents []string  `json:"excluded_user_agents"`
+	ExcludedPaths      []string  `json:"excluded_paths"`
+	TenantID           uuid.UUID `json:"tenant_id"`
+}
+
+func (q *Queries) UpdateTenantCrawlerSettings(ctx context.Context, arg UpdateTenantCrawlerSettingsParams) (TenantCrawlerSetting, error) {
+	row := q.db.QueryRowContext(ctx, UpdateTenantCrawlerSettings, pq.Array(arg.ExcludedUserAgents), pq.Array(arg.ExcludedPaths), arg.TenantID)
+	var i TenantCrawlerSetting
+	err := row.Scan(
+		&i.TenantID,
+		pq.Array(&i.ExcludedUserAgents),
+		pq.Array(&i.ExcludedPaths),
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -43,8 +125,9 @@ VALUES (
 UPDATE
 SET excluded_user_agents = EXCLUDED.excluded_user_agents,
     excluded_paths = EXCLUDED.excluded_paths,
+    revision = tenant_crawler_settings.revision + 1,
     updated_at = NOW()
-RETURNING tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at
+RETURNING tenant_id, excluded_user_agents, excluded_paths, created_at, updated_at, revision
 `
 
 type UpsertTenantCrawlerSettingsParams struct {
@@ -64,6 +147,7 @@ func (q *Queries) UpsertTenantCrawlerSettings(ctx context.Context, arg UpsertTen
 		pq.Array(&i.ExcludedPaths),
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }

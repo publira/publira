@@ -25,6 +25,7 @@ import (
 	"golang.org/x/net/idna"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/disposabledomains"
 	"github.com/publira/publira/server/internal/emailaddress"
 )
@@ -49,11 +50,14 @@ var (
 	// of two labels or more.
 	ErrInvalidEntry = errors.New("an entry must be an email address or a domain")
 	// ErrTooManyEntries refuses a list longer than MaxEntries.
-	ErrTooManyEntries = fmt.Errorf("at most %d entries may be listed", MaxEntries)
+	ErrTooManyEntries   = fmt.Errorf("at most %d entries may be listed", MaxEntries)
+	ErrRevisionConflict = errors.New("email rejection settings have changed since they were read")
 )
 
 // Settings is what a tenant refuses.
 type Settings struct {
+	// Revision is zero when the tenant has never saved the setting.
+	Revision int64
 	// RejectDisposableDomains applies the disposable-domain list the platform
 	// policy names. It refuses nothing on a platform that names none.
 	RejectDisposableDomains bool
@@ -86,6 +90,9 @@ type Querier interface {
 type Writer interface {
 	Querier
 	UpsertTenantEmailRejectionSettings(ctx context.Context, arg dbmodels.UpsertTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error)
+	LockTenantEmailRejectionSettings(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantEmailRejectionSetting, error)
+	InsertTenantEmailRejectionSettings(ctx context.Context, arg dbmodels.InsertTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error)
+	UpdateTenantEmailRejectionSettings(ctx context.Context, arg dbmodels.UpdateTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error)
 	DeleteTenantEmailRejectionEntries(ctx context.Context, tenantID uuid.UUID) error
 	InsertTenantEmailRejectionEntries(ctx context.Context, arg dbmodels.InsertTenantEmailRejectionEntriesParams) error
 }
@@ -104,6 +111,7 @@ func Get(ctx context.Context, q Querier, tenantID uuid.UUID) (Settings, error) {
 	switch {
 	case err == nil:
 		settings.RejectDisposableDomains = row.RejectDisposableDomains
+		settings.Revision = row.Revision
 	case !errors.Is(err, sql.ErrNoRows):
 		return Settings{}, fmt.Errorf("read the email rejection settings: %w", err)
 	}
@@ -117,16 +125,40 @@ func Get(ctx context.Context, q Querier, tenantID uuid.UUID) (Settings, error) {
 
 // Update replaces the tenant's settings with settings, whose entries it
 // normalizes first, and answers what it stored.
-func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings) (Settings, error) {
+func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings, expectedRevision *int64) (Settings, error) {
 	entries, err := NormalizeEntries(settings.Entries)
 	if err != nil {
 		return Settings{}, err
 	}
-	row, err := q.UpsertTenantEmailRejectionSettings(ctx, dbmodels.UpsertTenantEmailRejectionSettingsParams{
-		TenantID:                tenantID,
-		RejectDisposableDomains: settings.RejectDisposableDomains,
-	})
+	var row dbmodels.TenantEmailRejectionSetting
+	if expectedRevision == nil {
+		row, err = q.UpsertTenantEmailRejectionSettings(ctx, dbmodels.UpsertTenantEmailRejectionSettingsParams{
+			TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
+		})
+	} else {
+		current, lockErr := q.LockTenantEmailRejectionSettings(ctx, tenantID)
+		switch {
+		case errors.Is(lockErr, sql.ErrNoRows):
+			if *expectedRevision != 0 {
+				return Settings{}, ErrRevisionConflict
+			}
+			row, err = q.InsertTenantEmailRejectionSettings(ctx, dbmodels.InsertTenantEmailRejectionSettingsParams{
+				TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
+			})
+		case lockErr != nil:
+			return Settings{}, fmt.Errorf("lock the email rejection settings: %w", lockErr)
+		case current.Revision != *expectedRevision:
+			return Settings{}, ErrRevisionConflict
+		default:
+			row, err = q.UpdateTenantEmailRejectionSettings(ctx, dbmodels.UpdateTenantEmailRejectionSettingsParams{
+				TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
+			})
+		}
+	}
 	if err != nil {
+		if expectedRevision != nil && dberr.IsUniqueViolation(err) {
+			return Settings{}, ErrRevisionConflict
+		}
 		return Settings{}, fmt.Errorf("write the email rejection settings: %w", err)
 	}
 	if err := q.DeleteTenantEmailRejectionEntries(ctx, tenantID); err != nil {
@@ -140,7 +172,7 @@ func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings
 			return Settings{}, fmt.Errorf("write the email rejection entries: %w", err)
 		}
 	}
-	return Settings{RejectDisposableDomains: row.RejectDisposableDomains, Entries: entries}, nil
+	return Settings{RejectDisposableDomains: row.RejectDisposableDomains, Entries: entries, Revision: row.Revision}, nil
 }
 
 // Check answers whether the tenant refuses address, which must be a bare

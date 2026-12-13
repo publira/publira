@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect/v2"
@@ -58,6 +59,7 @@ func (s *adminServer) GetTenantEmailRejectionSettings(
 	return &publiraadminv1.GetTenantEmailRejectionSettingsResponse{
 		Settings:                      tenantEmailRejectionSettingsToProto(settings),
 		DisposableDomainListAvailable: available,
+		Revision:                      settings.Revision,
 	}, nil
 }
 
@@ -92,8 +94,11 @@ func (s *adminServer) UpdateTenantEmailRejectionSettings(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	settings, err := emailrejection.Update(ctx, txq, tenant.ID, input)
+	settings, err := emailrejection.Update(ctx, txq, tenant.ID, input, req.ExpectedRevision)
 	if err != nil {
+		if errors.Is(err, emailrejection.ErrRevisionConflict) {
+			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
+		}
 		return nil, s.internalDBError(ctx, "failed to update tenant email rejection settings", err, "tenant_id", tenant.ID.String())
 	}
 	if err := auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{
@@ -120,6 +125,7 @@ func (s *adminServer) UpdateTenantEmailRejectionSettings(
 	return &publiraadminv1.UpdateTenantEmailRejectionSettingsResponse{
 		Settings:                      tenantEmailRejectionSettingsToProto(settings),
 		DisposableDomainListAvailable: available,
+		Revision:                      settings.Revision,
 	}, nil
 }
 

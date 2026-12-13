@@ -63,6 +63,7 @@ func (s *adminServer) GetTenantCrawlerSettings(
 	return &publiraadminv1.GetTenantCrawlerSettingsResponse{
 		Settings:      tenantCrawlerSettingsToProto(settings),
 		KnownCrawlers: knownCrawlersToProto(),
+		Revision:      settings.Revision,
 	}, nil
 }
 
@@ -100,12 +101,15 @@ func (s *adminServer) UpdateTenantCrawlerSettings(
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to get tenant crawler settings", err, "tenant_id", tenant.ID.String())
 		}
-		if current.Equal(requested) {
+		if current.Equal(requested) && req.ExpectedRevision == nil {
 			stored = current
 			return nil, nil
 		}
-		stored, err = crawlersettings.Update(txCtx, q, tenant.ID, requested)
+		stored, err = crawlersettings.Update(txCtx, q, tenant.ID, requested, req.ExpectedRevision)
 		if err != nil {
+			if errors.Is(err, crawlersettings.ErrRevisionConflict) {
+				return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
+			}
 			return nil, s.internalDBError(ctx, "failed to update tenant crawler settings", err, "tenant_id", tenant.ID.String())
 		}
 		if err := s.writeTenantSettingAudit(txCtx, tenant, session, crawlersettings.ActionSettingsUpdated, crawlersettings.AuditTargetType); err != nil {
@@ -118,5 +122,6 @@ func (s *adminServer) UpdateTenantCrawlerSettings(
 
 	return &publiraadminv1.UpdateTenantCrawlerSettingsResponse{
 		Settings: tenantCrawlerSettingsToProto(stored),
+		Revision: stored.Revision,
 	}, nil
 }
