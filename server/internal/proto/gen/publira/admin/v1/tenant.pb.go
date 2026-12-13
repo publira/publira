@@ -4496,8 +4496,11 @@ type GetTenantEmailRejectionSettingsResponse struct {
 	// Whether the platform policy names a disposable-domain list. While it does
 	// not, reject_disposable_domains is stored and refuses nothing.
 	DisposableDomainListAvailable bool `protobuf:"varint,2,opt,name=disposable_domain_list_available,json=disposableDomainListAvailable,proto3" json:"disposable_domain_list_available,omitempty"`
-	unknownFields                 protoimpl.UnknownFields
-	sizeCache                     protoimpl.SizeCache
+	// Version of the saved row the settings were read at. Zero when the tenant
+	// has never saved these settings.
+	Revision      int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetTenantEmailRejectionSettingsResponse) Reset() {
@@ -4544,6 +4547,13 @@ func (x *GetTenantEmailRejectionSettingsResponse) GetDisposableDomainListAvailab
 	return false
 }
 
+func (x *GetTenantEmailRejectionSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type UpdateTenantEmailRejectionSettingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -4551,9 +4561,15 @@ type UpdateTenantEmailRejectionSettingsRequest struct {
 	// ones sent. Each entry is trimmed and lowercased, and duplicates are
 	// dropped; one that is neither an address nor a domain of two labels or
 	// more is invalid_argument on entries, and so is a list longer than 1000.
-	Settings      *TenantEmailRejectionSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Settings *TenantEmailRejectionSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	// Optional for compatibility with the previous release's console. When
+	// present, the revision the settings were derived from, as read from
+	// GetTenantEmailRejectionSettingsResponse.revision. Zero states that no row
+	// is expected to be saved yet. The write is refused with FAILED_PRECONDITION
+	// when the stored row moved on.
+	ExpectedRevision *int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateTenantEmailRejectionSettingsRequest) Reset() {
@@ -4600,10 +4616,18 @@ func (x *UpdateTenantEmailRejectionSettingsRequest) GetSettings() *TenantEmailRe
 	return nil
 }
 
+func (x *UpdateTenantEmailRejectionSettingsRequest) GetExpectedRevision() int64 {
+	if x != nil && x.ExpectedRevision != nil {
+		return *x.ExpectedRevision
+	}
+	return 0
+}
+
 type UpdateTenantEmailRejectionSettingsResponse struct {
 	state                         protoimpl.MessageState        `protogen:"open.v1"`
 	Settings                      *TenantEmailRejectionSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
 	DisposableDomainListAvailable bool                          `protobuf:"varint,2,opt,name=disposable_domain_list_available,json=disposableDomainListAvailable,proto3" json:"disposable_domain_list_available,omitempty"`
+	Revision                      int64                         `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields                 protoimpl.UnknownFields
 	sizeCache                     protoimpl.SizeCache
 }
@@ -4650,6 +4674,13 @@ func (x *UpdateTenantEmailRejectionSettingsResponse) GetDisposableDomainListAvai
 		return x.DisposableDomainListAvailable
 	}
 	return false
+}
+
+func (x *UpdateTenantEmailRejectionSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
 }
 
 // The Google tag the tenant's storefront loads. A tenant that names neither ID
@@ -5379,6 +5410,9 @@ type GetTenantCrawlerSettingsResponse struct {
 	Settings *TenantCrawlerSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
 	// Every crawler excluded_user_agents may name, grouped by purpose.
 	KnownCrawlers []*KnownCrawler `protobuf:"bytes,2,rep,name=known_crawlers,json=knownCrawlers,proto3" json:"known_crawlers,omitempty"`
+	// Version of the saved row the settings were read at. Zero when the tenant
+	// has never saved these settings.
+	Revision      int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5427,6 +5461,13 @@ func (x *GetTenantCrawlerSettingsResponse) GetKnownCrawlers() []*KnownCrawler {
 	return nil
 }
 
+func (x *GetTenantCrawlerSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type UpdateTenantCrawlerSettingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -5439,9 +5480,15 @@ type UpdateTenantCrawlerSettingsRequest struct {
 	// or names /robots.txt, /sitemap.xml, or /sitemap or anything under it is
 	// invalid_argument on that entry of settings.excluded_paths, and so is a
 	// list longer than 100 on settings.excluded_paths itself.
-	Settings      *TenantCrawlerSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Settings *TenantCrawlerSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	// Optional for compatibility with the previous release's console. When
+	// present, the revision the settings were derived from, as read from
+	// GetTenantCrawlerSettingsResponse.revision. Zero states that no row is
+	// expected to be saved yet. The write is refused with FAILED_PRECONDITION
+	// when the stored row moved on.
+	ExpectedRevision *int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateTenantCrawlerSettingsRequest) Reset() {
@@ -5488,9 +5535,17 @@ func (x *UpdateTenantCrawlerSettingsRequest) GetSettings() *TenantCrawlerSetting
 	return nil
 }
 
+func (x *UpdateTenantCrawlerSettingsRequest) GetExpectedRevision() int64 {
+	if x != nil && x.ExpectedRevision != nil {
+		return *x.ExpectedRevision
+	}
+	return 0
+}
+
 type UpdateTenantCrawlerSettingsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Settings      *TenantCrawlerSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	Revision      int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5530,6 +5585,13 @@ func (x *UpdateTenantCrawlerSettingsResponse) GetSettings() *TenantCrawlerSettin
 		return x.Settings
 	}
 	return nil
+}
+
+func (x *UpdateTenantCrawlerSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
 }
 
 // Whether the tenant accepts new reader accounts. While it does not,
@@ -6048,16 +6110,20 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x19reject_disposable_domains\x18\x01 \x01(\bR\x17rejectDisposableDomains\x12\x18\n" +
 	"\aentries\x18\x02 \x03(\tR\aentries\"a\n" +
 	"&GetTenantEmailRejectionSettingsRequest\x127\n" +
-	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xbe\x01\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xda\x01\n" +
 	"'GetTenantEmailRejectionSettingsResponse\x12J\n" +
 	"\bsettings\x18\x01 \x01(\v2..publira.admin.v1.TenantEmailRejectionSettingsR\bsettings\x12G\n" +
-	" disposable_domain_list_available\x18\x02 \x01(\bR\x1ddisposableDomainListAvailable\"\xb0\x01\n" +
+	" disposable_domain_list_available\x18\x02 \x01(\bR\x1ddisposableDomainListAvailable\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\"\xf8\x01\n" +
 	")UpdateTenantEmailRejectionSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12J\n" +
-	"\bsettings\x18\x02 \x01(\v2..publira.admin.v1.TenantEmailRejectionSettingsR\bsettings\"\xc1\x01\n" +
+	"\bsettings\x18\x02 \x01(\v2..publira.admin.v1.TenantEmailRejectionSettingsR\bsettings\x120\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03H\x00R\x10expectedRevision\x88\x01\x01B\x14\n" +
+	"\x12_expected_revision\"\xdd\x01\n" +
 	"*UpdateTenantEmailRejectionSettingsResponse\x12J\n" +
 	"\bsettings\x18\x01 \x01(\v2..publira.admin.v1.TenantEmailRejectionSettingsR\bsettings\x12G\n" +
-	" disposable_domain_list_available\x18\x02 \x01(\bR\x1ddisposableDomainListAvailable\"\xdc\x02\n" +
+	" disposable_domain_list_available\x18\x02 \x01(\bR\x1ddisposableDomainListAvailable\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\"\xdc\x02\n" +
 	"\x17TenantAnalyticsSettings\x12,\n" +
 	"\x12ga4_measurement_id\x18\x01 \x01(\tR\x10ga4MeasurementId\x12(\n" +
 	"\x10gtm_container_id\x18\x02 \x01(\tR\x0egtmContainerId\x12I\n" +
@@ -6096,15 +6162,19 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x14excluded_user_agents\x18\x01 \x03(\tR\x12excludedUserAgents\x12%\n" +
 	"\x0eexcluded_paths\x18\x02 \x03(\tR\rexcludedPaths\"Z\n" +
 	"\x1fGetTenantCrawlerSettingsRequest\x127\n" +
-	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xae\x01\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xca\x01\n" +
 	" GetTenantCrawlerSettingsResponse\x12C\n" +
 	"\bsettings\x18\x01 \x01(\v2'.publira.admin.v1.TenantCrawlerSettingsR\bsettings\x12E\n" +
-	"\x0eknown_crawlers\x18\x02 \x03(\v2\x1e.publira.admin.v1.KnownCrawlerR\rknownCrawlers\"\xa2\x01\n" +
+	"\x0eknown_crawlers\x18\x02 \x03(\v2\x1e.publira.admin.v1.KnownCrawlerR\rknownCrawlers\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\"\xea\x01\n" +
 	"\"UpdateTenantCrawlerSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12C\n" +
-	"\bsettings\x18\x02 \x01(\v2'.publira.admin.v1.TenantCrawlerSettingsR\bsettings\"j\n" +
+	"\bsettings\x18\x02 \x01(\v2'.publira.admin.v1.TenantCrawlerSettingsR\bsettings\x120\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03H\x00R\x10expectedRevision\x88\x01\x01B\x14\n" +
+	"\x12_expected_revision\"\x86\x01\n" +
 	"#UpdateTenantCrawlerSettingsResponse\x12C\n" +
-	"\bsettings\x18\x01 \x01(\v2'.publira.admin.v1.TenantCrawlerSettingsR\bsettings\"_\n" +
+	"\bsettings\x18\x01 \x01(\v2'.publira.admin.v1.TenantCrawlerSettingsR\bsettings\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\"_\n" +
 	"\x14TenantSignUpSettings\x12 \n" +
 	"\fsign_up_open\x18\x01 \x01(\bR\n" +
 	"signUpOpen\x12%\n" +
@@ -6519,6 +6589,8 @@ func file_publira_admin_v1_tenant_proto_init() {
 	file_publira_admin_v1_tenant_proto_msgTypes[44].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[68].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[73].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[81].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[97].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

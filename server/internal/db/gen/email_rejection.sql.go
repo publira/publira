@@ -23,7 +23,7 @@ func (q *Queries) DeleteTenantEmailRejectionEntries(ctx context.Context, tenantI
 }
 
 const GetTenantEmailRejectionSettings = `-- name: GetTenantEmailRejectionSettings :one
-SELECT tenant_id, reject_disposable_domains, created_at, updated_at
+SELECT tenant_id, reject_disposable_domains, created_at, updated_at, revision
 FROM tenant_email_rejection_settings
 WHERE tenant_id = $1
 `
@@ -38,6 +38,7 @@ func (q *Queries) GetTenantEmailRejectionSettings(ctx context.Context, tenantID 
 		&i.RejectDisposableDomains,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -57,6 +58,30 @@ type InsertTenantEmailRejectionEntriesParams struct {
 func (q *Queries) InsertTenantEmailRejectionEntries(ctx context.Context, arg InsertTenantEmailRejectionEntriesParams) error {
 	_, err := q.db.ExecContext(ctx, InsertTenantEmailRejectionEntries, arg.TenantID, pq.Array(arg.Entries))
 	return err
+}
+
+const InsertTenantEmailRejectionSettings = `-- name: InsertTenantEmailRejectionSettings :one
+INSERT INTO tenant_email_rejection_settings (tenant_id, reject_disposable_domains)
+VALUES ($1, $2)
+RETURNING tenant_id, reject_disposable_domains, created_at, updated_at, revision
+`
+
+type InsertTenantEmailRejectionSettingsParams struct {
+	TenantID                uuid.UUID `json:"tenant_id"`
+	RejectDisposableDomains bool      `json:"reject_disposable_domains"`
+}
+
+func (q *Queries) InsertTenantEmailRejectionSettings(ctx context.Context, arg InsertTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error) {
+	row := q.db.QueryRowContext(ctx, InsertTenantEmailRejectionSettings, arg.TenantID, arg.RejectDisposableDomains)
+	var i TenantEmailRejectionSetting
+	err := row.Scan(
+		&i.TenantID,
+		&i.RejectDisposableDomains,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
 }
 
 const ListTenantEmailRejectionEntries = `-- name: ListTenantEmailRejectionEntries :many
@@ -89,6 +114,53 @@ func (q *Queries) ListTenantEmailRejectionEntries(ctx context.Context, tenantID 
 	return items, nil
 }
 
+const LockTenantEmailRejectionSettings = `-- name: LockTenantEmailRejectionSettings :one
+SELECT tenant_id, reject_disposable_domains, created_at, updated_at, revision
+FROM tenant_email_rejection_settings
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+func (q *Queries) LockTenantEmailRejectionSettings(ctx context.Context, tenantID uuid.UUID) (TenantEmailRejectionSetting, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantEmailRejectionSettings, tenantID)
+	var i TenantEmailRejectionSetting
+	err := row.Scan(
+		&i.TenantID,
+		&i.RejectDisposableDomains,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
+const UpdateTenantEmailRejectionSettings = `-- name: UpdateTenantEmailRejectionSettings :one
+UPDATE tenant_email_rejection_settings
+SET reject_disposable_domains = $1,
+    revision = revision + 1,
+    updated_at = NOW()
+WHERE tenant_id = $2
+RETURNING tenant_id, reject_disposable_domains, created_at, updated_at, revision
+`
+
+type UpdateTenantEmailRejectionSettingsParams struct {
+	RejectDisposableDomains bool      `json:"reject_disposable_domains"`
+	TenantID                uuid.UUID `json:"tenant_id"`
+}
+
+func (q *Queries) UpdateTenantEmailRejectionSettings(ctx context.Context, arg UpdateTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error) {
+	row := q.db.QueryRowContext(ctx, UpdateTenantEmailRejectionSettings, arg.RejectDisposableDomains, arg.TenantID)
+	var i TenantEmailRejectionSetting
+	err := row.Scan(
+		&i.TenantID,
+		&i.RejectDisposableDomains,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
 const UpsertTenantEmailRejectionSettings = `-- name: UpsertTenantEmailRejectionSettings :one
 INSERT INTO tenant_email_rejection_settings (tenant_id, reject_disposable_domains)
 VALUES (
@@ -97,8 +169,9 @@ VALUES (
     ) ON CONFLICT (tenant_id) DO
 UPDATE
 SET reject_disposable_domains = EXCLUDED.reject_disposable_domains,
+    revision = tenant_email_rejection_settings.revision + 1,
     updated_at = NOW()
-RETURNING tenant_id, reject_disposable_domains, created_at, updated_at
+RETURNING tenant_id, reject_disposable_domains, created_at, updated_at, revision
 `
 
 type UpsertTenantEmailRejectionSettingsParams struct {
@@ -114,6 +187,7 @@ func (q *Queries) UpsertTenantEmailRejectionSettings(ctx context.Context, arg Up
 		&i.RejectDisposableDomains,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }

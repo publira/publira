@@ -1846,6 +1846,7 @@ type TenantCrawlerSetting struct {
 	ExcludedPaths      []string  `json:"excluded_paths"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
+	Revision           int64     `json:"revision"`
 }
 
 type TenantEmailRejectionEntry struct {
@@ -1859,6 +1860,7 @@ type TenantEmailRejectionSetting struct {
 	RejectDisposableDomains bool      `json:"reject_disposable_domains"`
 	CreatedAt               time.Time `json:"created_at"`
 	UpdatedAt               time.Time `json:"updated_at"`
+	Revision                int64     `json:"revision"`
 }
 
 type TenantFcmConfig struct {

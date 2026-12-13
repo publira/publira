@@ -594,6 +594,9 @@ message GetTenantEmailRejectionSettingsResponse {
   // Whether the platform policy names a disposable-domain list. While it does
   // not, reject_disposable_domains is stored and refuses nothing.
   bool disposable_domain_list_available = 2;
+  // Version of the saved row the settings were read at. Zero when the tenant
+  // has never saved these settings.
+  int64 revision = 3;
 }
 
 message UpdateTenantEmailRejectionSettingsRequest {
@@ -603,11 +606,18 @@ message UpdateTenantEmailRejectionSettingsRequest {
   // dropped; one that is neither an address nor a domain of two labels or
   // more is invalid_argument on entries, and so is a list longer than 1000.
   TenantEmailRejectionSettings settings = 2;
+  // Optional for compatibility with the previous release's console. When
+  // present, the revision the settings were derived from, as read from
+  // GetTenantEmailRejectionSettingsResponse.revision. Zero states that no row
+  // is expected to be saved yet. The write is refused with FAILED_PRECONDITION
+  // when the stored row moved on.
+  optional int64 expected_revision = 3;
 }
 
 message UpdateTenantEmailRejectionSettingsResponse {
   TenantEmailRejectionSettings settings = 1;
   bool disposable_domain_list_available = 2;
+  int64 revision = 3;
 }
 
 // The Google tag the tenant's storefront loads. A tenant that names neither ID
@@ -743,6 +753,9 @@ message GetTenantCrawlerSettingsResponse {
   TenantCrawlerSettings settings = 1;
   // Every crawler excluded_user_agents may name, grouped by purpose.
   repeated KnownCrawler known_crawlers = 2;
+  // Version of the saved row the settings were read at. Zero when the tenant
+  // has never saved these settings.
+  int64 revision = 3;
 }
 
 message UpdateTenantCrawlerSettingsRequest {
@@ -757,10 +770,17 @@ message UpdateTenantCrawlerSettingsRequest {
   // invalid_argument on that entry of settings.excluded_paths, and so is a
   // list longer than 100 on settings.excluded_paths itself.
   TenantCrawlerSettings settings = 2;
+  // Optional for compatibility with the previous release's console. When
+  // present, the revision the settings were derived from, as read from
+  // GetTenantCrawlerSettingsResponse.revision. Zero states that no row is
+  // expected to be saved yet. The write is refused with FAILED_PRECONDITION
+  // when the stored row moved on.
+  optional int64 expected_revision = 3;
 }
 
 message UpdateTenantCrawlerSettingsResponse {
   TenantCrawlerSettings settings = 1;
+  int64 revision = 2;
 }
 
 // Whether the tenant accepts new reader accounts. While it does not,

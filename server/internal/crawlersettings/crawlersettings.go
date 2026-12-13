@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dberr"
 )
 
 const (
@@ -134,6 +135,8 @@ func (e *EntryError) Field() string {
 
 // Settings is what a tenant's robots.txt excludes.
 type Settings struct {
+	// Revision is zero when the tenant has never saved the setting.
+	Revision int64
 	// UserAgents are tokens from Known, in Known's order.
 	UserAgents []string
 	// Paths are normalized by Normalize and in lexical order.
@@ -236,7 +239,12 @@ type Querier interface {
 // Writer writes the settings.
 type Writer interface {
 	UpsertTenantCrawlerSettings(ctx context.Context, arg dbmodels.UpsertTenantCrawlerSettingsParams) (dbmodels.TenantCrawlerSetting, error)
+	LockTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantCrawlerSetting, error)
+	InsertTenantCrawlerSettings(ctx context.Context, arg dbmodels.InsertTenantCrawlerSettingsParams) (dbmodels.TenantCrawlerSetting, error)
+	UpdateTenantCrawlerSettings(ctx context.Context, arg dbmodels.UpdateTenantCrawlerSettingsParams) (dbmodels.TenantCrawlerSetting, error)
 }
+
+var ErrRevisionConflict = errors.New("crawler settings have changed since they were read")
 
 // Get reads the tenant's settings. A tenant that has saved nothing excludes
 // nothing, and a stored token that Known no longer names is left out, so what
@@ -254,13 +262,37 @@ func Get(ctx context.Context, q Querier, tenantID uuid.UUID) (Settings, error) {
 
 // Update stores settings, which Normalize has already answered, as the
 // tenant's settings and answers what it stored.
-func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings) (Settings, error) {
-	row, err := q.UpsertTenantCrawlerSettings(ctx, dbmodels.UpsertTenantCrawlerSettingsParams{
-		TenantID:           tenantID,
-		ExcludedUserAgents: nonNil(settings.UserAgents),
-		ExcludedPaths:      nonNil(settings.Paths),
-	})
+func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings, expectedRevision *int64) (Settings, error) {
+	var row dbmodels.TenantCrawlerSetting
+	var err error
+	if expectedRevision == nil {
+		row, err = q.UpsertTenantCrawlerSettings(ctx, dbmodels.UpsertTenantCrawlerSettingsParams{
+			TenantID: tenantID, ExcludedUserAgents: nonNil(settings.UserAgents), ExcludedPaths: nonNil(settings.Paths),
+		})
+	} else {
+		current, lockErr := q.LockTenantCrawlerSettings(ctx, tenantID)
+		switch {
+		case errors.Is(lockErr, sql.ErrNoRows):
+			if *expectedRevision != 0 {
+				return Settings{}, ErrRevisionConflict
+			}
+			row, err = q.InsertTenantCrawlerSettings(ctx, dbmodels.InsertTenantCrawlerSettingsParams{
+				TenantID: tenantID, ExcludedUserAgents: nonNil(settings.UserAgents), ExcludedPaths: nonNil(settings.Paths),
+			})
+		case lockErr != nil:
+			return Settings{}, fmt.Errorf("lock the crawler settings: %w", lockErr)
+		case current.Revision != *expectedRevision:
+			return Settings{}, ErrRevisionConflict
+		default:
+			row, err = q.UpdateTenantCrawlerSettings(ctx, dbmodels.UpdateTenantCrawlerSettingsParams{
+				TenantID: tenantID, ExcludedUserAgents: nonNil(settings.UserAgents), ExcludedPaths: nonNil(settings.Paths),
+			})
+		}
+	}
 	if err != nil {
+		if expectedRevision != nil && dberr.IsUniqueViolation(err) {
+			return Settings{}, ErrRevisionConflict
+		}
 		return Settings{}, fmt.Errorf("write the crawler settings: %w", err)
 	}
 	return fromRow(row), nil
@@ -271,7 +303,7 @@ func fromRow(row dbmodels.TenantCrawlerSetting) Settings {
 	for _, userAgent := range row.ExcludedUserAgents {
 		selected[userAgent] = struct{}{}
 	}
-	return Settings{UserAgents: knownOrder(selected), Paths: nonNil(row.ExcludedPaths)}
+	return Settings{UserAgents: knownOrder(selected), Paths: nonNil(row.ExcludedPaths), Revision: row.Revision}
 }
 
 // nonNil answers an empty, non-nil slice for nil: pq sends a nil slice as

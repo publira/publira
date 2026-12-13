@@ -2144,8 +2144,10 @@ type Querier interface {
 	// first close that counts it, and one it shared with no one stays so.
 	InsertRoyaltyStatementSubscriptionPayments(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPaymentsParams) error
 	InsertTenantCommunityLimitOverrides(ctx context.Context, arg InsertTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
+	InsertTenantCrawlerSettings(ctx context.Context, arg InsertTenantCrawlerSettingsParams) (TenantCrawlerSetting, error)
 	// The entries arrive validated, lowercased, and without duplicates.
 	InsertTenantEmailRejectionEntries(ctx context.Context, arg InsertTenantEmailRejectionEntriesParams) error
+	InsertTenantEmailRejectionSettings(ctx context.Context, arg InsertTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
 	// No ON CONFLICT clause, for the same reason as InsertPlatformRetentionConfig.
 	InsertTenantRetentionSettings(ctx context.Context, arg InsertTenantRetentionSettingsParams) (TenantRetentionSetting, error)
 	// A change of rate applying from now. A second change saved in the same
@@ -4371,6 +4373,7 @@ type Querier interface {
 	// A locale with no row has nothing to lock, and its first save inserts it
 	// through the upsert.
 	LockTenantConfigTranslation(ctx context.Context, arg LockTenantConfigTranslationParams) (TenantConfigTranslation, error)
+	LockTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (TenantCrawlerSetting, error)
 	// Serializes, for the rest of the caller's transaction, a change of the
 	// currency a tenant sells in against every write of a price checked against
 	// it, which takes LockTenantCurrencyShared. The check and the write then see
@@ -4381,6 +4384,7 @@ type Querier interface {
 	// tenant's currency (LockTenantCurrency), while letting other price writes of
 	// the same tenant go on.
 	LockTenantCurrencyShared(ctx context.Context, tenantID uuid.UUID) error
+	LockTenantEmailRejectionSettings(ctx context.Context, tenantID uuid.UUID) (TenantEmailRejectionSetting, error)
 	// Serializes the saves of one tenant's settings, so a save compared against
 	// the row as unchanged cannot answer a value a concurrent save replaced, and
 	// two first saves in gateway mode cannot each generate a path of their own.
@@ -5496,11 +5500,13 @@ type Querier interface {
 	UpdateTenantAdminInvitationForResend(ctx context.Context, arg UpdateTenantAdminInvitationForResendParams) (TenantAdminInvitation, error)
 	UpdateTenantCoinConfig(ctx context.Context, arg UpdateTenantCoinConfigParams) (TenantCoinConfig, error)
 	UpdateTenantCommunityLimitOverrides(ctx context.Context, arg UpdateTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
+	UpdateTenantCrawlerSettings(ctx context.Context, arg UpdateTenantCrawlerSettingsParams) (TenantCrawlerSetting, error)
 	// The default and the set it belongs to are written in one statement, so the
 	// CHECK that the set holds the default sees them together and neither can be
 	// saved apart from the other. No row when the tenant already has both, for the
 	// reason UpdateTenantTimezone gives.
 	UpdateTenantDefaultLocale(ctx context.Context, arg UpdateTenantDefaultLocaleParams) (Tenant, error)
+	UpdateTenantEmailRejectionSettings(ctx context.Context, arg UpdateTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
 	// Update the tenant name and its domains.
 	UpdateTenantInfo(ctx context.Context, arg UpdateTenantInfoParams) (Tenant, error)
 	UpdateTenantRetentionSettings(ctx context.Context, arg UpdateTenantRetentionSettingsParams) (TenantRetentionSetting, error)

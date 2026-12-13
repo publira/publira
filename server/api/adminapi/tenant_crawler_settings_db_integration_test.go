@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/crawlersettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -20,11 +21,42 @@ func getDBCrawlerSettings(env *adminDBEnv, tenant adminDBTenant) (*publiraadminv
 	})
 }
 
-func updateDBCrawlerSettings(env *adminDBEnv, tenant adminDBTenant, settings *publiraadminv1.TenantCrawlerSettings) (*publiraadminv1.UpdateTenantCrawlerSettingsResponse, error) {
-	return env.tenantSettingsClient().UpdateTenantCrawlerSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateTenantCrawlerSettingsRequest{
-		Tenant:   tenant.tenantContext(),
-		Settings: settings,
-	})
+func updateDBCrawlerSettings(env *adminDBEnv, tenant adminDBTenant, settings *publiraadminv1.TenantCrawlerSettings, expectedRevision ...int64) (*publiraadminv1.UpdateTenantCrawlerSettingsResponse, error) {
+	req := &publiraadminv1.UpdateTenantCrawlerSettingsRequest{Tenant: tenant.tenantContext(), Settings: settings}
+	if len(expectedRevision) > 0 {
+		req.ExpectedRevision = &expectedRevision[0]
+	}
+	return env.tenantSettingsClient().UpdateTenantCrawlerSettings(testutil.WithBearer(context.Background(), tenant.token()), req)
+}
+
+func TestDBCrawlerSettingsUseExpectedRevision(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	initial, err := getDBCrawlerSettings(env, tenant)
+	if err != nil || initial.Revision != 0 {
+		t.Fatalf("initial settings = (%v, %v), want revision 0", initial, err)
+	}
+
+	saved, err := updateDBCrawlerSettings(env, tenant, &publiraadminv1.TenantCrawlerSettings{ExcludedPaths: []string{"/first"}}, 0)
+	if err != nil || saved.Revision != 1 {
+		t.Fatalf("save at revision 0 = (%v, %v), want revision 1", saved, err)
+	}
+
+	_, err = updateDBCrawlerSettings(env, tenant, &publiraadminv1.TenantCrawlerSettings{ExcludedPaths: []string{"/stale"}}, 0)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition || !connectErrorHasReason(t, err, rpcerrors.ReasonTenantSettingsChanged) {
+		t.Fatalf("stale save error = %v, want failed_precondition with %s", err, rpcerrors.ReasonTenantSettingsChanged)
+	}
+	unchanged, err := getDBCrawlerSettings(env, tenant)
+	if err != nil || unchanged.Revision != 1 || !slices.Equal(unchanged.Settings.ExcludedPaths, []string{"/first"}) {
+		t.Fatalf("settings after stale save = (%v, %v), want revision 1 and /first", unchanged, err)
+	}
+
+	matched, err := updateDBCrawlerSettings(env, tenant, &publiraadminv1.TenantCrawlerSettings{ExcludedPaths: []string{"/second"}}, unchanged.Revision)
+	if err != nil || matched.Revision != 2 {
+		t.Fatalf("save at matching revision = (%v, %v), want revision 2", matched, err)
+	}
 }
 
 func TestDBCrawlerSettingsAreStoredNormalizedAndAudited(t *testing.T) {
