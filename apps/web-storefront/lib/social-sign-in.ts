@@ -29,6 +29,10 @@ import { SIGN_IN_PROVIDERS } from "./sign-in-provider";
 import type { SignInProvider } from "./sign-in-provider";
 import { isTenantIdFormat } from "./tenant-id-format";
 
+const signInCookieReturnToSchema = z
+  .string()
+  .refine((returnTo) => returnToFormSchema.parse(returnTo) === returnTo);
+
 /**
  * What the fresh sign-in is for: signing in, confirming that an account
  * without a password is to be deleted, to move to another address, to turn
@@ -120,7 +124,7 @@ const signInRequestSchema = z.object({
   nonce: z.string().min(1),
   provider: z.enum(SIGN_IN_PROVIDERS),
   redirectUri: z.url(),
-  returnTo: returnToFormSchema,
+  returnTo: signInCookieReturnToSchema,
   state: z.string().min(1),
   target: z.string().min(1).max(64).optional(),
   tenantId: z.string().refine(isTenantIdFormat),
@@ -238,7 +242,7 @@ const pendingSignUpSchema = z.object({
   nonce: z.string().min(1),
   provider: z.enum(SIGN_IN_PROVIDERS),
   redirectUri: z.string(),
-  returnTo: returnToFormSchema,
+  returnTo: signInCookieReturnToSchema,
   tenantId: z.string().refine(isTenantIdFormat),
 });
 
