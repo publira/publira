@@ -64,6 +64,7 @@ const NO_LIST_NOTE =
 const STORED = {
   entries: ["refused.example", "someone@example.com"],
   rejectDisposableDomains: true,
+  revision: 4n,
 };
 
 const formElement = (
@@ -138,7 +139,11 @@ describe("TenantEmailRejectionForm", () => {
 
   it("opens one empty field for a tenant that lists nothing", () => {
     renderForm({
-      initialSettings: { entries: [], rejectDisposableDomains: false },
+      initialSettings: {
+        entries: [],
+        rejectDisposableDomains: false,
+        revision: 0n,
+      },
     });
 
     expect(entryValues()).toEqual([""]);
@@ -221,6 +226,7 @@ describe("TenantEmailRejectionForm", () => {
       initialSettings: {
         entries: ["first.example", "last.example"],
         rejectDisposableDomains: false,
+        revision: 2n,
       },
     });
     const field = entryField(1);
@@ -287,7 +293,11 @@ describe("TenantEmailRejectionForm", () => {
 
   it("submits the switch and one entry per field, and then shows the list as stored", async () => {
     const { rerender } = renderForm({
-      initialSettings: { entries: [], rejectDisposableDomains: false },
+      initialSettings: {
+        entries: [],
+        rejectDisposableDomains: false,
+        revision: 0n,
+      },
     });
 
     fireEvent.click(listSwitch());
@@ -303,6 +313,7 @@ describe("TenantEmailRejectionForm", () => {
       expect(save.formData).toBeDefined();
     });
     expect(save.formData?.get("reject_disposable_domains")).toBe("on");
+    expect(save.formData?.get("revision")).toBe("0");
     expect(save.formData?.getAll("entries")).toEqual([
       "  Refused.Example ",
       "",
@@ -319,6 +330,7 @@ describe("TenantEmailRejectionForm", () => {
         initialSettings: {
           entries: ["refused.example"],
           rejectDisposableDomains: true,
+          revision: 5n,
         },
       })
     );
@@ -373,7 +385,11 @@ describe("TenantEmailRejectionForm", () => {
 
   it("submits nothing for the switch while it is off", async () => {
     renderForm({
-      initialSettings: { entries: [], rejectDisposableDomains: false },
+      initialSettings: {
+        entries: [],
+        rejectDisposableDomains: false,
+        revision: 0n,
+      },
     });
 
     fireEvent.click(submitButton());

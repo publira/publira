@@ -733,6 +733,7 @@ const emailRejectionFormData = (
   tenantId: string = EMAIL_REJECTION_TENANT_ID
 ): FormData => {
   const formData = textFormData({ tenant_id: tenantId });
+  formData.set("revision", "4");
 
   for (const entry of entries) {
     formData.append("entries", entry);
@@ -781,6 +782,7 @@ describe("updateTenantEmailRejectionAction", () => {
     expect(mockUpdateTenantEmailRejectionSettings).toHaveBeenCalledWith(
       {
         entries: ["Refused.Example", "someone@example.com"],
+        expectedRevision: 4n,
         rejectDisposableDomains: true,
         tenantId: EMAIL_REJECTION_TENANT_ID,
       },
@@ -805,6 +807,7 @@ describe("updateTenantEmailRejectionAction", () => {
     expect(mockUpdateTenantEmailRejectionSettings).toHaveBeenCalledWith(
       {
         entries: [],
+        expectedRevision: 4n,
         rejectDisposableDomains: false,
         tenantId: EMAIL_REJECTION_TENANT_ID,
       },
@@ -884,6 +887,29 @@ describe("updateTenantEmailRejectionAction", () => {
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it("shows the reload message on a revision conflict without revalidating", async () => {
+    const message =
+      "These email rejection settings changed elsewhere while this page was open. Reload the page and try again.";
+
+    mockUpdateTenantEmailRejectionSettings.mockResolvedValueOnce({
+      message,
+      ok: false,
+    });
+
+    const { updateTenantEmailRejectionAction } = await import("./actions");
+    await expect(
+      updateTenantEmailRejectionAction(
+        null,
+        emailRejectionFormData(["refused.example"])
+      )
+    ).resolves.toEqual({ message, ok: false });
+    expect(mockUpdateTenantEmailRejectionSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 4n }),
+      "en"
+    );
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 /** The card's form: one box per ticked crawler, and one field per path input. */
@@ -895,6 +921,7 @@ const crawlerFormData = (
   tenantId: string = CRAWLER_TENANT_ID
 ): FormData => {
   const formData = textFormData({ tenant_id: tenantId });
+  formData.set("revision", "4");
 
   for (const userAgent of userAgents) {
     formData.append("excluded_user_agents", userAgent);
@@ -940,6 +967,7 @@ describe("updateTenantCrawlerSettingsAction", () => {
       {
         excludedPaths: ["/members/", "/drafts"],
         excludedUserAgents: ["GPTBot", "CCBot"],
+        expectedRevision: 4n,
         tenantId: CRAWLER_TENANT_ID,
       },
       "en"
@@ -963,6 +991,7 @@ describe("updateTenantCrawlerSettingsAction", () => {
       {
         excludedPaths: [],
         excludedUserAgents: [],
+        expectedRevision: 4n,
         tenantId: CRAWLER_TENANT_ID,
       },
       "en"
@@ -1056,6 +1085,29 @@ describe("updateTenantCrawlerSettingsAction", () => {
       fieldErrors: { excludedUserAgents: message },
       ok: false,
     });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("shows the reload message on a revision conflict without revalidating", async () => {
+    const message =
+      "These crawler exclusions changed elsewhere while this page was open. Reload the page and try again.";
+
+    mockUpdateTenantCrawlerSettings.mockResolvedValueOnce({
+      message,
+      ok: false,
+    });
+
+    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    await expect(
+      updateTenantCrawlerSettingsAction(
+        null,
+        crawlerFormData(["GPTBot"], ["/drafts"])
+      )
+    ).resolves.toEqual({ message, ok: false });
+    expect(mockUpdateTenantCrawlerSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 4n }),
+      "en"
+    );
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
