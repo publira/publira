@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:publira/crypto/xor_key_stream.dart';
 
 /// The single stream image-server speaks, as it names it in
@@ -55,6 +54,27 @@ Uint8List decryptImageBytes({
   ]).bytes;
   return applyXorKeyStream(bytes: ciphertext, key: key);
 }
+
+/// Decrypts a delivered page away from the UI isolate on native platforms.
+Future<Uint8List> decryptImageBytesInBackground({
+  required Uint8List ciphertext,
+  required String keyId,
+  required String subject,
+  required String token,
+}) => compute(_decryptImageBytesMessage, {
+  'ciphertext': ciphertext,
+  'keyId': keyId,
+  'subject': subject,
+  'token': token,
+});
+
+Uint8List _decryptImageBytesMessage(Map<String, Object> message) =>
+    decryptImageBytes(
+      ciphertext: message['ciphertext']! as Uint8List,
+      keyId: message['keyId']! as String,
+      subject: message['subject']! as String,
+      token: message['token']! as String,
+    );
 
 /// Reads the `sub` claim out of [token] without verifying its signature.
 ///

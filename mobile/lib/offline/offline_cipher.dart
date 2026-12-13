@@ -1,17 +1,22 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:publira/crypto/xor_key_stream.dart';
 
 /// Domain separator prefixed to the key input, keeping a saved file's key
 /// apart from the one image-server derives for the same device. The trailing
 /// NUL is part of the string, not a terminator.
 const _offlineDomain = 'publira:offline:xor-hmac-sha256:v1\x00';
+const _authenticationDomain =
+    'publira:offline:authentication:hmac-sha256:v1\x00';
 
 /// Bytes of the nonce a sealed file carries in front of its ciphertext.
 const offlineNonceLength = 16;
+
+/// Bytes of HMAC-SHA256 authentication tag appended to every sealed file.
+const offlineTagLength = 32;
 
 final _secureRandom = Random.secure();
 
@@ -21,12 +26,9 @@ final _secureRandom = Random.secure();
 /// speaks for delivered pages, under a domain separator of its own and a key
 /// derived per file from [deviceKey], [label], and the nonce.
 ///
-/// The result is a fresh random nonce followed by the ciphertext. The nonce is
-/// what keeps two writes of the same file apart: the keystream is a pure XOR
-/// stream, so without it every version of `index.json` would be encrypted
-/// under the same bytes, and whoever held two copies could XOR them together
-/// and read the difference — which, for a document of known JSON shape, means
-/// the episode ids and grants inside it.
+/// The result is a fresh random nonce, the ciphertext, and an authentication
+/// tag over the label, nonce, and ciphertext. The tag rejects edits before
+/// callers parse an index or decode a page.
 ///
 /// [deviceKey] is the random key this install holds in the platform credential
 /// store. Like the delivery stream, this protects what is written to the
@@ -43,36 +45,77 @@ Uint8List sealOfflineBytes({
     bytes: plaintext,
     key: _fileKey(deviceKey, label, nonce),
   );
-  final sealed = Uint8List(nonce.length + ciphertext.length);
+  final tag = _authenticationTag(deviceKey, label, nonce, ciphertext);
+  final sealed = Uint8List(nonce.length + ciphertext.length + tag.length);
   sealed.setRange(0, nonce.length, nonce);
-  sealed.setRange(nonce.length, sealed.length, ciphertext);
+  sealed.setRange(nonce.length, nonce.length + ciphertext.length, ciphertext);
+  sealed.setRange(nonce.length + ciphertext.length, sealed.length, tag);
   return sealed;
 }
 
-/// Reads back what [sealOfflineBytes] wrote, or `null` when [sealed] is too
-/// short to carry a nonce at all.
-///
-/// A file sealed under another device key opens into bytes rather than into an
-/// error, because the stream carries no authentication tag. What catches that
-/// is the caller: the index fails to parse as JSON and the library wipes
-/// itself, and a page fails to decode as an image and is fetched again.
+/// Reads back what [sealOfflineBytes] wrote, or `null` when its tag does not
+/// verify or it is too short to carry a nonce and tag.
 Uint8List? openOfflineBytes({
   required Uint8List sealed,
   required List<int> deviceKey,
   required String label,
 }) {
-  if (sealed.length < offlineNonceLength) {
+  if (sealed.length < offlineNonceLength + offlineTagLength) {
+    return null;
+  }
+  final nonce = Uint8List.sublistView(sealed, 0, offlineNonceLength);
+  final ciphertext = Uint8List.sublistView(
+    sealed,
+    offlineNonceLength,
+    sealed.length - offlineTagLength,
+  );
+  final tag = Uint8List.sublistView(sealed, sealed.length - offlineTagLength);
+  if (!_constantTimeEquals(
+    tag,
+    _authenticationTag(deviceKey, label, nonce, ciphertext),
+  )) {
     return null;
   }
   return applyXorKeyStream(
-    bytes: Uint8List.sublistView(sealed, offlineNonceLength),
-    key: _fileKey(
-      deviceKey,
-      label,
-      Uint8List.sublistView(sealed, 0, offlineNonceLength),
-    ),
+    bytes: ciphertext,
+    key: _fileKey(deviceKey, label, nonce),
   );
 }
+
+/// Authenticates or opens a file on a worker isolate on native platforms.
+Future<Uint8List> sealOfflineBytesInBackground({
+  required Uint8List plaintext,
+  required List<int> deviceKey,
+  required String label,
+}) => compute(_sealOfflineBytesMessage, {
+  'plaintext': plaintext,
+  'deviceKey': deviceKey,
+  'label': label,
+});
+
+Uint8List _sealOfflineBytesMessage(Map<String, Object> message) =>
+    sealOfflineBytes(
+      plaintext: message['plaintext']! as Uint8List,
+      deviceKey: message['deviceKey']! as List<int>,
+      label: message['label']! as String,
+    );
+
+Future<Uint8List?> openOfflineBytesInBackground({
+  required Uint8List sealed,
+  required List<int> deviceKey,
+  required String label,
+}) => compute(_openOfflineBytesMessage, {
+  'sealed': sealed,
+  'deviceKey': deviceKey,
+  'label': label,
+});
+
+Uint8List? _openOfflineBytesMessage(Map<String, Object> message) =>
+    openOfflineBytes(
+      sealed: message['sealed']! as Uint8List,
+      deviceKey: message['deviceKey']! as List<int>,
+      label: message['label']! as String,
+    );
 
 List<int> _fileKey(List<int> deviceKey, String label, Uint8List nonce) {
   if (deviceKey.isEmpty || label.isEmpty) {
@@ -84,6 +127,41 @@ List<int> _fileKey(List<int> deviceKey, String label, Uint8List nonce) {
     0,
     ...nonce,
   ]).bytes;
+}
+
+List<int> _authenticationTag(
+  List<int> deviceKey,
+  String label,
+  Uint8List nonce,
+  Uint8List ciphertext,
+) {
+  if (deviceKey.isEmpty || label.isEmpty) {
+    throw ArgumentError('offline encryption needs a device key and a label');
+  }
+  final key = Hmac(sha256, deviceKey).convert([
+    ...utf8.encode(_authenticationDomain),
+    ...utf8.encode(label),
+    0,
+    ...nonce,
+  ]).bytes;
+  return Hmac(sha256, key).convert([
+    ...utf8.encode(_authenticationDomain),
+    ...utf8.encode(label),
+    0,
+    ...nonce,
+    ...ciphertext,
+  ]).bytes;
+}
+
+bool _constantTimeEquals(List<int> left, List<int> right) {
+  if (left.length != right.length) {
+    return false;
+  }
+  var difference = 0;
+  for (var index = 0; index < left.length; index++) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference == 0;
 }
 
 Uint8List _nonce(Random random) => Uint8List.fromList(

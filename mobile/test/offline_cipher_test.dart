@@ -36,7 +36,10 @@ void main() {
   test('a sealed file opens back into the bytes that went in', () {
     final sealed = _seal();
 
-    expect(sealed, hasLength(offlineNonceLength + _plaintext.length));
+    expect(
+      sealed,
+      hasLength(offlineNonceLength + _plaintext.length + offlineTagLength),
+    );
     expect(
       openOfflineBytes(
         sealed: sealed,
@@ -64,7 +67,7 @@ void main() {
     );
   });
 
-  test('a saved file does not open under another device key', () {
+  test('a saved file fails authentication under another device key', () {
     final sealed = _seal(random: _fixedRandom());
 
     expect(
@@ -73,7 +76,7 @@ void main() {
         deviceKey: _otherDeviceKey,
         label: 'page/abc',
       ),
-      isNot(_plaintext),
+      isNull,
     );
   });
 
@@ -88,7 +91,7 @@ void main() {
   test('an empty body seals to its nonce and opens back empty', () {
     final sealed = _seal(plaintext: Uint8List(0));
 
-    expect(sealed, hasLength(offlineNonceLength));
+    expect(sealed, hasLength(offlineNonceLength + offlineTagLength));
     expect(
       openOfflineBytes(
         sealed: sealed,
@@ -102,7 +105,35 @@ void main() {
   test('a file too short to carry a nonce reads as absent', () {
     expect(
       openOfflineBytes(
-        sealed: Uint8List(offlineNonceLength - 1),
+        sealed: Uint8List(offlineNonceLength + offlineTagLength - 1),
+        deviceKey: _deviceKey,
+        label: 'page/abc',
+      ),
+      isNull,
+    );
+  });
+
+  test('a ciphertext bit flip fails authentication', () {
+    final sealed = _seal(random: _fixedRandom());
+    sealed[offlineNonceLength + 3] ^= 1;
+
+    expect(
+      openOfflineBytes(
+        sealed: sealed,
+        deviceKey: _deviceKey,
+        label: 'page/abc',
+      ),
+      isNull,
+    );
+  });
+
+  test('a tag bit flip fails authentication', () {
+    final sealed = _seal(random: _fixedRandom());
+    sealed[sealed.length - 1] ^= 1;
+
+    expect(
+      openOfflineBytes(
+        sealed: sealed,
         deviceKey: _deviceKey,
         label: 'page/abc',
       ),
