@@ -235,8 +235,8 @@ catalogs:
       specifier: 31.0.1
       version: 31.0.1
     lru-cache:
-      specifier: 11.5.4
-      version: 11.5.4
+      specifier: 11.6.0
+      version: 11.6.0
     next:
       specifier: 16.5.1
       version: 16.5.1
@@ -458,7 +458,7 @@ importers:
         version: 0.8.4
       lru-cache:
         specifier: 'catalog:'
-        version: 11.5.4
+        version: 11.6.0
       next:
         specifier: 'catalog:'
         version: 16.5.1(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -676,7 +676,7 @@ importers:
         version: 14.2.0
       lru-cache:
         specifier: 'catalog:'
-        version: 11.5.4
+        version: 11.6.0
       next:
         specifier: 'catalog:'
         version: 16.5.1(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4803,8 +4803,8 @@ packages:
   longest-streak@3.1.0:
     resolution: {integrity: sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g==}
 
-  lru-cache@11.5.4:
-    resolution: {integrity: sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==}
+  lru-cache@11.6.0:
+    resolution: {integrity: sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==}
     engines: {node: 20 || >=22}
 
   lucide-react@1.87.0:
@@ -9102,7 +9102,7 @@ snapshots:
       decimal.js: 10.6.0
       html-encoding-sniffer: 7.0.0
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.5.4
+      lru-cache: 11.6.0
       parse5: 8.1.1
       parse5-parser-stream: 8.1.1
       saxes: 6.0.0
@@ -9292,7 +9292,7 @@ snapshots:
 
   longest-streak@3.1.0: {}
 
-  lru-cache@11.5.4: {}
+  lru-cache@11.6.0: {}
 
   lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
