@@ -3564,6 +3564,7 @@
         "saved": "The refused email addresses were saved.",
         "load_failed": "Could not load the refused email addresses. Please try again later.",
         "save_failed": "Could not save the refused email addresses. Please try again later.",
+        "conflict": "These email rejection settings changed elsewhere while this page was open. Reload the page and try again.",
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "validation": {
           "entry_invalid": "\"{$entry}\" is neither an email address nor a domain.",
@@ -3622,6 +3623,7 @@
         "saved": "The crawler exclusions were saved.",
         "load_failed": "Could not load the crawler exclusions. Please try again later.",
         "save_failed": "Could not save the crawler exclusions. Please try again later.",
+        "conflict": "These crawler exclusions changed elsewhere while this page was open. Reload the page and try again.",
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "validation": {
           "path_invalid": "\"{$path}\" is not a path. Start it with / and leave out spaces, *, $, ?, and #.",

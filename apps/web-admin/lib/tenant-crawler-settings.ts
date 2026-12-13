@@ -5,9 +5,11 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -30,6 +32,8 @@ import { MAX_CRAWLER_EXCLUDED_PATHS } from "./tenant-crawler-settings-shared";
 
 /** What the tenant's robots.txt excludes. */
 export interface TenantCrawlerSettings {
+  /** Revision of the saved row, or zero when no row has been saved. */
+  revision: bigint;
   /** Tokens of known crawlers, each refused every path, in the server's order. */
   excludedUserAgents: string[];
   /** Paths refused to every crawler, normalized by the server, in lexical order. */
@@ -108,10 +112,12 @@ const toKnownCrawler = (crawler: RawKnownCrawler): KnownCrawler => ({
 });
 
 const toTenantCrawlerSettings = (
-  settings?: RawTenantCrawlerSettings
+  settings?: RawTenantCrawlerSettings,
+  revision = 0n
 ): TenantCrawlerSettings => ({
   excludedPaths: [...(settings?.excludedPaths ?? [])],
   excludedUserAgents: [...(settings?.excludedUserAgents ?? [])],
+  revision,
 });
 
 const getTenantCrawlerSettingsForSession = async (
@@ -145,7 +151,7 @@ const getTenantCrawlerSettingsForSession = async (
     return {
       knownCrawlers: (response.knownCrawlers ?? []).map(toKnownCrawler),
       ok: true,
-      settings: toTenantCrawlerSettings(response.settings),
+      settings: toTenantCrawlerSettings(response.settings, response.revision),
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -184,7 +190,7 @@ export const getTenantCrawlerSettings = async (
  */
 const refusedField = (
   cause: unknown,
-  input: TenantCrawlerSettings,
+  input: Pick<TenantCrawlerSettings, "excludedPaths" | "excludedUserAgents">,
   t: Awaited<ReturnType<typeof getMessagesFor>>
 ):
   | { field: keyof TenantCrawlerSettingsFieldErrors; message: string }
@@ -227,7 +233,10 @@ const refusedField = (
 
 /** Replaces the whole setting: the lists sent are the lists stored. */
 export const updateTenantCrawlerSettings = async (
-  input: { tenantId: string } & TenantCrawlerSettings,
+  input: { expectedRevision: bigint; tenantId: string } & Omit<
+    TenantCrawlerSettings,
+    "revision"
+  >,
   locale: Locale
 ): Promise<UpdateTenantCrawlerSettingsResult> => {
   const [t, sessionId] = await Promise.all([
@@ -244,6 +253,7 @@ export const updateTenantCrawlerSettings = async (
   try {
     const response = await apiClient.tenantSettings.updateTenantCrawlerSettings(
       {
+        expectedRevision: input.expectedRevision,
         settings: {
           excludedPaths: input.excludedPaths,
           excludedUserAgents: input.excludedUserAgents,
@@ -255,11 +265,19 @@ export const updateTenantCrawlerSettings = async (
 
     return {
       ok: true,
-      settings: toTenantCrawlerSettings(response.settings),
+      settings: toTenantCrawlerSettings(response.settings, response.revision),
     };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
+
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
+      return {
+        message: t("admin.settings.crawlers.conflict"),
+        ok: false,
+      };
+    }
+
     const refused = refusedField(error, input, t);
 
     if (refused) {

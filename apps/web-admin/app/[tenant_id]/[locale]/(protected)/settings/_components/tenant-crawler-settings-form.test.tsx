@@ -84,6 +84,7 @@ const formElement = (
       initialSettings={{
         excludedPaths: ["/drafts", "/members"],
         excludedUserAgents: ["GPTBot"],
+        revision: 4n,
       }}
       knownCrawlers={KNOWN_CRAWLERS}
       tenantId="TENANT001"
@@ -157,7 +158,11 @@ describe("TenantCrawlerSettingsForm", () => {
 
   it("opens one empty field for a tenant that excludes no path", () => {
     renderForm({
-      initialSettings: { excludedPaths: [], excludedUserAgents: [] },
+      initialSettings: {
+        excludedPaths: [],
+        excludedUserAgents: [],
+        revision: 0n,
+      },
     });
 
     expect(pathValues()).toEqual([""]);
@@ -232,7 +237,11 @@ describe("TenantCrawlerSettingsForm", () => {
 
   it("submits the ticked crawlers and one path per field, and then shows the paths as stored", async () => {
     const { rerender } = renderForm({
-      initialSettings: { excludedPaths: [], excludedUserAgents: ["GPTBot"] },
+      initialSettings: {
+        excludedPaths: [],
+        excludedUserAgents: ["GPTBot"],
+        revision: 2n,
+      },
     });
 
     fireEvent.click(crawlerBox("GPTBot"));
@@ -254,6 +263,7 @@ describe("TenantCrawlerSettingsForm", () => {
       " /members/ ",
       "/drafts",
     ]);
+    expect(save.formData?.get("revision")).toBe("2");
 
     save.current.resolve({
       message: "The crawler exclusions were saved.",
@@ -265,6 +275,7 @@ describe("TenantCrawlerSettingsForm", () => {
         initialSettings: {
           excludedPaths: ["/drafts", "/members"],
           excludedUserAgents: ["CCBot", "Googlebot-Image"],
+          revision: 5n,
         },
       })
     );

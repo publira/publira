@@ -287,6 +287,11 @@ const tenantEmailRejectionSchema = async (locale: Locale) => {
       .literal("on")
       .optional()
       .transform((value) => value === "on"),
+    revision: z.coerce
+      .string()
+      .trim()
+      .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+      .transform(BigInt),
     tenantId,
   });
 };
@@ -326,6 +331,11 @@ const tenantCrawlerSettingsSchema = async (locale: Locale) => {
       return z.NEVER;
     }),
     excludedUserAgents: z.array(z.string()),
+    revision: z.coerce
+      .string()
+      .trim()
+      .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+      .transform(BigInt),
     tenantId,
   });
 };
@@ -840,6 +850,7 @@ export const updateTenantEmailRejectionAction = async (
         kind: "value",
         name: "reject_disposable_domains",
       },
+      revision: { kind: "value", name: "revision" },
       tenantId: { kind: "value", name: "tenant_id" },
     })
   );
@@ -854,11 +865,16 @@ export const updateTenantEmailRejectionAction = async (
     };
   }
 
-  const { entries, rejectDisposableDomains, tenantId } = parsed.data;
+  const { entries, rejectDisposableDomains, revision, tenantId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantEmailRejectionSettings(
-      { entries, rejectDisposableDomains, tenantId },
+      {
+        entries,
+        tenantId,
+        rejectDisposableDomains,
+        expectedRevision: revision,
+      },
       locale
     )
   );
@@ -897,6 +913,7 @@ export const updateTenantCrawlerSettingsAction = async (
     toFormDataInput(formData, {
       excludedPaths: { kind: "values", name: "excluded_paths" },
       excludedUserAgents: { kind: "values", name: "excluded_user_agents" },
+      revision: { kind: "value", name: "revision" },
       tenantId: { kind: "value", name: "tenant_id" },
     })
   );
@@ -914,11 +931,16 @@ export const updateTenantCrawlerSettingsAction = async (
     };
   }
 
-  const { excludedPaths, excludedUserAgents, tenantId } = parsed.data;
+  const { excludedPaths, excludedUserAgents, revision, tenantId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantCrawlerSettings(
-      { excludedPaths, excludedUserAgents, tenantId },
+      {
+        excludedPaths,
+        excludedUserAgents,
+        tenantId,
+        expectedRevision: revision,
+      },
       locale
     )
   );

@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +44,7 @@ vi.mock("./api", () => ({
 
 const STORED = {
   disposableDomainListAvailable: true,
+  revision: 4n,
   settings: {
     entries: ["refused.example", "someone@example.com"],
     rejectDisposableDomains: true,
@@ -64,7 +66,15 @@ describe("tenant-email-rejection-settings", () => {
 
     const result = await getTenantEmailRejectionSettings(" TENANT001 ", "en");
 
-    expect(result).toEqual({ ok: true, ...STORED });
+    expect(result).toEqual({
+      disposableDomainListAvailable: true,
+      ok: true,
+      settings: {
+        entries: ["refused.example", "someone@example.com"],
+        rejectDisposableDomains: true,
+        revision: 4n,
+      },
+    });
     expect(mockGetTenantEmailRejectionSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
@@ -88,7 +98,7 @@ describe("tenant-email-rejection-settings", () => {
     ).resolves.toEqual({
       disposableDomainListAvailable: false,
       ok: true,
-      settings: { entries: [], rejectDisposableDomains: false },
+      settings: { entries: [], rejectDisposableDomains: false, revision: 0n },
     });
   });
 
@@ -155,6 +165,7 @@ describe("tenant-email-rejection-settings", () => {
   it("saves the whole setting and answers it as the server stored it", async () => {
     mockUpdateTenantEmailRejectionSettingsApi.mockResolvedValueOnce({
       disposableDomainListAvailable: true,
+      revision: 5n,
       settings: { entries: ["refused.example"], rejectDisposableDomains: true },
     });
 
@@ -164,6 +175,7 @@ describe("tenant-email-rejection-settings", () => {
     const result = await updateTenantEmailRejectionSettings(
       {
         entries: ["Refused.Example", "refused.example"],
+        expectedRevision: 4n,
         rejectDisposableDomains: true,
         tenantId: " TENANT001 ",
       },
@@ -173,7 +185,11 @@ describe("tenant-email-rejection-settings", () => {
     expect(result).toEqual({
       disposableDomainListAvailable: true,
       ok: true,
-      settings: { entries: ["refused.example"], rejectDisposableDomains: true },
+      settings: {
+        entries: ["refused.example"],
+        rejectDisposableDomains: true,
+        revision: 5n,
+      },
     });
     expect(mockUpdateTenantEmailRejectionSettingsApi).toHaveBeenCalledWith(
       {
@@ -181,6 +197,7 @@ describe("tenant-email-rejection-settings", () => {
           entries: ["Refused.Example", "refused.example"],
           rejectDisposableDomains: true,
         },
+        expectedRevision: 4n,
         tenant: { tenantId: "TENANT001" },
       },
       { headers: { Authorization: "Bearer session-token" } }
@@ -203,6 +220,7 @@ describe("tenant-email-rejection-settings", () => {
     const result = await updateTenantEmailRejectionSettings(
       {
         entries: ["xn--zz.com"],
+        expectedRevision: 0n,
         rejectDisposableDomains: false,
         tenantId: "T",
       },
@@ -225,9 +243,44 @@ describe("tenant-email-rejection-settings", () => {
 
     await expect(
       updateTenantEmailRejectionSettings(
-        { entries: [], rejectDisposableDomains: false, tenantId: "T" },
+        {
+          entries: [],
+          expectedRevision: 0n,
+          rejectDisposableDomains: false,
+          tenantId: "T",
+        },
         "en"
       )
     ).rejects.toBeInstanceOf(ConnectError);
+  });
+
+  it("asks the operator to reload after a stale save", async () => {
+    mockUpdateTenantEmailRejectionSettingsApi.mockRejectedValueOnce(
+      new ConnectError("stale", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "TENANT_SETTINGS_CHANGED" },
+        },
+      ])
+    );
+
+    const { updateTenantEmailRejectionSettings } =
+      await import("./tenant-email-rejection-settings");
+
+    await expect(
+      updateTenantEmailRejectionSettings(
+        {
+          entries: [],
+          expectedRevision: 2n,
+          rejectDisposableDomains: false,
+          tenantId: "T",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "These email rejection settings changed elsewhere while this page was open. Reload the page and try again.",
+      ok: false,
+    });
   });
 });

@@ -1,9 +1,11 @@
 import type { TenantEmailRejectionSettings as RpcTenantEmailRejectionSettings } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -22,6 +24,8 @@ import { MAX_EMAIL_REJECTION_ENTRIES } from "./tenant-email-rejection-settings-s
 
 /** What the tenant refuses at reader sign-up and at a reader's email change. */
 export interface TenantEmailRejectionSettings {
+  /** Revision of the saved row, or zero when no row has been saved. */
+  revision: bigint;
   /** Whether the disposable-domain list the platform policy names applies. */
   rejectDisposableDomains: boolean;
   /** Addresses and domains, normalized by the server and in lexical order. */
@@ -62,10 +66,12 @@ type RawTenantEmailRejectionSettings = Pick<
 >;
 
 const toTenantEmailRejectionSettings = (
-  settings?: RawTenantEmailRejectionSettings
+  settings?: RawTenantEmailRejectionSettings,
+  revision = 0n
 ): TenantEmailRejectionSettings => ({
   entries: [...(settings?.entries ?? [])],
   rejectDisposableDomains: Boolean(settings?.rejectDisposableDomains),
+  revision,
 });
 
 const getTenantEmailRejectionSettingsForSession = async (
@@ -100,7 +106,10 @@ const getTenantEmailRejectionSettingsForSession = async (
     return {
       disposableDomainListAvailable: response.disposableDomainListAvailable,
       ok: true,
-      settings: toTenantEmailRejectionSettings(response.settings),
+      settings: toTenantEmailRejectionSettings(
+        response.settings,
+        response.revision
+      ),
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -137,7 +146,10 @@ export const getTenantEmailRejectionSettings = async (
 
 /** Replaces the whole setting: the list sent is the list stored. */
 export const updateTenantEmailRejectionSettings = async (
-  input: { tenantId: string } & TenantEmailRejectionSettings,
+  input: { expectedRevision: bigint; tenantId: string } & Omit<
+    TenantEmailRejectionSettings,
+    "revision"
+  >,
   locale: Locale
 ): Promise<TenantEmailRejectionSettingsResult> => {
   const [t, sessionId] = await Promise.all([
@@ -155,6 +167,7 @@ export const updateTenantEmailRejectionSettings = async (
     const response =
       await apiClient.tenantSettings.updateTenantEmailRejectionSettings(
         {
+          expectedRevision: input.expectedRevision,
           settings: {
             entries: input.entries,
             rejectDisposableDomains: input.rejectDisposableDomains,
@@ -167,11 +180,20 @@ export const updateTenantEmailRejectionSettings = async (
     return {
       disposableDomainListAvailable: response.disposableDomainListAvailable,
       ok: true,
-      settings: toTenantEmailRejectionSettings(response.settings),
+      settings: toTenantEmailRejectionSettings(
+        response.settings,
+        response.revision
+      ),
     };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
+
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
+      const message = t("admin.settings.email_rejection.conflict");
+
+      return { message, ok: false };
+    }
 
     // The Action checks each line by the server's rule first, so this is a
     // line the two rules read differently; the server's answer is the one

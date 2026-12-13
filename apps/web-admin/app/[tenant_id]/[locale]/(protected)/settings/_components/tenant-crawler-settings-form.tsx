@@ -33,6 +33,10 @@ export const TenantCrawlerSettingsForm = ({
   // tenant's exclusions; editing stays closed until the read succeeds.
   const fieldsDisabled = !canEdit || initialSettings === undefined;
 
+  const stored = initialSettings
+    ? { ...initialSettings, revision: String(initialSettings.revision) }
+    : undefined;
+
   return (
     <ConsoleSection.Root>
       <ConsoleSection.Header>
@@ -54,9 +58,14 @@ export const TenantCrawlerSettingsForm = ({
         className="grid gap-4 sm:max-w-lg"
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
+        <input
+          name="revision"
+          type="hidden"
+          value={String(initialSettings?.revision ?? 0n)}
+        />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <StoredFields stored={initialSettings}>
+          <StoredFields stored={stored}>
             <TenantCrawlerSettingsFields
               initialSettings={initialSettings}
               knownCrawlers={knownCrawlers}

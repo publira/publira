@@ -3,6 +3,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -79,7 +80,8 @@ describe("tenant-crawler-settings", () => {
   it("reads the setting and the crawlers it may name under the tenant's tag", async () => {
     mockGetTenantCrawlerSettingsApi.mockResolvedValueOnce({
       knownCrawlers: KNOWN_CRAWLERS,
-      settings: SETTINGS,
+      revision: 4n,
+      settings: { ...SETTINGS, revision: 4n },
     });
 
     const { getTenantCrawlerSettings } =
@@ -102,7 +104,7 @@ describe("tenant-crawler-settings", () => {
         },
       ],
       ok: true,
-      settings: SETTINGS,
+      settings: { ...SETTINGS, revision: 4n },
     });
     expect(mockGetTenantCrawlerSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
@@ -130,7 +132,7 @@ describe("tenant-crawler-settings", () => {
         { operator: "Example", purpose: "other", userAgent: "ExampleBot" },
       ],
       ok: true,
-      settings: { excludedPaths: [], excludedUserAgents: [] },
+      settings: { excludedPaths: [], excludedUserAgents: [], revision: 0n },
     });
   });
 
@@ -189,6 +191,7 @@ describe("tenant-crawler-settings", () => {
 
   it("saves the whole setting and answers it as the server stored it", async () => {
     mockUpdateTenantCrawlerSettingsApi.mockResolvedValueOnce({
+      revision: 5n,
       settings: { excludedPaths: ["/drafts"], excludedUserAgents: ["GPTBot"] },
     });
 
@@ -199,6 +202,7 @@ describe("tenant-crawler-settings", () => {
       {
         excludedPaths: ["/drafts/", "/drafts"],
         excludedUserAgents: ["GPTBot"],
+        expectedRevision: 4n,
         tenantId: " TENANT001 ",
       },
       "en"
@@ -206,7 +210,11 @@ describe("tenant-crawler-settings", () => {
 
     expect(result).toEqual({
       ok: true,
-      settings: { excludedPaths: ["/drafts"], excludedUserAgents: ["GPTBot"] },
+      settings: {
+        excludedPaths: ["/drafts"],
+        excludedUserAgents: ["GPTBot"],
+        revision: 5n,
+      },
     });
     expect(mockUpdateTenantCrawlerSettingsApi).toHaveBeenCalledWith(
       {
@@ -214,6 +222,7 @@ describe("tenant-crawler-settings", () => {
           excludedPaths: ["/drafts/", "/drafts"],
           excludedUserAgents: ["GPTBot"],
         },
+        expectedRevision: 4n,
         tenant: { tenantId: "TENANT001" },
       },
       { headers: { Authorization: "Bearer session-token" } }
@@ -250,6 +259,7 @@ describe("tenant-crawler-settings", () => {
         {
           excludedPaths: ["/drafts", "/members"],
           excludedUserAgents: ["Applebot"],
+          expectedRevision: 0n,
           tenantId: "T",
         },
         "en"
@@ -273,9 +283,44 @@ describe("tenant-crawler-settings", () => {
 
     await expect(
       updateTenantCrawlerSettings(
-        { excludedPaths: [], excludedUserAgents: [], tenantId: "T" },
+        {
+          excludedPaths: [],
+          excludedUserAgents: [],
+          expectedRevision: 0n,
+          tenantId: "T",
+        },
         "en"
       )
     ).rejects.toBeInstanceOf(ConnectError);
+  });
+
+  it("asks the operator to reload after a stale save", async () => {
+    mockUpdateTenantCrawlerSettingsApi.mockRejectedValueOnce(
+      new ConnectError("stale", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "TENANT_SETTINGS_CHANGED" },
+        },
+      ])
+    );
+
+    const { updateTenantCrawlerSettings } =
+      await import("./tenant-crawler-settings");
+
+    await expect(
+      updateTenantCrawlerSettings(
+        {
+          excludedPaths: [],
+          excludedUserAgents: [],
+          expectedRevision: 2n,
+          tenantId: "T",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "These crawler exclusions changed elsewhere while this page was open. Reload the page and try again.",
+      ok: false,
+    });
   });
 });
