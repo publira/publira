@@ -9,17 +9,26 @@ interface CookieAttributes {
   secure?: boolean;
 }
 
-const { cookieJar } = vi.hoisted(() => ({
+const { cookieDeletions, cookieJar } = vi.hoisted(() => ({
   cookieJar: new Map<string, { options: CookieAttributes; value: string }>(),
+  cookieDeletions: new Map<string, CookieAttributes | undefined>(),
 }));
 
 /** Whether `cookies().delete` was named the cookie rather than its options. */
-const isCookieName = (options: string | { name: string }): options is string =>
-  typeof options === "string";
+const isCookieName = (
+  options: string | ({ name: string } & CookieAttributes)
+): options is string => typeof options === "string";
 
 vi.mock("next/headers", () => ({
   cookies: () => ({
-    delete: (options: string | { name: string }) => {
+    delete: (options: string | ({ name: string } & CookieAttributes)) => {
+      if (isCookieName(options)) {
+        cookieDeletions.set(options, undefined);
+      } else {
+        const { name, ...attributes } = options;
+        cookieDeletions.set(name, attributes);
+      }
+
       cookieJar.delete(isCookieName(options) ? options : options.name);
     },
     get: (name: string) => {
@@ -53,6 +62,7 @@ const signInRequest = {
 describe("social sign-in", () => {
   beforeEach(() => {
     cookieJar.clear();
+    cookieDeletions.clear();
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
   });
 
@@ -141,6 +151,48 @@ describe("social sign-in", () => {
     await expect(readSignInRequest()).resolves.toBeNull();
   });
 
+  it("answers null for a request sealed with another key", async () => {
+    const { encryptPayload } = await import("@publira/web-session");
+
+    const { readSignInRequest, SIGN_IN_REQUEST_COOKIE_NAME } =
+      await import("./social-sign-in");
+
+    cookieJar.set(SIGN_IN_REQUEST_COOKIE_NAME, {
+      options: {},
+      value: await encryptPayload(
+        signInRequest,
+        "b".repeat(32),
+        "sign-in-request"
+      ),
+    });
+
+    await expect(readSignInRequest()).resolves.toBeNull();
+  });
+
+  it.each([
+    ["an off-site returnTo", { returnTo: "https://evil.example" }],
+    ["an invalid tenant id", { tenantId: "x" }],
+  ])(
+    "answers null for a correctly sealed request with %s",
+    async (_, changes) => {
+      const { encryptPayload } = await import("@publira/web-session");
+
+      const { readSignInRequest, SIGN_IN_REQUEST_COOKIE_NAME } =
+        await import("./social-sign-in");
+
+      cookieJar.set(SIGN_IN_REQUEST_COOKIE_NAME, {
+        options: {},
+        value: await encryptPayload(
+          { ...signInRequest, ...changes },
+          "a".repeat(32),
+          "sign-in-request"
+        ),
+      });
+
+      await expect(readSignInRequest()).resolves.toBeNull();
+    }
+  );
+
   it("spends the request", async () => {
     const { clearSignInRequest, readSignInRequest, writeSignInRequest } =
       await import("./social-sign-in");
@@ -162,7 +214,7 @@ describe("social sign-in", () => {
     const pending = {
       authorizationCode: "",
       idToken: "header.payload.signature",
-      locale: "ja" as const,
+      locale: "en" as const,
       name: "",
       nonce: "nonce-value",
       provider: "google" as const,
@@ -181,6 +233,97 @@ describe("social sign-in", () => {
       sameSite: "lax",
     });
     await expect(readPendingSignUp()).resolves.toEqual(pending);
+  });
+
+  it("answers null for a pending sign-up sealed with another key", async () => {
+    const { encryptPayload } = await import("@publira/web-session");
+
+    const { PENDING_SIGN_UP_COOKIE_NAME, readPendingSignUp } =
+      await import("./social-sign-in");
+
+    cookieJar.set(PENDING_SIGN_UP_COOKIE_NAME, {
+      options: {},
+      value: await encryptPayload(
+        {
+          authorizationCode: "",
+          idToken: "header.payload.signature",
+          locale: "en",
+          name: "",
+          nonce: "nonce-value",
+          provider: "google",
+          redirectUri: signInRequest.redirectUri,
+          returnTo: "/",
+          tenantId,
+        },
+        "b".repeat(32),
+        "pending-sign-up"
+      ),
+    });
+
+    await expect(readPendingSignUp()).resolves.toBeNull();
+  });
+
+  it.each([
+    ["an off-site returnTo", { returnTo: "https://evil.example" }],
+    ["an invalid tenant id", { tenantId: "x" }],
+  ])(
+    "answers null for a correctly sealed pending sign-up with %s",
+    async (_, changes) => {
+      const { encryptPayload } = await import("@publira/web-session");
+
+      const { PENDING_SIGN_UP_COOKIE_NAME, readPendingSignUp } =
+        await import("./social-sign-in");
+
+      cookieJar.set(PENDING_SIGN_UP_COOKIE_NAME, {
+        options: {},
+        value: await encryptPayload(
+          {
+            authorizationCode: "",
+            idToken: "header.payload.signature",
+            locale: "en",
+            name: "",
+            nonce: "nonce-value",
+            provider: "google",
+            redirectUri: signInRequest.redirectUri,
+            returnTo: "/",
+            tenantId,
+            ...changes,
+          },
+          "a".repeat(32),
+          "pending-sign-up"
+        ),
+      });
+
+      await expect(readPendingSignUp()).resolves.toBeNull();
+    }
+  );
+
+  it("clears the pending sign-up cookie", async () => {
+    const {
+      clearPendingSignUp,
+      PENDING_SIGN_UP_COOKIE_NAME,
+      writePendingSignUp,
+    } = await import("./social-sign-in");
+
+    await writePendingSignUp({
+      authorizationCode: "",
+      idToken: "header.payload.signature",
+      locale: "en",
+      name: "",
+      nonce: "nonce-value",
+      provider: "google",
+      redirectUri: signInRequest.redirectUri,
+      returnTo: "/",
+      tenantId,
+    });
+
+    await clearPendingSignUp();
+
+    expect(cookieJar.has(PENDING_SIGN_UP_COOKIE_NAME)).toBe(false);
+    expect(cookieDeletions.get(PENDING_SIGN_UP_COOKIE_NAME)).toEqual({
+      path: "/",
+      secure: false,
+    });
   });
 
   it("compares the echoed state in full", async () => {
@@ -205,6 +348,7 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
 
   beforeEach(() => {
     cookieJar.clear();
+    cookieDeletions.clear();
     vi.resetModules();
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
@@ -263,5 +407,9 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
 
     expect(cookieJar.has(PREFIXED)).toBe(false);
     expect(cookieJar.has(PLAIN)).toBe(false);
+    expect(cookieDeletions.get(PLAIN)).toEqual({
+      path: "/api/v1/auth",
+      secure: true,
+    });
   });
 });
