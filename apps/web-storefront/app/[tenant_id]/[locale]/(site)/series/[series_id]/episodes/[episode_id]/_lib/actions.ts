@@ -134,6 +134,8 @@ export const startEpisodeCheckoutAction = async (
         promotionCode,
         provider,
         kind: purchaseKinds[kind],
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
       buildSessionHeaders(sessionId)
@@ -336,6 +338,7 @@ export const startTipCheckoutAction = async (
         locale,
         provider,
         client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
       buildSessionHeaders(sessionId)

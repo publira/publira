@@ -3,7 +3,11 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
-import { PromotionCodeQuote_Refusal } from "@publira/api-client/public/catalog";
+import {
+  PromotionCodeQuote_Refusal,
+  StartEpisodeCheckoutRequest_Client,
+} from "@publira/api-client/public/catalog";
+import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -133,7 +137,14 @@ describe("startVolumeCheckoutAction", () => {
       "NEXT_REDIRECT:https://checkout.stripe.test/volume"
     );
     expect(mockStartVolumeCheckout).toHaveBeenCalledWith(
-      { promotionCode: "", provider: "", tenant: { tenantId }, volumeId },
+      {
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        promotionCode: "",
+        provider: "",
+        surface: ClientSurface.WEB,
+        tenant: { tenantId },
+        volumeId,
+      },
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -156,6 +167,8 @@ describe("startVolumeCheckoutAction", () => {
       {
         promotionCode: "SPRING10",
         provider: "",
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
         tenant: { tenantId },
         volumeId,
       },
@@ -300,7 +313,14 @@ describe("startSeriesRemainderCheckoutAction", () => {
       startSeriesRemainderCheckoutAction(remainderForm())
     ).rejects.toThrow("NEXT_REDIRECT:https://checkout.stripe.test/remainder");
     expect(mockStartSeriesRemainderCheckout).toHaveBeenCalledWith(
-      { seriesId, locale: "ja", provider: "", tenant: { tenantId } },
+      {
+        seriesId,
+        provider: "",
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        locale: "ja",
+        surface: ClientSurface.WEB,
+        tenant: { tenantId },
+      },
       { headers: { Authorization: "Bearer session-token" } }
     );
   });
@@ -384,6 +404,8 @@ describe("applyVolumePromotionCodeAction", () => {
     expect(mockPreviewPromotionCode.mock.calls[0]?.[0]).toEqual({
       code: "spring10",
       sales: [{ volumeId }, { volumeId: otherVolumeId }],
+      client: StartEpisodeCheckoutRequest_Client.WEB,
+      surface: ClientSurface.WEB,
       tenant: { tenantId },
     });
   });

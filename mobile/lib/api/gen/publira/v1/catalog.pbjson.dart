@@ -3046,7 +3046,8 @@ const StartEpisodeCheckoutRequest$json = {
       '4': 1,
       '5': 14,
       '6': '.publira.v1.StartEpisodeCheckoutRequest.Client',
-      '10': 'client'
+      '8': {'3': true},
+      '10': 'client',
     },
     {'1': 'episode_id', '3': 4, '4': 1, '5': 9, '10': 'episodeId'},
     {'1': 'locale', '3': 5, '4': 1, '5': 9, '10': 'locale'},
@@ -3060,8 +3061,21 @@ const StartEpisodeCheckoutRequest$json = {
     },
     {'1': 'promotion_code', '3': 7, '4': 1, '5': 9, '10': 'promotionCode'},
     {'1': 'provider', '3': 8, '4': 1, '5': 9, '10': 'provider'},
+    {
+      '1': 'surface',
+      '3': 9,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '9': 0,
+      '10': 'surface',
+      '17': true
+    },
   ],
   '4': [StartEpisodeCheckoutRequest_Client$json],
+  '8': [
+    {'1': '_surface'},
+  ],
   '9': [
     {'1': 2, '2': 3},
   ],
@@ -3081,13 +3095,15 @@ const StartEpisodeCheckoutRequest_Client$json = {
 /// Descriptor for `StartEpisodeCheckoutRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List startEpisodeCheckoutRequestDescriptor = $convert.base64Decode(
     'ChtTdGFydEVwaXNvZGVDaGVja291dFJlcXVlc3QSNwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS'
-    '50eXBlcy52MS5UZW5hbnRDb250ZXh0UgZ0ZW5hbnQSRgoGY2xpZW50GAMgASgOMi4ucHVibGly'
-    'YS52MS5TdGFydEVwaXNvZGVDaGVja291dFJlcXVlc3QuQ2xpZW50UgZjbGllbnQSHQoKZXBpc2'
-    '9kZV9pZBgEIAEoCVIJZXBpc29kZUlkEhYKBmxvY2FsZRgFIAEoCVIGbG9jYWxlEjIKBGtpbmQY'
-    'BiABKA4yHi5wdWJsaXJhLnR5cGVzLnYxLlB1cmNoYXNlS2luZFIEa2luZBIlCg5wcm9tb3Rpb2'
-    '5fY29kZRgHIAEoCVINcHJvbW90aW9uQ29kZRIaCghwcm92aWRlchgIIAEoCVIIcHJvdmlkZXIi'
-    'QwoGQ2xpZW50EhYKEkNMSUVOVF9VTlNQRUNJRklFRBAAEg4KCkNMSUVOVF9XRUIQARIRCg1DTE'
-    'lFTlRfTU9CSUxFEAJKBAgCEANSEWVwaXNvZGVfcHVibGljX2lk');
+    '50eXBlcy52MS5UZW5hbnRDb250ZXh0UgZ0ZW5hbnQSSgoGY2xpZW50GAMgASgOMi4ucHVibGly'
+    'YS52MS5TdGFydEVwaXNvZGVDaGVja291dFJlcXVlc3QuQ2xpZW50QgIYAVIGY2xpZW50Eh0KCm'
+    'VwaXNvZGVfaWQYBCABKAlSCWVwaXNvZGVJZBIWCgZsb2NhbGUYBSABKAlSBmxvY2FsZRIyCgRr'
+    'aW5kGAYgASgOMh4ucHVibGlyYS50eXBlcy52MS5QdXJjaGFzZUtpbmRSBGtpbmQSJQoOcHJvbW'
+    '90aW9uX2NvZGUYByABKAlSDXByb21vdGlvbkNvZGUSGgoIcHJvdmlkZXIYCCABKAlSCHByb3Zp'
+    'ZGVyEj4KB3N1cmZhY2UYCSABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2VIAF'
+    'IHc3VyZmFjZYgBASJDCgZDbGllbnQSFgoSQ0xJRU5UX1VOU1BFQ0lGSUVEEAASDgoKQ0xJRU5U'
+    'X1dFQhABEhEKDUNMSUVOVF9NT0JJTEUQAkIKCghfc3VyZmFjZUoECAIQA1IRZXBpc29kZV9wdW'
+    'JsaWNfaWQ=');
 
 @$core.Deprecated('Use startEpisodeCheckoutResponseDescriptor instead')
 const StartEpisodeCheckoutResponse$json = {
@@ -3122,10 +3138,24 @@ const StartVolumeCheckoutRequest$json = {
       '4': 1,
       '5': 14,
       '6': '.publira.v1.StartEpisodeCheckoutRequest.Client',
-      '10': 'client'
+      '8': {'3': true},
+      '10': 'client',
     },
     {'1': 'promotion_code', '3': 4, '4': 1, '5': 9, '10': 'promotionCode'},
     {'1': 'provider', '3': 5, '4': 1, '5': 9, '10': 'provider'},
+    {
+      '1': 'surface',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '9': 0,
+      '10': 'surface',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_surface'},
   ],
 };
 
@@ -3133,9 +3163,10 @@ const StartVolumeCheckoutRequest$json = {
 final $typed_data.Uint8List startVolumeCheckoutRequestDescriptor = $convert.base64Decode(
     'ChpTdGFydFZvbHVtZUNoZWNrb3V0UmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLn'
     'R5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIbCgl2b2x1bWVfaWQYAiABKAlSCHZvbHVt'
-    'ZUlkEkYKBmNsaWVudBgDIAEoDjIuLnB1YmxpcmEudjEuU3RhcnRFcGlzb2RlQ2hlY2tvdXRSZX'
-    'F1ZXN0LkNsaWVudFIGY2xpZW50EiUKDnByb21vdGlvbl9jb2RlGAQgASgJUg1wcm9tb3Rpb25D'
-    'b2RlEhoKCHByb3ZpZGVyGAUgASgJUghwcm92aWRlcg==');
+    'ZUlkEkoKBmNsaWVudBgDIAEoDjIuLnB1YmxpcmEudjEuU3RhcnRFcGlzb2RlQ2hlY2tvdXRSZX'
+    'F1ZXN0LkNsaWVudEICGAFSBmNsaWVudBIlCg5wcm9tb3Rpb25fY29kZRgEIAEoCVINcHJvbW90'
+    'aW9uQ29kZRIaCghwcm92aWRlchgFIAEoCVIIcHJvdmlkZXISPgoHc3VyZmFjZRgGIAEoDjIfLn'
+    'B1YmxpcmEudHlwZXMudjEuQ2xpZW50U3VyZmFjZUgAUgdzdXJmYWNliAEBQgoKCF9zdXJmYWNl');
 
 @$core.Deprecated('Use startVolumeCheckoutResponseDescriptor instead')
 const StartVolumeCheckoutResponse$json = {
@@ -3170,21 +3201,35 @@ const StartSeriesRemainderCheckoutRequest$json = {
       '4': 1,
       '5': 14,
       '6': '.publira.v1.StartEpisodeCheckoutRequest.Client',
-      '10': 'client'
+      '8': {'3': true},
+      '10': 'client',
     },
     {'1': 'locale', '3': 4, '4': 1, '5': 9, '10': 'locale'},
     {'1': 'provider', '3': 5, '4': 1, '5': 9, '10': 'provider'},
+    {
+      '1': 'surface',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '9': 0,
+      '10': 'surface',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_surface'},
   ],
 };
 
 /// Descriptor for `StartSeriesRemainderCheckoutRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List startSeriesRemainderCheckoutRequestDescriptor =
-    $convert.base64Decode(
-        'CiNTdGFydFNlcmllc1JlbWFpbmRlckNoZWNrb3V0UmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy'
-        '5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIbCglzZXJpZXNfaWQYAiAB'
-        'KAlSCHNlcmllc0lkEkYKBmNsaWVudBgDIAEoDjIuLnB1YmxpcmEudjEuU3RhcnRFcGlzb2RlQ2'
-        'hlY2tvdXRSZXF1ZXN0LkNsaWVudFIGY2xpZW50EhYKBmxvY2FsZRgEIAEoCVIGbG9jYWxlEhoK'
-        'CHByb3ZpZGVyGAUgASgJUghwcm92aWRlcg==');
+final $typed_data.Uint8List startSeriesRemainderCheckoutRequestDescriptor = $convert.base64Decode(
+    'CiNTdGFydFNlcmllc1JlbWFpbmRlckNoZWNrb3V0UmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy'
+    '5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIbCglzZXJpZXNfaWQYAiAB'
+    'KAlSCHNlcmllc0lkEkoKBmNsaWVudBgDIAEoDjIuLnB1YmxpcmEudjEuU3RhcnRFcGlzb2RlQ2'
+    'hlY2tvdXRSZXF1ZXN0LkNsaWVudEICGAFSBmNsaWVudBIWCgZsb2NhbGUYBCABKAlSBmxvY2Fs'
+    'ZRIaCghwcm92aWRlchgFIAEoCVIIcHJvdmlkZXISPgoHc3VyZmFjZRgGIAEoDjIfLnB1Ymxpcm'
+    'EudHlwZXMudjEuQ2xpZW50U3VyZmFjZUgAUgdzdXJmYWNliAEBQgoKCF9zdXJmYWNl');
 
 @$core.Deprecated('Use startSeriesRemainderCheckoutResponseDescriptor instead')
 const StartSeriesRemainderCheckoutResponse$json = {
@@ -3605,9 +3650,23 @@ const PreviewPromotionCodeRequest$json = {
       '4': 1,
       '5': 14,
       '6': '.publira.v1.StartEpisodeCheckoutRequest.Client',
-      '10': 'client'
+      '8': {'3': true},
+      '10': 'client',
     },
     {'1': 'store', '3': 5, '4': 1, '5': 8, '10': 'store'},
+    {
+      '1': 'surface',
+      '3': 6,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '9': 0,
+      '10': 'surface',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_surface'},
   ],
 };
 
@@ -3615,9 +3674,10 @@ const PreviewPromotionCodeRequest$json = {
 final $typed_data.Uint8List previewPromotionCodeRequestDescriptor = $convert.base64Decode(
     'ChtQcmV2aWV3UHJvbW90aW9uQ29kZVJlcXVlc3QSNwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS'
     '50eXBlcy52MS5UZW5hbnRDb250ZXh0UgZ0ZW5hbnQSEgoEY29kZRgCIAEoCVIEY29kZRIzCgVz'
-    'YWxlcxgDIAMoCzIdLnB1YmxpcmEudjEuUHJvbW90aW9uQ29kZVNhbGVSBXNhbGVzEkYKBmNsaW'
+    'YWxlcxgDIAMoCzIdLnB1YmxpcmEudjEuUHJvbW90aW9uQ29kZVNhbGVSBXNhbGVzEkoKBmNsaW'
     'VudBgEIAEoDjIuLnB1YmxpcmEudjEuU3RhcnRFcGlzb2RlQ2hlY2tvdXRSZXF1ZXN0LkNsaWVu'
-    'dFIGY2xpZW50EhQKBXN0b3JlGAUgASgIUgVzdG9yZQ==');
+    'dEICGAFSBmNsaWVudBIUCgVzdG9yZRgFIAEoCFIFc3RvcmUSPgoHc3VyZmFjZRgGIAEoDjIfLn'
+    'B1YmxpcmEudHlwZXMudjEuQ2xpZW50U3VyZmFjZUgAUgdzdXJmYWNliAEBQgoKCF9zdXJmYWNl');
 
 @$core.Deprecated('Use promotionCodeSaleDescriptor instead')
 const PromotionCodeSale$json = {
@@ -3727,10 +3787,24 @@ const StartTipCheckoutRequest$json = {
       '4': 1,
       '5': 14,
       '6': '.publira.v1.StartEpisodeCheckoutRequest.Client',
-      '10': 'client'
+      '8': {'3': true},
+      '10': 'client',
     },
     {'1': 'locale', '3': 5, '4': 1, '5': 9, '10': 'locale'},
     {'1': 'provider', '3': 6, '4': 1, '5': 9, '10': 'provider'},
+    {
+      '1': 'surface',
+      '3': 7,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '9': 0,
+      '10': 'surface',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_surface'},
   ],
 };
 
@@ -3738,9 +3812,11 @@ const StartTipCheckoutRequest$json = {
 final $typed_data.Uint8List startTipCheckoutRequestDescriptor = $convert.base64Decode(
     'ChdTdGFydFRpcENoZWNrb3V0UmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cG'
     'VzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIdCgplcGlzb2RlX2lkGAIgASgJUgllcGlzb2Rl'
-    'SWQSFgoGYW1vdW50GAMgASgFUgZhbW91bnQSRgoGY2xpZW50GAQgASgOMi4ucHVibGlyYS52MS'
-    '5TdGFydEVwaXNvZGVDaGVja291dFJlcXVlc3QuQ2xpZW50UgZjbGllbnQSFgoGbG9jYWxlGAUg'
-    'ASgJUgZsb2NhbGUSGgoIcHJvdmlkZXIYBiABKAlSCHByb3ZpZGVy');
+    'SWQSFgoGYW1vdW50GAMgASgFUgZhbW91bnQSSgoGY2xpZW50GAQgASgOMi4ucHVibGlyYS52MS'
+    '5TdGFydEVwaXNvZGVDaGVja291dFJlcXVlc3QuQ2xpZW50QgIYAVIGY2xpZW50EhYKBmxvY2Fs'
+    'ZRgFIAEoCVIGbG9jYWxlEhoKCHByb3ZpZGVyGAYgASgJUghwcm92aWRlchI+CgdzdXJmYWNlGA'
+    'cgASgOMh8ucHVibGlyYS50eXBlcy52MS5DbGllbnRTdXJmYWNlSABSB3N1cmZhY2WIAQFCCgoI'
+    'X3N1cmZhY2U=');
 
 @$core.Deprecated('Use startTipCheckoutResponseDescriptor instead')
 const StartTipCheckoutResponse$json = {

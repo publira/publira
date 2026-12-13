@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
-
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
 message ListPublishedLabelsRequest {
@@ -1756,10 +1756,9 @@ service ContentViewService {
 // when the purchase is recorded, so a checkout the reader abandons spends
 // none of its limits.
 //
-// `client` also names the surface the checkout is started from: CLIENT_MOBILE
-// is the app, and every other value the storefront. An episode that surface
-// may not show is not_found, as it is in the catalog, and one it shows but may
-// not sell (Episode.purchase_availability) is failed_precondition. An episode
+// `surface` names the surface the checkout is started from. An episode that
+// surface may not show is not_found, as it is in the catalog, and one it shows
+// but may not sell (Episode.purchase_availability) is failed_precondition. An episode
 // that credits a creator the reader's account is linked to is
 // permission_denied with the ErrorInfo reason READER_CREDITED_ON_EPISODE.
 message StartEpisodeCheckoutRequest {
@@ -1773,9 +1772,9 @@ message StartEpisodeCheckoutRequest {
   // 2 held `episode_public_id`, replaced by `episode_id`.
   reserved 2;
   reserved "episode_public_id";
-  // Where the provider should return the reader after checkout, and the
-  // surface the episode has to be sold on. Unspecified is the storefront.
-  Client client = 3;
+  // Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  // the storefront.
+  Client client = 3 [deprecated = true];
   string episode_id = 4;
   // The reader's locale. Every series and episode title and synopsis in the
   // answer is that of the translation in this locale, else the tenant's default
@@ -1796,6 +1795,9 @@ message StartEpisodeCheckoutRequest {
   // or has retired, is invalid_argument, and one it holds that is not ready is
   // failed_precondition.
   string provider = 8;
+  // The surface the checkout is started from. When set, takes precedence over
+  // the deprecated `client` field.
+  optional publira.types.v1.ClientSurface surface = 9;
 }
 
 message StartEpisodeCheckoutResponse {
@@ -1808,8 +1810,8 @@ message StartEpisodeCheckoutResponse {
 // is created by the provider's webhook alone, and it opens every episode the
 // volume holds, for good: a volume is never rented and has no reading period.
 //
-// `client` names the surface the checkout is started from, as it does on
-// StartEpisodeCheckout. A volume GetSeriesDetail does not list for that
+// `surface` names the surface the checkout is started from. A volume
+// GetSeriesDetail does not list for that
 // surface is not_found: one not on sale, one holding an episode not sold on
 // the surface, and one none of whose episodes the surface lists. A reader who
 // already holds a purchase of the volume that still opens it is
@@ -1827,7 +1829,9 @@ message StartEpisodeCheckoutResponse {
 message StartVolumeCheckoutRequest {
   publira.types.v1.TenantContext tenant = 1;
   string volume_id = 2;
-  StartEpisodeCheckoutRequest.Client client = 3;
+  // Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  // the storefront.
+  StartEpisodeCheckoutRequest.Client client = 3 [deprecated = true];
   // One of the tenant's promotion codes, matched without regard to case.
   // Empty is no code.
   string promotion_code = 4;
@@ -1837,6 +1841,9 @@ message StartVolumeCheckoutRequest {
   // or has retired, is invalid_argument, and one it holds that is not ready is
   // failed_precondition.
   string provider = 5;
+  // The surface the checkout is started from. When set, takes precedence over
+  // the deprecated `client` field.
+  optional publira.types.v1.ClientSurface surface = 6;
 }
 
 message StartVolumeCheckoutResponse {
@@ -1855,8 +1862,8 @@ message StartVolumeCheckoutResponse {
 // copy had when the checkout started. GetSeriesEpisodeAccess quotes the same
 // sale beforehand.
 //
-// `client` names the surface the checkout is started from, as it does on
-// StartEpisodeCheckout, and `locale` the language the line items name the
+// `surface` names the surface the checkout is started from, and `locale` the
+// language the line items name the
 // episodes in. A series the surface may not show is not_found. A series with
 // no priced episode the surface sells is failed_precondition, and so is one
 // with more such episodes left than the 100 line items one checkout holds. A
@@ -1870,7 +1877,9 @@ message StartVolumeCheckoutResponse {
 message StartSeriesRemainderCheckoutRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;
-  StartEpisodeCheckoutRequest.Client client = 3;
+  // Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  // the storefront.
+  StartEpisodeCheckoutRequest.Client client = 3 [deprecated = true];
   // The reader's locale. Every episode title on the checkout page is that of
   // the translation in this locale, else the tenant's default locale's, else
   // the oldest one. Empty means the tenant's default locale.
@@ -1881,6 +1890,9 @@ message StartSeriesRemainderCheckoutRequest {
   // or has retired, is invalid_argument, and one it holds that is not ready is
   // failed_precondition.
   string provider = 5;
+  // The surface the checkout is started from. When set, takes precedence over
+  // the deprecated `client` field.
+  optional publira.types.v1.ClientSurface surface = 6;
 }
 
 message StartSeriesRemainderCheckoutResponse {
@@ -2191,12 +2203,15 @@ message PreviewPromotionCodeRequest {
   // The sales to quote, 1 to 100 of them. They are quoted in this order, and
   // a sale named twice is quoted twice.
   repeated PromotionCodeSale sales = 3;
-  // The surface the sales would be started from, as on StartEpisodeCheckout.
-  // `store` is always the app.
-  StartEpisodeCheckoutRequest.Client client = 4;
+  // Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  // the storefront.
+  StartEpisodeCheckoutRequest.Client client = 4 [deprecated = true];
   // The sales are purchases through the app's store, as StartStorePurchase
   // starts them.
   bool store = 5;
+  // The surface the sales would be started from, as on StartEpisodeCheckout.
+  // `store` is always the app. When set, takes precedence over `client`.
+  optional publira.types.v1.ClientSurface surface = 6;
 }
 
 // One sale a promotion code is quoted against: the permanent copy or the
@@ -2268,7 +2283,7 @@ message PromotionCodeQuote {
 // tips is failed_precondition, and an episode the calling surface does not
 // list as published is not_found. A reader whose account is linked to
 // an Author the episode credits is permission_denied with the ErrorInfo reason
-// READER_CREDITED_ON_EPISODE. CLIENT_MOBILE is refused as StartEpisodeCheckout
+// READER_CREDITED_ON_EPISODE. The app surface is refused as StartEpisodeCheckout
 // refuses it while the app sells through the stores, where a tip is
 // StartStoreTip instead. A reader may tip the same episode again and again,
 // and a tip is not refused for any purchase the reader holds or lacks.
@@ -2281,9 +2296,9 @@ message StartTipCheckoutRequest {
   string episode_id = 2;
   // The amount to give, in the minor unit of the tenant's currency.
   int32 amount = 3;
-  // Where the provider returns the reader, and the surface the episode has to
-  // be published on. Unspecified is the storefront.
-  StartEpisodeCheckoutRequest.Client client = 4;
+  // Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  // the storefront.
+  StartEpisodeCheckoutRequest.Client client = 4 [deprecated = true];
   // The reader's locale. The episode title on the checkout page is that of the
   // translation in this locale, else the tenant's default locale's, else the
   // oldest one. Empty means the tenant's default locale.
@@ -2294,6 +2309,9 @@ message StartTipCheckoutRequest {
   // or has retired, is invalid_argument, and one it holds that is not ready is
   // failed_precondition.
   string provider = 6;
+  // The surface the checkout is started from. When set, takes precedence over
+  // the deprecated `client` field.
+  optional publira.types.v1.ClientSurface surface = 7;
 }
 
 message StartTipCheckoutResponse {

@@ -118,6 +118,8 @@ describe("startEpisodeCheckoutAction", () => {
       locale: "en",
       promotionCode: "",
       provider: "",
+      client: StartEpisodeCheckoutRequest_Client.WEB,
+      surface: ClientSurface.WEB,
       tenant: { tenantId },
     });
   });
@@ -282,6 +284,7 @@ describe("startTipCheckoutAction", () => {
         episodeId,
         amount: 300,
         client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
         locale: "en",
         provider: "",
         tenant: { tenantId },
@@ -681,6 +684,8 @@ describe("applyEpisodePromotionCodeAction", () => {
         { episodeId, kind: PurchaseKind.PURCHASE },
         { episodeId, kind: PurchaseKind.RENTAL },
       ],
+      client: StartEpisodeCheckoutRequest_Client.WEB,
+      surface: ClientSurface.WEB,
       tenant: { tenantId },
     });
   });

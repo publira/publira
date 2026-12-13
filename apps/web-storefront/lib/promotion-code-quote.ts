@@ -5,8 +5,11 @@ import {
   rethrowUnclassifiedRpcError,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
-import { PromotionCodeQuote_Refusal } from "@publira/api-client/public/catalog";
-import { PurchaseKind } from "@publira/api-client/public/types";
+import {
+  PromotionCodeQuote_Refusal,
+  StartEpisodeCheckoutRequest_Client,
+} from "@publira/api-client/public/catalog";
+import { ClientSurface, PurchaseKind } from "@publira/api-client/public/types";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { isPromotionCodeSpelling, NO_PROMOTION_CODE } from "./promotion-code";
@@ -109,6 +112,8 @@ const quotePromotionCode = async <K extends string>({
           volumeId,
           kind: kind ? purchaseKinds[kind] : undefined,
         })),
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
       buildSessionHeaders(sessionId)

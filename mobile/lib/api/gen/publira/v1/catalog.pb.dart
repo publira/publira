@@ -9387,21 +9387,22 @@ class RecordContentViewResponse extends $pb.GeneratedMessage {
 /// when the purchase is recorded, so a checkout the reader abandons spends
 /// none of its limits.
 ///
-/// `client` also names the surface the checkout is started from: CLIENT_MOBILE
-/// is the app, and every other value the storefront. An episode that surface
-/// may not show is not_found, as it is in the catalog, and one it shows but may
-/// not sell (Episode.purchase_availability) is failed_precondition. An episode
+/// `surface` names the surface the checkout is started from. An episode that
+/// surface may not show is not_found, as it is in the catalog, and one it shows
+/// but may not sell (Episode.purchase_availability) is failed_precondition. An episode
 /// that credits a creator the reader's account is linked to is
 /// permission_denied with the ErrorInfo reason READER_CREDITED_ON_EPISODE.
 class StartEpisodeCheckoutRequest extends $pb.GeneratedMessage {
   factory StartEpisodeCheckoutRequest({
     $0.TenantContext? tenant,
+    @$core.Deprecated('This field is deprecated.')
     StartEpisodeCheckoutRequest_Client? client,
     $core.String? episodeId,
     $core.String? locale,
     $0.PurchaseKind? kind,
     $core.String? promotionCode,
     $core.String? provider,
+    $0.ClientSurface? surface,
   }) {
     final result = StartEpisodeCheckoutRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -9411,6 +9412,7 @@ class StartEpisodeCheckoutRequest extends $pb.GeneratedMessage {
     if (kind != null) result.kind = kind;
     if (promotionCode != null) result.promotionCode = promotionCode;
     if (provider != null) result.provider = provider;
+    if (surface != null) result.surface = surface;
     return result;
   }
 
@@ -9437,6 +9439,8 @@ class StartEpisodeCheckoutRequest extends $pb.GeneratedMessage {
         enumValues: $0.PurchaseKind.values)
     ..aOS(7, _omitFieldNames ? '' : 'promotionCode')
     ..aOS(8, _omitFieldNames ? '' : 'provider')
+    ..aE<$0.ClientSurface>(9, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9478,14 +9482,18 @@ class StartEpisodeCheckoutRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   $0.TenantContext ensureTenant() => $_ensure(0);
 
-  /// Where the provider should return the reader after checkout, and the
-  /// surface the episode has to be sold on. Unspecified is the storefront.
+  /// Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  /// the storefront.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   StartEpisodeCheckoutRequest_Client get client => $_getN(1);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   set client(StartEpisodeCheckoutRequest_Client value) => $_setField(3, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   $core.bool hasClient() => $_has(1);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   void clearClient() => $_clearField(3);
 
@@ -9548,6 +9556,17 @@ class StartEpisodeCheckoutRequest extends $pb.GeneratedMessage {
   $core.bool hasProvider() => $_has(6);
   @$pb.TagNumber(8)
   void clearProvider() => $_clearField(8);
+
+  /// The surface the checkout is started from. When set, takes precedence over
+  /// the deprecated `client` field.
+  @$pb.TagNumber(9)
+  $0.ClientSurface get surface => $_getN(7);
+  @$pb.TagNumber(9)
+  set surface($0.ClientSurface value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasSurface() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearSurface() => $_clearField(9);
 }
 
 class StartEpisodeCheckoutResponse extends $pb.GeneratedMessage {
@@ -9619,8 +9638,8 @@ class StartEpisodeCheckoutResponse extends $pb.GeneratedMessage {
 /// is created by the provider's webhook alone, and it opens every episode the
 /// volume holds, for good: a volume is never rented and has no reading period.
 ///
-/// `client` names the surface the checkout is started from, as it does on
-/// StartEpisodeCheckout. A volume GetSeriesDetail does not list for that
+/// `surface` names the surface the checkout is started from. A volume
+/// GetSeriesDetail does not list for that
 /// surface is not_found: one not on sale, one holding an episode not sold on
 /// the surface, and one none of whose episodes the surface lists. A reader who
 /// already holds a purchase of the volume that still opens it is
@@ -9639,9 +9658,11 @@ class StartVolumeCheckoutRequest extends $pb.GeneratedMessage {
   factory StartVolumeCheckoutRequest({
     $0.TenantContext? tenant,
     $core.String? volumeId,
+    @$core.Deprecated('This field is deprecated.')
     StartEpisodeCheckoutRequest_Client? client,
     $core.String? promotionCode,
     $core.String? provider,
+    $0.ClientSurface? surface,
   }) {
     final result = StartVolumeCheckoutRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -9649,6 +9670,7 @@ class StartVolumeCheckoutRequest extends $pb.GeneratedMessage {
     if (client != null) result.client = client;
     if (promotionCode != null) result.promotionCode = promotionCode;
     if (provider != null) result.provider = provider;
+    if (surface != null) result.surface = surface;
     return result;
   }
 
@@ -9672,6 +9694,8 @@ class StartVolumeCheckoutRequest extends $pb.GeneratedMessage {
         enumValues: StartEpisodeCheckoutRequest_Client.values)
     ..aOS(4, _omitFieldNames ? '' : 'promotionCode')
     ..aOS(5, _omitFieldNames ? '' : 'provider')
+    ..aE<$0.ClientSurface>(6, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9721,12 +9745,18 @@ class StartVolumeCheckoutRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearVolumeId() => $_clearField(2);
 
+  /// Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  /// the storefront.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   StartEpisodeCheckoutRequest_Client get client => $_getN(2);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   set client(StartEpisodeCheckoutRequest_Client value) => $_setField(3, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   $core.bool hasClient() => $_has(2);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   void clearClient() => $_clearField(3);
 
@@ -9754,6 +9784,17 @@ class StartVolumeCheckoutRequest extends $pb.GeneratedMessage {
   $core.bool hasProvider() => $_has(4);
   @$pb.TagNumber(5)
   void clearProvider() => $_clearField(5);
+
+  /// The surface the checkout is started from. When set, takes precedence over
+  /// the deprecated `client` field.
+  @$pb.TagNumber(6)
+  $0.ClientSurface get surface => $_getN(5);
+  @$pb.TagNumber(6)
+  set surface($0.ClientSurface value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSurface() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSurface() => $_clearField(6);
 }
 
 class StartVolumeCheckoutResponse extends $pb.GeneratedMessage {
@@ -9831,8 +9872,8 @@ class StartVolumeCheckoutResponse extends $pb.GeneratedMessage {
 /// copy had when the checkout started. GetSeriesEpisodeAccess quotes the same
 /// sale beforehand.
 ///
-/// `client` names the surface the checkout is started from, as it does on
-/// StartEpisodeCheckout, and `locale` the language the line items name the
+/// `surface` names the surface the checkout is started from, and `locale` the
+/// language the line items name the
 /// episodes in. A series the surface may not show is not_found. A series with
 /// no priced episode the surface sells is failed_precondition, and so is one
 /// with more such episodes left than the 100 line items one checkout holds. A
@@ -9847,9 +9888,11 @@ class StartSeriesRemainderCheckoutRequest extends $pb.GeneratedMessage {
   factory StartSeriesRemainderCheckoutRequest({
     $0.TenantContext? tenant,
     $core.String? seriesId,
+    @$core.Deprecated('This field is deprecated.')
     StartEpisodeCheckoutRequest_Client? client,
     $core.String? locale,
     $core.String? provider,
+    $0.ClientSurface? surface,
   }) {
     final result = StartSeriesRemainderCheckoutRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -9857,6 +9900,7 @@ class StartSeriesRemainderCheckoutRequest extends $pb.GeneratedMessage {
     if (client != null) result.client = client;
     if (locale != null) result.locale = locale;
     if (provider != null) result.provider = provider;
+    if (surface != null) result.surface = surface;
     return result;
   }
 
@@ -9881,6 +9925,8 @@ class StartSeriesRemainderCheckoutRequest extends $pb.GeneratedMessage {
         enumValues: StartEpisodeCheckoutRequest_Client.values)
     ..aOS(4, _omitFieldNames ? '' : 'locale')
     ..aOS(5, _omitFieldNames ? '' : 'provider')
+    ..aE<$0.ClientSurface>(6, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9932,12 +9978,18 @@ class StartSeriesRemainderCheckoutRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearSeriesId() => $_clearField(2);
 
+  /// Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  /// the storefront.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   StartEpisodeCheckoutRequest_Client get client => $_getN(2);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   set client(StartEpisodeCheckoutRequest_Client value) => $_setField(3, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   $core.bool hasClient() => $_has(2);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(3)
   void clearClient() => $_clearField(3);
 
@@ -9966,6 +10018,17 @@ class StartSeriesRemainderCheckoutRequest extends $pb.GeneratedMessage {
   $core.bool hasProvider() => $_has(4);
   @$pb.TagNumber(5)
   void clearProvider() => $_clearField(5);
+
+  /// The surface the checkout is started from. When set, takes precedence over
+  /// the deprecated `client` field.
+  @$pb.TagNumber(6)
+  $0.ClientSurface get surface => $_getN(5);
+  @$pb.TagNumber(6)
+  set surface($0.ClientSurface value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSurface() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSurface() => $_clearField(6);
 }
 
 class StartSeriesRemainderCheckoutResponse extends $pb.GeneratedMessage {
@@ -11437,8 +11500,10 @@ class PreviewPromotionCodeRequest extends $pb.GeneratedMessage {
     $0.TenantContext? tenant,
     $core.String? code,
     $core.Iterable<PromotionCodeSale>? sales,
+    @$core.Deprecated('This field is deprecated.')
     StartEpisodeCheckoutRequest_Client? client,
     $core.bool? store,
+    $0.ClientSurface? surface,
   }) {
     final result = PreviewPromotionCodeRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -11446,6 +11511,7 @@ class PreviewPromotionCodeRequest extends $pb.GeneratedMessage {
     if (sales != null) result.sales.addAll(sales);
     if (client != null) result.client = client;
     if (store != null) result.store = store;
+    if (surface != null) result.surface = surface;
     return result;
   }
 
@@ -11470,6 +11536,8 @@ class PreviewPromotionCodeRequest extends $pb.GeneratedMessage {
     ..aE<StartEpisodeCheckoutRequest_Client>(4, _omitFieldNames ? '' : 'client',
         enumValues: StartEpisodeCheckoutRequest_Client.values)
     ..aOB(5, _omitFieldNames ? '' : 'store')
+    ..aE<$0.ClientSurface>(6, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11526,14 +11594,18 @@ class PreviewPromotionCodeRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   $pb.PbList<PromotionCodeSale> get sales => $_getList(2);
 
-  /// The surface the sales would be started from, as on StartEpisodeCheckout.
-  /// `store` is always the app.
+  /// Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  /// the storefront.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   StartEpisodeCheckoutRequest_Client get client => $_getN(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   set client(StartEpisodeCheckoutRequest_Client value) => $_setField(4, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   $core.bool hasClient() => $_has(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   void clearClient() => $_clearField(4);
 
@@ -11547,6 +11619,17 @@ class PreviewPromotionCodeRequest extends $pb.GeneratedMessage {
   $core.bool hasStore() => $_has(4);
   @$pb.TagNumber(5)
   void clearStore() => $_clearField(5);
+
+  /// The surface the sales would be started from, as on StartEpisodeCheckout.
+  /// `store` is always the app. When set, takes precedence over `client`.
+  @$pb.TagNumber(6)
+  $0.ClientSurface get surface => $_getN(5);
+  @$pb.TagNumber(6)
+  set surface($0.ClientSurface value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSurface() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSurface() => $_clearField(6);
 }
 
 /// One sale a promotion code is quoted against: the permanent copy or the
@@ -11822,7 +11905,7 @@ class PromotionCodeQuote extends $pb.GeneratedMessage {
 /// tips is failed_precondition, and an episode the calling surface does not
 /// list as published is not_found. A reader whose account is linked to
 /// an Author the episode credits is permission_denied with the ErrorInfo reason
-/// READER_CREDITED_ON_EPISODE. CLIENT_MOBILE is refused as StartEpisodeCheckout
+/// READER_CREDITED_ON_EPISODE. The app surface is refused as StartEpisodeCheckout
 /// refuses it while the app sells through the stores, where a tip is
 /// StartStoreTip instead. A reader may tip the same episode again and again,
 /// and a tip is not refused for any purchase the reader holds or lacks.
@@ -11835,9 +11918,11 @@ class StartTipCheckoutRequest extends $pb.GeneratedMessage {
     $0.TenantContext? tenant,
     $core.String? episodeId,
     $core.int? amount,
+    @$core.Deprecated('This field is deprecated.')
     StartEpisodeCheckoutRequest_Client? client,
     $core.String? locale,
     $core.String? provider,
+    $0.ClientSurface? surface,
   }) {
     final result = StartTipCheckoutRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -11846,6 +11931,7 @@ class StartTipCheckoutRequest extends $pb.GeneratedMessage {
     if (client != null) result.client = client;
     if (locale != null) result.locale = locale;
     if (provider != null) result.provider = provider;
+    if (surface != null) result.surface = surface;
     return result;
   }
 
@@ -11870,6 +11956,8 @@ class StartTipCheckoutRequest extends $pb.GeneratedMessage {
         enumValues: StartEpisodeCheckoutRequest_Client.values)
     ..aOS(5, _omitFieldNames ? '' : 'locale')
     ..aOS(6, _omitFieldNames ? '' : 'provider')
+    ..aE<$0.ClientSurface>(7, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11926,14 +12014,18 @@ class StartTipCheckoutRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearAmount() => $_clearField(3);
 
-  /// Where the provider returns the reader, and the surface the episode has to
-  /// be published on. Unspecified is the storefront.
+  /// Deprecated: Use `surface`. CLIENT_MOBILE is the app; every other value is
+  /// the storefront.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   StartEpisodeCheckoutRequest_Client get client => $_getN(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   set client(StartEpisodeCheckoutRequest_Client value) => $_setField(4, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   $core.bool hasClient() => $_has(3);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(4)
   void clearClient() => $_clearField(4);
 
@@ -11962,6 +12054,17 @@ class StartTipCheckoutRequest extends $pb.GeneratedMessage {
   $core.bool hasProvider() => $_has(5);
   @$pb.TagNumber(6)
   void clearProvider() => $_clearField(6);
+
+  /// The surface the checkout is started from. When set, takes precedence over
+  /// the deprecated `client` field.
+  @$pb.TagNumber(7)
+  $0.ClientSurface get surface => $_getN(6);
+  @$pb.TagNumber(7)
+  set surface($0.ClientSurface value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasSurface() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearSurface() => $_clearField(7);
 }
 
 class StartTipCheckoutResponse extends $pb.GeneratedMessage {

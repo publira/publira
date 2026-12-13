@@ -519,7 +519,7 @@ func TestDBAVolumeIsSoldOnlyWhereEveryEpisodeIsSold(t *testing.T) {
 	_, err := env.purchases.StartVolumeCheckout(testutil.WithBearer(ctx, env.token), &publirav1.StartVolumeCheckoutRequest{
 		Tenant:   tenantContext(env.tenant),
 		VolumeId: env.volume.ID.String(),
-		Client:   publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE,
+		Client:   publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("buying the volume in the app = %v, want not_found", err)
