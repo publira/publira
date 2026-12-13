@@ -29,7 +29,7 @@ func (s *apiServer) StartVolumeCheckout(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := checkoutSurface(req.Client)
+	surface, err := checkoutSurface(req.Surface, req.Client) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func (s *apiServer) StartVolumeCheckout(
 	if err := s.chargePromotionCodeAttempt(ctx, tenant.ID, user.ID, promotionCode); err != nil {
 		return nil, err
 	}
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
 			return nil, err
 		}
@@ -73,7 +73,7 @@ func (s *apiServer) StartVolumeCheckout(
 
 	successURL := volumePurchaseReturnURL(origin, volume.SeriesPublicID, volume.PublicID, "success")
 	cancelURL := volumePurchaseReturnURL(origin, volume.SeriesPublicID, volume.PublicID, "cancelled")
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		code, err := locale.Resolve(tenant.DefaultLocale)
 		if err != nil {
 			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())

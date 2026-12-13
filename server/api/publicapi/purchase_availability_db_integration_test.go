@@ -93,7 +93,7 @@ func (e purchaseSurfaceEnv) startCheckout(t *testing.T, episodeID string, client
 	_, err := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(e.ts.Client(), e.ts.URL))).StartEpisodeCheckout(testutil.WithBearer(context.Background(), e.token), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID,
 		Tenant:    tenantContext(e.tenant),
-		Client:    client,
+		Client:    client, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	var code connect.Code
 	if err != nil {

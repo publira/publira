@@ -275,7 +275,7 @@ func TestDBStartEpisodeCheckoutStaysOpenToTenantStaff(t *testing.T) {
 	if _, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), env.token), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episode.ID.String(),
 		Tenant:    tenantContext(env.tenant),
-		Client:    checkoutFromApp,
+		Client:    checkoutFromApp, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	}); err != nil {
 		t.Fatalf("checkout by a member of staff from the app: %v", err)
 	}

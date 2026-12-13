@@ -611,7 +611,7 @@ func (s *apiServer) PreviewPromotionCode(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := checkoutSurface(req.Client)
+	surface, err := checkoutSurface(req.Surface, req.Client) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	if err != nil {
 		return nil, err
 	}

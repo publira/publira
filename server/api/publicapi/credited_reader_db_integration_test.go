@@ -181,7 +181,7 @@ func TestDBStartEpisodeCheckoutRefusesTheCreditedCreator(t *testing.T) {
 		_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), env.token), &publirav1.StartEpisodeCheckoutRequest{
 			EpisodeId: own.ID.String(),
 			Tenant:    tenantContext(env.tenant),
-			Client:    from,
+			Client:    from, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 		})
 		assertCreditedReaderRefusal(t, err)
 		if env.checkout.input.SuccessURL != "" {
@@ -195,7 +195,7 @@ func TestDBStartEpisodeCheckoutRefusesTheCreditedCreator(t *testing.T) {
 	if _, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), tokenFor(t, env.tenant, reader)), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: own.ID.String(),
 		Tenant:    tenantContext(env.tenant),
-		Client:    checkoutFromWeb,
+		Client:    checkoutFromWeb, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	}); err != nil {
 		t.Fatalf("another reader's checkout: %v", err)
 	}

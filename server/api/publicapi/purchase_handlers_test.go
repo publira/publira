@@ -10,7 +10,44 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
+
+func TestCheckoutSurfacePrefersTheNewFieldAndFallsBackToClient(t *testing.T) {
+	web := publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB
+	app := publirattypesv1.ClientSurface_CLIENT_SURFACE_APP
+	unspecified := publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED
+	unknown := publirattypesv1.ClientSurface(99)
+	tests := []struct {
+		name    string
+		surface *publirattypesv1.ClientSurface
+		client  publirav1.StartEpisodeCheckoutRequest_Client
+		want    string
+		wantErr bool
+	}{
+		{name: "surface only on web", surface: &web, want: "web"},
+		{name: "surface only in app", surface: &app, want: "app"},
+		{name: "legacy web client", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, want: "web"},
+		{name: "legacy mobile client", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, want: "app"},
+		{name: "both fields on web", surface: &web, client: publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, want: "web"},
+		{name: "both fields in app", surface: &app, client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, want: "app"},
+		{name: "surface takes precedence", surface: &web, client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, want: "web"},
+		{name: "set unspecified surface defaults to web", surface: &unspecified, client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, want: "web"},
+		{name: "unknown surface is invalid", surface: &unknown, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := checkoutSurface(tt.surface, tt.client)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("checkoutSurface() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if err == nil && got != tt.want {
+				t.Fatalf("checkoutSurface() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
 
 func TestPurchaseReturnURL(t *testing.T) {
 	base, err := url.Parse("https://store.example")

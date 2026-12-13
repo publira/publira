@@ -5,6 +5,8 @@ import {
   isRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
+import { StartEpisodeCheckoutRequest_Client } from "@publira/api-client/public/catalog";
+import { ClientSurface } from "@publira/api-client/public/types";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -167,7 +169,14 @@ export const startVolumeCheckoutAction = async (
   const { promotionCode, provider, tenantId, volumeId } = parsed.data;
   await startCheckout(parsed.data, (sessionId) =>
     apiClient.purchase.startVolumeCheckout(
-      { promotionCode, provider, volumeId, tenant: { tenantId } },
+      {
+        promotionCode,
+        provider,
+        volumeId,
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
+        tenant: { tenantId },
+      },
       buildSessionHeaders(sessionId)
     )
   );
@@ -249,7 +258,14 @@ export const startSeriesRemainderCheckoutAction = async (
   const { locale, provider, seriesId, tenantId } = parsed.data;
   await startCheckout(parsed.data, (sessionId) =>
     apiClient.purchase.startSeriesRemainderCheckout(
-      { locale, provider, seriesId, tenant: { tenantId } },
+      {
+        locale,
+        provider,
+        seriesId,
+        client: StartEpisodeCheckoutRequest_Client.WEB,
+        surface: ClientSurface.WEB,
+        tenant: { tenantId },
+      },
       buildSessionHeaders(sessionId)
     )
   );

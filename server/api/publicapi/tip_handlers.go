@@ -82,7 +82,7 @@ func (s *apiServer) StartTipCheckout(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := checkoutSurface(req.Client)
+	surface, err := checkoutSurface(req.Surface, req.Client) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (s *apiServer) StartTipCheckout(
 	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
 			return nil, err
 		}
@@ -128,7 +128,7 @@ func (s *apiServer) StartTipCheckout(
 	amount := strconv.FormatInt(int64(req.Amount), 10)
 	successURL := tipReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "success")
 	cancelURL := tipReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "cancelled")
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		appLocale, err := locale.Resolve(tenant.DefaultLocale)
 		if err != nil {
 			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())

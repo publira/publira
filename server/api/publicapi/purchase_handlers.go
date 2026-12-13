@@ -44,10 +44,13 @@ const (
 	maxPaymentWebhookPayload = 64 << 10
 )
 
-// checkoutSurface is the surface a checkout is started from, named by the
-// client it returns to. Every client other than the app is the storefront, as
-// an unnamed catalog surface is.
-func checkoutSurface(client publirav1.StartEpisodeCheckoutRequest_Client) (string, error) {
+// checkoutSurface resolves the surface a checkout is started from. New
+// callers name it directly; older callers are mapped from the deprecated
+// client field for the duration of the compatibility window.
+func checkoutSurface(surface *publirattypesv1.ClientSurface, client publirav1.StartEpisodeCheckoutRequest_Client) (string, error) {
+	if surface != nil {
+		return callingSurface(*surface)
+	}
 	if client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
 		return callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	}
@@ -66,7 +69,7 @@ func (s *apiServer) StartEpisodeCheckout(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := checkoutSurface(req.Client)
+	surface, err := checkoutSurface(req.Surface, req.Client) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +85,7 @@ func (s *apiServer) StartEpisodeCheckout(
 	if err := s.chargePromotionCodeAttempt(ctx, tenant.ID, user.ID, promotionCode); err != nil {
 		return nil, err
 	}
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
 			return nil, err
 		}
@@ -119,7 +122,7 @@ func (s *apiServer) StartEpisodeCheckout(
 
 	successURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "success")
 	cancelURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "cancelled")
-	if req.Client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
+	if surface == "app" {
 		locale, err := locale.Resolve(tenant.DefaultLocale)
 		if err != nil {
 			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
