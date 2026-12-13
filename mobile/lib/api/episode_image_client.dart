@@ -173,7 +173,7 @@ class EpisodeImageClient {
         'image request failed with ${response.statusCode}',
       );
     }
-    final bytes = _decrypt(url, headers, response);
+    final bytes = await _decrypt(url, headers, response);
     final store = pages;
     return (
       bytes,
@@ -226,7 +226,7 @@ class EpisodeImageClient {
     throw EpisodeImageException(EpisodeImageFailureKind.network, message);
   }
 
-  Uint8List _decrypt(
+  Future<Uint8List> _decrypt(
     Uri url,
     Map<String, String> headers,
     http.Response response,
@@ -234,7 +234,7 @@ class EpisodeImageClient {
     // http lowercases response header names, matching the constants.
     final algorithm = response.headers[imageEncryptionHeader];
     if (algorithm == null) {
-      return response.bodyBytes;
+      return Future<Uint8List>.value(response.bodyBytes);
     }
     if (algorithm != imageEncryptionAlgorithm) {
       throw EpisodeImageException(
@@ -257,7 +257,7 @@ class EpisodeImageClient {
       );
     }
 
-    return decryptImageBytes(
+    return decryptImageBytesInBackground(
       ciphertext: response.bodyBytes,
       keyId: keyId,
       subject: subject,

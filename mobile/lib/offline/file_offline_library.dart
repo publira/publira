@@ -19,12 +19,13 @@ typedef OfflineRootResolver = Future<Directory> Function();
 /// [OfflineLibrary] over the app's private directory, the one `path_provider`
 /// resolves with `getApplicationSupportDirectory()`.
 ///
-/// Metadata lives in one encrypted `index.json`, and each body page in its own
-/// encrypted file under `pages/`. The index is one document because the byte
-/// limit keeps a device to a few dozen episodes, and because eviction has to
-/// see all of them at once to decide which to drop. It is written through a
-/// temporary file and a rename, so an interrupted write cannot leave a
-/// half-file the library can only answer by wiping itself.
+/// Metadata lives in an authenticated `index.json`, reading positions in a
+/// separate authenticated `positions.json`, and each body page in its own
+/// authenticated file under `pages/`. The index is one document because the
+/// byte limit keeps a device to a few dozen episodes, and because eviction has
+/// to see all of them at once to decide which to drop. Files are written
+/// through a temporary neighbour and a rename, so an interrupted write cannot
+/// leave a half-file the library can only answer by wiping itself.
 ///
 /// Everything is encrypted with [sealOfflineBytes] under the key
 /// [SecureDeviceKeyStore] keeps. A page is kept as the bytes the viewer
@@ -211,10 +212,11 @@ class FileOfflineLibrary implements OfflineLibrary {
     required String readerId,
     required int pageIndex,
   }) {
-    return _write((home, index) {
+    return _write((home, index) async {
       index.positions[savedEpisodeKey(seriesPublicId, episodePublicId)] =
           SavedReadingPosition(readerId: readerId, pageIndex: pageIndex);
-    });
+      await _writePositions(home, index.positions);
+    }, persist: false);
   }
 
   @override
@@ -298,7 +300,7 @@ class FileOfflineLibrary implements OfflineLibrary {
       if (!await file.exists()) {
         return null;
       }
-      final bytes = openOfflineBytes(
+      final bytes = await openOfflineBytesInBackground(
         sealed: await file.readAsBytes(),
         deviceKey: home.key,
         label: _pageLabel(key),
@@ -316,7 +318,7 @@ class FileOfflineLibrary implements OfflineLibrary {
       return Future<void>.value();
     }
     return _write((home, index) async {
-      final sealed = sealOfflineBytes(
+      final sealed = await sealOfflineBytesInBackground(
         plaintext: bytes,
         deviceKey: home.key,
         label: _pageLabel(key),
@@ -617,7 +619,7 @@ class FileOfflineLibrary implements OfflineLibrary {
     OfflineIndex? index;
     if (present) {
       try {
-        final bytes = openOfflineBytes(
+        final bytes = await openOfflineBytesInBackground(
           sealed: await file.readAsBytes(),
           deviceKey: home.key,
           label: 'index',
@@ -641,16 +643,55 @@ class FileOfflineLibrary implements OfflineLibrary {
       await _wipe(home);
       index = OfflineIndex(tenantHost: tenantHost);
       await _writeIndex(home, index);
+    } else {
+      index.positions.addAll(await _readPositions(home));
     }
     return _index = index;
   }
 
   Future<void> _writeIndex(_Home home, OfflineIndex index) async {
     final encoded = Uint8List.fromList(utf8.encode(jsonEncode(index.toJson())));
-    await _writeFile(
-      File('${home.dir.path}/index.json'),
-      sealOfflineBytes(plaintext: encoded, deviceKey: home.key, label: 'index'),
+    final sealed = await sealOfflineBytesInBackground(
+      plaintext: encoded,
+      deviceKey: home.key,
+      label: 'index',
     );
+    await _writePositions(home, index.positions);
+    await _writeFile(File('${home.dir.path}/index.json'), sealed);
+  }
+
+  Future<Map<String, SavedReadingPosition>> _readPositions(_Home home) async {
+    final file = File('${home.dir.path}/positions.json');
+    if (!await file.exists()) {
+      return {};
+    }
+    try {
+      final bytes = await openOfflineBytesInBackground(
+        sealed: await file.readAsBytes(),
+        deviceKey: home.key,
+        label: 'positions',
+      );
+      return bytes == null
+          ? {}
+          : readingPositionsFromJson(jsonDecode(utf8.decode(bytes)));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _writePositions(
+    _Home home,
+    Map<String, SavedReadingPosition> positions,
+  ) async {
+    final encoded = Uint8List.fromList(
+      utf8.encode(jsonEncode(readingPositionsToJson(positions))),
+    );
+    final sealed = await sealOfflineBytesInBackground(
+      plaintext: encoded,
+      deviceKey: home.key,
+      label: 'positions',
+    );
+    await _writeFile(File('${home.dir.path}/positions.json'), sealed);
   }
 
   /// Writes [bytes] to [file] through a temporary neighbour and a rename.

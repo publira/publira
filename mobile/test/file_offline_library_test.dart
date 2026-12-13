@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -382,10 +383,38 @@ void main() {
 
     final onDisk = await File('${root.path}/pages/page-key.bin').readAsBytes();
 
-    // The nonce rides in front of the ciphertext, so the file is longer than
-    // the page by exactly that much.
-    expect(onDisk, hasLength(offlineNonceLength + page.length));
+    // The nonce and authentication tag surround the ciphertext.
+    expect(
+      onDisk,
+      hasLength(offlineNonceLength + page.length + offlineTagLength),
+    );
     expect(onDisk.sublist(offlineNonceLength), isNot(page));
+  });
+
+  test('a changed saved page is refused', () async {
+    final key = episodePageKey(_pageUrl('EP1', 1));
+    await open().writePage(key, _bytes(64, 3));
+    final file = File('${root.path}/pages/$key.bin');
+    final onDisk = await file.readAsBytes();
+    onDisk[offlineNonceLength + 2] ^= 1;
+    await file.writeAsBytes(onDisk);
+
+    expect(await open().readPage(key), isNull);
+  });
+
+  test('a changed index is refused and its saved pages are cleared', () async {
+    final key = episodePageKey(_pageUrl('EP1', 1));
+    final library = open();
+    await library.writeEpisode(_episode('EP1'));
+    await library.writePage(key, _bytes(64, 3));
+    final file = File('${root.path}/index.json');
+    final onDisk = await file.readAsBytes();
+    onDisk[offlineNonceLength + 2] ^= 1;
+    await file.writeAsBytes(onDisk);
+
+    final reopened = open();
+    expect(await reopened.readEpisode(_seriesId, 'EP1'), isNull);
+    expect(await reopened.readPage(key), isNull);
   });
 
   test('a library whose device key is gone starts empty', () async {
@@ -416,6 +445,60 @@ void main() {
         readerId: 'SeedMMBRAAA1',
       ),
       11,
+    );
+  });
+
+  test('reading positions are kept in their own authenticated file', () async {
+    final library = open();
+    await library.writeEpisode(_episode('EP1'));
+    await library.writeReadingPosition(
+      _seriesId,
+      'EP1',
+      readerId: 'SeedMMBRAAA1',
+      pageIndex: 11,
+    );
+
+    final index = openOfflineBytes(
+      sealed: await File('${root.path}/index.json').readAsBytes(),
+      deviceKey: _deviceKey,
+      label: 'index',
+    );
+    final positions = await File('${root.path}/positions.json').readAsBytes();
+
+    expect(jsonDecode(utf8.decode(index!)), isNot(contains('positions')));
+    expect(
+      openOfflineBytes(
+        sealed: positions,
+        deviceKey: _deviceKey,
+        label: 'positions',
+      ),
+      isNotNull,
+    );
+  });
+
+  test('a changed position is refused without discarding the index', () async {
+    final library = open();
+    await library.writeEpisode(_episode('EP1'));
+    await library.writeReadingPosition(
+      _seriesId,
+      'EP1',
+      readerId: 'SeedMMBRAAA1',
+      pageIndex: 11,
+    );
+    final file = File('${root.path}/positions.json');
+    final onDisk = await file.readAsBytes();
+    onDisk[offlineNonceLength + 2] ^= 1;
+    await file.writeAsBytes(onDisk);
+
+    final reopened = open();
+    expect(await reopened.readEpisode(_seriesId, 'EP1'), isNotNull);
+    expect(
+      await reopened.readReadingPosition(
+        _seriesId,
+        'EP1',
+        readerId: 'SeedMMBRAAA1',
+      ),
+      isNull,
     );
   });
 
@@ -699,7 +782,7 @@ void main() {
   });
 
   test('the byte limit drops the least recently confirmed episode', () async {
-    final library = open(byteLimit: 100);
+    final library = open(byteLimit: 128);
     await library.writeEpisode(
       _episode('OLD', checkedAt: DateTime.utc(2026, 8)),
     );
@@ -719,7 +802,7 @@ void main() {
   });
 
   test('a page no episode claims is swept before any episode is', () async {
-    final library = open(byteLimit: 100);
+    final library = open(byteLimit: 128);
     await library.writePage(_orphanPageKey, _bytes(80, 1));
     await library.writeEpisode(_episode('KEPT'));
     await library.writePage(episodePageKey(_pageUrl('KEPT', 1)), _bytes(80, 2));

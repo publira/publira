@@ -752,18 +752,16 @@ void main() {
   });
 
   test('a reading position survives the round trip', () {
-    final written = OfflineIndex(
-      positions: {
-        'SeedSERSAAA1/SeedEPSDAAA1': const SavedReadingPosition(
-          readerId: 'SeedMMBRAAA1',
-          pageIndex: 11,
-        ),
-      },
-    ).toJson();
+    final written = readingPositionsToJson({
+      'SeedSERSAAA1/SeedEPSDAAA1': const SavedReadingPosition(
+        readerId: 'SeedMMBRAAA1',
+        pageIndex: 11,
+      ),
+    });
 
-    final decoded = OfflineIndex.fromJson(written);
+    final decoded = readingPositionsFromJson(written);
 
-    final position = decoded!.positions['SeedSERSAAA1/SeedEPSDAAA1']!;
+    final position = decoded['SeedSERSAAA1/SeedEPSDAAA1']!;
     expect(position.readerId, 'SeedMMBRAAA1');
     expect(position.pageIndex, 11);
   });
@@ -771,22 +769,32 @@ void main() {
   test('a position naming no reader is dropped', () {
     // A position belongs to the member who left it, so one that names nobody
     // is not a page to answer whoever is holding the phone with.
-    final decoded = OfflineIndex.fromJson({
-      ..._index(_episode(access: 'free', ownerId: '')),
+    final decoded = readingPositionsFromJson({
+      'version': offlineIndexVersion,
       'positions': const {
         'SeedSERSAAA1/SeedEPSDAAA1': {'readerId': '', 'pageIndex': 11},
       },
     });
 
-    expect(decoded!.positions, isEmpty);
+    expect(decoded, isEmpty);
   });
 
-  test('an index written before positions existed still reads', () {
+  test('a position file written under another version is dropped whole', () {
     final decoded = OfflineIndex.fromJson(
       _index(_episode(access: 'free', ownerId: '')),
     );
+    final positions = readingPositionsFromJson({
+      'version': offlineIndexVersion - 1,
+      'positions': const {
+        'SeedSERSAAA1/SeedEPSDAAA1': {
+          'readerId': 'SeedMMBRAAA1',
+          'pageIndex': 11,
+        },
+      },
+    });
 
     expect(decoded!.episodes, hasLength(1));
     expect(decoded.positions, isEmpty);
+    expect(positions, isEmpty);
   });
 }

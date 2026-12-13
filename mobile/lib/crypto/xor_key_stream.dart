@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 /// XORs [bytes] with the HMAC-SHA256 keystream [key] generates.
 ///
@@ -37,3 +36,18 @@ Uint8List applyXorKeyStream({
   }
   return out;
 }
+
+/// Runs [applyXorKeyStream] outside the UI isolate on native platforms.
+///
+/// `compute` runs its callback on the current thread on web, where Dart does
+/// not expose isolates, and moves the byte loop to a worker isolate on mobile.
+Future<Uint8List> applyXorKeyStreamInBackground({
+  required Uint8List bytes,
+  required List<int> key,
+}) => compute(_applyXorKeyStreamMessage, {'bytes': bytes, 'key': key});
+
+Uint8List _applyXorKeyStreamMessage(Map<String, Object> message) =>
+    applyXorKeyStream(
+      bytes: message['bytes']! as Uint8List,
+      key: message['key']! as List<int>,
+    );

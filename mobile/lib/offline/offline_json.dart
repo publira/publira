@@ -6,10 +6,10 @@ import 'package:publira/tenant/tenant_brand.dart';
 /// Layout of what the library writes. A file written under another number is
 /// dropped rather than read, so a shape change costs the saved episodes and
 /// never a failed launch. It also covers the shape of the files themselves:
-/// the nonce every write carries arrived as one of these numbers.
-const offlineIndexVersion = 4;
+/// authenticated sealing arrived as one of these numbers.
+const offlineIndexVersion = 5;
 
-/// The whole of one device's saved metadata: the catalog snapshot, the series
+/// The whole of one device's saved index: the catalog snapshot, the series
 /// screens behind it, and the episodes whose pages are on disk.
 ///
 /// It is one document because it is small — the byte limit keeps the device to
@@ -73,10 +73,6 @@ class OfflineIndex {
       for (final entry in episodes.entries)
         entry.key: _savedEpisodeToJson(entry.value),
     },
-    'positions': {
-      for (final entry in positions.entries)
-        entry.key: _positionToJson(entry.value),
-    },
     'unsent': [for (final progress in unsent.values) _unsentToJson(progress)],
   };
 
@@ -89,17 +85,10 @@ class OfflineIndex {
     final rawSeries = decoded['series'];
     final rawDetails = decoded['details'];
     final rawEpisodes = decoded['episodes'];
-    final rawPositions = decoded['positions'];
     final rawUnsent = decoded['unsent'];
     return OfflineIndex(
       tenantHost: _string(decoded['tenantHost']),
       tenant: _tenantFromJson(decoded['tenant']),
-      positions: rawPositions is! Map
-          ? null
-          : {
-              for (final entry in rawPositions.entries)
-                entry.key.toString(): ?_positionFromJson(entry.value),
-            },
       unsent: rawUnsent is! List
           ? null
           : {
@@ -126,6 +115,32 @@ class OfflineIndex {
             },
     );
   }
+}
+
+/// Encodes positions separately from the larger offline index.
+Map<String, Object?> readingPositionsToJson(
+  Map<String, SavedReadingPosition> positions,
+) => {
+  'version': offlineIndexVersion,
+  'positions': {
+    for (final entry in positions.entries)
+      entry.key: _positionToJson(entry.value),
+  },
+};
+
+/// Reads a separate positions file, dropping an unsupported or invalid shape.
+Map<String, SavedReadingPosition> readingPositionsFromJson(Object? decoded) {
+  if (decoded is! Map || decoded['version'] != offlineIndexVersion) {
+    return {};
+  }
+  final rawPositions = decoded['positions'];
+  if (rawPositions is! Map) {
+    return {};
+  }
+  return {
+    for (final entry in rawPositions.entries)
+      entry.key.toString(): ?_positionFromJson(entry.value),
+  };
 }
 
 Map<String, Object?> _tenantToJson(TenantBrand brand) => {
