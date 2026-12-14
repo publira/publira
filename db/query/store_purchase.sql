@@ -1,8 +1,11 @@
 -- name: OpenStorePurchaseIntent :one
 -- Opens the reader's intent to buy an episode as a store product, or answers
 -- the one already open for the same episode and product, so asking again adds
--- no row. The no-op update is what makes the existing row come back, with the
--- terms it was first opened on.
+-- no row. The update is what makes the existing row come back, with the terms
+-- it was opened on while its lifetime lasts. One opened at or before
+-- lapsed_before has outlived it and takes the terms in force now, and its
+-- lifetime starts again: a transaction made after the lifetime does not
+-- consume an intent, so one the reader asks for again has to be good again.
 INSERT INTO store_purchase_intents (
     id,
     tenant_id,
@@ -34,14 +37,19 @@ SET product_id = EXCLUDED.product_id,
     -- price it was opened at; the code that brought the price there is the one
     -- the reader asked with last, which the purchase records.
     list_price = EXCLUDED.list_price,
-    promotion_code_id = EXCLUDED.promotion_code_id
+    promotion_code_id = EXCLUDED.promotion_code_id,
+    price = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
+    currency = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
+    reading_period_hours = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.reading_period_hours ELSE store_purchase_intents.reading_period_hours END,
+    opened_at = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
 RETURNING *;
 
 -- name: OpenStoreTipIntent :one
 -- Opens the reader's intent to tip the Authors of an episode as a store
 -- product, or answers the one already open for the same episode and amount,
--- as OpenStorePurchaseIntent does for a purchase. The product names the
--- amount, so a tip and a purchase of the episode never share an intent.
+-- as OpenStorePurchaseIntent does for a purchase, lifetime included. The
+-- product names the amount, so a tip and a purchase of the episode never
+-- share an intent.
 INSERT INTO store_purchase_intents (
     id,
     tenant_id,
@@ -64,14 +72,18 @@ VALUES (
 )
 ON CONFLICT (tenant_id, user_id, episode_id, product_id) WHERE consumed_at IS NULL DO
 UPDATE
-SET product_id = EXCLUDED.product_id
+SET product_id = EXCLUDED.product_id,
+    price = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
+    currency = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
+    opened_at = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
 RETURNING *;
 
 -- name: OpenStoreCoinPackPurchaseIntent :one
 -- Opens the reader's intent to buy a pack as a store product, or answers the
 -- one already open for the same pack and product, as
--- OpenStorePurchaseIntent does for an episode, with the terms it was first
--- opened on.
+-- OpenStorePurchaseIntent does for an episode, with the terms it was opened
+-- on while its lifetime lasts and the pack's terms in force now once it has
+-- outlived it.
 INSERT INTO store_purchase_intents (
     id,
     tenant_id,
@@ -98,7 +110,13 @@ VALUES (
 )
 ON CONFLICT (tenant_id, user_id, coin_pack_id, product_id) WHERE consumed_at IS NULL AND coin_pack_id IS NOT NULL DO
 UPDATE
-SET product_id = EXCLUDED.product_id
+SET product_id = EXCLUDED.product_id,
+    price = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
+    currency = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
+    coins = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.coins ELSE store_purchase_intents.coins END,
+    bonus_coins = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.bonus_coins ELSE store_purchase_intents.bonus_coins END,
+    coin_expiry_days = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN EXCLUDED.coin_expiry_days ELSE store_purchase_intents.coin_expiry_days END,
+    opened_at = CASE WHEN store_purchase_intents.opened_at <= sqlc.arg('lapsed_before')::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
 RETURNING *;
 
 -- name: LockStorePurchaseIntent :one

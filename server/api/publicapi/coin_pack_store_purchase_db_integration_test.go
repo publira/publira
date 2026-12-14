@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -101,6 +102,41 @@ func TestDBBuyingACoinPackThroughTheAppStoreGrantsItsCoins(t *testing.T) {
 	}
 	if balance := env.balance(t); balance.GetCoins() != 0 || balance.GetShortfallCoins() != 0 {
 		t.Fatalf("balance after the store's refund = %+v, want nothing held and nothing owed", balance)
+	}
+}
+
+// A pack's intent asked for again after it outlived its lifetime takes the
+// pack's terms in force now rather than the bonus the pack had when the
+// intent was first opened.
+func TestDBStartStorePurchaseRenewsALapsedPackIntentOnThePacksTermsNow(t *testing.T) {
+	t.Parallel()
+
+	env := newCoinPackStoreEnv(t)
+
+	intent, err := env.startPack(publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	if err != nil {
+		t.Fatalf("StartStorePurchase: %v", err)
+	}
+	if _, err := env.pg.DB.ExecContext(context.Background(), `UPDATE tenant_coin_packs SET bonus_coins = 0 WHERE id = $1`, env.pack.ID); err != nil {
+		t.Fatalf("edit the pack: %v", err)
+	}
+	env.openIntentAt(t, intent.GetIntentId(), time.Now().Add(-storePurchaseIntentLifetime-time.Hour))
+	renewed, err := env.startPack(publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	if err != nil || renewed.GetIntentId() != intent.GetIntentId() {
+		t.Fatalf("a start on a lapsed intent = (%v, %v), want the same intent %s", renewed, err, intent.GetIntentId())
+	}
+
+	transaction := env.appStoreTransaction("2000000000000510", renewed)
+	env.appStore.transactions[transaction.TransactionID] = transaction
+	purchase, err := env.confirmAppStore(t, env.token, transaction)
+	if err != nil {
+		t.Fatalf("ConfirmStorePurchase: %v", err)
+	}
+	if pack := purchase.GetCoinPack(); pack.GetCoins() != 1000 || pack.GetBonusCoins() != 0 {
+		t.Fatalf("purchased pack = %+v, want the 1,000 coins and no bonus the pack is sold with now", pack)
+	}
+	if got := env.balance(t).GetCoins(); got != 1000 {
+		t.Fatalf("balance = %d, want 1,000", got)
 	}
 }
 

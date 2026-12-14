@@ -4675,13 +4675,17 @@ type Querier interface {
 	OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) error
 	// Opens the reader's intent to buy a pack as a store product, or answers the
 	// one already open for the same pack and product, as
-	// OpenStorePurchaseIntent does for an episode, with the terms it was first
-	// opened on.
+	// OpenStorePurchaseIntent does for an episode, with the terms it was opened
+	// on while its lifetime lasts and the pack's terms in force now once it has
+	// outlived it.
 	OpenStoreCoinPackPurchaseIntent(ctx context.Context, arg OpenStoreCoinPackPurchaseIntentParams) (StorePurchaseIntent, error)
 	// Opens the reader's intent to buy an episode as a store product, or answers
 	// the one already open for the same episode and product, so asking again adds
-	// no row. The no-op update is what makes the existing row come back, with the
-	// terms it was first opened on.
+	// no row. The update is what makes the existing row come back, with the terms
+	// it was opened on while its lifetime lasts. One opened at or before
+	// lapsed_before has outlived it and takes the terms in force now, and its
+	// lifetime starts again: a transaction made after the lifetime does not
+	// consume an intent, so one the reader asks for again has to be good again.
 	OpenStorePurchaseIntent(ctx context.Context, arg OpenStorePurchaseIntentParams) (StorePurchaseIntent, error)
 	// Opens the reader's intent to subscribe to a plan as a store product, or
 	// answers the one already open for the same plan and product, so asking again
@@ -4689,8 +4693,9 @@ type Querier interface {
 	OpenStoreSubscriptionIntent(ctx context.Context, arg OpenStoreSubscriptionIntentParams) (StoreSubscriptionIntent, error)
 	// Opens the reader's intent to tip the Authors of an episode as a store
 	// product, or answers the one already open for the same episode and amount,
-	// as OpenStorePurchaseIntent does for a purchase. The product names the
-	// amount, so a tip and a purchase of the episode never share an intent.
+	// as OpenStorePurchaseIntent does for a purchase, lifetime included. The
+	// product names the amount, so a tip and a purchase of the episode never
+	// share an intent.
 	OpenStoreTipIntent(ctx context.Context, arg OpenStoreTipIntentParams) (StorePurchaseIntent, error)
 	// Run in the transaction that publishes the episode, by the scheduled
 	// publication job and by the console alike: an episode published while its

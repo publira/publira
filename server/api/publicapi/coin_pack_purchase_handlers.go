@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -241,6 +242,7 @@ func (s *apiServer) startStoreCoinPackPurchase(ctx context.Context, tenantID, us
 		Coins:          pack.Coins,
 		BonusCoins:     pack.BonusCoins,
 		CoinExpiryDays: offer.settings.ExpiryDays.Int32,
+		LapsedBefore:   storePurchaseIntentLapsedBefore(time.Now()),
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to open a store purchase intent for a coin pack", err, "tenant_id", tenantID.String(), "coin_pack_id", pack.ID.String())

@@ -32,6 +32,21 @@ const (
 	storeGooglePlay = storepurchase.StoreGooglePlay
 )
 
+// storePurchaseIntentLifetime is how long after an intent took its terms the
+// store may charge for them. It bounds how long terms that have ended, such as
+// a campaign's price or a pack's bonus, can still be bought on, and is long
+// enough for a payment the store holds pending — an App Store purchase
+// waiting for a parent's approval, or a Google Play one paid in cash —
+// which the store charges for days after the payment sheet closed.
+const storePurchaseIntentLifetime = 7 * 24 * time.Hour
+
+// storePurchaseIntentLapsedBefore is the instant at or before which an
+// intent opened has outlived its lifetime at now, so opening it again gives
+// it the terms in force now.
+func storePurchaseIntentLapsedBefore(now time.Time) time.Time {
+	return now.Add(-storePurchaseIntentLifetime)
+}
+
 // appStoreTransactions is the part of the App Store Server API a confirmation
 // asks.
 type appStoreTransactions interface {
@@ -159,8 +174,8 @@ func (s *apiServer) StartStorePurchase(
 		promotionCodeID = uuid.NullUUID{UUID: applied.id, Valid: true}
 		price = applied.price
 	}
-	// The intent keeps the price, so a campaign ending before the store
-	// confirms the purchase does not change what it is recorded at.
+	// The intent keeps the price for its lifetime, so a campaign ending before
+	// the store charges the reader does not change what it is recorded at.
 	intent, err := queries.OpenStorePurchaseIntent(ctx, dbmodels.OpenStorePurchaseIntentParams{
 		ID:        uuid.Must(uuid.NewV7()),
 		TenantID:  tenant.ID,
@@ -174,6 +189,7 @@ func (s *apiServer) StartStorePurchase(
 		ReadingPeriodHours: episode.ReadingPeriodHours,
 		ListPrice:          listPrice,
 		PromotionCodeID:    promotionCodeID,
+		LapsedBefore:       storePurchaseIntentLapsedBefore(time.Now()),
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to open a store purchase intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
@@ -231,7 +247,10 @@ type storeTransaction struct {
 	productID     string
 	// accountToken is the intent the app set on the purchase.
 	accountToken string
-	isTest       bool
+	// purchasedAt is when the store charged the reader, zero when the store
+	// did not say.
+	purchasedAt time.Time
+	isTest      bool
 }
 
 func (s *apiServer) ConfirmStorePurchase(
@@ -452,6 +471,7 @@ func (s *apiServer) verifyAppStoreTransaction(ctx context.Context, tenantID uuid
 		transactionID: current.TransactionID,
 		productID:     current.ProductID,
 		accountToken:  current.AppAccountToken,
+		purchasedAt:   appStoreTime(current.PurchaseDate),
 		isTest:        current.Environment == appstore.EnvironmentSandbox,
 	}, nil
 }
@@ -497,8 +517,18 @@ func (s *apiServer) verifyGooglePlayPurchase(ctx context.Context, tenantID uuid.
 		transactionID: token,
 		productID:     bought,
 		accountToken:  purchase.ObfuscatedExternalAccountID,
+		purchasedAt:   purchase.PurchaseCompletionTime,
 		isTest:        purchase.IsTest(),
 	}, nil
+}
+
+// appStoreTime reads an App Store instant in milliseconds since the epoch,
+// zero for one the transaction does not carry.
+func appStoreTime(millis int64) time.Time {
+	if millis <= 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(millis)
 }
 
 // createStorePurchase records the purchase of the episode or the pack an
@@ -590,6 +620,17 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	}
 	if intent.ProductID != transaction.productID {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction bought another product than the intent")
+	}
+	// Judged by when the store charged the reader rather than by when the
+	// transaction reached here, which the store hands the app again on its
+	// next launch however late that is. A transaction the store gave no time
+	// for is judged by now, which is no earlier than it was charged.
+	purchasedAt := transaction.purchasedAt
+	if purchasedAt.IsZero() {
+		purchasedAt = time.Now()
+	}
+	if purchasedAt.After(intent.OpenedAt.Add(storePurchaseIntentLifetime)) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction was bought after its purchase intent expired")
 	}
 
 	purchase, err := createStorePurchase(ctx, txq, intent, transaction)

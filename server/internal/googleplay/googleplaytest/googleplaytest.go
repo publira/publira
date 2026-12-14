@@ -96,11 +96,19 @@ func (s *Server) Client() *googleplay.Client {
 }
 
 // Put stores the recorded response named fixture as the purchase token made
-// of productID in packageName, carrying accountID as the account the app set.
+// of productID in packageName, carrying accountID as the account the app set,
+// and made now.
 func (s *Server) Put(t testing.TB, packageName, productID, token, fixture, accountID string) {
+	t.Helper()
+	s.PutPurchasedAt(t, packageName, productID, token, fixture, accountID, time.Now())
+}
+
+// PutPurchasedAt stores a purchase as Put does, made at purchasedAt.
+func (s *Server) PutPurchasedAt(t testing.TB, packageName, productID, token, fixture, accountID string, purchasedAt time.Time) {
 	t.Helper()
 	purchase := load(t, fixture)
 	purchase["obfuscatedExternalAccountId"] = accountID
+	purchase["purchaseTimeMillis"] = strconv.FormatInt(purchasedAt.UnixMilli(), 10)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.purchases[key(packageName, productID, token)] = purchase
@@ -434,7 +442,9 @@ func (s *Server) serveProductV2(w http.ResponseWriter, packageName, token string
 	if orderID, ok := purchase["orderId"]; ok {
 		response["orderId"] = orderID
 	}
-	if millis, err := strconv.ParseInt(toString(purchase["purchaseTimeMillis"]), 10, 64); err == nil {
+	// Absent until the purchase is paid for, as the reference says of a
+	// pending one.
+	if millis, err := strconv.ParseInt(toString(purchase["purchaseTimeMillis"]), 10, 64); err == nil && state != googleplay.PurchaseStateV2Pending {
 		response["purchaseCompletionTime"] = time.UnixMilli(millis).UTC().Format(time.RFC3339Nano)
 	}
 	if purchaseType, ok := purchase["purchaseType"]; ok && toFloat(purchaseType) == googleplay.PurchaseTypeTest {
