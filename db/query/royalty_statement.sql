@@ -677,3 +677,9 @@ LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND ad
 WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
 ORDER BY l.line_number ASC;
+
+-- name: EraseTenantRoyaltyStatements :one
+-- Deletes up to batch_size rows of a tenant marked for deletion from one of
+-- the tables its royalty statements are kept in, through the one function
+-- that may: no role the processes connect as rewrites or removes a statement.
+SELECT erase_tenant_royalty_statements(sqlc.arg('tenant_id')::uuid, sqlc.arg('table_name')::text, sqlc.arg('batch_size')::integer)::bigint AS erased;

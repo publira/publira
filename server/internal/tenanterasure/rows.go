@@ -22,6 +22,18 @@ var keptTables = []string{"platform_audit_logs"}
 // erase_tenant_audit_logs instead.
 const auditLogTable = "audit_logs"
 
+// royaltyStatementTables keep the tenant's closed royalty statements, which no
+// role the erasure connects as may rewrite or remove, and are deleted through
+// erase_tenant_royalty_statements instead.
+var royaltyStatementTables = []string{
+	"royalty_statements",
+	"royalty_statement_lines",
+	"royalty_statement_purchases",
+	"royalty_statement_subscription_payments",
+	"royalty_statement_subscription_parts",
+	"royalty_statement_creator_subtotals",
+}
+
 // maxRounds bounds how many times the tables are walked. A delete can fire a
 // trigger that writes to a table already walked — an unfollow records a
 // follower change — so a second round finds what the first left behind, and a
@@ -47,7 +59,9 @@ type table struct {
 // the cycles between an owner and its images, so leaving them out leaves an
 // order to find.
 //
-// A table the connection may not delete from is left out. Its rows go with the
+// A table the connection may not delete from is left out, but for those a
+// function erases on its behalf: the audit log and the royalty statements.
+// The rows of any other go with the
 // tenant row, through its foreign key's cascade: tenant_fcm_config, whose
 // sealed key the maintenance role may not even read, is the one.
 func listTables(ctx context.Context, db *sql.DB) ([]table, error) {
@@ -62,9 +76,9 @@ func listTables(ctx context.Context, db *sql.DB) ([]table, error) {
 			AND c.relkind IN ('r', 'p')
 			AND NOT c.relispartition
 			AND c.relname <> ALL ($1::text[])
-			AND (c.relname = $2 OR has_table_privilege(c.oid, 'DELETE'))
+			AND (c.relname = ANY ($2::text[]) OR has_table_privilege(c.oid, 'DELETE'))
 		ORDER BY c.relname
-	`, keptTables, auditLogTable)
+	`, keptTables, append([]string{auditLogTable}, royaltyStatementTables...))
 	if err != nil {
 		return nil, fmt.Errorf("list the tenant tables: %w", err)
 	}
@@ -208,13 +222,20 @@ func eraseTable(ctx context.Context, db *sql.DB, q *dbmodels.Queries, t table, t
 			return total, err
 		}
 		var n int64
-		if t.name == auditLogTable {
+		switch {
+		case t.name == auditLogTable:
 			erased, err := q.EraseTenantAuditLogs(ctx, dbmodels.EraseTenantAuditLogsParams{TenantID: tenantID, BatchSize: int32(batchSize)})
 			if err != nil {
 				return total, fmt.Errorf("erase the tenant's rows from %s: %w", t.name, err)
 			}
 			n = erased
-		} else {
+		case slices.Contains(royaltyStatementTables, t.name):
+			erased, err := q.EraseTenantRoyaltyStatements(ctx, dbmodels.EraseTenantRoyaltyStatementsParams{TenantID: tenantID, TableName: t.name, BatchSize: int32(batchSize)})
+			if err != nil {
+				return total, fmt.Errorf("erase the tenant's rows from %s: %w", t.name, err)
+			}
+			n = erased
+		default:
 			result, err := db.ExecContext(ctx, statement, tenantID, batchSize)
 			if err != nil {
 				return total, fmt.Errorf("erase the tenant's rows from %s: %w", t.name, err)
