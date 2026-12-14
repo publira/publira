@@ -82,12 +82,12 @@ func openDBURL(url string, err error) (*sql.DB, error) {
 	return sqldb.Open(url)
 }
 
-// defaultContentStatsDBURL is publira_content_stats in the development
-// database, the same fallback publira worker uses for
+// defaultContentStatsDBURL is publira_content_stats on localhost:5432 with its
+// development password, the same fallback publira worker uses for
 // PUBLIRA_CONTENT_STATS_DB_URL. Every job and search reindex run as that role,
-// so an unset variable fails to authenticate anywhere but the Dev Container
-// rather than connecting as the database's owner.
-const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@db:5432/publira?sslmode=disable"
+// so an unset variable fails to authenticate wherever that role's password is
+// not the development one, rather than connecting as the database's owner.
+const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable"
 
 // resolveJobDBURL is the connection a job opens: its own variables in order,
 // then PUBLIRA_DB_URL, then defaultContentStatsDBURL.

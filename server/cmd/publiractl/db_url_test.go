@@ -89,10 +89,10 @@ var jobDBURLChains = []struct {
 }
 
 // Each job resolves its own variables in order, then PUBLIRA_DB_URL, and with
-// all of them unset connects as publira_content_stats rather than as the
-// database's owner. PUBLIRA_WORKER_DB_URL is set throughout every case and must
-// never be picked up: it names publira_outbox, the role that owns River's
-// schema, so a job has to fall through it rather than adopt it.
+// all of them unset connects to localhost:5432 as publira_content_stats rather
+// than as the database's owner. PUBLIRA_WORKER_DB_URL is set throughout every
+// case and must never be picked up: it names publira_outbox, the role that owns
+// River's schema, so a job has to fall through it rather than adopt it.
 func TestEveryDBURLChainResolvesItsOwnVariablesInOrder(t *testing.T) {
 	for _, tc := range jobDBURLChains {
 		chain := slices.Concat(tc.chain, []string{"PUBLIRA_DB_URL"})
@@ -110,8 +110,9 @@ func TestEveryDBURLChainResolvesItsOwnVariablesInOrder(t *testing.T) {
 					}
 					t.Setenv(name, "")
 				}
-				if got := mustResolve(t, tc.resolve); got != defaultContentStatsDBURL {
-					t.Fatalf("URL with the whole chain unset = %q, want %q", got, defaultContentStatsDBURL)
+				const want = "postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable"
+				if got := mustResolve(t, tc.resolve); got != want {
+					t.Fatalf("URL with the whole chain unset = %q, want %q", got, want)
 				}
 			})
 		}

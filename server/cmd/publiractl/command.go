@@ -66,9 +66,10 @@ type commandEnv struct {
 	logger  *slog.Logger
 }
 
-// defaultPlatformDBURL is publira_platform in the development database, the
-// same fallback publira server uses for PUBLIRA_PLATFORM_DB_URL.
-const defaultPlatformDBURL = "postgres://publira_platform:platformpass@db:5432/publira?sslmode=disable"
+// defaultPlatformDBURL is publira_platform on localhost:5432 with its
+// development password, the same fallback publira server uses for
+// PUBLIRA_PLATFORM_DB_URL.
+const defaultPlatformDBURL = "postgres://publira_platform:platformpass@localhost:5432/publira?sslmode=disable"
 
 // platformDBURL is the connection every settings and provisioning command
 // opens: they write the platform_* tables and the tenant rows, which is what

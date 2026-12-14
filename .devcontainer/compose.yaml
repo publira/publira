@@ -108,6 +108,16 @@ services:
       # `resolveAuthSecret()` has no fallback. Local development only: it is
       # published in this repository, so never reuse it outside a dev stack.
       PUBLIRA_AUTH_SECRET: publira-dev-only-insecure-web-session-secret
+      # The login each role of publira server, publira worker, and publiractl
+      # connects as, on the `db` service. Left unset, each would default to
+      # localhost:5432, where an install reaches PostgreSQL rather than where
+      # this stack runs it. The passwords are the development seed's.
+      PUBLIRA_PUBLIC_DB_URL: postgres://publira_public:publicpass@db:5432/publira?sslmode=disable
+      PUBLIRA_ADMIN_DB_URL: postgres://publira_admin:adminpass@db:5432/publira?sslmode=disable
+      PUBLIRA_PLATFORM_DB_URL: postgres://publira_platform:platformpass@db:5432/publira?sslmode=disable
+      PUBLIRA_WORKER_DB_URL: postgres://publira_outbox:outboxpass@db:5432/publira?sslmode=disable
+      PUBLIRA_TICKER_DB_URL: postgres://publira_ticker:tickerpass@db:5432/publira?sslmode=disable
+      PUBLIRA_CONTENT_STATS_DB_URL: postgres://publira_content_stats:contentstatspass@db:5432/publira?sslmode=disable
       # Redis the server and the web apps' shared Next.js cache
       # (@publira/next-cache-handlers) both use; the two names carry one value.
       PUBLIRA_REDIS_URL: redis://redis:6379
