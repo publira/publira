@@ -26,6 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -504,19 +505,23 @@ func TestDBConfirmStorePurchaseRefusesAnAppStoreTransactionItCannotMatch(t *test
 		env.appStore.transactions[transaction.TransactionID] = transaction
 	}
 
-	for name, transaction := range map[string]appstoretest.Transaction{
-		"the wrong product":        wrongProduct,
-		"another tenant's app":     otherApp,
-		"an unknown intent":        unknownIntent,
-		"a revoked transaction":    revoked,
-		"a transaction unknown":    unknownToApple,
-		"a non-consumable product": nonConsumable,
-		"no environment":           noEnvironment,
-		"an unknown environment":   unknownEnvironment,
+	for name, refusal := range map[string]struct {
+		transaction appstoretest.Transaction
+		wantReason  string
+	}{
+		"the wrong product":        {wrongProduct, rpcerrors.ReasonStorePurchaseIntentProductMismatch},
+		"another tenant's app":     {otherApp, rpcerrors.ReasonAppStoreTransactionOtherApp},
+		"an unknown intent":        {unknownIntent, ""},
+		"a revoked transaction":    {revoked, ""},
+		"a transaction unknown":    {unknownToApple, ""},
+		"a non-consumable product": {nonConsumable, ""},
+		"no environment":           {noEnvironment, ""},
+		"an unknown environment":   {unknownEnvironment, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := env.confirmAppStore(t, env.token, transaction); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("ConfirmStorePurchase code = %v, want invalid_argument", connect.CodeOf(err))
+			_, err := env.confirmAppStore(t, env.token, refusal.transaction)
+			if reason, _ := errorInfoReason(err); connect.CodeOf(err) != connect.CodeInvalidArgument || (refusal.wantReason != "" && reason != refusal.wantReason) {
+				t.Fatalf("ConfirmStorePurchase = %v (reason %q), want invalid_argument %s", err, reason, refusal.wantReason)
 			}
 		})
 	}
@@ -751,19 +756,21 @@ func TestDBConfirmStorePurchaseRefusesAGooglePlayPurchaseItCannotRecord(t *testi
 	env.play.Put(t, storeTestPackageName, intent.ProductId, "canceled-token", googleplaytest.Canceled, intent.IntentId)
 
 	for _, tc := range []struct {
-		name      string
-		productID string
-		token     string
-		want      connect.Code
+		name       string
+		productID  string
+		token      string
+		want       connect.Code
+		wantReason string
 	}{
 		{name: "a pending purchase", productID: intent.ProductId, token: "pending-token", want: connect.CodeFailedPrecondition},
-		{name: "the wrong product", productID: "episode_100", token: "cheaper-token", want: connect.CodeInvalidArgument},
-		{name: "another tenant's app", productID: intent.ProductId, token: "other-app-token", want: connect.CodeInvalidArgument},
+		{name: "the wrong product", productID: "episode_100", token: "cheaper-token", want: connect.CodeInvalidArgument, wantReason: rpcerrors.ReasonStorePurchaseIntentProductMismatch},
+		{name: "another tenant's app", productID: intent.ProductId, token: "other-app-token", want: connect.CodeInvalidArgument, wantReason: rpcerrors.ReasonGooglePlayPurchaseNotFound},
 		{name: "a canceled purchase", productID: intent.ProductId, token: "canceled-token", want: connect.CodeInvalidArgument},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := env.confirmGooglePlay(t, env.token, tc.productID, tc.token); connect.CodeOf(err) != tc.want {
-				t.Fatalf("ConfirmStorePurchase code = %v, want %v", connect.CodeOf(err), tc.want)
+			_, err := env.confirmGooglePlay(t, env.token, tc.productID, tc.token)
+			if reason, _ := errorInfoReason(err); connect.CodeOf(err) != tc.want || (tc.wantReason != "" && reason != tc.wantReason) {
+				t.Fatalf("ConfirmStorePurchase = %v (reason %q), want %v %s", err, reason, tc.want, tc.wantReason)
 			}
 		})
 	}

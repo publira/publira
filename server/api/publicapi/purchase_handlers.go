@@ -760,7 +760,7 @@ func (s *apiServer) ProcessPaymentWebhook(
 		return nil, err
 	}
 	if len(req.Payload) == 0 || len(req.Payload) > maxPaymentWebhookPayload {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook payload")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("invalid payment webhook payload"), rpcerrors.ReasonPaymentWebhookInvalidPayload)
 	}
 	if unsigned {
 		if err := s.holdUnsignedNotification(ctx, tenant.ID, provider, req.Payload); err != nil {
@@ -775,10 +775,10 @@ func (s *apiServer) ProcessPaymentWebhook(
 	switch {
 	case errors.Is(err, paymentprovider.ErrInvalidSignature):
 		s.logger.WarnContext(ctx, "invalid payment webhook signature", "tenant_id", tenant.ID, "provider", providerID)
-		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid payment webhook signature")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeUnauthenticated, errors.New("invalid payment webhook signature"), rpcerrors.ReasonPaymentWebhookInvalidSignature)
 	case errors.Is(err, paymentprovider.ErrMalformedNotification):
 		s.logger.WarnContext(ctx, "malformed payment webhook", "tenant_id", tenant.ID, "provider", providerID, "error", err)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("invalid payment webhook"), rpcerrors.ReasonPaymentWebhookMalformedNotification)
 	case err != nil:
 		return nil, s.internalError(ctx, "payment webhook could not be processed", err, "tenant_id", tenant.ID.String(), "provider", providerID)
 	}
@@ -889,7 +889,7 @@ func (s *apiServer) recordCheckoutExpiry(ctx context.Context, tenantID uuid.UUID
 		event.Purchase = purchase
 	}
 	if event.Purchase.TenantID != tenantID {
-		return connect.NewError(connect.CodeInvalidArgument, "checkout tenant does not match webhook path")
+		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
 	}
 	if err := s.recordExpiredCheckout(ctx, tenantID, provider.Declaration().ID, event); err != nil {
 		return s.internalDBError(ctx, "failed to record an expired checkout", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
@@ -929,7 +929,7 @@ func (s *apiServer) recordCompletedCheckout(
 		event.Purchase = purchase
 	}
 	if event.Purchase.TenantID != tenantID {
-		return connect.NewError(connect.CodeInvalidArgument, "checkout tenant does not match webhook path")
+		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
 	}
 	// A checkout started before the tenant changed its currency completes
 	// in the one it was started in. The reader has paid, so the purchase is
@@ -2200,7 +2200,7 @@ func (s *apiServer) checkoutStoredFor(ctx context.Context, tenantID uuid.UUID, p
 			"event_id", eventID,
 			"checkout_id", checkoutID,
 		)
-		return paymentprovider.Purchase{}, connect.NewError(connect.CodeInvalidArgument, "checkout tenant does not match webhook path")
+		return paymentprovider.Purchase{}, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
 	}
 	return purchase, nil
 }
