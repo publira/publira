@@ -62,8 +62,17 @@ func (i *Issuer) Verifier() *googleplay.PushVerifier {
 // authenticated as serviceAccountEmail, as Cloud Pub/Sub sends it.
 func (i *Issuer) Authorization(t testing.TB, audience, serviceAccountEmail string) string {
 	t.Helper()
+	return i.AuthorizationWith(t, audience, serviceAccountEmail, jwt.SigningMethodRS256, nil)
+}
+
+// AuthorizationWith answers the Authorization header [Issuer.Authorization]
+// does, with its token signed by method and its claims changed by edit first,
+// for a token the verifier has to refuse. The token is signed with this
+// issuer's RSA key whatever method names.
+func (i *Issuer) AuthorizationWith(t testing.TB, audience, serviceAccountEmail string, method jwt.SigningMethod, edit func(jwt.MapClaims)) string {
+	t.Helper()
 	now := time.Now()
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+	claims := jwt.MapClaims{
 		"iss":            "https://accounts.google.com",
 		"aud":            audience,
 		"sub":            "111111111111111111111",
@@ -71,7 +80,11 @@ func (i *Issuer) Authorization(t testing.TB, audience, serviceAccountEmail strin
 		"email_verified": true,
 		"iat":            now.Unix(),
 		"exp":            now.Add(time.Hour).Unix(),
-	})
+	}
+	if edit != nil {
+		edit(claims)
+	}
+	token := jwt.NewWithClaims(method, claims)
 	token.Header["kid"] = i.kid
 	signed, err := token.SignedString(i.key)
 	if err != nil {
