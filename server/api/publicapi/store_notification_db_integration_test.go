@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
@@ -47,6 +48,30 @@ func (e *storePurchaseEnv) refundNotification(t *testing.T, transaction appstore
 			SignedTransactionInfo: e.signer.Sign(t, transaction),
 		},
 	}
+}
+
+// withoutIOSApp removes the tenant's iOS app association until t ends.
+func (e *storePurchaseEnv) withoutIOSApp(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	var teamID, bundleIdentifier sql.NullString
+	if err := e.pg.DB.QueryRowContext(ctx, `
+		SELECT ios_team_id, ios_bundle_identifier FROM tenant_config WHERE tenant_id = $1
+	`, e.tenant.ID).Scan(&teamID, &bundleIdentifier); err != nil {
+		t.Fatalf("read iOS app: %v", err)
+	}
+	if _, err := e.pg.DB.ExecContext(ctx, `
+		UPDATE tenant_config SET ios_team_id = NULL, ios_bundle_identifier = NULL WHERE tenant_id = $1
+	`, e.tenant.ID); err != nil {
+		t.Fatalf("remove iOS app: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := e.pg.DB.ExecContext(ctx, `
+			UPDATE tenant_config SET ios_team_id = $2, ios_bundle_identifier = $3 WHERE tenant_id = $1
+		`, e.tenant.ID, teamID, bundleIdentifier); err != nil {
+			t.Errorf("restore iOS app: %v", err)
+		}
+	})
 }
 
 func (e *storePurchaseEnv) royaltyGross(t *testing.T) int64 {
@@ -174,18 +199,38 @@ func TestDBAppStoreNotificationChangesNothingItCannotTrust(t *testing.T) {
 	otherApp.Data.BundleID = "com.example.another"
 	untyped := env.refundNotification(t, transaction)
 	untyped.NotificationType = ""
+	// The outer notification of these two names the tenant's app and verifies,
+	// so only the transaction it carries is refused.
+	untrustedTransaction := env.refundNotification(t, transaction)
+	revoked := transaction
+	revoked.RevocationDate = time.Now().UnixMilli()
+	untrustedTransaction.Data.SignedTransactionInfo = appstoretest.NewUnmarkedSigner(t).Sign(t, revoked)
+	foreign := transaction
+	foreign.BundleID = "com.example.another"
+	foreignTransaction := env.refundNotification(t, foreign)
+	foreignTransaction.Data.BundleID = transaction.BundleID
 	for name, refusal := range map[string]struct {
-		send func() error
+		send func(t *testing.T) error
 		want connect.Code
 	}{
-		"a chain Apple did not issue": {func() error {
+		"a chain Apple did not issue": {func(t *testing.T) error {
 			return env.notify(t, appstoretest.NewUnmarkedSigner(t), env.refundNotification(t, transaction))
 		}, connect.CodeUnauthenticated},
-		"another app": {func() error { return env.notify(t, env.signer, otherApp) }, connect.CodeInvalidArgument},
-		"a signed notification that names no type": {func() error { return env.notify(t, env.signer, untyped) }, connect.CodeInvalidArgument},
+		"another app": {func(t *testing.T) error { return env.notify(t, env.signer, otherApp) }, connect.CodeInvalidArgument},
+		"a signed notification that names no type": {func(t *testing.T) error { return env.notify(t, env.signer, untyped) }, connect.CodeInvalidArgument},
+		"a transaction on a chain Apple did not issue": {func(t *testing.T) error {
+			return env.notify(t, env.signer, untrustedTransaction)
+		}, connect.CodeUnauthenticated},
+		"a transaction of another app": {func(t *testing.T) error {
+			return env.notify(t, env.signer, foreignTransaction)
+		}, connect.CodeInvalidArgument},
+		"a tenant with no iOS app": {func(t *testing.T) error {
+			env.withoutIOSApp(t)
+			return env.notify(t, env.signer, env.refundNotification(t, transaction))
+		}, connect.CodeFailedPrecondition},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := refusal.send(); connect.CodeOf(err) != refusal.want {
+			if err := refusal.send(t); connect.CodeOf(err) != refusal.want {
 				t.Fatalf("ProcessAppStoreNotification code = %v, want %v", connect.CodeOf(err), refusal.want)
 			}
 		})
