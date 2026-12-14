@@ -15,6 +15,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/auditlog"
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
@@ -210,8 +211,12 @@ func (s *adminServer) openEpisodeReview(txCtx context.Context, tenantID uuid.UUI
 
 // reopenEpisodeReview takes back the approval of an episode an edit has just
 // changed, in the edit's transaction, so what is published is what a Tenant
-// admin approved. It changes nothing for an episode that is not approved, is
-// already published, or belongs to a tenant that does not require review.
+// admin approved. It changes nothing for an episode that is not approved, or
+// belongs to a tenant that does not require review.
+//
+// A published episode is not reviewed again, so while its tenant requires
+// review the edit is refused unless a Tenant admin makes it: the change would
+// otherwise reach readers without anyone approving it.
 func (s *adminServer) reopenEpisodeReview(txCtx context.Context, tenantID, episodeID uuid.UUID) error {
 	return s.reopenEpisodeReviews(txCtx, tenantID, []uuid.UUID{episodeID})
 }
@@ -219,6 +224,9 @@ func (s *adminServer) reopenEpisodeReview(txCtx context.Context, tenantID, episo
 // reopenEpisodeReviews is reopenEpisodeReview for every episode one edit
 // changed, in one statement.
 func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.UUID, episodeIDs []uuid.UUID) error {
+	if err := s.refusePublishedEpisodeEdit(txCtx, tenantID, episodeIDs); err != nil {
+		return err
+	}
 	publicIDs, err := s.queriesFor(txCtx).ReopenApprovedEpisodeReviews(txCtx, dbmodels.ReopenApprovedEpisodeReviewsParams{
 		TenantID:          tenantID,
 		EpisodeIds:        episodeIDs,
@@ -230,6 +238,32 @@ func (s *adminServer) reopenEpisodeReviews(txCtx context.Context, tenantID uuid.
 	for _, publicID := range publicIDs {
 		if err := s.writeEpisodeReviewAudit(txCtx, tenantID, "episode_review_submitted", publicID); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// refusePublishedEpisodeEdit refuses an edit to a published episode while the
+// tenant requires review, unless the caller is a Tenant admin, the one who
+// would have approved it. An API key is not one, whatever its scopes.
+func (s *adminServer) refusePublishedEpisodeEdit(txCtx context.Context, tenantID uuid.UUID, episodeIDs []uuid.UUID) error {
+	if session, ok := rpcmiddleware.SessionContextFromContext(txCtx); ok && !session.Unattended() && session.Role == auth.RoleTenantAdmin {
+		return nil
+	}
+	required, err := s.episodeReviewRequired(txCtx, tenantID)
+	if err != nil || !required {
+		return err
+	}
+	listings, err := s.queriesFor(txCtx).LockEpisodeListingsForEdit(txCtx, dbmodels.LockEpisodeListingsForEditParams{
+		TenantID:   tenantID,
+		EpisodeIds: episodeIDs,
+	})
+	if err != nil {
+		return s.internalDBError(txCtx, "failed to lock the listings of edited episodes", err, "tenant_id", tenantID.String())
+	}
+	for _, listing := range listings {
+		if listing.Status == "published" {
+			return connect.NewError(connect.CodePermissionDenied, "tenant admin role required to change a published episode while review is required")
 		}
 	}
 	return nil

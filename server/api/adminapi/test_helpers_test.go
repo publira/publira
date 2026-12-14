@@ -657,12 +657,22 @@ func expectEpisodeReviewNotRequired(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows([]string{"episode_review_required"}).AddRow(false))
 }
 
-// expectNoEpisodeReviewReopened answers the edit's attempt to take back an
-// approval for an episode that is not approved.
+// expectNoEpisodeReviewReopened answers an Editor's edit, in a tenant that
+// does not require review, taking back an approval for an episode that is not
+// approved.
 func expectNoEpisodeReviewReopened(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
+	expectEpisodeReviewNotRequired(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ReopenApprovedEpisodeReviews)).
 		WithArgs(tenantID, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"public_id"}))
+}
+
+// expectNoEpisodeReviewReopenedBeforeTheFirstPage is expectNoEpisodeReviewReopened
+// for an upload, which takes the approval back in a transaction of its own.
+func expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
+	mock.ExpectBegin()
+	expectNoEpisodeReviewReopened(mock, tenantID)
+	mock.ExpectCommit()
 }
 
 // expectCreateEpisodeBaseInsert expects the insert of the episode row and then
