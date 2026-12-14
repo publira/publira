@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"slices"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -150,6 +151,65 @@ func TestParseWebhookAcceptsAnyOfSeveralSignatures(t *testing.T) {
 	headers.Set("svix-signature", "v1,b3RoZXI= "+headers.Get("svix-signature"))
 	if _, err := fixture.Provider().ParseWebhook(t.Context(), payload, headers, credentials); err != nil {
 		t.Fatalf("ParseWebhook: %v", err)
+	}
+}
+
+// documented is the worked example of Svix's guide to verifying a signature
+// by hand (https://docs.svix.com/receiving/verifying-payloads/how-manual): a
+// signature computed by Svix rather than by resendtest.Sign, so a mistake
+// made in both verify and Sign does not pass.
+var documented = struct {
+	secret, id, timestamp, body, signature string
+}{
+	secret:    "whsec_plJ3nmyCDGBKInavdOK15jsl",
+	id:        "msg_loFOjxBNrRLzqYUf",
+	timestamp: "1731705121",
+	body:      `{"event_type":"ping","data":{"success":true}}`,
+	signature: "rAvfW3dJ/X/qxhsaXPOyyCGmRKsaKWcsNccKXlIktD0=",
+}
+
+// parseDocumented posts the documented example under the headers named with
+// prefix, signed by signatures, to a provider whose clock reads a few seconds
+// after it was signed.
+func parseDocumented(t *testing.T, prefix, signatures string) (inboundprovider.Result, error) {
+	t.Helper()
+	seconds, err := strconv.ParseInt(documented.timestamp, 10, 64)
+	if err != nil {
+		t.Fatalf("parse timestamp: %v", err)
+	}
+	headers := http.Header{}
+	headers.Set("Content-Type", "application/json")
+	headers.Set(prefix+"id", documented.id)
+	headers.Set(prefix+"timestamp", documented.timestamp)
+	headers.Set(prefix+"signature", signatures)
+	now := time.Unix(seconds, 0).Add(3 * time.Second)
+	provider := resend.New(resend.WithClock(func() time.Time { return now }))
+	return provider.ParseWebhook(t.Context(), []byte(documented.body), headers, inboundprovider.Credentials{
+		resend.FieldAPIKey:        resendtest.APIKey,
+		resend.FieldWebhookSecret: documented.secret,
+	})
+}
+
+func TestParseWebhookVerifiesSvixsDocumentedSignature(t *testing.T) {
+	// Svix sends the same headers under the Standard Webhooks names as well,
+	// and a request may carry those alone.
+	for _, prefix := range []string{"svix-", "webhook-"} {
+		t.Run(prefix+"headers", func(t *testing.T) {
+			result, err := parseDocumented(t, prefix, "v1,"+documented.signature)
+			if err != nil {
+				t.Fatalf("ParseWebhook: %v", err)
+			}
+			if ignored, ok := result.(inboundprovider.Ignored); !ok || ignored.ID != documented.id {
+				t.Fatalf("result = %#v, want Ignored %s", result, documented.id)
+			}
+		})
+	}
+}
+
+func TestParseWebhookRefusesASignatureOfAnotherVersion(t *testing.T) {
+	// The MAC is the right one, but only a v1 entry is read as HMAC-SHA256.
+	if _, err := parseDocumented(t, "svix-", "v2,"+documented.signature); !errors.Is(err, inboundprovider.ErrInvalidSignature) {
+		t.Fatalf("ParseWebhook error = %v, want ErrInvalidSignature", err)
 	}
 }
 
