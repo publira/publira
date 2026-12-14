@@ -240,16 +240,20 @@ const startUnlink = async () => {
 
 const postAnswer = async (
   provider: string,
-  fields: Record<string, string>
+  fields: Record<string, string>,
+  callbackTenantId = tenantId
 ): Promise<Response> => {
   const { POST } = await import("./route");
 
   return POST(
-    new Request(`https://reader.example/api/v1/auth/${provider}/callback`, {
-      body: new URLSearchParams(fields),
-      method: "POST",
-    }),
-    { params: Promise.resolve({ provider, tenant_id: tenantId }) }
+    new Request(
+      `https://reader.example/${callbackTenantId}/api/v1/auth/${provider}/callback`,
+      {
+        body: new URLSearchParams(fields),
+        method: "POST",
+      }
+    ),
+    { params: Promise.resolve({ provider, tenant_id: callbackTenantId }) }
   );
 };
 
@@ -386,6 +390,64 @@ describe("Apple and Google sign-in round trip", () => {
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
   });
 
+  it("refuses an answer posted to another tenant's callback", async () => {
+    const authorization = await startSignIn();
+
+    const response = await postAnswer(
+      "google",
+      {
+        id_token: "header.payload.signature",
+        state: authorization.searchParams.get("state") ?? "",
+      },
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    );
+
+    expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+
+    const location = new URL(
+      response.headers.get("Location") ?? "",
+      "https://reader.example"
+    );
+
+    expect(location.pathname).toBe("/en/login");
+    expect(location.searchParams.get("notice")).toBe("social_failed");
+  });
+
+  it.each([
+    ["provider", "not-a-provider", tenantId],
+    ["tenant ID", "google", "not-a-tenant-id"],
+  ])(
+    "returns 404 for an invalid callback %s",
+    async (_field, provider, callbackTenantId) => {
+      const response = await postAnswer(
+        provider,
+        { id_token: "header.payload.signature", state: "state" },
+        callbackTenantId
+      );
+
+      expect(response.status).toBe(404);
+      expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses a form without state", async () => {
+    await startSignIn();
+
+    const response = await postAnswer("google", {
+      id_token: "header.payload.signature",
+    });
+
+    expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+
+    const location = new URL(
+      response.headers.get("Location") ?? "",
+      "https://reader.example"
+    );
+
+    expect(location.pathname).toBe("/en/login");
+    expect(location.searchParams.get("notice")).toBe("social_failed");
+  });
+
   it("returns a reader who stopped at the provider without a message", async () => {
     const authorization = await startSignIn();
 
@@ -490,6 +552,48 @@ describe("Apple and Google sign-in round trip", () => {
     );
   });
 
+  it("sends a reader whose session ended to sign in again before deletion", async () => {
+    const authorization = await startSignIn({
+      intent: "delete",
+      returnTo: "/settings",
+    });
+
+    mockDeleteMe.mockRejectedValueOnce(
+      new ConnectError("session ended", Code.Unauthenticated)
+    );
+
+    const response = await postAnswer("google", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+    });
+
+    const location = new URL(
+      response.headers.get("Location") ?? "",
+      "https://reader.example"
+    );
+
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("returnTo")).toBe("/settings");
+  });
+
+  it("rethrows a deletion error other than an ended session", async () => {
+    const authorization = await startSignIn({
+      intent: "delete",
+      returnTo: "/settings",
+    });
+
+    mockDeleteMe.mockRejectedValueOnce(
+      new ConnectError("unexpected failure", Code.Internal)
+    );
+
+    await expect(
+      postAnswer("google", {
+        id_token: "header.payload.signature",
+        state: authorization.searchParams.get("state") ?? "",
+      })
+    ).rejects.toThrow("unexpected failure");
+  });
+
   it("asks for an email change with the fresh sign-in", async () => {
     const authorization = await startEmailChange();
     mockRequestPublicEmailChange.mockResolvedValueOnce({ ok: true });
@@ -556,6 +660,26 @@ describe("Apple and Google sign-in round trip", () => {
 
     expect(location.pathname).toBe("/en/settings/security");
     expect(location.searchParams.get("notice")).toBe("mfa_disabled");
+  });
+
+  it("sends a reader whose session ended to sign in again before turning off two-step verification", async () => {
+    const authorization = await startMfaDisable();
+    mockDisableMyMfa.mockRejectedValueOnce(
+      new ConnectError("session ended", Code.Unauthenticated)
+    );
+
+    const response = await postAnswer("google", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+    });
+
+    const location = new URL(
+      response.headers.get("Location") ?? "",
+      "https://reader.example"
+    );
+
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("returnTo")).toBe("/settings/security");
   });
 
   it("removes the passkey that waited while the reader confirmed at Google", async () => {
