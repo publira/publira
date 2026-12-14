@@ -93,6 +93,14 @@ services:
       # default; point it at the persisted volume so rebuilds don't force
       # re-auth. https://code.claude.com/docs/en/devcontainer
       CLAUDE_CONFIG_DIR: /home/vscode/.claude
+      # Where `go build` and `go test` put their work directories, which hold
+      # the test binaries of every package a run builds (about 900 MB for the
+      # server's tests). Left unset they go to /tmp, which the docker-in-docker
+      # feature mounts as a tmpfs, so they would take memory, and swap once it
+      # runs short, from the test containers running beside them.
+      # post-create.sh creates the directory, since `go` refuses one that does
+      # not exist, and post-start.sh empties what killed runs left in it.
+      GOTMPDIR: /home/vscode/.cache/go-tmp
       # Where the Go servers and the Next.js apps send spans. The
       # OpenTelemetry SDK reads these names itself, so they keep the spelling
       # its documentation uses.

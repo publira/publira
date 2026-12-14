@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-# Removes the inner Docker daemon's images that arrived more than a week ago
-# and that no container uses. Docker Engine never removes an image by itself,
-# and the daemon's storage is a volume on the host's root filesystem that
-# outlives rebuilds, so without this every image ever pulled or built stays
-# there.
+# Empties GOTMPDIR of the work directories that `go` runs killed before they
+# could remove them, then removes the inner Docker daemon's images that arrived
+# more than a week ago and that no container uses.
+#
+# GOTMPDIR is on disk rather than on the tmpfs at /tmp, so nothing else empties
+# it. Every `go` run in it is at most as old as this start, so a directory
+# untouched for an hour is a leftover; a younger one may be a gopls build the
+# editor began as it attached.
+#
+# Docker Engine never removes an image by itself, and the daemon's storage is
+# a volume on the host's root filesystem that outlives rebuilds, so without
+# this every image ever pulled or built stays there.
 #
 # With the containerd image store `until` compares against the time the image
 # was pulled or built into this daemon — not the `Created` of its config, and
@@ -22,6 +29,11 @@
 # a skipped prune only postpones the cleanup to the next start.
 
 set -uo pipefail
+
+if ! mkdir -p "${GOTMPDIR}" ||
+  ! command find "${GOTMPDIR}" -mindepth 1 -maxdepth 1 -name 'go-build*' -mmin +60 -exec rm -rf {} +; then
+  echo "post-start: could not empty ${GOTMPDIR}; its leftovers stay until the next start" >&2
+fi
 
 # The feature's own start-up gives up after about 30 seconds of retries, so a
 # daemon that has not answered by then is not coming.
