@@ -266,18 +266,6 @@ describe("getPublishedCreatorDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  // `"use cache"` re-creates a thrown error from name + message, dropping
-  // `code`; classification has to survive on the message prefix alone.
-  it("ConnectError regenerated at cache boundaries will also be null", async () => {
-    const rehydrated = new Error("[not_found] creator not found");
-    rehydrated.name = "ConnectError";
-    mockGetPublishedCreatorDetail.mockRejectedValueOnce(rehydrated);
-
-    await expect(
-      getPublishedCreatorDetail("TENANT_1", "CREATOR_A", { locale: "en" })
-    ).resolves.toEqual({ ok: true, value: null });
-  });
-
   // Another tenant's creator comes back as permission_denied, not not_found.
   it("null if the API returns permission_denied", async () => {
     mockGetPublishedCreatorDetail.mockRejectedValueOnce(

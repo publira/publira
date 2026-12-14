@@ -38,8 +38,9 @@ const tenantRefusal = (reason: string, code = Code.FailedPrecondition) =>
   ]);
 
 /**
- * Stands in for an error that crossed a `"use cache"` boundary: Next.js
- * re-creates it from `name` and `message`, so `code` / `rawMessage` are gone.
+ * Stands in for an error that crossed a `"use cache"` boundary in development:
+ * React Flight re-creates it from `name` and `message`, so `code` /
+ * `rawMessage` are gone.
  */
 const rehydratedConnectError = (message: string): Error => {
   const error = new Error(message);
@@ -55,10 +56,23 @@ describe("rpcErrorCode", () => {
     );
   });
 
-  it("an error re-created at a cache boundary is restored from the message prefix", () => {
+  it("an error re-created at a cache boundary in development is restored from the message prefix", () => {
     expect(
       rpcErrorCode(rehydratedConnectError("[permission_denied] not published"))
     ).toBe(Code.PermissionDenied);
+  });
+
+  // React Flight's production client re-creates a thrown error as this generic
+  // `Error`, carrying only the digest the server assigned.
+  it("an error re-created at a cache boundary in production is null", () => {
+    const rehydrated = Object.assign(
+      new Error(
+        "An error occurred in the Server Components render. The specific message is omitted in production builds to avoid leaking sensitive details. A digest property is included on this error instance which may provide additional details about the nature of the error."
+      ),
+      { digest: "1234567890" }
+    );
+
+    expect(rpcErrorCode(rehydrated)).toBeNull();
   });
 
   it("an error that did not come from an RPC is null", () => {

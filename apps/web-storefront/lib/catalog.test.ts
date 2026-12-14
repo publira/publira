@@ -1146,18 +1146,6 @@ describe("catalog.getEpisodeDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  // `"use cache"` re-creates a thrown error from name + message, dropping
-  // `code`; classification has to survive on the message prefix alone.
-  it("ConnectError regenerated at cache boundaries will also be null", async () => {
-    const rehydrated = new Error("[not_found] episode not found");
-    rehydrated.name = "ConnectError";
-    mockGetEpisodeDetail.mockRejectedValueOnce(rehydrated);
-
-    await expect(
-      getEpisodeDetail("TENANT_001", "SERIES_001", "EP_001", "en")
-    ).resolves.toEqual({ ok: true, value: null });
-  });
-
   // Another tenant's episode comes back as permission_denied, not not_found.
   it("null if the API returns permission_denied", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(

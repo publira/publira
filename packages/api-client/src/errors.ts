@@ -218,9 +218,13 @@ const codeFromMessagePrefix = (message: string): Code | null => {
 };
 
 /**
- * An error that crossed a serialization boundary: Next.js re-creates errors
- * thrown inside a `"use cache"` scope from `name` and `message` only, so `code`
- * and `rawMessage` are gone and `instanceof ConnectError` no longer holds.
+ * An error that crossed a `"use cache"` boundary in development. React Flight
+ * re-creates it from `name` and `message` there, so `code` and `rawMessage` are
+ * gone and `instanceof ConnectError` no longer holds, but the `[code]` prefix
+ * survives. A production build carries nothing but a digest: the outside
+ * `catch` receives React's generic `Error`, which this does not match, so the
+ * value is not an RPC error at all. That is why callers classify inside the
+ * cache scope.
  *
  * The name is required, not merely the message shape. Without it any
  * `new Error("[not_found] …")` would classify as an RPC failure and stop
@@ -380,7 +384,8 @@ export const rpcErrorHasFieldViolation = (
  *
  * Details exist only while the original Connect error is available. A cached
  * function must therefore classify an error before it crosses a `"use cache"`
- * boundary, where Next.js re-creates it from name and message alone.
+ * boundary, which keeps no more than its name and message in development and
+ * only a digest in production.
  */
 export const rpcErrorHasReason = (
   cause: unknown,

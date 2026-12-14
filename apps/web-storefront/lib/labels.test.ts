@@ -174,16 +174,6 @@ describe("getPublishedLabelDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("ConnectError regenerated at cache boundaries will also be null", async () => {
-    const rehydrated = new Error("[not_found] label not found");
-    rehydrated.name = "ConnectError";
-    mockGetPublishedLabelDetail.mockRejectedValueOnce(rehydrated);
-
-    await expect(
-      getPublishedLabelDetail("TENANT_1", "LABEL_A", { locale: "en" })
-    ).resolves.toEqual({ ok: true, value: null });
-  });
-
   it("null if the API returns permission_denied", async () => {
     mockGetPublishedLabelDetail.mockRejectedValueOnce(
       new ConnectError("label not found", Code.PermissionDenied)
