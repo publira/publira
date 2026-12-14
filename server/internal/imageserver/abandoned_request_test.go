@@ -194,7 +194,7 @@ func newTestServerWithLogger(t *testing.T, resolver ResolverQuerier, factory Ten
 	t.Helper()
 	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
 	site := SiteDB{Resolver: resolver, Tenants: factory, Objects: store}
-	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil)
+	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}
