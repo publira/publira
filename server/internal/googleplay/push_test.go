@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/googleplay/googleplaytest"
 )
@@ -31,6 +33,18 @@ func TestVerifyPushTakesOnlyATokenGoogleSignedForTheEndpointAndTheAccount(t *tes
 		"another audience":           issuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", pushServiceAccount),
 		"another service account":    issuer.Authorization(t, pushAudience, "someone@other-project.iam.gserviceaccount.com"),
 		"a key Google does not hold": googleplaytest.NewIssuer(t).Authorization(t, pushAudience, pushServiceAccount),
+		"another issuer": issuer.AuthorizationWith(t, pushAudience, pushServiceAccount, jwt.SigningMethodRS256, func(claims jwt.MapClaims) {
+			claims["iss"] = "https://issuer.example.com"
+		}),
+		"an email not verified": issuer.AuthorizationWith(t, pushAudience, pushServiceAccount, jwt.SigningMethodRS256, func(claims jwt.MapClaims) {
+			claims["email_verified"] = false
+		}),
+		"no expiry": issuer.AuthorizationWith(t, pushAudience, pushServiceAccount, jwt.SigningMethodRS256, func(claims jwt.MapClaims) {
+			delete(claims, "exp")
+		}),
+		// RS512 verifies against the same RSA key, so only the check of the
+		// algorithm refuses it; an HMAC token would fail on the key's type alone.
+		"an algorithm other than RS256": issuer.AuthorizationWith(t, pushAudience, pushServiceAccount, jwt.SigningMethodRS512, nil),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := verifier.VerifyPush(ctx, authorization, pushAudience, pushServiceAccount); !errors.Is(err, googleplay.ErrInvalidPushToken) {
