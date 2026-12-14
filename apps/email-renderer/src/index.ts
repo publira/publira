@@ -1,9 +1,8 @@
 import { once } from "node:events";
 
-import { createEmailRendererServer, parsePort } from "./server.ts";
+import { createEmailRendererServer, listenOptionsFromEnv } from "./server.ts";
 
-const port = parsePort(process.env.PORT);
-const host = process.env.HOST ?? "0.0.0.0";
+const listenOptions = listenOptionsFromEnv(process.env);
 
 const serveUntilSignal = async (): Promise<void> => {
   const signalled = Promise.race([
@@ -12,7 +11,7 @@ const serveUntilSignal = async (): Promise<void> => {
   ]);
 
   await using server = createEmailRendererServer();
-  server.listen({ host, port });
+  server.listen(listenOptions);
   await signalled;
 };
 

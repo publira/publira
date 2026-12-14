@@ -8,7 +8,7 @@ A Node.js ConnectRPC service that serves `EmailRendererService.RenderEmail` and 
 pnpm dev --filter @publira/email-renderer
 ```
 
-It listens on `0.0.0.0:8080` by default. `PORT` changes the port and `HOST` the bind address. In production, run `pnpm build --filter @publira/email-renderer` first and then `pnpm --filter @publira/email-renderer start`; `start` is not a turbo task, so it is the one script here invoked on the package directly.
+It listens on `0.0.0.0:8080` by default. `PORT` changes the port and `PUBLIRA_EMAIL_RENDERER_HOST` the bind address. In production, run `pnpm build --filter @publira/email-renderer` first and then `pnpm --filter @publira/email-renderer start`; `start` is not a turbo task, so it is the one script here invoked on the package directly.
 
 ## RPC
 
@@ -28,4 +28,4 @@ task docker:build:node APP_NAME=email-renderer PORT=8080
 task docker:smoke:node APP_NAME=email-renderer PORT=8080
 ```
 
-The image runs as the distroless nonroot user and defaults to `HOST=0.0.0.0` and `PORT` (8080). It carries no shell, so it declares no `HEALTHCHECK`; configure the HTTP probes for `/livez` and `/readyz` in the orchestrator instead. For how the image is built, see [`infra/docker/README.md`](../../infra/docker/README.md).
+The image runs as the distroless nonroot user and listens on `0.0.0.0` and `PORT` (8080) unless `PUBLIRA_EMAIL_RENDERER_HOST` says otherwise. It carries no shell, so it declares no `HEALTHCHECK`; configure the HTTP probes for `/livez` and `/readyz` in the orchestrator instead. For how the image is built, see [`infra/docker/README.md`](../../infra/docker/README.md).

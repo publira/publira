@@ -122,7 +122,6 @@ ARG PORT=8080
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV HOST=0.0.0.0
 ENV PORT=${PORT}
 
 COPY --from=pack --chown=65532:65532 /pack ./

@@ -7,7 +7,11 @@ import { createConnectTransport } from "@connectrpc/connect-node";
 import { EmailRendererService } from "@publira/api-client/email/renderer";
 import { describe, expect, it } from "vitest";
 
-import { createEmailRendererServer, parsePort } from "./server.ts";
+import {
+  createEmailRendererServer,
+  listenOptionsFromEnv,
+  parsePort,
+} from "./server.ts";
 
 const startServer = async (): Promise<Server> => {
   const server = createEmailRendererServer();
@@ -85,6 +89,21 @@ describe("email renderer server", () => {
       checks: {},
       status: "ok",
     });
+  });
+});
+
+describe("listenOptionsFromEnv", () => {
+  it("listens on every interface at 8080 when nothing is set", () => {
+    expect(listenOptionsFromEnv({})).toEqual({ host: "0.0.0.0", port: 8080 });
+  });
+
+  it("binds the address PUBLIRA_EMAIL_RENDERER_HOST names", () => {
+    expect(
+      listenOptionsFromEnv({
+        PORT: "8081",
+        PUBLIRA_EMAIL_RENDERER_HOST: "127.0.0.1",
+      })
+    ).toEqual({ host: "127.0.0.1", port: 8081 });
   });
 });
 
