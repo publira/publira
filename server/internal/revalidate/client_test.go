@@ -12,6 +12,8 @@ import (
 	"testing"
 )
 
+const testToken = "test-revalidate-token-at-least-32-bytes"
+
 func setInternalURLs(t *testing.T, hostURL, adminURL, platformURL string) {
 	t.Helper()
 	t.Setenv(webStorefrontInternalURLEnv, hostURL)
@@ -29,12 +31,36 @@ func TestNewClientIsDisabledWithoutToken(t *testing.T) {
 	}
 }
 
+// The white space around a token is not part of it, so padding a short one
+// does not carry it past the minimum, and the error names the variable.
+func TestNewClientRefusesATokenShorterThanTheMinimum(t *testing.T) {
+	setInternalURLs(t, "http://web-storefront:3000", "", "")
+
+	for name, token := range map[string]string{
+		"one byte short": strings.Repeat("a", MinTokenBytes-1),
+		"padded":         "  " + strings.Repeat("a", MinTokenBytes-1) + "  ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, err := NewClient(token, nil)
+			if client != nil {
+				t.Fatal("NewClient() = non-nil, want nil")
+			}
+			if err == nil || !strings.Contains(err.Error(), "PUBLIRA_REVALIDATE_TOKEN") {
+				t.Fatalf("NewClient() error = %v, want PUBLIRA_REVALIDATE_TOKEN reported", err)
+			}
+		})
+	}
+	if _, err := NewClient(strings.Repeat("a", MinTokenBytes), nil); err != nil {
+		t.Fatalf("NewClient() of exactly %d bytes: %v", MinTokenBytes, err)
+	}
+}
+
 // A token with nowhere to send it can only be a mistake, so the error names
 // every variable that could have been set.
 func TestNewClientRequiresAtLeastOneWebAppURL(t *testing.T) {
 	setInternalURLs(t, "", " ", "")
 
-	client, err := NewClient("token", nil)
+	client, err := NewClient(testToken, nil)
 	if client != nil {
 		t.Fatal("NewClient() = non-nil, want nil")
 	}
@@ -51,7 +77,7 @@ func TestNewClientRequiresAtLeastOneWebAppURL(t *testing.T) {
 func TestNewClientRejectsAMalformedWebAppURL(t *testing.T) {
 	setInternalURLs(t, "http://web-storefront:3000", "web-admin:4000", "")
 
-	client, err := NewClient("token", nil)
+	client, err := NewClient(testToken, nil)
 	if client != nil {
 		t.Fatal("NewClient() = non-nil, want nil")
 	}
@@ -89,7 +115,7 @@ func TestNewClientSendsOnlyToTheWebAppsWithAURL(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			setInternalURLs(t, tc.hostURL, tc.adminURL, tc.platformURL)
 
-			client, err := NewClient("token", nil)
+			client, err := NewClient(testToken, nil)
 			if err != nil {
 				t.Fatalf("NewClient() error = %v", err)
 			}
@@ -127,8 +153,8 @@ func TestRevalidateTagsPostsToEveryWebAppWithoutTenantHeaders(t *testing.T) {
 			if got := r.Header.Get("X-Forwarded-Host"); got != "" {
 				t.Errorf("%s X-Forwarded-Host = %q, want empty", name, got)
 			}
-			if got := r.Header.Get("X-Revalidate-Token"); got != "token" {
-				t.Errorf("%s X-Revalidate-Token = %q, want token", name, got)
+			if got := r.Header.Get("X-Revalidate-Token"); got != testToken {
+				t.Errorf("%s X-Revalidate-Token = %q, want %q", name, got, testToken)
 			}
 			var payload requestPayload
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -151,7 +177,7 @@ func TestRevalidateTagsPostsToEveryWebAppWithoutTenantHeaders(t *testing.T) {
 	defer webPlatform.Close()
 	setInternalURLs(t, webStorefront.URL, webAdmin.URL, webPlatform.URL)
 
-	client, err := NewClient("token", nil)
+	client, err := NewClient(testToken, nil)
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
@@ -184,7 +210,7 @@ func TestRevalidateTagsDoesNotFollowARedirect(t *testing.T) {
 	defer webStorefront.Close()
 	setInternalURLs(t, webStorefront.URL, "", "")
 
-	client, err := NewClient("token", nil)
+	client, err := NewClient(testToken, nil)
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}

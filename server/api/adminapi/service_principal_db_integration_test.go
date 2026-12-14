@@ -14,12 +14,12 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-const testWebServiceToken = "test-web-service-token"
+const testWebServiceToken = "test-web-service-token-of-32-bytes"
 
 func TestDBServiceTokenReadsTheGenresOfTheTenantItNames(t *testing.T) {
 	t.Parallel()
 
-	env := newAdminDBEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	env := newAdminDBEnvWithServiceToken(t, testutil.ServiceToken(t, testWebServiceToken))
 	tenantA := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	tenantB := env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBUSER01", "admin@tenant-b.example.com")
 	env.PG.SeedGenre(t, tenantA.Tenant.ID, testutil.GenreSeed{Name: "Fantasy", Slug: "fantasy"})
@@ -48,7 +48,7 @@ func TestDBServiceTokenReadsTheGenresOfTheTenantItNames(t *testing.T) {
 func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 	t.Parallel()
 
-	env := newAdminDBEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	env := newAdminDBEnvWithServiceToken(t, testutil.ServiceToken(t, testWebServiceToken))
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	label := env.PG.SeedLabel(t, tenant.Tenant.ID, testutil.LabelSeed{Name: "Label"})
 	env.PG.SeedCreator(t, tenant.Tenant.ID, testutil.CreatorSeed{Name: "Creator"})
@@ -153,7 +153,7 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 	t.Parallel()
 
-	env := newAdminDBEnvWithServiceToken(t, auth.NewServiceToken(testWebServiceToken))
+	env := newAdminDBEnvWithServiceToken(t, testutil.ServiceToken(t, testWebServiceToken))
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	creator := env.PG.SeedCreator(t, tenant.Tenant.ID, testutil.CreatorSeed{Name: "Creator"})
 	series := env.PG.SeedSeries(t, tenant.Tenant.ID, testutil.SeriesSeed{Title: "Series"})
@@ -197,7 +197,7 @@ func TestDBServiceTokenIsUnauthenticatedUnlessItIsTheConfiguredOne(t *testing.T)
 		configured *auth.ServiceToken
 		bearer     string
 	}{
-		"a different token":          {configured: auth.NewServiceToken(testWebServiceToken), bearer: "not-" + testWebServiceToken},
+		"a different token":          {configured: testutil.ServiceToken(t, testWebServiceToken), bearer: "not-" + testWebServiceToken},
 		"a server with no token set": {configured: nil, bearer: testWebServiceToken},
 	}
 	for name, tt := range tests {

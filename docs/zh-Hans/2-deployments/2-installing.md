@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-14
+source_updated: 2026-12-14
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -39,8 +39,8 @@ source_updated: 2026-12-08
 | 密钥加密密钥 | `k1:$(openssl rand -base64 32)`作为`PUBLIRA_SECRET_ENCRYPTION_KEYS`，`k1`作为`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `publira server`、`publira worker`、`publiractl` | 安装实例存储的所有凭据：SMTP密码、对象存储的私有密钥、搜索引擎的密码、Web Push私钥，以及每个租户的支付、推送和登录凭据 |
 | 访问令牌签名密钥 | `openssl rand -base64 32`作为`PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 每个已登录的会话。持有它的人可以为任意用户签发令牌，并以该用户的身份调用所有API |
 | 每个Web应用的会话密钥 | `openssl rand -base64 32`作为该应用的`PUBLIRA_AUTH_SECRET` | `web-storefront`和`web-admin`，各一个 | 携带用户访问令牌的会话Cookie。两个应用可以共用一个，但不是必须 |
-| 缓存重新验证令牌 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`和`web-admin`，作为`PUBLIRA_REVALIDATE_TOKEN` | 服务器在发生更改后调用、用于丢弃Web应用已缓存页面的端点。没有它，服务器不会发送任何请求，Web应用会继续提供更改前缓存的内容 |
-| Web服务令牌 | `openssl rand -base64 32`作为`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`和`web-admin` | 控制台以自身身份而不是以某位工作人员的身份进行的读取，例如所有工作人员看到的都相同的目录列表，这样它就可以为所有人只缓存一次。没有它，`web-admin`不会启动 |
+| 缓存重新验证令牌 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`和`web-admin`，作为`PUBLIRA_REVALIDATE_TOKEN` | 服务器在发生更改后调用、用于丢弃Web应用已缓存页面的端点。没有它，服务器不会发送任何请求，Web应用会继续提供更改前缓存的内容。短于32字节时，`publira server`和`publira worker`不会启动 |
+| Web服务令牌 | `openssl rand -base64 32`作为`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`和`web-admin` | 控制台以自身身份而不是以某位工作人员的身份进行的读取，例如所有工作人员看到的都相同的目录列表，这样它就可以为所有人只缓存一次。没有它，`web-admin`不会启动；短于32字节时，`publira server`不会启动 |
 | 每个数据库角色各一个密码 | `openssl rand -hex 32`，执行六次 | `publiractl db roles`，以及使用该角色的进程的连接URL | 数据库本身。连接URL中的密码不经转义，因此请只使用URL安全的字符，十六进制输出正是如此 |
 
 加密密钥最需要小心对待。您向`publiractl setup`提供SMTP密码或对象存储的密钥时，它会用这些加密密钥将其封存，而`publira server`和`publira worker`会用它们收到的密钥解封。使用其他密钥的进程无法读取`publiractl`存储的内容：worker进程将无法发送邮件，服务器将无法访问对象存储。一旦丢失这些密钥，所有已存储的凭据都必须重新输入。如果以后要替换某个密钥而不丢失它所封存的内容，请把新密钥添加在旧密钥旁边，而不是替换旧密钥，详见[轮换密钥加密密钥](../3-operations/12-security/1-rotating-secrets.md#轮换密钥加密密钥)。
@@ -151,7 +151,7 @@ docker run --rm -it \
 `web-platform`就是平台控制台，运营人员可以在浏览器中而不是通过`publiractl`管理租户和平台设置。运行它需要：
 
 - 用与其他Web应用相同的方式为它生成一个会话密钥，并设为它的`PUBLIRA_AUTH_SECRET`，长度至少32字节；没有它，任何运营人员都无法登录。为它设置与`web-admin`相同的`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`和`PUBLIRA_REVALIDATE_TOKEN`。
-- 用`openssl rand -base64 32`生成一个平台服务令牌，并在`web-platform`和`publira server`上都设为`PUBLIRA_PLATFORM_SERVICE_TOKEN`。控制台用它以自身身份而不是以某位运营人员的身份读取平台的租户、设置、运营人员和读者，并用它创建第一位运营人员，因此没有它，`web-platform`不会启动。请为它设置一个独立的值，而不是沿用Web服务令牌的值：`publira server`只在各自控制台的API上接受各自的令牌，这样`web-admin`持有的令牌就接触不到平台的数据。
+- 用`openssl rand -base64 32`生成一个平台服务令牌，并在`web-platform`和`publira server`上都设为`PUBLIRA_PLATFORM_SERVICE_TOKEN`。控制台用它以自身身份而不是以某位运营人员的身份读取平台的租户、设置、运营人员和读者，并用它创建第一位运营人员，因此没有它，`web-platform`不会启动；短于32字节时，`publira server`不会启动。请为它设置一个独立的值，而不是沿用Web服务令牌的值：`publira server`只在各自控制台的API上接受各自的令牌，这样`web-admin`持有的令牌就接触不到平台的数据。
 - 在`publira server`和`publira worker`上设置`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`，使缓存重新验证能够到达它；并在`publira worker`上设置`PUBLIRA_PLATFORM_APP_URL`，即运营人员打开它的地址，其邮件中的链接以此构建。
 - 为它选择一个主机名，例如`platform.example.com`，将其指向边缘，为边缘提供该主机名的证书，并将其路由到`web-platform`，路径与其他主机相同，详见[路由](./4-edge/index.md#路由)。示例配置通过`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 

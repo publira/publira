@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -143,12 +143,12 @@ The value has to be at least 32 bytes. Generate a whole new one with `openssl ra
 
 ### The cache revalidation token
 
-`publira server` and `publira worker` send it with every request to drop a web app's cached pages, and each web app refuses a request whose token does not match its own. While the two sides disagree, every drop is refused with `401`, and the worker logs each attempt as `outbox event retry scheduled` with `revalidate endpoint returned status=401`. The worker keeps trying each drop for about four hours, so restarting every process with the new token within that time loses nothing; a drop that runs out of attempts leaves the pages it named as they were until it is requeued, as [Scheduled and maintenance jobs](../10-scheduled-jobs.md#seeing-what-was-given-up) describes.
+`publira server` and `publira worker` send it with every request to drop a web app's cached pages, and each web app refuses a request whose token does not match its own. While the two sides disagree, every drop is refused with `401`, and the worker logs each attempt as `outbox event retry scheduled` with `revalidate endpoint returned status=401`. The new token has to be at least 32 bytes, or `publira server` and `publira worker` do not start; generate one with `openssl rand -hex 32`. The worker keeps trying each drop for about four hours, so restarting every process with the new token within that time loses nothing; a drop that runs out of attempts leaves the pages it named as they were until it is requeued, as [Scheduled and maintenance jobs](../10-scheduled-jobs.md#seeing-what-was-given-up) describes.
 
 ### The web service token
 
-`web-admin` sends it to read what every member of its staff sees alike. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token.
+`web-admin` sends it to read what every member of its staff sees alike. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token. The new token has to be at least 32 bytes, or `publira server` does not start; generate one with `openssl rand -base64 32`.
 
 ### The platform service token
 
-`web-platform` sends it to read what every operator sees alike, and to create the first operator on the setup screen. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token. Keep it a different value from the web service token, which `publira server` accepts on the tenant console's API alone.
+`web-platform` sends it to read what every operator sees alike, and to create the first operator on the setup screen. While `publira server` holds a different one, those reads are refused, and the console shows "Your session is no longer valid. Please sign in again." on its dashboard. Signing in again does not help: restart both with the same token. The new token has to be at least 32 bytes, or `publira server` does not start; generate one with `openssl rand -base64 32`. Keep it a different value from the web service token, which `publira server` accepts on the tenant console's API alone.

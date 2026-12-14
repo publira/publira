@@ -121,7 +121,7 @@ func (l *revalidationLog) waitForCalls(t *testing.T, want int) {
 
 func newTestClient(t *testing.T) *Client {
 	t.Helper()
-	client, err := NewClient("test-token", quietLogger())
+	client, err := NewClient(testToken, quietLogger())
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}

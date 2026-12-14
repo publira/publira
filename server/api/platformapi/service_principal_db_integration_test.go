@@ -14,12 +14,12 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-const testPlatformServiceToken = "test-platform-service-token"
+const testPlatformServiceToken = "test-platform-service-token-of-32-bytes"
 
 func TestDBServiceTokenReadsTheTenantList(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, testutil.ServiceToken(t, testPlatformServiceToken))
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -48,7 +48,7 @@ func TestDBServiceTokenReadsTheTenantList(t *testing.T) {
 func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, testutil.ServiceToken(t, testPlatformServiceToken))
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	endUser := pg.SeedEndUser(t, tenant.ID, "ENDUSER001", "reader@tenant-a.example.com", "Reader")
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
@@ -146,7 +146,7 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 	t.Parallel()
 
-	ts, pg := newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
+	ts, pg := newDBIntegrationEnvWithServiceToken(t, testutil.ServiceToken(t, testPlatformServiceToken))
 	pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 	httpClient, url := ts.Client(), ts.URL
 
@@ -195,7 +195,7 @@ func TestDBServiceTokenIsUnauthenticatedUnlessItIsTheConfiguredOne(t *testing.T)
 		configured *auth.ServiceToken
 		bearer     string
 	}{
-		"a different token":          {configured: auth.NewServiceToken(testPlatformServiceToken), bearer: "not-" + testPlatformServiceToken},
+		"a different token":          {configured: testutil.ServiceToken(t, testPlatformServiceToken), bearer: "not-" + testPlatformServiceToken},
 		"a server with no token set": {configured: nil, bearer: testPlatformServiceToken},
 	}
 	for name, tt := range tests {

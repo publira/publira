@@ -217,9 +217,9 @@ func DeploymentSecrets() map[string]string {
 		"PUBLIRA_AUTH_JWT_SECRET":                  "startup-test-jwt-secret-at-least-32-bytes",
 		"PUBLIRA_SECRET_ENCRYPTION_KEYS":           "k1:" + base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)),
 		"PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID": "k1",
-		"PUBLIRA_REVALIDATE_TOKEN":                 "startup-test-revalidate-token",
-		"PUBLIRA_WEB_SERVICE_TOKEN":                "startup-test-web-service-token",
-		"PUBLIRA_PLATFORM_SERVICE_TOKEN":           "startup-test-platform-service-token",
+		"PUBLIRA_REVALIDATE_TOKEN":                 "startup-test-revalidate-token-of-32-bytes",
+		"PUBLIRA_WEB_SERVICE_TOKEN":                "startup-test-web-service-token-of-32-bytes",
+		"PUBLIRA_PLATFORM_SERVICE_TOKEN":           "startup-test-platform-service-token-of-32-bytes",
 	}
 }
 

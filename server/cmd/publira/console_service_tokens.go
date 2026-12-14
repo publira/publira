@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 
 	"github.com/publira/publira/server/internal/auth"
@@ -32,7 +33,10 @@ func newConsoleServiceTokens(logger *slog.Logger, admin, platform bool) (console
 			return consoleServiceTokens{}, err
 		}
 		webRaw = raw
-		tokens.web = newServiceToken(logger, "web service token", "PUBLIRA_WEB_SERVICE_TOKEN", webRaw)
+		tokens.web, err = newServiceToken(logger, "web service token", "PUBLIRA_WEB_SERVICE_TOKEN", webRaw)
+		if err != nil {
+			return consoleServiceTokens{}, err
+		}
 	}
 	if platform {
 		raw, err := secretenv.Lookup("PUBLIRA_PLATFORM_SERVICE_TOKEN")
@@ -40,7 +44,10 @@ func newConsoleServiceTokens(logger *slog.Logger, admin, platform bool) (console
 			return consoleServiceTokens{}, err
 		}
 		platformRaw = raw
-		tokens.platform = newServiceToken(logger, "platform service token", "PUBLIRA_PLATFORM_SERVICE_TOKEN", platformRaw)
+		tokens.platform, err = newServiceToken(logger, "platform service token", "PUBLIRA_PLATFORM_SERVICE_TOKEN", platformRaw)
+		if err != nil {
+			return consoleServiceTokens{}, err
+		}
 	}
 	// One value for both is accepted, so that an install can move the two
 	// apart a process at a time, but it leaves them one credential.
@@ -50,12 +57,17 @@ func newConsoleServiceTokens(logger *slog.Logger, admin, platform bool) (console
 	return tokens, nil
 }
 
-func newServiceToken(logger *slog.Logger, name, variable, raw string) *auth.ServiceToken {
-	token := auth.NewServiceToken(raw)
+// newServiceToken refuses a token too short to resist guessing, naming the
+// variable, so the process stops at startup rather than serving behind it.
+func newServiceToken(logger *slog.Logger, name, variable, raw string) (*auth.ServiceToken, error) {
+	token, err := auth.NewServiceToken(raw)
+	if err != nil {
+		return nil, fmt.Errorf("%s %w", variable, err)
+	}
 	if token == nil {
 		logger.Info(name+" is disabled", "reason", "neither "+variable+" nor "+variable+secretenv.FileSuffix+" is set")
-		return nil
+		return nil, nil
 	}
 	logger.Info(name + " is enabled")
-	return token
+	return token, nil
 }
