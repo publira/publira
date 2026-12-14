@@ -137,6 +137,10 @@ type ProductPurchaseV2 struct {
 	// ObfuscatedExternalAccountID is the value the app set on the purchase,
 	// which is the intent the purchase was opened with.
 	ObfuscatedExternalAccountID string `json:"obfuscatedExternalAccountId"`
+	// PurchaseCompletionTime is when the purchase was paid for, which is
+	// after the payment sheet closed for one whose payment was pending. It is
+	// absent until the purchase is paid for, and zero then.
+	PurchaseCompletionTime time.Time `json:"purchaseCompletionTime"`
 }
 
 // ProductLineItem is one product a one-time purchase bought.

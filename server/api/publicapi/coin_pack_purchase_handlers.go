@@ -230,13 +230,17 @@ func (s *apiServer) startStoreCoinPackPurchase(ctx context.Context, tenantID, us
 	if err != nil {
 		return nil, err
 	}
+	productID := storeproduct.CoinPackProductID(pack.ID)
+	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenantID, userID, uuid.NullUUID{}, uuid.NullUUID{UUID: pack.ID, Valid: true}, productID); err != nil {
+		return nil, err
+	}
 	intent, err := queries.OpenStoreCoinPackPurchaseIntent(ctx, dbmodels.OpenStoreCoinPackPurchaseIntentParams{
 		ID:             uuid.Must(uuid.NewV7()),
 		TenantID:       tenantID,
 		UserID:         userID,
 		CoinPackID:     pack.ID,
 		Price:          pack.Price,
-		ProductID:      storeproduct.CoinPackProductID(pack.ID),
+		ProductID:      productID,
 		Currency:       currency,
 		Coins:          pack.Coins,
 		BonusCoins:     pack.BonusCoins,

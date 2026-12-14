@@ -63,7 +63,8 @@ func TestGetProductPurchaseAnswersNotFoundForAnotherProduct(t *testing.T) {
 
 func TestGetProductPurchaseV2NamesTheProductTheTokenBought(t *testing.T) {
 	server := googleplaytest.NewServer(t)
-	server.Put(t, packageName, productID, token, googleplaytest.Purchased, accountID)
+	paidAt := time.Date(2026, 3, 10, 9, 30, 15, 123_000_000, time.UTC)
+	server.PutPurchasedAt(t, packageName, productID, token, googleplaytest.Purchased, accountID, paidAt)
 
 	got, err := server.Client().GetProductPurchaseV2(context.Background(), key(t), packageName, token)
 	if err != nil {
@@ -74,6 +75,9 @@ func TestGetProductPurchaseV2NamesTheProductTheTokenBought(t *testing.T) {
 	}
 	if len(got.ProductLineItems) != 1 || got.ProductLineItems[0].ProductID != productID {
 		t.Fatalf("line items = %+v, want one of %s", got.ProductLineItems, productID)
+	}
+	if !got.PurchaseCompletionTime.Equal(paidAt) {
+		t.Fatalf("purchaseCompletionTime = %s, want %s", got.PurchaseCompletionTime, paidAt)
 	}
 }
 
@@ -94,8 +98,8 @@ func TestGetProductPurchaseV2TellsALicenseTestersAndAPendingPurchase(t *testing.
 	if err != nil {
 		t.Fatalf("GetProductPurchaseV2: %v", err)
 	}
-	if pending.PurchaseStateContext.PurchaseState != googleplay.PurchaseStateV2Pending {
-		t.Fatalf("GetProductPurchaseV2 = %+v, want a pending purchase", pending)
+	if pending.PurchaseStateContext.PurchaseState != googleplay.PurchaseStateV2Pending || !pending.PurchaseCompletionTime.IsZero() {
+		t.Fatalf("GetProductPurchaseV2 = %+v, want a pending purchase not paid for yet", pending)
 	}
 }
 

@@ -1,8 +1,26 @@
+-- name: SupersedeLapsedStorePurchaseIntent :exec
+-- Takes the reader's open intent for the episode or the pack and the product
+-- out of the way once it has outlived its lifetime, opened at or before
+-- lapsed_before, so the intent opened next is a new one on the terms in force
+-- now. The lapsed one keeps its id and its terms, for a transaction the store
+-- charged on it while it lived and the app confirms later.
+UPDATE store_purchase_intents
+SET consumed_at = NOW(),
+    superseded_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
+    AND product_id = sqlc.arg('product_id')
+    AND episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+    AND coin_pack_id IS NOT DISTINCT FROM sqlc.narg('coin_pack_id')::uuid
+    AND consumed_at IS NULL
+    AND opened_at <= sqlc.arg('lapsed_before')::timestamptz;
+
 -- name: OpenStorePurchaseIntent :one
 -- Opens the reader's intent to buy an episode as a store product, or answers
 -- the one already open for the same episode and product, so asking again adds
 -- no row. The no-op update is what makes the existing row come back, with the
--- terms it was first opened on.
+-- terms it was first opened on; SupersedeLapsedStorePurchaseIntent has already
+-- taken one that outlived them out of the way.
 INSERT INTO store_purchase_intents (
     id,
     tenant_id,
@@ -112,11 +130,17 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 FOR UPDATE;
 
 -- name: ConsumeStorePurchaseIntent :exec
+-- A superseded intent is consumed too, by a transaction the store charged on
+-- it while it lived, which clears superseded_at.
 UPDATE store_purchase_intents
-SET consumed_at = NOW()
+SET consumed_at = NOW(),
+    superseded_at = NULL
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
-    AND consumed_at IS NULL;
+    AND (
+        consumed_at IS NULL
+        OR superseded_at IS NOT NULL
+    );
 
 -- name: GetStorePurchaseByTransaction :one
 SELECT *

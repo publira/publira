@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"log/slog"
 	"net/http/httptest"
@@ -929,4 +930,146 @@ func storeTestCurrency(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUI
 		t.Fatalf("TenantCurrency: %v", err)
 	}
 	return currency
+}
+
+// openIntentAt makes the intent one that took its terms at openedAt.
+func (e *storePurchaseEnv) openIntentAt(t *testing.T, intentID string, openedAt time.Time) {
+	t.Helper()
+	if _, err := e.pg.DB.ExecContext(context.Background(),
+		"UPDATE store_purchase_intents SET opened_at = $2 WHERE id = $1", intentID, openedAt); err != nil {
+		t.Fatalf("set when the intent was opened: %v", err)
+	}
+}
+
+// A transaction the store charged for after the intent it names outlived its
+// lifetime is refused, on either store, and leaves the intent unconsumed.
+func TestDBConfirmStorePurchaseRefusesATransactionBoughtAfterItsIntentLapsed(t *testing.T) {
+	t.Parallel()
+
+	env := newStorePurchaseEnv(t)
+	intent := env.start(t, env.token)
+	env.openIntentAt(t, intent.IntentId, time.Now().Add(-storePurchaseIntentLifetime-time.Hour))
+
+	transaction := env.appStoreTransaction("2000000000000060", intent)
+	env.appStore.transactions[transaction.TransactionID] = transaction
+	if _, err := env.confirmAppStore(t, env.token, transaction); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("App Store ConfirmStorePurchase code = %v, want invalid_argument", connect.CodeOf(err))
+	}
+	const purchaseToken = "lapsed-token.AO-J1Oy"
+	env.play.Put(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.Purchased, intent.IntentId)
+	if _, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("Google Play ConfirmStorePurchase code = %v, want invalid_argument", connect.CodeOf(err))
+	}
+
+	if got := env.purchases(t); got != 0 {
+		t.Fatalf("purchases = %d, want 0", got)
+	}
+	if got := env.count(t, "SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND consumed_at IS NULL", intent.IntentId); got != 1 {
+		t.Fatalf("unconsumed intents = %d, want the intent left unconsumed", got)
+	}
+	if got := env.count(t, "SELECT count(*) FROM outbox_events WHERE event_type = $1", outbox.EventTypeGooglePlayPurchaseConsume); got != 0 {
+		t.Fatalf("consume events = %d, want 0", got)
+	}
+}
+
+// Whether a transaction came in time is judged by when the store charged for
+// it, so one the app confirms long after, as it does on the launch after one
+// it could not confirm, is recorded on either store.
+func TestDBConfirmStorePurchaseRecordsATransactionBoughtInTimeAndConfirmedLate(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		confirm func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse, purchasedAt time.Time) error
+	}{
+		{name: "the App Store", confirm: func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse, purchasedAt time.Time) error {
+			transaction := env.appStoreTransaction("2000000000000061", intent)
+			transaction.PurchaseDate = purchasedAt.UnixMilli()
+			env.appStore.transactions[transaction.TransactionID] = transaction
+			_, err := env.confirmAppStore(t, env.token, transaction)
+			return err
+		}},
+		{name: "Google Play", confirm: func(t *testing.T, env *storePurchaseEnv, intent *publirav1.StartStorePurchaseResponse, purchasedAt time.Time) error {
+			const purchaseToken = "late-token.AO-J1Oy"
+			env.play.PutPurchasedAt(t, storeTestPackageName, intent.ProductId, purchaseToken, googleplaytest.Purchased, intent.IntentId, purchasedAt)
+			_, err := env.confirmGooglePlay(t, env.token, intent.ProductId, purchaseToken)
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := newStorePurchaseEnv(t)
+			openedAt := time.Now().Add(-storePurchaseIntentLifetime - 72*time.Hour)
+			intent := env.start(t, env.token)
+			env.openIntentAt(t, intent.IntentId, openedAt)
+
+			if err := tc.confirm(t, env, intent, openedAt.Add(time.Hour)); err != nil {
+				t.Fatalf("ConfirmStorePurchase: %v", err)
+			}
+			if got := env.purchases(t); got != 1 {
+				t.Fatalf("purchases = %d, want the transaction recorded", got)
+			}
+		})
+	}
+}
+
+// An intent asked for again keeps the terms it was opened on while it lives.
+// One that has outlived them is set aside with its terms, and a new intent is
+// opened on the terms in force now.
+func TestDBStartStorePurchaseOpensANewIntentOnTheTermsInForceOnceTheOpenOneLapsed(t *testing.T) {
+	t.Parallel()
+
+	env := newStorePurchaseEnv(t)
+	ctx := context.Background()
+	if _, err := env.pg.DB.ExecContext(ctx,
+		"UPDATE episode_listings SET reading_period_hours = 48 WHERE episode_id = $1", env.episode.ID); err != nil {
+		t.Fatalf("set reading period: %v", err)
+	}
+	first := env.start(t, env.token)
+	if _, err := env.pg.DB.ExecContext(ctx,
+		"UPDATE episode_listings SET reading_period_hours = NULL WHERE episode_id = $1", env.episode.ID); err != nil {
+		t.Fatalf("clear reading period: %v", err)
+	}
+	readingPeriod := func(intentID string) sql.NullInt32 {
+		t.Helper()
+		var hours sql.NullInt32
+		if err := env.pg.DB.QueryRowContext(ctx,
+			"SELECT reading_period_hours FROM store_purchase_intents WHERE id = $1", intentID).Scan(&hours); err != nil {
+			t.Fatalf("read the intent: %v", err)
+		}
+		return hours
+	}
+
+	if again := env.start(t, env.token); again.IntentId != first.IntentId {
+		t.Fatalf("a second start opened intent %s, want the open one %s", again.IntentId, first.IntentId)
+	}
+	if hours := readingPeriod(first.IntentId); !hours.Valid || hours.Int32 != 48 {
+		t.Fatalf("reading period of an intent asked for again = %v, want the 48 hours it was opened on", hours)
+	}
+
+	env.openIntentAt(t, first.IntentId, time.Now().Add(-storePurchaseIntentLifetime-time.Hour))
+	renewed := env.start(t, env.token)
+	if renewed.IntentId == first.IntentId {
+		t.Fatal("a start on a lapsed intent answered it again, want a new intent")
+	}
+	if hours := readingPeriod(renewed.IntentId); hours.Valid {
+		t.Fatalf("reading period of the new intent = %v, want none, as the episode is sold now", hours)
+	}
+	if hours := readingPeriod(first.IntentId); !hours.Valid || hours.Int32 != 48 {
+		t.Fatalf("reading period of the lapsed intent = %v, want the 48 hours it was opened on, kept", hours)
+	}
+	if got := env.count(t, "SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND superseded_at IS NOT NULL", first.IntentId); got != 1 {
+		t.Fatal("the lapsed intent was not set aside")
+	}
+
+	transaction := env.appStoreTransaction("2000000000000062", renewed)
+	env.appStore.transactions[transaction.TransactionID] = transaction
+	purchase, err := env.confirmAppStore(t, env.token, transaction)
+	if err != nil {
+		t.Fatalf("ConfirmStorePurchase: %v", err)
+	}
+	if purchase.ExpiresAt != "" {
+		t.Fatalf("expires_at = %q, want none, as the new intent was opened on", purchase.ExpiresAt)
+	}
 }
