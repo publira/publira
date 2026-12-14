@@ -13,6 +13,7 @@ import 'package:publira/api/tenant_resolver.dart';
 import 'package:publira/auth/account_icon_picker.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/http_auth_repository.dart';
 import 'package:publira/auth/legal_page_agreements.dart';
 import 'package:publira/auth/native_provider_sign_in.dart';
@@ -625,6 +626,9 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
   /// The choice this run holds when the widget did not pass a store.
   final _ownedPaymentProviderChoice = MemoryPaymentProviderChoiceStore();
 
+  PaymentProviderChoiceStore get _paymentProviderChoice =>
+      widget.paymentProviderChoice ?? _ownedPaymentProviderChoice;
+
   StreamSubscription<Uri>? _incomingLinks;
 
   /// Whether the launch's attempt to bring the stored session back is over.
@@ -650,6 +654,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       _ageRating = _ownedAgeRating!;
     }
     widget.auth.addListener(_onAuthChanged);
+    widget.auth.addSessionEndHandler(_onSessionEnd);
     final push = widget.push;
     if (push != null) {
       widget.auth.addSessionEndHandler(push.handleSessionEnd);
@@ -674,7 +679,8 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
 
   /// Brings back what the device kept from the last run: the session, the
   /// age ratings confirmed, the notification registration, and the tenant
-  /// URL that launched the app.
+  /// URL that launched the app. The files the last run shared are swept
+  /// instead, since nothing is sharing them any more.
   ///
   /// Each is attempted on its own, so one that fails costs the reader only
   /// what it brings back: a notification service or a link handler that
@@ -685,6 +691,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       _attempt(_ageRating.restore),
       _attempt(() async => widget.push?.start()),
       _attempt(_listenForLinks),
+      _attempt(() async => widget.share?.forgetSharedFiles()),
     ]);
   }
 
@@ -818,6 +825,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     if (push != null) {
       widget.auth.removeSessionEndHandler(push.handleSessionEnd);
     }
+    widget.auth.removeSessionEndHandler(_onSessionEnd);
     widget.auth.removeListener(_onAuthChanged);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_incomingLinks?.cancel());
@@ -933,11 +941,31 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
   /// holds the session, and tells the reader once when a session the app had
   /// stored turned out to be gone, offering the way back in rather than
   /// signing them in silently.
+  ///
+  /// It is also where the device lets go of a reader. Their signing out, and
+  /// the deletion of their account, which signs them out, take off it what
+  /// was theirs alone and would otherwise pass to whoever holds the device
+  /// next: the progress they left unsent, the legal pages they agreed to, the
+  /// notification inbox and the device's registration for pushes, the
+  /// payment provider they paid through, and every file they shared. Kept are
+  /// the episodes and positions saved for them, which are closed to every
+  /// other reader and are what they read offline once they sign back in; a
+  /// deleted account never does, so [_onSessionEnd] takes those as well.
+  /// Kept too is what the device holds for whoever uses it, signed in or not,
+  /// as a browser's cookies are kept for the site: the catalog and the free
+  /// bodies saved from it, the anonymous id views are counted under, the age
+  /// ratings confirmed, and the banner closed.
+  ///
+  /// A session the API refused or that expired is not the reader's own word,
+  /// so the progress left unsent and the payment provider stay for the same
+  /// reader signing back in. The shared files go whenever the reader changes,
+  /// however it changed.
   void _onAuthChanged() {
     final readerId = widget.auth.session?.userPublicId ?? '';
     if (readerId != _readerId) {
       final previous = _readerId;
       _readerId = readerId;
+      unawaited(widget.share?.forgetSharedFiles());
       if (readerId.isNotEmpty) {
         unawaited(_checkLegalPageAgreements());
         unawaited(widget.progress?.flush());
@@ -947,6 +975,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
           // Signing out is the reader's own word. A session the API refused
           // keeps its queue, so signing back in as the same reader sends it.
           unawaited(widget.progress?.forget(previous));
+          unawaited(_paymentProviderChoice.clear());
         }
       }
     }
@@ -990,6 +1019,22 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
         ),
       );
     });
+  }
+
+  /// Takes off the device what was saved for a reader whose account the API
+  /// has just deleted, which [_onAuthChanged] keeps for one who only signed
+  /// out.
+  ///
+  /// It is heard here rather than there because only the session end says
+  /// the account went with it.
+  Future<void> _onSessionEnd(
+    AuthSession session, {
+    required bool accountDeleted,
+  }) async {
+    if (!accountDeleted) {
+      return;
+    }
+    await widget.offline?.forgetReader(readerId: session.userPublicId);
   }
 
   /// Draws a notification that arrived while the app was in front, which FCM
@@ -1110,8 +1155,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
                                       repository: widget.purchases,
                                       launcher: widget.checkoutLauncher,
                                       paymentProviderChoice:
-                                          widget.paymentProviderChoice ??
-                                          _ownedPaymentProviderChoice,
+                                          _paymentProviderChoice,
                                       storePurchaser: widget.storePurchaser,
                                       storeSubscriber: widget.storeSubscriber,
                                       child: CoinScope(

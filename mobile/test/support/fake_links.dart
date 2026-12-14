@@ -103,6 +103,14 @@ class FakeShareSheet implements ShareSheet {
       title: title,
     );
   }
+
+  /// How many times [forgetSharedFiles] was called.
+  var forgotten = 0;
+
+  @override
+  Future<void> forgetSharedFiles() async {
+    forgotten++;
+  }
 }
 
 /// One file a [FakeShareSheet] was handed.

@@ -274,6 +274,42 @@ class FileOfflineLibrary implements OfflineLibrary {
   }
 
   @override
+  Future<void> forgetReader({required String readerId}) {
+    // A reader with no id is a signed-out device, whose saved bodies are the
+    // free ones every reader shares.
+    if (readerId.isEmpty) {
+      return Future<void>.value();
+    }
+    return _write((home, index) async {
+      index.unsent.removeWhere(
+        (key, progress) => progress.readerId == readerId,
+      );
+      index.positions.removeWhere(
+        (key, position) => position.readerId == readerId,
+      );
+      final dropped = index.episodes.values
+          .where((episode) => episode.ownerId == readerId)
+          .toList(growable: false);
+      for (final episode in dropped) {
+        index.episodes.remove(episode.key);
+      }
+      final claimed = <String>{
+        for (final episode in index.episodes.values) ...episode.pageKeys,
+      };
+      for (final episode in dropped) {
+        for (final key in episode.pageKeys) {
+          if (!claimed.contains(key)) {
+            await _deletePage(home, key);
+          }
+        }
+      }
+      if (dropped.isNotEmpty) {
+        _pageBytes = null;
+      }
+    }, notify: true);
+  }
+
+  @override
   Future<Set<String>> readableEpisodeIds(
     String seriesPublicId, {
     required String readerId,

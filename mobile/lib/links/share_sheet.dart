@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -38,6 +39,19 @@ abstract class ShareSheet {
     required String mimeType,
     required String title,
   });
+
+  /// Removes every file the app wrote for [shareFile] and [shareFileStream]
+  /// that no call is still writing or sharing.
+  ///
+  /// Those files are copies of the reader's own records — a data export, a
+  /// purchase history, a royalty statement — handed to an app of their
+  /// choosing, which has made its own copy by the time the reader is back.
+  /// The app has them swept on launch and whenever the reader changes, so a
+  /// file one reader shared does not stay on the device for the next one, or
+  /// after the account it came from is deleted.
+  ///
+  /// It never throws: a file it cannot remove is left for the next sweep.
+  Future<void> forgetSharedFiles();
 }
 
 /// Resolves the app's cache, which [PluginShareSheet.shareFileStream] writes
@@ -61,8 +75,23 @@ class PluginShareSheet implements ShareSheet {
   final ShareCacheResolver _cache;
   final SharePresenter _present;
 
-  /// The directory of the app's cache [shareFileStream] writes into.
+  /// The directory of the app's cache [shareFile] and [shareFileStream]
+  /// write into.
   static const _streamedDirectoryName = 'shared-files';
+
+  /// The directory of the same cache that `share_plus` copies every file it
+  /// shares into on Android, and hands the copy to the app the reader picks.
+  /// The plugin empties it only when it next shares a file, so the copy of
+  /// the last file shared stays until then.
+  static const _pluginDirectoryName = 'share_plus';
+
+  /// The name of a directory `share_plus` writes data it is handed into,
+  /// directly under the cache and named by a random UUID, and never removes.
+  /// Earlier releases handed [shareFile]'s bytes to it that way, so a device
+  /// upgraded from one can still hold such directories.
+  static final _pluginDataDirectoryName = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+  );
 
   /// The directories of the [shareFileStream] calls still writing or sharing,
   /// which a call starting meanwhile leaves alone. A screen that hands over a
@@ -96,16 +125,26 @@ class PluginShareSheet implements ShareSheet {
     required String mimeType,
     required String title,
   }) {
-    // The plugin writes data it is handed into the temporary directory under
-    // a name of its own unless one is given here; the file's own name is read
-    // on the web only.
-    return _present(
-      ShareParams(
-        files: [XFile.fromData(bytes, mimeType: mimeType, name: name)],
-        fileNameOverrides: [name],
-        title: title,
-        subject: title,
-      ),
+    if (kIsWeb) {
+      // The browser downloads the data under the file's own name, and writes
+      // nothing into a cache of the app's.
+      return _present(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: mimeType, name: name)],
+          fileNameOverrides: [name],
+          title: title,
+          subject: title,
+        ),
+      );
+    }
+    // Written by the app rather than handed to the plugin as data, which it
+    // would write into a directory of its own under the cache and never
+    // remove; here the file is one [forgetSharedFiles] sweeps.
+    return shareFileStream(
+      bytes: Stream.value(bytes),
+      name: name,
+      mimeType: mimeType,
+      title: title,
     );
   }
 
@@ -128,13 +167,7 @@ class PluginShareSheet implements ShareSheet {
       // are kept. The app the reader picks may still be reading a file after
       // the sheet has closed, so it cannot be removed then, and an older one is
       // a copy the reader has already saved or sent on.
-      if (await root.exists()) {
-        await for (final entry in root.list()) {
-          if (!_inUse.contains(entry.path)) {
-            await entry.delete(recursive: true);
-          }
-        }
-      }
+      await _sweep(root);
       await directory.create(recursive: true);
       final file = File('${directory.path}/$name');
       final sink = file.openWrite();
@@ -159,6 +192,46 @@ class PluginShareSheet implements ShareSheet {
       );
     } finally {
       _inUse.remove(directory.path);
+    }
+  }
+
+  @override
+  Future<void> forgetSharedFiles() async {
+    if (kIsWeb) {
+      return;
+    }
+    try {
+      final cache = (await _cache()).path;
+      await _sweep(Directory('$cache/$_streamedDirectoryName'));
+      // The plugin's copy of a file still being shared is the one the app
+      // the reader picked is reading.
+      final plugin = Directory('$cache/$_pluginDirectoryName');
+      if (_inUse.isEmpty && await plugin.exists()) {
+        await plugin.delete(recursive: true);
+      }
+      await for (final entry in Directory(cache).list()) {
+        if (entry is Directory &&
+            _pluginDataDirectoryName.hasMatch(
+              entry.path.split(Platform.pathSeparator).last,
+            )) {
+          await entry.delete(recursive: true);
+        }
+      }
+    } on Object {
+      // What could not be removed now is the next sweep's.
+    }
+  }
+
+  /// Removes what is under [root] but the directories of the calls still
+  /// under way.
+  static Future<void> _sweep(Directory root) async {
+    if (!await root.exists()) {
+      return;
+    }
+    await for (final entry in root.list()) {
+      if (!_inUse.contains(entry.path)) {
+        await entry.delete(recursive: true);
+      }
     }
   }
 }

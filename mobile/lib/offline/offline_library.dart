@@ -367,6 +367,21 @@ abstract class OfflineLibrary implements EpisodePageStore {
   /// no later session on this device may send it for them.
   Future<void> forgetUnsentProgress({required String readerId});
 
+  /// Drops everything the device holds for [readerId] alone: the episodes
+  /// saved for them, with the pages no other episode claims, every position
+  /// they stopped at, and what they left unsent.
+  ///
+  /// The deletion of their account does this. A signing out does not: what
+  /// is saved for a reader is closed to everyone else already, and is what
+  /// they read offline once they sign back in. A deleted account can never
+  /// sign back in, so what was saved for it would only hold its pages against
+  /// the byte limit, with no screen but the downloads list's "delete all" to
+  /// reach them from.
+  ///
+  /// The free bodies and the catalog stay, because they were never this
+  /// reader's: whoever holds the device next reads them alike.
+  Future<void> forgetReader({required String readerId});
+
   /// Episodes of [seriesPublicId] this device could open right now for
   /// [readerId] with every page on it, which is what the series screen marks
   /// as saved.

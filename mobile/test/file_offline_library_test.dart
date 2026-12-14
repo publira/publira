@@ -628,6 +628,74 @@ void main() {
     );
   });
 
+  test('forgetting a reader takes off what was saved for them alone', () async {
+    const deleted = 'SeedMMBRAAA1';
+    const other = 'SeedMMBRAAA2';
+    final library = open();
+    final paidPage = episodePageKey(_pageUrl('EP1', 1));
+    final freePage = episodePageKey(_pageUrl('EP2', 1));
+    final otherPage = episodePageKey(_pageUrl('EP3', 1));
+    await library.writeEpisode(_episode('EP1', ownerId: deleted));
+    await library.writeEpisode(_episode('EP2'));
+    await library.writeEpisode(_episode('EP3', ownerId: other));
+    await library.writePage(paidPage, _bytes(64, 1));
+    await library.writePage(freePage, _bytes(64, 2));
+    await library.writePage(otherPage, _bytes(64, 3));
+    for (final (episodeId, readerId) in [
+      ('EP1', deleted),
+      ('EP2', deleted),
+      ('EP3', other),
+    ]) {
+      await library.writeReadingPosition(
+        _seriesId,
+        episodeId,
+        readerId: readerId,
+        pageIndex: 2,
+      );
+    }
+    for (final readerId in [deleted, other]) {
+      await library.queueUnsentProgress(
+        UnsentProgress(
+          readerId: readerId,
+          episodeId: 'EP2',
+          episodeInternalId: 'internal-EP2',
+          finished: true,
+        ),
+      );
+    }
+
+    await library.forgetReader(readerId: deleted);
+
+    final next = open();
+    expect(await next.readEpisode(_seriesId, 'EP1'), isNull);
+    expect(await next.readPage(paidPage), isNull);
+    expect(
+      await next.readReadingPosition(_seriesId, 'EP2', readerId: deleted),
+      isNull,
+    );
+    expect(await next.readUnsentProgress(readerId: deleted), isEmpty);
+
+    expect(await next.readEpisode(_seriesId, 'EP2'), isNotNull);
+    expect(await next.readPage(freePage), isNotNull);
+    expect(await next.readEpisode(_seriesId, 'EP3'), isNotNull);
+    expect(await next.readPage(otherPage), isNotNull);
+    expect(
+      await next.readReadingPosition(_seriesId, 'EP3', readerId: other),
+      2,
+    );
+    expect(await next.readUnsentProgress(readerId: other), hasLength(1));
+  });
+
+  test('forgetting a reader announces the change', () async {
+    final library = open();
+    await library.writeEpisode(_episode('EP1', ownerId: 'SeedMMBRAAA1'));
+    final announced = library.changes.first;
+
+    await library.forgetReader(readerId: 'SeedMMBRAAA1');
+
+    await expectLater(announced, completes);
+  });
+
   test('a series the API dropped takes its positions with it', () async {
     final library = open();
     await library.writeEpisode(_episode('EP1'));
