@@ -145,6 +145,25 @@ describe("theme-css-variables", () => {
     expect(vars["--publira-font-sans"]).toBeUndefined();
   });
 
+  it.each([
+    "Injected Sans; color:red",
+    "Injected Sans}body{display:none",
+    "Injected Serif</style><script>alert(1)</script>",
+    "url(https://injected.example/font.woff2)",
+    '"Injected Serif\\"; } * { color: red',
+    "Injected Sans\n}:root{color:red",
+  ])("keeps the unsafe font family %j out of the theme CSS", (fontFamily) => {
+    const css = toPubliraThemeCssText(
+      { sansFontFamily: fontFamily, serifFontFamily: fontFamily },
+      DARK_PALETTE
+    );
+
+    expect(css).not.toContain("--publira-font-sans");
+    expect(css).not.toContain("--publira-font-serif");
+    expect(css.toLowerCase()).not.toContain("injected");
+    expect(css).toBe(toPubliraThemeCssText({}, DARK_PALETTE));
+  });
+
   it("only accepts a whole #RRGGBB code as a color", () => {
     expect(isTenantThemeColor("#2b4C8c")).toBe(true);
 
