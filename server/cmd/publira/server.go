@@ -45,9 +45,15 @@ import (
 const (
 	defaultAddr = ":8000"
 
-	defaultPublicDBURL   = "postgres://publira_public:publicpass@db:5432/publira?sslmode=disable"
-	defaultAdminDBURL    = "postgres://publira_admin:adminpass@db:5432/publira?sslmode=disable"
-	defaultPlatformDBURL = "postgres://publira_platform:platformpass@db:5432/publira?sslmode=disable"
+	// Each role's default is its own login, with its development password, on
+	// localhost:5432: where an install commonly reaches PostgreSQL, on the same
+	// host or through a sidecar in the same Pod. What keeps a forgotten
+	// variable from running with more privilege than it should is the role,
+	// not the host, so the default fails to authenticate on a real password
+	// rather than reaching the database as someone else.
+	defaultPublicDBURL   = "postgres://publira_public:publicpass@localhost:5432/publira?sslmode=disable"
+	defaultAdminDBURL    = "postgres://publira_admin:adminpass@localhost:5432/publira?sslmode=disable"
+	defaultPlatformDBURL = "postgres://publira_platform:platformpass@localhost:5432/publira?sslmode=disable"
 
 	// publicDBReplicaURLEnv names a hot standby the storefront's catalog reads
 	// are answered on. It has no development default: unset is no replica, and
@@ -114,7 +120,7 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 	// is answered as publira_public and its console as publira_admin — so a
 	// mux entry is also a database role, and image delivery shares the pool of
 	// the login it answers as rather than opening a second one for it.
-	pools, err := openServerPools(roles)
+	pools, err := openServerPools(roles, sqldb.Open)
 	if err != nil {
 		return half{}, failed("failed to initialize db", err)
 	}
@@ -444,7 +450,7 @@ func (p serverPools) leastPrivileged() *sql.DB {
 // openServerPools opens the pool of each role served, closing the ones
 // already open when a later one fails. The variable of a role not served is
 // never read.
-func openServerPools(roles serverRoles) (serverPools, error) {
+func openServerPools(roles serverRoles, open func(url string) (*sql.DB, error)) (serverPools, error) {
 	var pools serverPools
 	for _, login := range []struct {
 		served   bool
@@ -463,7 +469,7 @@ func openServerPools(roles serverRoles) (serverPools, error) {
 		if err != nil {
 			return serverPools{}, errors.Join(err, pools.close())
 		}
-		db, err := sqldb.Open(url)
+		db, err := open(url)
 		if err != nil {
 			return serverPools{}, errors.Join(err, pools.close())
 		}

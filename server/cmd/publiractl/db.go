@@ -50,7 +50,7 @@ func migrationSetup(run func(logger *slog.Logger, stdout io.Writer, m *migrate.M
 			}
 
 			// Unlike the job group, this never falls back to the development URL: a
-			// migration aimed at db:5432 because the variable was forgotten is not a
+			// migration aimed at localhost:5432 because the variable was forgotten is not a
 			// failure anyone should have to discover afterwards.
 			dbURL, err := secretenv.Lookup("PUBLIRA_DB_URL")
 			if err != nil {

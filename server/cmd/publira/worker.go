@@ -44,10 +44,13 @@ import (
 )
 
 const (
-	defaultWorkerAddr        = ":8003"
-	defaultWorkerDBURL       = "postgres://publira_outbox:outboxpass@db:5432/publira?sslmode=disable"
-	defaultTickerDBURL       = "postgres://publira_ticker:tickerpass@db:5432/publira?sslmode=disable"
-	defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@db:5432/publira?sslmode=disable"
+	defaultWorkerAddr = ":8003"
+
+	// Each login's default is its own role on localhost:5432, for the same
+	// reason as defaultPublicDBURL's.
+	defaultWorkerDBURL       = "postgres://publira_outbox:outboxpass@localhost:5432/publira?sslmode=disable"
+	defaultTickerDBURL       = "postgres://publira_ticker:tickerpass@localhost:5432/publira?sslmode=disable"
+	defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable"
 
 	// contentStatsDBReplicaURLEnv names a hot standby the maintenance jobs'
 	// rebuilds read content_events on. Like the storefront's, it has no

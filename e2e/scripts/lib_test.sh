@@ -294,6 +294,30 @@ else
   fail "ambient PNCH_REDIS_URL leaked through as ${app_redis}"
 fi
 
+# The devcontainer exports every role's URL on db:5432; none of them may reach
+# the stack, whose API and worker would otherwise run on the development
+# database while the suite migrates and asserts on its own.
+role_urls="$(stack_env \
+  PUBLIRA_E2E_POSTGRES_PORT=5439 \
+  PUBLIRA_PUBLIC_DB_URL=postgres://publira_public:publicpass@db:5432/publira \
+  PUBLIRA_ADMIN_DB_URL=postgres://publira_admin:adminpass@db:5432/publira \
+  PUBLIRA_PLATFORM_DB_URL=postgres://publira_platform:platformpass@db:5432/publira \
+  PUBLIRA_WORKER_DB_URL=postgres://publira_outbox:outboxpass@db:5432/publira \
+  PUBLIRA_TICKER_DB_URL=postgres://publira_ticker:tickerpass@db:5432/publira \
+  PUBLIRA_CONTENT_STATS_DB_URL=postgres://publira_content_stats:contentstatspass@db:5432/publira \
+  bash -c 'source "$1"; printf "%s\n" "$PUBLIRA_PUBLIC_DB_URL" "$PUBLIRA_ADMIN_DB_URL" "$PUBLIRA_PLATFORM_DB_URL" "$PUBLIRA_WORKER_DB_URL" "$PUBLIRA_TICKER_DB_URL" "$PUBLIRA_CONTENT_STATS_DB_URL"' bash "${LIB}")"
+expected_role_urls="postgres://publira_public:publicpass@127.0.0.1:5439/publira?sslmode=disable
+postgres://publira_admin:adminpass@127.0.0.1:5439/publira?sslmode=disable
+postgres://publira_platform:platformpass@127.0.0.1:5439/publira?sslmode=disable
+postgres://publira_outbox:outboxpass@127.0.0.1:5439/publira?sslmode=disable
+postgres://publira_ticker:tickerpass@127.0.0.1:5439/publira?sslmode=disable
+postgres://publira_content_stats:contentstatspass@127.0.0.1:5439/publira?sslmode=disable"
+if [[ "${role_urls}" == "${expected_role_urls}" ]]; then
+  pass "ambient role URLs do not override the E2E PostgreSQL"
+else
+  fail "ambient role URLs leaked through as: ${role_urls}"
+fi
+
 compute_s3_endpoint() {
   stack_env "$@" bash -c 'source "$1"; printf %s "$PUBLIRA_S3_ENDPOINT"' bash "${LIB}"
 }

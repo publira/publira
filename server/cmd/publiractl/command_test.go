@@ -259,8 +259,8 @@ func TestRunGroupHelpNamesTheVariableLastAsTheFallback(t *testing.T) {
 
 // Every other role's variable and PUBLIRA_DB_URL are set throughout, and none
 // of them may be picked up: the settings commands write as publira_platform,
-// and a forgotten variable leaves them on its development URL rather than on
-// the superuser.
+// and a forgotten variable leaves them on that role on localhost:5432 rather
+// than on the superuser.
 func TestPlatformDBURLResolvesThePlatformRoleAlone(t *testing.T) {
 	for _, name := range []string{
 		"PUBLIRA_DB_URL",
@@ -278,8 +278,9 @@ func TestPlatformDBURLResolvesThePlatformRoleAlone(t *testing.T) {
 		t.Fatalf("URL = %q, want platform-url", got)
 	}
 	t.Setenv("PUBLIRA_PLATFORM_DB_URL", "")
-	if got := mustResolve(t, platformDBURL); got != defaultPlatformDBURL {
-		t.Fatalf("URL without PUBLIRA_PLATFORM_DB_URL = %q, want %q", got, defaultPlatformDBURL)
+	const want = "postgres://publira_platform:platformpass@localhost:5432/publira?sslmode=disable"
+	if got := mustResolve(t, platformDBURL); got != want {
+		t.Fatalf("URL without PUBLIRA_PLATFORM_DB_URL = %q, want %q", got, want)
 	}
 }
 
