@@ -175,7 +175,9 @@ Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.
 | `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
 | `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
 
-`CLAUDE.md` imports this file with `@AGENTS.md`, so every line here is loaded in every session. A coding standard therefore keeps only its norm and its enforcement here; its decision flow, tables, and NG/OK examples belong to the `coding-standards` skill. Do not link to a skill's files from here — a skill reaches the agent through its own `name` and `description`, and a path in this file only makes the same content get read twice.
+Claude Code loads this file at the start of every session, and a nested `AGENTS.md` once it reads a file in that directory, so every line here is loaded in every session. A coding standard therefore keeps only its norm and its enforcement here; its decision flow, tables, and NG/OK examples belong to the `coding-standards` skill. Do not link to a skill's files from here — a skill reaches the agent through its own `name` and `description`, and a path in this file only makes the same content get read twice.
+
+No `CLAUDE.md` is kept anywhere in the repository: while one sits in the working directory or above it, Claude Code reads the `CLAUDE.md` files alone, so a single shim hides every `AGENTS.md` it does not import.
 
 ## A credited creator: `creator` in code, "Author" on screen
 
