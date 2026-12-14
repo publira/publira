@@ -84,19 +84,17 @@ const PAGE_EXTENSION = ".md";
 const INDEX = "index.md";
 
 /**
- * The guide to writing in a tree's language, and the file that loads it for
- * Claude Code, which a tree may keep at its root. The website publishes only
- * the `<n>-<slug>` pages, `index.md`, and images, so neither is a page, and a
- * translation owes `docs/en/` no counterpart of its guide.
+ * The guide to writing in a tree's language, which a tree may keep at its
+ * root. The website publishes only the `<n>-<slug>` pages, `index.md`, and
+ * images, so it is not a page, and a translation owes `docs/en/` no
+ * counterpart of it.
  */
-const AGENT_GUIDES = new Set(["AGENTS.md", "CLAUDE.md"]);
+const AGENT_GUIDE = "AGENTS.md";
 
 /** The entries of a directory that are part of its tree: all but a root's guide. */
 const treeEntries = (entries: Dirent[], root: boolean): Dirent[] =>
   root
-    ? entries.filter(
-        (entry) => !(entry.isFile() && AGENT_GUIDES.has(entry.name))
-      )
+    ? entries.filter((entry) => !(entry.isFile() && entry.name === AGENT_GUIDE))
     : entries;
 
 const IMAGE_EXTENSIONS = new Set([
