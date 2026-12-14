@@ -31,7 +31,8 @@ reviews:
     - path: "apps/**/*.{ts,tsx}"
       instructions: |
         Next.js App Router monorepo (web-admin / web-storefront / web-platform).
-        Source of truth: AGENTS.md and apps/AGENTS.md.
+        Source of truth: AGENTS.md, apps/AGENTS.md, and the app's own
+        apps/<app>/AGENTS.md.
 
         - React: user actions in event handlers only. No props→state via useEffect.
           Reset edit state on entity switch with parent key remount. useEffectEvent
