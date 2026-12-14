@@ -1,5 +1,6 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import { isSameOriginPath } from "@publira/utils";
+import type { SessionAudience } from "@publira/web-session";
 import {
   decryptSessionPayload,
   isSessionExpired,
@@ -11,6 +12,11 @@ import { hostCookieName } from "@publira/web-session/cookie-name";
 export const PLATFORM_SESSION_COOKIE_NAME = hostCookieName(
   "publira_web_platform_auth"
 );
+
+/** What the session cookie is sealed for: the platform console, no tenant. */
+export const PLATFORM_SESSION_AUDIENCE: SessionAudience = {
+  purpose: "platform-session",
+};
 
 /** Tag the cached cookie read carries, so clearing the cookie invalidates it. */
 export const PLATFORM_SESSION_CACHE_TAG = "platform-session-cookie";
@@ -145,7 +151,11 @@ export const hasActivePlatformSessionCookie = async (
     return false;
   }
 
-  const payload = await decryptSessionPayload(raw, resolveAuthSecret());
+  const payload = await decryptSessionPayload(
+    raw,
+    resolveAuthSecret(),
+    PLATFORM_SESSION_AUDIENCE
+  );
 
   return payload !== null && !isSessionExpired(payload.expiresAt);
 };

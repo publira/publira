@@ -100,7 +100,7 @@ export const readStoredMfaChallenge =
     const payload = await decryptPayload(
       raw,
       resolveAuthSecret(),
-      "mfa-challenge"
+      "platform-mfa-challenge"
     );
 
     const parsed = storedMfaChallengeSchema.safeParse(payload);
@@ -141,7 +141,7 @@ export const writeMfaChallenge = async (
   const sealed = await encryptPayload(
     challenge,
     resolveAuthSecret(),
-    "mfa-challenge"
+    "platform-mfa-challenge"
   );
 
   const cookieStore = await cookies();

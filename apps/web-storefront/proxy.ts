@@ -461,7 +461,12 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
   );
 
   const hasStoredSessionCookie = Boolean(sessionCookie?.trim());
-  const hasSessionCookie = await hasActivePublicSessionCookie(sessionCookie);
+
+  const hasSessionCookie = await hasActivePublicSessionCookie(
+    sessionCookie,
+    tenant.tenantId
+  );
+
   const isGuestOnlyPath = GUEST_ONLY_PATH_SET.has(publicPath);
 
   // The API rejected this session while a page was rendering, where the cookie

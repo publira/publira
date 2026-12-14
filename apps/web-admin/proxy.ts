@@ -192,7 +192,7 @@ const routeRequest = async (request: NextRequest) => {
     return withLocale(response);
   }
 
-  if (await hasActiveAdminSessionCookie(sessionCookie)) {
+  if (await hasActiveAdminSessionCookie(sessionCookie, tenantId)) {
     // The console cannot read the URL it is serving, so the path travels with
     // the request: a layout, a page, or a Server Action whose RPC comes back
     // `unauthenticated` sends the operator to `/login?next=` here.
@@ -211,8 +211,9 @@ const routeRequest = async (request: NextRequest) => {
 
   const response = NextResponse.redirect(buildLoginUrl(request.nextUrl));
 
-  // A cookie that no longer decrypts or has run out is not worth carrying to
-  // the login page, where it would only be rejected again.
+  // A cookie that no longer decrypts, was issued on another tenant, or has run
+  // out is not worth carrying to the login page, where it would only be
+  // rejected again.
   if (hasStoredSessionCookie) {
     for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
       response.cookies.delete(cookie);

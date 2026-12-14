@@ -10,6 +10,7 @@ import { cookies } from "next/headers";
 import {
   ADMIN_SESSION_CACHE_TAG,
   ADMIN_SESSION_COOKIE_NAME,
+  adminSessionAudience,
 } from "./admin-auth-shared";
 import { toCookieExpires } from "./cookie-expiry";
 
@@ -33,9 +34,9 @@ export const writeAdminSessionCookie = async (
     {
       accessToken: session.accessToken,
       expiresAt: session.expiresAt.toString(),
-      tenantId,
     },
-    resolveAuthSecret()
+    resolveAuthSecret(),
+    adminSessionAudience(tenantId)
   );
 
   const cookieStore = await cookies();

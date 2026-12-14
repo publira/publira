@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
+import type { SessionAudience } from "@publira/web-session";
 import {
   encryptSessionPayload,
   proveSessionRejection,
@@ -25,10 +26,21 @@ import {
 
 const PUBLIRA_AUTH_SECRET = "test-secret-value-that-is-long-enough-000000";
 
-const sealedCookie = (expiresAt: string): Promise<string> =>
+const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+const STOREFRONT_SESSION: SessionAudience = {
+  purpose: "storefront-session",
+  tenantId: TENANT_ID,
+};
+
+const sealedCookie = (
+  expiresAt: string,
+  audience: SessionAudience = STOREFRONT_SESSION
+): Promise<string> =>
   encryptSessionPayload(
     { accessToken: "header.payload.signature", expiresAt },
-    PUBLIRA_AUTH_SECRET
+    PUBLIRA_AUTH_SECRET,
+    audience
   );
 
 describe("web-storefront auth-shared", () => {
@@ -127,7 +139,33 @@ describe("web-storefront auth-shared", () => {
         Temporal.Now.instant().add({ minutes: 1 }).toString()
       );
 
-      await expect(hasActivePublicSessionCookie(active)).resolves.toBe(true);
+      await expect(
+        hasActivePublicSessionCookie(active, TENANT_ID)
+      ).resolves.toBe(true);
+    });
+
+    it("rejects a session issued on another tenant's site", async () => {
+      const active = await sealedCookie(
+        Temporal.Now.instant().add({ minutes: 1 }).toString()
+      );
+
+      await expect(
+        hasActivePublicSessionCookie(
+          active,
+          "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        )
+      ).resolves.toBe(false);
+    });
+
+    it("rejects a session the console sealed under the same secret", async () => {
+      const active = await sealedCookie(
+        Temporal.Now.instant().add({ minutes: 1 }).toString(),
+        { purpose: "admin-session", tenantId: TENANT_ID }
+      );
+
+      await expect(
+        hasActivePublicSessionCookie(active, TENANT_ID)
+      ).resolves.toBe(false);
     });
 
     it("Considers expired, decryption failed, and empty as invalid.", async () => {
@@ -135,12 +173,18 @@ describe("web-storefront auth-shared", () => {
         Temporal.Now.instant().subtract({ minutes: 1 }).toString()
       );
 
-      await expect(hasActivePublicSessionCookie(expired)).resolves.toBe(false);
-      await expect(hasActivePublicSessionCookie("garbage")).resolves.toBe(
+      await expect(
+        hasActivePublicSessionCookie(expired, TENANT_ID)
+      ).resolves.toBe(false);
+      await expect(
+        hasActivePublicSessionCookie("garbage", TENANT_ID)
+      ).resolves.toBe(false);
+      await expect(hasActivePublicSessionCookie("  ", TENANT_ID)).resolves.toBe(
         false
       );
-      await expect(hasActivePublicSessionCookie("  ")).resolves.toBe(false);
-      await expect(hasActivePublicSessionCookie()).resolves.toBe(false);
+      await expect(
+        hasActivePublicSessionCookie(undefined, TENANT_ID)
+      ).resolves.toBe(false);
     });
   });
 });

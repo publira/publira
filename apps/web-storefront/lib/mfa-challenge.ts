@@ -79,7 +79,7 @@ export const readMfaChallenge =
     }
 
     const parsed = mfaChallengeSchema.safeParse(
-      await decryptPayload(raw, resolveAuthSecret(), "mfa-challenge")
+      await decryptPayload(raw, resolveAuthSecret(), "storefront-mfa-challenge")
     );
 
     if (!parsed.success || isSessionExpired(parsed.data.expiresAt)) {
@@ -119,7 +119,7 @@ export const writeMfaChallenge = async (
   const sealed = await encryptPayload(
     challenge,
     resolveAuthSecret(),
-    "mfa-challenge"
+    "storefront-mfa-challenge"
   );
 
   const cookieStore = await cookies();

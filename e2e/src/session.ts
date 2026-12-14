@@ -1,5 +1,6 @@
 import type { BrowserContext, Cookie, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { SignJWT } from "jose";
 
@@ -164,6 +165,32 @@ export const expectSessionRevokedFlash = async (page: Page): Promise<void> => {
   await expect(statusMessage(page)).toContainText(SESSION_REVOKED_MESSAGE);
 };
 
+/** What the app that reads `cookieName` seals its session for. */
+const sessionAudience = (
+  cookieName: string,
+  tenantId: string | undefined
+): SessionAudience => {
+  if (cookieName === PLATFORM_SESSION_COOKIE_NAME) {
+    return { purpose: "platform-session" };
+  }
+
+  let purpose: "admin-session" | "storefront-session";
+
+  if (cookieName === ADMIN_SESSION_COOKIE_NAME) {
+    purpose = "admin-session";
+  } else if (cookieName === HOST_SESSION_COOKIE_NAME) {
+    purpose = "storefront-session";
+  } else {
+    throw new Error(`no session audience for the cookie ${cookieName}`);
+  }
+
+  if (!tenantId) {
+    throw new Error(`a ${purpose} cookie needs the tenant it was issued on`);
+  }
+
+  return { purpose, tenantId };
+};
+
 export const replaceSessionCookie = async (
   page: Page,
   cookieName: string,
@@ -174,7 +201,12 @@ export const replaceSessionCookie = async (
     tenantId?: string;
   }
 ): Promise<void> => {
-  const value = await encryptSessionPayload(payload, resolveAuthSecret());
+  const value = await encryptSessionPayload(
+    { accessToken: payload.accessToken, expiresAt: payload.expiresAt },
+    resolveAuthSecret(),
+    sessionAudience(cookieName, payload.tenantId)
+  );
+
   await clearSignInCookie(page.context(), cookieName);
   await page
     .context()

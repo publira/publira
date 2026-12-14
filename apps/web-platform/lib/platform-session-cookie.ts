@@ -9,6 +9,7 @@ import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 
 import {
+  PLATFORM_SESSION_AUDIENCE,
   PLATFORM_SESSION_CACHE_TAG,
   PLATFORM_SESSION_COOKIE_NAME,
 } from "./auth-shared";
@@ -50,7 +51,8 @@ export const writePlatformSessionCookie = async (
       accessToken: session.accessToken,
       expiresAt: session.expiresAt.toString(),
     },
-    resolveAuthSecret()
+    resolveAuthSecret(),
+    PLATFORM_SESSION_AUDIENCE
   );
 
   const cookieStore = await cookies();

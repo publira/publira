@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
+import type { SessionAudience } from "@publira/web-session";
 import {
   encryptSessionPayload,
   proveSessionRejection,
@@ -26,14 +27,21 @@ import {
 
 const PUBLIRA_AUTH_SECRET = "test-secret-value-that-is-long-enough-000000";
 
-const sealedCookie = (expiresAt: string): Promise<string> =>
+const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+const ADMIN_SESSION: SessionAudience = {
+  purpose: "admin-session",
+  tenantId: TENANT_ID,
+};
+
+const sealedCookie = (
+  expiresAt: string,
+  audience: SessionAudience = ADMIN_SESSION
+): Promise<string> =>
   encryptSessionPayload(
-    {
-      expiresAt,
-      accessToken: "header.payload.signature",
-      tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    },
-    PUBLIRA_AUTH_SECRET
+    { expiresAt, accessToken: "header.payload.signature" },
+    PUBLIRA_AUTH_SECRET,
+    audience
   );
 
 describe("sanitizeRedirectPath", () => {
@@ -199,20 +207,52 @@ describe("hasActiveAdminSessionCookie", () => {
       Temporal.Now.instant().add({ minutes: 5 }).toString()
     );
 
-    await expect(hasActiveAdminSessionCookie(cookie)).resolves.toBe(true);
+    await expect(hasActiveAdminSessionCookie(cookie, TENANT_ID)).resolves.toBe(
+      true
+    );
   });
 
   it("rejects a missing, undecryptable, or expired cookie", async () => {
-    await expect(hasActiveAdminSessionCookie()).resolves.toBe(false);
-    await expect(hasActiveAdminSessionCookie("   ")).resolves.toBe(false);
-    await expect(hasActiveAdminSessionCookie("not-a-session")).resolves.toBe(
+    await expect(
+      hasActiveAdminSessionCookie(undefined, TENANT_ID)
+    ).resolves.toBe(false);
+    await expect(hasActiveAdminSessionCookie("   ", TENANT_ID)).resolves.toBe(
       false
     );
+    await expect(
+      hasActiveAdminSessionCookie("not-a-session", TENANT_ID)
+    ).resolves.toBe(false);
 
     const expired = await sealedCookie(
       Temporal.Now.instant().subtract({ minutes: 1 }).toString()
     );
 
-    await expect(hasActiveAdminSessionCookie(expired)).resolves.toBe(false);
+    await expect(hasActiveAdminSessionCookie(expired, TENANT_ID)).resolves.toBe(
+      false
+    );
+  });
+
+  it("rejects a session issued on another tenant's console", async () => {
+    const cookie = await sealedCookie(
+      Temporal.Now.instant().add({ minutes: 5 }).toString()
+    );
+
+    await expect(
+      hasActiveAdminSessionCookie(
+        cookie,
+        "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      )
+    ).resolves.toBe(false);
+  });
+
+  it("rejects a session the storefront sealed under the same secret", async () => {
+    const cookie = await sealedCookie(
+      Temporal.Now.instant().add({ minutes: 5 }).toString(),
+      { purpose: "storefront-session", tenantId: TENANT_ID }
+    );
+
+    await expect(hasActiveAdminSessionCookie(cookie, TENANT_ID)).resolves.toBe(
+      false
+    );
   });
 });

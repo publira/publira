@@ -19,12 +19,13 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 
 | Export | What it does |
 | --- | --- |
-| `WebSessionPayload` | What the cookie carries: `accessToken` and `expiresAt`, plus the optional `name` / `publicId` / `role` / `tenantId` |
-| `SealPurpose` | What a sealed value is for. Each purpose has a key of its own, derived from the secret with HKDF-SHA-256, so a value sealed for one cookie does not open as another |
+| `WebSessionPayload` | What the cookie carries: `accessToken` and `expiresAt`, plus the `tenantId` the session was issued on in a tenant's app |
+| `SealPurpose` | What a sealed value is for, and in which app (`admin-session`, `storefront-sign-in-request`, …). Each purpose has a key of its own, derived from the secret with HKDF-SHA-256, so a value sealed for one cookie does not open as another, even in another app given the same secret |
+| `SessionAudience` | Which app's session a cookie holds (`admin-session`, `platform-session`, `storefront-session`), with the tenant the request's host resolves to for `web-admin` and `web-storefront` |
 | `encryptPayload(payload, secret, purpose)` | Seals any JSON payload into a compact JWE (`alg: "dir"`, `enc: "A256GCM"`) under that purpose's key |
 | `decryptPayload(token, secret, purpose)` | Opens one, as `unknown` for the caller to validate, or `null` when the value is not one this deployment sealed for that purpose |
-| `encryptSessionPayload(payload, secret)` | `encryptPayload` for a `WebSessionPayload`, under the `session` purpose |
-| `decryptSessionPayload(token, secret)` | Opens it, or `null` when the cookie is unreadable, is not JSON, or lacks `accessToken` / `expiresAt` |
+| `encryptSessionPayload(session, secret, audience)` | Seals `accessToken` and `expiresAt`, with the audience's tenant, under the audience's purpose |
+| `decryptSessionPayload(token, secret, audience)` | Opens it, or `null` when the cookie is unreadable, is not JSON, lacks `accessToken` / `expiresAt`, was sealed for another app, or was issued on a tenant other than the audience's |
 | `isSessionExpired(expiresAt, now?)` | Whether the stored expiry has passed. An unparseable value counts as expired |
 | `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
 | `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
@@ -69,9 +70,9 @@ const sealed = await encryptSessionPayload(
   {
     accessToken: result.accessToken,
     expiresAt: result.expiresAt.toISOString(),
-    tenantId,
   },
-  resolveAuthSecret()
+  resolveAuthSecret(),
+  { purpose: "storefront-session", tenantId }
 );
 
 const cookieStore = await cookies();
@@ -101,7 +102,11 @@ if (!raw) {
   return "";
 }
 
-const payload = await decryptSessionPayload(raw, resolveAuthSecret());
+// `tenantId` is the tenant the request's host resolves to.
+const payload = await decryptSessionPayload(raw, resolveAuthSecret(), {
+  purpose: "storefront-session",
+  tenantId,
+});
 if (!payload || isSessionExpired(payload.expiresAt)) {
   return "";
 }
@@ -109,7 +114,7 @@ if (!payload || isSessionExpired(payload.expiresAt)) {
 return payload.accessToken.trim();
 ```
 
-An unreadable cookie is "no session" and answers `null`; an unusable key throws. Each app wraps this read in its own `"use cache: private"` function tagged with its session cache tag, so the Server Action that changes the cookie can invalidate it with `updateTag`.
+An unreadable cookie, and one sealed for another app or issued on another tenant, is "no session" and answers `null`; an unusable key throws. Each app wraps this read in its own `"use cache: private"` function tagged with its session cache tag, so the Server Action that changes the cookie can invalidate it with `updateTag`.
 
 ### Calling the API with the token
 

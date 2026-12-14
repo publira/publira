@@ -88,11 +88,13 @@ describe("web-storefront auth-session", () => {
       tenantId
     );
 
-    expect(mockSealSessionCookieValue).toHaveBeenCalledWith({
-      accessToken: "fresh-token",
-      expiresAt: "2026-01-01T00:00:00.000Z",
-      tenantId,
-    });
+    expect(mockSealSessionCookieValue).toHaveBeenCalledWith(
+      {
+        accessToken: "fresh-token",
+        expiresAt: "2026-01-01T00:00:00.000Z",
+      },
+      tenantId
+    );
     expect(mockSetCookie).toHaveBeenCalledWith(
       expect.objectContaining({
         httpOnly: true,

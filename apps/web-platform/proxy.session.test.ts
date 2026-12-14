@@ -28,7 +28,8 @@ const RETURN_TO_HEADER_NAME = "x-publira-return-to";
 const sealedCookie = (expiresAt: string): Promise<string> =>
   encryptSessionPayload(
     { accessToken: "header.payload.signature", expiresAt },
-    PUBLIRA_AUTH_SECRET
+    PUBLIRA_AUTH_SECRET,
+    { purpose: "platform-session" }
   );
 
 const activeCookie = (): Promise<string> =>

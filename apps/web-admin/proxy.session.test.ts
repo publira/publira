@@ -19,14 +19,14 @@ const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const COOKIE_NAME = "publira_web_admin_auth";
 const RETURN_TO_HEADER_NAME = "x-publira-return-to";
 
-const sealedCookie = (expiresAt: string): Promise<string> =>
+const sealedCookie = (
+  expiresAt: string,
+  tenantId: string = TENANT_ID
+): Promise<string> =>
   encryptSessionPayload(
-    {
-      expiresAt,
-      accessToken: "header.payload.signature",
-      tenantId: TENANT_ID,
-    },
-    PUBLIRA_AUTH_SECRET
+    { expiresAt, accessToken: "header.payload.signature" },
+    PUBLIRA_AUTH_SECRET,
+    { purpose: "admin-session", tenantId }
   );
 
 const activeCookie = (): Promise<string> =>
@@ -85,6 +85,23 @@ describe("web-admin proxy session handling", () => {
     );
 
     expect(response.status).toBe(307);
+    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+  });
+
+  it("sends a session issued on another tenant's console to the login page and deletes it", async () => {
+    const cookie = await sealedCookie(
+      Temporal.Now.instant().add({ minutes: 5 }).toString(),
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    );
+
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request("https://admin.example.com/series", cookie)
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toContain("/login");
     expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
   });
 

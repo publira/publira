@@ -56,7 +56,7 @@ export const writePendingPasskeyRegistration = async (
   const sealed = await encryptPayload(
     pending,
     resolveAuthSecret(),
-    "pending-passkey-registration"
+    "storefront-pending-passkey-registration"
   );
 
   const cookieStore = await cookies();
@@ -95,7 +95,7 @@ export const readPendingPasskeyRegistration = async (
     await decryptPayload(
       raw,
       resolveAuthSecret(),
-      "pending-passkey-registration"
+      "storefront-pending-passkey-registration"
     )
   );
 
