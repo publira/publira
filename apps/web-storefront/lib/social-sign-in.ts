@@ -175,7 +175,7 @@ export const writeSignInRequest = async (
   const sealed = await encryptPayload(
     request,
     resolveAuthSecret(),
-    "sign-in-request"
+    "storefront-sign-in-request"
   );
 
   const cookieStore = await cookies();
@@ -203,7 +203,7 @@ export const readSignInRequest = async (): Promise<SignInRequest | null> => {
   }
 
   const parsed = signInRequestSchema.safeParse(
-    await decryptPayload(raw, resolveAuthSecret(), "sign-in-request")
+    await decryptPayload(raw, resolveAuthSecret(), "storefront-sign-in-request")
   );
 
   return parsed.success ? parsed.data : null;
@@ -275,7 +275,7 @@ export const writePendingSignUp = async (
   const sealed = await encryptPayload(
     pending,
     resolveAuthSecret(),
-    "pending-sign-up"
+    "storefront-pending-sign-up"
   );
 
   const cookieStore = await cookies();
@@ -301,7 +301,7 @@ export const readPendingSignUp = async (): Promise<PendingSignUp | null> => {
   }
 
   const parsed = pendingSignUpSchema.safeParse(
-    await decryptPayload(raw, resolveAuthSecret(), "pending-sign-up")
+    await decryptPayload(raw, resolveAuthSecret(), "storefront-pending-sign-up")
   );
 
   return parsed.success ? parsed.data : null;

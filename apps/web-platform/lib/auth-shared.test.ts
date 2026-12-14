@@ -182,7 +182,8 @@ describe("isUnauthenticatedError / rethrowUnauthenticatedRpcError", () => {
 const sealed = (expiresAt: string): Promise<string> =>
   encryptSessionPayload(
     { accessToken: "header.payload.signature", expiresAt },
-    PUBLIRA_AUTH_SECRET
+    PUBLIRA_AUTH_SECRET,
+    { purpose: "platform-session" }
   );
 
 describe("hasActivePlatformSessionCookie", () => {
@@ -221,5 +222,23 @@ describe("hasActivePlatformSessionCookie", () => {
     );
     await expect(hasActivePlatformSessionCookie("  ")).resolves.toBe(false);
     await expect(hasActivePlatformSessionCookie()).resolves.toBe(false);
+  });
+
+  it("does not accept a session another app sealed under the same secret", async () => {
+    const tenantSession = await encryptSessionPayload(
+      {
+        accessToken: "header.payload.signature",
+        expiresAt: Temporal.Now.instant().add({ minutes: 5 }).toString(),
+      },
+      PUBLIRA_AUTH_SECRET,
+      {
+        purpose: "admin-session",
+        tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      }
+    );
+
+    await expect(hasActivePlatformSessionCookie(tenantSession)).resolves.toBe(
+      false
+    );
   });
 });

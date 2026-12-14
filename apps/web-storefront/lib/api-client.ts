@@ -3,6 +3,7 @@ import {
   forwardedHeadersOf,
 } from "@publira/api-client/forwarded";
 import { createPublicApiClient } from "@publira/api-client/public/client";
+import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import type { WebSessionPayload } from "@publira/web-session";
 import {
   buildBearerHeaders,
@@ -18,7 +19,9 @@ import { cookies, headers } from "next/headers";
 import {
   getPublicSessionCacheTag,
   PUBLIC_SESSION_COOKIE_NAME,
+  publicSessionAudience,
 } from "./auth-shared";
+import { createTenantResolver, SUSPENDED_TENANT } from "./tenant-resolution";
 
 const DEFAULT_GRPC_URL = "http://localhost:8000/rpc";
 
@@ -51,9 +54,42 @@ export const buildClientAddressHeaders = async () => {
 export const buildSessionHeaders = (accessToken: string) =>
   buildBearerHeaders(accessToken);
 
+/** Seal the session the API issued on `tenantId` into a cookie value. */
 export const sealSessionCookieValue = (
-  payload: WebSessionPayload
-): Promise<string> => encryptSessionPayload(payload, resolveAuthSecret());
+  session: Pick<WebSessionPayload, "accessToken" | "expiresAt">,
+  tenantId: string
+): Promise<string> =>
+  encryptSessionPayload(
+    session,
+    resolveAuthSecret(),
+    publicSessionAudience(tenantId)
+  );
+
+const resolveTenantByDomain = createTenantResolver(apiClient);
+
+/**
+ * The tenant the request's host resolves to, or `""` when it resolves to none
+ * the site serves.
+ *
+ * The session is checked against the host rather than the `[tenant_id]`
+ * segment or a form field: a Server Action and a Route Handler cannot read the
+ * segment, and a form field is whatever the client sent. A lookup that fails
+ * is no tenant and so no session, rather than a throw from inside the cache
+ * scope.
+ */
+const resolveHostTenantId = async (): Promise<string> => {
+  try {
+    const tenant = await resolveTenantByDomain(
+      getTenantDomainCandidates(await headers())
+    );
+
+    return tenant === null || tenant === SUSPENDED_TENANT
+      ? ""
+      : tenant.tenantId;
+  } catch {
+    return "";
+  }
+};
 
 /**
  * The access token in the session cookie, deduplicated within a request.
@@ -76,7 +112,17 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
     return "";
   }
 
-  const payload = await decryptSessionPayload(raw, resolveAuthSecret());
+  const tenantId = await resolveHostTenantId();
+
+  if (!tenantId) {
+    return "";
+  }
+
+  const payload = await decryptSessionPayload(
+    raw,
+    resolveAuthSecret(),
+    publicSessionAudience(tenantId)
+  );
 
   if (payload) {
     if (isSessionExpired(payload.expiresAt)) {

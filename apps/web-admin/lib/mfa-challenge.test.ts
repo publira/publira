@@ -37,7 +37,7 @@ const challenge = () => ({
 const EXPIRY_WITHOUT_OFFSET = "2999-01-01T00:00:00";
 
 const sealed = <TPayload>(payload: TPayload): Promise<string> =>
-  encryptPayload(payload, PUBLIRA_AUTH_SECRET, "mfa-challenge");
+  encryptPayload(payload, PUBLIRA_AUTH_SECRET, "admin-mfa-challenge");
 
 describe("readMfaChallenge", () => {
   beforeEach(() => {
@@ -141,7 +141,7 @@ describe("readMfaChallenge", () => {
       value: await encryptPayload(
         challenge(),
         "another-secret-long-enough-to-key-a256gcm-0",
-        "mfa-challenge"
+        "admin-mfa-challenge"
       ),
     });
 

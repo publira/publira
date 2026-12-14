@@ -15,6 +15,7 @@ import { cacheLife, cacheTag, io } from "next/cache";
 import { cookies, headers } from "next/headers";
 
 import {
+  PLATFORM_SESSION_AUDIENCE,
   PLATFORM_SESSION_CACHE_TAG,
   PLATFORM_SESSION_COOKIE_NAME,
 } from "./auth-shared";
@@ -139,7 +140,11 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
     return "";
   }
 
-  const payload = await decryptSessionPayload(raw, resolveAuthSecret());
+  const payload = await decryptSessionPayload(
+    raw,
+    resolveAuthSecret(),
+    PLATFORM_SESSION_AUDIENCE
+  );
 
   if (payload) {
     if (isSessionExpired(payload.expiresAt)) {

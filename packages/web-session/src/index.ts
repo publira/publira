@@ -7,9 +7,7 @@ import { hostCookieAttributes } from "./cookie-name";
 export interface WebSessionPayload {
   accessToken: string;
   expiresAt: string;
-  name?: string;
-  publicId?: string;
-  role?: string;
+  /** The tenant the session was issued on; absent in `web-platform`. */
   tenantId?: string;
 }
 
@@ -30,16 +28,33 @@ const textDecoder = new TextDecoder();
 const AES_GCM_KEY_BYTES = 32;
 
 /**
- * What a sealed value is for. Each purpose has a key of its own, so a value
- * sealed for one cookie does not open as another although every cookie of an
- * app is sealed under the same `PUBLIRA_AUTH_SECRET`.
+ * What a sealed value is for, and which app it is for. Each purpose has a key
+ * of its own, so a value sealed for one cookie does not open as another,
+ * neither within one app nor across apps that an install gives the same
+ * `PUBLIRA_AUTH_SECRET`.
  */
 export type SealPurpose =
-  | "mfa-challenge"
-  | "pending-passkey-registration"
-  | "pending-sign-up"
-  | "session"
-  | "sign-in-request";
+  | "admin-mfa-challenge"
+  | "admin-session"
+  | "platform-mfa-challenge"
+  | "platform-session"
+  | "storefront-mfa-challenge"
+  | "storefront-pending-passkey-registration"
+  | "storefront-pending-sign-up"
+  | "storefront-session"
+  | "storefront-sign-in-request";
+
+/**
+ * Which app's session a cookie holds, and for a tenant's app, which tenant it
+ * was issued on.
+ *
+ * A session cookie opens only for the audience it was sealed for. The tenant
+ * is the one the request's host resolves to, never one the client names, so a
+ * session issued on one tenant's host is no session on another's.
+ */
+export type SessionAudience =
+  | { purpose: "admin-session" | "storefront-session"; tenantId: string }
+  | { purpose: "platform-session" };
 
 /** What a derived key is for: one per sealed value, and the rejection proof. */
 type KeyPurpose = SealPurpose | "session-rejection";
@@ -137,10 +152,28 @@ export const decryptPayload = async (
   }
 };
 
+const audienceTenantId = (audience: SessionAudience): string | undefined =>
+  "tenantId" in audience ? audience.tenantId : undefined;
+
+/** Seal the session the API issued for `audience`. */
 export const encryptSessionPayload = (
-  payload: WebSessionPayload,
-  secret: string
-): Promise<string> => encryptPayload(payload, secret, "session");
+  session: Pick<WebSessionPayload, "accessToken" | "expiresAt">,
+  secret: string,
+  audience: SessionAudience
+): Promise<string> => {
+  const payload: WebSessionPayload = {
+    accessToken: session.accessToken,
+    expiresAt: session.expiresAt,
+  };
+
+  const tenantId = audienceTenantId(audience);
+
+  if (tenantId !== undefined) {
+    payload.tenantId = tenantId;
+  }
+
+  return encryptPayload(payload, secret, audience.purpose);
+};
 
 const isWebSessionPayload = (
   payload: JsonValue
@@ -151,15 +184,33 @@ const isWebSessionPayload = (
   typeof payload.accessToken === "string" &&
   payload.accessToken !== "" &&
   typeof payload.expiresAt === "string" &&
-  payload.expiresAt !== "";
+  payload.expiresAt !== "" &&
+  (payload.tenantId === undefined || typeof payload.tenantId === "string");
 
+/**
+ * Open a session cookie sealed for `audience`, or `null` when it is not one:
+ * unreadable, not a session, sealed for another app, or issued on a tenant
+ * other than `audience.tenantId`.
+ */
 export const decryptSessionPayload = async (
   token: string,
-  secret: string
+  secret: string,
+  audience: SessionAudience
 ): Promise<WebSessionPayload | null> => {
-  const payload = await decryptPayload(token, secret, "session");
+  const payload = await decryptPayload(token, secret, audience.purpose);
 
-  return isWebSessionPayload(payload) ? payload : null;
+  if (!isWebSessionPayload(payload)) {
+    return null;
+  }
+
+  const tenantId = audienceTenantId(audience);
+
+  // An empty tenant is one the host did not resolve, which no session matches.
+  if (tenantId === "" || payload.tenantId !== tenantId) {
+    return null;
+  }
+
+  return payload;
 };
 
 const sessionRejectionKey = async (

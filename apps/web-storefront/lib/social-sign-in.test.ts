@@ -162,7 +162,7 @@ describe("social sign-in", () => {
       value: await encryptPayload(
         signInRequest,
         "b".repeat(32),
-        "sign-in-request"
+        "storefront-sign-in-request"
       ),
     });
 
@@ -185,7 +185,7 @@ describe("social sign-in", () => {
         value: await encryptPayload(
           { ...signInRequest, ...changes },
           "a".repeat(32),
-          "sign-in-request"
+          "storefront-sign-in-request"
         ),
       });
 
@@ -256,7 +256,7 @@ describe("social sign-in", () => {
           tenantId,
         },
         "b".repeat(32),
-        "pending-sign-up"
+        "storefront-pending-sign-up"
       ),
     });
 
@@ -290,7 +290,7 @@ describe("social sign-in", () => {
             ...changes,
           },
           "a".repeat(32),
-          "pending-sign-up"
+          "storefront-pending-sign-up"
         ),
       });
 
@@ -382,7 +382,11 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
     const planted = { ...signInRequest, state: "planted-state" };
     cookieJar.set(PLAIN, {
       options: { path: "/api/v1/auth" },
-      value: await encryptPayload(planted, "a".repeat(32), "sign-in-request"),
+      value: await encryptPayload(
+        planted,
+        "a".repeat(32),
+        "storefront-sign-in-request"
+      ),
     });
 
     await expect(readSignInRequest()).resolves.toEqual(signInRequest);

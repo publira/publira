@@ -63,10 +63,14 @@ const PUBLIRA_AUTH_SECRET = "test-secret-value-that-is-long-enough-000000";
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const COOKIE_NAME = "publira_web_storefront_auth";
 
-const sealedCookie = (expiresAt: string): Promise<string> =>
+const sealedCookie = (
+  expiresAt: string,
+  tenantId: string = TENANT_ID
+): Promise<string> =>
   encryptSessionPayload(
     { accessToken: "header.payload.signature", expiresAt },
-    PUBLIRA_AUTH_SECRET
+    PUBLIRA_AUTH_SECRET,
+    { purpose: "storefront-session", tenantId }
   );
 
 /**
@@ -166,6 +170,22 @@ describe("web-storefront proxy session handling", () => {
       request("https://shop.example.com/settings", {
         [COOKIE_NAME]: "not-a-session",
       })
+    );
+
+    expect(response.headers.get("location")).toContain("/login");
+    expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
+  });
+
+  it("sends a session issued on another tenant's site from a member page to login and deletes it", async () => {
+    const cookie = await sealedCookie(
+      Temporal.Now.instant().add({ minutes: 1 }).toString(),
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    );
+
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request("https://shop.example.com/settings", { [COOKIE_NAME]: cookie })
     );
 
     expect(response.headers.get("location")).toContain("/login");

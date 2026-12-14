@@ -20,6 +20,12 @@ import {
 
 const SECRET = "test-secret-value-that-is-long-enough-000000";
 
+const TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+const ADMIN_A = { purpose: "admin-session", tenantId: TENANT_A } as const;
+const PLATFORM = { purpose: "platform-session" } as const;
+
 // Fixed points rather than an offset from the host clock: the JWE carries the
 // expiry as an opaque string, and `isSessionExpired` takes `now` explicitly.
 // NOW_MS is 2027-01-15T08:00:00.000Z in epoch milliseconds.
@@ -41,17 +47,86 @@ const setSecret = (value?: string) => {
 };
 
 describe("web-session", () => {
-  it("encrypts and decrypts a payload", async () => {
-    const payload = {
-      accessToken: "token-abc",
-      expiresAt: FUTURE,
-      tenantId: "TENANT001",
-    };
+  it("seals a session with the tenant of its audience, and opens it for that audience", async () => {
+    const session = { accessToken: "token-abc", expiresAt: FUTURE };
 
-    const sealed = await encryptSessionPayload(payload, SECRET);
-    const opened = await decryptSessionPayload(sealed, SECRET);
+    const sealed = await encryptSessionPayload(session, SECRET, ADMIN_A);
 
-    expect(opened).toEqual(payload);
+    await expect(
+      decryptSessionPayload(sealed, SECRET, ADMIN_A)
+    ).resolves.toEqual({ ...session, tenantId: TENANT_A });
+  });
+
+  it("seals a platform session with no tenant", async () => {
+    const session = { accessToken: "token-abc", expiresAt: FUTURE };
+
+    const sealed = await encryptSessionPayload(session, SECRET, PLATFORM);
+
+    await expect(
+      decryptPayload(sealed, SECRET, "platform-session")
+    ).resolves.toEqual(session);
+    await expect(
+      decryptSessionPayload(sealed, SECRET, PLATFORM)
+    ).resolves.toEqual(session);
+  });
+
+  it("does not open a session issued on one tenant for another", async () => {
+    const sealed = await encryptSessionPayload(
+      { accessToken: "token-abc", expiresAt: FUTURE },
+      SECRET,
+      ADMIN_A
+    );
+
+    await expect(
+      decryptSessionPayload(sealed, SECRET, {
+        purpose: "admin-session",
+        tenantId: TENANT_B,
+      })
+    ).resolves.toBeNull();
+    await expect(
+      decryptSessionPayload(sealed, SECRET, {
+        purpose: "admin-session",
+        tenantId: "",
+      })
+    ).resolves.toBeNull();
+  });
+
+  it("does not open a session that names no tenant for a tenant's app", async () => {
+    // Sealed under the right key, but carrying no tenant to compare.
+    const sealed = await encryptPayload(
+      { accessToken: "token-abc", expiresAt: FUTURE },
+      SECRET,
+      "admin-session"
+    );
+
+    await expect(
+      decryptSessionPayload(sealed, SECRET, ADMIN_A)
+    ).resolves.toBeNull();
+  });
+
+  it("does not open one app's session as another's, whatever the tenant", async () => {
+    const session = { accessToken: "token-abc", expiresAt: FUTURE };
+
+    const storefront = await encryptSessionPayload(session, SECRET, {
+      purpose: "storefront-session",
+      tenantId: TENANT_A,
+    });
+
+    await expect(
+      decryptSessionPayload(storefront, SECRET, ADMIN_A)
+    ).resolves.toBeNull();
+    await expect(
+      decryptSessionPayload(storefront, SECRET, PLATFORM)
+    ).resolves.toBeNull();
+
+    const admin = await encryptSessionPayload(session, SECRET, ADMIN_A);
+
+    await expect(
+      decryptSessionPayload(admin, SECRET, {
+        purpose: "storefront-session",
+        tenantId: TENANT_A,
+      })
+    ).resolves.toBeNull();
   });
 
   it("seals a payload of any shape, and hands it back unvalidated", async () => {
@@ -63,11 +138,11 @@ describe("web-session", () => {
       kind: "verify",
     };
 
-    const sealed = await encryptPayload(payload, SECRET, "mfa-challenge");
+    const sealed = await encryptPayload(payload, SECRET, "admin-mfa-challenge");
 
     expect(sealed).not.toContain("challenge-abc");
     await expect(
-      decryptPayload(sealed, SECRET, "mfa-challenge")
+      decryptPayload(sealed, SECRET, "admin-mfa-challenge")
     ).resolves.toEqual(payload);
   });
 
@@ -75,18 +150,18 @@ describe("web-session", () => {
     const sealed = await encryptPayload(
       { kind: "verify" },
       "another-secret-long-enough-to-key-a256gcm-0",
-      "mfa-challenge"
+      "admin-mfa-challenge"
     );
 
     await expect(
-      decryptPayload(sealed, SECRET, "mfa-challenge")
+      decryptPayload(sealed, SECRET, "admin-mfa-challenge")
     ).resolves.toBeNull();
   });
 
   it("reports a sealed value altered by one character as no payload", async () => {
     const payload = { accessToken: "token-abc", expiresAt: FUTURE };
 
-    const sealed = await encryptSessionPayload(payload, SECRET);
+    const sealed = await encryptSessionPayload(payload, SECRET, PLATFORM);
     // Compact JWE: header.key.iv.ciphertext.tag. The character changed is in
     // the middle of the ciphertext, so the value still parses and only the
     // AES-GCM authentication tag stands between it and the payload.
@@ -99,9 +174,11 @@ describe("web-session", () => {
 
     expect(tampered).not.toBe(sealed);
     await expect(
-      decryptPayload(tampered, SECRET, "session")
+      decryptPayload(tampered, SECRET, "platform-session")
     ).resolves.toBeNull();
-    await expect(decryptSessionPayload(tampered, SECRET)).resolves.toBeNull();
+    await expect(
+      decryptSessionPayload(tampered, SECRET, PLATFORM)
+    ).resolves.toBeNull();
   });
 
   it.each([
@@ -110,14 +187,16 @@ describe("web-session", () => {
   ])(
     "reports a session sealed with %s as no session",
     async (_label, payload) => {
-      const sealed = await encryptSessionPayload(payload, SECRET);
+      const sealed = await encryptSessionPayload(payload, SECRET, PLATFORM);
 
       // Sealed under the right key and purpose: the value opens, and only the
       // shape check refuses it.
-      await expect(decryptPayload(sealed, SECRET, "session")).resolves.toEqual(
-        payload
-      );
-      await expect(decryptSessionPayload(sealed, SECRET)).resolves.toBeNull();
+      await expect(
+        decryptPayload(sealed, SECRET, "platform-session")
+      ).resolves.toEqual(payload);
+      await expect(
+        decryptSessionPayload(sealed, SECRET, PLATFORM)
+      ).resolves.toBeNull();
     }
   );
 
@@ -128,24 +207,35 @@ describe("web-session", () => {
     const rotated = `${"a".repeat(48)}-after-rotation`;
     const payload = { accessToken: "token-abc", expiresAt: FUTURE };
 
-    const sealed = await encryptSessionPayload(payload, secret);
+    const sealed = await encryptSessionPayload(payload, secret, PLATFORM);
 
-    await expect(decryptSessionPayload(sealed, secret)).resolves.toEqual(
-      payload
-    );
-    await expect(decryptSessionPayload(sealed, rotated)).resolves.toBeNull();
+    await expect(
+      decryptSessionPayload(sealed, secret, PLATFORM)
+    ).resolves.toEqual(payload);
+    await expect(
+      decryptSessionPayload(sealed, rotated, PLATFORM)
+    ).resolves.toBeNull();
   });
 
   it("does not open a value sealed for one purpose as another", async () => {
     const payload = { accessToken: "token-abc", expiresAt: FUTURE };
 
-    const sealed = await encryptPayload(payload, SECRET, "mfa-challenge");
+    const sealed = await encryptPayload(
+      payload,
+      SECRET,
+      "storefront-mfa-challenge"
+    );
 
     await expect(
-      decryptPayload(sealed, SECRET, "pending-sign-up")
+      decryptPayload(sealed, SECRET, "storefront-pending-sign-up")
+    ).resolves.toBeNull();
+    await expect(
+      decryptPayload(sealed, SECRET, "admin-mfa-challenge")
     ).resolves.toBeNull();
     // Shaped like a session, and still not one.
-    await expect(decryptSessionPayload(sealed, SECRET)).resolves.toBeNull();
+    await expect(
+      decryptSessionPayload(sealed, SECRET, PLATFORM)
+    ).resolves.toBeNull();
   });
 
   it("rejects a secret too short to key A256GCM", async () => {
@@ -154,15 +244,15 @@ describe("web-session", () => {
       expiresAt: FUTURE,
     };
 
-    const sealed = await encryptSessionPayload(payload, SECRET);
+    const sealed = await encryptSessionPayload(payload, SECRET, PLATFORM);
 
-    expect(() => encryptSessionPayload(payload, "too-short")).toThrow(
+    expect(() => encryptSessionPayload(payload, "too-short", PLATFORM)).toThrow(
       /at least 32 bytes/u
     );
     // Not `null`: an unusable key must not be reported as "no session".
-    await expect(decryptSessionPayload(sealed, "too-short")).rejects.toThrow(
-      /at least 32 bytes/u
-    );
+    await expect(
+      decryptSessionPayload(sealed, "too-short", PLATFORM)
+    ).rejects.toThrow(/at least 32 bytes/u);
   });
 
   it("detects expired sessions", () => {

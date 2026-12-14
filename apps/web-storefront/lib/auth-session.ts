@@ -38,11 +38,13 @@ export const sealPublicSessionCookie = async (
   session: PublicSession,
   tenantId: string
 ): Promise<void> => {
-  const sealed = await sealSessionCookieValue({
-    accessToken: session.accessToken,
-    expiresAt: session.expiresAt.toISOString(),
-    tenantId,
-  });
+  const sealed = await sealSessionCookieValue(
+    {
+      accessToken: session.accessToken,
+      expiresAt: session.expiresAt.toISOString(),
+    },
+    tenantId
+  );
 
   const cookieStore = await cookies();
 

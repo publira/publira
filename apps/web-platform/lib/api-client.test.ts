@@ -41,7 +41,8 @@ describe("resolveAccessToken", () => {
   it("leaves the client cache time of the route to the reads that hold its data", async () => {
     const sealed = await encryptSessionPayload(
       { accessToken: "access-token", expiresAt: "2999-01-01T00:00:00Z" },
-      resolveAuthSecret()
+      resolveAuthSecret(),
+      { purpose: "platform-session" }
     );
 
     mockCookies.mockResolvedValueOnce(cookieStore(sealed));

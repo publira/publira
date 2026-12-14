@@ -1,6 +1,7 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { isSameOriginPath } from "@publira/utils";
+import type { SessionAudience } from "@publira/web-session";
 import {
   decryptSessionPayload,
   isSessionExpired,
@@ -14,6 +15,16 @@ import { splitLocalePathname, withLocalePrefix } from "./locale-path";
 export const PUBLIC_SESSION_COOKIE_NAME = hostCookieName(
   "publira_web_storefront_auth"
 );
+
+/**
+ * What the session cookie is sealed for: this site, on the tenant `tenantId`.
+ * Reading it back, `tenantId` is always the tenant the request's host resolves
+ * to, so a session issued on one tenant's site is no session on another's.
+ */
+export const publicSessionAudience = (tenantId: string): SessionAudience => ({
+  purpose: "storefront-session",
+  tenantId,
+});
 
 const PUBLIC_SESSION_CACHE_TAG_PREFIX = "public-session-cookie";
 
@@ -127,12 +138,14 @@ export const isUnauthenticatedError = (cause: unknown): boolean =>
   isUnauthenticatedRpcError(cause);
 
 /**
- * A session cookie is valid only when it can be decrypted and its local expiry
+ * A session cookie is valid only when it decrypts as this site's session
+ * issued on `tenantId`, the tenant the host resolves to, and its local expiry
  * has not elapsed. The proxy uses this before allowing a protected route or
  * bouncing a stale cookie away from `/login`.
  */
 export const hasActivePublicSessionCookie = async (
-  value?: string | null
+  value: string | null | undefined,
+  tenantId: string
 ): Promise<boolean> => {
   const raw = value?.trim();
 
@@ -140,7 +153,11 @@ export const hasActivePublicSessionCookie = async (
     return false;
   }
 
-  const payload = await decryptSessionPayload(raw, resolveAuthSecret());
+  const payload = await decryptSessionPayload(
+    raw,
+    resolveAuthSecret(),
+    publicSessionAudience(tenantId)
+  );
 
   return payload !== null && !isSessionExpired(payload.expiresAt);
 };

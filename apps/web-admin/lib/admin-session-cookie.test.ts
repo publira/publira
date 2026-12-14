@@ -38,9 +38,12 @@ describe("writeAdminSessionCookie", () => {
       {
         accessToken: "session-token",
         expiresAt: "2026-10-01T00:00:00Z",
-        tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       },
-      "auth-secret"
+      "auth-secret",
+      {
+        purpose: "admin-session",
+        tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      }
     );
   });
 
