@@ -37,7 +37,7 @@ start_email_renderer() {
   e2e_log "starting email-renderer (:${PUBLIRA_E2E_EMAIL_RENDERER_PORT})"
   start_process_group "email-renderer" "${app_dir}" "${LOG_DIR}/email-renderer.log" \
     env \
-    HOST="127.0.0.1" \
+    PUBLIRA_EMAIL_RENDERER_HOST="127.0.0.1" \
     PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT}" \
     node dist/index.mjs
 }

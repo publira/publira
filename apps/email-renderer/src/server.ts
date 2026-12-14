@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import type { Server } from "node:http";
+import type { ListenOptions } from "node:net";
 
 import { connectNodeAdapter } from "@connectrpc/connect-node";
 
@@ -48,6 +49,17 @@ export const createEmailRendererServer = (): Server =>
       routes: emailRendererRoutes,
     })
   );
+
+/**
+ * Where the server listens. Node.js looks none of these names up itself, so
+ * the bind address is `PUBLIRA_EMAIL_RENDERER_HOST` rather than `HOST`.
+ */
+export const listenOptionsFromEnv = (
+  env: NodeJS.ProcessEnv
+): ListenOptions => ({
+  host: env.PUBLIRA_EMAIL_RENDERER_HOST ?? "0.0.0.0",
+  port: parsePort(env.PORT),
+});
 
 export const parsePort = (value: string | undefined): number => {
   if (value === undefined || value.trim() === "") {
