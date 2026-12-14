@@ -198,8 +198,10 @@ type imageCredential struct {
 // listener serves, and the image routes may be one of several things on it.
 //
 // reads is the read limit every host's images are charged to; a nil one
-// counts in this process alone, against the built-in policy.
-func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard) (*Server, error) {
+// counts in this process alone, against the built-in policy. cacheTTL is how
+// long a converted image is kept, as CacheTTLFromEnv reads it; zero keeps it
+// for the default hour.
+func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration) (*Server, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -211,7 +213,7 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 		admin:        admin,
 		logger:       logger,
 		tokens:       tokens,
-		cache:        newImageCacheFromEnv(logger),
+		cache:        newImageCache(cacheTTL, logger),
 		maxConverted: defaultMaxConvertedBytes,
 		conversions:  newConversionSlots(),
 		reads:        reads,

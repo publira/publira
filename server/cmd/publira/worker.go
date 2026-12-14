@@ -12,6 +12,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/riverqueue/river"
 
@@ -228,6 +229,18 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		}
 	}
 
+	// How the jobs are paced is read before a pool is opened too, so a value
+	// the worker cannot use stops it rather than leaving it on a default
+	// nobody chose.
+	tickerConfig, err := tickerConfigFromEnv(queues)
+	if err != nil {
+		return half{}, failed("failed to load config", err)
+	}
+	pacing, err := outboxPacingFromEnv()
+	if err != nil {
+		return half{}, failed("failed to load config", err)
+	}
+
 	pools, err := openWorkerPools(queues, sqldb.Open)
 	if err != nil {
 		return half{}, err
@@ -244,19 +257,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 
 	var periodic []outbox.PeriodicRegistrar
 
-	tickerConfig := tickerjobs.Config{
-		Logger:                        logger,
-		PublishInterval:               envSeconds("PUBLIRA_PUBLISH_INTERVAL_SECONDS", 0),
-		FreeWindowInterval:            envSeconds("PUBLIRA_FREE_WINDOW_INTERVAL_SECONDS", 0),
-		TenantDayInterval:             envSeconds("PUBLIRA_TENANT_DAY_INTERVAL_SECONDS", 0),
-		PinnedAnnouncementInterval:    envSeconds("PUBLIRA_PINNED_ANNOUNCEMENT_INTERVAL_SECONDS", 0),
-		SeriesPublicationInterval:     envSeconds("PUBLIRA_SERIES_PUBLICATION_INTERVAL_SECONDS", 0),
-		CampaignBannerInterval:        envSeconds("PUBLIRA_CAMPAIGN_BANNER_INTERVAL_SECONDS", 0),
-		CampaignPriceInterval:         envSeconds("PUBLIRA_CAMPAIGN_PRICE_INTERVAL_SECONDS", 0),
-		CoinExpiryInterval:            envSeconds("PUBLIRA_COIN_EXPIRY_INTERVAL_SECONDS", 0),
-		FreeAfterInterval:             envSeconds("PUBLIRA_FREE_AFTER_INTERVAL_SECONDS", 0),
-		ScheduledAnnouncementInterval: envSeconds("PUBLIRA_SCHEDULED_ANNOUNCEMENT_INTERVAL_SECONDS", 0),
-	}
+	tickerConfig.Logger = logger
 	if tickerDB := pools.ticker; tickerDB != nil {
 		tickerConfig.DB = tickerDB
 		// No DB here on purpose: the ticker role may insert an outbox event and
@@ -267,7 +268,6 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 			Queries: dbmodels.New(tickerDB),
 			Logger:  logger,
 		})
-		tickerConfig.PublishMaxRetries = envInt("PUBLIRA_PUBLISH_MAX_RETRIES", tickerjobs.DefaultPublishMaxRetries)
 		jobs, err := tickerjobs.New(tickerConfig)
 		if err != nil {
 			return half{}, failed("failed to initialize the ticker jobs", err)
@@ -400,6 +400,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		outbox.AppleSignInHandlerConfig{DB: db, Encryptor: encryptor, Tokens: signin.NewAppleClient(signin.AppleClientConfig{})},
 		outbox.SubscriptionCancelHandlerConfig{DB: db, Encryptor: encryptor, Providers: payments},
 		invalidator, catalogIndexer, searchCacheRecorder, webhookAllowedAddresses)
+	cfg = pacing.apply(cfg)
 	cfg.Queues = queues.riverQueues()
 	worker, err := outbox.Start(context.Background(), db, cfg)
 	if err != nil {
@@ -607,17 +608,108 @@ func workerConfig(
 		AllowedAddresses: webhookAllowedAddresses,
 	}), tenantwebhooks.MaxAttempts)
 	return outbox.Config{
-		Logger:            logger,
-		Handlers:          handlers,
-		Periodic:          periodic,
-		DrainInterval:     envDuration("PUBLIRA_OUTBOX_DRAIN_INTERVAL", 0),
-		ClaimLimit:        envInt32("PUBLIRA_OUTBOX_CLAIM_LIMIT", 0),
-		MaxAttempts:       envInt("PUBLIRA_OUTBOX_MAX_ATTEMPTS", 0),
-		StaleProcessing:   envDuration("PUBLIRA_OUTBOX_STALE_PROCESSING", 0),
-		MaxWorkers:        envInt("PUBLIRA_OUTBOX_MAX_WORKERS", 0),
-		FetchCooldown:     envDuration("PUBLIRA_OUTBOX_FETCH_COOLDOWN", 0),
-		FetchPollInterval: envDuration("PUBLIRA_OUTBOX_FETCH_POLL_INTERVAL", 0),
+		Logger:   logger,
+		Handlers: handlers,
+		Periodic: periodic,
 	}
+}
+
+// tickerConfigFromEnv reads the interval of every periodic job, which the
+// schedule needs whichever replica hosts the ticker queue, and the retry
+// budget of a publication, which only a replica that hosts it reads.
+func tickerConfigFromEnv(queues workerQueues) (tickerjobs.Config, error) {
+	var cfg tickerjobs.Config
+	for _, interval := range []struct {
+		env  string
+		into *time.Duration
+	}{
+		{"PUBLIRA_PUBLISH_INTERVAL_SECONDS", &cfg.PublishInterval},
+		{"PUBLIRA_FREE_WINDOW_INTERVAL_SECONDS", &cfg.FreeWindowInterval},
+		{"PUBLIRA_TENANT_DAY_INTERVAL_SECONDS", &cfg.TenantDayInterval},
+		{"PUBLIRA_PINNED_ANNOUNCEMENT_INTERVAL_SECONDS", &cfg.PinnedAnnouncementInterval},
+		{"PUBLIRA_SERIES_PUBLICATION_INTERVAL_SECONDS", &cfg.SeriesPublicationInterval},
+		{"PUBLIRA_CAMPAIGN_BANNER_INTERVAL_SECONDS", &cfg.CampaignBannerInterval},
+		{"PUBLIRA_CAMPAIGN_PRICE_INTERVAL_SECONDS", &cfg.CampaignPriceInterval},
+		{"PUBLIRA_COIN_EXPIRY_INTERVAL_SECONDS", &cfg.CoinExpiryInterval},
+		{"PUBLIRA_FREE_AFTER_INTERVAL_SECONDS", &cfg.FreeAfterInterval},
+		{"PUBLIRA_SCHEDULED_ANNOUNCEMENT_INTERVAL_SECONDS", &cfg.ScheduledAnnouncementInterval},
+	} {
+		d, err := envSeconds(interval.env, 0)
+		if err != nil {
+			return tickerjobs.Config{}, err
+		}
+		*interval.into = d
+	}
+	if queues.ticker {
+		retries, err := envInt("PUBLIRA_PUBLISH_MAX_RETRIES", tickerjobs.DefaultPublishMaxRetries)
+		if err != nil {
+			return tickerjobs.Config{}, err
+		}
+		cfg.PublishMaxRetries = retries
+	}
+	return cfg, nil
+}
+
+// outboxPacing is how often the Outbox drain claims, how much, how many it
+// runs at once, and how long it keeps at an entry. A zero field leaves
+// outbox.Config's default in place.
+type outboxPacing struct {
+	drainInterval     time.Duration
+	claimLimit        int32
+	maxAttempts       int
+	staleProcessing   time.Duration
+	maxWorkers        int
+	fetchCooldown     time.Duration
+	fetchPollInterval time.Duration
+}
+
+func outboxPacingFromEnv() (outboxPacing, error) {
+	var p outboxPacing
+	for _, duration := range []struct {
+		env  string
+		into *time.Duration
+	}{
+		{"PUBLIRA_OUTBOX_DRAIN_INTERVAL", &p.drainInterval},
+		{"PUBLIRA_OUTBOX_STALE_PROCESSING", &p.staleProcessing},
+		{"PUBLIRA_OUTBOX_FETCH_COOLDOWN", &p.fetchCooldown},
+		{"PUBLIRA_OUTBOX_FETCH_POLL_INTERVAL", &p.fetchPollInterval},
+	} {
+		d, err := envDuration(duration.env, 0)
+		if err != nil {
+			return outboxPacing{}, err
+		}
+		*duration.into = d
+	}
+	for _, count := range []struct {
+		env  string
+		into *int
+	}{
+		{"PUBLIRA_OUTBOX_MAX_ATTEMPTS", &p.maxAttempts},
+		{"PUBLIRA_OUTBOX_MAX_WORKERS", &p.maxWorkers},
+	} {
+		n, err := envInt(count.env, 0)
+		if err != nil {
+			return outboxPacing{}, err
+		}
+		*count.into = n
+	}
+	claimLimit, err := envInt32("PUBLIRA_OUTBOX_CLAIM_LIMIT", 0)
+	if err != nil {
+		return outboxPacing{}, err
+	}
+	p.claimLimit = claimLimit
+	return p, nil
+}
+
+func (p outboxPacing) apply(cfg outbox.Config) outbox.Config {
+	cfg.DrainInterval = p.drainInterval
+	cfg.ClaimLimit = p.claimLimit
+	cfg.MaxAttempts = p.maxAttempts
+	cfg.StaleProcessing = p.staleProcessing
+	cfg.MaxWorkers = p.maxWorkers
+	cfg.FetchCooldown = p.fetchCooldown
+	cfg.FetchPollInterval = p.fetchPollInterval
+	return cfg
 }
 
 // resolveEmailRenderer answers nil for a deployment that runs no renderer, so

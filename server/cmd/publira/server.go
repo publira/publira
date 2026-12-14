@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"time"
 
 	"github.com/publira/publira/server/api/adminapi"
 	"github.com/publira/publira/server/api/platformapi"
@@ -163,6 +164,9 @@ type serverConfig struct {
 	// disposableAllowed is where the disposable-domain list may be read from
 	// besides a public address, read where the public API is served.
 	disposableAllowed []netip.Prefix
+	// imageCacheTTL is how long a converted image is kept, read where either
+	// site's images are served.
+	imageCacheTTL time.Duration
 	// readLimiter keeps the counters of the read limit. loadServerConfig leaves
 	// it nil, which keeps them where the environment says, in Redis when one is
 	// named. Its windows are aligned to the epoch, so a test charging a whole
@@ -218,6 +222,13 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 			return serverConfig{}, failed("failed to load config", err)
 		}
 		cfg.payments = providers.New(payments)
+	}
+	if roles.storefront || roles.admin {
+		ttl, err := imageserver.CacheTTLFromEnv()
+		if err != nil {
+			return serverConfig{}, failed("failed to load config", err)
+		}
+		cfg.imageCacheTTL = ttl
 	}
 	if roles.admin {
 		allowed, err := publicaddr.ParseAllowed(os.Getenv("PUBLIRA_SMTP_ALLOWED_ADDRESSES"))
@@ -359,7 +370,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		if pools.admin != nil {
 			console = newImageSite(pools.admin, nil, encryptor, logger)
 		}
-		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads)
+		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize image handler", err)
 		}

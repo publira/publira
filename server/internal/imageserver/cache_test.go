@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -98,5 +99,40 @@ func TestJoinSplitCachePayload(t *testing.T) {
 	}
 	if _, _, ok := splitCachePayload([]byte("no-separator")); ok {
 		t.Fatal("splitCachePayload(invalid) = true")
+	}
+}
+
+// The cache lifetime is an hour while the variable is unset, and a value that
+// is neither a positive duration nor a positive number of seconds is refused
+// with the variable's name and the value rather than replaced by the hour.
+func TestCacheTTLFromEnv(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  time.Duration
+	}{
+		{"", time.Hour},
+		{"  ", time.Hour},
+		{"6h", 6 * time.Hour},
+		{"90", 90 * time.Second},
+	} {
+		t.Run("accepts "+tc.value, func(t *testing.T) {
+			t.Setenv(CacheTTLEnv, tc.value)
+			got, err := CacheTTLFromEnv()
+			if err != nil || got != tc.want {
+				t.Fatalf("CacheTTLFromEnv() = %v, %v; want %v, nil", got, err, tc.want)
+			}
+		})
+	}
+	for _, value := range []string{"6 hours", "0", "0s", "-1h", "-30", "1.5", "9223372037"} {
+		t.Run("refuses "+value, func(t *testing.T) {
+			t.Setenv(CacheTTLEnv, value)
+			_, err := CacheTTLFromEnv()
+			if err == nil {
+				t.Fatalf("CacheTTLFromEnv() error = nil for %q, want a refusal", value)
+			}
+			if msg := err.Error(); !strings.HasPrefix(msg, CacheTTLEnv+" ") || !strings.Contains(msg, `"`+value+`"`) {
+				t.Fatalf("CacheTTLFromEnv() error = %q, want the variable and the value named", msg)
+			}
+		})
 	}
 }

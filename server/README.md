@@ -389,7 +389,7 @@ Which JWT a body is bound to depends on which rule let the request through:
 | Free (`price = 0`), or a preview page: one of the first `episode_listings.preview_page_count` pages of a priced episode | The episode's rotating media token (see [`internal/auth`](internal/auth/doc.go)) and its synthetic `sub` | `public, max-age=3600` |
 
 - `PUBLIRA_REDIS_URL`: Redis for the conversion cache. Unset / `disabled` / `off` / `false` means in-process memory only. A `redis://` URL carrying a password stops the process at startup, because that scheme has no TLS: use `rediss://`
-- `PUBLIRA_IMAGE_CACHE_TTL`: TTL of the conversion cache (a Go duration or a number of seconds; default `1h`)
+- `PUBLIRA_IMAGE_CACHE_TTL`: TTL of the conversion cache (a Go duration above zero or a whole number of seconds of at least 1; default `1h` when unset, and any other value stops `publira server` at startup)
 
 Building requires libvips. For the details, see [cmd/publira/README.md](cmd/publira/README.md).
 

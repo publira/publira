@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -156,22 +158,30 @@ func cacheKey(storeVersion, objectKey string, r *http.Request) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func parseCacheTTL() time.Duration {
-	raw := strings.TrimSpace(os.Getenv("PUBLIRA_IMAGE_CACHE_TTL"))
+// CacheTTLEnv names how long a converted image is kept.
+const CacheTTLEnv = "PUBLIRA_IMAGE_CACHE_TTL"
+
+// CacheTTLFromEnv reads how long a converted image is kept, as a Go duration or
+// a whole number of seconds, above zero either way. Unset, it is an hour. A
+// value it cannot read is refused with the variable's name rather than replaced
+// by the hour, which would leave a typo running on a lifetime nobody chose.
+func CacheTTLFromEnv() (time.Duration, error) {
+	raw := strings.TrimSpace(os.Getenv(CacheTTLEnv))
 	if raw == "" {
-		return defaultCacheTTL
+		return defaultCacheTTL, nil
 	}
 	if d, err := time.ParseDuration(raw); err == nil && d > 0 {
-		return d
+		return d, nil
 	}
-	if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-		return time.Duration(n) * time.Second
+	if n, err := strconv.ParseInt(raw, 10, 64); err == nil && n > 0 && n <= int64(math.MaxInt64/time.Second) {
+		return time.Duration(n) * time.Second, nil
 	}
-	return defaultCacheTTL
+	return 0, fmt.Errorf("%s must be a Go duration above zero, such as 6h, or a whole number of seconds of at least 1, got %q", CacheTTLEnv, raw)
 }
 
-func newImageCacheFromEnv(logger *slog.Logger) ImageCache {
-	ttl := parseCacheTTL()
+// newImageCache keeps converted images for ttl, in Redis as well as in this
+// process when PUBLIRA_REDIS_URL names one.
+func newImageCache(ttl time.Duration, logger *slog.Logger) ImageCache {
 	mem := newMemoryCache(ttl, defaultMemoryMaxBytes)
 	url, err := redisurl.FromEnv()
 	if err != nil {
