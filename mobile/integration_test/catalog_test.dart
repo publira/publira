@@ -122,6 +122,19 @@ Future<void> signInFromAccount(
   );
 }
 
+/// The sign-in form's error as it reads for a wrong email address or
+/// password.
+///
+/// The form draws `sign-in-error` for every refusal and only words it by its
+/// reason, so the key alone would also match a rate limit or a lost
+/// connection.
+Finder invalidCredentialsError() => find.descendant(
+  of: find.byKey(const ValueKey('sign-in-error')),
+  matching: find.text(
+    'That email address or password is incorrect. Check them and try again.',
+  ),
+);
+
 /// Signs out from the account screen on screen.
 Future<void> signOutFromAccount(WidgetTester tester) async {
   await tapVisible(
@@ -1771,6 +1784,7 @@ void main() {
           tester,
           find.byKey(const ValueKey('sign-in-error')),
         );
+        expect(invalidCredentialsError(), findsOneWidget);
       });
     });
 
@@ -4345,6 +4359,28 @@ void main() {
           find.byKey(const ValueKey('episode-locked')),
           timeout: const Duration(seconds: 20),
         );
+
+        // The lock is only the app's reading of the answer's access. What
+        // keeps the body closed is the answer carrying no page of it.
+        final httpClient = http.Client();
+        addTearDown(httpClient.close);
+        final detail =
+            await HttpCatalogRepository(
+              config: const AppConfig(
+                baseUrl: liveBaseUrl,
+                tenantHost: liveTenantHost,
+              ),
+              client: ConnectClient(
+                baseUrl: liveBaseUrl,
+                httpClient: httpClient,
+              ),
+            ).getEpisode(
+              ConnectFixtureServer.seedSeriesId,
+              ConnectFixtureServer.paidEpisodeId,
+              locale: 'en',
+            );
+        expect(detail?.access, EpisodeAccess.locked);
+        expect(detail?.images, isEmpty);
       });
     });
 
@@ -5793,6 +5829,7 @@ void main() {
           find.byKey(const ValueKey('sign-in-error')),
           timeout: const Duration(seconds: 20),
         );
+        expect(invalidCredentialsError(), findsOneWidget);
       });
     });
   });
