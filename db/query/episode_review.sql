@@ -69,12 +69,25 @@ RETURNING id,
     submitted_by_user_id,
     decided_at;
 
+-- name: LockEpisodeListingsForEdit :many
+-- The listings of the episodes an edit touches, locked in one order so that the
+-- publication job cannot publish one of them between the edit reading its
+-- status and the edit committing.
+SELECT el.episode_id,
+    el.status
+FROM episode_listings el
+WHERE el.tenant_id = sqlc.arg('tenant_id')
+    AND el.episode_id = ANY (sqlc.arg('episode_ids')::uuid [])
+ORDER BY el.episode_id
+FOR UPDATE OF el;
+
 -- name: ReopenApprovedEpisodeReviews :many
 -- An episode edited after it was approved is no longer what was approved, so
 -- the edit takes the approval back and opens a round in the editor's name. It
 -- does so only while the episode waits for its time and its tenant requires
--- review: a published episode is not reviewed again, and with review off an
--- approval holds nothing back. One statement for every episode an edit
+-- review: a published episode is not reviewed again, since only a Tenant admin
+-- changes one while review is required, and with review off an approval holds
+-- nothing back. One statement for every episode an edit
 -- touched, which a bulk edit of a series' credits makes many of; it answers
 -- the public id of each episode it reopened, which the submission is recorded
 -- under.

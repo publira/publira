@@ -467,3 +467,74 @@ func TestDBAnUploadThatStoresNothingKeepsTheApproval(t *testing.T) {
 		t.Fatalf("review state = %q, want approved", got)
 	}
 }
+
+// A published episode is not reviewed again, so while the tenant requires
+// review only a Tenant admin changes it: an Editor's change and a catalog:write
+// key's are refused and leave the episode as it was, pages included. With
+// review off an Editor changes it as before.
+func TestDBOnlyATenantAdminChangesAPublishedEpisodeWhileReviewIsRequired(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnvWithStorage(t, &recordingStorageProvider{})
+	f := env.seedEpisodeReviewFixture(t, "REVPUB")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	seriesID := env.PG.SeedSeries(t, f.admin.Tenant.ID, testutil.SeriesSeed{PublicID: "REVPUBSER002", Title: "Published series", Published: true}).ID
+	published := env.PG.SeedEpisode(t, f.admin.Tenant.ID, seriesID, testutil.EpisodeSeed{PublicID: "REVPUBEP0002", Title: "Published", Status: testutil.EpisodeStatusPublished})
+	episodeID := published.ID.String()
+	key := createAPIKey(t, env, f.admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_WRITE)
+	ctx := context.Background()
+	series := env.seriesClient()
+
+	rename := func(ctx context.Context, title string) error {
+		_, err := series.UpdateEpisodeTitle(ctx, &publiraadminv1.UpdateEpisodeTitleRequest{Tenant: f.admin.tenantContext(), EpisodeId: episodeID, Title: title})
+		return err
+	}
+	upload := func(ctx context.Context) error {
+		_, err := series.UploadEpisodeImages(ctx, &publiraadminv1.UploadEpisodeImagesRequest{
+			Tenant:    f.admin.tenantContext(),
+			EpisodeId: episodeID,
+			Images:    []*publiraadminv1.EpisodeImageUpload{{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG}},
+		})
+		return err
+	}
+
+	for name, caller := range map[string]context.Context{
+		"an Editor":           testutil.WithBearer(ctx, f.editor.token()),
+		"a catalog:write key": testutil.WithBearer(ctx, key.Key),
+	} {
+		if err := rename(caller, "Renamed by "+name); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("UpdateEpisodeTitle by %s = %v, want permission_denied", name, err)
+		}
+		if err := upload(caller); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("UploadEpisodeImages by %s = %v, want permission_denied", name, err)
+		}
+	}
+	if count := env.countRows(t, "SELECT count(*) FROM episode_images WHERE episode_id = $1", episodeID); count != 0 {
+		t.Fatalf("pages after the refused uploads = %d, want 0", count)
+	}
+	if count := env.countRows(t, "SELECT count(*) FROM episode_translations WHERE episode_id = $1 AND title <> 'Published'", episodeID); count != 0 {
+		t.Fatalf("titles changed by the refused renames = %d, want 0", count)
+	}
+
+	// The draft beside it is still the Editor's to change.
+	if _, err := series.UpdateEpisodeTitle(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodeTitleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, Title: "Draft renamed by an Editor",
+	}); err != nil {
+		t.Fatalf("UpdateEpisodeTitle of a draft by an Editor: %v", err)
+	}
+
+	if err := rename(testutil.WithBearer(ctx, f.admin.token()), "Renamed by a Tenant admin"); err != nil {
+		t.Fatalf("UpdateEpisodeTitle by a Tenant admin: %v", err)
+	}
+	if err := upload(testutil.WithBearer(ctx, f.admin.token())); err != nil {
+		t.Fatalf("UploadEpisodeImages by a Tenant admin: %v", err)
+	}
+	if got := env.storedReviewState(t, episodeID); got != "" {
+		t.Fatalf("review state after a Tenant admin's change = %q, want none", got)
+	}
+
+	env.setEpisodeReviewRequired(t, f.admin, false)
+	if err := rename(testutil.WithBearer(ctx, f.editor.token()), "Renamed by an Editor with review off"); err != nil {
+		t.Fatalf("UpdateEpisodeTitle by an Editor with review off: %v", err)
+	}
+}

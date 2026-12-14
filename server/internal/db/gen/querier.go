@@ -4101,6 +4101,10 @@ type Querier interface {
 	// Without the lock the statement would wait inside itself and still read the
 	// listing it started on, which was not published yet.
 	LockEpisodeListingForScheduleSave(ctx context.Context, arg LockEpisodeListingForScheduleSaveParams) error
+	// The listings of the episodes an edit touches, locked in one order so that the
+	// publication job cannot publish one of them between the edit reading its
+	// status and the edit committing.
+	LockEpisodeListingsForEdit(ctx context.Context, arg LockEpisodeListingsForEditParams) ([]LockEpisodeListingsForEditRow, error)
 	// Episode ratings and the public tally kept beside them. Every statement here
 	// runs on the reader's own connection: episode_ratings is member-isolated, so a
 	// rating is written and read under the reader whose rating it is.
@@ -5054,8 +5058,9 @@ type Querier interface {
 	// An episode edited after it was approved is no longer what was approved, so
 	// the edit takes the approval back and opens a round in the editor's name. It
 	// does so only while the episode waits for its time and its tenant requires
-	// review: a published episode is not reviewed again, and with review off an
-	// approval holds nothing back. One statement for every episode an edit
+	// review: a published episode is not reviewed again, since only a Tenant admin
+	// changes one while review is required, and with review off an approval holds
+	// nothing back. One statement for every episode an edit
 	// touched, which a bulk edit of a series' credits makes many of; it answers
 	// the public id of each episode it reopened, which the submission is recorded
 	// under.

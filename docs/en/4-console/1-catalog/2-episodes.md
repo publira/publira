@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -84,7 +84,7 @@ Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each im
 
 ![Registered page images: the episode's eight pages in order, each with its number, its size, a drag handle, and Replace and Delete.](./episodes-registered-pages.png)
 
-Pages added to an episode that is already published, a page replaced or deleted, and a new order of its pages reach readers as soon as they are saved. A published episode with no pages shows readers that its pages have not been published yet.
+Pages added to an episode that is already published, a page replaced or deleted, and a new order of its pages reach readers as soon as they are saved. While the tenant [requires review](#review-before-publishing), only a Tenant admin can make these changes to a published episode. A published episode with no pages shows readers that its pages have not been published yet.
 
 Deleting pages leaves the episode's own **Spreads start** under [Page layout](#page-layout) as it was. If that page is now past the last one, the episode is shown without spreads until it has that many pages again.
 
@@ -293,7 +293,8 @@ While review is required:
 - **A Tenant admin approves it or returns it.** The episode's edit screen has a **Review** section below **Publishing settings**. While the episode is in review, a Tenant admin sees a **Comment** field there with **Approve** and **Return**. An approved episode is published at its time by `publira worker`, as any scheduled one is, and one whose time has already passed is published the moment it is approved. A comment is optional with an approval, and a return needs one saying what to fix.
 - **A returned episode keeps its time and stays unpublished.** The member of staff who submitted it gets a notification in the console titled "An episode was returned for changes", and an email quoting the comment. Once it is fixed, they choose **Submit for review** under **Publishing settings**, which submits it again without moving its time. Saving another time submits it as well.
 - **Every round is kept.** The **Review** section lists every round of the episode's review, oldest first: who submitted it and when, who approved or returned it and when, and the comment. The episode's current state is marked beside the section's title, **In review**, **Returned**, or **Approved**. Every member of the staff can read the section; an Auditor sees no control in it, and an Editor sees no **Approve** or **Return**.
-- **A change after approval sends it back to review.** An approved episode whose pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on** are changed, or that is given another time, needs approving again, since what was approved is no longer what would be published. A published episode is not reviewed again.
+- **A change after approval sends it back to review.** An approved episode whose pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on** are changed, or that is given another time, needs approving again, since what was approved is no longer what would be published.
+- **A published episode is changed by a Tenant admin alone.** A published episode is not reviewed again, so the same changes to it, which reach readers as soon as they are saved, are refused to an Editor and to an API key and left to a Tenant admin. An Editor can still take it off the site by emptying its time under **Publishing settings**, or give it a time still ahead, which puts it back in review.
 - **An episode waiting for review is not a failure.** It stays **Scheduled** past its time, and nobody is notified that it could not be published.
 - **A draft is never in review.** Emptying the time under **Publishing settings** withdraws the episode from review along with its schedule.
 

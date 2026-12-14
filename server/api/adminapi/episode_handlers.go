@@ -898,9 +898,13 @@ func (s *adminServer) UploadEpisodeImages(
 		// The new pages are no longer what was approved, so the approval is
 		// taken back before the first of them is stored: the scheduled
 		// publication job must not find the episode approved with pages
-		// nobody reviewed.
+		// nobody reviewed. The pages are stored outside any transaction, so
+		// this step has one of its own, which holds the listing while it reads
+		// whether the episode is published.
 		BeforeFirstPage: func(ctx context.Context, episodeID uuid.UUID) error {
-			return s.reopenEpisodeReview(ctx, tenant.ID, episodeID)
+			return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+				return nil, s.reopenEpisodeReview(txCtx, tenant.ID, episodeID)
+			})
 		},
 	})
 	// The pages are stored one by one, each with its own statements and objects,

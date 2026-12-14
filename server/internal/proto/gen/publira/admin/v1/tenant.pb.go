@@ -1639,7 +1639,9 @@ func (x *GetTenantEpisodeReviewSettingsRequest) GetTenant() *v1.TenantContext {
 type GetTenantEpisodeReviewSettingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether a scheduled episode waits for a Tenant admin's approval before it
-	// is published. False for a tenant that has saved nothing.
+	// is published, which also leaves every change to a published episode that
+	// would otherwise send it back to review to a Tenant admin. False for a
+	// tenant that has saved nothing.
 	EpisodeReviewRequired bool `protobuf:"varint,1,opt,name=episode_review_required,json=episodeReviewRequired,proto3" json:"episode_review_required,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
