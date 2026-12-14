@@ -1,13 +1,13 @@
 ---
 name: release
-description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release, then publishes the draft security advisories the release fixes, taken from scripts/advisory-fixes.ts at the tagged commit.
+description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release, then publishes the draft security advisories that the maintainer's release plan puts in the release, once scripts/advisory-fixes.ts shows the plan left out none that are fixed.
 ---
 
 # Cut a Release
 
 A release is a Git tag `vMAJOR.MINOR.PATCH` on the commit that merges a release pull request. Pushing the tag starts the `Release notes` workflow, which checks the version, pushes the images, and publishes the GitHub Release; nothing else in the release is done by hand. What a release number promises an operator is stated in [`docs/en/2-deployments/10-releases.md`](../../docs/en/2-deployments/10-releases.md), and what each job does and refuses is stated under **Release notes** in [`.github/workflows/README.md`](../../.github/workflows/README.md#release-notes). Read both before starting; this skill is the order in which they are acted on.
 
-A pushed tag publishes images to `ghcr.io` and a Release that operators and the website read, and neither is taken back cleanly. Every step before the tag push can be redone; check everything there.
+A pushed tag publishes images to `ghcr.io` and a Release that operators and the website read, and neither is taken back cleanly. Every step before the tag push can be redone; check everything there. The tag itself is never deleted or moved once pushed, not even when its run published nothing: releases are immutable, so a release that goes wrong after its tag is pushed is replaced by the next patch release, as [Replace a release the tag push did not publish](#replace-a-release-the-tag-push-did-not-publish) describes.
 
 ## 1. Find the previous release
 
@@ -37,13 +37,27 @@ git log --format=%s "$previous"..origin/main | sed -nE 's/.*\(#([0-9]+)\)$/\1/p'
 
 `main` is squash-merged through its queue, so every commit subject ends in `(#N)`; a commit without one reached `main` some other way, and its change has to be judged from its diff.
 
-List the draft security advisories and how far each has got at the commit the release is cut from:
+Which draft security advisories the release publishes is decided by the release plan the maintainer hands to whoever cuts the release, not by a script. Read which advisories the plan puts in this release, then list the draft advisories and how far each has got at the commit the release is cut from:
 
 ```bash
 node scripts/advisory-fixes.ts origin/main
 ```
 
-The ones under **Fixed** are the advisories this release fixes: every pull request recorded on each is merged into that commit. One under **In progress** is not, whatever else of it has merged — a stack whose top layer is still open is fixed by the release that carries that layer — and it stays a draft until then. The pull requests of a fix are among those listed above and are weighed like any other: their Upgrade notes count toward the version, and being a security fix makes a release neither larger nor smaller. The list is taken again at the commit that is tagged, in step 5.
+The list checks the plan; it does not choose. An advisory is under **Fixed** when every pull request recorded on it is merged into that commit, and under **In progress** while any of them is open — a stack whose top layer is still open is fixed by the release that carries that layer. Hold the plan against it:
+
+- An advisory under **Fixed** that the plan does not mention was left out of it: stop and ask the maintainer which release publishes it. One the plan keeps for a later release stays a draft until then, whatever the list says.
+- An advisory the plan puts in this release that is not under **Fixed** still has a fix to land: stop and say which pull request it waits on.
+- With no plan handed over, ask for one when the list has anything under **Fixed**, rather than publishing the list.
+
+Then read the description of every advisory the release will publish:
+
+```bash
+gh api repos/publira/publira/security-advisories/<GHSA-ID> --jq .description
+```
+
+Publishing makes the description public, so it must not name another advisory that this release does not publish, or describe how to reach one. When one does, tell the maintainer before going on: landing the other advisory's fix first, so that this release publishes both, is the first choice, and rewording the passage when the advisory is published, in step 8, is the fallback.
+
+The pull requests of a fix are among those listed above and are weighed like any other: their Upgrade notes count toward the version, and being a security fix makes a release neither larger nor smaller. The list is taken again at the commit that is tagged, in step 5.
 
 Then look at the diff for the changes that break an install, or the release before:
 
@@ -131,7 +145,14 @@ Stage the manifests by path and never commit with `-a`: `git switch` carries any
 
 Open the pull request with the `create-pr` skill, titled `chore(release): vX.Y.Z`. In its Summary, say why the release is a minor or a patch release, naming what decided it, so the reviewer can check the choice before the tag exists. Its own Upgrade notes are `None.`, since the release's notes are collected from the pull requests it carries, and its How to Test is `node scripts/release-version.ts check X.Y.Z`. Use `Fixes #N` when an Issue asked for this release.
 
-The pull request merges through the queue like any other. Do not merge it yourself; wait until it is merged:
+The pull request merges through the queue like any other, and whoever is carrying the release through puts it there rather than waiting for someone else to. Once it is approved and its checks have passed, add it to the merge queue, never merging it directly. The asynchronous merge API queues a pull request whether or not it is a layer of a stack, so it is the same call that queues the top of a stack, and `gh pr merge`, which the root [`AGENTS.md`](../../AGENTS.md) rules out for stacked layers, is not used here either:
+
+```bash
+gh api --method PUT repos/publira/publira/pulls/<number>/merge-async \
+  -f merge_action=merge_queue -f sha="$(gh pr view <number> --json headRefOid --jq .headRefOid)"
+```
+
+Then wait until it is merged:
 
 ```bash
 gh pr view <number> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
@@ -153,7 +174,7 @@ Before pushing the tag, list the advisories at the commit it is on:
 node scripts/advisory-fixes.ts <merge commit>
 ```
 
-Its **Fixed** list is the one step 8 publishes. A pull request that merged after step 2 and before the release pull request can be fixed there too; when the list names an advisory step 2 did not, read that pull request's Upgrade notes as in step 2 before tagging, and stop when they change the version.
+Hold it against the plan again, as in step 2: every advisory the plan puts in this release is under **Fixed**, and nothing under **Fixed** is missing from the plan. A pull request that merged after step 2 and before the release pull request can have completed a fix; when the list names an advisory step 2 did not, ask the maintainer about it as in step 2, and read that pull request's Upgrade notes before tagging, stopping when they change the version.
 
 Only a repository administrator can push a `v` tag; anyone else's push is rejected by the `release tags` tag ruleset, so ask one to push it. A tag without the `v` starts nothing. Do not create the GitHub Release by hand, before or after: the workflow creates it once the images are pushed, and a Release that already exists has its notes replaced.
 
@@ -168,16 +189,11 @@ The jobs run in order — `Check version`, then `Images` (one `Images / Build / 
 
 ### When `Check version` refuses the tag
 
-Its log names the tagged commit when `main` does not contain it, or each `package.json` that does not carry the version. Nothing was pushed to `ghcr.io` and no Release exists, so the tag can be moved. Usually the tag is on the wrong commit; otherwise the release pull request did not set the version, and a new one has to. Delete the tag locally and on the remote, then tag the right commit and push again:
-
-```bash
-git tag -d vX.Y.Z
-git push origin :refs/tags/vX.Y.Z
-```
+Its log names the tagged commit when `main` does not contain it, or each `package.json` that does not carry the version. Nothing was pushed to `ghcr.io` and no Release exists, but the tag stays where it is. Usually the tag is on the wrong commit; otherwise the release pull request did not set the version. Either way the release ships under the next patch version, as [Replace a release the tag push did not publish](#replace-a-release-the-tag-push-did-not-publish) describes.
 
 ### When `Images` or `Publish release` fails
 
-Do not move a tag that passed `Check version`: images may already be under its version. The one exception is a release `Images / Scan` holds, below. Read the failed job's log, and re-run only the failed jobs, which resumes from where it stopped and publishes the Release once the images are in:
+Read the failed job's log, and re-run only the failed jobs, which resumes from where it stopped and publishes the Release once the images are in:
 
 ```bash
 gh run rerun <run id> --failed
@@ -190,9 +206,27 @@ gh run rerun <run id> --failed
 Its log names each image, platform, advisory, and layer with a critical finding in the layers `infra/docker/` adds. Re-running only the failed jobs scans the same images again, which passes only if the advisory database changed. **Handling a finding** under [Image scan](../../.github/workflows/README.md#image-scan) says what to do about one:
 
 - A Debian package whose fix the Debian release now carries: re-run every job, `gh run rerun <run id>` without `--failed`, which builds the images again from the same commit.
-- A fix or an ignore entry that has to land in a pull request: nothing is tagged under the version yet, since `Images / Publish` never ran, and no Release exists. Once the pull request merges, open a release pull request for the same version as in step 4 — its commit is empty, since every `package.json` already carries the number — then move the tag onto the commit that merges it, as under **When `Check version` refuses the tag**, and watch the new run.
+- A fix or an ignore entry that has to land in a pull request: no Release exists, and the release ships under the next patch version once the pull request merges, as [Replace a release the tag push did not publish](#replace-a-release-the-tag-push-did-not-publish) describes.
 
-A Release found wrong after it is published is fixed by the next release, not by moving its tag.
+A Release found wrong after it is published is fixed by the next release as well.
+
+### Replace a release the tag push did not publish
+
+A tag that published no Release still spends its version, so the release it was meant to be ships as the next patch version (`X.Y.Z+1`), unless what has merged since makes it larger by step 2. Once whatever the release waits on has merged, go through steps 4 to 7 again with that version: a release pull request of its own, setting the new number, and a tag on the commit that merges it.
+
+The workflow writes the new Release's notes from the nearest release tag it descends from, which is the unpublished one whenever `main` contains it, so its Upgrade notes and list of changes start there and miss every pull request between the last published release and that tag. Once the Release is published, rewrite its body to cover the whole range, the way `Write notes` and `Publish release` would have written it from the last published release:
+
+```bash
+published=<the last release that published a Release>
+git log --format=%s "$published"..vX.Y.Z | sed -nE 's/.*\(#([0-9]+)\)$/\1/p' |
+  while read -r n; do gh pr view "$n" --json number,title,body; done |
+  jq -s --arg previousTag "$published" '{pulls: ., previousTag: $previousTag}' |
+  node scripts/upgrade-notes.ts render > /tmp/notes.md
+{ echo; gh api --method POST repos/publira/publira/releases/generate-notes \
+  -f tag_name=vX.Y.Z -f previous_tag_name="$published" --jq .body; } >> /tmp/notes.md
+```
+
+Read `/tmp/notes.md`, then write it with `gh release edit vX.Y.Z --notes-file /tmp/notes.md`, and check the Release against it in step 7 rather than against the preview from step 2.
 
 ## 7. Check the published Release
 
@@ -240,7 +274,7 @@ gh release view vX.Y.Z --json tagName,isPrerelease,isDraft,url,body
 
 ## 8. Publish the advisories the release fixes
 
-Once the Release is published, publish each advisory in the **Fixed** list taken at the tag in step 5. Read its description first: publishing makes it public, so it must not name another advisory still in draft or describe how to reach one; reword such a passage before publishing.
+Once the Release is published, publish each advisory the release plan puts in this release, which step 5 found under **Fixed** at the tag. Read its description first: publishing makes it public, so it must not name another advisory still in draft or describe how to reach one. Step 2 settles such a passage before the release when it can; one still there now is reworded before publishing.
 
 Then set the version that fixes it on every package it lists, and replace its **How to land the fix** section, which is about the work rather than the fix, with `### Patches` naming the release:
 
