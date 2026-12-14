@@ -380,6 +380,10 @@ abstract class OfflineLibrary implements EpisodePageStore {
   ///
   /// The free bodies and the catalog stay, because they were never this
   /// reader's: whoever holds the device next reads them alike.
+  ///
+  /// What is still on its way for [readerId] once this has run — a save of
+  /// a whole episode, a read answered after the account went, a position —
+  /// is refused rather than filed again, for as long as this library is open.
   Future<void> forgetReader({required String readerId});
 
   /// Episodes of [seriesPublicId] this device could open right now for

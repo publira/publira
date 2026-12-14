@@ -686,6 +686,57 @@ void main() {
     expect(await next.readUnsentProgress(readerId: other), hasLength(1));
   });
 
+  test('what reaches a forgotten reader afterwards is not filed', () async {
+    const deleted = 'SeedMMBRAAA1';
+    final library = open();
+    final paidPage = episodePageKey(_pageUrl('EP1', 1));
+    final freePage = episodePageKey(_pageUrl('EP2', 1));
+    await library.writeEpisode(_episode('EP1', ownerId: deleted, pages: 2));
+    await library.writePage(paidPage, _bytes(64, 1));
+
+    await library.forgetReader(readerId: deleted);
+    // Still on its way when the account went.
+    await library.writePage(paidPage, _bytes(64, 1));
+    await library.writePage(episodePageKey(_pageUrl('EP1', 2)), _bytes(64, 2));
+    await library.writeEpisode(_episode('EP3', ownerId: deleted));
+    await library.writeReadingPosition(
+      _seriesId,
+      'EP3',
+      readerId: deleted,
+      pageIndex: 4,
+    );
+    await library.queueUnsentProgress(
+      const UnsentProgress(
+        readerId: deleted,
+        episodeId: 'EP3',
+        episodeInternalId: 'internal-EP3',
+        finished: true,
+      ),
+    );
+    await library.writeEpisode(_episode('EP2'));
+    await library.writePage(freePage, _bytes(64, 3));
+
+    expect(await library.readPage(paidPage), isNull);
+    expect(await library.readEpisode(_seriesId, 'EP3'), isNull);
+    expect(
+      await library.readReadingPosition(_seriesId, 'EP3', readerId: deleted),
+      isNull,
+    );
+    expect(await library.readUnsentProgress(readerId: deleted), isEmpty);
+    final storage = await library.readStorage();
+    expect(
+      [
+        for (final entry in Directory('${root.path}/pages').listSync())
+          entry.uri.pathSegments.last,
+      ],
+      ['$freePage.bin'],
+    );
+    expect(
+      [for (final stored in storage.episodes) stored.episode.key],
+      [savedEpisodeKey(_seriesId, 'EP2')],
+    );
+  });
+
   test('forgetting a reader announces the change', () async {
     final library = open();
     await library.writeEpisode(_episode('EP1', ownerId: 'SeedMMBRAAA1'));
