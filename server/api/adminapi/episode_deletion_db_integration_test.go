@@ -383,6 +383,10 @@ func TestDBDeleteEpisodeRefusesWhatHasToBeKept(t *testing.T) {
 			f.exec(t, "INSERT INTO store_purchase_intents (id, tenant_id, user_id, episode_id, price, product_id, currency) VALUES ($1, $2, $3, $4, 120, 'com.example.episode.120', $5)",
 				uuid.Must(uuid.NewV7()), tenantID, f.reader.ID, episode.ID, f.env.PG.TenantCurrency(t, tenantID))
 		}, rpcerrors.ReasonEpisodePaymentPending},
+		{"a store payment sheet set aside for a newer one, which a late transaction can still use", func(t *testing.T, episode testutil.Episode) {
+			f.exec(t, "INSERT INTO store_purchase_intents (id, tenant_id, user_id, episode_id, price, product_id, currency, consumed_at, superseded_at) VALUES ($1, $2, $3, $4, 120, 'com.example.episode.120', $5, now(), now())",
+				uuid.Must(uuid.NewV7()), tenantID, f.reader.ID, episode.ID, f.env.PG.TenantCurrency(t, tenantID))
+		}, rpcerrors.ReasonEpisodePaymentPending},
 		{"a bundle checkout that can still be paid", func(t *testing.T, episode testutil.Episode) {
 			bundleID := uuid.Must(uuid.NewV7())
 			f.exec(t, "INSERT INTO series_bundles (id, tenant_id, series_id, user_id, idempotency_key, price) VALUES ($1, $2, $3, $4, $5, 120)", bundleID, tenantID, f.series.ID, f.reader.ID, f.publicID("bundle-"))

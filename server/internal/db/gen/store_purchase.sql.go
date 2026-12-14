@@ -77,10 +77,14 @@ func (q *Queries) ApplyUnappliedStoreRefundToPurchase(ctx context.Context, arg A
 
 const ConsumeStorePurchaseIntent = `-- name: ConsumeStorePurchaseIntent :exec
 UPDATE store_purchase_intents
-SET consumed_at = NOW()
+SET consumed_at = NOW(),
+    superseded_at = NULL
 WHERE tenant_id = $1
     AND id = $2
-    AND consumed_at IS NULL
+    AND (
+        consumed_at IS NULL
+        OR superseded_at IS NOT NULL
+    )
 `
 
 type ConsumeStorePurchaseIntentParams struct {
@@ -88,6 +92,8 @@ type ConsumeStorePurchaseIntentParams struct {
 	ID       uuid.UUID `json:"id"`
 }
 
+// A superseded intent is consumed too, by a transaction the store charged on
+// it while it lived, which clears superseded_at.
 func (q *Queries) ConsumeStorePurchaseIntent(ctx context.Context, arg ConsumeStorePurchaseIntentParams) error {
 	_, err := q.db.ExecContext(ctx, ConsumeStorePurchaseIntent, arg.TenantID, arg.ID)
 	return err
@@ -398,7 +404,7 @@ func (q *Queries) HoldUnappliedStoreRefund(ctx context.Context, arg HoldUnapplie
 }
 
 const LockStorePurchaseIntent = `-- name: LockStorePurchaseIntent :one
-SELECT id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at
+SELECT id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at, superseded_at
 FROM store_purchase_intents
 WHERE tenant_id = $1
     AND id = $2
@@ -435,6 +441,7 @@ func (q *Queries) LockStorePurchaseIntent(ctx context.Context, arg LockStorePurc
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.OpenedAt,
+		&i.SupersededAt,
 	)
 	return i, err
 }
@@ -492,14 +499,8 @@ VALUES (
 )
 ON CONFLICT (tenant_id, user_id, coin_pack_id, product_id) WHERE consumed_at IS NULL AND coin_pack_id IS NOT NULL DO
 UPDATE
-SET product_id = EXCLUDED.product_id,
-    price = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
-    currency = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
-    coins = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.coins ELSE store_purchase_intents.coins END,
-    bonus_coins = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.bonus_coins ELSE store_purchase_intents.bonus_coins END,
-    coin_expiry_days = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.coin_expiry_days ELSE store_purchase_intents.coin_expiry_days END,
-    opened_at = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
-RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at
+SET product_id = EXCLUDED.product_id
+RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at, superseded_at
 `
 
 type OpenStoreCoinPackPurchaseIntentParams struct {
@@ -513,14 +514,12 @@ type OpenStoreCoinPackPurchaseIntentParams struct {
 	Coins          int32     `json:"coins"`
 	BonusCoins     int32     `json:"bonus_coins"`
 	CoinExpiryDays int32     `json:"coin_expiry_days"`
-	LapsedBefore   time.Time `json:"lapsed_before"`
 }
 
 // Opens the reader's intent to buy a pack as a store product, or answers the
 // one already open for the same pack and product, as
-// OpenStorePurchaseIntent does for an episode, with the terms it was opened
-// on while its lifetime lasts and the pack's terms in force now once it has
-// outlived it.
+// OpenStorePurchaseIntent does for an episode, with the terms it was first
+// opened on.
 func (q *Queries) OpenStoreCoinPackPurchaseIntent(ctx context.Context, arg OpenStoreCoinPackPurchaseIntentParams) (StorePurchaseIntent, error) {
 	row := q.db.QueryRowContext(ctx, OpenStoreCoinPackPurchaseIntent,
 		arg.ID,
@@ -533,7 +532,6 @@ func (q *Queries) OpenStoreCoinPackPurchaseIntent(ctx context.Context, arg OpenS
 		arg.Coins,
 		arg.BonusCoins,
 		arg.CoinExpiryDays,
-		arg.LapsedBefore,
 	)
 	var i StorePurchaseIntent
 	err := row.Scan(
@@ -555,6 +553,7 @@ func (q *Queries) OpenStoreCoinPackPurchaseIntent(ctx context.Context, arg OpenS
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.OpenedAt,
+		&i.SupersededAt,
 	)
 	return i, err
 }
@@ -591,12 +590,8 @@ SET product_id = EXCLUDED.product_id,
     -- price it was opened at; the code that brought the price there is the one
     -- the reader asked with last, which the purchase records.
     list_price = EXCLUDED.list_price,
-    promotion_code_id = EXCLUDED.promotion_code_id,
-    price = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
-    currency = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
-    reading_period_hours = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN EXCLUDED.reading_period_hours ELSE store_purchase_intents.reading_period_hours END,
-    opened_at = CASE WHEN store_purchase_intents.opened_at <= $11::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
-RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at
+    promotion_code_id = EXCLUDED.promotion_code_id
+RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at, superseded_at
 `
 
 type OpenStorePurchaseIntentParams struct {
@@ -610,16 +605,13 @@ type OpenStorePurchaseIntentParams struct {
 	Currency           string        `json:"currency"`
 	ListPrice          sql.NullInt32 `json:"list_price"`
 	PromotionCodeID    uuid.NullUUID `json:"promotion_code_id"`
-	LapsedBefore       time.Time     `json:"lapsed_before"`
 }
 
 // Opens the reader's intent to buy an episode as a store product, or answers
 // the one already open for the same episode and product, so asking again adds
-// no row. The update is what makes the existing row come back, with the terms
-// it was opened on while its lifetime lasts. One opened at or before
-// lapsed_before has outlived it and takes the terms in force now, and its
-// lifetime starts again: a transaction made after the lifetime does not
-// consume an intent, so one the reader asks for again has to be good again.
+// no row. The no-op update is what makes the existing row come back, with the
+// terms it was first opened on; SupersedeLapsedStorePurchaseIntent has already
+// taken one that outlived them out of the way.
 func (q *Queries) OpenStorePurchaseIntent(ctx context.Context, arg OpenStorePurchaseIntentParams) (StorePurchaseIntent, error) {
 	row := q.db.QueryRowContext(ctx, OpenStorePurchaseIntent,
 		arg.ID,
@@ -632,7 +624,6 @@ func (q *Queries) OpenStorePurchaseIntent(ctx context.Context, arg OpenStorePurc
 		arg.Currency,
 		arg.ListPrice,
 		arg.PromotionCodeID,
-		arg.LapsedBefore,
 	)
 	var i StorePurchaseIntent
 	err := row.Scan(
@@ -654,6 +645,7 @@ func (q *Queries) OpenStorePurchaseIntent(ctx context.Context, arg OpenStorePurc
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.OpenedAt,
+		&i.SupersededAt,
 	)
 	return i, err
 }
@@ -681,29 +673,24 @@ VALUES (
 )
 ON CONFLICT (tenant_id, user_id, episode_id, product_id) WHERE consumed_at IS NULL DO
 UPDATE
-SET product_id = EXCLUDED.product_id,
-    price = CASE WHEN store_purchase_intents.opened_at <= $8::timestamptz THEN EXCLUDED.price ELSE store_purchase_intents.price END,
-    currency = CASE WHEN store_purchase_intents.opened_at <= $8::timestamptz THEN EXCLUDED.currency ELSE store_purchase_intents.currency END,
-    opened_at = CASE WHEN store_purchase_intents.opened_at <= $8::timestamptz THEN NOW() ELSE store_purchase_intents.opened_at END
-RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at
+SET product_id = EXCLUDED.product_id
+RETURNING id, tenant_id, user_id, episode_id, price, product_id, reading_period_hours, created_at, consumed_at, currency, coin_pack_id, coins, bonus_coins, coin_expiry_days, kind, list_price, promotion_code_id, opened_at, superseded_at
 `
 
 type OpenStoreTipIntentParams struct {
-	ID           uuid.UUID `json:"id"`
-	TenantID     uuid.UUID `json:"tenant_id"`
-	UserID       uuid.UUID `json:"user_id"`
-	EpisodeID    uuid.UUID `json:"episode_id"`
-	Price        int32     `json:"price"`
-	ProductID    string    `json:"product_id"`
-	Currency     string    `json:"currency"`
-	LapsedBefore time.Time `json:"lapsed_before"`
+	ID        uuid.UUID `json:"id"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+	Price     int32     `json:"price"`
+	ProductID string    `json:"product_id"`
+	Currency  string    `json:"currency"`
 }
 
 // Opens the reader's intent to tip the Authors of an episode as a store
 // product, or answers the one already open for the same episode and amount,
-// as OpenStorePurchaseIntent does for a purchase, lifetime included. The
-// product names the amount, so a tip and a purchase of the episode never
-// share an intent.
+// as OpenStorePurchaseIntent does for a purchase. The product names the
+// amount, so a tip and a purchase of the episode never share an intent.
 func (q *Queries) OpenStoreTipIntent(ctx context.Context, arg OpenStoreTipIntentParams) (StorePurchaseIntent, error) {
 	row := q.db.QueryRowContext(ctx, OpenStoreTipIntent,
 		arg.ID,
@@ -713,7 +700,6 @@ func (q *Queries) OpenStoreTipIntent(ctx context.Context, arg OpenStoreTipIntent
 		arg.Price,
 		arg.ProductID,
 		arg.Currency,
-		arg.LapsedBefore,
 	)
 	var i StorePurchaseIntent
 	err := row.Scan(
@@ -735,6 +721,7 @@ func (q *Queries) OpenStoreTipIntent(ctx context.Context, arg OpenStoreTipIntent
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.OpenedAt,
+		&i.SupersededAt,
 	)
 	return i, err
 }
@@ -816,5 +803,44 @@ type ReleaseUnappliedStoreRefundParams struct {
 
 func (q *Queries) ReleaseUnappliedStoreRefund(ctx context.Context, arg ReleaseUnappliedStoreRefundParams) error {
 	_, err := q.db.ExecContext(ctx, ReleaseUnappliedStoreRefund, arg.TenantID, arg.Store, arg.StoreTransactionID)
+	return err
+}
+
+const SupersedeLapsedStorePurchaseIntent = `-- name: SupersedeLapsedStorePurchaseIntent :exec
+UPDATE store_purchase_intents
+SET consumed_at = NOW(),
+    superseded_at = NOW()
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND product_id = $3
+    AND episode_id IS NOT DISTINCT FROM $4::uuid
+    AND coin_pack_id IS NOT DISTINCT FROM $5::uuid
+    AND consumed_at IS NULL
+    AND opened_at <= $6::timestamptz
+`
+
+type SupersedeLapsedStorePurchaseIntentParams struct {
+	TenantID     uuid.UUID     `json:"tenant_id"`
+	UserID       uuid.UUID     `json:"user_id"`
+	ProductID    string        `json:"product_id"`
+	EpisodeID    uuid.NullUUID `json:"episode_id"`
+	CoinPackID   uuid.NullUUID `json:"coin_pack_id"`
+	LapsedBefore time.Time     `json:"lapsed_before"`
+}
+
+// Takes the reader's open intent for the episode or the pack and the product
+// out of the way once it has outlived its lifetime, opened at or before
+// lapsed_before, so the intent opened next is a new one on the terms in force
+// now. The lapsed one keeps its id and its terms, for a transaction the store
+// charged on it while it lived and the app confirms later.
+func (q *Queries) SupersedeLapsedStorePurchaseIntent(ctx context.Context, arg SupersedeLapsedStorePurchaseIntentParams) error {
+	_, err := q.db.ExecContext(ctx, SupersedeLapsedStorePurchaseIntent,
+		arg.TenantID,
+		arg.UserID,
+		arg.ProductID,
+		arg.EpisodeID,
+		arg.CoinPackID,
+		arg.LapsedBefore,
+	)
 	return err
 }

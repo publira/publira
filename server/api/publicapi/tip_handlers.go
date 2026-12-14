@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -240,15 +239,18 @@ func (s *apiServer) StartStoreTip(
 	if err != nil {
 		return nil, err
 	}
+	productID := storeproduct.TipProductID(req.Amount)
+	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
+		return nil, err
+	}
 	intent, err := queries.OpenStoreTipIntent(ctx, dbmodels.OpenStoreTipIntentParams{
-		ID:           uuid.Must(uuid.NewV7()),
-		TenantID:     tenant.ID,
-		UserID:       user.ID,
-		EpisodeID:    episode.ID,
-		Price:        req.Amount,
-		ProductID:    storeproduct.TipProductID(req.Amount),
-		Currency:     currency,
-		LapsedBefore: storePurchaseIntentLapsedBefore(time.Now()),
+		ID:        uuid.Must(uuid.NewV7()),
+		TenantID:  tenant.ID,
+		UserID:    user.ID,
+		EpisodeID: episode.ID,
+		Price:     req.Amount,
+		ProductID: productID,
+		Currency:  currency,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to open a store tip intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())

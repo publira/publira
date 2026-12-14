@@ -105,10 +105,10 @@ func TestDBBuyingACoinPackThroughTheAppStoreGrantsItsCoins(t *testing.T) {
 	}
 }
 
-// A pack's intent asked for again after it outlived its lifetime takes the
-// pack's terms in force now rather than the bonus the pack had when the
-// intent was first opened.
-func TestDBStartStorePurchaseRenewsALapsedPackIntentOnThePacksTermsNow(t *testing.T) {
+// A pack's intent asked for again after it outlived its lifetime is set aside,
+// and the new one is opened on the pack's terms in force now rather than the
+// bonus the pack had when the first was opened.
+func TestDBStartStorePurchaseOpensANewPackIntentOnThePacksTermsNow(t *testing.T) {
 	t.Parallel()
 
 	env := newCoinPackStoreEnv(t)
@@ -122,8 +122,8 @@ func TestDBStartStorePurchaseRenewsALapsedPackIntentOnThePacksTermsNow(t *testin
 	}
 	env.openIntentAt(t, intent.GetIntentId(), time.Now().Add(-storePurchaseIntentLifetime-time.Hour))
 	renewed, err := env.startPack(publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
-	if err != nil || renewed.GetIntentId() != intent.GetIntentId() {
-		t.Fatalf("a start on a lapsed intent = (%v, %v), want the same intent %s", renewed, err, intent.GetIntentId())
+	if err != nil || renewed.GetIntentId() == intent.GetIntentId() {
+		t.Fatalf("a start on a lapsed intent = (%v, %v), want a new intent", renewed, err)
 	}
 
 	transaction := env.appStoreTransaction("2000000000000510", renewed)
@@ -137,6 +137,55 @@ func TestDBStartStorePurchaseRenewsALapsedPackIntentOnThePacksTermsNow(t *testin
 	}
 	if got := env.balance(t).GetCoins(); got != 1000 {
 		t.Fatalf("balance = %d, want 1,000", got)
+	}
+}
+
+// A pack the store charged for while its intent lived is granted on the terms
+// of that intent, although the app confirms it only after a start set the
+// intent aside for a new one, and the new one stays open.
+func TestDBConfirmStorePurchaseGrantsAPackOnTheTermsOfTheSupersededIntentItWasBoughtOn(t *testing.T) {
+	t.Parallel()
+
+	env := newCoinPackStoreEnv(t)
+
+	intent, err := env.startPack(publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	if err != nil {
+		t.Fatalf("StartStorePurchase: %v", err)
+	}
+	openedAt := time.Now().Add(-storePurchaseIntentLifetime - time.Hour)
+	env.openIntentAt(t, intent.GetIntentId(), openedAt)
+	transaction := env.appStoreTransaction("2000000000000511", intent)
+	transaction.PurchaseDate = openedAt.Add(time.Minute).UnixMilli()
+	env.appStore.transactions[transaction.TransactionID] = transaction
+
+	if _, err := env.pg.DB.ExecContext(context.Background(), `UPDATE tenant_coin_packs SET bonus_coins = 0 WHERE id = $1`, env.pack.ID); err != nil {
+		t.Fatalf("edit the pack: %v", err)
+	}
+	renewed, err := env.startPack(publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
+	if err != nil || renewed.GetIntentId() == intent.GetIntentId() {
+		t.Fatalf("a start on a lapsed intent = (%v, %v), want a new intent", renewed, err)
+	}
+
+	purchase, err := env.confirmAppStore(t, env.token, transaction)
+	if err != nil {
+		t.Fatalf("ConfirmStorePurchase: %v", err)
+	}
+	if pack := purchase.GetCoinPack(); pack.GetCoins() != 1000 || pack.GetBonusCoins() != 100 {
+		t.Fatalf("purchased pack = %+v, want the 1,000 coins and 100 bonus coins the intent was opened on", pack)
+	}
+	if got := env.balance(t).GetCoins(); got != 1100 {
+		t.Fatalf("balance = %d, want 1,100", got)
+	}
+	if got := env.count(t, `SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND consumed_at IS NOT NULL AND superseded_at IS NULL`, intent.GetIntentId()); got != 1 {
+		t.Fatal("the superseded intent was not consumed by the purchase")
+	}
+	if got := env.count(t, `SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND consumed_at IS NULL`, renewed.GetIntentId()); got != 1 {
+		t.Fatal("the new intent did not stay open")
+	}
+	// Sent again, the transaction is answered with the purchase it became
+	// rather than refused as one whose intent was used.
+	if again, err := env.confirmAppStore(t, env.token, transaction); err != nil || again.GetId() != purchase.GetId() {
+		t.Fatalf("a second confirmation = (%v, %v), want the purchase %s", again, err, purchase.GetId())
 	}
 }
 

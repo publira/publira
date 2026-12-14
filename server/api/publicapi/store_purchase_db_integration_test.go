@@ -1015,9 +1015,9 @@ func TestDBConfirmStorePurchaseRecordsATransactionBoughtInTimeAndConfirmedLate(t
 }
 
 // An intent asked for again keeps the terms it was opened on while it lives.
-// One that has outlived them takes the terms in force now and lives again,
-// under the same id, so a transaction that already carries it still finds it.
-func TestDBStartStorePurchaseRenewsALapsedIntentOnTheTermsInForceNow(t *testing.T) {
+// One that has outlived them is set aside with its terms, and a new intent is
+// opened on the terms in force now.
+func TestDBStartStorePurchaseOpensANewIntentOnTheTermsInForceOnceTheOpenOneLapsed(t *testing.T) {
 	t.Parallel()
 
 	env := newStorePurchaseEnv(t)
@@ -1031,11 +1031,11 @@ func TestDBStartStorePurchaseRenewsALapsedIntentOnTheTermsInForceNow(t *testing.
 		"UPDATE episode_listings SET reading_period_hours = NULL WHERE episode_id = $1", env.episode.ID); err != nil {
 		t.Fatalf("clear reading period: %v", err)
 	}
-	readingPeriod := func() sql.NullInt32 {
+	readingPeriod := func(intentID string) sql.NullInt32 {
 		t.Helper()
 		var hours sql.NullInt32
 		if err := env.pg.DB.QueryRowContext(ctx,
-			"SELECT reading_period_hours FROM store_purchase_intents WHERE id = $1", first.IntentId).Scan(&hours); err != nil {
+			"SELECT reading_period_hours FROM store_purchase_intents WHERE id = $1", intentID).Scan(&hours); err != nil {
 			t.Fatalf("read the intent: %v", err)
 		}
 		return hours
@@ -1044,28 +1044,32 @@ func TestDBStartStorePurchaseRenewsALapsedIntentOnTheTermsInForceNow(t *testing.
 	if again := env.start(t, env.token); again.IntentId != first.IntentId {
 		t.Fatalf("a second start opened intent %s, want the open one %s", again.IntentId, first.IntentId)
 	}
-	if hours := readingPeriod(); !hours.Valid || hours.Int32 != 48 {
+	if hours := readingPeriod(first.IntentId); !hours.Valid || hours.Int32 != 48 {
 		t.Fatalf("reading period of an intent asked for again = %v, want the 48 hours it was opened on", hours)
 	}
 
 	env.openIntentAt(t, first.IntentId, time.Now().Add(-storePurchaseIntentLifetime-time.Hour))
-	if renewed := env.start(t, env.token); renewed.IntentId != first.IntentId {
-		t.Fatalf("a start on a lapsed intent opened intent %s, want the same one %s", renewed.IntentId, first.IntentId)
+	renewed := env.start(t, env.token)
+	if renewed.IntentId == first.IntentId {
+		t.Fatal("a start on a lapsed intent answered it again, want a new intent")
 	}
-	if hours := readingPeriod(); hours.Valid {
-		t.Fatalf("reading period of a renewed intent = %v, want none, as the episode is sold now", hours)
+	if hours := readingPeriod(renewed.IntentId); hours.Valid {
+		t.Fatalf("reading period of the new intent = %v, want none, as the episode is sold now", hours)
 	}
-	if got := env.count(t, "SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND opened_at > NOW() - interval '1 minute'", first.IntentId); got != 1 {
-		t.Fatal("a renewed intent was not opened again now")
+	if hours := readingPeriod(first.IntentId); !hours.Valid || hours.Int32 != 48 {
+		t.Fatalf("reading period of the lapsed intent = %v, want the 48 hours it was opened on, kept", hours)
+	}
+	if got := env.count(t, "SELECT count(*) FROM store_purchase_intents WHERE id = $1 AND superseded_at IS NOT NULL", first.IntentId); got != 1 {
+		t.Fatal("the lapsed intent was not set aside")
 	}
 
-	transaction := env.appStoreTransaction("2000000000000062", first)
+	transaction := env.appStoreTransaction("2000000000000062", renewed)
 	env.appStore.transactions[transaction.TransactionID] = transaction
 	purchase, err := env.confirmAppStore(t, env.token, transaction)
 	if err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
 	if purchase.ExpiresAt != "" {
-		t.Fatalf("expires_at = %q, want none, as the renewed intent was opened on", purchase.ExpiresAt)
+		t.Fatalf("expires_at = %q, want none, as the new intent was opened on", purchase.ExpiresAt)
 	}
 }

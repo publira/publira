@@ -40,11 +40,23 @@ const (
 // which the store charges for days after the payment sheet closed.
 const storePurchaseIntentLifetime = 7 * 24 * time.Hour
 
-// storePurchaseIntentLapsedBefore is the instant at or before which an
-// intent opened has outlived its lifetime at now, so opening it again gives
-// it the terms in force now.
-func storePurchaseIntentLapsedBefore(now time.Time) time.Time {
-	return now.Add(-storePurchaseIntentLifetime)
+// supersedeLapsedStorePurchaseIntent sets aside the reader's open intent for
+// the episode or the pack and productID once it has outlived its lifetime, so
+// the intent the caller opens next is a new one, with a new id, on the terms
+// in force now. The lapsed one is not changed, since a transaction the store
+// charged on it while it lived still names it and is recorded on its terms.
+func (s *apiServer) supersedeLapsedStorePurchaseIntent(ctx context.Context, queries Querier, tenantID, userID uuid.UUID, episodeID, coinPackID uuid.NullUUID, productID string) error {
+	if err := queries.SupersedeLapsedStorePurchaseIntent(ctx, dbmodels.SupersedeLapsedStorePurchaseIntentParams{
+		TenantID:     tenantID,
+		UserID:       userID,
+		ProductID:    productID,
+		EpisodeID:    episodeID,
+		CoinPackID:   coinPackID,
+		LapsedBefore: time.Now().Add(-storePurchaseIntentLifetime),
+	}); err != nil {
+		return s.internalDBError(ctx, "failed to supersede a lapsed store purchase intent", err, "tenant_id", tenantID.String(), "product_id", productID)
+	}
+	return nil
 }
 
 // appStoreTransactions is the part of the App Store Server API a confirmation
@@ -174,6 +186,10 @@ func (s *apiServer) StartStorePurchase(
 		promotionCodeID = uuid.NullUUID{UUID: applied.id, Valid: true}
 		price = applied.price
 	}
+	productID := storeproduct.ProductID(price)
+	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
+		return nil, err
+	}
 	// The intent keeps the price for its lifetime, so a campaign ending before
 	// the store charges the reader does not change what it is recorded at.
 	intent, err := queries.OpenStorePurchaseIntent(ctx, dbmodels.OpenStorePurchaseIntentParams{
@@ -183,13 +199,12 @@ func (s *apiServer) StartStorePurchase(
 		EpisodeID: episode.ID,
 		Price:     price,
 		Currency:  currency,
-		ProductID: storeproduct.ProductID(price),
+		ProductID: productID,
 		// The terms the payment sheet opens on, which the purchase keeps however
 		// long the confirmation takes to arrive.
 		ReadingPeriodHours: episode.ReadingPeriodHours,
 		ListPrice:          listPrice,
 		PromotionCodeID:    promotionCodeID,
-		LapsedBefore:       storePurchaseIntentLapsedBefore(time.Now()),
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to open a store purchase intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
@@ -615,7 +630,9 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	if intent.UserID != userID {
 		return nil, connect.NewError(connect.CodePermissionDenied, "purchase intent belongs to another reader")
 	}
-	if intent.ConsumedAt.Valid {
+	// A superseded intent was set aside unused, and the lifetime below
+	// decides whether the transaction was charged while it lived.
+	if intent.ConsumedAt.Valid && !intent.SupersededAt.Valid {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "purchase intent has already been used")
 	}
 	if intent.ProductID != transaction.productID {

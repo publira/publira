@@ -193,6 +193,8 @@ type Querier interface {
 	ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error)
 	// Takes back what a grant has left and records it closed.
 	CloseCoinGrant(ctx context.Context, arg CloseCoinGrantParams) error
+	// A superseded intent is consumed too, by a transaction the store charged on
+	// it while it lived, which clears superseded_at.
 	ConsumeStorePurchaseIntent(ctx context.Context, arg ConsumeStorePurchaseIntentParams) error
 	ConsumeStoreSubscriptionIntent(ctx context.Context, arg ConsumeStoreSubscriptionIntentParams) error
 	CountActiveTenants(ctx context.Context) (int32, error)
@@ -4675,17 +4677,14 @@ type Querier interface {
 	OpenEpisodeReview(ctx context.Context, arg OpenEpisodeReviewParams) error
 	// Opens the reader's intent to buy a pack as a store product, or answers the
 	// one already open for the same pack and product, as
-	// OpenStorePurchaseIntent does for an episode, with the terms it was opened
-	// on while its lifetime lasts and the pack's terms in force now once it has
-	// outlived it.
+	// OpenStorePurchaseIntent does for an episode, with the terms it was first
+	// opened on.
 	OpenStoreCoinPackPurchaseIntent(ctx context.Context, arg OpenStoreCoinPackPurchaseIntentParams) (StorePurchaseIntent, error)
 	// Opens the reader's intent to buy an episode as a store product, or answers
 	// the one already open for the same episode and product, so asking again adds
-	// no row. The update is what makes the existing row come back, with the terms
-	// it was opened on while its lifetime lasts. One opened at or before
-	// lapsed_before has outlived it and takes the terms in force now, and its
-	// lifetime starts again: a transaction made after the lifetime does not
-	// consume an intent, so one the reader asks for again has to be good again.
+	// no row. The no-op update is what makes the existing row come back, with the
+	// terms it was first opened on; SupersedeLapsedStorePurchaseIntent has already
+	// taken one that outlived them out of the way.
 	OpenStorePurchaseIntent(ctx context.Context, arg OpenStorePurchaseIntentParams) (StorePurchaseIntent, error)
 	// Opens the reader's intent to subscribe to a plan as a store product, or
 	// answers the one already open for the same plan and product, so asking again
@@ -4693,9 +4692,8 @@ type Querier interface {
 	OpenStoreSubscriptionIntent(ctx context.Context, arg OpenStoreSubscriptionIntentParams) (StoreSubscriptionIntent, error)
 	// Opens the reader's intent to tip the Authors of an episode as a store
 	// product, or answers the one already open for the same episode and amount,
-	// as OpenStorePurchaseIntent does for a purchase, lifetime included. The
-	// product names the amount, so a tip and a purchase of the episode never
-	// share an intent.
+	// as OpenStorePurchaseIntent does for a purchase. The product names the
+	// amount, so a tip and a purchase of the episode never share an intent.
 	OpenStoreTipIntent(ctx context.Context, arg OpenStoreTipIntentParams) (StorePurchaseIntent, error)
 	// Run in the transaction that publishes the episode, by the scheduled
 	// publication job and by the console alike: an episode published while its
@@ -5327,6 +5325,12 @@ type Querier interface {
 	// ended as far as the reader's next checkout is concerned: Stripe's
 	// notification about it is still on its way.
 	SubscriptionHasEnded(ctx context.Context, arg SubscriptionHasEndedParams) (bool, error)
+	// Takes the reader's open intent for the episode or the pack and the product
+	// out of the way once it has outlived its lifetime, opened at or before
+	// lapsed_before, so the intent opened next is a new one on the terms in force
+	// now. The lapsed one keeps its id and its terms, for a transaction the store
+	// charged on it while it lived and the app confirms later.
+	SupersedeLapsedStorePurchaseIntent(ctx context.Context, arg SupersedeLapsedStorePurchaseIntentParams) error
 	// Suspends an account and invalidates the sessions it holds. An account that
 	// is already suspended is no rows, like another tenant's. Keeping the tenant an
 	// active tenant_admin is the handler's, which checks before this runs.

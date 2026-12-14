@@ -164,7 +164,10 @@ SELECT (
                 FROM store_purchase_intents i
                 WHERE i.tenant_id = $1
                     AND i.episode_id = $2::uuid
-                    AND i.consumed_at IS NULL
+                    AND (
+                        i.consumed_at IS NULL
+                        OR i.superseded_at IS NOT NULL
+                    )
             )
             OR EXISTS (
                 SELECT 1

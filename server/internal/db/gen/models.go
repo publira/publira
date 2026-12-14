@@ -1540,6 +1540,7 @@ type StorePurchaseIntent struct {
 	ListPrice          sql.NullInt32 `json:"list_price"`
 	PromotionCodeID    uuid.NullUUID `json:"promotion_code_id"`
 	OpenedAt           time.Time     `json:"opened_at"`
+	SupersededAt       sql.NullTime  `json:"superseded_at"`
 }
 
 type StoreSubscriptionIntent struct {
