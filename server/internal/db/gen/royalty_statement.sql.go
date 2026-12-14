@@ -15,6 +15,26 @@ import (
 	"github.com/lib/pq"
 )
 
+const EraseTenantRoyaltyStatements = `-- name: EraseTenantRoyaltyStatements :one
+SELECT erase_tenant_royalty_statements($1::uuid, $2::text, $3::integer)::bigint AS erased
+`
+
+type EraseTenantRoyaltyStatementsParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	TableName string    `json:"table_name"`
+	BatchSize int32     `json:"batch_size"`
+}
+
+// Deletes up to batch_size rows of a tenant marked for deletion from one of
+// the tables its royalty statements are kept in, through the one function
+// that may: no role the processes connect as rewrites or removes a statement.
+func (q *Queries) EraseTenantRoyaltyStatements(ctx context.Context, arg EraseTenantRoyaltyStatementsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, EraseTenantRoyaltyStatements, arg.TenantID, arg.TableName, arg.BatchSize)
+	var erased int64
+	err := row.Scan(&erased)
+	return erased, err
+}
+
 const GetRoyaltyAdjustmentTotalForPeriod = `-- name: GetRoyaltyAdjustmentTotalForPeriod :one
 SELECT (
     COALESCE((

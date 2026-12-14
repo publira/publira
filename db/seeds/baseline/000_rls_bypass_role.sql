@@ -323,6 +323,35 @@ $$;
 -- SECURITY DEFINER trigger function audit_logs_keep_deleted_actor.
 REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
 
+-- A closed royalty statement is what a publisher pays from, and Publira only
+-- ever adds one: no app role rewrites what a statement holds, and only the
+-- worker's erasure of a tenant marked for deletion removes it, through the
+-- SECURITY DEFINER function erase_tenant_royalty_statements. The trigger
+-- royalty_statements_refuse_changes refuses the same changes, so the
+-- privileges are the first refusal rather than the only one. A referential
+-- action — a deleted creator nulling its reference, a deleted tenant taking its
+-- statements along — runs with the rights of the table's owner and needs none
+-- of them.
+REVOKE UPDATE ON
+    royalty_statements,
+    royalty_statement_lines,
+    royalty_statement_purchases,
+    royalty_statement_subscription_payments,
+    royalty_statement_subscription_parts,
+    royalty_statement_creator_subtotals
+FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public, publira_ticker;
+-- The maintenance role keeps DELETE because the worker of the release before
+-- erases a marked tenant's statements with it, and keeps running while an
+-- upgrade replaces it (#7441).
+REVOKE DELETE ON
+    royalty_statements,
+    royalty_statement_lines,
+    royalty_statement_purchases,
+    royalty_statement_subscription_payments,
+    royalty_statement_subscription_parts,
+    royalty_statement_creator_subtotals
+FROM publira_platform, publira_outbox, publira_admin, publira_public, publira_ticker;
+
 -- That function runs as the owner of audit_logs, and a role may attach any
 -- trigger function it can execute to a table of its own, so EXECUTE is taken
 -- from PUBLIC. It is taken here rather than in the migration because a
@@ -346,6 +375,7 @@ REVOKE EXECUTE ON FUNCTION
     public.count_announcement_deliveries(uuid),
     public.count_announcement_opens(uuid),
     public.erase_tenant_audit_logs(uuid, integer),
+    public.erase_tenant_royalty_statements(uuid, text, integer),
     public.tenant_api_key_is_live(text, bytea)
 FROM PUBLIC;
 
@@ -356,9 +386,13 @@ FROM PUBLIC;
 -- reaches its images through foreign keys, which no policy filters.
 GRANT EXECUTE ON FUNCTION public.tenant_image_shown_by_brand_mark(uuid, uuid) TO publira_admin, publira_content_stats;
 
--- erase_tenant_audit_logs is the worker's erasure of a tenant an operator
--- asked to delete, which runs on the maintenance pool.
-GRANT EXECUTE ON FUNCTION public.erase_tenant_audit_logs(uuid, integer) TO publira_content_stats;
+-- erase_tenant_audit_logs and erase_tenant_royalty_statements are the worker's
+-- erasure of a tenant an operator asked to delete, which runs on the
+-- maintenance pool.
+GRANT EXECUTE ON FUNCTION
+    public.erase_tenant_audit_logs(uuid, integer),
+    public.erase_tenant_royalty_statements(uuid, text, integer)
+TO publira_content_stats;
 
 -- count_announcement_audience is the console's: an editor sees how many readers
 -- an audience reaches before delivering to it.

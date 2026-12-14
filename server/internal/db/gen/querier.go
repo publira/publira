@@ -926,6 +926,10 @@ type Querier interface {
 	// deletion, through the one function that may: the log is append-only for
 	// every role the processes connect as.
 	EraseTenantAuditLogs(ctx context.Context, arg EraseTenantAuditLogsParams) (int64, error)
+	// Deletes up to batch_size rows of a tenant marked for deletion from one of
+	// the tables its royalty statements are kept in, through the one function
+	// that may: no role the processes connect as rewrites or removes a statement.
+	EraseTenantRoyaltyStatements(ctx context.Context, arg EraseTenantRoyaltyStatementsParams) (int64, error)
 	// Records, across every tenant, the coins of up to `batch` grants that expired
 	// unspent, and zeroes what the grants have left so that the next pass does not
 	// reach them again. Each expiry is dated when its grant expired. A grant a
