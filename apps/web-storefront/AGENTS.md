@@ -1,10 +1,10 @@
 # web-storefront Agent Guide
 
-Conventions for `web-storefront` alone. The rules every app follows are in [`apps/AGENTS.md`](../AGENTS.md), and this file adds to them rather than repeating them. Keep this guide outside the `nextjs-agent-*` blocks at the end of the file: `next dev` rewrites what lies between their markers and nothing else.
+Conventions for `web-storefront` alone.
 
 ## UI locale: kept in the URL
 
-The public site keeps the locale in the path, not in a cookie. A reader shares a URL and gets the language it names, and every cache key downstream — CDN, `"use cache"`, the prerendered shell — already separates the two languages. There is no `publira_locale` here and no switcher Action: the switcher is a link. What this app does share with the consoles is `<html lang>`, written by `PATH_LOCALE_LANG_SCRIPT` because its root layout reads nothing either (see [`<html lang>`](../AGENTS.md#html-lang)).
+The public site keeps the locale in the path, not in a cookie. A reader shares a URL and gets the language it names, and every cache key downstream — CDN, `"use cache"`, the prerendered shell — already separates the two languages. There is no `publira_locale` here and no switcher Action: the switcher is a link. What this app does share with the consoles is `<html lang>`, written by `PATH_LOCALE_LANG_SCRIPT` because its root layout reads nothing either.
 
 The route tree is `app/[tenant_id]/[locale]/...`, and `proxy.ts` rewrites a public `/{locale}{path}` onto it after resolving the tenant from the Host. These rules follow from that shape:
 

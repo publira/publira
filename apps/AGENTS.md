@@ -151,7 +151,7 @@ A read whose answer is the tenant's or the platform's — the same for every ope
 
 A read the API gates on the caller's role stays private until that gate is the page's. The service credential is refused on such an RPC, and moving the read means the page checks the role itself before it renders the answer and the API admits the credential on that RPC.
 
-A shared read says nothing about who is looking, so it cannot be what notices a rejected session, and its result carries no `requiresSignIn`. Its exported function checks the caller and then calls the cached body, the way `getPlaylists()` calls `verifyAuth()` and then `getPlaylistsForUser(userId)` in `vercel-labs/next-beats`, and it resolves what the body is keyed on itself rather than taking it from the caller: in `web-admin`, `listGenres()` awaits `verifyAdminPageSession()`, which resolves the tenant from the `[tenant_id]` segment and the locale from the `[locale]` segment and confirms the operator for that tenant, then calls `listGenresForTenant(tenantId, locale)`. A Server Action and a Route Handler cannot read a segment, so where they get the key from is each console's own: [`web-admin`](web-admin/AGENTS.md#a-server-action-checks-the-tenant-it-was-given) checks the tenant the client gave it, and [`web-platform`](web-platform/AGENTS.md#a-shared-read-has-no-tenant-to-resolve) has only the locale cookie to resolve.
+A shared read says nothing about who is looking, so it cannot be what notices a rejected session, and its result carries no `requiresSignIn`. Its exported function checks the caller and then calls the cached body, the way `getPlaylists()` calls `verifyAuth()` and then `getPlaylistsForUser(userId)` in `vercel-labs/next-beats`, and it resolves what the body is keyed on itself rather than taking it from the caller: in `web-admin`, `listGenres()` awaits `verifyAdminPageSession()`, which resolves the tenant from the `[tenant_id]` segment and the locale from the `[locale]` segment and confirms the operator for that tenant, then calls `listGenresForTenant(tenantId, locale)`.
 
 A shared entry is refreshed only when something clears its tag or its `cacheLife` runs out, and the default profile keeps it for a quarter of an hour. A read whose answer changes without a write through this app — `publiractl` writing a settings row or a tenant straight to Postgres, an end user signing up on the storefront, a tenant admin changing their members, an invitation expiring — and whose tag `publira server` does not revalidate declares `cacheLife("minutes")`, so the entry is refetched once it is a minute old. A value only this app's Actions change keeps the default and relies on its tag.
 
@@ -720,9 +720,8 @@ Until the flag stabilises, do not build alternative "fake root layout" 404 schem
 
 ## Before coding in an app
 
-1. Read this file (`apps/AGENTS.md`).
-2. Read the **target** app's `AGENTS.md` — its own conventions, and the `nextjs-agent-*` blocks `next dev` writes — and that app's `node_modules/next/dist/docs/` as needed.
-3. Do **not** load other apps' `AGENTS.md` unless the change truly spans multiple apps.
+- Read the **target** app's `node_modules/next/dist/docs/` as needed.
+- Do **not** load other apps' `AGENTS.md` unless the change truly spans multiple apps.
 
 ## After changes
 
