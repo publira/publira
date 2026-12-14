@@ -7,5 +7,9 @@ sandbox_mode = "workspace-write"
 # Package installation, documentation lookup, and integration tests commonly
 # require outbound access in this isolated development container.
 network_access = true
-# pnpm's content-addressable cache is a persistent Dev Container volume.
-writable_roots = ["/home/vscode/.local/share/pnpm/store"]
+# pnpm's content-addressable cache is a persistent Dev Container volume, and
+# GOTMPDIR is where `go build` and `go test` create their work directories.
+writable_roots = [
+  "/home/vscode/.local/share/pnpm/store",
+  "/home/vscode/.cache/go-tmp",
+]

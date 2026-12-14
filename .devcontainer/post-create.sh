@@ -18,5 +18,7 @@ sudo chown vscode:vscode \
   /home/vscode/.gradle \
   /home/vscode/Android
 
+mkdir -p "${GOTMPDIR}"
+
 task setup
 task db:setup
