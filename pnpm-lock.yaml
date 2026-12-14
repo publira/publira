@@ -207,7 +207,7 @@ catalogs:
     '@simplewebauthn/browser':
       specifier: 14.2.0
       version: 14.2.0
-    '@tailwindcss/postcss':
+    '@tailwindcss/turbopack':
       specifier: 4.3.5
       version: 4.3.5
     '@testing-library/dom':
@@ -481,7 +481,7 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@tailwindcss/postcss':
+      '@tailwindcss/turbopack':
         specifier: 'catalog:'
         version: 4.3.5
       '@testing-library/dom':
@@ -575,7 +575,7 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@tailwindcss/postcss':
+      '@tailwindcss/turbopack':
         specifier: 'catalog:'
         version: 4.3.5
       '@testing-library/dom':
@@ -711,7 +711,7 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@tailwindcss/postcss':
+      '@tailwindcss/turbopack':
         specifier: 'catalog:'
         version: 4.3.5
       '@testing-library/dom':
@@ -2970,8 +2970,8 @@ packages:
     resolution: {integrity: sha512-PynqGLZsZvwM9tqD/CUxkOIfyd6K5elZ2MooauzJryP/UqXYgi3yYbtt3N0Xe+MHV/eFKPFQCEfIKAqlAS1CBg==}
     engines: {node: '>= 20'}
 
-  '@tailwindcss/postcss@4.3.5':
-    resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
+  '@tailwindcss/turbopack@4.3.5':
+    resolution: {integrity: sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -7355,12 +7355,11 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tailwindcss/postcss@4.3.5':
+  '@tailwindcss/turbopack@4.3.5':
     dependencies:
       '@alloc/quick-lru': 5.3.0
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
-      postcss: 8.5.34
       tailwindcss: 4.3.5
 
   '@testing-library/dom@10.4.2':
