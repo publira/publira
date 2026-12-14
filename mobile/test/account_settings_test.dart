@@ -5,12 +5,17 @@ import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/email_change.dart';
+import 'package:publira/links/share_sheet.dart';
+import 'package:publira/offline/offline_library.dart';
+import 'package:publira/purchase/payment_provider_choice.dart';
 import 'package:publira/push/push_controller.dart';
 import 'package:publira/push/push_repository.dart';
 import 'package:publira/router.dart';
 
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_links.dart';
+import 'support/fake_offline_library.dart';
 import 'support/fake_push.dart';
 import 'support/pump_until.dart';
 import 'support/tap.dart';
@@ -40,6 +45,9 @@ void main() {
     WidgetTester tester, {
     String initialLocation = AppRoutes.account,
     PushController? push,
+    OfflineLibrary? offline,
+    ShareSheet? share,
+    PaymentProviderChoiceStore? paymentProviderChoice,
   }) async {
     await tester.pumpWidget(
       PubliraApp(
@@ -47,6 +55,9 @@ void main() {
         catalog: catalog,
         auth: auth,
         push: push,
+        offline: offline,
+        share: share,
+        paymentProviderChoice: paymentProviderChoice,
       ),
     );
     await tester.pump();
@@ -592,9 +603,36 @@ void main() {
       );
     });
 
-    testWidgets('a confirmed deletion leaves no session behind', (
+    testWidgets('a confirmed deletion leaves nothing of the reader behind', (
       tester,
     ) async {
+      final library = InMemoryOfflineLibrary();
+      final saved = fixtureEpisodes().values.first;
+      await library.writeEpisode(
+        SavedEpisode(
+          detail: saved,
+          ownerId: fakeSession.userPublicId,
+          checkedAt: DateTime.utc(2026, 12),
+        ),
+      );
+      await library.writeReadingPosition(
+        saved.seriesId,
+        saved.episode.id,
+        readerId: fakeSession.userPublicId,
+        pageIndex: 3,
+      );
+      await library.queueUnsentProgress(
+        UnsentProgress(
+          readerId: fakeSession.userPublicId,
+          episodeId: saved.episode.id,
+          episodeInternalId: 'internal-${saved.episode.id}',
+          finished: true,
+        ),
+      );
+      final share = FakeShareSheet();
+      final paymentProviderChoice = MemoryPaymentProviderChoiceStore(
+        providerId: 'stripe',
+      );
       final messaging = FakePushMessaging();
       addTearDown(messaging.close);
       final push = PushController(
@@ -604,13 +642,20 @@ void main() {
         platform: PushPlatform.android,
       );
       addTearDown(push.dispose);
-      await pumpApp(tester, push: push);
+      await pumpApp(
+        tester,
+        push: push,
+        offline: library,
+        share: share,
+        paymentProviderChoice: paymentProviderChoice,
+      );
       await tapVisible(
         tester,
         find.byKey(const ValueKey('account-notifications')),
         scrollable: accountList,
       );
       await pumpUntilTrue(tester, () => push.enabled);
+      final swept = share.forgotten;
 
       await tapVisible(
         tester,
@@ -637,6 +682,11 @@ void main() {
       expect(auth.accessToken, isEmpty);
       expect(store.session, isNull);
       expect(messaging.deletedTokens, 1);
+      expect(library.episodes, isEmpty);
+      expect(library.positions, isEmpty);
+      expect(library.unsent, isEmpty);
+      expect(share.forgotten, greaterThan(swept));
+      expect(await paymentProviderChoice.read(), isEmpty);
       expect(
         find.byKey(const ValueKey('delete-account-password')),
         findsNothing,

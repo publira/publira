@@ -68,6 +68,18 @@ class FileOfflineLibrary implements OfflineLibrary {
 
   OfflineIndex? _index;
 
+  /// The readers [forgetReader] has dropped in this run, whose writes still on
+  /// their way are refused rather than filed again.
+  ///
+  /// A save, a read, or a position the app started before the account went
+  /// can land after the sweep, and a public id is never handed out twice, so
+  /// nothing written for one of these readers is ever theirs to read.
+  final _forgottenReaders = <String>{};
+
+  /// The page files of the episodes [forgetReader] dropped, which a fetch
+  /// still under way for one of them would otherwise write back unclaimed.
+  final _forgottenPages = <String>{};
+
   /// Size of `pages/` as last measured, kept so the limit is checked without
   /// walking the directory on every page. It runs high when a page is written
   /// over one already there, which costs an early sweep and nothing else:
@@ -170,6 +182,9 @@ class FileOfflineLibrary implements OfflineLibrary {
   @override
   Future<void> writeEpisode(SavedEpisode episode) {
     return _write((home, index) {
+      if (_forgottenReaders.contains(episode.ownerId)) {
+        return;
+      }
       index.episodes[episode.key] = episode;
     }, notify: true);
   }
@@ -213,6 +228,9 @@ class FileOfflineLibrary implements OfflineLibrary {
     required int pageIndex,
   }) {
     return _write((home, index) async {
+      if (_forgottenReaders.contains(readerId)) {
+        return;
+      }
       index.positions[savedEpisodeKey(seriesPublicId, episodePublicId)] =
           SavedReadingPosition(readerId: readerId, pageIndex: pageIndex);
       await _writePositions(home, index.positions);
@@ -235,6 +253,9 @@ class FileOfflineLibrary implements OfflineLibrary {
   @override
   Future<void> queueUnsentProgress(UnsentProgress progress) {
     return _write((home, index) {
+      if (_forgottenReaders.contains(progress.readerId)) {
+        return;
+      }
       final queued = index.unsent[progress.key];
       index.unsent[progress.key] = queued == null
           ? progress
@@ -271,6 +292,44 @@ class FileOfflineLibrary implements OfflineLibrary {
       );
       return index.unsent.length != before;
     });
+  }
+
+  @override
+  Future<void> forgetReader({required String readerId}) {
+    // A reader with no id is a signed-out device, whose saved bodies are the
+    // free ones every reader shares.
+    if (readerId.isEmpty) {
+      return Future<void>.value();
+    }
+    return _write((home, index) async {
+      _forgottenReaders.add(readerId);
+      index.unsent.removeWhere(
+        (key, progress) => progress.readerId == readerId,
+      );
+      index.positions.removeWhere(
+        (key, position) => position.readerId == readerId,
+      );
+      final dropped = index.episodes.values
+          .where((episode) => episode.ownerId == readerId)
+          .toList(growable: false);
+      for (final episode in dropped) {
+        index.episodes.remove(episode.key);
+      }
+      final claimed = <String>{
+        for (final episode in index.episodes.values) ...episode.pageKeys,
+      };
+      for (final episode in dropped) {
+        for (final key in episode.pageKeys) {
+          if (!claimed.contains(key)) {
+            _forgottenPages.add(key);
+            await _deletePage(home, key);
+          }
+        }
+      }
+      if (dropped.isNotEmpty) {
+        _pageBytes = null;
+      }
+    }, notify: true);
   }
 
   @override
@@ -318,6 +377,12 @@ class FileOfflineLibrary implements OfflineLibrary {
       return Future<void>.value();
     }
     return _write((home, index) async {
+      if (_forgottenPages.contains(key) &&
+          !index.episodes.values.any(
+            (episode) => episode.pageKeys.contains(key),
+          )) {
+        return;
+      }
       final sealed = await sealOfflineBytesInBackground(
         plaintext: bytes,
         deviceKey: home.key,

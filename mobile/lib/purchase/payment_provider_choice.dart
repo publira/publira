@@ -16,6 +16,14 @@ abstract class PaymentProviderChoiceStore {
   Future<String> read();
 
   Future<void> write(String providerId);
+
+  /// Forgets the choice, which the reader's signing out and the deletion of
+  /// their account do.
+  ///
+  /// Only a signed-in reader pays, so the choice is theirs rather than the
+  /// device's, and the next reader to sign in on it starts on no provider
+  /// rather than on the one somebody else paid through.
+  Future<void> clear();
 }
 
 /// [PaymentProviderChoiceStore] that keeps the id in memory, which widget
@@ -31,6 +39,11 @@ class MemoryPaymentProviderChoiceStore implements PaymentProviderChoiceStore {
   @override
   Future<void> write(String providerId) async {
     this.providerId = providerId;
+  }
+
+  @override
+  Future<void> clear() async {
+    providerId = '';
   }
 }
 
@@ -73,6 +86,19 @@ class FilePaymentProviderChoiceStore implements PaymentProviderChoiceStore {
     final staged = File('${file.path}.writing');
     await staged.writeAsString(providerId);
     await staged.rename(file.path);
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      final file = await _file();
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } on FileSystemException {
+      // The next sign-out tries again. The choice only preselects a provider
+      // the reader can change, and is no secret.
+    }
   }
 
   Future<File> _file() async {

@@ -151,6 +151,14 @@ class EpisodeDownloader extends ChangeNotifier {
       images = client;
       final pages = detail.images;
       for (var index = 0; index < pages.length; index++) {
+        // A reader who signed out or deleted their account meanwhile left
+        // nothing for the rest of the pages to be kept for.
+        if (_readerId() != reader) {
+          throw const EpisodeDownloadFailure(
+            EpisodeDownloadFailureKind.notReadable,
+            message: 'the reader the episode was saved for has left',
+          );
+        }
         final url = pages[index].url;
         // An episode the reader turned through part of holds those pages
         // already, and finishing it fetches only the rest.

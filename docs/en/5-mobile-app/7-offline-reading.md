@@ -2,7 +2,7 @@
 title: Offline reading
 description: What the app keeps on the device for reading without a network, how it protects and limits it, and what it sends once the network returns.
 published: 2026-10-28
-updated: 2026-12-08
+updated: 2026-12-14
 ---
 
 The app keeps the episodes a reader opens so that they can be read again without a network, and lets the reader save a whole episode ahead of time. Nothing about it is set in the tenant console or the manifest: every tenant's app behaves the same way. This page is for the publisher's staff deciding whether that meets their expectations for protecting their content, and for staff answering a reader who asks why a saved episode stopped opening. What each part means for the stores' review is at the end.
@@ -44,6 +44,8 @@ Every other paid episode — a purchase, a rental, a plan, an access ticket issu
 A paid episode opens only to the account it was saved for. Signing out closes it, and so does another account signing in on the same device; signing back in with the account it was saved for opens it again, within its seven days.
 
 A free episode of a series rated **R15** or **R18** is kept the same way: it opens offline only to the account it was saved for, and for seven days after the app last opened it online. Where [Age verification](../4-console/3-setup/1-settings.md#age-verification) asks for a proven age, the install opens such an episode only to a reader whose date of birth meets the rating, and offline the app cannot ask whether the person holding the device now is that reader.
+
+**Delete account** in the app deletes from the device every episode saved for that account, with its pages and the places the reader stopped at, since no one can open them again. Signing out keeps them, for the account to sign back in to.
 
 The seven days are counted on the device's clock, which the reader can change. A save confirmed at a time the clock has not reached yet is refused, so moving the clock forward and back again gains nothing; a clock kept set back keeps the episode open, since the app has no time source the reader cannot change.
 
