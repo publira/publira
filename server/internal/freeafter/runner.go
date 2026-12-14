@@ -45,8 +45,9 @@ type Runner struct {
 	logger  *slog.Logger
 }
 
-// New constructs a runner over db, whose connection must bypass RLS: the
-// listing of the rules spans every tenant. reval may be nil.
+// New constructs a runner over db. tickerjobs.New checks that pool with
+// dbroles.RequireEveryTenant because the listing of rules spans every tenant.
+// reval may be nil.
 func New(db *sql.DB, queries *dbmodels.Queries, reval *revalidate.Requester, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()

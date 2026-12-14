@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
@@ -15,6 +16,28 @@ func TestNewRejectsAMissingPool(t *testing.T) {
 	if _, err := New(Config{}); err == nil {
 		t.Fatal("New with no DB returned no error, want one")
 	}
+}
+
+func newTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("create mock database: %v", err)
+	}
+	mock.ExpectQuery("SELECT r\\.rolsuper OR").WithArgs("publira_rls_bypass").WillReturnRows(
+		sqlmock.NewRows([]string{"reaches"}).AddRow(true),
+	)
+	mock.ExpectClose()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close mock database: %v", err)
+		}
+		if err := mock.ExpectationsWereMet(); err != nil {
+			t.Errorf("database expectations: %v", err)
+		}
+	})
+	return db
 }
 
 // A replica that leaves the ticker queue to another opens no ticker pool, and
@@ -35,7 +58,7 @@ func TestUnhostedNeedsNoPool(t *testing.T) {
 
 func TestPeriodicJobsTakeTheConfiguredIntervals(t *testing.T) {
 	jobs, err := New(Config{
-		DB:                            &sql.DB{},
+		DB:                            newTestDB(t),
 		PublishInterval:               5 * time.Second,
 		FreeWindowInterval:            7 * time.Second,
 		TenantDayInterval:             11 * time.Second,
@@ -66,7 +89,7 @@ func TestPeriodicJobsTakeTheConfiguredIntervals(t *testing.T) {
 }
 
 func TestPeriodicJobsFallBackToTheDefaultIntervals(t *testing.T) {
-	jobs, err := New(Config{DB: &sql.DB{}})
+	jobs, err := New(Config{DB: newTestDB(t)})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -160,7 +183,7 @@ func TestEveryJobIsUniqueWhileOneIsInFlight(t *testing.T) {
 // They are long and rare next to an outbox job, so they run on a queue of their
 // own rather than holding workers the drain is sized for.
 func TestJobsRunOnTheirOwnQueue(t *testing.T) {
-	jobs, err := New(Config{DB: &sql.DB{}})
+	jobs, err := New(Config{DB: newTestDB(t)})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

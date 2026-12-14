@@ -25,7 +25,8 @@ import (
 var tracer = otel.Tracer("github.com/publira/publira/server/internal/campaignbanners")
 
 // Queries is the part of the generated querier this runner uses. The
-// connection behind it must bypass RLS: the listing spans every tenant.
+// connection behind it is checked by tickerjobs.New with
+// dbroles.RequireEveryTenant because the listing spans every tenant.
 type Queries interface {
 	ListCampaignBannerBoundariesDueAcrossTenants(ctx context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow, error)
 	MarkCampaignBannerStartRevalidated(ctx context.Context, arg dbmodels.MarkCampaignBannerStartRevalidatedParams) error

@@ -54,7 +54,8 @@ import (
 var tracer = otel.Tracer("github.com/publira/publira/server/internal/seriespublications")
 
 // Queries is the part of the generated querier this runner uses. The
-// connection behind it must bypass RLS: the listing spans every tenant.
+// connection behind it is checked by tickerjobs.New with
+// dbroles.RequireEveryTenant because the listing spans every tenant.
 type Queries interface {
 	outbox.SeriesPublicationQuerier
 	ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error)
