@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storepurchase"
 	"github.com/publira/publira/server/internal/storesubscription"
 	"github.com/publira/publira/server/internal/tenantorigin"
@@ -178,7 +179,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 	switch {
 	case errors.Is(err, googleplay.ErrInvalidPushToken):
 		s.logger.WarnContext(ctx, "Google Play notification does not verify", "tenant_id", tenant.ID, "error", err)
-		return nil, connect.NewError(connect.CodeUnauthenticated, "the Google Play notification does not verify")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeUnauthenticated, errors.New("the Google Play notification does not verify"), rpcerrors.ReasonGooglePlayNotificationInvalidPush)
 	case err != nil:
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
@@ -195,7 +196,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 	notification := push.Notification
 	if notification.PackageName != config.AndroidApplicationID.String {
 		s.logger.WarnContext(ctx, "Google Play notification names another app", "tenant_id", tenant.ID, "message_id", push.MessageID)
-		return nil, connect.NewError(connect.CodeInvalidArgument, "the Google Play notification names another app")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("the Google Play notification names another app"), rpcerrors.ReasonGooglePlayNotificationOtherApp)
 	}
 
 	follow := func(token string, attrs ...any) error {

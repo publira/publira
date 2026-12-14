@@ -24,6 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -60,8 +61,8 @@ func TestDBProcessPaymentWebhookIsolatesTenantSigningSecrets(t *testing.T) {
 	}
 
 	_, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenantB.ID.String(), payload, headerA))
-	if connect.CodeOf(err) != connect.CodeUnauthenticated {
-		t.Fatalf("tenant B with tenant A secret code = %v, want unauthenticated", connect.CodeOf(err))
+	if reason, _ := errorInfoReason(err); connect.CodeOf(err) != connect.CodeUnauthenticated || reason != rpcerrors.ReasonPaymentWebhookInvalidSignature {
+		t.Fatalf("tenant B with tenant A secret = %v (reason %q), want unauthenticated %s", err, reason, rpcerrors.ReasonPaymentWebhookInvalidSignature)
 	}
 
 	_, err = client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenantC.ID.String(), payload, headerA))

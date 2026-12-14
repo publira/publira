@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -424,16 +425,18 @@ func TestDBGooglePlayNotificationRefusesAPushNotMeantForTheTenant(t *testing.T) 
 		authorization string
 		notification  map[string]any
 		want          connect.Code
+		wantReason    string
 	}{
-		"no token":                   {"", playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
-		"another audience":           {env.playIssuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
-		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience(t), "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
-		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience(t), storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated},
-		"another app":                {env.pushAuthorization(t), otherApp, connect.CodeInvalidArgument},
+		"no token":                   {"", playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"another audience":           {env.playIssuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience(t), "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience(t), storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"another app":                {env.pushAuthorization(t), otherApp, connect.CodeInvalidArgument, rpcerrors.ReasonGooglePlayNotificationOtherApp},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := env.notifyGooglePlay(t, push.authorization, push.notification); connect.CodeOf(err) != push.want {
-				t.Fatalf("ProcessGooglePlayNotification code = %v, want %v", connect.CodeOf(err), push.want)
+			err := env.notifyGooglePlay(t, push.authorization, push.notification)
+			if reason, _ := errorInfoReason(err); connect.CodeOf(err) != push.want || reason != push.wantReason {
+				t.Fatalf("ProcessGooglePlayNotification = %v (reason %q), want %v %s", err, reason, push.want, push.wantReason)
 			}
 		})
 	}

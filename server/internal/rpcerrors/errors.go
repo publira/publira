@@ -145,6 +145,12 @@ const (
 	// period while the tenant already has as many other periods waiting for
 	// the worker as it may.
 	ReasonPaymentReconciliationLimit = "PAYMENT_RECONCILIATION_LIMIT"
+	// Reasons that distinguish payment webhook refusals at the check that
+	// rejected the notification.
+	ReasonPaymentWebhookInvalidPayload         = "PAYMENT_WEBHOOK_INVALID_PAYLOAD"
+	ReasonPaymentWebhookInvalidSignature       = "PAYMENT_WEBHOOK_INVALID_SIGNATURE"
+	ReasonPaymentWebhookMalformedNotification  = "PAYMENT_WEBHOOK_MALFORMED_NOTIFICATION"
+	ReasonPaymentWebhookCheckoutTenantMismatch = "PAYMENT_WEBHOOK_CHECKOUT_TENANT_MISMATCH"
 	// ReasonProviderAlreadyLinked refuses linking a provider account to a
 	// reader who has an account of that provider linked already.
 	ReasonProviderAlreadyLinked = "PROVIDER_ALREADY_LINKED"
@@ -214,6 +220,13 @@ const (
 	// has already consumed. Sending it again is refused the same way, which a
 	// store whose key is not ready, refused with the same code, is not.
 	ReasonStoreSubscriptionIntentConsumed = "STORE_SUBSCRIPTION_INTENT_CONSUMED"
+	// Reasons that distinguish store purchase and notification refusals at
+	// the check that rejected the transaction or push.
+	ReasonStorePurchaseIntentProductMismatch = "STORE_PURCHASE_INTENT_PRODUCT_MISMATCH"
+	ReasonAppStoreTransactionOtherApp        = "APP_STORE_TRANSACTION_OTHER_APP"
+	ReasonGooglePlayPurchaseNotFound         = "GOOGLE_PLAY_PURCHASE_NOT_FOUND"
+	ReasonGooglePlayNotificationInvalidPush  = "GOOGLE_PLAY_NOTIFICATION_INVALID_PUSH"
+	ReasonGooglePlayNotificationOtherApp     = "GOOGLE_PLAY_NOTIFICATION_OTHER_APP"
 	// ReasonSubscriptionPlanInUse refuses deleting a subscription plan a
 	// subscription names.
 	ReasonSubscriptionPlanInUse = "SUBSCRIPTION_PLAN_IN_USE"

@@ -448,7 +448,7 @@ func (s *apiServer) verifyAppStoreTransaction(ctx context.Context, tenantID uuid
 		return storeTransaction{}, s.storeCredentialsError(ctx, tenantID, storeAppStore, err)
 	}
 	if claimed.BundleID != credentials.BundleIdentifier {
-		return storeTransaction{}, connect.NewError(connect.CodeInvalidArgument, "transaction belongs to another app")
+		return storeTransaction{}, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("transaction belongs to another app"), rpcerrors.ReasonAppStoreTransactionOtherApp)
 	}
 	if claimed.Environment != appstore.EnvironmentProduction && claimed.Environment != appstore.EnvironmentSandbox {
 		return storeTransaction{}, connect.NewError(connect.CodeInvalidArgument, "transaction names no App Store environment")
@@ -473,7 +473,7 @@ func (s *apiServer) verifyAppStoreTransaction(ctx context.Context, tenantID uuid
 		return storeTransaction{}, s.internalError(ctx, "the App Store answered a transaction that does not verify", err, "tenant_id", tenantID.String())
 	}
 	if current.TransactionID != claimed.TransactionID || current.BundleID != credentials.BundleIdentifier {
-		return storeTransaction{}, connect.NewError(connect.CodeInvalidArgument, "transaction belongs to another app")
+		return storeTransaction{}, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("transaction belongs to another app"), rpcerrors.ReasonAppStoreTransactionOtherApp)
 	}
 	if current.Type != appstore.TypeConsumable {
 		return storeTransaction{}, connect.NewError(connect.CodeInvalidArgument, "transaction is not for a consumable product")
@@ -505,7 +505,7 @@ func (s *apiServer) verifyGooglePlayPurchase(ctx context.Context, tenantID uuid.
 	purchase, err := s.stores.googlePlay.GetProductPurchaseV2(ctx, []byte(credentials.ServiceAccountKey), credentials.PackageName, token)
 	switch {
 	case errors.Is(err, googleplay.ErrPurchaseNotFound):
-		return storeTransaction{}, connect.NewError(connect.CodeInvalidArgument, "no such purchase is known to Google Play")
+		return storeTransaction{}, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("no such purchase is known to Google Play"), rpcerrors.ReasonGooglePlayPurchaseNotFound)
 	case errors.Is(err, googleplay.ErrUnauthorized), errors.Is(err, googleplay.ErrInvalidCredentials):
 		return storeTransaction{}, s.storeRefusedCredentialsError(ctx, tenantID, storeGooglePlay, err)
 	case err != nil:
@@ -636,7 +636,7 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "purchase intent has already been used")
 	}
 	if intent.ProductID != transaction.productID {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "transaction bought another product than the intent")
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("transaction bought another product than the intent"), rpcerrors.ReasonStorePurchaseIntentProductMismatch)
 	}
 	// Judged by when the store charged the reader rather than by when the
 	// transaction reached here, which the store hands the app again on its

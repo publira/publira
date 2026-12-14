@@ -28,6 +28,7 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/secretupdate"
@@ -1045,8 +1046,8 @@ func TestProcessPaymentWebhookRejectsCheckoutTenantMismatch(t *testing.T) {
 	})
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(pathTenantID.String(), payload, header))
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("ProcessPaymentWebhook code = %v, want invalid_argument", connect.CodeOf(err))
+	if reason, _ := errorInfoReason(err); connect.CodeOf(err) != connect.CodeInvalidArgument || reason != rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch {
+		t.Fatalf("ProcessPaymentWebhook = %v (reason %q), want invalid_argument %s", err, reason, rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
 	}
 	assertNoSecretLeak(t, err.Error()+"\n"+env.logs.String())
 	assertPublicExpectations(t, env.mock)
