@@ -251,8 +251,7 @@ Go backend conventions and verification: see [`server/AGENTS.md`](server/AGENTS.
 
 ## Apps (Next.js)
 
-Shared frontend monorepo conventions: see [`apps/AGENTS.md`](apps/AGENTS.md).  
-Per-app `apps/*/AGENTS.md` files hold only the Next.js-generated rules block.
+Shared frontend monorepo conventions: see [`apps/AGENTS.md`](apps/AGENTS.md).
 
 Icons are covered there too: they come from `@publira/icons`, and neither a hand-written `<svg>` in JSX nor a direct `lucide-react` import is allowed outside `packages/icons` — see the **Icons** section of [`apps/AGENTS.md`](apps/AGENTS.md), enforced by `no-restricted-imports` and the repository's own oxlint rule `publira/no-jsx-svg`.
 
