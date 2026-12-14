@@ -2,8 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-14
+source_updated: 2026-12-14
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -39,8 +39,8 @@ source_updated: 2026-12-08
 | 시크릿 암호화 키 | `PUBLIRA_SECRET_ENCRYPTION_KEYS`로 `k1:$(openssl rand -base64 32)`, `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`로 `k1` | `publira server`, `publira worker`, `publiractl` | 설치 환경이 저장하는 모든 자격 증명. SMTP 비밀번호, 오브젝트 스토리지의 시크릿 키, 검색 엔진의 비밀번호, Web Push 개인 키, 그리고 각 테넌트의 결제·푸시·로그인 자격 증명 |
 | 액세스 토큰 서명 키 | `PUBLIRA_AUTH_JWT_SECRET`으로 `openssl rand -base64 32` | `publira server` | 로그인한 모든 세션. 이 키를 가진 사람은 어떤 사용자의 토큰이든 서명할 수 있고, 그 사용자로서 모든 API를 호출할 수 있습니다 |
 | 각 웹 앱의 세션 키 | 그 앱의 `PUBLIRA_AUTH_SECRET`으로 `openssl rand -base64 32` | `web-storefront`와 `web-admin`에 각각 하나씩 | 사용자의 액세스 토큰을 담는 세션 쿠키. 두 앱이 같은 값을 공유해도 되지만, 그럴 필요는 없습니다 |
-| 캐시 재검증 토큰 | `openssl rand -hex 32` | `publira server`, `publira worker`, `web-storefront`, `web-admin`에 `PUBLIRA_REVALIDATE_TOKEN`으로 | 변경 후 서버가 웹 앱의 캐시된 페이지를 버리게 할 때 호출하는 엔드포인트. 이 토큰이 없으면 서버는 아무것도 보내지 않고, 웹 앱은 변경 전에 캐시한 내용을 계속 제공합니다 |
-| 웹 서비스 토큰 | `PUBLIRA_WEB_SERVICE_TOKEN`으로 `openssl rand -base64 32` | `publira server`와 `web-admin` | 콘솔이 스태프 개인이 아니라 콘솔 자신으로서 수행하는 읽기. 예를 들어 모든 스태프가 똑같이 보는 카탈로그 목록이 이에 해당하며, 덕분에 모든 스태프를 위해 한 번만 캐시할 수 있습니다. 이 토큰이 없으면 `web-admin`은 시작하지 않습니다 |
+| 캐시 재검증 토큰 | `openssl rand -hex 32` | `publira server`, `publira worker`, `web-storefront`, `web-admin`에 `PUBLIRA_REVALIDATE_TOKEN`으로 | 변경 후 서버가 웹 앱의 캐시된 페이지를 버리게 할 때 호출하는 엔드포인트. 이 토큰이 없으면 서버는 아무것도 보내지 않고, 웹 앱은 변경 전에 캐시한 내용을 계속 제공합니다. 32바이트보다 짧은 값이면 `publira server`와 `publira worker`가 시작하지 않습니다 |
+| 웹 서비스 토큰 | `PUBLIRA_WEB_SERVICE_TOKEN`으로 `openssl rand -base64 32` | `publira server`와 `web-admin` | 콘솔이 스태프 개인이 아니라 콘솔 자신으로서 수행하는 읽기. 예를 들어 모든 스태프가 똑같이 보는 카탈로그 목록이 이에 해당하며, 덕분에 모든 스태프를 위해 한 번만 캐시할 수 있습니다. 이 토큰이 없으면 `web-admin`은 시작하지 않고, 32바이트보다 짧은 값이면 `publira server`가 시작하지 않습니다 |
 | 데이터베이스 역할마다 하나의 비밀번호 | `openssl rand -hex 32`를 여섯 번 | `publiractl db roles`, 그리고 그 역할을 사용하는 프로세스의 연결 URL | 데이터베이스 자체. 연결 URL에는 비밀번호가 이스케이프되지 않은 채 들어가므로, hex 출력처럼 URL에 안전한 문자만 사용하세요 |
 
 가장 주의가 필요한 것은 암호화 키입니다. `publiractl setup`은 SMTP 비밀번호나 오브젝트 스토리지의 키가 주어지면 그것을 이 키로 봉인하고, `publira server`와 `publira worker`는 자신에게 주어진 키로 이를 해제합니다. 다른 키가 주어진 프로세스는 `publiractl`이 저장한 것을 읽을 수 없습니다. 워커는 메일 발송에, 서버는 오브젝트 스토리지 접근에 실패합니다. 키를 잃어버리면 저장된 모든 자격 증명을 다시 입력해야 합니다. 나중에 키를 교체할 때 그 키로 봉인한 것을 잃지 않으려면, 기존 키를 대체하지 말고 새 키를 기존 키 옆에 추가하세요. 방법은 [시크릿 암호화 키 교체](../3-operations/12-security/1-rotating-secrets.md#시크릿-암호화-키-교체)에서 설명합니다.
@@ -151,7 +151,7 @@ docker run --rm -it \
 `web-platform`은 운영자가 `publiractl` 대신 브라우저에서 테넌트와 플랫폼 설정을 관리하는 플랫폼 콘솔입니다. 실행하려면 다음을 수행하세요.
 
 - 다른 웹 앱과 같은 방법으로 세션 키를 생성해 32바이트 이상의 값을 `PUBLIRA_AUTH_SECRET`으로 설정합니다. 이 키가 없으면 어떤 운영자도 로그인할 수 없습니다. `PUBLIRA_GRPC_URL`, `PNCH_REDIS_URL`, `PUBLIRA_REVALIDATE_TOKEN`은 `web-admin`과 같은 값을 지정합니다.
-- `openssl rand -base64 32`로 플랫폼 서비스 토큰을 생성해 `web-platform`과 `publira server` 양쪽에 `PUBLIRA_PLATFORM_SERVICE_TOKEN`으로 설정합니다. 플랫폼 콘솔은 운영자 개인이 아니라 콘솔 자신으로서 이 토큰으로 플랫폼의 테넌트, 설정, 운영자, 독자를 읽고, 첫 운영자도 이 토큰으로 만듭니다. 따라서 이 토큰이 없으면 `web-platform`은 시작하지 않습니다. 웹 서비스 토큰과는 다른 고유한 값을 지정하세요. `publira server`는 각 토큰을 그 토큰을 가진 콘솔의 API에서만 받아들이므로, `web-admin`이 가진 값으로는 플랫폼의 데이터에 닿을 수 없습니다.
+- `openssl rand -base64 32`로 플랫폼 서비스 토큰을 생성해 `web-platform`과 `publira server` 양쪽에 `PUBLIRA_PLATFORM_SERVICE_TOKEN`으로 설정합니다. 플랫폼 콘솔은 운영자 개인이 아니라 콘솔 자신으로서 이 토큰으로 플랫폼의 테넌트, 설정, 운영자, 독자를 읽고, 첫 운영자도 이 토큰으로 만듭니다. 따라서 이 토큰이 없으면 `web-platform`은 시작하지 않고, 32바이트보다 짧은 값이면 `publira server`가 시작하지 않습니다. 웹 서비스 토큰과는 다른 고유한 값을 지정하세요. `publira server`는 각 토큰을 그 토큰을 가진 콘솔의 API에서만 받아들이므로, `web-admin`이 가진 값으로는 플랫폼의 데이터에 닿을 수 없습니다.
 - 캐시 재검증이 `web-platform`에 도달하도록 `publira server`와 `publira worker`에 `PUBLIRA_WEB_PLATFORM_INTERNAL_URL`을 설정하고, `publira worker`에 `PUBLIRA_PLATFORM_APP_URL`을 설정합니다. 이는 운영자가 플랫폼 콘솔을 여는 주소이며, 플랫폼 콘솔 메일의 링크가 이 주소로 만들어집니다.
 - `platform.example.com` 같은 호스트 이름을 정해 엣지를 가리키게 하고, 엣지에 그 인증서를 설정한 다음, [라우팅](./4-edge/index.md#라우팅)에서 설명하는 대로 다른 호스트와 같은 경로로 `web-platform`에 라우팅합니다. 샘플 구성에서는 이 호스트 이름을 `PUBLIRA_EDGE_PLATFORM_HOSTS`로 받습니다.
 

@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-14
+source_updated: 2026-12-14
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -39,8 +39,8 @@ source_updated: 2026-12-08
 | 密鑰加密金鑰 | 以`k1:$(openssl rand -base64 32)`作為`PUBLIRA_SECRET_ENCRYPTION_KEYS`，並以`k1`作為`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `publira server`、`publira worker`、`publiractl` | 安裝實例儲存的所有認證資訊：SMTP密碼、物件儲存的私密金鑰、搜尋引擎的密碼、Web Push私密金鑰，以及每個租戶的付款、推播與登入認證資訊 |
 | 存取權杖簽署金鑰 | 以`openssl rand -base64 32`作為`PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 所有已登入的工作階段。持有它的人可以為任何使用者簽署權杖，並以該使用者身分呼叫所有API |
 | 各Web應用程式的工作階段金鑰 | 以`openssl rand -base64 32`作為該應用程式的`PUBLIRA_AUTH_SECRET` | `web-storefront`與`web-admin`，各一個 | 攜帶使用者存取權杖的工作階段Cookie。兩個應用程式可以共用一個，但不一定要共用 |
-| 快取重新驗證權杖 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`與`web-admin`，作為`PUBLIRA_REVALIDATE_TOKEN` | 伺服器在變更後呼叫、用來捨棄Web應用程式所快取頁面的端點。若沒有它，伺服器不會傳送任何通知，Web應用程式會繼續提供變更前所快取的內容 |
-| Web服務權杖 | 以`openssl rand -base64 32`作為`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`與`web-admin` | 主控台以自身身分而非以某位工作人員身分進行的讀取，例如所有工作人員看到的都相同的作品目錄清單，讓主控台能為所有人只快取一次。沒有它，`web-admin`不會啟動 |
+| 快取重新驗證權杖 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`與`web-admin`，作為`PUBLIRA_REVALIDATE_TOKEN` | 伺服器在變更後呼叫、用來捨棄Web應用程式所快取頁面的端點。若沒有它，伺服器不會傳送任何通知，Web應用程式會繼續提供變更前所快取的內容。短於32位元組時，`publira server`與`publira worker`不會啟動 |
+| Web服務權杖 | 以`openssl rand -base64 32`作為`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`與`web-admin` | 主控台以自身身分而非以某位工作人員身分進行的讀取，例如所有工作人員看到的都相同的作品目錄清單，讓主控台能為所有人只快取一次。沒有它，`web-admin`不會啟動；短於32位元組時，`publira server`不會啟動 |
 | 每個資料庫角色各一個密碼 | `openssl rand -hex 32`，執行六次 | `publiractl db roles`，以及使用該角色的處理程序的連線URL | 資料庫本身。連線URL會以未跳脫的形式攜帶密碼，因此請只使用URL安全的字元，就像十六進位輸出那樣 |
 
 加密金鑰最需要小心處理。當您提供SMTP密碼或物件儲存的金鑰時，`publiractl setup`會用加密金鑰將其封存，而`publira server`與`publira worker`則以它們所獲得的金鑰解封。獲得其他金鑰的處理程序無法讀取`publiractl`所儲存的內容：worker會無法寄送郵件，伺服器也會無法存取物件儲存。遺失金鑰後，所有已儲存的認證資訊都必須重新輸入。若日後要更換金鑰而不遺失其所封存的內容，請將新金鑰加在舊金鑰旁邊，而不是取代它，如[輪替密鑰加密金鑰](../3-operations/12-security/1-rotating-secrets.md#輪替密鑰加密金鑰)所述。
@@ -151,7 +151,7 @@ docker run --rm -it \
 `web-platform`就是平台主控台，營運人員可以從瀏覽器而非`publiractl`管理租戶與平台設定。若要執行它：
 
 - 以與其他Web應用程式相同的方式為它產生工作階段金鑰，並將其設為它的`PUBLIRA_AUTH_SECRET`，長度至少32位元組；沒有它，任何營運人員都無法登入。為它設定與`web-admin`相同的`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`與`PUBLIRA_REVALIDATE_TOKEN`。
-- 以`openssl rand -base64 32`產生平台服務權杖，並在`web-platform`與`publira server`上都將其設為`PUBLIRA_PLATFORM_SERVICE_TOKEN`。主控台憑藉它，以自身身分而非以某位營運人員的身分讀取平台的租戶、設定、營運人員與讀者，並以它建立第一位營運人員，因此沒有它，`web-platform`不會啟動。請給它一個專屬的值，而不要沿用Web服務權杖的值：`publira server`只在各自主控台的API上接受各自的權杖，這讓`web-admin`所持有的權杖無法觸及平台的資料。
+- 以`openssl rand -base64 32`產生平台服務權杖，並在`web-platform`與`publira server`上都將其設為`PUBLIRA_PLATFORM_SERVICE_TOKEN`。主控台憑藉它，以自身身分而非以某位營運人員的身分讀取平台的租戶、設定、營運人員與讀者，並以它建立第一位營運人員，因此沒有它，`web-platform`不會啟動；短於32位元組時，`publira server`不會啟動。請給它一個專屬的值，而不要沿用Web服務權杖的值：`publira server`只在各自主控台的API上接受各自的權杖，這讓`web-admin`所持有的權杖無法觸及平台的資料。
 - 在`publira server`與`publira worker`上設定`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`，讓快取重新驗證能送達它；並在`publira worker`上設定`PUBLIRA_PLATFORM_APP_URL`，也就是營運人員開啟它的位址，其郵件中的連結會以此建立。
 - 為它選擇一個主機名稱，例如`platform.example.com`，將其指向邊緣，為邊緣提供它的憑證，並將它路由到`web-platform`，路徑與其他主機相同，如[路由](./4-edge/index.md#路由)所述。設定範例以`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 

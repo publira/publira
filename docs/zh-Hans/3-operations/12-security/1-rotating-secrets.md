@@ -2,8 +2,8 @@
 title: 轮换密钥
 description: 替换安装实例的密钥加密密钥、数据库角色的密码以及签名密钥和令牌，同时不丢失它们所保护的内容。
 published: 2026-11-03
-updated: 2026-12-11
-source_updated: 2026-12-11
+updated: 2026-12-14
+source_updated: 2026-12-14
 ---
 
 这些步骤用于替换[每个密钥可以放在哪里](./index.md#每个密钥可以放在哪里)中列出的每个密钥。请在需要之前就读一遍——每个步骤在平静的日子里执行都比在事故中执行容易。
@@ -144,12 +144,12 @@ docker compose up -d --force-recreate server
 
 ### 缓存重新验证令牌
 
-`publira server`和`publira worker`在每个丢弃Web应用缓存页面的请求中都会发送它，每个Web应用都会拒绝令牌与自身不一致的请求。在两边不一致期间，每次丢弃都会以`401`被拒绝，worker进程会将每次尝试记录为`outbox event retry scheduled`，并带有`revalidate endpoint returned status=401`。worker进程会对每次丢弃持续尝试约四小时，因此只要在这段时间内以新令牌重启所有进程，就不会丢失任何内容；用完尝试次数的丢弃操作在被重新排队之前，会让其指定的页面保持原样，详见[定时任务与维护任务](../10-scheduled-jobs.md#查看被放弃的内容)。
+`publira server`和`publira worker`在每个丢弃Web应用缓存页面的请求中都会发送它，每个Web应用都会拒绝令牌与自身不一致的请求。在两边不一致期间，每次丢弃都会以`401`被拒绝，worker进程会将每次尝试记录为`outbox event retry scheduled`，并带有`revalidate endpoint returned status=401`。新令牌必须至少32字节，否则`publira server`和`publira worker`不会启动；可用`openssl rand -hex 32`生成。worker进程会对每次丢弃持续尝试约四小时，因此只要在这段时间内以新令牌重启所有进程，就不会丢失任何内容；用完尝试次数的丢弃操作在被重新排队之前，会让其指定的页面保持原样，详见[定时任务与维护任务](../10-scheduled-jobs.md#查看被放弃的内容)。
 
 ### Web服务令牌
 
-`web-admin`在读取对其所有工作人员都相同的内容时发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。
+`web-admin`在读取对其所有工作人员都相同的内容时发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。新令牌必须至少32字节，否则`publira server`不会启动；可用`openssl rand -base64 32`生成。
 
 ### 平台服务令牌
 
-`web-platform`在读取对所有运营人员都相同的内容时发送它，在设置界面上创建第一位运营人员时也会发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。请让它的值与Web服务令牌不同，`publira server`只在租户控制台的API上接受Web服务令牌。
+`web-platform`在读取对所有运营人员都相同的内容时发送它，在设置界面上创建第一位运营人员时也会发送它。当`publira server`持有不同的令牌时，这些读取会被拒绝，控制台会在仪表盘上显示“会话已失效。请重新登录。”重新登录也无济于事：请以相同的令牌重启这两者。新令牌必须至少32字节，否则`publira server`不会启动；可用`openssl rand -base64 32`生成。请让它的值与Web服务令牌不同，`publira server`只在租户控制台的API上接受Web服务令牌。

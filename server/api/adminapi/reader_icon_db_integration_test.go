@@ -28,7 +28,7 @@ func newReaderIconDBEnv(t *testing.T) *adminDBEnv {
 	// The client only has to exist for the requester to record: with no pool
 	// to mark a send done on, the requester leaves every send to the worker.
 	t.Setenv("PUBLIRA_WEB_STOREFRONT_INTERNAL_URL", "http://127.0.0.1:1")
-	client, err := revalidate.NewClient("test-revalidate-token", slog.Default())
+	client, err := revalidate.NewClient("test-revalidate-token-at-least-32-bytes", slog.Default())
 	if err != nil {
 		t.Fatalf("revalidate.NewClient: %v", err)
 	}

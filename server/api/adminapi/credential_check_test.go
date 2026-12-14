@@ -41,7 +41,7 @@ func (b countingBody) Read(p []byte) (int, error) {
 // from its headers, before any of its body is read, and one that carries a
 // credential goes on to have its body read.
 func TestCredentialIsCheckedBeforeTheRequestIsRead(t *testing.T) {
-	const serviceSecret = "service-token-for-tests"
+	const serviceSecret = "service-token-for-tests-of-32-bytes"
 	storedKey, err := tenantapikeys.New()
 	if err != nil {
 		t.Fatalf("tenantapikeys.New: %v", err)
@@ -91,7 +91,7 @@ func TestCredentialIsCheckedBeforeTheRequestIsRead(t *testing.T) {
 			if err != nil {
 				t.Fatalf("new admin API: %v", err)
 			}
-			api.server.serviceToken = auth.NewServiceToken(serviceSecret)
+			api.server.serviceToken = testutil.ServiceToken(t, serviceSecret)
 			if tc.keyLive != nil {
 				prefix, _ := tenantapikeys.Parse(tc.bearer)
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.TenantApiKeyIsLive)).

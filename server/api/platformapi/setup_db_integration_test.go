@@ -22,7 +22,7 @@ import (
 // Platform Console's setup screen creates the first operator with.
 func newSetupEnv(t *testing.T) (*httptest.Server, *testutil.PostgresEnv) {
 	t.Helper()
-	return newDBIntegrationEnvWithServiceToken(t, auth.NewServiceToken(testPlatformServiceToken))
+	return newDBIntegrationEnvWithServiceToken(t, testutil.ServiceToken(t, testPlatformServiceToken))
 }
 
 // withSetupToken carries the platform service token, as the setup screen's call
@@ -54,9 +54,9 @@ func TestDBCreateInitialUserTakesTheWebServiceTokenAlone(t *testing.T) {
 		configured *auth.ServiceToken
 		ctx        context.Context
 	}{
-		"no bearer":                  {auth.NewServiceToken(testPlatformServiceToken), context.Background()},
-		"a different token":          {auth.NewServiceToken(testPlatformServiceToken), testutil.WithBearer(context.Background(), "not-"+testPlatformServiceToken)},
-		"an operator's access token": {auth.NewServiceToken(testPlatformServiceToken), testutil.WithBearer(context.Background(), operatorToken)},
+		"no bearer":                  {testutil.ServiceToken(t, testPlatformServiceToken), context.Background()},
+		"a different token":          {testutil.ServiceToken(t, testPlatformServiceToken), testutil.WithBearer(context.Background(), "not-"+testPlatformServiceToken)},
+		"an operator's access token": {testutil.ServiceToken(t, testPlatformServiceToken), testutil.WithBearer(context.Background(), operatorToken)},
 		"a server with no token":     {nil, withSetupToken(context.Background())},
 	} {
 		t.Run(name, func(t *testing.T) {

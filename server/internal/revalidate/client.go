@@ -64,14 +64,25 @@ const (
 	webPlatformInternalURLEnv   = "PUBLIRA_WEB_PLATFORM_INTERNAL_URL"
 )
 
+// MinTokenBytes is the shortest token accepted. The token is all a web app
+// checks before it drops a cache tag, so it has to resist being guessed by
+// anyone who reaches the app: 32 bytes is what `publiractl env generate`
+// writes.
+const MinTokenBytes = 32
+
 // NewClient returns nil when token is empty, which turns revalidation off. With
 // a token it sends to every web app whose PUBLIRA_WEB_*_INTERNAL_URL is set,
-// and reports an error when none is or one does not parse, so the process
-// refuses to start on a configuration that can only be a mistake.
+// and reports an error when the token is under [MinTokenBytes], when no URL is
+// set, or when one does not parse, so the process refuses to start on a
+// configuration that can only be a mistake.
 func NewClient(token string, logger *slog.Logger) (*Client, error) {
 	normalizedToken := strings.TrimSpace(token)
 	if normalizedToken == "" {
 		return nil, nil
+	}
+	// len() on a string counts UTF-8 bytes, which is what the header carries.
+	if len(normalizedToken) < MinTokenBytes {
+		return nil, fmt.Errorf("PUBLIRA_REVALIDATE_TOKEN must be at least %d bytes", MinTokenBytes)
 	}
 	targets, err := targetsFromEnvironment()
 	if err != nil {

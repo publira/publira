@@ -149,7 +149,7 @@ func openMailGuard() *mailguard.Guard {
 
 // testRevalidateToken is what tells a server built for a test that revalidates
 // from one that does not.
-const testRevalidateToken = "test-revalidate-token"
+const testRevalidateToken = "test-revalidate-token-at-least-32-bytes"
 
 // revalidateTargets maps each web app a write is sent to onto the variable
 // that points the client at it.

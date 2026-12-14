@@ -2,8 +2,8 @@
 title: インストール
 description: 依存するサービスを用意するところから、最初の管理者がテナント管理画面にログインするまでの、Publiraを空の状態から稼働させる手順を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-14
+source_updated: 2026-12-14
 ---
 
 このページでは、何もない状態から始めて、最初の管理者がテナント管理画面にログインできるようになるまでを説明します。手順は実行する順に並べ、それぞれの手順で何が決まるのかを添えています。各プロセスが読む環境変数の一覧と`publiractl`のすべてのフラグは、各手順からリンクしているリファレンスを参照してください。
@@ -55,8 +55,8 @@ Publiraには、自分だけが持つシークレットがいくつか必要で�
 | シークレットの暗号化キー | `PUBLIRA_SECRET_ENCRYPTION_KEYS`に`k1:$(openssl rand -base64 32)`を、`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`に`k1`を設定 | `publira server`、`publira worker`、`publiractl` | Publiraが保存するすべての認証情報。SMTPのパスワード、オブジェクトストレージのシークレットキー、検索エンジンのパスワード、Web Pushの秘密鍵と、各テナントの決済、プッシュ通知、ログインの認証情報です |
 | アクセストークンの署名キー | `openssl rand -base64 32`の値を`PUBLIRA_AUTH_JWT_SECRET`に設定 | `publira server` | ログイン中のすべてのセッション。このキーを持つ人は、任意のユーザーのトークンに署名して、そのユーザーとしてすべてのAPIを呼び出せます |
 | Webアプリごとのセッションキー | `openssl rand -base64 32`の値を各アプリの`PUBLIRA_AUTH_SECRET`に設定 | `web-storefront`と`web-admin`に1つずつ | ユーザーのアクセストークンを入れるセッションCookie。2つのアプリで同じ値を使っても、別々の値にしても構いません |
-| キャッシュ再検証トークン | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`、`web-admin`の`PUBLIRA_REVALIDATE_TOKEN` | データが変わったあと、Webアプリのキャッシュ済みページを破棄させるためにサーバーが呼び出すエンドポイント。このトークンがないとサーバーは何も送らず、Webアプリは変更前にキャッシュした内容を返し続けます |
-| Webサービストークン | `openssl rand -base64 32`の値を`PUBLIRA_WEB_SERVICE_TOKEN`に設定 | `publira server`と`web-admin` | 管理画面がスタッフ個人としてではなく管理画面自身として行う読み取り。どのスタッフにも同じ内容を表示するカタログの一覧などがこれにあたり、全員分を1回のキャッシュで済ませられます。このトークンがないと`web-admin`は起動しません |
+| キャッシュ再検証トークン | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`、`web-admin`の`PUBLIRA_REVALIDATE_TOKEN` | データが変わったあと、Webアプリのキャッシュ済みページを破棄させるためにサーバーが呼び出すエンドポイント。このトークンがないとサーバーは何も送らず、Webアプリは変更前にキャッシュした内容を返し続けます。32バイト未満のトークンでは、`publira server`と`publira worker`が起動時にエラーで停止します |
+| Webサービストークン | `openssl rand -base64 32`の値を`PUBLIRA_WEB_SERVICE_TOKEN`に設定 | `publira server`と`web-admin` | 管理画面がスタッフ個人としてではなく管理画面自身として行う読み取り。どのスタッフにも同じ内容を表示するカタログの一覧などがこれにあたり、全員分を1回のキャッシュで済ませられます。このトークンがないと`web-admin`は起動しません。`publira server`は32バイト未満のトークンを受け付けず、起動時にエラーで停止します |
 | データベースのロールごとのパスワード | `openssl rand -hex 32`を6回実行 | `publiractl db roles`と、そのロールを使うプロセスの接続URL | データベースそのもの。接続URLにはパスワードがエスケープされずに入るので、16進数の出力のようにURLで使える文字だけにしてください |
 
 いちばん慎重に扱うべきなのは暗号化キーです。`publiractl setup`にSMTPのパスワードやオブジェクトストレージのキーを渡すと、`setup`はこのキーで暗号化して保存します。`publira server`と`publira worker`は、自分に設定されたキーで復号します。別のキーを設定したプロセスには`publiractl`が保存した値が読めないので、ワーカーはメールを送れず、サーバーはオブジェクトストレージにアクセスできなくなります。キーを失うと、保存してあるすべての認証情報を入力し直すことになります。
@@ -182,7 +182,7 @@ docker run --rm -it \
 `web-platform`はプラットフォーム管理画面です。オペレーターは`publiractl`を使わずに、ブラウザーからテナントとプラットフォームの設定を管理できます。動かすには次のように設定します。
 
 - ほかのWebアプリと同じ方法でセッションキーを生成し、32バイト以上の値を`web-platform`の`PUBLIRA_AUTH_SECRET`に設定します。設定しないと、どのオペレーターもログインできません。`PUBLIRA_GRPC_URL`、`PNCH_REDIS_URL`、`PUBLIRA_REVALIDATE_TOKEN`には`web-admin`と同じ値を設定します。
-- `openssl rand -base64 32`でプラットフォームサービストークンを生成し、`web-platform`と`publira server`の両方に`PUBLIRA_PLATFORM_SERVICE_TOKEN`として設定します。プラットフォーム管理画面は、オペレーター個人としてではなく管理画面自身として、プラットフォームのテナント、設定、オペレーター、読者をこのトークンで読み取ります。最初のオペレーターを作成するときもこのトークンを使うので、設定しないと`web-platform`は起動しません。値はWebサービストークンと共有せず、別に用意してください。`publira server`は各トークンをそれぞれの管理画面のAPIでしか受け付けないので、`web-admin`が持つトークンではプラットフォームのデータに届きません。
+- `openssl rand -base64 32`でプラットフォームサービストークンを生成し、`web-platform`と`publira server`の両方に`PUBLIRA_PLATFORM_SERVICE_TOKEN`として設定します。プラットフォーム管理画面は、オペレーター個人としてではなく管理画面自身として、プラットフォームのテナント、設定、オペレーター、読者をこのトークンで読み取ります。最初のオペレーターを作成するときもこのトークンを使うので、設定しないと`web-platform`は起動しません。`publira server`は32バイト未満のトークンを受け付けず、起動時にエラーで停止します。値はWebサービストークンと共有せず、別に用意してください。`publira server`は各トークンをそれぞれの管理画面のAPIでしか受け付けないので、`web-admin`が持つトークンではプラットフォームのデータに届きません。
 - キャッシュの再検証が`web-platform`に届くように、`publira server`と`publira worker`に`PUBLIRA_WEB_PLATFORM_INTERNAL_URL`を設定します。`publira worker`には、オペレーターがプラットフォーム管理画面を開くアドレスを`PUBLIRA_PLATFORM_APP_URL`として設定します。プラットフォーム管理画面のメールに入るリンクは、このアドレスから組み立てます。
 - `platform.example.com`のようなホスト名を決めてリバースプロキシに向け、リバースプロキシにそのホスト名の証明書を用意します。そのうえで、[ルーティング](./4-edge/index.md#ルーティング)で説明しているとおり、ほかのホストと同じパスの扱いで`web-platform`に振り分けます。設定例では、このホスト名を`PUBLIRA_EDGE_PLATFORM_HOSTS`で指定します。
 
