@@ -47,8 +47,8 @@ type Recorder interface {
 
 // Runner delivers every scheduled announcement whose time has passed.
 type Runner struct {
-	// db must bypass RLS: the listing spans every tenant, and each delivery is
-	// a transaction of its own on it.
+	// tickerjobs.New checks db with dbroles.RequireEveryTenant before scheduling
+	// this runner because the listing spans every tenant.
 	db     *sql.DB
 	reval  Recorder
 	logger *slog.Logger

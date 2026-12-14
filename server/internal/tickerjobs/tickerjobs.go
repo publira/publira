@@ -36,6 +36,7 @@ import (
 	"github.com/publira/publira/server/internal/coinexpiry"
 	"github.com/publira/publira/server/internal/dayroll"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/freeafter"
 	"github.com/publira/publira/server/internal/freewindows"
 	"github.com/publira/publira/server/internal/pinnedannouncements"
@@ -211,10 +212,15 @@ type Jobs struct {
 	scheduled  *scheduledannouncements.Runner
 }
 
-// New constructs the runners over cfg.DB.
+// New verifies that cfg.DB can reach every tenant, then constructs the runners
+// over it. Every ticker query spans tenants, and an RLS-confined role would
+// otherwise make a run with no visible rows look successful.
 func New(cfg Config) (*Jobs, error) {
 	if cfg.DB == nil {
 		return nil, errors.New("tickerjobs: db is nil")
+	}
+	if err := dbroles.RequireEveryTenant(context.Background(), cfg.DB, "ticker jobs"); err != nil {
+		return nil, fmt.Errorf("tickerjobs: %w", err)
 	}
 	cfg = cfg.withDefaults()
 	queries := dbmodels.New(cfg.DB)

@@ -27,7 +27,8 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/coinexpiry"
 const batchSize = 500
 
 // Queries is the part of the generated querier this runner uses. The
-// connection behind it must bypass RLS: the grants due span every tenant.
+// connection behind it is checked by tickerjobs.New with
+// dbroles.RequireEveryTenant because the grants due span every tenant.
 type Queries interface {
 	ExpireLapsedCoinGrantsAcrossTenants(ctx context.Context, batch int32) ([]dbmodels.ExpireLapsedCoinGrantsAcrossTenantsRow, error)
 }

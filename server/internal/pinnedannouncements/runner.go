@@ -23,8 +23,9 @@ import (
 
 var tracer = otel.Tracer("github.com/publira/publira/server/internal/pinnedannouncements")
 
-// Queries is the part of the generated querier this runner uses. The connection
-// behind it must bypass RLS: the listing spans every tenant.
+// Queries is the part of the generated querier this runner uses. tickerjobs.New
+// checks its connection with dbroles.RequireEveryTenant because the listing
+// spans every tenant.
 type Queries interface {
 	ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow, error)
 	ClearAnnouncementPin(ctx context.Context, arg dbmodels.ClearAnnouncementPinParams) error

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,23 @@ import (
 // River's own tables belong to the worker's. Both halves are here: the work has
 // to happen, and it has to happen through a row in river_job rather than a
 // ticker of its own.
+
+func TestNewRequiresEveryTenantRole(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	_, err := tickerjobs.New(tickerjobs.Config{DB: pg.OpenAdminDB(t)})
+	if err == nil {
+		t.Fatal("build ticker jobs with publira_admin: got nil error, want a role refusal")
+	}
+	if !strings.Contains(err.Error(), "ticker jobs") || !strings.Contains(err.Error(), "publira_rls_bypass") {
+		t.Fatalf("build ticker jobs with publira_admin: error = %q, want ticker jobs and publira_rls_bypass", err)
+	}
+
+	if _, err := tickerjobs.New(tickerjobs.Config{DB: pg.OpenTickerDB(t)}); err != nil {
+		t.Fatalf("build ticker jobs with publira_ticker: %v", err)
+	}
+}
 
 func TestWorkerPublishesADueEpisodeAsAPeriodicJob(t *testing.T) {
 	pg := testutil.StartPostgres(t)
