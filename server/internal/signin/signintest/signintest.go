@@ -71,6 +71,11 @@ type Token struct {
 	Name          string
 	Nonce         string
 	ExpiresAt     time.Time
+	IssuedAt      time.Time
+	// SigningMethod replaces RS256, for tokens the verifier must refuse by algorithm.
+	SigningMethod string
+	// OmitExpiresAt leaves exp out of the token.
+	OmitExpiresAt bool
 	// KeyID replaces the kid the token names, for a token naming a key the
 	// provider does not publish.
 	KeyID string
@@ -84,6 +89,10 @@ func (p *Provider) Sign(t testing.TB, token Token) string {
 	if expiresAt.IsZero() {
 		expiresAt = now.Add(time.Hour)
 	}
+	issuedAt := token.IssuedAt
+	if issuedAt.IsZero() {
+		issuedAt = now
+	}
 	var emailVerified any = true
 	if token.EmailVerified != nil {
 		emailVerified = token.EmailVerified
@@ -92,21 +101,37 @@ func (p *Provider) Sign(t testing.TB, token Token) string {
 		"iss":            token.Issuer,
 		"sub":            token.Subject,
 		"aud":            token.Audience,
-		"iat":            now.Unix(),
-		"exp":            expiresAt.Unix(),
+		"iat":            issuedAt.Unix(),
 		"email_verified": emailVerified,
+	}
+	if !token.OmitExpiresAt {
+		claims["exp"] = expiresAt.Unix()
 	}
 	for name, value := range map[string]string{"email": token.Email, "name": token.Name, "nonce": token.Nonce} {
 		if value != "" {
 			claims[name] = value
 		}
 	}
-	signed := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	var signingMethod jwt.SigningMethod = jwt.SigningMethodRS256
+	if token.SigningMethod != "" {
+		signingMethod = jwt.GetSigningMethod(token.SigningMethod)
+		if signingMethod == nil {
+			t.Fatalf("unknown signing method %q", token.SigningMethod)
+		}
+	}
+	signed := jwt.NewWithClaims(signingMethod, claims)
 	signed.Header["kid"] = KeyID
 	if token.KeyID != "" {
 		signed.Header["kid"] = token.KeyID
 	}
-	raw, err := signed.SignedString(p.key)
+	var signingKey any = p.key
+	switch signingMethod.Alg() {
+	case jwt.SigningMethodHS256.Alg():
+		signingKey = []byte("signintest-secret")
+	case jwt.SigningMethodNone.Alg():
+		signingKey = jwt.UnsafeAllowNoneSignatureType
+	}
+	raw, err := signed.SignedString(signingKey)
 	if err != nil {
 		t.Fatalf("sign the ID token: %v", err)
 	}
