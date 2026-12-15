@@ -61,7 +61,6 @@ func TestPurgerRunDeletesOnlyExpiredWithdrawnComments(t *testing.T) {
 	retainedReport := insertReport(t, pg.DB, first, retained[0])
 
 	opts := PurgeOptions{Now: now, Retention: table}
-	// The batch connects as the content stats role.
 	purger := NewPurger(pg.OpenContentStatsDB(t))
 
 	// A dry run reports the candidates of every tenant and deletes nothing.

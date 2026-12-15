@@ -826,7 +826,7 @@ func (w *Worker) finishDone(ctx context.Context, span trace.Span, event dbmodels
 
 // tenantSuspended reports whether event belongs to a tenant that is
 // suspended. An event with no tenant, or whose tenant is gone, is not: the
-// handler decides what to do with it, as it did before suspension existed.
+// handler decides what to do with it.
 func (w *Worker) tenantSuspended(ctx context.Context, event dbmodels.OutboxEvent) (bool, error) {
 	if !event.TenantID.Valid {
 		return false, nil

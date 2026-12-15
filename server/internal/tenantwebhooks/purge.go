@@ -70,7 +70,6 @@ type PurgeResult struct {
 	DryRun bool
 }
 
-// NewPurger constructs a Purger backed by db.
 func NewPurger(db *sql.DB) *Purger {
 	return &Purger{db: db, queries: dbmodels.New(db)}
 }

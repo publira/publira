@@ -33,9 +33,7 @@ var ErrFormat = errors.New("the message cannot be formatted")
 // github.com/kaptinlin/messageformat-go formats it. That library passes the
 // whole conformance suite of the MessageFormat Working Group as tagged
 // LDML48.2, the version the catalog is written to and the one the npm
-// messageformat package and package:messageformat implement. The other Go
-// implementation, go.expect.digital/mf2 v0.1.0, skips 69 of the 461 cases of
-// that suite as failing, :integer and :number among them.
+// messageformat package and package:messageformat implement.
 func Message(code, key string, values map[string]any) (string, error) {
 	tag, ok := localegen.Intl[code]
 	if !ok {

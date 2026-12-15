@@ -56,7 +56,6 @@ type ProjectionResult struct {
 	BatchCount int
 }
 
-// NewProjector constructs a Projector backed by db.
 func NewProjector(db *sql.DB) *Projector {
 	if db == nil {
 		return &Projector{}

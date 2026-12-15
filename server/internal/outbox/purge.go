@@ -46,7 +46,6 @@ type Purger struct {
 	queries purgeQuerier
 }
 
-// PurgeOptions describes one purge run.
 type PurgeOptions struct {
 	// Now is the instant the cutoff is counted back from. An event finished
 	// before Now minus [EventRetention] is deleted.
@@ -60,7 +59,6 @@ type PurgeOptions struct {
 	DryRun bool
 }
 
-// PurgeResult describes what one purge run did.
 type PurgeResult struct {
 	// Cutoff is the exclusive bound the run deleted below.
 	Cutoff time.Time
@@ -74,7 +72,6 @@ type PurgeResult struct {
 	DryRun bool
 }
 
-// NewPurger constructs a Purger backed by db.
 func NewPurger(db *sql.DB) *Purger {
 	return &Purger{db: db, queries: dbmodels.New(db)}
 }

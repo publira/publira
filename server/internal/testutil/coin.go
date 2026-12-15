@@ -97,7 +97,6 @@ type CoinPackSeed struct {
 	OffSale    bool
 }
 
-// CoinPack is a seeded pack.
 type CoinPack struct {
 	ID       uuid.UUID
 	PublicID string

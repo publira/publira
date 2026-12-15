@@ -18,13 +18,6 @@
 //     processing can run 15s per image, and the image routes stream
 //     object bytes to the client. Per-route deadlines belong on the
 //     handler once those paths have explicit budgets.
-//   - ShutdownTimeout is the single deadline Serve uses after the process
-//     is asked to stop: first drain in-flight requests while the stops
-//     run beside them, then run hooks with whatever time remains. It is
-//     not a request deadline — handlers
-//     still have no WriteTimeout — and it is not two stacked 30s windows.
-//     Idle keep-alives are not in-flight work; Shutdown closes them
-//     immediately and does not wait IdleTimeout.
 package httpserver
 
 import (

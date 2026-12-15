@@ -240,7 +240,6 @@ func scaledHeight(sourceWidth, sourceHeight, targetWidth int) int {
 	return h
 }
 
-// jpegQuality is the quality every JPEG variant is encoded at.
 const jpegQuality = 82
 
 // encode resizes src to width x height and encodes it in the given format,
@@ -460,7 +459,6 @@ func lookupEyeCatchAspectSpec(variantType string) (eyeCatchAspectSpec, bool) {
 	return eyeCatchAspectSpec{}, false
 }
 
-// centerCropToAspect centre-crops src to the given aspect ratio.
 func centerCropToAspect(src image.Image, aspectW, aspectH int) image.Image {
 	bounds := src.Bounds()
 	srcW := bounds.Dx()

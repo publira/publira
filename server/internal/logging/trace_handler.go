@@ -21,8 +21,6 @@ const (
 	SpanIDKey  = "span_id"
 )
 
-// traceHandler adds trace_id / span_id to every record whose context
-// carries a valid span context.
 type traceHandler struct {
 	inner slog.Handler
 }

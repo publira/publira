@@ -39,7 +39,6 @@ type Runner struct {
 	logger  *slog.Logger
 }
 
-// New constructs a runner over queries.
 func New(queries Queries, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()

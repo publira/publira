@@ -67,7 +67,6 @@ func TestEncodeTimeUUIDKeepsExistingTokenFormat(t *testing.T) {
 	at := time.Date(2026, time.March, 18, 9, 10, 11, 123_456_789, time.FixedZone("test", 9*60*60))
 	id := uuid.MustParse("019d008d-184d-7d31-a78a-89728a746e38")
 
-	// These are tokens produced by the pre-extraction handler implementation.
 	wantBoundary := "djF8ZnwyMDI2LTAzLTE4VDAwJTNBMTAlM0ExMS4xMjM0NTY3ODlafDAxOWQwMDhkLTE4NGQtN2QzMS1hNzhhLTg5NzI4YTc0NmUzOA"
 	if got := pagination.EncodeTimeUUID(pagination.Forward, at, id); got != wantBoundary {
 		t.Fatalf("EncodeTimeUUID() = %q, want %q", got, wantBoundary)

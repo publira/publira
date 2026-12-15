@@ -8,25 +8,12 @@
 //
 // One binary rather than one per process keeps a deployment to the two
 // processes above beside the Next.js apps, with one image to build and one
-// set of environment variables to document. publiractl, the command an
-// operator runs by hand, stays a binary of its own because it has to work on
-// a deployment that serves nothing.
+// set of environment variables to document.
 //
 // server --with-worker hosts the worker in the server's process as well, for
 // an install that will not scale the two apart. It is a flag on server rather
 // than a third command because the server is the process the reverse proxy
 // points at, and the worker riding in it is an extension of that process.
-//
-// server --role storefront, admin, or platform, in any combination, serves
-// those API surfaces alone, each with its namespace, its share of image
-// delivery, and its database login, for an install that keeps the process the
-// edge forwards to from holding the consoles' logins.
-//
-// worker --queue outbox, ticker, maintenance, search_index,
-// payment_reconciliation, data_export, or tenant_erasure, in any combination,
-// hosts those River queues alone, each with the database login its jobs
-// connect as, for an install that keeps the Outbox drain apart from the
-// hour-long maintenance passes. server --with-worker takes the same flag.
 package main
 
 import (

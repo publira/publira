@@ -151,7 +151,6 @@ func (s *SMTPServer) Logins() []SMTPLogin {
 	return append([]SMTPLogin(nil), s.logins...)
 }
 
-// tlsConfig is the configuration the server encrypts a connection under.
 func (s *SMTPServer) tlsConfig() (*tls.Config, error) {
 	certificate, err := s.certificate()
 	if err != nil {

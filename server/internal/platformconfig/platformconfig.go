@@ -55,9 +55,7 @@ type Querier interface {
 // timestamp shown in the wrong zone is off by hours and stays legible. The
 // locale has no such constant: the returned error is the only answer for a row
 // that cannot be read or names no supported locale, so callers report the
-// failure instead of rendering in a language nobody chose. Creation paths must
-// not use the locale half as a stand-in either — tenant creation takes the
-// locale from its request.
+// failure instead of rendering in a language nobody chose.
 func Defaults(ctx context.Context, q Querier) (timezone, defaultLocale string, err error) {
 	timezone = tenanttz.Default
 	config, err := q.GetPlatformConfig(ctx)

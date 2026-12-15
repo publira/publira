@@ -27,13 +27,11 @@ const exclusionViolationCode = "23P01"
 // one, which is the transaction's cue to run again from the start.
 const serializationFailureCode = "40001"
 
-// IsUniqueViolation reports whether err is a unique constraint violation.
 func IsUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolationCode
 }
 
-// IsForeignKeyViolation reports whether err is a foreign key violation.
 func IsForeignKeyViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolationCode

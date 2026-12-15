@@ -55,7 +55,6 @@ var fields = map[string]bool{
 // Provider is SendGrid Inbound Parse.
 type Provider struct{}
 
-// New answers the SendGrid provider.
 func New() *Provider {
 	return &Provider{}
 }

@@ -33,7 +33,6 @@ const EventTypeWebhookDelivery = tenantwebhooks.OutboxEventType
 // takes longer is tried again.
 const webhookTimeout = 10 * time.Second
 
-// WebhookDeliveryHandlerConfig is what the webhook delivery handler needs.
 type WebhookDeliveryHandlerConfig struct {
 	DB        *sql.DB
 	Encryptor emailsettings.SecretManager

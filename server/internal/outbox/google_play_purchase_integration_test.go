@@ -48,7 +48,6 @@ func consumeEvent(t *testing.T, tenantID uuid.UUID) dbmodels.OutboxEvent {
 	}
 }
 
-// rewriteConsumePayload changes the payload of event as edit does.
 func rewriteConsumePayload(t *testing.T, event *dbmodels.OutboxEvent, edit func(*outbox.GooglePlayPurchaseConsumePayload)) {
 	t.Helper()
 	var payload outbox.GooglePlayPurchaseConsumePayload

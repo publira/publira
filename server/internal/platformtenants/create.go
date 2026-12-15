@@ -175,7 +175,6 @@ func Create(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 	}
 	// The time zone is applied explicitly instead of relying on the column
 	// default, so an install that changed it starts every new tenant on it.
-	// The locale comes from the request: the server never picks a language.
 	timezone := c.timezone
 	if timezone == "" {
 		timezone = platformconfig.DefaultTimeZone(ctx, q)

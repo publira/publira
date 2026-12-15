@@ -21,7 +21,6 @@ func TestS3Store_Integration(t *testing.T) {
 
 	ctx := context.Background()
 
-	// Create S3 client
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx,
 		awsconfig.WithRegion(env.Region),
 	)
@@ -34,7 +33,6 @@ func TestS3Store_Integration(t *testing.T) {
 		o.BaseEndpoint = aws.String(env.Endpoint)
 	})
 
-	// Put test image object into S3
 	testKey := "episodes/1/page_1.png"
 	testData := []byte("fake-png-image-content")
 	_, err = client.PutObject(ctx, &s3.PutObjectInput{
@@ -47,10 +45,8 @@ func TestS3Store_Integration(t *testing.T) {
 		t.Fatalf("client.PutObject: %v", err)
 	}
 
-	// Test imageserver.S3Store
 	store := imageserver.NewS3Store(client, env.Bucket)
 
-	// 1. Get existing object
 	res, err := store.GetObject(ctx, testKey)
 	if err != nil {
 		t.Fatalf("store.GetObject: %v", err)
@@ -72,7 +68,6 @@ func TestS3Store_Integration(t *testing.T) {
 		t.Errorf("got body %q, want %q", string(body), string(testData))
 	}
 
-	// 2. Get non-existent object
 	_, err = store.GetObject(ctx, "non-existent-key.png")
 	if err == nil {
 		t.Fatal("expected error for non-existent key, got nil")

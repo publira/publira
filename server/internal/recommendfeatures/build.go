@@ -70,7 +70,6 @@ type Result struct {
 	ItemRowCount int64
 }
 
-// New constructs a Builder backed by db.
 func New(db *sql.DB) *Builder {
 	return NewReplicated(readreplica.Pools{Primary: db})
 }

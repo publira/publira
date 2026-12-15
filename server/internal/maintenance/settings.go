@@ -34,7 +34,6 @@ type EpisodeReadProjection struct {
 	BatchSize int32
 }
 
-// LoadEpisodeReadProjection reads the job's tunables from the environment.
 func LoadEpisodeReadProjection() (EpisodeReadProjection, error) {
 	// The value becomes a PostgreSQL LIMIT, so a width that could wrap
 	// negative is rejected before the database sees it.
@@ -61,7 +60,6 @@ type RankingAggregation struct {
 	ItemLimit int
 }
 
-// LoadRankingAggregation reads the job's tunables from the environment.
 func LoadRankingAggregation() (RankingAggregation, error) {
 	// A zero or negative limit would write every snapshot as an empty
 	// leaderboard, which reads exactly like a tenant with no activity.
@@ -79,7 +77,6 @@ type RecommendFeatureBuild struct {
 	WindowDays int
 }
 
-// LoadRecommendFeatureBuild reads the job's tunables from the environment.
 func LoadRecommendFeatureBuild() (RecommendFeatureBuild, error) {
 	// A zero or negative window would put the window start after its end and
 	// build every snapshot from nothing, silently emptying both tables.
@@ -96,7 +93,6 @@ type ContentEventPurge struct {
 	DryRun    bool
 }
 
-// LoadContentEventPurge reads the job's tunables from the environment.
 func LoadContentEventPurge() (ContentEventPurge, error) {
 	size, err := positiveInt("PUBLIRA_CONTENT_EVENTS_PURGE_CHUNK_SIZE", contentevents.DefaultChunkSize)
 	if err != nil {
@@ -112,7 +108,6 @@ type RankingSnapshotPurge struct {
 	DryRun    bool
 }
 
-// LoadRankingSnapshotPurge reads the job's tunables from the environment.
 func LoadRankingSnapshotPurge() (RankingSnapshotPurge, error) {
 	size, err := positiveInt("PUBLIRA_CONTENT_RANKING_PURGE_CHUNK_SIZE", contentranking.DefaultPurgeChunkSize)
 	if err != nil {
@@ -128,7 +123,6 @@ type MfaChallengePurge struct {
 	DryRun    bool
 }
 
-// LoadMfaChallengePurge reads the job's tunables from the environment.
 func LoadMfaChallengePurge() (MfaChallengePurge, error) {
 	size, err := positiveInt("PUBLIRA_MFA_CHALLENGE_PURGE_CHUNK_SIZE", mfachallenges.DefaultChunkSize)
 	if err != nil {
@@ -144,7 +138,6 @@ type WithdrawnCommentPurge struct {
 	DryRun    bool
 }
 
-// LoadWithdrawnCommentPurge reads the job's tunables from the environment.
 func LoadWithdrawnCommentPurge() (WithdrawnCommentPurge, error) {
 	size, err := positiveInt32("PUBLIRA_COMMENT_PURGE_CHUNK_SIZE", commentretention.DefaultPurgeChunkSize)
 	if err != nil {
@@ -160,7 +153,6 @@ type WebhookDeliveryPurge struct {
 	DryRun    bool
 }
 
-// LoadWebhookDeliveryPurge reads the job's tunables from the environment.
 func LoadWebhookDeliveryPurge() (WebhookDeliveryPurge, error) {
 	size, err := positiveInt32("PUBLIRA_WEBHOOK_DELIVERY_PURGE_CHUNK_SIZE", tenantwebhooks.DefaultPurgeChunkSize)
 	if err != nil {
@@ -176,7 +168,6 @@ type OutboxEventPurge struct {
 	DryRun    bool
 }
 
-// LoadOutboxEventPurge reads the job's tunables from the environment.
 func LoadOutboxEventPurge() (OutboxEventPurge, error) {
 	size, err := positiveInt32("PUBLIRA_OUTBOX_EVENT_PURGE_CHUNK_SIZE", outbox.DefaultPurgeChunkSize)
 	if err != nil {
@@ -202,7 +193,6 @@ type OrphanImagePurge struct {
 // refuses, reached through the other end of the range.
 const maxMinAgeHours = int(int64(1<<63-1) / int64(time.Hour))
 
-// LoadOrphanImagePurge reads the job's tunables from the environment.
 func LoadOrphanImagePurge() (OrphanImagePurge, error) {
 	// A zero or negative age would put the cutoff at or after now and make
 	// every upload in flight a candidate for deletion.

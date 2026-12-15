@@ -77,7 +77,6 @@ type Provider struct {
 	now func() time.Time
 }
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithClock has the provider check a request's timestamp against now.
@@ -87,7 +86,6 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
-// New answers the Mailgun provider.
 func New(options ...Option) *Provider {
 	p := &Provider{now: time.Now}
 	for _, option := range options {

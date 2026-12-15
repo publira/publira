@@ -105,8 +105,8 @@ func (l *revalidationLog) asked() []string {
 	return apps
 }
 
-// waitForCalls waits for the apps to have been asked, since the attempt no
-// longer happens on the caller's goroutine.
+// waitForCalls waits for the apps to have been asked, since the attempt runs
+// off the caller's goroutine.
 func (l *revalidationLog) waitForCalls(t *testing.T, want int) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

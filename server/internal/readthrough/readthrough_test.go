@@ -25,7 +25,7 @@ func TestResolveEndsOnTheLastCompleteDay(t *testing.T) {
 func TestResolveUsesTheTenantsDays(t *testing.T) {
 	// One instant, two tenants: 2026-03-15T21:00Z is already the 16th in
 	// Seoul and still the 15th in Los Angeles, so their last complete day is
-	// not the same one — and neither is the UTC day the report used to report.
+	// not the same one.
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	if err != nil {
 		t.Fatalf("LoadLocation: %v", err)

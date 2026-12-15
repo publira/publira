@@ -116,7 +116,6 @@ type Result struct {
 	ItemCount     int
 }
 
-// New constructs an Aggregator backed by db.
 func New(db *sql.DB) *Aggregator {
 	return &Aggregator{db: db}
 }

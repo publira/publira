@@ -68,7 +68,6 @@ func TestPurgeRunDeletesOnlyExpiredSnapshots(t *testing.T) {
 		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: other.ID, rankingKey: DailyRankingKey, periodEnd: overriddenDailyUntil}),
 	}
 
-	// The batch connects as the content stats role.
 	purger := NewPurger(pg.OpenContentStatsDB(t))
 	options := purgeOptions(false)
 	options.Retention = retention.NewTable(defaultPurgePeriods, map[uuid.UUID]retention.Overrides{

@@ -146,7 +146,6 @@ func (t Tester) password(settings Settings, mode secretupdate.Mode, password str
 	return decrypted, nil
 }
 
-// run tests settings.
 func (t Tester) run(ctx context.Context, actor auditlog.PlatformActor, settings Settings, password string) Result {
 	probe := t.Probe
 	if probe == nil {

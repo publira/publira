@@ -84,9 +84,8 @@ func NormalizeRecoveryCode(code string) string {
 	}, strings.TrimSpace(code))
 }
 
-// HashRecoveryCode hashes a code for storage. bcrypt rather than a plain
-// digest because the epic settled on a password hash for these, and the cost
-// is paid at most RecoveryCodeCount times on a login that uses one.
+// HashRecoveryCode hashes a code for storage with bcrypt, whose cost is paid
+// at most RecoveryCodeCount times on a login that uses one.
 func HashRecoveryCode(code string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(NormalizeRecoveryCode(code)), bcrypt.DefaultCost)
 	if err != nil {

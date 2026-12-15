@@ -139,7 +139,6 @@ func (s Settings) Measures() bool {
 	return s.GA4MeasurementID != "" || s.GTMContainerID != ""
 }
 
-// Querier reads the settings.
 type Querier interface {
 	GetTenantAnalyticsSettings(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAnalyticsSetting, error)
 }

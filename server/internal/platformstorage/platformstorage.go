@@ -127,7 +127,6 @@ func (v version) String() string {
 	return fmt.Sprintf("%d.%d", v.revision, v.updatedAt.UnixNano())
 }
 
-// New returns a Resolver that builds its value with build.
 func New[T any](cfg Config, build Build[T]) *Resolver[T] {
 	interval := cfg.Interval
 	switch {

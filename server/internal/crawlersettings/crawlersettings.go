@@ -97,17 +97,14 @@ var reservedPaths = []string{"/robots.txt", "/sitemap.xml"}
 const reservedPrefix = "/sitemap"
 
 var (
-	// ErrUnknownUserAgent refuses a user agent that is not a token in Known.
 	ErrUnknownUserAgent = errors.New("user agent must be one of the known crawlers")
 	// ErrInvalidPath refuses a path that does not start with / or holds a
 	// character robots.txt reads as something other than a path.
 	ErrInvalidPath = errors.New("path must start with / and hold no whitespace, control character, *, $, ?, or #")
-	// ErrPathTooLong refuses a path longer than MaxPathLength.
 	ErrPathTooLong = fmt.Errorf("path must be at most %d bytes", MaxPathLength)
 	// ErrReservedPath refuses a path that would shut crawlers out of
 	// robots.txt or the sitemap.
 	ErrReservedPath = errors.New("path may not name /robots.txt, /sitemap.xml, or /sitemap")
-	// ErrTooManyPaths refuses a path list longer than MaxPaths.
 	ErrTooManyPaths = fmt.Errorf("at most %d paths may be listed", MaxPaths)
 )
 
@@ -231,12 +228,10 @@ func isForbiddenPathRune(r rune) bool {
 	return unicode.IsSpace(r) || unicode.IsControl(r) || strings.ContainsRune("*$?#", r)
 }
 
-// Querier reads the settings.
 type Querier interface {
 	GetTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantCrawlerSetting, error)
 }
 
-// Writer writes the settings.
 type Writer interface {
 	UpsertTenantCrawlerSettings(ctx context.Context, arg dbmodels.UpsertTenantCrawlerSettingsParams) (dbmodels.TenantCrawlerSetting, error)
 	LockTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantCrawlerSetting, error)

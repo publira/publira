@@ -7,10 +7,6 @@
 // implementation cmd/publiractl invokes for an explicit operator run. A pass that
 // only the schedule can reach would be a second copy of the maintenance,
 // diverging from the one an operator uses to recover from an incident.
-//
-// The jobs keep a connection of their own. The worker's own login owns River's
-// schema and therefore holds CREATE on the public schema, which is a privilege
-// work that rebuilds and deletes rows has no use for.
 package maintenancejobs
 
 import (
