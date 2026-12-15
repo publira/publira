@@ -53,10 +53,7 @@ const AcceptInviteDeadEnd = ({ children }: { children: ReactNode }) => (
   </>
 );
 
-/**
- * Why an invitation cannot be used. The status decides which sentence is
- * rendered; each branch carries its own key, so none of them is assembled.
- */
+/** Why an invitation cannot be used. */
 const AcceptInviteUnusable = ({
   status,
 }: {

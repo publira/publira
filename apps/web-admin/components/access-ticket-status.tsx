@@ -4,11 +4,7 @@ import { formatDateTime } from "@publira/utils";
 
 import { Message } from "#components/message";
 
-/**
- * The ticket's status, worded one branch at a time. Each branch names its key
- * inside the `<Message>` it returns, so the key stays where anything reading
- * this file for the strings the screen uses can see it.
- */
+/** The ticket's status. */
 export const TicketStatusLabel = ({ status }: { status: string }) => {
   switch (status) {
     case "active": {

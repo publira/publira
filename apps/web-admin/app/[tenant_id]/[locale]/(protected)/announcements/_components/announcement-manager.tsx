@@ -72,7 +72,6 @@ const readerCountOf = (
 
 /**
  * Whether the site is showing this announcement as a banner, and until when.
- * Each branch names its key inside the `<Message>` it returns.
  */
 const BannerStateLabel = ({
   announcement,
@@ -101,10 +100,7 @@ const BannerStateLabel = ({
   );
 };
 
-/**
- * Which readers the announcement's notification reached. Each branch names its
- * key inside the `<Message>` it returns.
- */
+/** Which readers the announcement's notification reached. */
 const DeliveryLabel = ({
   delivery,
 }: {
@@ -119,7 +115,7 @@ const DeliveryLabel = ({
 
 /**
  * Who the announcement is addressed to: everyone, or how many conditions select
- * its readers. Each branch names its key inside the `<Message>` it returns.
+ * its readers.
  */
 const AudienceLabel = ({ audience }: Pick<AnnouncementItem, "audience">) => {
   if (!audience) {
@@ -134,10 +130,7 @@ const AudienceLabel = ({ audience }: Pick<AnnouncementItem, "audience">) => {
   );
 };
 
-/**
- * Whether the announcement has gone out, and when it did or will. Each branch
- * names its key inside the `<Message>` it returns.
- */
+/** Whether the announcement has gone out, and when it did or will. */
 const StatusLabel = ({
   announcement,
   locale,

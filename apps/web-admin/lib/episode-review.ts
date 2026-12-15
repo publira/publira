@@ -53,7 +53,7 @@ export type DecideEpisodeReviewResult =
   | { ok: true }
   | { ok: false; message: string };
 
-/** The generated `EpisodeReviewRound` fields {@link mapRound} reads (see `series.ts`). */
+/** The generated `EpisodeReviewRound` fields {@link mapRound} reads. */
 type RawEpisodeReviewRound = Pick<
   EpisodeReviewRound,
   | "comment"

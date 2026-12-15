@@ -62,7 +62,7 @@ export type DeleteEpisodeFreeWindowResult =
 export const episodeFreeWindowsCacheTag = (tenantId: string): string =>
   `episode-free-windows-${tenantId}`;
 
-/** The generated fields {@link mapFreeWindow} reads (see `series.ts`). */
+/** The generated fields {@link mapFreeWindow} reads. */
 type RawEpisodeFreeWindow = Pick<
   AdminEpisodeFreeWindow,
   | "endsAt"

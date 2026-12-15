@@ -7,8 +7,7 @@ import { getMessages } from "#lib/get-messages";
  * The field a new role is named in.
  *
  * A `placeholder` cannot be a node, so this one control resolves the catalog
- * itself and is the only thing the caller's `<Suspense>` covers. The card, the
- * label, and the submit button around it stay in the static shell.
+ * itself.
  */
 export const CreatorRoleNameInput = async () => {
   const t = await getMessages();

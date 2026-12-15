@@ -106,7 +106,7 @@ const toHiddenReason = (raw: string): CommentHiddenReason => {
   return "unknown";
 };
 
-/** The generated `AdminComment` fields {@link mapComment} reads (see `series.ts`). */
+/** The generated `AdminComment` fields {@link mapComment} reads. */
 type RawComment = Pick<
   AdminComment,
   | "authorIconImageVariants"

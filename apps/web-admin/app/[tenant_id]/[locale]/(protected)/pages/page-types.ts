@@ -10,10 +10,8 @@ import { buildQueryString } from "#lib/query-string";
 import { translationEditPath } from "#lib/translation-locales";
 
 /**
- * Page timestamps used to be formatted in UTC while every other admin screen
- * used the display zone; they now go through the shared {@link formatDateTime}
- * in the tenant's zone. Unparseable values still fall through as-is so a
- * malformed API response stays visible instead of turning into a placeholder.
+ * Unparseable values fall through as-is so a malformed API response stays
+ * visible instead of turning into a placeholder.
  */
 export const formatPageDateTime = (
   value: string,

@@ -21,7 +21,7 @@ interface EpisodeReviewSectionProps {
   timeZone: string;
 }
 
-/** The state a badge names. Each branch keeps its key a literal. */
+/** The state a badge names. */
 const ReviewStateBadge = ({ state }: { state: EpisodeReviewStateValue }) => {
   if (state === "approved") {
     return (

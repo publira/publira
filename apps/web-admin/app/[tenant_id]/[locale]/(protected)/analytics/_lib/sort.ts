@@ -66,7 +66,6 @@ export const nextSort = <C extends string>(
   return { column, order: current.order === "asc" ? "desc" : "asc" };
 };
 
-/** The query parameters that name a sort. */
 export interface SortSearchParams<C extends string> {
   order: SortOrder;
   sort: C;

@@ -35,9 +35,7 @@ import { Message } from "#components/message";
  *   next to the control the operator tried to use; a whole-page interrupt would
  *   lose the context of what was rejected.
  *
- * `forbidden()` / `unauthorized()` are therefore not adopted. They also still
- * require the experimental `authInterrupts` flag, but the reason above holds
- * regardless of when that flag stabilises.
+ * `forbidden()` / `unauthorized()` are therefore not used.
  *
  * The response status stays 200, and that is the specified behaviour, not a
  * defect awaiting repair. Under Cache Components the static shell — sidebar,
@@ -45,8 +43,7 @@ import { Message } from "#components/message";
  * read, so a `notFound()` raised while resolving the resource cannot change the
  * status: this UI arrives in the flight payload and paints after hydration
  * rather than in the SSR `<body>`. Do not "fix" it by hoisting the fetch to an
- * outer boundary. Truly unmatched URLs use `app/global-not-found.tsx` and are
- * a separate path, not a later fix for this status behaviour.
+ * outer boundary.
  */
 const NotFound = () => (
   <ConsolePage.Root>

@@ -29,7 +29,7 @@ export const seriesWaitFreeSettingsCacheTag = (
   seriesId: string
 ): string => `series-wait-free-${tenantId}-${seriesId}`;
 
-/** The generated fields {@link toSeriesWaitFreeSettings} reads (see `series.ts`). */
+/** The generated fields {@link toSeriesWaitFreeSettings} reads. */
 type RawSeriesWaitFreeSettings = Pick<
   RpcSeriesWaitFreeSettings,
   "accessHours" | "enabled" | "excludedLatestCount" | "rechargeHours"

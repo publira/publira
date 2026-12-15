@@ -62,7 +62,7 @@ export type DeleteEpisodeCampaignPriceResult =
 export const episodeCampaignPricesCacheTag = (tenantId: string): string =>
   `episode-campaign-prices-${tenantId}`;
 
-/** The generated fields {@link mapCampaignPrice} reads (see `series.ts`). */
+/** The generated fields {@link mapCampaignPrice} reads. */
 type RawEpisodeCampaignPrice = Pick<
   AdminEpisodeCampaignPrice,
   | "endsAt"

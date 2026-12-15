@@ -1,10 +1,5 @@
 import { vi } from "vitest";
 
-/**
- * Vitest setup for web-admin.
- * Add shared test-only side effects here (polyfills, matchers, etc.).
- */
-
 const observeNothing = () => {
   // Nothing in jsdom has a size to report.
 };

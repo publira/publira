@@ -374,7 +374,6 @@ export const MarkdownEditor = ({
       },
     },
     extensions: EXTENSIONS,
-    // The server has no DOM to build the editor in.
     immediatelyRender: false,
     // The editor keeps an empty paragraph after a closing heading, table, or
     // code block for the caret to land in, and it carries nothing to the page.

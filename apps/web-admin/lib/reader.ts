@@ -51,7 +51,7 @@ const isReaderStatus = (raw: string): raw is ReaderStatus =>
 const toReaderStatus = (raw: string): ReaderStatus =>
   isReaderStatus(raw) ? raw : "inactive";
 
-/** The generated `AdminReader` fields {@link mapReader} reads (see `series.ts`). */
+/** The generated `AdminReader` fields {@link mapReader} reads. */
 type RawReader = Pick<
   AdminReader,
   | "createdAt"

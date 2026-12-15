@@ -80,7 +80,7 @@ export const promotionCodeRedemptionsLabel = (
         count: code.redemptionCount,
       });
 
-/** The kind of what a code applies to, one branch at a time. */
+/** The kind of what a code applies to. */
 const TargetKindLabel = ({ target }: { target: PromotionCodeTarget }) => {
   switch (target.kind) {
     case "label": {

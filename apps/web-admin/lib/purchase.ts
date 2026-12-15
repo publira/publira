@@ -156,7 +156,7 @@ const revocationReasons: Record<
   [PurchaseRevocationReason.STAFF]: "staff",
 };
 
-/** The generated `AdminPurchase` fields {@link mapPurchase} reads (see `series.ts`). */
+/** The generated `AdminPurchase` fields {@link mapPurchase} reads. */
 type RawPurchase = Pick<
   AdminPurchase,
   | "coinName"

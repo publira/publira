@@ -13,7 +13,6 @@ import type { AdminMessageAccessor, AdminMessageKey } from "#lib/messages";
 import { formatTenantAmount } from "#lib/price";
 import { getTenantRoleLabel } from "#lib/role-labels";
 
-/** An action on series. */
 const seriesActionName = (action: string) => {
   switch (action) {
     case "series_created": {
@@ -70,7 +69,6 @@ const seriesActionName = (action: string) => {
   }
 };
 
-/** An action on episodes. */
 const episodeActionName = (action: string) => {
   switch (action) {
     case "episode_created": {
@@ -162,7 +160,6 @@ const episodeReviewActionName = (action: string) => {
   }
 };
 
-/** An action on volumes. */
 const volumeActionName = (action: string) => {
   switch (action) {
     case "volume_created": {
@@ -386,7 +383,6 @@ const commentActionName = (action: string) => {
   }
 };
 
-/** An action on campaign banners. */
 const campaignBannerActionName = (action: string) => {
   switch (action) {
     case "campaign_banner_created": {
@@ -419,7 +415,6 @@ const campaignBannerActionName = (action: string) => {
   }
 };
 
-/** An action on contact messages. */
 const contactMessageActionName = (action: string) => {
   switch (action) {
     case "contact_message_handled": {
@@ -484,7 +479,6 @@ const purchaseActionName = (action: string) => {
   }
 };
 
-/** An action on subscription plans. */
 const subscriptionPlanActionName = (action: string) => {
   switch (action) {
     case "subscription_plan_created": {
@@ -536,7 +530,6 @@ const coinActionName = (action: string) => {
   }
 };
 
-/** An action on one of the tenant's promotion codes. */
 const promotionCodeActionName = (action: string) => {
   switch (action) {
     case "promotion_code_created": {
@@ -688,7 +681,6 @@ const readerActionName = (action: string) => {
   }
 };
 
-/** An action on the tenant's settings. */
 const settingsActionName = (action: string) => {
   switch (action) {
     case "tenant_site_copy_updated": {
@@ -799,7 +791,6 @@ const settingsActionName = (action: string) => {
   }
 };
 
-/** An action on the tenant's branding. */
 const brandingActionName = (action: string) => {
   switch (action) {
     case "tenant_theme_updated": {
@@ -864,7 +855,6 @@ const brandingActionName = (action: string) => {
   }
 };
 
-/** An action on one of the tenant's integrations. */
 const integrationActionName = (action: string) => {
   switch (action) {
     case "tenant_email_settings_updated": {
@@ -1175,7 +1165,6 @@ const isSettingTarget = (
 ): targetType is keyof typeof settingTargetMessages =>
   Object.hasOwn(settingTargetMessages, targetType);
 
-/** The name of a tenant setting target type. */
 const settingTargetName = (targetType: string) => {
   if (!isSettingTarget(targetType)) {
     return null;

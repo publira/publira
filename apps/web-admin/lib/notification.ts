@@ -54,7 +54,7 @@ const throwIfUnexpected = (unexpected: boolean, message: string): void => {
   }
 };
 
-/** The generated `AdminNotification` fields {@link mapNotification} reads (see `series.ts`). */
+/** The generated `AdminNotification` fields {@link mapNotification} reads. */
 type RawNotification = Pick<
   AdminNotification,
   "createdAt" | "id" | "isRead" | "notificationType" | "payload"

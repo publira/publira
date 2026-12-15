@@ -20,8 +20,7 @@ export const EpisodeStatusPrice = ({
   const locale = useAdminLocale();
   const t = useClientMessages();
 
-  // Each branch names its key literally. `draft` is the only other value the
-  // database accepts.
+  // `draft` is the only other value the database accepts.
   let statusLabel = t("admin.series.episodes.status_draft");
 
   if (status === "scheduled") {

@@ -274,9 +274,7 @@ const CreatorCreditRow = ({
 };
 
 /**
- * Who the series is credited to, and in what capacity: a `fieldset` holding
- * `SeriesCreatorCreditsLegend`, `SeriesCreatorCreditsEditor`, and what the
- * list says about itself under it.
+ * Who the series is credited to, and in what capacity.
  *
  * This list is the template an episode is created from: editing it changes
  * what the next episode is baked with and leaves the episodes that already

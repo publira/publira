@@ -8,8 +8,7 @@ import type { SubscriptionPlanItem } from "#lib/subscription-plan-shared";
 
 /**
  * What one period of the plan costs and how often it is billed, as the Price
- * stated them when the plan was saved. Each branch names its key inside the
- * `<Message>` it returns, so the key is where a translation extractor sees it.
+ * stated them when the plan was saved.
  */
 const SubscriptionPlanBillingMessage = ({
   locale,

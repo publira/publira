@@ -255,7 +255,7 @@ const toAudienceRequest = (
   };
 };
 
-/** The generated `AdminAnnouncement` fields {@link mapAnnouncement} reads (see `series.ts`). */
+/** The generated `AdminAnnouncement` fields {@link mapAnnouncement} reads. */
 type RawAnnouncement = Pick<
   AdminAnnouncement,
   | "audience"

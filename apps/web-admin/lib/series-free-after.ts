@@ -29,7 +29,7 @@ export const seriesFreeAfterSettingsCacheTag = (
   seriesId: string
 ): string => `series-free-after-${tenantId}-${seriesId}`;
 
-/** The generated fields {@link toSeriesFreeAfterSettings} reads (see `series.ts`). */
+/** The generated fields {@link toSeriesFreeAfterSettings} reads. */
 type RawSeriesFreeAfterSettings = Pick<
   RpcSeriesFreeAfterSettings,
   "daysAfterPublication" | "enabled" | "excludedLatestCount"

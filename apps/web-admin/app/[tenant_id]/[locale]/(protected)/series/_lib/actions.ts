@@ -141,9 +141,8 @@ const scheduleWeekdaysFormSchema = z
 /**
  * `published_at` arrives either as an absolute timestamp (the form resolves
  * the wall clock against the zone it was rendered in) or as a leftover
- * zone-less `datetime-local` value. The latter is read in the tenant's
- * current display zone rather than being glued to a hardcoded `+09:00` or
- * reinterpreted in the server's local zone.
+ * zone-less `datetime-local` value, which is read in the tenant's current
+ * display zone.
  */
 const seriesCommonSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);

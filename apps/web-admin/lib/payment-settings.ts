@@ -144,12 +144,7 @@ const parseErrorMessage = (
   });
 };
 
-/**
- * The generated `TenantPaymentSettings` fields {@link toTenantPaymentSettings}
- * reads. Naming them against the message type is what makes a proto rename fail
- * here — a restated structural type keeps compiling, and a mapper that copied
- * a value by accident would keep compiling too.
- */
+/** The generated `TenantPaymentSettings` fields {@link toTenantPaymentSettings} reads. */
 type RawTenantPaymentSettings = Pick<
   RpcTenantPaymentSettings,
   "currency" | "currencyLocked" | "enabled" | "fields" | "provider" | "ready"

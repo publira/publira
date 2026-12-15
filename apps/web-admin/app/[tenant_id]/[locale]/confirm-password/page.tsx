@@ -33,7 +33,7 @@ interface ConfirmPasswordPageProps {
   }>;
 }
 
-/** Why the link cannot be used, each reason carrying its own key. */
+/** Why the link cannot be used. */
 const FailureReason = ({ status }: { status: "expired" | "invalid" }) =>
   status === "expired" ? (
     <Message message="admin.auth.confirm_password.expired" />

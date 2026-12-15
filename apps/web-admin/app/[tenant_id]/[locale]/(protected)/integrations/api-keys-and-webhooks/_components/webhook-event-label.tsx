@@ -2,9 +2,8 @@ import { Message } from "#components/message";
 import type { WebhookDeliveryEventValue } from "#lib/webhooks";
 
 /**
- * An event's name, worded one branch at a time so each key stays where
- * anything reading this file for the screen's strings can see it. The name a
- * receiver reads in `type` is shown beside it by the caller where it helps.
+ * An event's name. The name a receiver reads in `type` is shown beside it by
+ * the caller where it helps.
  */
 export const WebhookEventLabel = ({
   eventType,
@@ -86,7 +85,7 @@ export const WebhookEventLabel = ({
   }
 };
 
-/** What an event is sent for, worded the same way. */
+/** What an event is sent for. */
 export const WebhookEventDescription = ({
   eventType,
 }: {

@@ -20,9 +20,8 @@ export interface TenantDetail {
  * The tenant behind the console chrome, or why it could not be read.
  *
  * `requiresSignIn` is what separates "this session is over" from "this tenant
- * is not visible": both used to arrive as `null`, and the layout sent the
- * operator to `/login` either way. Only the first should clear the cookie and
- * say so on the login form.
+ * is not visible": only the first should clear the cookie and say so on the
+ * login form.
  */
 export type GetTenantForSessionResult =
   | { ok: true; tenant: TenantDetail }

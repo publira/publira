@@ -15,10 +15,7 @@ import type { EpisodePublicationItem } from "#lib/publishing-calendar";
 
 import { calendarMonthWeeks } from "../_lib/month";
 
-/**
- * What an entry's status reads. The branch is written out here so each key
- * stays a literal at the point it is rendered.
- */
+/** What an entry's status reads. */
 const StatusMessage = ({ status }: { status: "published" | "scheduled" }) => {
   if (status === "published") {
     return <Message message="admin.calendar.status_published" />;
