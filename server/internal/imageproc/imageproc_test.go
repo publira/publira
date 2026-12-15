@@ -250,57 +250,61 @@ func colorName(c color.Color) string {
 
 // --- the checks every Build function shares ---
 
+// builds lists every entry point that turns bytes into an image, with the
+// byte limit it holds them to.
+var builds = []struct {
+	name     string
+	maxBytes int
+	build    func(raw []byte, contentType string) error
+}{
+	{"BuildVariants", imageproc.MaxUploadBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildVariants(raw, ct)
+		return err
+	}},
+	{"BuildEyeCatchVariants", imageproc.EyeCatchMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildEyeCatchVariants(raw, ct)
+		return err
+	}},
+	{"BuildEyeCatchAspectVariants", imageproc.EyeCatchMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildEyeCatchAspectVariants(raw, ct, "portrait", nil)
+		return err
+	}},
+	{"BuildIcon", imageproc.IconMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildIcon(raw, ct)
+		return err
+	}},
+	{"BuildUserIcon", imageproc.UserIconMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildUserIcon(raw, ct, nil)
+		return err
+	}},
+	{"BuildCreatorIcon", imageproc.CreatorIconMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildCreatorIcon(raw, ct, nil)
+		return err
+	}},
+	{"BuildLogo", imageproc.LogoMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildLogo(raw, ct)
+		return err
+	}},
+	{"BuildBrandMark", imageproc.LogoMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildBrandMark(raw, ct, "badge")
+		return err
+	}},
+	{"BuildSignInImage", imageproc.SignInImageMaxBytes, func(raw []byte, ct string) error {
+		_, err := imageproc.BuildSignInImage(raw, ct)
+		return err
+	}},
+	{"BuildEpisodePreview", imageproc.MaxUploadBytes, func(raw []byte, _ string) error {
+		_, err := imageproc.BuildEpisodePreview(raw)
+		return err
+	}},
+}
+
 // TestEveryBuildRefusesADeclaredCanvasOverThePixelLimit holds each entry
 // point to the pixel limit with a file that is a few dozen bytes yet declares
 // 1.6 billion pixels. The file carries no pixel data, so a refusal for any
 // other reason than ErrTooManyPixels — decoding it and failing — would mean
 // the entry point had gone on to decode it.
 func TestEveryBuildRefusesADeclaredCanvasOverThePixelLimit(t *testing.T) {
-	builds := []struct {
-		name  string
-		build func(raw []byte, contentType string) error
-	}{
-		{"BuildVariants", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildVariants(raw, ct)
-			return err
-		}},
-		{"BuildEyeCatchVariants", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildEyeCatchVariants(raw, ct)
-			return err
-		}},
-		{"BuildEyeCatchAspectVariants", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildEyeCatchAspectVariants(raw, ct, "portrait", nil)
-			return err
-		}},
-		{"BuildIcon", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildIcon(raw, ct)
-			return err
-		}},
-		{"BuildUserIcon", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildUserIcon(raw, ct, nil)
-			return err
-		}},
-		{"BuildCreatorIcon", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildCreatorIcon(raw, ct, nil)
-			return err
-		}},
-		{"BuildLogo", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildLogo(raw, ct)
-			return err
-		}},
-		{"BuildBrandMark", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildBrandMark(raw, ct, "badge")
-			return err
-		}},
-		{"BuildSignInImage", func(raw []byte, ct string) error {
-			_, err := imageproc.BuildSignInImage(raw, ct)
-			return err
-		}},
-		{"BuildEpisodePreview", func(raw []byte, _ string) error {
-			_, err := imageproc.BuildEpisodePreview(raw)
-			return err
-		}},
-	}
 	uploads := []struct {
 		name        string
 		raw         []byte
@@ -317,6 +321,36 @@ func TestEveryBuildRefusesADeclaredCanvasOverThePixelLimit(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestEveryBuildRefusesAnUploadOverItsByteLimit holds each entry point to its
+// byte limit with a decodable PNG followed by padding up to one byte past the
+// limit. The image decoders stop at the end of the PNG, so only the byte limit
+// can refuse it; at exactly the limit, the byte limit lets it through.
+func TestEveryBuildRefusesAnUploadOverItsByteLimit(t *testing.T) {
+	largest := 0
+	for _, b := range builds {
+		largest = max(largest, b.maxBytes)
+	}
+	// One buffer serves every limit: each upload is a prefix of it, so the
+	// PNG is always at the start and only the padding after it differs.
+	padded := make([]byte, largest+1)
+	copy(padded, makePNG(t, 64, 64))
+
+	for _, b := range builds {
+		t.Run(b.name+"/over the limit", func(t *testing.T) {
+			if err := b.build(padded[:b.maxBytes+1], "image/png"); !errors.Is(err, imageproc.ErrTooLarge) {
+				t.Fatalf("error = %v, want ErrTooLarge", err)
+			}
+		})
+		t.Run(b.name+"/at the limit", func(t *testing.T) {
+			// What else the entry point asks of the image, such as a minimum
+			// size, may still refuse it; the byte limit must not.
+			if err := b.build(padded[:b.maxBytes], "image/png"); errors.Is(err, imageproc.ErrTooLarge) {
+				t.Fatalf("error = %v, want an upload at the limit accepted by it", err)
+			}
+		})
 	}
 }
 
@@ -414,32 +448,24 @@ func TestBuildVariants_PNG_KeepsLossless(t *testing.T) {
 
 func TestBuildVariants_EmptyData_Error(t *testing.T) {
 	_, err := imageproc.BuildVariants(nil, "image/jpeg")
-	if err == nil {
-		t.Fatal("want error for empty data, got nil")
+	if !errors.Is(err, imageproc.ErrNoData) {
+		t.Fatalf("error = %v, want ErrNoData", err)
 	}
 }
 
 func TestBuildVariants_CorruptData_Error(t *testing.T) {
 	corrupt := []byte{0xff, 0xd8, 0xff, 0x00, 0xde, 0xad, 0xbe, 0xef}
 	_, err := imageproc.BuildVariants(corrupt, "image/jpeg")
-	if err == nil {
-		t.Fatal("want error for corrupt image, got nil")
-	}
-}
-
-func TestBuildVariants_OversizedFile_Error(t *testing.T) {
-	oversized := make([]byte, imageproc.MaxUploadBytes+1)
-	_, err := imageproc.BuildVariants(oversized, "image/jpeg")
-	if err == nil {
-		t.Fatal("want error for oversized file, got nil")
+	if !errors.Is(err, imageproc.ErrNotDecodable) {
+		t.Fatalf("error = %v, want ErrNotDecodable", err)
 	}
 }
 
 func TestBuildVariants_WrongContentType_Error(t *testing.T) {
 	raw := makePNG(t, 10, 10)
 	_, err := imageproc.BuildVariants(raw, "text/plain")
-	if err == nil {
-		t.Fatal("want error for non-image content_type, got nil")
+	if !errors.Is(err, imageproc.ErrNotImage) {
+		t.Fatalf("error = %v, want ErrNotImage", err)
 	}
 }
 
@@ -895,14 +921,14 @@ func TestBuildIcon_RejectsTooSmallImage(t *testing.T) {
 
 func TestBuildIcon_RejectsNonImageContentType(t *testing.T) {
 	raw := makePNG(t, 64, 64)
-	if _, err := imageproc.BuildIcon(raw, "application/pdf"); err == nil {
-		t.Fatal("want error for a non-image content type")
+	if _, err := imageproc.BuildIcon(raw, "application/pdf"); !errors.Is(err, imageproc.ErrNotImage) {
+		t.Fatalf("error = %v, want ErrNotImage", err)
 	}
 }
 
 func TestBuildIcon_RejectsEmptyData(t *testing.T) {
-	if _, err := imageproc.BuildIcon(nil, "image/png"); err == nil {
-		t.Fatal("want error for empty data")
+	if _, err := imageproc.BuildIcon(nil, "image/png"); !errors.Is(err, imageproc.ErrNoData) {
+		t.Fatalf("error = %v, want ErrNoData", err)
 	}
 }
 
@@ -978,14 +1004,14 @@ func TestBuildLogo_RejectsShortEdgeThatFallsBelowMinimumAfterScaling(t *testing.
 
 func TestBuildLogo_RejectsNonImageContentType(t *testing.T) {
 	raw := makePNG(t, 400, 200)
-	if _, err := imageproc.BuildLogo(raw, "application/pdf"); err == nil {
-		t.Fatal("want error for a non-image content type")
+	if _, err := imageproc.BuildLogo(raw, "application/pdf"); !errors.Is(err, imageproc.ErrNotImage) {
+		t.Fatalf("error = %v, want ErrNotImage", err)
 	}
 }
 
 func TestBuildLogo_RejectsEmptyData(t *testing.T) {
-	if _, err := imageproc.BuildLogo(nil, "image/png"); err == nil {
-		t.Fatal("want error for empty data")
+	if _, err := imageproc.BuildLogo(nil, "image/png"); !errors.Is(err, imageproc.ErrNoData) {
+		t.Fatalf("error = %v, want ErrNoData", err)
 	}
 }
 
@@ -1029,17 +1055,18 @@ func TestBuildBrandMark_RejectsWhatTheLogoRejectsBeyondTheFloor(t *testing.T) {
 	cases := map[string]struct {
 		raw         []byte
 		contentType string
+		want        error
 	}{
-		"empty data":           {raw: nil, contentType: "image/png"},
-		"non-image type":       {raw: makePNG(t, 120, 40), contentType: "application/pdf"},
-		"oversized byte count": {raw: make([]byte, imageproc.LogoMaxBytes+1), contentType: "image/png"},
-		"oversized canvas":     {raw: pngHeaderWithDeclaredSize(40_000, 40_000), contentType: "image/png"},
-		"undecodable":          {raw: []byte("not an image"), contentType: "image/png"},
+		"empty data":           {raw: nil, contentType: "image/png", want: imageproc.ErrNoData},
+		"non-image type":       {raw: makePNG(t, 120, 40), contentType: "application/pdf", want: imageproc.ErrNotImage},
+		"oversized byte count": {raw: make([]byte, imageproc.LogoMaxBytes+1), contentType: "image/png", want: imageproc.ErrTooLarge},
+		"oversized canvas":     {raw: pngHeaderWithDeclaredSize(40_000, 40_000), contentType: "image/png", want: imageproc.ErrTooManyPixels},
+		"undecodable":          {raw: []byte("not an image"), contentType: "image/png", want: imageproc.ErrNotDecodable},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := imageproc.BuildBrandMark(tc.raw, tc.contentType, "x_share"); err == nil {
-				t.Fatal("want an error")
+			if _, err := imageproc.BuildBrandMark(tc.raw, tc.contentType, "x_share"); !errors.Is(err, tc.want) {
+				t.Fatalf("error = %v, want %v", err, tc.want)
 			}
 		})
 	}
@@ -1114,14 +1141,14 @@ func TestBuildSignInImage_RejectsShortEdgeThatFallsBelowMinimumAfterScaling(t *t
 
 func TestBuildSignInImage_RejectsNonImageContentType(t *testing.T) {
 	raw := makePNG(t, 600, 800)
-	if _, err := imageproc.BuildSignInImage(raw, "application/pdf"); err == nil {
-		t.Fatal("want error for a non-image content type")
+	if _, err := imageproc.BuildSignInImage(raw, "application/pdf"); !errors.Is(err, imageproc.ErrNotImage) {
+		t.Fatalf("error = %v, want ErrNotImage", err)
 	}
 }
 
 func TestBuildSignInImage_RejectsEmptyData(t *testing.T) {
-	if _, err := imageproc.BuildSignInImage(nil, "image/png"); err == nil {
-		t.Fatal("want error for empty data")
+	if _, err := imageproc.BuildSignInImage(nil, "image/png"); !errors.Is(err, imageproc.ErrNoData) {
+		t.Fatalf("error = %v, want ErrNoData", err)
 	}
 }
 
@@ -1230,14 +1257,14 @@ func TestBuildUserIcon_RejectsTooSmallImage(t *testing.T) {
 
 func TestBuildUserIcon_RejectsNonImageContentType(t *testing.T) {
 	raw := makePNG(t, 300, 300)
-	if _, err := imageproc.BuildUserIcon(raw, "application/pdf", nil); err == nil {
-		t.Fatal("want error for a non-image content type")
+	if _, err := imageproc.BuildUserIcon(raw, "application/pdf", nil); !errors.Is(err, imageproc.ErrNotImage) {
+		t.Fatalf("error = %v, want ErrNotImage", err)
 	}
 }
 
 func TestBuildUserIcon_RejectsEmptyData(t *testing.T) {
-	if _, err := imageproc.BuildUserIcon(nil, "image/png", nil); err == nil {
-		t.Fatal("want error for empty data")
+	if _, err := imageproc.BuildUserIcon(nil, "image/png", nil); !errors.Is(err, imageproc.ErrNoData) {
+		t.Fatalf("error = %v, want ErrNoData", err)
 	}
 }
 
