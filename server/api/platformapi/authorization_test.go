@@ -110,8 +110,8 @@ func TestPlatformWriteProceduresRefuseTheAuditor(t *testing.T) {
 			t.Parallel()
 
 			ts, mock := newIntegrationTestServer(t)
-			expectIntegrationAuth(mock, uuid.Nil, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, time.Now())
-			if got := callPlatformProcedure(t, ts, procedure, issueTestPlatformToken("PLATUSER001", integrationPlatformRole)); got != connect.CodePermissionDenied {
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, time.Now())
+			if got := callPlatformProcedure(t, ts, procedure, token); got != connect.CodePermissionDenied {
 				t.Fatalf("%s as platform_auditor code = %v, want permission_denied", procedure, got)
 			}
 			assertIntegrationExpectations(t, mock)
@@ -181,10 +181,10 @@ func callPlatformProcedure(t *testing.T, ts *httptest.Server, procedure, bearer 
 func TestPlatformAuditorCannotWriteBeforeSideEffects(t *testing.T) {
 	ts, mock := newIntegrationTestServer(t)
 	now := time.Now()
-	expectIntegrationAuth(mock, uuid.Nil, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, now)
 
 	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueTestPlatformToken("PLATUSER001", integrationPlatformRole)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), token), &publirasplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "UTC",
 	})
 	if got := connect.CodeOf(err); got != connect.CodePermissionDenied {
@@ -196,13 +196,13 @@ func TestPlatformAuditorCannotWriteBeforeSideEffects(t *testing.T) {
 func TestPlatformAuditorCanReadPlatformSettings(t *testing.T) {
 	ts, mock := newIntegrationTestServer(t)
 	now := time.Now()
-	expectIntegrationAuth(mock, uuid.Nil, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).
 		WillReturnRows(platformConfigRow("UTC", "ja", 1, now))
 	expectDefaultCurrencyLock(mock, false)
 
 	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueTestPlatformToken("PLATUSER001", integrationPlatformRole)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}

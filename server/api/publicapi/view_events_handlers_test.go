@@ -80,6 +80,7 @@ func newContentViewFixture(t *testing.T) *contentViewFixture {
 	}
 
 	now := time.Now()
+	expectTenantScope(mock, fixture.tenantID, now)
 	expectTenantLookup(mock, fixture.tenantID, "TENANT", now)
 	// The client's allowance is charged against the platform policy, which the
 	// test server reads once and keeps.
@@ -267,18 +268,21 @@ func TestRecordContentViewRefusesAClientPastItsAllowance(t *testing.T) {
 		limiter: testutil.Limiter(),
 		policy:  platformpolicy.Fixed(policy),
 	}, nil, nil)
+	server.acquireTenantConn = acquireMockTenantConn(db)
 	testServer := httptest.NewServer(handlerFromServer(server))
 	t.Cleanup(testServer.Close)
 	client := publirav1connect.NewContentViewServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	tenantID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedSeriesID)).
 		WithArgs(tenantID, seriesID, "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(seriesID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertDebouncedSeriesViewEvent)).
 		WillReturnRows(sqlmock.NewRows(contentEventColumns()))
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	recorded := forbidSeriesViewEventInsert(mock)
 
@@ -306,6 +310,7 @@ func TestRecordContentViewRecordsASeriesViewForASeriesTarget(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectNoSavedPlatformPolicy(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedSeriesID)).
@@ -439,6 +444,7 @@ func TestRecordContentViewRejectsUnknownTarget(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
+			expectTenantScope(mock, tenantID, time.Now())
 			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 			expectNoSavedPlatformPolicy(mock)
 			switch testCase.target.GetType() {
@@ -513,6 +519,7 @@ func TestGetEpisodeDetailRecordsNoViewEvent(t *testing.T) {
 	episodeID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -572,6 +579,7 @@ func TestGetSeriesDetailRecordsNoViewEvent(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIES001", tenantID).

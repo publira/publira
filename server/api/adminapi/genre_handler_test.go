@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -106,7 +107,8 @@ func TestListGenresRejectsACursorOutsideTheColumnRange(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		userID := uuid.Must(uuid.NewV7())
 		now := time.Now()
-		sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+		sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
@@ -130,8 +132,9 @@ func TestUpdateGenreRejectsClearAndImageTogether(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
@@ -161,8 +164,9 @@ func TestUpdateGenreRequiresANameWhenTheEyeCatchStays(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 

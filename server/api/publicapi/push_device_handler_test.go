@@ -320,6 +320,7 @@ func TestRegisterPushDeviceRequiresASession(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -331,6 +332,7 @@ func TestRegisterPushDeviceRequiresASession(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("RegisterPushDevice code = %v, want unauthenticated", connect.CodeOf(err))
 	}
+	assertPublicExpectations(t, mock)
 }
 
 func TestUnregisterPushDeviceReportsWhetherARowWasRemoved(t *testing.T) {

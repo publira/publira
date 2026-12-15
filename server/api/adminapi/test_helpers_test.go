@@ -128,6 +128,7 @@ func newTestAPI(
 	if err != nil {
 		return nil, err
 	}
+	api.server.acquireTenantConn = acquireMockTenantConn
 	if completions != nil {
 		api.server.reval = revalidate.NewRequester(revalidate.RequesterConfig{
 			Client:  reval,
@@ -137,6 +138,19 @@ func newTestAPI(
 		})
 	}
 	return api, nil
+}
+
+// acquireMockTenantConn stands in for [tenantconn.Acquire] on a sqlmock
+// database: it borrows a connection of the mock without the set_config calls
+// that bind it to the tenant, which the mock would have to be told to expect
+// around every request. What the request does on the connection is still the
+// mock's to answer, in the order the handler sends it.
+func acquireMockTenantConn(ctx context.Context, db *sql.DB, _ uuid.UUID, _ *slog.Logger) (*sql.Conn, func(), error) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	return conn, func() { _ = conn.Close() }, nil
 }
 
 // openMailGuard allows far more than any case that is not about the mail limit
@@ -353,9 +367,13 @@ func expectTenantLookupWithSettings(mock sqlmock.Sqlmock, tenantID uuid.UUID, pu
 			AddRow(tenantID, publicID, "tenant.example", "Tenant", now, "active", nil, timezone, defaultLocale, testSupportedLocalesRow, nil, nil))
 }
 
-// issueTestAdminToken creates a signed JWT for admin API tests.
-// tenantID is the tenant primary key (UUID string).
+// issueTestAdminToken signs userPublicID in to the tenant as role, which has to
+// be one of the tenant roles [auth] defines. tenantID is the tenant primary key
+// (UUID string).
 func issueTestAdminToken(tenantID, userPublicID, role string) string {
+	if !slices.Contains([]string{auth.RoleTenantAdmin, auth.RoleTenantEditor, auth.RoleTenantAuditor}, role) {
+		panic(fmt.Sprintf("issueTestAdminToken: %q is not a tenant role", role))
+	}
 	token, _, err := testutil.TokenManager().Issue(
 		userPublicID,
 		auth.AudienceAdmin,
@@ -370,11 +388,33 @@ func issueTestAdminToken(tenantID, userPublicID, role string) string {
 	return token
 }
 
-func expectActiveSessionLookup(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, _ string, now time.Time) {
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, "", now, auth.RoleTenantEditor)
+// expectTenantScope expects the tenant lookup tenantScopedQuerierInterceptor
+// makes before anything else a request to a tenant-scoped RPC reads, answering
+// an active tenant: the lookup that refuses a suspended tenant and binds the
+// request's connection to an active one.
+func expectTenantScope(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
+	expectTenantLookup(mock, tenantID, "TENANT", now)
 }
 
-func expectActiveSessionLookupWithRole(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, _ string, now time.Time, role string) {
+// expectMemberScope expects the statement that binds the request's connection
+// to userID as well as to its tenant, which the policies on what a member keeps
+// for themselves read.
+func expectMemberScope(mock sqlmock.Sqlmock, userID uuid.UUID) {
+	mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('app.current_user_id', $1, false)")).
+		WithArgs(userID.String()).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+}
+
+// expectActiveSessionLookup expects the reads that verify token's session,
+// answering an active member who holds the role token was issued with. The
+// server reads the role from the database on every request rather than from
+// the token, so a row answering a role of its own would make a test read as if
+// it checked the token's role while it checked the row's.
+func expectActiveSessionLookup(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, token string, now time.Time) {
+	claims, err := testutil.TokenManager().Verify(token, auth.AudienceAdmin)
+	if err != nil {
+		panic(fmt.Sprintf("expectActiveSessionLookup: %v", err))
+	}
 	expectSessionNotSignedOut(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDForTenant)).
 		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, testUserPublicID).
@@ -388,7 +428,7 @@ func expectActiveSessionLookupWithRole(mock sqlmock.Sqlmock, tenantID, userID uu
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(tenantID, userID).
-		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(role))
+		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(claims.Role))
 }
 
 func assertExpectations(t *testing.T, mock sqlmock.Sqlmock) {

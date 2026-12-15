@@ -80,6 +80,7 @@ func TestCatalogListRecommendedSeriesLeadsWithTheRanking(t *testing.T) {
 	older := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(rankedFirst, rankedSecond))
 	// The snapshot items go to the query as they are stored: the order is
@@ -144,6 +145,7 @@ func TestCatalogListRecommendedSeriesPagesPastTheRanking(t *testing.T) {
 		boundary.String(),
 	)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(ranked))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDs)).
@@ -184,6 +186,7 @@ func TestCatalogListRecommendedSeriesFallsBackToNewArrivals(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// A tenant whose signals have never been ranked has no snapshot row at all.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLatestContentRankingSnapshot)).
@@ -221,6 +224,7 @@ func TestCatalogListRecommendedSeriesFallsBackWhenTheSnapshotIsMalformed(t *test
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// An object where the batch writes an array. The order is advisory, so the
 	// storefront gets the same series in publication order rather than a 500.
@@ -261,6 +265,7 @@ func TestCatalogListRecommendedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 		boundary.String(),
 	)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(boundary))
 	// Everything past the boundary was unpublished after the token was issued.
@@ -295,6 +300,7 @@ func TestCatalogListRecommendedSeriesRejectsABrokenToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

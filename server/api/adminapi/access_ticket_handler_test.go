@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -38,8 +39,9 @@ func TestIssueAccessTicketRequiresTenantAdmin(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
@@ -67,10 +69,11 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 	episodeID := uuid.Must(uuid.NewV7())
 	ticketID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
 		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
@@ -140,10 +143,11 @@ func TestIssueAccessTicketRefusesAUserIDThatIsNotAnIdentifier(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	actorID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
@@ -169,10 +173,11 @@ func TestIssueAccessTicketReturnsExistingNonRevoked(t *testing.T) {
 	episodeID := uuid.Must(uuid.NewV7())
 	ticketID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
 		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
@@ -234,10 +239,11 @@ func TestIssueAccessTicketReturnsConcurrentWinnerAsExisting(t *testing.T) {
 	episodeID := uuid.Must(uuid.NewV7())
 	ticketID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
 		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
@@ -297,13 +303,14 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 	memberID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	t.Run("malformed", func(t *testing.T) {
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
-		expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+		expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
 			WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
@@ -329,8 +336,9 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 	})
 
 	t.Run("past", func(t *testing.T) {
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
-		expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+		expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
 			WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
@@ -367,10 +375,11 @@ func TestRevokeAccessTicketSuccess(t *testing.T) {
 	ticketID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	revokedAt := now.Add(time.Minute)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
 		WithArgs(tenantID, ticketID).
@@ -425,10 +434,11 @@ func TestRevokeAccessTicketAlreadyRevoked(t *testing.T) {
 	ticketID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	revokedAt := now.Add(-time.Minute)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
 		WithArgs(tenantID, ticketID).
@@ -463,9 +473,10 @@ func newAccessTicketClient(
 ) (publiraadminv1connect.AdminAccessTicketServiceClient, sqlmock.Sqlmock, string) {
 	t.Helper()
 	testServer, mock := newTestAdminServer(t)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 	return publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock, sessionToken
 }
 
@@ -803,8 +814,9 @@ func TestListAccessTicketsEmptyPageKeepsAWayBack(t *testing.T) {
 				t.Fatalf("recovery token = %q, want %q", recoveryToken, wantRecoveryToken)
 			}
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
-			expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+			expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 			recoveryRows := addTicketRow(sqlmock.NewRows(ticketDetailColumns()), boundaryID, "TICKET000002", "", now)
 			if test.direction == pagination.Forward {
 				recoveryRows = addTicketRow(recoveryRows, uuid.Must(uuid.NewV7()), "TICKET000001", "", now.Add(time.Minute))

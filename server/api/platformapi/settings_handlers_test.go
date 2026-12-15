@@ -138,7 +138,7 @@ func expectPlatformSettingsWrite(
 		WithArgs(timezone, defaultLocale, testPlatformCurrency).
 		WillReturnRows(platformConfigRow(timezone, defaultLocale, storedRevision+1, now))
 	expectDefaultCurrencyLock(mock, false)
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 }
 
@@ -184,7 +184,7 @@ func TestUpdatePlatformSettingsPersistsTheDefaultCurrency(t *testing.T) {
 		WithArgs("UTC", "en", "EUR").
 		WillReturnRows(sqlmock.NewRows(platformConfigColumns()).AddRow(true, "UTC", "en", now, now, int64(3), "EUR"))
 	expectDefaultCurrencyLock(mock, false)
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
 	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
@@ -469,7 +469,7 @@ func TestUpdatePlatformSettingsCreatesTheRowForRevisionZero(t *testing.T) {
 		WithArgs("America/Los_Angeles", "en", platformconfig.DefaultCurrency).
 		WillReturnRows(platformConfigRow("America/Los_Angeles", "en", 1, now))
 	expectDefaultCurrencyLock(mock, false)
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
 	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{

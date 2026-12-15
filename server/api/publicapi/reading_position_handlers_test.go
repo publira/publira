@@ -43,6 +43,7 @@ func newReadingPositionFixture(t *testing.T) *readingPositionFixture {
 		userID:   uuid.Must(uuid.NewV7()),
 		now:      time.Now().UTC().Truncate(time.Microsecond),
 	}
+	expectTenantScope(mock, fixture.tenantID, fixture.now)
 	expectTenantLookup(mock, fixture.tenantID, "TENANT", fixture.now)
 	expectAuthSession(mock, fixture.tenantID, fixture.userID, fixture.now)
 	return fixture
@@ -112,6 +113,7 @@ func (f *readingPositionFixture) expectSave(episodeID uuid.UUID, pageIndex, epis
 
 func TestSaveReadingPositionStoresThePageAndReturnsPrivateResponse(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 11, 40, int32(11))
 
 	response, err := fixture.save(episode001ID.String(), 11)
@@ -136,6 +138,7 @@ func TestSaveReadingPositionStoresThePageAndReturnsPrivateResponse(t *testing.T)
 
 func TestSaveReadingPositionRejectsAPageOutsideTheEpisode(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 40, 40, nil)
 
 	_, err := fixture.save(episode001ID.String(), 40)
@@ -147,6 +150,7 @@ func TestSaveReadingPositionRejectsAPageOutsideTheEpisode(t *testing.T) {
 
 func TestSaveReadingPositionRejectsAnEpisodeWithNoPages(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 0, 0, nil)
 
 	_, err := fixture.save(episode001ID.String(), 0)
@@ -158,6 +162,7 @@ func TestSaveReadingPositionRejectsAnEpisodeWithNoPages(t *testing.T) {
 
 func TestSaveReadingPositionHidesUnavailableEpisodes(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SaveEpisodeReadingPosition)).
 		WithArgs(fixture.tenantID, unavailableEpisodeID, "web", fixture.userID, int32(3)).
 		WillReturnError(sql.ErrNoRows)
@@ -182,6 +187,7 @@ func TestSaveReadingPositionRejectsABlankEpisodeID(t *testing.T) {
 func TestSaveReadingPositionRequiresASession(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
@@ -198,6 +204,7 @@ func TestSaveReadingPositionRequiresASession(t *testing.T) {
 
 func TestGetMyReadingPositionReturnsTheStoredPage(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMyEpisodeReadingPosition)).
 		WithArgs(fixture.tenantID, fixture.userID, episode001ID, "web").
 		WillReturnRows(sqlmock.NewRows([]string{"episode_public_id", "page_index", "page_count", "updated_at"}).
@@ -222,6 +229,7 @@ func TestGetMyReadingPositionReturnsTheStoredPage(t *testing.T) {
 
 func TestGetMyReadingPositionIsEmptyWithoutOne(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMyEpisodeReadingPosition)).
 		WithArgs(fixture.tenantID, fixture.userID, episode001ID, "web").
 		WillReturnError(sql.ErrNoRows)
@@ -238,6 +246,7 @@ func TestGetMyReadingPositionIsEmptyWithoutOne(t *testing.T) {
 
 func TestGetMySeriesProgressReturnsTheLastOpenedEpisode(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectFinishedEpisodes(series001ID, "EPISODE001", "EPISODE002")
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMySeriesReadingProgress)).
 		WithArgs("ja", fixture.tenantID, fixture.userID, series001ID, "web").
@@ -274,6 +283,7 @@ func TestGetMySeriesProgressReturnsTheLastOpenedEpisode(t *testing.T) {
 
 func TestGetMySeriesProgressIsEmptyForAnUnopenedSeries(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectFinishedEpisodes(series001ID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMySeriesReadingProgress)).
 		WithArgs("ja", fixture.tenantID, fixture.userID, series001ID, "web").
@@ -296,6 +306,7 @@ func TestGetMySeriesProgressIsEmptyForAnUnopenedSeries(t *testing.T) {
 // finished list is reported even when there is no progress row behind it.
 func TestGetMySeriesProgressReportsFinishedEpisodesWithoutAPosition(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectFinishedEpisodes(series001ID, "EPISODE001")
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMySeriesReadingProgress)).
 		WithArgs("ja", fixture.tenantID, fixture.userID, series001ID, "web").
@@ -347,6 +358,7 @@ func (f *readingPositionFixture) recent(limit int32, token string) (*publirav1.L
 
 func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	resumed := uuid.Must(uuid.NewV7())
 	started := uuid.Must(uuid.NewV7())
 	activity := fixture.now.Add(-time.Hour)
@@ -411,6 +423,7 @@ func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 
 func TestListMyRecentSeriesPagesForwardOnTheActivityCursor(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	series := uuid.Must(uuid.NewV7())
 	boundary := uuid.Must(uuid.NewV7())
 	activity := fixture.now.Add(-2 * time.Hour)
@@ -445,6 +458,7 @@ func TestListMyRecentSeriesPagesForwardOnTheActivityCursor(t *testing.T) {
 
 func TestListMyRecentSeriesReadsTheBackwardDirectionAscending(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	series := uuid.Must(uuid.NewV7())
 	boundary := uuid.Must(uuid.NewV7())
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Backward, fixture.now, boundary))
@@ -479,6 +493,7 @@ func TestListMyRecentSeriesReadsTheBackwardDirectionAscending(t *testing.T) {
 
 func TestListMyRecentSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	boundary := uuid.Must(uuid.NewV7())
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Forward, fixture.now, boundary))
 
@@ -505,6 +520,7 @@ func TestListMyRecentSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 
 func TestListMyRecentSeriesRecoversOnceFromAnEmptyBackwardPage(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 	boundary := uuid.Must(uuid.NewV7())
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Backward, fixture.now, boundary))
 
@@ -531,6 +547,7 @@ func TestListMyRecentSeriesRecoversOnceFromAnEmptyBackwardPage(t *testing.T) {
 
 func TestListMyRecentSeriesRejectsAMalformedToken(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectMemberScope(fixture.mock, fixture.userID)
 
 	_, err := fixture.recent(10, "not-a-token")
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -542,6 +559,7 @@ func TestListMyRecentSeriesRejectsAMalformedToken(t *testing.T) {
 func TestListMyRecentSeriesRequiresASession(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 

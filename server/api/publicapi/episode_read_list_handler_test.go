@@ -67,8 +67,10 @@ func TestEpisodeReadListReturnsTheReadersOwnHistory(t *testing.T) {
 	readID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsDesc)).
 		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
@@ -115,8 +117,10 @@ func TestEpisodeReadListForwardPageReturnsNeighborTokens(t *testing.T) {
 	secondAt := firstAt.Add(-time.Minute)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsDesc)).
 		WithArgs(
 			"ja",
@@ -159,8 +163,10 @@ func TestEpisodeReadListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *test
 	middleAt := oldestAt.Add(time.Minute)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsAsc)).
 		WithArgs(
 			"ja",
@@ -228,8 +234,10 @@ func TestEpisodeReadListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 			cursorAt := now.Add(-time.Minute)
 
 			testServer, mock := newTestPublicServer(t)
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
+			expectMemberScope(mock, userID)
 			mock.ExpectQuery(regexp.QuoteMeta(tt.query)).
 				WithArgs(
 					"ja",
@@ -278,8 +286,10 @@ func TestEpisodeReadListRejectsInvalidToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListMyEpisodeReads(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyEpisodeReadsRequest{
@@ -296,6 +306,7 @@ func TestEpisodeReadListRequiresSignIn(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

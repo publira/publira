@@ -39,9 +39,9 @@ func newRequestFormClient(t *testing.T) (publirav1connect.AuthServiceClient, sql
 	t.Cleanup(func() {
 		_ = db.Close()
 	})
-	server := httptest.NewServer(handlerFromServer(
-		newAPIServer(db, dbmodels.New(db), nil, testutil.TokenManager(), nil, slog.Default(), openReaderGuards(), openMailGuard(), nil),
-	))
+	api := newAPIServer(db, dbmodels.New(db), nil, testutil.TokenManager(), nil, slog.Default(), openReaderGuards(), openMailGuard(), nil)
+	api.acquireTenantConn = acquireMockTenantConn(db)
+	server := httptest.NewServer(handlerFromServer(api))
 	t.Cleanup(server.Close)
 	return publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL))), mock
 }
@@ -72,6 +72,7 @@ func expectReaderAuthRequest(mock sqlmock.Sqlmock, tenantID uuid.UUID, eventType
 func TestCreateUserRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	// Whether the tenant accepts new readers is its setting, and says nothing
 	// about the address either.
@@ -104,6 +105,7 @@ func TestCreateUserRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 func TestRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderPasswordResetRequest)
 
@@ -125,6 +127,7 @@ func TestRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t *test
 func TestRequestEmailVerificationRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderEmailVerificationRequest)
 

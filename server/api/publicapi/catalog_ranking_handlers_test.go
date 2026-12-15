@@ -142,6 +142,7 @@ func TestCatalogListRankedSeriesReportsSnapshotPositionsAndMovement(t *testing.T
 	entered := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// The two series that were ranked last time swapped places, and the third
 	// is new to the leaderboard.
@@ -205,6 +206,7 @@ func TestCatalogListRankedSeriesKeepsSnapshotPositionsOverAGap(t *testing.T) {
 	third := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotPairLookup(mock, tenantID, snapshotID, nil, "daily", now,
 		rankingItemsJSON(first, unpublished, third), nil)
@@ -244,6 +246,7 @@ func TestCatalogListRankedSeriesReadsTheWeeklySnapshotForTheWeeklyPeriod(t *test
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotPairLookup(mock, tenantID, snapshotID, nil, "weekly", now, rankingItemsJSON(seriesID), nil)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
@@ -273,6 +276,7 @@ func TestCatalogListRankedSeriesReturnsAnEmptyListWithoutASnapshot(t *testing.T)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// The batch has never ranked this tenant. Nothing computed is not a
 	// failure, and there is no window to report either.
@@ -309,6 +313,7 @@ func TestCatalogListRankedSeriesServesTheRankingWhenTheEarlierSnapshotIsMalforme
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// An object where the batch writes an array. The movement markers are lost
 	// with it; the positions themselves are correct without them.
@@ -347,6 +352,7 @@ func TestCatalogListRankedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	now := time.Now().UTC()
 	token := webToken(pagination.Forward, "daily", "all", snapshotID.String(), "1", boundary.String())
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectPinnedRankingSnapshotLookup(mock, tenantID, snapshotID, nil, "daily", now, rankingItemsJSON(boundary), nil)
 	// Everything past the boundary was unpublished after the token was issued.
@@ -381,6 +387,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherPeriod(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -403,6 +410,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherAgeRating(t *testing.T) 
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -425,6 +433,7 @@ func TestCatalogListRankedSeriesRejectsAnUnknownAgeRating(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -445,6 +454,7 @@ func TestCatalogListRankedSeriesRejectsABrokenToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -467,6 +477,7 @@ func TestCatalogListRankedSeriesRejectsATokenWhoseRankingIsGone(t *testing.T) {
 	snapshotID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// The retention purge dropped the snapshot the token was built from. Its
 	// positions cannot be continued in a newer ranking, so the token is refused
@@ -497,6 +508,7 @@ func TestCatalogListRankedSeriesKeepsALaterPageInThePinnedSnapshot(t *testing.T)
 	now := time.Now().UTC()
 	token := webToken(pagination.Forward, "daily", "all", pinned.String(), "1", boundary.String())
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// The batch wrote a newer ranking while the reader was on page 1. The token
 	// names the snapshot page 1 came from, so page 2 continues in that one: a
@@ -561,6 +573,7 @@ func TestCatalogListRankedSeriesReadsTheLeaderboardOfTheNamedGenre(t *testing.T)
 	slipped := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetGenreIDByPublicIDForTenant)).
 		WithArgs(tenantID, "GENRE0000001").
@@ -616,6 +629,7 @@ func TestCatalogListRankedSeriesKeepsALaterGenrePageInThePinnedSnapshot(t *testi
 	tail := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetGenreIDByPublicIDForTenant)).
 		WithArgs(tenantID, "GENRE0000001").
@@ -655,6 +669,7 @@ func TestCatalogListRankedSeriesRejectsAGenreTheTenantDoesNotCurate(t *testing.T
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// Deleted, never created, or another tenant's: all three are the 404 the
 	// genre's series list already answers, never an empty chart.
@@ -677,6 +692,7 @@ func TestCatalogListRankedSeriesRejectsAGenreUnderARatedRanking(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -715,6 +731,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherGenre(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 
 			tenantID := uuid.Must(uuid.NewV7())
+			expectTenantScope(mock, tenantID, time.Now())
 			expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

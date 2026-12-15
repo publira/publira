@@ -4,11 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
-	"strings"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -83,6 +81,11 @@ type adminServer struct {
 	// smtpTests are the SMTP test sends each tenant has under way in this
 	// process.
 	smtpTests inFlightSends
+	// acquireTenantConn binds a connection of db to one tenant for the whole
+	// of a request. It is [tenantconn.Acquire] but in the sqlmock tests,
+	// which hand over a connection of their mock instead, so a request there
+	// still passes the tenant lookup and the suspension check beside it.
+	acquireTenantConn func(ctx context.Context, db *sql.DB, tenantID uuid.UUID, logger *slog.Logger) (*sql.Conn, func(), error)
 }
 
 func invalidSessionError() error {
@@ -199,25 +202,14 @@ func (s *adminServer) recordRevalidation(
 }
 
 // beginTenantTx starts a transaction on the request's tenant-scoped
-// connection. Falling back to s.db.BeginTx would leave RLS: that path
-// borrows a different pool connection that has never set
-// app.current_tenant_id. sqlmock tests skip the interceptor, so they
-// are the only callers allowed to begin on the pool.
+// connection. There is no fallback to s.db.BeginTx: that path borrows a
+// different pool connection that has never set app.current_tenant_id, and
+// would leave RLS.
 func (s *adminServer) beginTenantTx(ctx context.Context) (*sql.Tx, error) {
 	if conn, ok := rpcmiddleware.TenantConnFromContext(ctx); ok {
 		return conn.BeginTx(ctx, nil)
 	}
-	if isSQLMockDB(s.db) {
-		return s.db.BeginTx(ctx, nil)
-	}
 	return nil, errors.New("tenant-scoped connection is required to begin a transaction")
-}
-
-func isSQLMockDB(db *sql.DB) bool {
-	if db == nil {
-		return false
-	}
-	return strings.Contains(strings.ToLower(fmt.Sprintf("%T", db.Driver())), "sqlmock")
 }
 
 func (s *adminServer) recorderFor(ctx context.Context) auditlog.Recorder {
@@ -412,6 +404,8 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
 		apiKeyLimiter:    ratelimit.New(ratelimit.NewMemoryStore()),
+
+		acquireTenantConn: tenantconn.Acquire,
 	}
 	return &API{server: server}, nil
 }
@@ -533,9 +527,6 @@ func (s *adminServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor
 		if s.db == nil {
 			return next(ctx)
 		}
-		if isSQLMockDB(s.db) {
-			return next(ctx)
-		}
 
 		tenantReq, ok := req.(tenantScopedRequest)
 		if !ok {
@@ -558,7 +549,7 @@ func (s *adminServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor
 			return tenantstatus.Refusal()
 		}
 
-		conn, release, err := tenantconn.Acquire(ctx, s.db, tenant.ID, s.logger)
+		conn, release, err := s.acquireTenantConn(ctx, s.db, tenant.ID, s.logger)
 		if err != nil {
 			return s.internalDBError(ctx, "failed to acquire tenant-scoped connection", err, "tenant_id", tenant.ID.String())
 		}

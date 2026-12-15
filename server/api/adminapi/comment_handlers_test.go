@@ -58,8 +58,10 @@ func TestListCommentsReadsTheCreatorMarkWithThePage(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 
 	testServer, mock := newTestAdminServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, uuid.Must(uuid.NewV7()), "", now, auth.RoleTenantAdmin)
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectActiveSessionLookup(mock, tenantID, uuid.Must(uuid.NewV7()), sessionToken, now)
 	rows := sqlmock.NewRows([]string{
 		"id", "tenant_id", "public_id", "episode_id", "user_id", "body", "status", "approved_by", "hidden_by", "hidden_reason",
 		"created_at", "updated_at", "published_at", "hidden_at", "withdrawn_at", "open_report_count",
@@ -89,7 +91,7 @@ func TestListCommentsReadsTheCreatorMarkWithThePage(t *testing.T) {
 	expectNoUserIcons(mock)
 
 	client := publiraadminv1connect.NewAdminCommentServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
-	res, err := client.ListComments(testutil.WithBearer(context.Background(), issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)), &publiraadminv1.ListCommentsRequest{
+	res, err := client.ListComments(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ListCommentsRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
@@ -112,8 +114,10 @@ func TestListCommentReportsReadsTheCreatorMarkWithThePage(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 
 	testServer, mock := newTestAdminServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, uuid.Must(uuid.NewV7()), "", now, auth.RoleTenantAdmin)
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectActiveSessionLookup(mock, tenantID, uuid.Must(uuid.NewV7()), sessionToken, now)
 	rows := sqlmock.NewRows([]string{
 		"report_id", "reason", "note", "report_status", "report_created_at", "resolved_at", "reporter_public_id", "reporter_name",
 		"id", "public_id", "body", "status", "hidden_reason", "created_at", "published_at", "hidden_at", "withdrawn_at", "open_report_count",
@@ -144,7 +148,7 @@ func TestListCommentReportsReadsTheCreatorMarkWithThePage(t *testing.T) {
 	expectNoUserIcons(mock)
 
 	client := publiraadminv1connect.NewAdminCommentServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
-	res, err := client.ListCommentReports(testutil.WithBearer(context.Background(), issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)), &publiraadminv1.ListCommentReportsRequest{
+	res, err := client.ListCommentReports(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ListCommentReportsRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {

@@ -31,8 +31,8 @@ const (
 
 // scopeRatingUser applies the member half of the episode_ratings policy to the
 // request connection, so the reader writes and reads their own ratings and sees
-// nobody else's. Direct handler tests use sqlmock and borrow no request
-// connection.
+// nobody else's. A handler called directly, outside the interceptor that
+// borrows it, has no request connection to scope.
 func (s *apiServer) scopeRatingUser(ctx context.Context, userID uuid.UUID) error {
 	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
 	if !ok {

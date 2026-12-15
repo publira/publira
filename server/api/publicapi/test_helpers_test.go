@@ -35,7 +35,7 @@ func newTestPublicServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
 	t.Cleanup(func() {
 		_ = db.Close()
 	})
-	server := httptest.NewServer(mustPublicHandler(t, db, dbmodels.New(db), nil))
+	server := httptest.NewServer(mustMockPublicHandler(t, db, dbmodels.New(db), nil))
 	t.Cleanup(server.Close)
 	return server, mock
 }
@@ -46,6 +46,20 @@ func newTestPublicServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
 // refuse to start on.
 func mustPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) http.Handler {
 	t.Helper()
+	return handlerFromServer(mustPublicServer(t, db, queries, encryptor))
+}
+
+// mustMockPublicHandler is mustPublicHandler over a sqlmock database, whose
+// request connections come from [acquireMockTenantConn].
+func mustMockPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) http.Handler {
+	t.Helper()
+	server := mustPublicServer(t, db, queries, encryptor)
+	server.acquireTenantConn = acquireMockTenantConn(db)
+	return handlerFromServer(server)
+}
+
+func mustPublicServer(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) *apiServer {
+	t.Helper()
 
 	// The read limit is the built-in one, as the server's would be with no
 	// policy saved, so a test's queries are only the ones its call makes.
@@ -53,7 +67,22 @@ func mustPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor emai
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	return handlerFromServer(api.server)
+	return api.server
+}
+
+// acquireMockTenantConn stands in for the connection the interceptor binds to
+// the request's tenant, on a sqlmock database: it borrows a connection of the
+// mock without the set_config calls that bind it, which the mock would have to
+// be told to expect around every request. What the request does on the
+// connection is still the mock's to answer, in the order the handler sends it.
+func acquireMockTenantConn(db *sql.DB) func(context.Context, uuid.UUID, bool) (*sql.Conn, func(), error) {
+	return func(ctx context.Context, _ uuid.UUID, _ bool) (*sql.Conn, func(), error) {
+		conn, err := db.Conn(ctx)
+		if err != nil {
+			return nil, func() {}, err
+		}
+		return conn, func() { _ = conn.Close() }, nil
+	}
 }
 
 type testStorageProvider struct{}
@@ -188,6 +217,23 @@ func expectEpisodeCreditsLookup(mock sqlmock.Sqlmock, credits ...episodeCredit) 
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(rows)
+}
+
+// expectTenantScope expects the tenant lookup tenantScopedQuerierInterceptor
+// makes on the request's connection before anything else a request to a
+// tenant-scoped RPC reads, answering an active tenant: the lookup that refuses
+// a suspended tenant.
+func expectTenantScope(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
+	expectTenantLookup(mock, tenantID, "TENANT", now)
+}
+
+// expectMemberScope expects the statement that binds the request's connection
+// to userID as well as to its tenant, which the policies on what a reader keeps
+// for themselves read.
+func expectMemberScope(mock sqlmock.Sqlmock, userID uuid.UUID) {
+	mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('app.current_user_id', $1, false)")).
+		WithArgs(userID.String()).
+		WillReturnResult(sqlmock.NewResult(0, 0))
 }
 
 func expectTenantLookup(mock sqlmock.Sqlmock, tenantID uuid.UUID, publicID string, now time.Time) {

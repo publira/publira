@@ -99,7 +99,7 @@ func (s *apiServer) resolveFollowTarget(
 func (s *apiServer) scopeFollowUser(ctx context.Context, userID uuid.UUID) error {
 	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
 	if !ok {
-		// sqlmock and direct handler tests do not borrow a request connection.
+		// A handler called directly, outside the interceptor, borrows none.
 		return nil
 	}
 	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {

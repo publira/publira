@@ -53,7 +53,7 @@ func addAuditLogRow(
 		id,
 		tenantID,
 		userID,
-		"editor",
+		auth.RoleTenantEditor,
 		action,
 		"series",
 		"SERIES001",
@@ -75,9 +75,10 @@ func newAuditLogClient(
 ) (publiraadminv1connect.AdminAuditLogServiceClient, sqlmock.Sqlmock, string) {
 	t.Helper()
 	testServer, mock := newTestAdminServer(t)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, auth.RoleTenantAdmin)
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	return publiraadminv1connect.NewAdminAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock, sessionToken
 }
 
@@ -297,8 +298,9 @@ func TestListAuditLogsEmptyPageKeepsAWayBack(t *testing.T) {
 				t.Fatalf("recovery token = %q, want %q", recoveryToken, wantRecoveryToken)
 			}
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
-			expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, auth.RoleTenantAdmin)
+			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 			recoveryRows := auditLogColumns()
 			if test.direction == pagination.Forward {
 				recoveryRows = addAuditLogRow(recoveryRows, boundaryID, tenantID, userID, "boundary", "success", now)

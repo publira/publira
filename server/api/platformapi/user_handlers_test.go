@@ -13,6 +13,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -47,13 +48,13 @@ func TestListEndUsers(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	endUserID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()).
 			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", now, "TENANT000001", "Readers"))
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{})
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{})
 	if err != nil {
 		t.Fatalf("ListEndUsers: %v", err)
 	}
@@ -76,11 +77,11 @@ func TestListEndUsersDatabaseErrorIsHidden(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
 		WillReturnError(errors.New(`pq: relation "users" does not exist`))
 
-	_, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{})
+	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListEndUsers code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -109,7 +110,7 @@ func TestGetEndUser(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	endUserID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDAcrossTenants)).
 		WithArgs("EUSER00001").
@@ -120,7 +121,7 @@ func TestGetEndUser(t *testing.T) {
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
 
-	resp, err := server.GetEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00001"})
+	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00001"})
 	if err != nil {
 		t.Fatalf("GetEndUser: %v", err)
 	}
@@ -136,13 +137,13 @@ func TestGetEndUserNotFound(t *testing.T) {
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDAcrossTenants)).
 		WithArgs("NOTEXIST01").
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.GetEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.GetEndUserRequest{PublicId: "NOTEXIST01"})
+	_, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "NOTEXIST01"})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetEndUser code = %v, want not_found", connect.CodeOf(err))
 	}
@@ -158,7 +159,7 @@ func TestSuspendEndUser(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	// ensureManageableEndUser: read the user.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
@@ -185,7 +186,7 @@ func TestSuspendEndUser(t *testing.T) {
 			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(2), nil, nil, nil, nil, nil, nil))
 
 	// The entry commits with the suspension.
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "user_suspended", "user", endUserID.String())
 	mock.ExpectCommit()
 
 	// Read the tenant, of which there is none.
@@ -193,7 +194,7 @@ func TestSuspendEndUser(t *testing.T) {
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
 
-	resp, err := server.SuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
@@ -212,7 +213,7 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
@@ -224,7 +225,7 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
-	_, err := server.SuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("SuspendEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -239,7 +240,7 @@ func TestUnsuspendEndUser(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
@@ -255,14 +256,14 @@ func TestUnsuspendEndUser(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
 			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "user_unsuspended", "user", endUserID.String())
 	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByUserIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
 
-	resp, err := server.UnsuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("UnsuspendEndUser: %v", err)
 	}
@@ -281,7 +282,7 @@ func TestUnsuspendEndUserWithTenantMembership(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
@@ -292,7 +293,7 @@ func TestUnsuspendEndUserWithTenantMembership(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_editor"))
 
-	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("UnsuspendEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -307,7 +308,7 @@ func TestDeleteEndUser(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
@@ -332,10 +333,10 @@ func TestDeleteEndUser(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteUserByID)).
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnResult(sqlmock.NewResult(1, 1))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "user_deleted", "user", endUserID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.DeleteEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("DeleteEndUser: %v", err)
 	}
@@ -354,7 +355,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 	endUserID := uuid.Must(uuid.NewV7())
 	endUserTenantID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
@@ -365,7 +366,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
-	_, err := server.DeleteEndUser(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
+	_, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeleteEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -392,7 +393,7 @@ func TestListEndUsersFirstPageReportsNextToken(t *testing.T) {
 	olderID := uuid.Must(uuid.NewV7())
 	extraID := uuid.Must(uuid.NewV7())
 	olderAt := now.Add(-2 * time.Minute)
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	// The handler over-fetches by one row; that extra row is what says another
 	// page exists, and it must not reach the response.
@@ -405,7 +406,7 @@ func TestListEndUsersFirstPageReportsNextToken(t *testing.T) {
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, sql.NullString{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{Limit: 2})
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListEndUsers: %v", err)
 	}
@@ -435,7 +436,7 @@ func TestListEndUsersFollowsPreviousTokenBackwards(t *testing.T) {
 	newerID := uuid.Must(uuid.NewV7())
 	olderID := uuid.Must(uuid.NewV7())
 	olderAt := now.Add(-2 * time.Minute)
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	rows := addEndUserRow(
 		addEndUserRow(sqlmock.NewRows(listEndUsersResultColumns()), olderID, "EUSER00002", "Older", olderAt),
@@ -444,7 +445,7 @@ func TestListEndUsersFollowsPreviousTokenBackwards(t *testing.T) {
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(rows)
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Backward, boundaryAt, boundaryID),
 	})
@@ -474,13 +475,13 @@ func TestListEndUsersEmptyPageKeepsAWayBack(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-time.Minute)
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(defaultListLimit+1)).
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()))
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
 		Token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 	})
 	if err != nil {
@@ -507,9 +508,9 @@ func TestListEndUsersRejectsBrokenToken(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	userID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, userID, "platform_operator", now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	_, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListEndUsersRequest{
+	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
 		Token: "not-a-token",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -555,9 +556,9 @@ func TestListEndUsersRejectsAnotherFiltersToken(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_operator", boundaryAt)
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, boundaryAt)
 			tt.req.Token = tt.token
-			_, err := server.ListEndUsers(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), tt.req)
+			_, err := server.ListEndUsers(bearerHandlerContext(t, token), tt.req)
 			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
 				t.Fatalf("ListEndUsers error = %v, want invalid_argument for another filter", err)
 			}
