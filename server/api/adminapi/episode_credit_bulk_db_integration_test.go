@@ -436,3 +436,49 @@ func TestDBBulkEditEpisodeCreditsRefusesAnEpisodeOfAnotherSeries(t *testing.T) {
 		t.Fatalf("credits after the refusal = %v, want the one the episode was baked with", got)
 	}
 }
+
+// A range edit credits the range to this tenant's people in this tenant's
+// roles: an add, or a replace into, another tenant's creator or role is
+// refused, and neither the range's credits nor anything of the other tenant's
+// changes.
+func TestDBBulkEditEpisodeCreditsRefusesAnotherTenantsCreatorOrRole(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	leading := creatorroles.Defaults[0].Name
+	fixture := seedSeriesRun(t, env, map[string]string{leading: "Aoi Sakura"}, 2)
+	other := env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBUSER01", "admin@tenant-b.example.com")
+	theirCreator := env.PG.SeedCreator(t, other.Tenant.ID, testutil.CreatorSeed{Name: "Tenant B Creator"})
+	theirRole := env.PG.CreatorRoleByName(t, other.Tenant.ID, leading)
+	ours := fixture.credit(t, "Aoi Sakura", leading)
+	foreign := map[string]*publiraadminv1.EpisodeCreatorCredit{
+		"another tenant's creator": {CreatorId: theirCreator.ID.String(), RoleId: ours.RoleId},
+		"another tenant's role":    {CreatorId: ours.CreatorId, RoleId: theirRole.ID.String()},
+	}
+
+	for name, credit := range foreign {
+		for operationName, operation := range map[string]func(*publiraadminv1.BulkEditEpisodeCreditsRequest){
+			"add": func(request *publiraadminv1.BulkEditEpisodeCreditsRequest) {
+				request.Operation = &publiraadminv1.BulkEditEpisodeCreditsRequest_Add{Add: &publiraadminv1.AddEpisodeCreditOperation{Credit: credit}}
+			},
+			"replace": func(request *publiraadminv1.BulkEditEpisodeCreditsRequest) {
+				request.Operation = &publiraadminv1.BulkEditEpisodeCreditsRequest_Replace{Replace: &publiraadminv1.ReplaceEpisodeCreditOperation{From: ours, To: credit}}
+			},
+		} {
+			t.Run(operationName+" "+name, func(t *testing.T) {
+				env.assertLeavesTenantAsItWas(t, other, func() {
+					env.assertRefusedAcrossTenants(t, fixture.tenant, connect.CodeInvalidArgument, func() error {
+						request := &publiraadminv1.BulkEditEpisodeCreditsRequest{
+							Tenant:     fixture.tenant.tenantContext(),
+							SeriesId:   fixture.series.ID.String(),
+							EpisodeIds: env.episodeIDs(t, fixture.episodes),
+						}
+						operation(request)
+						_, err := env.seriesClient().BulkEditEpisodeCredits(testutil.WithBearer(context.Background(), fixture.tenant.token()), request)
+						return err
+					})
+				})
+			})
+		}
+	}
+}

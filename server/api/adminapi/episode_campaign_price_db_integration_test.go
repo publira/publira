@@ -350,3 +350,61 @@ func TestDBListAndDeleteEpisodeCampaignPrices(t *testing.T) {
 	// The period is free again once the campaign is gone.
 	schedule(base)
 }
+
+// A campaign is scheduled on this tenant's episodes alone: another tenant's
+// admin naming one of them, or their series, is answered as if it did not
+// exist, and schedules nothing on either tenant.
+func TestDBCampaignPriceWritesRefuseAnotherTenantsEpisode(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	first, second := seedTwoTenants(t, env)
+	client := env.seriesClient()
+	seriesPublicID := createDBSeries(t, client, first, "Campaign Series")
+	seriesID := env.seriesID(t, seriesPublicID)
+	episodeID := env.episodeID(t, createDBEpisode(t, client, first, seriesPublicID, "Chapter One"))
+	theirSeriesID := env.seriesID(t, createDBSeries(t, client, second, "Their Series"))
+	secondCtx := testutil.WithBearer(context.Background(), second.token())
+	base := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+
+	t.Run("CreateEpisodeCampaignPrice", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, first, connect.CodeNotFound, func() error {
+			_, err := client.CreateEpisodeCampaignPrice(secondCtx, &publiraadminv1.CreateEpisodeCampaignPriceRequest{
+				Tenant:    second.tenantContext(),
+				EpisodeId: episodeID,
+				Price:     100,
+				StartsAt:  rfc3339(base),
+				EndsAt:    rfc3339(base.Add(time.Hour)),
+			})
+			return err
+		})
+	})
+	t.Run("CreateSeriesCampaignPrices", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, first, connect.CodeNotFound, func() error {
+			_, err := client.CreateSeriesCampaignPrices(secondCtx, &publiraadminv1.CreateSeriesCampaignPricesRequest{
+				Tenant:     second.tenantContext(),
+				SeriesId:   seriesID,
+				EpisodeIds: []string{episodeID},
+				Price:      100,
+				StartsAt:   rfc3339(base),
+				EndsAt:     rfc3339(base.Add(time.Hour)),
+			})
+			return err
+		})
+	})
+	t.Run("CreateSeriesCampaignPrices on the caller's series", func(t *testing.T) {
+		env.assertLeavesTenantAsItWas(t, second, func() {
+			env.assertRefusedAcrossTenants(t, first, connect.CodeInvalidArgument, func() error {
+				_, err := client.CreateSeriesCampaignPrices(secondCtx, &publiraadminv1.CreateSeriesCampaignPricesRequest{
+					Tenant:     second.tenantContext(),
+					SeriesId:   theirSeriesID,
+					EpisodeIds: []string{episodeID},
+					Price:      100,
+					StartsAt:   rfc3339(base),
+					EndsAt:     rfc3339(base.Add(time.Hour)),
+				})
+				return err
+			})
+		})
+	})
+}

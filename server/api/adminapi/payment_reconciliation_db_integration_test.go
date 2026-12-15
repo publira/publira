@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -237,4 +238,47 @@ func TestDBAdminExportPurchasesWritesEachPurchaseAndRefund(t *testing.T) {
 	`, f.admin.Tenant.ID); count != 1 {
 		t.Fatalf("export audit entries = %d, want one", count)
 	}
+}
+
+// Another tenant's admin cannot read the findings of this tenant's run by its
+// ID, and exporting the same period answers that tenant's purchases alone.
+// Neither leaves anything in this tenant's audit log.
+func TestDBAdminPaymentReconciliationStaysWithTheTenant(t *testing.T) {
+	t.Parallel()
+	f := newReconciliationFixture(t)
+	runs := f.startReconciliation(t, "2026-03-01", "2026-03-31")
+	if _, err := f.env.PG.DB.ExecContext(context.Background(), `
+		INSERT INTO payment_reconciliation_findings (id, tenant_id, reconciliation_id, kind, is_test, provider_payment_id, record_amount, record_refunded_amount, record_currency, occurred_at)
+		VALUES ($1, $2, $3, 'record_unmatched', false, 'pi_lost', 300, 0, 'JPY', '2026-03-10T00:00:00Z')
+	`, uuid.Must(uuid.NewV7()), f.admin.Tenant.ID, runs[0].Id); err != nil {
+		t.Fatalf("insert a finding: %v", err)
+	}
+	purchase := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC), paymentID: "pi_march"})
+	other := f.env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBADMIN01", "admin@tenant-b.example.com")
+	ctx := testutil.WithBearer(context.Background(), other.token())
+
+	t.Run("ListPaymentReconciliationFindings", func(t *testing.T) {
+		f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeNotFound, func() error {
+			res, err := f.env.reconciliationClient().ListPaymentReconciliationFindings(ctx, &publiraadminv1.ListPaymentReconciliationFindingsRequest{
+				Tenant: other.tenantContext(), ReconciliationId: runs[0].Id,
+			})
+			if len(res.GetFindings()) != 0 {
+				t.Errorf("findings = %+v, want none of another tenant's run", res.GetFindings())
+			}
+			return err
+		})
+	})
+	t.Run("ExportPurchases", func(t *testing.T) {
+		f.env.assertLeavesTenantAsItWas(t, f.admin, func() {
+			res, err := f.env.reconciliationClient().ExportPurchases(ctx, &publiraadminv1.ExportPurchasesRequest{
+				Tenant: other.tenantContext(), StartDate: "2026-03-01", EndDate: "2026-03-31",
+			})
+			if err != nil {
+				t.Fatalf("ExportPurchases: %v", err)
+			}
+			if got := string(res.Csv); strings.Contains(got, purchase.String()) || strings.Count(got, "\r\n") != 1 {
+				t.Errorf("csv = %q, want the header alone", got)
+			}
+		})
+	})
 }

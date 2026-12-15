@@ -530,3 +530,27 @@ func TestDBRefundPurchaseInPartRefundsOnceThroughAProviderThatTakesNoKey(t *test
 	}
 	f.assertRefundEntries(t, purchaseID, 1, 1, 0)
 }
+
+// A refund in part is reached through the same lookup as a refund in full, so
+// another tenant's admin naming one of this tenant's purchases is answered as
+// if it did not exist, and nothing is asked of the provider.
+func TestDBRefundPurchaseInPartRefusesAnotherTenantsPurchase(t *testing.T) {
+	t.Parallel()
+
+	f := newPurchaseFixture(t)
+	purchaseID := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: time.Now().Add(-time.Hour), paymentID: "pi_part_elsewhere"})
+	other := f.env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBADMIN01", "admin@tenant-b.example.com")
+
+	f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeNotFound, func() error {
+		_, err := f.client().RefundPurchaseInPart(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.RefundPurchaseInPartRequest{
+			Tenant:     other.tenantContext(),
+			PurchaseId: purchaseID.String(),
+			Amount:     100,
+			Reason:     purchaseTestRefundReason,
+		})
+		return err
+	})
+	if refunds := f.stripe.Refunds(); len(refunds) != 0 {
+		t.Fatalf("refunds = %+v, want none for another tenant's request", refunds)
+	}
+}

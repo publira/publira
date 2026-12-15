@@ -340,3 +340,44 @@ func TestDBDeleteCreatorRoleRefusesARoleOnlyAnEpisodeStillNames(t *testing.T) {
 		t.Fatalf("credit_count = %d, want 1 episode credit", got)
 	}
 }
+
+// An episode is credited to this tenant's people in this tenant's roles: a
+// save naming another tenant's creator or role is refused, and neither the
+// episode's credits nor anything of the other tenant's changes.
+func TestDBReplaceEpisodeCreditsRefusesAnotherTenantsCreatorOrRole(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant, series, creators := seedCreditedSeries(t, env)
+	other := env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBUSER01", "admin@tenant-b.example.com")
+	theirCreator := env.PG.SeedCreator(t, other.Tenant.ID, testutil.CreatorSeed{Name: "Tenant B Creator"})
+	theirRole := env.PG.CreatorRoleByName(t, other.Tenant.ID, creatorroles.Defaults[0].Name)
+	ourRole := env.PG.CreatorRoleByName(t, tenant.Tenant.ID, creatorroles.Defaults[0].Name)
+
+	created, err := env.seriesClient().CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
+		Tenant:   tenant.tenantContext(),
+		SeriesId: series.ID.String(),
+		Title:    "Chapter One",
+	})
+	if err != nil {
+		t.Fatalf("CreateEpisode: %v", err)
+	}
+
+	for name, credit := range map[string]*publiraadminv1.EpisodeCreatorCredit{
+		"another tenant's creator": {CreatorId: theirCreator.ID.String(), RoleId: ourRole.ID.String()},
+		"another tenant's role":    {CreatorId: creators[0].ID.String(), RoleId: theirRole.ID.String()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env.assertLeavesTenantAsItWas(t, other, func() {
+				env.assertRefusedAcrossTenants(t, tenant, connect.CodeInvalidArgument, func() error {
+					_, err := env.seriesClient().ReplaceEpisodeCredits(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReplaceEpisodeCreditsRequest{
+						Tenant:         tenant.tenantContext(),
+						EpisodeId:      created.Episode.Id,
+						CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{credit},
+					})
+					return err
+				})
+			})
+		})
+	}
+}

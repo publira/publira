@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -495,5 +496,71 @@ func TestDBUpdateCreatorWhoseIconTheStoreRefusesLeavesNoImage(t *testing.T) {
 	}
 	if count := env.countRows(t, "SELECT count(*) FROM creators WHERE tenant_id = $1 AND name = 'Aoi Sakura'", tenant.Tenant.ID); count != 1 {
 		t.Fatalf("creators still named Aoi Sakura = %d, want 1", count)
+	}
+}
+
+// Another tenant's admin naming one of this tenant's creators or labels is
+// answered as if it did not exist: the record keeps its name and its images,
+// and nothing is stored under this tenant's objects.
+func TestDBCreatorAndLabelWritesRefuseAnotherTenantsRecord(t *testing.T) {
+	t.Parallel()
+
+	store := &recordingStorageProvider{}
+	env := newAdminDBEnvWithStorage(t, store)
+	first, second := seedTwoTenants(t, env)
+	firstCtx := testutil.WithBearer(context.Background(), first.token())
+	secondCtx := testutil.WithBearer(context.Background(), second.token())
+
+	creator, err := env.creatorClient().CreateCreator(firstCtx, &publiraadminv1.CreateCreatorRequest{Tenant: first.tenantContext(), Name: "Aoi Sakura"})
+	if err != nil {
+		t.Fatalf("CreateCreator: %v", err)
+	}
+	label, err := env.labelClient().CreateLabel(firstCtx, &publiraadminv1.CreateLabelRequest{Tenant: first.tenantContext(), Name: "Shonen"})
+	if err != nil {
+		t.Fatalf("CreateLabel: %v", err)
+	}
+
+	t.Run("UpdateCreator", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, first, connect.CodeNotFound, func() error {
+			_, err := env.creatorClient().UpdateCreator(secondCtx, &publiraadminv1.UpdateCreatorRequest{
+				Tenant:               second.tenantContext(),
+				CreatorId:            creator.Creator.Id,
+				Name:                 "Renamed Elsewhere",
+				ProfileText:          "Written by another tenant.",
+				IconImageData:        aspectJPEG(t, 300, 300),
+				IconImageContentType: "image/jpeg",
+			})
+			return err
+		})
+	})
+	t.Run("UpdateLabel", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, first, connect.CodeNotFound, func() error {
+			_, err := env.labelClient().UpdateLabel(secondCtx, &publiraadminv1.UpdateLabelRequest{
+				Tenant:                   second.tenantContext(),
+				LabelId:                  label.Label.Id,
+				Name:                     "Seinen",
+				EyeCatchImageData:        aspectJPEG(t, 2400, 3200),
+				EyeCatchImageContentType: "image/jpeg",
+			})
+			return err
+		})
+	})
+	t.Run("UploadLabelEyeCatchAspectImage", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, first, connect.CodeNotFound, func() error {
+			_, err := env.labelClient().UploadLabelEyeCatchAspectImage(secondCtx, &publiraadminv1.UploadLabelEyeCatchAspectImageRequest{
+				Tenant:           second.tenantContext(),
+				LabelId:          label.Label.Id,
+				VariantType:      "square",
+				ImageData:        aspectJPEG(t, 1200, 1200),
+				ImageContentType: "image/jpeg",
+			})
+			return err
+		})
+	})
+
+	for _, upload := range store.recorded() {
+		if strings.HasPrefix(upload.ObjectKey, "tenants/"+first.Tenant.PublicID+"/") {
+			t.Errorf("stored %s under the tenant whose record another tenant named", upload.ObjectKey)
+		}
 	}
 }

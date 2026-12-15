@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -334,6 +335,81 @@ func (e *adminDBEnv) withTenantConn(t *testing.T, tenantID uuid.UUID, fn func(ct
 		t.Fatalf("set app.current_tenant_id: %v", err)
 	}
 	fn(ctx, conn)
+}
+
+// tenantRows reads every row the tenant holds, on the superuser connection:
+// its row of tenants and its rows of every table with a tenant_id column, the
+// audit log and the outbox among them, keyed by table. Two readings compare
+// equal only when nothing of the tenant's was written in between.
+func (e *adminDBEnv) tenantRows(t *testing.T, tenantID uuid.UUID) map[string][]string {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var tables string
+	if err := e.PG.DB.QueryRowContext(ctx, `
+		SELECT string_agg(format('SELECT %L, r::text FROM %I r WHERE tenant_id = $1', c.relname, c.relname), ' UNION ALL ' ORDER BY c.relname)
+		FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			JOIN pg_attribute a ON a.attrelid = c.oid
+		WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+			AND a.attname = 'tenant_id' AND NOT a.attisdropped
+	`).Scan(&tables); err != nil {
+		t.Fatalf("list the tables that hold a tenant's rows: %v", err)
+	}
+	rows, err := e.PG.DB.QueryContext(ctx, "SELECT 'tenants', r::text FROM tenants r WHERE id = $1 UNION ALL "+tables+" ORDER BY 1, 2", tenantID)
+	if err != nil {
+		t.Fatalf("read the rows of tenant %s: %v", tenantID, err)
+	}
+	defer rows.Close() //nolint:errcheck
+
+	held := make(map[string][]string)
+	for rows.Next() {
+		var table, row string
+		if err := rows.Scan(&table, &row); err != nil {
+			t.Fatalf("scan a row of tenant %s: %v", tenantID, err)
+		}
+		held[table] = append(held[table], row)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the rows of tenant %s: %v", tenantID, err)
+	}
+	return held
+}
+
+// assertRefusedAcrossTenants makes call, a request that names a record of one
+// tenant's on behalf of another, and fails unless it is refused with want and
+// leaves every row of tenant's as it was. tenant is the one whose rows the
+// request would have written: the owner of the record when another tenant's
+// admin names it, the caller when its admin names another tenant's record.
+func (e *adminDBEnv) assertRefusedAcrossTenants(t *testing.T, tenant adminDBTenant, want connect.Code, call func() error) {
+	t.Helper()
+
+	e.assertLeavesTenantAsItWas(t, tenant, func() {
+		if err := call(); connect.CodeOf(err) != want {
+			t.Errorf("error = %v, want %v", err, want)
+		}
+	})
+}
+
+// assertLeavesTenantAsItWas makes call and fails unless every row of
+// tenant's, the audit log and the outbox included, is as it was before.
+func (e *adminDBEnv) assertLeavesTenantAsItWas(t *testing.T, tenant adminDBTenant, call func()) {
+	t.Helper()
+
+	before := e.tenantRows(t, tenant.Tenant.ID)
+	call()
+	after := e.tenantRows(t, tenant.Tenant.ID)
+	for table, rows := range after {
+		if !slices.Equal(before[table], rows) {
+			t.Errorf("rows of %s changed:\nbefore %v\nafter  %v", table, before[table], rows)
+		}
+	}
+	for table, rows := range before {
+		if _, ok := after[table]; !ok {
+			t.Errorf("rows of %s removed: %v", table, rows)
+		}
+	}
 }
 
 // countRows runs a counting query on the superuser connection, which bypasses

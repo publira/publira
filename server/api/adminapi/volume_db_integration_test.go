@@ -482,3 +482,96 @@ func TestDBAVolumeCoverIsUploadedAndRemoved(t *testing.T) {
 		t.Fatalf("cover rows = %d, want the one the sweep reclaims", count)
 	}
 }
+
+// Another tenant's admin naming this tenant's series, or one of its volumes,
+// is answered as if it did not exist, and the volume keeps its title, price,
+// episodes, links, cover, and sale state. A volume of the caller's own takes
+// none of this tenant's episodes either.
+func TestDBVolumeWritesRefuseAnotherTenantsVolume(t *testing.T) {
+	t.Parallel()
+
+	v := newVolumeEnv(t)
+	volume := v.create(t, "Volume 1", 900)
+	if _, err := v.setEpisodes(volume.Id, v.episodes[:2]...); err != nil {
+		t.Fatalf("SetVolumeEpisodes: %v", err)
+	}
+	if _, err := v.setBookstoreLinks(volume.Id, &publirattypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"}); err != nil {
+		t.Fatalf("SetVolumeBookstoreLinks: %v", err)
+	}
+	if _, err := v.env.seriesClient().UploadVolumeCoverImage(v.ctx(), &publiraadminv1.UploadVolumeCoverImageRequest{
+		Tenant:           v.tenant.tenantContext(),
+		VolumeId:         volume.Id,
+		ImageData:        aspectJPEG(t, 2400, 3200),
+		ImageContentType: "image/jpeg",
+	}); err != nil {
+		t.Fatalf("UploadVolumeCoverImage: %v", err)
+	}
+
+	other := v.env.seedTenantWithAdmin(t, "VOLUMESB", "volumes-b.example.com", "Volumes B", "VOLADMINB1", "admin@volumes-b.example.com")
+	theirSeries := v.env.PG.SeedSeries(t, other.Tenant.ID, testutil.SeriesSeed{PublicID: "VOLSERIESB01", Published: true})
+	ctx := testutil.WithBearer(context.Background(), other.token())
+	client := v.env.seriesClient()
+	theirs, err := client.CreateVolume(ctx, &publiraadminv1.CreateVolumeRequest{
+		Tenant:   other.tenantContext(),
+		SeriesId: theirSeries.ID.String(),
+		Title:    "Their Volume",
+		Price:    900,
+		Currency: "USD",
+	})
+	if err != nil {
+		t.Fatalf("CreateVolume of the other tenant: %v", err)
+	}
+
+	for name, call := range map[string]func() error{
+		"CreateVolume": func() error {
+			_, err := client.CreateVolume(ctx, &publiraadminv1.CreateVolumeRequest{Tenant: other.tenantContext(), SeriesId: v.series.ID.String(), Title: "Volume 2", Price: 900, Currency: "USD"})
+			return err
+		},
+		"UpdateVolume": func() error {
+			_, err := client.UpdateVolume(ctx, &publiraadminv1.UpdateVolumeRequest{Tenant: other.tenantContext(), VolumeId: volume.Id, Title: "Renamed", Price: 1, Currency: "USD"})
+			return err
+		},
+		"SetVolumeEpisodes": func() error {
+			_, err := client.SetVolumeEpisodes(ctx, &publiraadminv1.SetVolumeEpisodesRequest{Tenant: other.tenantContext(), VolumeId: volume.Id, EpisodeIds: episodeIDStrings(v.episodes[2])})
+			return err
+		},
+		"PublishVolume": func() error {
+			_, err := client.PublishVolume(ctx, &publiraadminv1.PublishVolumeRequest{Tenant: other.tenantContext(), VolumeId: volume.Id, Published: true})
+			return err
+		},
+		"SetVolumeBookstoreLinks": func() error {
+			_, err := client.SetVolumeBookstoreLinks(ctx, &publiraadminv1.SetVolumeBookstoreLinksRequest{
+				Tenant:         other.tenantContext(),
+				VolumeId:       volume.Id,
+				BookstoreLinks: []*publirattypesv1.BookstoreLink{{Label: "Elsewhere", Url: "https://attacker.example.com/volume-1"}},
+			})
+			return err
+		},
+		"UploadVolumeCoverImage": func() error {
+			_, err := client.UploadVolumeCoverImage(ctx, &publiraadminv1.UploadVolumeCoverImageRequest{
+				Tenant:           other.tenantContext(),
+				VolumeId:         volume.Id,
+				ImageData:        aspectJPEG(t, 2400, 3200),
+				ImageContentType: "image/jpeg",
+			})
+			return err
+		},
+		"DeleteVolumeCoverImage": func() error {
+			_, err := client.DeleteVolumeCoverImage(ctx, &publiraadminv1.DeleteVolumeCoverImageRequest{Tenant: other.tenantContext(), VolumeId: volume.Id})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			v.env.assertRefusedAcrossTenants(t, v.tenant, connect.CodeNotFound, call)
+		})
+	}
+
+	t.Run("SetVolumeEpisodes on the caller's volume", func(t *testing.T) {
+		v.env.assertLeavesTenantAsItWas(t, other, func() {
+			v.env.assertRefusedAcrossTenants(t, v.tenant, connect.CodeInvalidArgument, func() error {
+				_, err := client.SetVolumeEpisodes(ctx, &publiraadminv1.SetVolumeEpisodesRequest{Tenant: other.tenantContext(), VolumeId: theirs.Volume.Id, EpisodeIds: episodeIDStrings(v.episodes[2])})
+				return err
+			})
+		})
+	})
+}
