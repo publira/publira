@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -473,6 +474,7 @@ func TestDBSaleRecordedAfterItsMonthWasClosedIsCountedByTheNextClose(t *testing.
 	augustLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: august.ID,
+		RowLimit:    csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read August's lines: %v", err)
@@ -493,6 +495,7 @@ func TestDBSaleRecordedAfterItsMonthWasClosedIsCountedByTheNextClose(t *testing.
 	octoberLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: october.ID,
+		RowLimit:    csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read October's lines: %v", err)
