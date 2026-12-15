@@ -84,11 +84,6 @@ const routeRequest = async (request: NextRequest) => {
   const withLocale = (response: NextResponse) =>
     applyResolvedLocaleCookie(request, response, defaultLocale);
 
-  // Every page lives under the `[locale]` root segment, and the URL never names
-  // it: the request is rewritten onto the locale resolved here, so a Server
-  // Component reads it as a root parameter. A path that already starts with a
-  // locale is rewritten like any other and matches nothing, so the path never
-  // selects the language. Redirects keep naming the public, unprefixed paths.
   // Cookie, then the saved default `resolveSetupState()` carries, and
   // `Accept-Language` only while nothing is saved — the order
   // `getPlatformLocale()` resolves. The saved value stays in this file: an

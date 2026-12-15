@@ -32,11 +32,9 @@ export const DialogBackdrop = ({
   style,
   ...props
 }: BaseDialog.Backdrop.Props): JSX.Element => (
-  // NOTE:
-  // We intentionally render a plain div backdrop instead of BaseDialog.Backdrop.
-  // In this project setup, the Base UI backdrop has intermittently failed to appear
-  // at runtime even when the dialog is open, which results in a transparent overlay.
-  // Keep the overlay token-based so it follows shared brand/theme colors.
+  // A plain div rather than BaseDialog.Backdrop: the Base UI backdrop has
+  // intermittently failed to appear while the dialog is open, leaving a
+  // transparent overlay.
   <div
     aria-hidden="true"
     {...props}

@@ -27,7 +27,6 @@ const HOVER_FILL_INK = cn(
   "hover:bg-[color-mix(in_oklab,var(--color-foreground)_85%,var(--color-muted-foreground))]"
 );
 
-/** The variants {@link buttonVariants} chooses between. */
 interface ButtonVariants {
   size?: "icon" | "lg" | "md" | "sm" | null;
   variant?:

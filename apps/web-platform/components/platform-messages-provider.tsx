@@ -17,10 +17,7 @@ const loadCatalog = async (locale: Locale): Promise<PlatformClientCatalog> => {
  * which read it through `<ClientMessage>` and `useClientMessages()`.
  *
  * The root layout places it, so every route — the sign-in and setup screens
- * included — has it. It takes no props and awaits nothing, so that layout still
- * settles nothing before its children: the read starts here and is handed down
- * unresolved, and the wait lands on the component that names a string rather
- * than on every route.
+ * included — has it.
  */
 export const PlatformMessagesProvider = createLocaleMessagesProvider(
   PlatformCatalogProvider,

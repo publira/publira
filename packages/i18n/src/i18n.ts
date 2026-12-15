@@ -1,14 +1,6 @@
 /**
- * Locale parsing and message lookup.
- *
- * Nothing here reads request state. The caller passes a locale in, so a
- * `"use cache"` scope keys on that argument. `cookies()`, `headers()`, and
- * `next/root-params` stay out of this package: an app, or `@publira/locale`
- * for the `[locale]` root segment, resolves the locale and passes it in.
- *
  * Catalogs live at the repo-root `locales/*.json` so Go, Next.js, and Flutter
- * read the same files. Generated per-locale `import()` functions load the
- * catalog for {@link Locale}.
+ * read the same files.
  */
 
 import { profileCookieName } from "@publira/web-session/cookie-name";
@@ -106,13 +98,9 @@ export const LOCALE_LANG_SCRIPT: string = `(function(){try{var s=${JSON.stringif
  * attribute exactly as the server rendered it, so nothing here turns "no locale
  * was resolved" into a language.
  *
- * The attribute is written rather than rendered because the element that
- * carries it belongs to a root layout, and a root layout does not read: an
- * `<html>` attribute has no child `<Suspense>` boundary a read could move
- * into, so awaiting there settles the whole tree before anything below it can
- * flush. The element therefore ships with no `lang` and with
- * `suppressHydrationWarning`, which is what lets the DOM this script produces
- * win over what React rendered.
+ * The attribute is written rather than rendered for the reason
+ * {@link LOCALE_LANG_SCRIPT} gives, so the element ships with no `lang` and
+ * with `suppressHydrationWarning`.
  *
  * The same caveat applies as to {@link LOCALE_LANG_SCRIPT}, and for the same
  * reason: this runs on a full page load only. Moving between locales is a
@@ -376,9 +364,6 @@ export type MessageAccessor<TCatalog> = (
  * to a wrong one. The accessor's parameter is `MessageKey<TCatalog>` alone,
  * without the `string` escape hatch `getMessage` keeps for a runtime fallback,
  * so a key the catalog does not carry is also a type error at the call site.
- *
- * An app binds a catalog with this and returns the accessor from `getMessages()`
- * or `getMessagesFor()`.
  */
 export const bindMessages =
   <TCatalog extends MessageTree>(

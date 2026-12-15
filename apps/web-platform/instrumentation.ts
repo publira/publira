@@ -1,8 +1,3 @@
-/**
- * Server startup hooks. Registers OpenTelemetry and appends the address each
- * request arrives from to its forwarded headers before handling requests.
- * Client-side counterpart: instrumentation-client.ts
- */
 import { registerTracing } from "@publira/tracing";
 
 export const register = async () => {

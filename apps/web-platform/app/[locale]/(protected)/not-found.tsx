@@ -34,9 +34,7 @@ import { Message } from "#components/message";
  *   next to the control the operator tried to use; a whole-page interrupt would
  *   lose the context of what was rejected.
  *
- * `forbidden()` / `unauthorized()` are therefore not adopted. They also still
- * require the experimental `authInterrupts` flag, but the reason above holds
- * regardless of when that flag stabilises.
+ * `forbidden()` / `unauthorized()` are therefore not adopted.
  *
  * The response status stays 200, and that is the specified behaviour, not a
  * defect awaiting repair. Under Cache Components the static shell — sidebar,

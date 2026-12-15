@@ -21,7 +21,6 @@ import {
 } from "./auth-shared";
 import { resolvePlatformServiceToken } from "./platform-service-token";
 
-// gRPC transport is used for internal Next.js → Go API communication
 const grpcBaseUrl = process.env.PUBLIRA_GRPC_URL ?? "http://localhost:8000/rpc";
 
 const readForwardedHeaders = async () => {

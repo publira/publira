@@ -251,12 +251,7 @@ export const listPlatformTenants = async (
   });
 };
 
-/**
- * The generated `Tenant` fields {@link mapTenant} reads. Naming them against
- * the message type is what makes a proto rename fail here — a restated
- * structural type keeps compiling, and the detail page then renders a tenant
- * whose domain column is blank with nothing pointing at the cause.
- */
+/** The generated `Tenant` fields {@link mapTenant} reads. */
 type RawTenant = Pick<
   Tenant,
   | "adminDomain"
@@ -741,9 +736,6 @@ export type UpdateTenantAdminInvitationResult =
 
 /**
  * The generated `TenantAdminInvitation` fields {@link mapInvitation} reads.
- * Naming them against the message type is what makes a proto rename fail here —
- * a restated structural type is a second copy of the message that goes on
- * compiling once the two drift.
  */
 type RawTenantAdminInvitation = Pick<
   TenantAdminInvitation,

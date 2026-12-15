@@ -38,8 +38,7 @@ import * as ErrorScreen from "#components/error-screen";
  * No `<main>` here: `ConsoleLayout.Main` already provides one.
  *
  * The root layout places `<PlatformMessagesProvider>` above this boundary, so
- * the copy is the catalog of the `[locale]` root parameter and needs no
- * `<Suspense>`. The browser loads no catalog of its own.
+ * the copy is the catalog of the `[locale]` root parameter.
  *
  * The response status stays 200 for the same reason a `notFound()` does — see
  * `not-found.tsx`.

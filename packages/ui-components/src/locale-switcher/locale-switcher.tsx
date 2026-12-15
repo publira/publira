@@ -49,10 +49,6 @@ export interface LocaleSwitcherProps {
  * owns the keyboard-accessible popover and updates the document language only
  * after that persistence Action succeeds.
  *
- * Composed rather than prop-driven, so each language name is written on the
- * button that offers it and the accessible name of the icon trigger is an
- * ordinary `aria-label`.
- *
  * ```tsx
  * <LocaleSwitcher.Root
  *   action={setLocaleAction}
@@ -106,7 +102,6 @@ export const LocaleSwitcher = ({
 export const LocaleSwitcherTrigger = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the language control. */
   "aria-label": string;
 }): JSX.Element => (
   <PopoverTrigger
@@ -153,7 +148,6 @@ export const LocaleSwitcherOptions = ({
   "aria-label": ariaLabel,
   children,
 }: {
-  /** Names the list of languages for a screen reader. */
   "aria-label": string;
   children: ReactNode;
 }): JSX.Element => {

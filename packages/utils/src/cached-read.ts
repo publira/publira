@@ -54,34 +54,12 @@ export const dropFailedCacheEntry = (): void => {
  * };
  * ```
  *
- * **A `"use cache"` function must not throw.** Measured against the production
- * build under Cache Components: when a cache fill throws, Next.js fails
- * the request that triggered it — an awaiting `try` / `catch` around the call
- * does not save it, and neither does an outer cached function catching an inner
- * one. The response is a bare `500 Internal Server Error` document unless a
- * static shell has already been committed, in which case, and only then, the
- * failure streams into the nearest client error boundary
- * (`SectionErrorBoundary`) and the rest of the page survives.
- *
- * "Has a committed shell" is not a property a `lib/` helper can assume: the
- * same read is awaited by a page section inside `<Suspense>` (shell committed)
- * and by `generateMetadata`, which resolves before anything is flushed.
- * Returning the failure as a value is what works in both places, so it is the
- * rule for all of them.
- *
- * Classification stays **inside** the cache scope, which is the other reason
- * this shape is the one that works: Next.js re-creates an error that crossed a
- * `"use cache"` boundary as a plain `Error`, from its name and message in
- * development and from nothing but a digest in production, and in neither
- * build is it a `ConnectError`. `Code` — and with it `rpcErrorDisposition()`
- * and `rpcErrorMessage()` — is gone by the time an outside `catch` sees it.
- * Build the message here, where the `ConnectError` is still intact.
- *
- * That is also why the failure carries a `message` rather than the error.
- * React Flight encodes a returned `Error` value as a bare placeholder, which
- * production re-creates with no `Code` and not even a digest; rethrown outside
- * the scope, every such failure reaches the error screen and the server log
- * as the same generic Server Components error under one digest.
+ * A `"use cache"` function must not throw: a failed fill fails the whole
+ * request unless a static shell is already committed, and `generateMetadata`
+ * awaits the same reads before anything is flushed. Build the message here,
+ * inside the cache scope: an error that crosses it comes back as a plain
+ * `Error` without its `Code`, and a returned `Error` value loses even the
+ * digest.
  */
 export const cachedReadFailure = <TValue = never>(
   message: string

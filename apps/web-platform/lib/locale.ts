@@ -1,23 +1,3 @@
-/**
- * UI locale for web-platform.
- *
- * The console's URLs name no locale: the operator's choice lives in the
- * `publira_locale` cookie, and when that cookie is missing the platform default
- * language saved on the General settings screen answers instead. `proxy.ts`
- * resolves the two on every page request and rewrites it onto the `[locale]`
- * root segment, so a Server Component reads the answer from the URL it was
- * routed to, through {@link getLocale}.
- *
- * {@link getPlatformLocale} resolves the same answer from the cookie, and only
- * where there is no root parameter to read: a Server Action, and the
- * `api/v1/audit-logs/csv` Route Handler. A Server Component, a layout, and
- * `generateMetadata` read {@link getLocale}. Calling {@link getPlatformLocale}
- * from one of them reads `cookies()` and makes that route request-time.
- * `<html lang>` is handled separately, by the inline script in
- * `app/[locale]/layout.tsx` (see `LOCALE_LANG_SCRIPT`), over the cookies
- * `proxy.ts` publishes (`@publira/utils/resolved-locale`).
- */
-
 import {
   isLocale,
   LOCALE_COOKIE_NAME,
@@ -39,8 +19,7 @@ export {
 /**
  * The last locale {@link getPlatformDisplayLocale} resolved, for this server
  * process. `undefined` while it has never resolved one — a freshly started
- * instance, or one that has only ever seen the API down. The same shape
- * `resolveSetupState` uses to keep routing through an outage.
+ * instance, or one that has only ever seen the API down.
  */
 let lastConfirmedDisplayLocale: Locale | undefined;
 

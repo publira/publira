@@ -56,10 +56,9 @@ const operatorTargetSchema = async (locale: Locale) => {
  * login.
  *
  * A Server Action is its own request, so it authenticates independently of the
- * page that rendered the control. A rejected session used to arrive as the same
- * `null` a `GetMe` without an operator does, and "You do not have permission to
- * perform this action." next to a button is a dead end for someone who has
- * simply been signed out.
+ * page that rendered the control. Answering a rejected session with "You do not
+ * have permission to perform this action." next to a button would be a dead end
+ * for someone who has simply been signed out.
  */
 const resolveCurrentOperator =
   async (): Promise<PlatformCurrentOperator | null> => {

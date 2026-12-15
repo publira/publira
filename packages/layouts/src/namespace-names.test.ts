@@ -23,9 +23,6 @@ const namespaces = {
 };
 
 describe("compound component namespaces", () => {
-  // A part is renamed only where its subpath exports it, so React DevTools,
-  // error overlays, and stack traces keep naming the layout a part belongs to
-  // instead of showing `Root` and `Header` for every tree in the package.
   it.each(Object.entries(namespaces))(
     "%s keeps each part's declared name",
     (namespace, parts) => {

@@ -29,7 +29,6 @@ describe("FigureLine", () => {
     expect(screen.getByText("12").tagName).toBe("DD");
   });
 
-  // The figures are a line of type, not a row of tiles.
   it("separates the pairs with hairlines and no surface of their own", () => {
     const { container } = renderLine();
 

@@ -31,10 +31,7 @@ const NotificationBellSkeleton = () => (
   </span>
 );
 
-/**
- * Header notification menu frame. Its trigger, state, and rows are explicit
- * child slots so callers keep copy and loading boundaries at their call sites.
- */
+/** Header notification menu frame. */
 const NotificationBell = ({ children }: { children: ReactNode }) => {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);

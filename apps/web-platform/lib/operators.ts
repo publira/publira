@@ -80,12 +80,7 @@ export type GetPlatformOperatorResult =
   | { ok: true; operator: PlatformOperatorSummary | null }
   | { message: string; ok: false };
 
-/**
- * The generated `PlatformOperator` fields {@link mapOperator} reads. Naming
- * them against the message type is what makes a proto rename fail here — a
- * restated structural type is a second copy of the message that goes on
- * compiling once the two drift.
- */
+/** The generated `PlatformOperator` fields {@link mapOperator} reads. */
 type RawPlatformOperator = Pick<
   PlatformOperator,
   "createdAt" | "email" | "id" | "name" | "publicId" | "role" | "status"

@@ -35,22 +35,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 /**
  * `lang` is left unset and written by the inline script before the browser
- * paints.
- *
- * This layout reads nothing and awaits nothing: an `<html>` attribute has no
- * child `<Suspense>` boundary a read could move into, so a read here would
- * settle the whole tree before anything below it could flush. So the document
- * ships without a `lang`, and the script sets it while the page is still being
- * parsed, from the operator's own choice or, failing that, from the saved
- * platform default `proxy.ts` published on this response
- * (`@publira/utils/resolved-locale`); `suppressHydrationWarning` is what lets
- * the DOM the script produced win over what React rendered. A document that
- * reaches the browser with neither keeps naming no language: that is the state
- * before setup, and a wrong `lang` tells a screen reader to pronounce the page
- * in a language it is not written in — worse than saying nothing. The script's
- * source and the reasoning behind it live in `@publira/i18n`. The script runs
- * once per document, and `<DocumentLocale>` applies the same rule again when a
- * change of language remounts this layout.
+ * paints, from the operator's own choice or, failing that, from the saved
+ * platform default `proxy.ts` published on this response; before setup there
+ * is neither, and the document names no language. `<DocumentLocale>` applies
+ * the same rule again when a change of language remounts this layout.
  */
 const RootLayout = ({ children }: LayoutProps<"/[locale]">) => (
   <html suppressHydrationWarning>

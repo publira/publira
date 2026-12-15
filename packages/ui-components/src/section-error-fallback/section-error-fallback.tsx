@@ -34,14 +34,8 @@ export interface SectionErrorFallbackProps {
   fallback: ReactNode;
 }
 
-/** The subset of `ErrorInfo` this fallback reads. */
 type SectionErrorInfo = Pick<ErrorInfo, "error" | "retry">;
 
-/**
- * `ErrorInfo["error"]` is `unknown`, and a Server Component error reaches the
- * client with its message replaced in production. The digest is the one field
- * worth reading either way.
- */
 const hasDigest = (cause: unknown): cause is Error & { digest: string } =>
   cause instanceof Error &&
   "digest" in cause &&

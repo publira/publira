@@ -39,10 +39,6 @@ export interface ComboboxProps {
  * A searchable single-select, implemented on top of
  * [Base UI Combobox](https://base-ui.com/react/components/combobox).
  *
- * Composed rather than prop-driven: the input and the empty popup are elements
- * the caller writes, so the placeholder and the "nothing matches" wording sit
- * where they are rendered instead of arriving as props named after them.
- *
  * ```tsx
  * <Combobox.Root items={items} onValueChange={setLabel} value={label}>
  *   <Combobox.Input placeholder="Search labels" />

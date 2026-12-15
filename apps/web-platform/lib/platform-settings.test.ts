@@ -248,7 +248,7 @@ describe("platform-settings", () => {
     const result = await updatePlatformDefaultTimezone("Europe/Paris", "en");
 
     expect(result).toEqual({ defaultTimezone: "Europe/Paris", ok: true });
-    // `default_locale` is required now, so a zone-only save reads the stored
+    // `default_locale` is required, so a zone-only save reads the stored
     // language back and sends it along. Posting back the value the screen holds
     // would revert a language saved from another session. The revision that
     // read answered goes with it, so the server refuses the save outright if

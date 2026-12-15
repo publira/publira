@@ -129,9 +129,7 @@ const parseSmtpTestErrorMessage = async (
 
 /**
  * The generated `PlatformEmailSettings` fields {@link toPlatformSmtpSettings}
- * reads. Naming them against the message type is what makes a proto rename fail
- * here — a restated structural type keeps compiling, and the SMTP form then
- * opens with an empty host and the default port as if nothing had been saved.
+ * reads.
  */
 type RawPlatformEmailSettings = Pick<
   PlatformEmailSettings,

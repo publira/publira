@@ -12,8 +12,7 @@ import "./globals.css";
 const NOT_FOUND_LOCALE: Locale = "en";
 
 /**
- * App-wide 404 for URLs that match no route at all. Next.js skips the normal
- * layout tree and renders this full HTML document directly.
+ * App-wide 404 for URLs that match no route at all.
  *
  * Contrast with `(protected)/not-found.tsx`, which handles `notFound()` for
  * resources under a signed-in operator session and keeps the console chrome.
@@ -25,12 +24,8 @@ const NOT_FOUND_LOCALE: Locale = "en";
  * `LinkButton`, which is a client component: this document is static and has
  * nothing else to hydrate.
  *
- * The locale is a constant rather than the cookie the console layout follows.
- * This document has no layout to resolve a locale in and renders as a static
- * page, so nothing here can name the reader's language. The copy comes from the
- * shared catalog, which carries every locale, so the constant chooses a
- * language rather than reporting one: `en` is the repository's default for a
- * page that has no reader-specific answer to give.
+ * The locale is a constant rather than the cookie the console layout follows:
+ * this static document has no layout to resolve a locale in.
  */
 export const metadata: Metadata = {
   description: sharedMessage(

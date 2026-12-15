@@ -11,10 +11,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // `assertSameOrigin()` terminates rejected Server Actions with Next's 403.
     authInterrupts: true,
-    // Unmatched URLs skip normal layout rendering.
     globalNotFound: true,
     turbopackRustReactCompiler: true,
-    // Retries Next-managed navigation, prefetch, and Server Actions; not direct client requests.
     useOffline: true,
   },
   // Sent with every response the console gives, the ones `proxy.ts` answers

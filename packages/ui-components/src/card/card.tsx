@@ -3,12 +3,7 @@ import type { ComponentPropsWithoutRef, JSX } from "react";
 
 type DivProps = ComponentPropsWithoutRef<"div">;
 
-/**
- * An in-flow surface: a step from the page to `card`, and one hairline. What
- * separates it from the paper is that step and that rule, not a radius and not
- * a shadow — a shadow is for a layer that floats above the page, and this one
- * sits in it.
- */
+/** An in-flow surface: a step from the page to `card`, and one hairline. */
 export const Card = ({ className, ...props }: DivProps): JSX.Element => (
   <div
     {...props}
