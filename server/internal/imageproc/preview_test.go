@@ -2,6 +2,7 @@ package imageproc_test
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -118,16 +119,21 @@ func TestBuildEpisodePreview_RejectsWhatIsNotAPage(t *testing.T) {
 	cases := []struct {
 		name string
 		raw  []byte
+		want error
 	}{
-		{name: "nothing", raw: nil},
-		{name: "bytes that are no image", raw: []byte("not an image")},
+		{name: "nothing", raw: nil, want: imageproc.ErrNoData},
+		// A stored page declares no content type, so the one sniffed from
+		// these bytes is what refuses them.
+		{name: "bytes that are no image", raw: []byte("not an image"), want: imageproc.ErrNotImage},
+		// Sniffed as a PNG from its signature, yet not one past it.
+		{name: "an image that does not decode", raw: []byte("\x89PNG\r\n\x1a\nnot a PNG past its signature"), want: imageproc.ErrNotDecodable},
 		// A few dozen bytes that would decode to 1.6 billion pixels.
-		{name: "a declared canvas over the pixel cap", raw: pngHeaderWithDeclaredSize(40_000, 40_000)},
+		{name: "a declared canvas over the pixel cap", raw: pngHeaderWithDeclaredSize(40_000, 40_000), want: imageproc.ErrTooManyPixels},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := imageproc.BuildEpisodePreview(tc.raw); err == nil {
-				t.Fatal("BuildEpisodePreview succeeded, want an error")
+			if _, err := imageproc.BuildEpisodePreview(tc.raw); !errors.Is(err, tc.want) {
+				t.Fatalf("error = %v, want %v", err, tc.want)
 			}
 		})
 	}

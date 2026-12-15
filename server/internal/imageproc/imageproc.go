@@ -26,10 +26,25 @@ const (
 	MaxPixels = 40_000_000
 )
 
-// ErrTooManyPixels marks an image whose declared dimensions exceed MaxPixels.
-// It is returned from the image's header alone, before a single pixel is
-// decoded.
-var ErrTooManyPixels = fmt.Errorf("image dimensions exceed %d pixels", MaxPixels)
+// The errors below name the check that refused an image before decoding it,
+// so a caller and a test can tell one refusal from another with errors.Is.
+var (
+	// ErrNoData marks an empty upload.
+	ErrNoData = errors.New("image data is required")
+	// ErrTooLarge marks an upload over the byte limit of the function it was
+	// given to. Each function has its own limit, which the returned error
+	// states alongside it.
+	ErrTooLarge = errors.New("image size exceeds the limit")
+	// ErrNotImage marks an upload whose content type, declared or sniffed, is
+	// not image/*.
+	ErrNotImage = errors.New("content_type must be image/*")
+	// ErrNotDecodable marks an upload the image decoders cannot read.
+	ErrNotDecodable = errors.New("image is not decodable")
+	// ErrTooManyPixels marks an image whose declared dimensions exceed
+	// MaxPixels. It is returned from the image's header alone, before a single
+	// pixel is decoded.
+	ErrTooManyPixels = fmt.Errorf("image dimensions exceed %d pixels", MaxPixels)
+)
 
 // inspected is an upload that has passed the checks every Build function
 // makes before it decodes anything, together with the dimensions and format
@@ -51,10 +66,10 @@ type inspected struct {
 // only reached through the decode method of what this returns.
 func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 	if len(raw) == 0 {
-		return inspected{}, errors.New("image data is required")
+		return inspected{}, ErrNoData
 	}
 	if len(raw) > maxBytes {
-		return inspected{}, fmt.Errorf("image size exceeds %d bytes", maxBytes)
+		return inspected{}, fmt.Errorf("%w of %d bytes", ErrTooLarge, maxBytes)
 	}
 
 	ct := strings.TrimSpace(contentType)
@@ -62,12 +77,12 @@ func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 		ct = http.DetectContentType(raw)
 	}
 	if !strings.HasPrefix(ct, "image/") {
-		return inspected{}, errors.New("content_type must be image/*")
+		return inspected{}, ErrNotImage
 	}
 
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil {
-		return inspected{}, errors.New("image is not decodable")
+		return inspected{}, ErrNotDecodable
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 {
 		return inspected{}, errors.New("image has invalid dimensions")
@@ -82,7 +97,7 @@ func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 func (in inspected) decode() (image.Image, error) {
 	img, _, err := image.Decode(bytes.NewReader(in.raw))
 	if err != nil {
-		return nil, errors.New("image is not decodable")
+		return nil, ErrNotDecodable
 	}
 	return img, nil
 }

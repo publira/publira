@@ -7,8 +7,10 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/uuid"
@@ -224,6 +226,84 @@ func TestEpisodePreviewRefusesWhatIsNotAnOpeningPageOfAPublishedEpisode(t *testi
 			}
 			if store.getCount() != 0 {
 				t.Fatalf("object store reads = %d, want none for a refused page", store.getCount())
+			}
+		})
+	}
+}
+
+// readCountingStore serves one object from a body whose bytes are counted as
+// the handler reads them, padded with zeros after data up to size bytes.
+type readCountingStore struct {
+	data []byte
+	size int
+	read atomic.Int64
+}
+
+func (s *readCountingStore) GetObject(_ context.Context, _ string) (ObjectResult, error) {
+	body := io.MultiReader(bytes.NewReader(s.data), io.LimitReader(zeroReader{}, int64(s.size-len(s.data))))
+	return ObjectResult{
+		Body:          io.NopCloser(&countingReader{r: body, n: &s.read}),
+		ContentType:   "image/jpeg",
+		ContentLength: int64(s.size),
+	}, nil
+}
+
+type zeroReader struct{}
+
+func (zeroReader) Read(p []byte) (int, error) {
+	clear(p)
+	return len(p), nil
+}
+
+type countingReader struct {
+	r io.Reader
+	n *atomic.Int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n.Add(int64(n))
+	return n, err
+}
+
+// TestEpisodePreviewHoldsTheSourceToTheUploadByteLimit stores a decodable page
+// followed by padding, which the JPEG decoder stops before. Only the byte limit
+// can refuse such an object, and only if the handler reads one byte past the
+// limit: an object cut at the limit would be the page alone, and rendered.
+func TestEpisodePreviewHoldsTheSourceToTheUploadByteLimit(t *testing.T) {
+	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	episodeID := uuid.MustParse("33333333-3333-3333-3333-333333333333")
+	page := pageJPEG(t)
+
+	cases := []struct {
+		name       string
+		size       int
+		wantStatus int
+	}{
+		{name: "at the limit", size: imageproc.MaxUploadBytes, wantStatus: http.StatusOK},
+		// Well past the limit, so a handler reading the whole body would read
+		// more than the byte past the limit it needs.
+		{name: "over the limit", size: imageproc.MaxUploadBytes + 1<<20, wantStatus: http.StatusInternalServerError},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &readCountingStore{data: page, size: tc.size}
+			srv := newTestServer(t,
+				stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
+				stubFactory{q: withheldPageQueries(mediaID, episodeID, "", "")},
+				store,
+			)
+
+			req := httptest.NewRequest(http.MethodGet, "/images/episodes/"+mediaID.String()+"/preview", nil)
+			req.Host = "example.test"
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.wantStatus)
+			}
+			if got, limit := store.read.Load(), int64(imageproc.MaxUploadBytes+1); got > limit {
+				t.Fatalf("bytes read = %d, want at most %d", got, limit)
 			}
 		})
 	}
