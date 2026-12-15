@@ -4062,7 +4062,8 @@
           "ready_description": "유료 에피소드의 Checkout과 웹훅에 이 테넌트의 설정이 사용됩니다.",
           "unset": "미설정",
           "unset_description": "제공자를 선택하고 인증 정보를 등록하면 유료 에피소드 결제를 시작할 수 있습니다.",
-          "removed": "삭제됨"
+          "removed": "삭제됨",
+          "unavailable": "사용 불가"
         },
         "validation": {
           "field_required": "결제를 사용하려면 이 값을 입력해 주세요.",
@@ -4085,7 +4086,8 @@
           "ready_description": "독자는 {$provider}(으)로 결제할 수 있습니다.",
           "incomplete_description": "{$provider} 결제는 켜져 있지만 필수 인증 정보가 빠져 있어 이 제공자로는 청구되지 않습니다.",
           "disabled_description": "{$provider} 결제가 꺼져 있습니다.",
-          "removed_description": "{$provider}은(는) 새 Checkout을 시작하지 않습니다. 이미 받은 결제의 알림과 환불을 위해 인증 정보는 남겨 둡니다. '되돌리기'를 누르면 이 제공자로 다시 판매합니다."
+          "removed_description": "{$provider}은(는) 새 Checkout을 시작하지 않습니다. 이미 받은 결제의 알림과 환불을 위해 인증 정보는 남겨 둡니다. '되돌리기'를 누르면 이 제공자로 다시 판매합니다.",
+          "unavailable_description": "{$provider}은(는) 이 서버에서 더 이상 사용할 수 없어 이 제공자로는 판매되지 않습니다. 인증 정보는 완전히 삭제할 때까지 저장되어 있습니다."
         },
         "sells": {
           "with_plans": "에피소드, 권, 구독 플랜, 코인, 팁을 판매합니다.",
