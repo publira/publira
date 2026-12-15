@@ -129,8 +129,8 @@ func assertSignInRefused(t *testing.T, err error, what string) {
 	}
 }
 
-// The acceptance criterion: a reader registers a passkey while signed in,
-// signs out, and signs back in with the passkey alone.
+// A reader registers a passkey while signed in, signs out, and signs back in
+// with the passkey alone.
 func TestDBPasskeySignsTheReaderInWithNoAddressTyped(t *testing.T) {
 	env := newPasskeyDBEnv(t)
 	authenticator, registered := env.register(t, env.session(t), passkeySiteOrigin, "Phone")

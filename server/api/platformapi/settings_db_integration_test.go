@@ -458,11 +458,10 @@ func TestDBUpdatePlatformSettingsConcurrentSavesOneWins(t *testing.T) {
 		{timezone: "UTC", defaultLocale: "en"},
 	}
 	outcomes := make(chan outcome, len(candidates))
-	// Both requests carry a deadline. The whole point of the test is that one of
-	// them waits on the other's row lock, and the handler passes this context
-	// down to the FOR UPDATE query: without a deadline, a lock that is never
-	// released leaves a goroutine parked at wg.Wait() until the suite's own
-	// timeout kills everything, which reports the fault as an unrelated hang.
+	// One request waits on the other's row lock, so both carry a deadline: a
+	// lock that is never released would otherwise park a goroutine at wg.Wait()
+	// until the suite's own timeout, which reports the fault as an unrelated
+	// hang.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	var wg sync.WaitGroup

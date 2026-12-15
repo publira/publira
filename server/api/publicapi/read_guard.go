@@ -15,7 +15,6 @@ import (
 // search allowance instead of the public API's.
 const searchProcedurePrefix = "/" + publirav1connect.CatalogServiceName + "/SearchPublished"
 
-// readAllowance is the allowance a call of procedure spends.
 func readAllowance(procedure string) readguard.Allowance {
 	if strings.HasPrefix(procedure, searchProcedurePrefix) {
 		return readguard.Search

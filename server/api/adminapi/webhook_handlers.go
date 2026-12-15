@@ -122,7 +122,6 @@ func (in webhookEndpointInput) equal(row dbmodels.TenantWebhookEndpoint) bool {
 	return in.url == row.Url && slices.Equal(in.eventTypes, row.EventTypes) && in.enabled == row.Enabled
 }
 
-// sealWebhookSecret makes an endpoint's signing secret and seals it.
 func (s *adminServer) sealWebhookSecret(ctx context.Context, tenantID uuid.UUID) (secret, sealed, hint string, err error) {
 	if s.encryptor == nil {
 		return "", "", "", connect.NewError(connect.CodeFailedPrecondition, "webhook secret encryption is not configured")

@@ -456,8 +456,7 @@ func freeWindowIDs(windows []*publiraadminv1.AdminEpisodeFreeWindow) []string {
 }
 
 // A window scheduled in one call is reachable from a later one: the listing
-// carries the id DeleteEpisodeFreeWindow takes, which before the listing only
-// the creating call's response did.
+// carries the id DeleteEpisodeFreeWindow takes.
 func TestDBListEpisodeFreeWindowsFindsWhatAnEarlierCallScheduled(t *testing.T) {
 	t.Parallel()
 

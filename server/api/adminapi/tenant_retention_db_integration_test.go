@@ -72,8 +72,7 @@ func TestDBTenantRetentionSettings(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "RETTENANT001", "retention.example.com", "Retention Tenant", "RETADMIN0001", "admin@retention.example.com")
 	other := env.seedTenantWithAdmin(t, "RETTENANT002", "other-retention.example.com", "Other Retention Tenant", "RETADMIN0002", "admin@other-retention.example.com")
 
-	// Nothing saved anywhere resolves to the built-in defaults, which is what
-	// an installation had before the periods became settings.
+	// Nothing saved anywhere resolves to the built-in defaults.
 	initial := getRetention(t, env, tenant)
 	if initial.Revision != 0 || initial.Overrides.WithdrawnCommentDays != nil || initial.Overrides.ContentEventDays != nil ||
 		initial.Overrides.DailyRankingSnapshotDays != nil || initial.Overrides.WeeklyRankingSnapshotDays != nil {

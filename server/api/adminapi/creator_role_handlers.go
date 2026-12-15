@@ -483,7 +483,6 @@ func creatorRoleInUseError(credited int32) error {
 	)
 }
 
-// creatorRoleByID reads the role a request names.
 func (s *adminServer) creatorRoleByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetCreatorRoleByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetCreatorRoleByIDForTenant(ctx, dbmodels.GetCreatorRoleByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {

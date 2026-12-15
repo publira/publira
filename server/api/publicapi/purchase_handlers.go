@@ -39,8 +39,6 @@ const (
 	defaultPurchasePageSize = int32(20)
 	maxPurchasePageSize     = int32(100)
 
-	// maxPaymentWebhookPayload bounds the notification body a provider may
-	// post.
 	maxPaymentWebhookPayload = 64 << 10
 )
 

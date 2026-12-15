@@ -307,8 +307,6 @@ func newCommentFixtureWithGuards(t *testing.T, prefix string, guards readerGuard
 	return seedCommentFixture(t, newPublicDBEnvWithGuards(t, guards), prefix)
 }
 
-// seedCommentFixture seeds the tenant, member and episode of a commentFixture
-// on env.
 func seedCommentFixture(t *testing.T, env *publicDBEnv, prefix string) commentFixture {
 	t.Helper()
 

@@ -56,8 +56,6 @@ func (s *apiServer) ListCampaignBanners(
 	return &publirav1.ListCampaignBannersResponse{Banners: banners}, nil
 }
 
-// campaignBannerImageVariantsByImageIDs fetches the variants of the given
-// banner images.
 func (s *apiServer) campaignBannerImageVariantsByImageIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,

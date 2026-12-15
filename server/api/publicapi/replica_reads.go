@@ -18,16 +18,8 @@ import (
 //  3. it is not one of the sign-in paths, which stay on the primary whatever
 //     they read.
 //
-// A procedure that answers the caller about themselves — ListMy*, GetMy*,
-// GetSeriesEpisodeAccess — fails the second question and is not listed, and a
-// request to a listed one that carries a session is answered on the primary
-// all the same (see [answeredOnReplica]). TestReplicaProceduresAreCatalogReads
-// holds the list to the questions it can check from a name, and
-// TestDBReplicaProceduresWriteNothing calls each against a standby.
-//
-// What a listed request may see is never older than what the primary had
-// committed when it arrived, because internal/readreplica answers it on the
-// replica only once the replica has replayed that far.
+// A request to a listed one that carries a session is answered on the primary
+// all the same (see [answeredOnReplica]).
 var replicaProcedures = map[string]bool{
 	publirav1connect.CatalogServiceListPublishedLabelsProcedure:       true,
 	publirav1connect.CatalogServiceListPublishedSeriesProcedure:       true,

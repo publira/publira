@@ -39,8 +39,6 @@ func (e *adminDBEnv) inviteThroughConsole(t *testing.T, tenant adminDBTenant, em
 	return "", ""
 }
 
-// acceptInvitation answers the invitation with the name and password the
-// invitee typed, in the context of tenant.
 func (e *adminDBEnv) acceptInvitation(tenant adminDBTenant, token, name, password string) (*publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationResponse, error) {
 	return e.authClient().AcceptTenantAdminInvitation(context.Background(), &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
 		Tenant: tenant.tenantContext(), Token: token, Name: name, Password: password,

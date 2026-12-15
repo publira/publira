@@ -49,9 +49,8 @@ func resolveEyeCatchAspect(variantType string) (imageproc.EyeCatchAspect, error)
 }
 
 // imageCropRect carries the requested rectangle into imageproc. A nil message
-// keeps the centre crop, which is what every upload did before the rectangle
-// existed. Every upload an editor can frame goes through it, whatever shape
-// the image is cut to afterwards.
+// keeps the centre crop. Every upload an editor can frame goes through it,
+// whatever shape the image is cut to afterwards.
 func imageCropRect(crop *publirattypesv1.ImageCropRect) *imageproc.CropRect {
 	if crop == nil {
 		return nil

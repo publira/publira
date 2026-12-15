@@ -348,8 +348,7 @@ func TestDBInitialSetupSavesTheChosenTimezoneForNewTenants(t *testing.T) {
 	}
 }
 
-// A setup that names no zone starts the platform on the built-in one, as the
-// settings row did before the zone was asked for.
+// A setup that names no zone starts the platform on the built-in one.
 func TestDBInitialSetupWithoutATimezoneStartsOnTheBuiltInOne(t *testing.T) {
 	t.Parallel()
 
@@ -424,9 +423,10 @@ func TestDBCreateInitialUserRejectsUnsupportedLocale(t *testing.T) {
 	}
 }
 
-// Two setups that both passed the fast path used to both create an operator,
-// and the later one's upsert overwrote the locale the earlier one saved. Holding
-// the setup lock from outside makes both reach it before either writes.
+// Two setups that both passed the fast path would otherwise both create an
+// operator, and the later one's upsert would overwrite the locale the earlier
+// one saved. Holding the setup lock from outside makes both reach it before
+// either writes.
 func TestDBConcurrentInitialSetupLeavesOneOperator(t *testing.T) {
 	t.Parallel()
 

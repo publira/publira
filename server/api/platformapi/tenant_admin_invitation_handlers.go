@@ -248,7 +248,6 @@ func (s *platformServer) tenantInvitationTarget(ctx context.Context, rawTenantID
 	return tenant, parsedID, nil
 }
 
-// tenant reads the tenant id names.
 func (s *platformServer) tenant(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error) {
 	tenant, err := platformtenants.GetByID(ctx, s.queriesFor(ctx), id)
 	if err != nil {

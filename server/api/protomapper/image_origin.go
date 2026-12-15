@@ -24,7 +24,6 @@ func ImagesOn(origin *url.URL) ImageOrigin {
 	return ImageOrigin{origin: (&url.URL{Scheme: origin.Scheme, Host: origin.Host}).String()}
 }
 
-// imageURL is the URL of the image server route format names.
 func (o ImageOrigin) imageURL(format string, args ...any) string {
 	return o.origin + fmt.Sprintf(format, args...)
 }

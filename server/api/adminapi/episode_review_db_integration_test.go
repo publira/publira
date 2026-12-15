@@ -300,8 +300,7 @@ func TestDBTurningReviewOnSubmitsTheScheduledEpisodes(t *testing.T) {
 	}
 }
 
-// With review off, submitting is refused, and saving a time behaves as it
-// always did: no round is opened.
+// With review off, submitting is refused, and saving a time opens no round.
 func TestDBSubmittingIsRefusedWhileReviewIsOff(t *testing.T) {
 	t.Parallel()
 

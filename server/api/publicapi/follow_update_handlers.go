@@ -114,10 +114,8 @@ func (s *apiServer) ListMyFollowUpdates(
 			last := rows[len(rows)-1]
 			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.PublishedAt.Time, last.EpisodeID)
 		}
-	// An empty page means the boundary row moved after the token was issued.
-	// Hand back a token to where the client came from, and only once: a
-	// recovery token that comes back empty means the boundary is gone too, so
-	// both tokens stay empty rather than bouncing between empty pages.
+	// An empty page means the boundary row moved. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:

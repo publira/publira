@@ -18,14 +18,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
-// The reader-writable RPCs share one flood control.
-//
-// Comments are the first thing a signed-in stranger can put in front of every
-// other reader of a tenant, and every reader-writable RPC added after them is
-// the same kind of surface. So the guard belongs to the surface rather than to
-// the comment handler: a new RPC names an action here, gives it rules, and
-// charges it, and the mechanism underneath is the one in internal/ratelimit.
-
 // readerAction names one reader-writable RPC. It is part of the key the
 // counters are kept under, so renaming one resets its budgets.
 type readerAction string
@@ -225,7 +217,6 @@ func (g readerGuards) withDefaults() readerGuards {
 	return g
 }
 
-// readerPolicy resolves the policy in force for this request.
 func (s *apiServer) readerPolicy(ctx context.Context) (platformpolicy.Policy, error) {
 	policy, err := s.guards.policy.Policy(ctx)
 	if err != nil {

@@ -19,8 +19,7 @@ import (
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 )
 
-// The columns GetUserByPublicIDAcrossTenants returns: id, public_id, name, email, status,
-// tenant_id, created_at.
+// The columns GetUserByPublicIDAcrossTenants returns.
 func endUserGetByPublicIDColumns() []string {
 	return []string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}
 }
@@ -41,7 +40,6 @@ func updateUserStatusResultColumns() []string {
 	return []string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}
 }
 
-// TestListEndUsers asserts the success path of listing end users.
 func TestListEndUsers(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -91,8 +89,6 @@ func TestListEndUsersDatabaseErrorIsHidden(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestListEndUsersUnauthenticated asserts that an unauthenticated caller gets
-// Unauthenticated.
 func TestListEndUsersUnauthenticated(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
@@ -103,7 +99,6 @@ func TestListEndUsersUnauthenticated(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestGetEndUser asserts the success path of reading one end user.
 func TestGetEndUser(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -131,7 +126,6 @@ func TestGetEndUser(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestGetEndUserNotFound asserts that an unknown user yields NotFound.
 func TestGetEndUserNotFound(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -232,7 +226,6 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestUnsuspendEndUser asserts the success path of lifting a suspension.
 func TestUnsuspendEndUser(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -300,7 +293,6 @@ func TestUnsuspendEndUserWithTenantMembership(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestDeleteEndUser asserts that deleting an end user row works.
 func TestDeleteEndUser(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()

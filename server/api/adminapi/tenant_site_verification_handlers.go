@@ -19,8 +19,6 @@ func tenantSiteVerificationToProto(codes siteverification.Codes) *publiraadminv1
 	}
 }
 
-// normalizeTenantSiteVerification validates a requested save and answers it
-// ready to store.
 func normalizeTenantSiteVerification(requested *publiraadminv1.TenantSiteVerification) (siteverification.Codes, error) {
 	google, err := siteverification.NormalizeCode(requested.GetGoogleSiteVerification())
 	if err != nil {

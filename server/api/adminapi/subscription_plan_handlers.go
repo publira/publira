@@ -648,7 +648,6 @@ func subscriptionPlanInUseError() error {
 	)
 }
 
-// subscriptionPlanByID reads the plan a request names.
 func (s *adminServer) subscriptionPlanByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetSubscriptionPlanByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetSubscriptionPlanByIDForTenant(ctx, dbmodels.GetSubscriptionPlanByIDForTenantParams{TenantID: tenantID, ID: id})
 	if errors.Is(err, sql.ErrNoRows) {

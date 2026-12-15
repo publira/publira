@@ -840,7 +840,6 @@ func TestDBGetTenantAnswersTheProvidersReadersCanSignInWith(t *testing.T) {
 	}
 }
 
-// passwordSession signs in to a seeded reader with the password.
 func (e *identityDBEnv) passwordSession(t *testing.T, email string) string {
 	t.Helper()
 	resp, err := e.authClient().Login(context.Background(), &publirav1.LoginRequest{

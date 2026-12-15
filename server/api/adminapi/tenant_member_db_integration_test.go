@@ -28,7 +28,6 @@ func (e *adminDBEnv) tenantMemberClient() publiraadminv1connect.AdminTenantMembe
 	return publiraadminv1connect.NewAdminTenantMemberServiceClient(connect.NewClient(connecthttp.NewTransport(e.Server.Client(), e.Server.URL)))
 }
 
-// seedMember adds a console member to the tenant in the given role.
 func (e *adminDBEnv) seedMember(t *testing.T, tenant adminDBTenant, publicID, email, role string) testutil.TenantUser {
 	t.Helper()
 	return e.PG.SeedTenantUser(t, tenant.Tenant.ID, publicID, email, publicID, role)

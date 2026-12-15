@@ -642,10 +642,8 @@ func (s *adminServer) ListComments(
 			last := rows[len(rows)-1]
 			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, and only once:
-	// when the recovery query is itself empty the boundary row is gone too, so
-	// both tokens stay empty and the client starts over from the first page.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:

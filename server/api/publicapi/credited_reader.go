@@ -67,8 +67,6 @@ func readerIsTenantStaffError() error {
 		errors.New("the reader holds a staff role in the tenant"), rpcerrors.ReasonReaderIsTenantStaff)
 }
 
-// refuseCreditedReader answers readerCreditedOnEpisodeError when the reader is
-// credited on the episode.
 func (s *apiServer) refuseCreditedReader(ctx context.Context, tenantID, userID, episodeID uuid.UUID) error {
 	kind, err := s.episodeGrantKind(ctx, tenantID, userID, episodeID)
 	if err != nil {

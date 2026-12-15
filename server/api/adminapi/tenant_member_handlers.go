@@ -300,7 +300,6 @@ func (s *adminServer) RemoveTenantMember(
 	return &publiraadminv1.RemoveTenantMemberResponse{UserPublicId: member.PublicID, UserId: member.UserID.String()}, nil
 }
 
-// memberUserID parses the user_id a member request names.
 func memberUserID(raw string) (uuid.UUID, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

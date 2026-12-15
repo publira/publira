@@ -11,13 +11,10 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// Every admin RPC is placed at one of three levels, named after the weakest
-// tenant role allowed through, and its handler opens by calling the matching
-// helper below — exactly one of them, and from the handler itself rather than
-// from a helper it calls, so the level is read where the RPC is implemented.
-// The proto comment of each RPC names the same level; the rule for placing a
-// new one is in server/AGENTS.md, and TestEveryAdminRPCRequiresItsLevel fails
-// on an RPC that calls none, calls more than one, or disagrees with its proto.
+// An admin handler with a level calls exactly one of the level helpers below,
+// itself rather than from a helper it calls, so the level is read where the
+// RPC is implemented. Which RPCs carry no level, and the rule for placing the
+// rest, are in server/AGENTS.md.
 
 // requireTenantAdmin admits a tenant_admin alone: members and invitations, the
 // tenant's settings and integrations, reader accounts, access tickets,

@@ -771,11 +771,8 @@ func (s *apiServer) ListPublishedLabels(
 			last := rows[len(rows)-1]
 			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:
@@ -867,11 +864,8 @@ func (s *apiServer) ListPublishedSeries(
 			last := rows[len(rows)-1]
 			res.NextToken = encodeSeriesCursor(pagination.Forward, order, filters, readerLocale, seriesBoundary{row: last, latestEpisodeAt: latestEpisodeAtByID[last.ID]})
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		res.PreviousToken = encodeSeriesRecoveryToken(pagination.Backward, order, filters, readerLocale, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:
@@ -987,7 +981,6 @@ func (s *apiServer) GetSeriesDetail(
 		res.Series.EyeCatchImageUpdatedAt = row.EyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
 	}
 
-	// Fill in the label.
 	if row.LabelPublicID.Valid && row.LabelName.Valid {
 		label := &publirattypesv1.Label{
 			PublicId: row.LabelPublicID.String,
@@ -1492,8 +1485,6 @@ func (s *apiServer) episodeCreditsByEpisodeIDs(
 	return protomapper.EpisodeCreditsByEpisodeID(images, rows), nil
 }
 
-// labelEyeCatchVariantsByImageIDs fetches the variants of the given label
-// images.
 func (s *apiServer) labelEyeCatchVariantsByImageIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,

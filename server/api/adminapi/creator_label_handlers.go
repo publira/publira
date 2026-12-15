@@ -382,11 +382,8 @@ func (s *adminServer) ListLabels(
 			last := rows[len(rows)-1]
 			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:
@@ -851,7 +848,6 @@ func adminLabel(id uuid.UUID, label *publirattypesv1.Label) *publirattypesv1.Lab
 	return label
 }
 
-// creatorByID reads the creator a request names.
 func (s *adminServer) creatorByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetCreatorByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetCreatorByIDForTenant(ctx, dbmodels.GetCreatorByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {
@@ -863,7 +859,6 @@ func (s *adminServer) creatorByID(ctx context.Context, tenantID, id uuid.UUID) (
 	return row, nil
 }
 
-// labelByID reads the label a request names.
 func (s *adminServer) labelByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetLabelByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetLabelByIDForTenant(ctx, dbmodels.GetLabelByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {

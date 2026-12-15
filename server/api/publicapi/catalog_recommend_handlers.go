@@ -220,8 +220,7 @@ func (s *apiServer) recommendedSeriesPageRows(
 // ListRecommendedSeries orders a tenant's published series by the latest
 // ranking snapshot and then by publication date, and pages through the result.
 // The storefront slot takes the first page; a "see more" view keeps paging into
-// the tail, which is the newest-first list the slot showed before rankings
-// existed.
+// the tail, which is newest first.
 //
 // A ranked series that has since been unpublished simply drops out, and the
 // series behind it move up: a snapshot is a batch's view of a past window, not
@@ -336,11 +335,8 @@ func (s *apiServer) tenantRecommendedSeriesPage(
 			last := rows[len(rows)-1]
 			res.NextToken = encodeRecommendedCursor(pagination.Forward, sortRankByID[last.ID], last)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		res.PreviousToken = encodeRecommendedRecoveryToken(pagination.Backward, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:
