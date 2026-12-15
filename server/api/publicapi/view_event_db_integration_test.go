@@ -321,3 +321,51 @@ func TestDBRepeatedDetailReadsRecordNoViewEvents(t *testing.T) {
 		t.Fatalf("content_events = %d rows, want the reader's single view", len(events))
 	}
 }
+
+// The target is resolved under the calling tenant, so another tenant's
+// published series and episode are as unknown here as an ID that names nothing:
+// the same answer, and no row written for either tenant.
+func TestDBViewEventIsNotRecordedForAnotherTenantsTarget(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenantA, tenantB := env.seedTwoTenants(t)
+	foreignSeries, foreignEpisode := env.seedPublishedEpisode(t, tenantB)
+	client := env.contentViewClient()
+
+	_, unknownErr := client.RecordContentView(context.Background(), episodeViewRequest(tenantA, uuid.NewString()))
+	if connect.CodeOf(unknownErr) != connect.CodeNotFound {
+		t.Fatalf("RecordContentView on an unknown ID code = %v, want not_found (err=%v)", connect.CodeOf(unknownErr), unknownErr)
+	}
+
+	for name, req := range map[string]*publirav1.RecordContentViewRequest{
+		"series":  seriesViewRequest(tenantA, foreignSeries.ID.String()),
+		"episode": episodeViewRequest(tenantA, foreignEpisode.ID.String()),
+	} {
+		_, err := client.RecordContentView(context.Background(), req)
+		if connect.CodeOf(err) != connect.CodeNotFound {
+			t.Fatalf("RecordContentView on tenant B's %s code = %v, want not_found (err=%v)", name, connect.CodeOf(err), err)
+		}
+		if err.Error() != unknownErr.Error() {
+			t.Fatalf("RecordContentView on tenant B's %s = %q, want the answer an unknown ID gets, %q", name, err, unknownErr)
+		}
+	}
+
+	for _, tenant := range []testutil.Tenant{tenantA, tenantB} {
+		if events := env.contentEvents(t, tenant.ID); len(events) != 0 {
+			t.Fatalf("content_events for %s = %d rows, want none for views refused across the tenant boundary", tenant.PublicID, len(events))
+		}
+	}
+
+	// Under its own tenant the same targets are recorded, so the refusals above
+	// come from the tenant boundary and not from the targets themselves.
+	if _, err := client.RecordContentView(context.Background(), seriesViewRequest(tenantB, foreignSeries.ID.String())); err != nil {
+		t.Fatalf("RecordContentView on tenant B's series under tenant B: %v", err)
+	}
+	if _, err := client.RecordContentView(context.Background(), episodeViewRequest(tenantB, foreignEpisode.ID.String())); err != nil {
+		t.Fatalf("RecordContentView on tenant B's episode under tenant B: %v", err)
+	}
+	if events := env.contentEvents(t, tenantB.ID); len(events) != 2 {
+		t.Fatalf("content_events for tenant B = %d rows, want its own series and episode views", len(events))
+	}
+}
