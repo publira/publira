@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,8 +73,8 @@ func TestRelyingPartiesShareNoCredentials(t *testing.T) {
 	storefront := webauthntest.New(t, site.Origin)
 	user.Credentials = []dbmodels.UserWebauthnCredential{register(t, site, storefront, user)}
 
-	for _, origin := range []string{site.Origin, console.Origin} {
-		storefront.Origin = origin
+	assert := func() error {
+		t.Helper()
 		options, ceremony, err := console.BeginAuthentication(user)
 		if err != nil {
 			t.Fatalf("BeginAuthentication: %v", err)
@@ -82,10 +83,20 @@ func TestRelyingPartiesShareNoCredentials(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseAssertion: %v", err)
 		}
-		if _, err := console.FinishAuthentication(user, ceremony, parsed); err == nil {
-			t.Fatalf("the console accepted a storefront passkey asserted on %s", origin)
-		}
+		_, err = console.FinishAuthentication(user, ceremony, parsed)
+		return err
 	}
+
+	// Asserted on the console, the storefront's passkey still signs over the
+	// storefront's RP ID, which is what the console refuses it for.
+	storefront.Origin = console.Origin
+	refusedFor(t, assert(), rpIDHashMismatch)
+
+	// Signed over the console's RP ID on the storefront, it differs from what
+	// the console accepts in its origin alone, and is refused for that.
+	storefront.Origin = site.Origin
+	storefront.RPID = console.ID
+	refusedFor(t, assert(), originMismatch)
 }
 
 func TestRelyingPartiesAcceptTheirOwnOriginAlone(t *testing.T) {
@@ -111,9 +122,8 @@ func TestRelyingPartiesAcceptTheirOwnOriginAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseAssertion: %v", err)
 	}
-	if _, err := console.FinishAuthentication(user, ceremony, parsed); err == nil {
-		t.Fatal("the console accepted an assertion made on the storefront")
-	}
+	_, err = console.FinishAuthentication(user, ceremony, parsed)
+	refusedFor(t, err, originMismatch)
 
 	authenticator.Origin = console.Origin
 	options, ceremony, err = console.BeginAuthentication(user)
@@ -193,9 +203,7 @@ func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
 		}
 	}
 	for _, origin := range []string{unsavedAppOrigin, "https://elsewhere.example"} {
-		if err := assert(site, origin); err == nil {
-			t.Fatalf("the storefront accepted an assertion from %s", origin)
-		}
+		refusedFor(t, assert(site, origin), originMismatch)
 	}
 
 	stranger := webauthntest.New(t, unsavedAppOrigin)
@@ -207,18 +215,15 @@ func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseRegistration: %v", err)
 	}
-	if _, err := site.FinishRegistration(User{Handle: UserHandle("USER00000002")}, ceremony, parsed); err == nil {
-		t.Fatal("the storefront registered a passkey from an app signed with a certificate it never saved")
-	}
+	_, err = site.FinishRegistration(User{Handle: UserHandle("USER00000002")}, ceremony, parsed)
+	refusedFor(t, err, originMismatch)
 
 	// A storefront without an app accepts none, and the console never does.
 	appless, err := Site(tenant, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
-	if err := assert(appless, appOrigin); err == nil {
-		t.Fatal("a storefront with no Android app accepted an assertion from one")
-	}
+	refusedFor(t, assert(appless, appOrigin), originMismatch)
 	console, err := AdminConsole(tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
@@ -232,9 +237,8 @@ func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseRegistration: %v", err)
 	}
-	if _, err := console.FinishRegistration(user, ceremony, parsed); err == nil {
-		t.Fatal("the console registered a passkey from the storefront's Android app")
-	}
+	_, err = console.FinishRegistration(user, ceremony, parsed)
+	refusedFor(t, err, originMismatch)
 }
 
 func TestFinishAuthenticationRefusesACounterThatWentBackwards(t *testing.T) {
@@ -263,33 +267,103 @@ func TestFinishAuthenticationRefusesACounterThatWentBackwards(t *testing.T) {
 	}
 }
 
+// A ceremony is finished only by the relying party that began it, and only
+// before its expiry, whichever of the three ceremonies it is. Each credential
+// and assertion below is one the relying party accepts with the ceremony as
+// begun, so the ceremony is all that refuses it.
 func TestFinishRefusesACeremonyOfAnotherRelyingPartyOrPastItsExpiry(t *testing.T) {
 	t.Setenv(tenantorigin.SchemeEnv, "")
-	console, err := AdminConsole(dbmodels.Tenant{Domain: "comics.example", AdminDomain: sql.NullString{String: "console.publisher.example", Valid: true}})
+	tenant := dbmodels.Tenant{Domain: "comics.example", AdminDomain: sql.NullString{String: "console.publisher.example", Valid: true}}
+	console, err := AdminConsole(tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
-	authenticator := webauthntest.New(t, console.Origin)
+	site, err := Site(tenant, nil)
+	if err != nil {
+		t.Fatalf("Site: %v", err)
+	}
 	user := User{Handle: UserHandle("USER00000001"), Name: "staff@comics.example", DisplayName: "Staff"}
 
-	options, ceremony, err := console.BeginRegistration(user)
-	if err != nil {
-		t.Fatalf("BeginRegistration: %v", err)
-	}
-	parsed, _, err := ParseRegistration([]byte(authenticator.Register(t, string(options))))
-	if err != nil {
-		t.Fatalf("ParseRegistration: %v", err)
-	}
-
-	foreign := ceremony
-	foreign.RPID = "comics.example"
-	if _, err := console.FinishRegistration(user, foreign, parsed); !errors.Is(err, ErrCeremonyMismatch) {
-		t.Fatalf("FinishRegistration with another RP ID = %v, want %v", err, ErrCeremonyMismatch)
-	}
-	expired := ceremony
-	expired.ExpiresAt = time.Now().Add(-time.Second)
-	if _, err := console.FinishRegistration(user, expired, parsed); !errors.Is(err, ErrCeremonyMismatch) {
-		t.Fatalf("FinishRegistration past its expiry = %v, want %v", err, ErrCeremonyMismatch)
+	for _, tt := range []struct {
+		name string
+		// foreignRPID is the RP ID of the tenant's other relying party.
+		foreignRPID string
+		// finish begins a ceremony, has change applied to what is kept of it,
+		// and finishes it.
+		finish func(t *testing.T, change func(*Ceremony)) error
+	}{
+		{
+			name:        "registration",
+			foreignRPID: site.ID,
+			finish: func(t *testing.T, change func(*Ceremony)) error {
+				authenticator := webauthntest.New(t, console.Origin)
+				options, ceremony, err := console.BeginRegistration(user)
+				if err != nil {
+					t.Fatalf("BeginRegistration: %v", err)
+				}
+				parsed, _, err := ParseRegistration([]byte(authenticator.Register(t, string(options))))
+				if err != nil {
+					t.Fatalf("ParseRegistration: %v", err)
+				}
+				change(&ceremony)
+				_, err = console.FinishRegistration(user, ceremony, parsed)
+				return err
+			},
+		},
+		{
+			name:        "authentication",
+			foreignRPID: site.ID,
+			finish: func(t *testing.T, change func(*Ceremony)) error {
+				authenticator := webauthntest.New(t, console.Origin)
+				user := user
+				user.Credentials = []dbmodels.UserWebauthnCredential{register(t, console, authenticator, user)}
+				options, ceremony, err := console.BeginAuthentication(user)
+				if err != nil {
+					t.Fatalf("BeginAuthentication: %v", err)
+				}
+				parsed, _, err := ParseAssertion([]byte(authenticator.Assert(t, string(options))))
+				if err != nil {
+					t.Fatalf("ParseAssertion: %v", err)
+				}
+				change(&ceremony)
+				_, err = console.FinishAuthentication(user, ceremony, parsed)
+				return err
+			},
+		},
+		{
+			name:        "discoverable authentication",
+			foreignRPID: console.ID,
+			finish: func(t *testing.T, change func(*Ceremony)) error {
+				authenticator := webauthntest.New(t, site.Origin)
+				user := user
+				user.Credentials = []dbmodels.UserWebauthnCredential{register(t, site, authenticator, user)}
+				options, ceremony, err := site.BeginDiscoverableAuthentication()
+				if err != nil {
+					t.Fatalf("BeginDiscoverableAuthentication: %v", err)
+				}
+				parsed, _, err := ParseAssertion([]byte(authenticator.Assert(t, string(options))))
+				if err != nil {
+					t.Fatalf("ParseAssertion: %v", err)
+				}
+				change(&ceremony)
+				_, err = site.FinishDiscoverableAuthentication(ceremony, parsed, func([]byte, []byte) (User, error) {
+					return user, nil
+				})
+				return err
+			},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.finish(t, func(*Ceremony) {}); err != nil {
+				t.Fatalf("finish the ceremony as begun: %v", err)
+			}
+			if err := tt.finish(t, func(c *Ceremony) { c.RPID = tt.foreignRPID }); !errors.Is(err, ErrCeremonyMismatch) {
+				t.Fatalf("finish with another RP ID = %v, want %v", err, ErrCeremonyMismatch)
+			}
+			if err := tt.finish(t, func(c *Ceremony) { c.ExpiresAt = time.Now().Add(-time.Second) }); !errors.Is(err, ErrCeremonyMismatch) {
+				t.Fatalf("finish past its expiry = %v, want %v", err, ErrCeremonyMismatch)
+			}
+		})
 	}
 }
 
@@ -311,9 +385,63 @@ func TestFinishRegistrationRequiresUserVerification(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseRegistration: %v", err)
 	}
-	if _, err := console.FinishRegistration(user, ceremony, parsed); err == nil {
-		t.Fatal("FinishRegistration accepted a credential created without user verification")
-	}
+	_, err = console.FinishRegistration(user, ceremony, parsed)
+	refusedFor(t, err, userNotVerified)
+}
+
+// A passkey signs a reader in to the storefront by itself and answers the
+// console's second factor, so both refuse an assertion made without user
+// verification, even with a credential registered with it.
+func TestFinishAuthenticationRequiresUserVerification(t *testing.T) {
+	t.Setenv(tenantorigin.SchemeEnv, "")
+	tenant := dbmodels.Tenant{Domain: "comics.example"}
+	user := User{Handle: UserHandle("USER00000001"), Name: "staff@comics.example", DisplayName: "Staff"}
+
+	t.Run("console", func(t *testing.T) {
+		console, err := AdminConsole(tenant)
+		if err != nil {
+			t.Fatalf("AdminConsole: %v", err)
+		}
+		authenticator := webauthntest.New(t, console.Origin)
+		user := user
+		user.Credentials = []dbmodels.UserWebauthnCredential{register(t, console, authenticator, user)}
+
+		authenticator.UserVerified = false
+		options, ceremony, err := console.BeginAuthentication(user)
+		if err != nil {
+			t.Fatalf("BeginAuthentication: %v", err)
+		}
+		parsed, _, err := ParseAssertion([]byte(authenticator.Assert(t, string(options))))
+		if err != nil {
+			t.Fatalf("ParseAssertion: %v", err)
+		}
+		_, err = console.FinishAuthentication(user, ceremony, parsed)
+		refusedFor(t, err, userNotVerified)
+	})
+
+	t.Run("storefront", func(t *testing.T) {
+		site, err := Site(tenant, nil)
+		if err != nil {
+			t.Fatalf("Site: %v", err)
+		}
+		authenticator := webauthntest.New(t, site.Origin)
+		user := user
+		user.Credentials = []dbmodels.UserWebauthnCredential{register(t, site, authenticator, user)}
+
+		authenticator.UserVerified = false
+		options, ceremony, err := site.BeginDiscoverableAuthentication()
+		if err != nil {
+			t.Fatalf("BeginDiscoverableAuthentication: %v", err)
+		}
+		parsed, _, err := ParseAssertion([]byte(authenticator.Assert(t, string(options))))
+		if err != nil {
+			t.Fatalf("ParseAssertion: %v", err)
+		}
+		_, err = site.FinishDiscoverableAuthentication(ceremony, parsed, func([]byte, []byte) (User, error) {
+			return user, nil
+		})
+		refusedFor(t, err, userNotVerified)
+	})
 }
 
 // The storefront signs a reader in with a passkey alone, so it asks for a
@@ -430,6 +558,29 @@ func TestFinishDiscoverableAuthenticationNamesTheAccountByItsCredential(t *testi
 		return User{}, errors.New("unknown credential")
 	}); err == nil {
 		t.Fatal("FinishDiscoverableAuthentication accepted a credential the lookup did not know")
+	}
+}
+
+// The reasons go-webauthn gives for refusing a ceremony, in the Details or the
+// DevInfo of the protocol.Error it answers. A refusal is checked for its
+// reason because a ceremony that differs in more than the one respect a test
+// means would otherwise pass on whichever check happens to run first.
+const (
+	originMismatch   = "Error validating origin"
+	rpIDHashMismatch = "RP Hash mismatch"
+	userNotVerified  = "User verification required but flag not set by authenticator"
+)
+
+// refusedFor fails the test unless err is go-webauthn's refusal for reason.
+func refusedFor(t *testing.T, err error, reason string) {
+	t.Helper()
+
+	var refusal *protocol.Error
+	if !errors.As(err, &refusal) {
+		t.Fatalf("err = %v, want a refusal for %q", err, reason)
+	}
+	if !strings.Contains(refusal.Details, reason) && !strings.Contains(refusal.DevInfo, reason) {
+		t.Fatalf("refused for %q (%s), want %q", refusal.Details, refusal.DevInfo, reason)
 	}
 }
 
