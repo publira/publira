@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/publira/epub"
+
+	"github.com/publira/publira/server/internal/imageproc"
 )
 
 const testMaxBytes = 1 << 20
@@ -50,8 +52,8 @@ func TestExtractImageInputsFromEPUB(t *testing.T) {
 
 func TestExtractImageInputsFromBrokenEPUB(t *testing.T) {
 	_, err := ExtractImageInputs([]byte("not-an-epub"), 10, testMaxBytes)
-	if err == nil {
-		t.Fatal("ExtractImageInputs error = nil, want error")
+	if rejection, _ := RejectionOf(err); rejection != RejectionInvalidEPUB {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused as %q", err, RejectionInvalidEPUB)
 	}
 }
 
@@ -60,11 +62,63 @@ func TestExtractImageInputsRejectsEPUBSpineReferenceMismatch(t *testing.T) {
 	corrupted := corruptEPUBSpineReference(t, archive)
 
 	_, err := ExtractImageInputs(corrupted, 10, testMaxBytes)
-	if err == nil {
-		t.Fatal("ExtractImageInputs error = nil, want error")
+	if rejection, _ := RejectionOf(err); rejection != RejectionInvalidEPUBSpine {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused as %q", err, RejectionInvalidEPUBSpine)
 	}
-	if !strings.Contains(strings.ToLower(err.Error()), "spine") {
-		t.Fatalf("error = %v, want spine reference error", err)
+}
+
+// An entry's path is where the package document lists it, resolved against the
+// package document's own directory, so each case places both to land on it.
+func TestExtractImageInputsRefusesAPathOutsideTheEPUB(t *testing.T) {
+	for _, tc := range []struct {
+		entry   string
+		opfPath string
+		href    string
+	}{
+		{entry: "../x.png", opfPath: "content.opf", href: "../x.png"},
+		{entry: "/x.png", opfPath: "/content.opf", href: "x.png"},
+		{entry: `..\x.png`, opfPath: "content.opf", href: `..\x.png`},
+	} {
+		t.Run(tc.entry, func(t *testing.T) {
+			archive := makeOneImageEPUB(t, tc.opfPath, tc.href, tc.entry, oneByOnePNG)
+
+			_, err := ExtractImageInputs(archive, 10, testMaxBytes)
+			if rejection, _ := RejectionOf(err); rejection != RejectionInvalidPath {
+				t.Fatalf("ExtractImageInputs error = %v, want it refused as %q", err, RejectionInvalidPath)
+			}
+		})
+	}
+}
+
+func TestExtractImageInputsRefusesMoreImagesThanMaxEntries(t *testing.T) {
+	archive := makeEPUBArchive(t, oneByOnePNG, oneByOnePNG, oneByOnePNG)
+
+	_, err := ExtractImageInputs(archive, 2, testMaxBytes)
+	if err == nil || !strings.Contains(err.Error(), "more than 2 images") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for its number of images", err)
+	}
+
+	inputs, err := ExtractImageInputs(archive, 3, testMaxBytes)
+	if err != nil || len(inputs) != 3 {
+		t.Fatalf("at the bound: %d inputs, %v, want all three", len(inputs), err)
+	}
+}
+
+func TestExtractImageInputsRefusesAnImageOfMoreThanMaxUploadBytes(t *testing.T) {
+	archive := makeEPUBArchive(t, paddedPNG(imageproc.MaxUploadBytes+1))
+
+	_, err := ExtractImageInputs(archive, 10, 2*imageproc.MaxUploadBytes)
+	if err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for the size of its image", err)
+	}
+}
+
+func TestExtractImageInputsRefusesAnEmptyImage(t *testing.T) {
+	archive := makeOneImageEPUB(t, "content.opf", "001.png", "001.png", nil)
+
+	_, err := ExtractImageInputs(archive, 10, testMaxBytes)
+	if err == nil || !strings.Contains(err.Error(), "is empty") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for its empty image", err)
 	}
 }
 
@@ -86,7 +140,7 @@ func TestExtractImageInputsRefusesAHighlyCompressibleEPUB(t *testing.T) {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for what it unpacks to", err)
 	}
 	if _, ok := RejectionOf(err); ok {
-		t.Errorf("error = %v, want the refusal of too many images rather than an invalid ePub", err)
+		t.Errorf("error = %v, want the refusal of what it unpacks to rather than an invalid ePub", err)
 	}
 
 	inputs, err := ExtractImageInputs(archive, 10, 5*page)
@@ -145,6 +199,44 @@ func makeEPUBArchive(t *testing.T, images ...[]byte) []byte {
 	var buf bytes.Buffer
 	if err := epub.Encode(&buf, doc); err != nil {
 		t.Fatalf("epub.Encode: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// makeOneImageEPUB builds by hand an ePub whose one page is the image stored at
+// entry, which the package document at opfPath lists as href: epub.Encode
+// chooses both paths itself and does not store an empty image.
+func makeOneImageEPUB(t *testing.T, opfPath, href, entry string, image []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
+	write := func(name string, method uint16, data string) {
+		w, err := writer.CreateHeader(&zip.FileHeader{Name: name, Method: method})
+		if err != nil {
+			t.Fatalf("writer.CreateHeader(%q): %v", name, err)
+		}
+		if _, err := io.WriteString(w, data); err != nil {
+			t.Fatalf("w.Write(%q): %v", name, err)
+		}
+	}
+	write("mimetype", zip.Store, "application/epub+zip")
+	write("META-INF/container.xml", zip.Deflate, `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles><rootfile full-path="`+opfPath+`" media-type="application/oebps-package+xml"/></rootfiles>
+</container>`)
+	write(opfPath, zip.Deflate, `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="id">episode</dc:identifier>
+    <dc:title>Episode</dc:title>
+    <dc:language>en</dc:language>
+  </metadata>
+  <manifest><item id="page" href="`+href+`" media-type="image/png"/></manifest>
+  <spine><itemref idref="page"/></spine>
+</package>`)
+	write(entry, zip.Deflate, string(image))
+	if err := writer.Close(); err != nil {
+		t.Fatalf("writer.Close: %v", err)
 	}
 	return buf.Bytes()
 }

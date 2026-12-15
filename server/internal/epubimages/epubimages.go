@@ -58,6 +58,12 @@ func ExtractImageInputs(epubData []byte, maxEntries int, maxBytes uint64) ([]arc
 		if _, ok := errors.AsType[*epub.MaxTotalUncompressedSizeExceededError](err); ok {
 			return nil, unpackedTooLargeError(maxBytes)
 		}
+		if _, ok := errors.AsType[*epub.SpineUnknownIDRefError](err); ok {
+			return nil, &rejectionError{
+				err:       fmt.Errorf("invalid epub spine reference: %w", err),
+				rejection: RejectionInvalidEPUBSpine,
+			}
+		}
 		return nil, &rejectionError{
 			err:       fmt.Errorf("archive_data must be a valid epub file: %w", err),
 			rejection: RejectionInvalidEPUB,

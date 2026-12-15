@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/publira/publira/server/internal/imageproc"
 )
 
 const testMaxBytes = 1 << 20
@@ -42,12 +44,70 @@ func TestExtractImageInputsSortsNaturally(t *testing.T) {
 	}
 }
 
-func TestExtractImageInputsRejectsTraversal(t *testing.T) {
-	archive := makeZipArchive(t, archiveEntry{name: "../001.png", data: oneByOnePNG})
+func TestExtractImageInputsRefusesAPathOutsideTheArchive(t *testing.T) {
+	for _, name := range []string{"../x.png", "/x.png", `..\x.png`} {
+		t.Run(name, func(t *testing.T) {
+			archive := makeZipArchive(t, archiveEntry{name: name, data: oneByOnePNG})
+
+			_, err := ExtractImageInputs(archive, 10, testMaxBytes)
+			if rejection, _ := RejectionOf(err); rejection != RejectionInvalidPath {
+				t.Fatalf("ExtractImageInputs error = %v, want it refused as %q", err, RejectionInvalidPath)
+			}
+		})
+	}
+}
+
+func TestExtractImageInputsRefusesMoreImagesThanMaxEntries(t *testing.T) {
+	archive := makeZipArchive(t,
+		archiveEntry{name: "001.png", data: oneByOnePNG},
+		archiveEntry{name: "002.png", data: oneByOnePNG},
+		archiveEntry{name: "003.png", data: oneByOnePNG},
+	)
+
+	_, err := ExtractImageInputs(archive, 2, testMaxBytes)
+	if err == nil || !strings.Contains(err.Error(), "more than 2 images") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for its number of images", err)
+	}
+
+	inputs, err := ExtractImageInputs(archive, 3, testMaxBytes)
+	if err != nil || len(inputs) != 3 {
+		t.Fatalf("at the bound: %d inputs, %v, want all three", len(inputs), err)
+	}
+}
+
+// The entry holds no deflate stream, so only the size it states, checked before
+// reading it, answers with the refusal: reading it would fail instead.
+func TestExtractImageInputsRefusesAnEntryStatingMoreThanMaxUploadBytes(t *testing.T) {
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
+	entry, err := writer.CreateRaw(&zip.FileHeader{
+		Name:               "001.png",
+		Method:             zip.Deflate,
+		CompressedSize64:   4,
+		UncompressedSize64: imageproc.MaxUploadBytes + 1,
+	})
+	if err != nil {
+		t.Fatalf("writer.CreateRaw: %v", err)
+	}
+	if _, err := entry.Write([]byte{0xff, 0xff, 0xff, 0xff}); err != nil {
+		t.Fatalf("entry.Write: %v", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatalf("writer.Close: %v", err)
+	}
+
+	_, err = ExtractImageInputs(buf.Bytes(), 10, 2*imageproc.MaxUploadBytes)
+	if err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for the size of its entry", err)
+	}
+}
+
+func TestExtractImageInputsRefusesAnEmptyEntry(t *testing.T) {
+	archive := makeZipArchive(t, archiveEntry{name: "001.png", data: nil})
 
 	_, err := ExtractImageInputs(archive, 10, testMaxBytes)
-	if err == nil {
-		t.Fatal("ExtractImageInputs error = nil, want error")
+	if err == nil || !strings.Contains(err.Error(), "is empty") {
+		t.Fatalf("ExtractImageInputs error = %v, want it refused for its empty entry", err)
 	}
 }
 
