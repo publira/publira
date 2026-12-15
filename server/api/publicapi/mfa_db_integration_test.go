@@ -155,7 +155,7 @@ func TestDBMfaReaderEnrollsAndIsAskedForTheCodeAtLogin(t *testing.T) {
 	if status := env.status(t, env.reader); status.Enabled || status.RemainingRecoveryCodes != 0 {
 		t.Fatalf("status before enrolling = %+v, want nothing", status)
 	}
-	secret, _ := env.enroll(t, env.reader)
+	secret, recoveryCodes := env.enroll(t, env.reader)
 	if status := env.status(t, env.reader); !status.Enabled || status.EnabledAt == "" || status.RemainingRecoveryCodes != mfa.RecoveryCodeCount {
 		t.Fatalf("status after enrolling = %+v, want enabled with every recovery code", status)
 	}
@@ -178,8 +178,10 @@ func TestDBMfaReaderEnrollsAndIsAskedForTheCodeAtLogin(t *testing.T) {
 		t.Fatalf("GetMe with the verified session = %+v, %v", me, err)
 	}
 
-	// The challenge bought one session.
-	if _, err := env.verify(challenge, mfaCode(t, secret, -1)); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	// The challenge bought one session. A recovery code is good on its own, so
+	// the spent challenge is the only thing left to refuse it.
+	_, err = env.verify(challenge, recoveryCodes[0])
+	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("VerifyMfa with a spent challenge = %v, want unauthenticated", err)
 	}
 	if reason, _ := errorInfoReason(err); reason != "" {
