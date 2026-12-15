@@ -547,7 +547,10 @@ func (s *adminServer) GetRoyaltyStatement(
 }
 
 // ExportRoyaltyStatement encodes a closed month as CSV from its stored lines
-// alone, so the same month always exports the same bytes.
+// alone, so the same month always exports the same bytes. It reads one line
+// past the bound, so that a statement with more is refused: a month cannot be
+// narrowed, and its lines are still read a page at a time through
+// GetRoyaltyStatement.
 func (s *adminServer) ExportRoyaltyStatement(
 	ctx context.Context,
 	req *publiraadminv1.ExportRoyaltyStatementRequest,
@@ -579,9 +582,13 @@ func (s *adminServer) ExportRoyaltyStatement(
 	lines, err := s.queriesFor(ctx).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    tenant.ID,
 		StatementID: header.ID,
+		RowLimit:    int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list royalty statement lines", err, "tenant_id", tenant.ID.String(), "period", periodKey)
+	}
+	if len(lines) > s.exportRows {
+		return nil, csvexport.TooManyRows(s.exportRows)
 	}
 	subtotals, err := s.queriesFor(ctx).ListRoyaltyStatementCreatorSubtotals(ctx, dbmodels.ListRoyaltyStatementCreatorSubtotalsParams{
 		TenantID:    tenant.ID,

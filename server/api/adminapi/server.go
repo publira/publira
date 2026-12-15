@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/episodeimages"
@@ -70,6 +72,9 @@ type adminServer struct {
 	mail *mailguard.Guard
 	// login bounds how often a password may be tried at sign-in.
 	login *loginguard.Guard
+	// exportRows is the most rows one export reads: csvexport.MaxRows, or
+	// fewer in a test that reaches the bound.
+	exportRows int
 	// paymentProviders are the providers a tenant's payment settings may name.
 	paymentProviders *paymentprovider.Registry
 	// inboundProviders are the providers a tenant's inbound email settings may
@@ -404,6 +409,7 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
 		apiKeyLimiter:    ratelimit.New(ratelimit.NewMemoryStore()),
+		exportRows:       csvexport.MaxRows,
 
 		acquireTenantConn: tenantconn.Acquire,
 	}
@@ -470,8 +476,43 @@ var readLimits = map[string]int{
 	publiraadminv1connect.TenantSettingsServiceUploadReaderIconPresetProcedure:               imageUploadReadMaxBytes,
 }
 
+const (
+	// imageUploadDeadline is how long a procedure that carries one image may
+	// run: decoding it and building each of its variants, each within
+	// imageproc's own bound, and storing every variant.
+	imageUploadDeadline = 2 * time.Minute
+	// episodeUploadDeadline is how long UploadEpisodeImages may run: an
+	// archive of around a hundred pages, each decoded and built into its
+	// variants one after another, and every variant stored.
+	episodeUploadDeadline = 10 * time.Minute
+	// exportDeadline is how long an export may run. It reads at most
+	// csvexport.MaxRows rows, which one statement returns well within it.
+	exportDeadline = 2 * time.Minute
+)
+
+// deadlines are how long each procedure of this namespace may run:
+// rpcmiddleware.DefaultDeadline, or longer for the ones whose request carries
+// an upload, which readLimits names, and for the exports.
+var deadlines = func() rpcmiddleware.Deadlines {
+	longer := map[string]time.Duration{
+		publiraadminv1connect.AdminAuditLogServiceExportAuditLogsProcedure:              exportDeadline,
+		publiraadminv1connect.AdminEngagementServiceExportStatsProcedure:                exportDeadline,
+		publiraadminv1connect.AdminPaymentReconciliationServiceExportPurchasesProcedure: exportDeadline,
+		publiraadminv1connect.AdminRoyaltyServiceExportRoyaltyStatementProcedure:        exportDeadline,
+		publiraadminv1connect.AdminSeriesServiceUploadEpisodeImagesProcedure:            episodeUploadDeadline,
+	}
+	for procedure := range readLimits {
+		if _, ok := longer[procedure]; !ok {
+			longer[procedure] = imageUploadDeadline
+		}
+	}
+	return rpcmiddleware.Deadlines{Fallback: rpcmiddleware.DefaultDeadline, Longer: longer}
+}()
+
 func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
-	traced := tracing.ConnectServerInterceptors(ServiceName)
+	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
+		deadlines.Interceptor(),
+	})
 	limits := rpcmiddleware.ReadLimits(readLimits)
 
 	services := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{
@@ -511,7 +552,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 	publiraadminv1connect.RegisterAdminTenantMemberServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminApiKeyServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminWebhookServiceHandler(services, server)
-	connecthttp.Mount(mux, services, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
 	// AdminAuthService signs a session in, so it runs before there is one to
 	// build a context from.
@@ -519,7 +560,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 		server.tenantScopedQuerierInterceptor(),
 	})...)
 	publiraadminv1connect.RegisterAdminAuthServiceHandler(auth, server)
-	connecthttp.Mount(mux, auth, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), auth, limits...)
 }
 
 func (s *adminServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {

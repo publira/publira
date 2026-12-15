@@ -342,8 +342,28 @@ var readLimits = map[string]int{
 	publirav1connect.AuthServiceUploadMyIconProcedure:                  uploadMyIconReadMaxBytes,
 }
 
+const (
+	// iconUploadDeadline is how long UploadMyIcon may run: decoding the
+	// icon, building each of its variants within imageproc's own bound, and
+	// storing every variant.
+	iconUploadDeadline = 2 * time.Minute
+	// dataExportDownloadDeadline is how long DownloadMyDataExport may stream
+	// the archive for. The reader's own connection sets the pace, and an
+	// archive of a long-lived account is not small.
+	dataExportDownloadDeadline = 10 * time.Minute
+)
+
+// deadlines are how long each procedure of this namespace may run:
+// rpcmiddleware.DefaultDeadline, or longer for the ones Longer names.
+var deadlines = rpcmiddleware.Deadlines{Fallback: rpcmiddleware.DefaultDeadline, Longer: map[string]time.Duration{
+	publirav1connect.AuthServiceUploadMyIconProcedure:         iconUploadDeadline,
+	publirav1connect.AuthServiceDownloadMyDataExportProcedure: dataExportDownloadDeadline,
+}}
+
 func registerPublicRoutes(mux *http.ServeMux, server *apiServer) {
-	traced := tracing.ConnectServerInterceptors(ServiceName)
+	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
+		deadlines.Interceptor(),
+	})
 	limits := rpcmiddleware.ReadLimits(readLimits)
 	guarded := slices.Concat(traced, []connect.ServerInterceptor{server.readGuardInterceptor()})
 	tenantScoped := slices.Concat(guarded, []connect.ServerInterceptor{server.tenantScopedQuerierInterceptor(), server.readerLocaleInterceptor()})
@@ -365,13 +385,13 @@ func registerPublicRoutes(mux *http.ServeMux, server *apiServer) {
 	publirav1connect.RegisterNotificationServiceHandler(services, server)
 	publirav1connect.RegisterTenantServiceHandler(services, server)
 	publirav1connect.RegisterContactServiceHandler(services, server)
-	connecthttp.Mount(mux, services, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
 	// DomainService is used before tenant context is known (e.g. proxy domain resolution),
 	// so it must not require tenant-scoped interception.
 	domain := connect.NewServer(guarded...)
 	publirav1connect.RegisterDomainServiceHandler(domain, server)
-	connecthttp.Mount(mux, domain, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), domain, limits...)
 }
 
 // tenantScopedQuerierInterceptor binds every tenant-scoped request to its

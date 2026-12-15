@@ -45,6 +45,7 @@ export const RPC_ERROR_REASON = {
   episodePromotionCodeRedeemed: "EPISODE_PROMOTION_CODE_REDEEMED",
   episodePurchased: "EPISODE_PURCHASED",
   episodeStorePurchased: "EPISODE_STORE_PURCHASED",
+  exportTooLarge: "EXPORT_TOO_LARGE",
   googlePlaySubscriptionsOutstanding: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
   identityLinkedToAnotherAccount: "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT",
   invitationCanceled: "INVITATION_CANCELED",

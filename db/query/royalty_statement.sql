@@ -668,7 +668,9 @@ LIMIT sqlc.arg('row_limit');
 -- name: ListRoyaltyStatementLinesForExport :many
 -- Every line of a statement as it was closed, for the CSV export. It reads the
 -- stored columns only, and the period of a statement that is never deleted
--- while the tenant exists, so the export of a closed month never changes.
+-- while the tenant exists, so the export of a closed month never changes. The
+-- handler reads one line more than an export may hold, to tell a statement
+-- that fills the file from one that would overflow it.
 SELECT
     l.*,
     adjusted.period AS adjusted_period
@@ -676,7 +678,8 @@ FROM royalty_statement_lines l
 LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND adjusted.id = l.adjusted_statement_id
 WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
-ORDER BY l.line_number ASC;
+ORDER BY l.line_number ASC
+LIMIT sqlc.arg('row_limit');
 
 -- name: EraseTenantRoyaltyStatements :one
 -- Deletes up to batch_size rows of a tenant marked for deletion from one of

@@ -101,6 +101,9 @@ const (
 	ReasonEpisodePaidWithCoins         = "EPISODE_PAID_WITH_COINS"
 	ReasonEpisodePromotionCodeRedeemed = "EPISODE_PROMOTION_CODE_REDEEMED"
 	ReasonEpisodeInPublishedVolume     = "EPISODE_IN_PUBLISHED_VOLUME"
+	// ReasonExportTooLarge refuses a CSV export that would hold more rows
+	// than one file is read with, with the bound in its max_rows metadata.
+	ReasonExportTooLarge = "EXPORT_TOO_LARGE"
 	// ReasonIdentityLinkedToAnotherAccount refuses linking a provider account
 	// that signs in to another reader of the tenant.
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"

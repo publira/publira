@@ -961,12 +961,14 @@ WHERE p.tenant_id = $3
     )
 ORDER BY p.purchased_at,
     p.id
+LIMIT $4
 `
 
 type ListPurchasesForExportParams struct {
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `json:"ends_at"`
 	TenantID uuid.UUID `json:"tenant_id"`
+	Limit    int32     `json:"limit"`
 }
 
 type ListPurchasesForExportRow struct {
@@ -996,8 +998,15 @@ type ListPurchasesForExportRow struct {
 // A refund in full is dated by refunded_at; a refund in part has no date of
 // its own, so it is listed with the period its purchase was made in. A
 // purchase paid with coins, or granted without a payment, charged nothing.
+// The handler reads one row more than an export may hold, to tell a period
+// that fills the file from one that would overflow it.
 func (q *Queries) ListPurchasesForExport(ctx context.Context, arg ListPurchasesForExportParams) ([]ListPurchasesForExportRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPurchasesForExport, arg.StartsAt, arg.EndsAt, arg.TenantID)
+	rows, err := q.db.QueryContext(ctx, ListPurchasesForExport,
+		arg.StartsAt,
+		arg.EndsAt,
+		arg.TenantID,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}

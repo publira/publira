@@ -264,3 +264,44 @@ func assertServerAttributes(t *testing.T, attributes []attribute.KeyValue, rawUR
 		t.Errorf("%s = %s, want %s", semconv.ServerPortKey, got, u.Port())
 	}
 }
+
+// A statement whose context ends stops on the server too, rather than running
+// on to its end in a backend nobody is waiting for: pgx sends the server a
+// cancel request as it closes the connection. This is what lets an RPC's
+// deadline stand in for a statement_timeout on the roles, as server/README.md
+// decides, so a driver option or an upgrade that drops it fails here.
+func TestDBAStatementWhoseContextEndsStopsOnTheServer(t *testing.T) {
+	env := testutil.StartPostgres(t)
+	db := openDB(t, env.PublicURL)
+	db.SetMaxOpenConns(1)
+	observer := openDB(t, env.URL)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	if _, err := db.ExecContext(ctx, "SELECT pg_sleep(60)"); err == nil {
+		t.Fatal("pg_sleep(60) finished within its 200ms context")
+	}
+
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var running int
+		if err := observer.QueryRowContext(t.Context(), `
+			SELECT count(*) FROM pg_stat_activity
+			WHERE query = 'SELECT pg_sleep(60)' AND state = 'active'
+		`).Scan(&running); err != nil {
+			t.Fatalf("read pg_stat_activity: %v", err)
+		}
+		if running == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("pg_sleep(60) is still running on the server 10s after its context ended")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	var one int
+	if err := db.QueryRowContext(t.Context(), "SELECT 1").Scan(&one); err != nil {
+		t.Fatalf("the pool's next statement: %v", err)
+	}
+}

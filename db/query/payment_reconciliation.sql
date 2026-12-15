@@ -341,6 +341,8 @@ ORDER BY received_at,
 -- A refund in full is dated by refunded_at; a refund in part has no date of
 -- its own, so it is listed with the period its purchase was made in. A
 -- purchase paid with coins, or granted without a payment, charged nothing.
+-- The handler reads one row more than an export may hold, to tell a period
+-- that fills the file from one that would overflow it.
 SELECT p.id,
     p.purchased_at,
     p.refunded_at,
@@ -396,7 +398,8 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
         )
     )
 ORDER BY p.purchased_at,
-    p.id;
+    p.id
+LIMIT sqlc.arg('limit');
 
 -- name: DeleteExpiredPaymentReconciliationsAcrossTenants :execrows
 -- The runs that finished before finished_before, every tenant's, which take

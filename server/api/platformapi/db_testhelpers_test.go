@@ -58,8 +58,9 @@ func newDBIntegrationEnvWithLoginGuard(t *testing.T, login *loginguard.Guard) (*
 }
 
 // newDBIntegrationEnvWith starts the server, over login when it is not nil. A
-// nil login keeps the built-in limits over counters of the server's own.
-func newDBIntegrationEnvWith(t *testing.T, mail *mailguard.Guard, serviceToken *auth.ServiceToken, login *loginguard.Guard) (*httptest.Server, *testutil.PostgresEnv) {
+// nil login keeps the built-in limits over counters of the server's own. Each
+// of configure changes the server before it starts serving.
+func newDBIntegrationEnvWith(t *testing.T, mail *mailguard.Guard, serviceToken *auth.ServiceToken, login *loginguard.Guard, configure ...func(*platformServer)) (*httptest.Server, *testutil.PostgresEnv) {
 	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -69,6 +70,9 @@ func newDBIntegrationEnvWith(t *testing.T, mail *mailguard.Guard, serviceToken *
 	api.server.serviceToken = serviceToken
 	if login != nil {
 		api.server.login = login
+	}
+	for _, configure := range configure {
+		configure(api.server)
 	}
 	server := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(server.Close)
