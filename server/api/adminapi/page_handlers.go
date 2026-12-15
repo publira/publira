@@ -656,23 +656,6 @@ func (s *adminServer) ListVersions(
 	}
 	translationID := page.PageTranslation.ID
 
-	// The console of the release before asks for neither field and reads every
-	// version, body included, from one answer.
-	if req.Limit == 0 && strings.TrimSpace(req.Token) == "" {
-		rows, err := s.queriesFor(ctx).ListPageVersionsByTranslationID(ctx, dbmodels.ListPageVersionsByTranslationIDParams{TenantID: tenant.ID, TranslationID: translationID})
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to list page versions", err, "tenant_id", tenant.ID.String())
-		}
-		versions := make([]*publirattypesv1.PageVersion, 0, len(rows))
-		for _, v := range rows {
-			if req.OmitContentMarkdown {
-				v.ContentMarkdown = ""
-			}
-			versions = append(versions, pageVersionFromModel(v))
-		}
-		return &publiraadminv1.ListVersionsResponse{Versions: versions}, nil
-	}
-
 	listKey := pageVersionListKey(translationID)
 	limit := pagination.NormalizeLimit(req.Limit, defaultPageListLimit, maxPageListLimit)
 	cursor, err := pagination.Decode(req.Token)

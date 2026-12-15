@@ -3101,7 +3101,6 @@ type Querier interface {
 	// Empty only for a page the tenant does not have, since a page always keeps at
 	// least one translation.
 	ListPageTranslationsForTenant(ctx context.Context, arg ListPageTranslationsForTenantParams) ([]PageTranslation, error)
-	ListPageVersionsByTranslationID(ctx context.Context, arg ListPageVersionsByTranslationIDParams) ([]PageVersion, error)
 	// The same list scanned oldest first, for the previous page.
 	ListPageVersionsByTranslationIDAsc(ctx context.Context, arg ListPageVersionsByTranslationIDAscParams) ([]ListPageVersionsByTranslationIDAscRow, error)
 	// A page of the translation's versions, newest first, for the next page. The
@@ -3873,9 +3872,6 @@ type Querier interface {
 	// The handler flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListTenantAdminInvitationsDesc(ctx context.Context, arg ListTenantAdminInvitationsDescParams) ([]TenantAdminInvitation, error)
-	// Every key of the tenant's, revoked ones included, newest first: the answer
-	// to a ListApiKeys request that asks for no page.
-	ListTenantApiKeys(ctx context.Context, tenantID uuid.UUID) ([]TenantApiKey, error)
 	// The same list scanned oldest first, for the previous page.
 	ListTenantApiKeysAsc(ctx context.Context, arg ListTenantApiKeysAscParams) ([]TenantApiKey, error)
 	// A page of the tenant's keys, revoked ones included, newest first, for the

@@ -60,20 +60,6 @@ func (s *adminServer) ListApiKeys(
 		return nil, err
 	}
 
-	// The console of the release before asks for neither field and reads every
-	// key from one answer.
-	if req.Limit == 0 && strings.TrimSpace(req.Token) == "" {
-		rows, err := s.queriesFor(ctx).ListTenantApiKeys(ctx, tenant.ID)
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to list API keys", err, "tenant_id", tenant.ID.String())
-		}
-		keys := make([]*publiraadminv1.ApiKey, 0, len(rows))
-		for _, row := range rows {
-			keys = append(keys, apiKeyToProto(row))
-		}
-		return &publiraadminv1.ListApiKeysResponse{ApiKeys: keys}, nil
-	}
-
 	limit := pagination.NormalizeLimit(req.Limit, defaultAPIKeyListLimit, maxAPIKeyListLimit)
 	cursor, err := pagination.Decode(req.Token)
 	if err != nil {

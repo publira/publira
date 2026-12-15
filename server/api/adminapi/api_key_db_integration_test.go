@@ -185,9 +185,7 @@ func TestDBCreateApiKeyChecksItsFields(t *testing.T) {
 	}
 }
 
-// ListApiKeys pages newest first once a limit is asked for, and a request that
-// asks for none still answers every key, as the console of the release before
-// reads it.
+// ListApiKeys pages newest first.
 func TestDBListApiKeysPages(t *testing.T) {
 	t.Parallel()
 
@@ -204,17 +202,6 @@ func TestDBListApiKeysPages(t *testing.T) {
 			out = append(out, key.Id)
 		}
 		return out
-	}
-
-	all, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext()})
-	if err != nil {
-		t.Fatalf("ListApiKeys without a limit: %v", err)
-	}
-	if got, want := ids(all.ApiKeys), []string{created[2], created[1], created[0]}; !slices.Equal(got, want) {
-		t.Fatalf("keys without a limit = %v, want every key newest first %v", got, want)
-	}
-	if all.NextToken != "" || all.PreviousToken != "" {
-		t.Fatalf("tokens without a limit = %q / %q, want none", all.PreviousToken, all.NextToken)
 	}
 
 	first, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Limit: 2})
@@ -249,5 +236,40 @@ func TestDBListApiKeysPages(t *testing.T) {
 
 	if _, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Token: "not-a-token"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ListApiKeys with a malformed token = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	}
+}
+
+// A ListApiKeys request that sets neither limit nor token is answered the
+// default page and a token to the rest, never every key at once.
+func TestDBListApiKeysWithoutALimitAnswersTheDefaultPage(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	for range defaultAPIKeyListLimit + 1 {
+		createAPIKey(t, env, admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_READ)
+	}
+	ctx := testutil.WithBearer(context.Background(), admin.token())
+
+	first, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext()})
+	if err != nil {
+		t.Fatalf("ListApiKeys without a limit: %v", err)
+	}
+	if got := len(first.ApiKeys); got != int(defaultAPIKeyListLimit) {
+		t.Fatalf("keys without a limit = %d, want the default page of %d", got, defaultAPIKeyListLimit)
+	}
+	if first.PreviousToken != "" || first.NextToken == "" {
+		t.Fatalf("tokens without a limit = %q / %q, want only a next token", first.PreviousToken, first.NextToken)
+	}
+
+	rest, err := env.apiKeyClient().ListApiKeys(ctx, &publiraadminv1.ListApiKeysRequest{Tenant: admin.tenantContext(), Token: first.NextToken})
+	if err != nil {
+		t.Fatalf("ListApiKeys past the default page: %v", err)
+	}
+	if got := len(rest.ApiKeys); got != 1 {
+		t.Fatalf("keys past the default page = %d, want 1", got)
+	}
+	if rest.NextToken != "" {
+		t.Fatalf("next token past the default page = %q, want none", rest.NextToken)
 	}
 }

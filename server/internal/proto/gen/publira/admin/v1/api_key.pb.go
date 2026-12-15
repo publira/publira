@@ -197,9 +197,6 @@ func (x *ApiKey) GetRevokedAt() string {
 
 // Cursor pagination over every key of the tenant's, revoked ones included,
 // newest first. Field shape and token rules: proto/README.md.
-//
-// A request that sets neither limit nor token answers every key on one page,
-// which is what the console of the release before asks for. Set limit to page.
 type ListApiKeysRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

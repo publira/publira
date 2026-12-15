@@ -84,9 +84,6 @@ export const ApiKeySchema: GenMessage<ApiKey> = /*@__PURE__*/
  * Cursor pagination over every key of the tenant's, revoked ones included,
  * newest first. Field shape and token rules: proto/README.md.
  *
- * A request that sets neither limit nor token answers every key on one page,
- * which is what the console of the release before asks for. Set limit to page.
- *
  * @generated from message publira.admin.v1.ListApiKeysRequest
  */
 export type ListApiKeysRequest = Message<"publira.admin.v1.ListApiKeysRequest"> & {

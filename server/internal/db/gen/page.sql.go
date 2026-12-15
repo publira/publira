@@ -482,54 +482,6 @@ func (q *Queries) ListPageTranslationsForTenant(ctx context.Context, arg ListPag
 	return items, nil
 }
 
-const ListPageVersionsByTranslationID = `-- name: ListPageVersionsByTranslationID :many
-SELECT id, page_id, version_number, content_markdown, author_user_id, status, publish_at, created_at, published_at, tenant_id, translation_id, agreement_required_at FROM page_versions
-WHERE tenant_id = $1
-	AND translation_id = $2
-ORDER BY version_number DESC
-`
-
-type ListPageVersionsByTranslationIDParams struct {
-	TenantID      uuid.UUID `json:"tenant_id"`
-	TranslationID uuid.UUID `json:"translation_id"`
-}
-
-func (q *Queries) ListPageVersionsByTranslationID(ctx context.Context, arg ListPageVersionsByTranslationIDParams) ([]PageVersion, error) {
-	rows, err := q.db.QueryContext(ctx, ListPageVersionsByTranslationID, arg.TenantID, arg.TranslationID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []PageVersion
-	for rows.Next() {
-		var i PageVersion
-		if err := rows.Scan(
-			&i.ID,
-			&i.PageID,
-			&i.VersionNumber,
-			&i.ContentMarkdown,
-			&i.AuthorUserID,
-			&i.Status,
-			&i.PublishAt,
-			&i.CreatedAt,
-			&i.PublishedAt,
-			&i.TenantID,
-			&i.TranslationID,
-			&i.AgreementRequiredAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const ListPageVersionsByTranslationIDAsc = `-- name: ListPageVersionsByTranslationIDAsc :many
 SELECT id, page_id, version_number,
 	CASE WHEN $1::boolean THEN '' ELSE content_markdown END::text AS content_markdown,

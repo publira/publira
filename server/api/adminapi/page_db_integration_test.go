@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -817,10 +818,8 @@ func TestDBPageTranslationsOfAnotherTenantAreNotFound(t *testing.T) {
 	}
 }
 
-// ListVersions pages a translation's history newest first once a limit is
-// asked for, leaves the bodies out when told to, and GetVersion reads one
-// body; a request that asks for no page still answers every version with its
-// body, as the console of the release before reads it.
+// ListVersions pages a translation's history newest first, leaves the bodies
+// out when told to, and GetVersion reads one body.
 func TestDBListVersionsPagesAndGetVersionReadsTheBody(t *testing.T) {
 	t.Parallel()
 
@@ -857,20 +856,6 @@ func TestDBListVersionsPagesAndGetVersionReadsTheBody(t *testing.T) {
 			out = append(out, version.Id)
 		}
 		return out
-	}
-
-	all, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{Tenant: tenant.tenantContext(), PageId: pageID})
-	if err != nil {
-		t.Fatalf("ListVersions without a limit: %v", err)
-	}
-	if got, want := ids(all.Versions), []string{created[2], created[1], created[0]}; !slices.Equal(got, want) {
-		t.Fatalf("versions without a limit = %v, want every version newest first %v", got, want)
-	}
-	if all.Versions[0].ContentMarkdown != bodies[2] {
-		t.Fatalf("newest body without a limit = %q, want %q", all.Versions[0].ContentMarkdown, bodies[2])
-	}
-	if all.NextToken != "" || all.PreviousToken != "" {
-		t.Fatalf("tokens without a limit = %q / %q, want none", all.PreviousToken, all.NextToken)
 	}
 
 	first, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{
@@ -967,5 +952,57 @@ func TestDBListVersionsPagesAndGetVersionReadsTheBody(t *testing.T) {
 		Locale:    "en",
 	}); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetVersion through another translation = %v, want %v", connect.CodeOf(err), connect.CodeNotFound)
+	}
+}
+
+// A ListVersions request that sets neither limit nor token is answered the
+// default page and a token to the rest, never every version at once.
+func TestDBListVersionsWithoutALimitAnswersTheDefaultPage(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.pagesClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	page, err := client.CreatePage(ctx, &publiraadminv1.CreatePageRequest{
+		Tenant: tenant.tenantContext(),
+		Slug:   "/terms",
+		Title:  "Terms",
+	})
+	if err != nil {
+		t.Fatalf("CreatePage: %v", err)
+	}
+	pageID := page.Page.Id
+	for i := range defaultPageListLimit + 1 {
+		if _, err := client.CreateVersion(ctx, &publiraadminv1.CreateVersionRequest{
+			Tenant:          tenant.tenantContext(),
+			PageId:          pageID,
+			ContentMarkdown: fmt.Sprintf("# Terms\n\nVersion %d.", i+1),
+		}); err != nil {
+			t.Fatalf("CreateVersion: %v", err)
+		}
+	}
+
+	first, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{Tenant: tenant.tenantContext(), PageId: pageID})
+	if err != nil {
+		t.Fatalf("ListVersions without a limit: %v", err)
+	}
+	if got := len(first.Versions); got != int(defaultPageListLimit) {
+		t.Fatalf("versions without a limit = %d, want the default page of %d", got, defaultPageListLimit)
+	}
+	if first.PreviousToken != "" || first.NextToken == "" {
+		t.Fatalf("tokens without a limit = %q / %q, want only a next token", first.PreviousToken, first.NextToken)
+	}
+
+	rest, err := client.ListVersions(ctx, &publiraadminv1.ListVersionsRequest{Tenant: tenant.tenantContext(), PageId: pageID, Token: first.NextToken})
+	if err != nil {
+		t.Fatalf("ListVersions past the default page: %v", err)
+	}
+	if got := len(rest.Versions); got != 1 || rest.Versions[0].VersionNumber != 1 {
+		t.Fatalf("versions past the default page = %v, want version 1 alone", rest.Versions)
+	}
+	if rest.NextToken != "" {
+		t.Fatalf("next token past the default page = %q, want none", rest.NextToken)
 	}
 }
