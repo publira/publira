@@ -342,8 +342,28 @@ var readLimits = map[string]int{
 	publirav1connect.AuthServiceUploadMyIconProcedure:                  uploadMyIconReadMaxBytes,
 }
 
+const (
+	// iconUploadDeadline is how long UploadMyIcon may run: decoding the
+	// icon, building each of its variants within imageproc's own bound, and
+	// storing every variant.
+	iconUploadDeadline = 2 * time.Minute
+	// dataExportDownloadDeadline is how long DownloadMyDataExport may stream
+	// the archive for. The reader's own connection sets the pace, and an
+	// archive of a long-lived account is not small.
+	dataExportDownloadDeadline = 10 * time.Minute
+)
+
+// deadlines are the procedures of this namespace that may run longer than
+// rpcmiddleware.DefaultDeadline.
+var deadlines = map[string]time.Duration{
+	publirav1connect.AuthServiceUploadMyIconProcedure:         iconUploadDeadline,
+	publirav1connect.AuthServiceDownloadMyDataExportProcedure: dataExportDownloadDeadline,
+}
+
 func registerPublicRoutes(mux *http.ServeMux, server *apiServer) {
-	traced := tracing.ConnectServerInterceptors(ServiceName)
+	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
+		rpcmiddleware.NewDeadlineInterceptor(rpcmiddleware.DefaultDeadline, deadlines),
+	})
 	limits := rpcmiddleware.ReadLimits(readLimits)
 	guarded := slices.Concat(traced, []connect.ServerInterceptor{server.readGuardInterceptor()})
 	tenantScoped := slices.Concat(guarded, []connect.ServerInterceptor{server.tenantScopedQuerierInterceptor(), server.readerLocaleInterceptor()})

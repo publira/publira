@@ -141,6 +141,10 @@ type AdminRoyaltyServiceClient interface {
 	// Exports a closed month as CSV, built from the stored lines alone, so the
 	// same month exports the same bytes every time. failed_precondition for a
 	// month that is not closed; the console previews an open month instead.
+	// A month of more than 100,000 lines is failed_precondition too, with
+	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
+	// nothing; its lines are still read a page at a time through
+	// GetRoyaltyStatement.
 	//
 	// Minimum role: tenant_admin.
 	ExportRoyaltyStatement(context.Context, *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error)
@@ -195,6 +199,10 @@ type AdminRoyaltyServiceHandler interface {
 	// Exports a closed month as CSV, built from the stored lines alone, so the
 	// same month exports the same bytes every time. failed_precondition for a
 	// month that is not closed; the console previews an open month instead.
+	// A month of more than 100,000 lines is failed_precondition too, with
+	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
+	// nothing; its lines are still read a page at a time through
+	// GetRoyaltyStatement.
 	//
 	// Minimum role: tenant_admin.
 	ExportRoyaltyStatement(context.Context, *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error)

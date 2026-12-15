@@ -2,15 +2,19 @@ package platformapi
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/connect/v2/connectproto"
 	"github.com/google/uuid"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -132,5 +136,65 @@ func TestDBPlatformExportAuditLogsRefusesAPeriodLongerThanAYear(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("audit entries of refused exports = %d, want none", count)
+	}
+}
+
+// A period that holds as many entries as an export may is written whole, and
+// one that holds more is refused with the bound, recording nothing.
+func TestDBPlatformExportAuditLogsRefusesAPeriodPastTheRowBound(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnvWith(t, openMailGuard(), nil, nil, func(server *platformServer) {
+		server.exportRows = 2
+	})
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
+	at := time.Date(2026, 1, 10, 3, 0, 0, 0, time.UTC)
+	seed := func(n int) {
+		t.Helper()
+		if _, err := pg.DB.ExecContext(context.Background(), `
+			INSERT INTO platform_audit_logs (id, actor_platform_user_id, actor_role, action, target_type, target_id, outcome, created_at)
+			VALUES ($1, $2, 'platform_operator', 'platform_settings_updated', 'platform_config', 'platform', 'success', $3)
+		`, uuid.New(), operator.ID, at.Add(time.Duration(n)*time.Minute)); err != nil {
+			t.Fatalf("seed entry %d: %v", n, err)
+		}
+	}
+	export := func() error {
+		t.Helper()
+		_, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-10"})
+		return err
+	}
+
+	seed(1)
+	seed(2)
+	if err := export(); err != nil {
+		t.Fatalf("ExportAuditLogs of two entries: %v", err)
+	}
+
+	seed(3)
+	err := export()
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeFailedPrecondition {
+		t.Fatalf("ExportAuditLogs of three entries error = %v, want failed_precondition", err)
+	}
+	var info *errdetails.ErrorInfo
+	for _, detail := range connectErr.Details() {
+		if value, valueErr := connectproto.UnmarshalErrorDetail(detail); valueErr == nil {
+			if found, ok := value.(*errdetails.ErrorInfo); ok {
+				info = found
+			}
+		}
+	}
+	if info.GetReason() != rpcerrors.ReasonExportTooLarge || info.GetMetadata()["max_rows"] != "2" {
+		t.Fatalf("error info = %v, want %s with max_rows 2", info, rpcerrors.ReasonExportTooLarge)
+	}
+
+	var count int
+	if err := pg.DB.QueryRowContext(context.Background(), "SELECT count(*) FROM platform_audit_logs WHERE action = 'audit_log_exported'").Scan(&count); err != nil {
+		t.Fatalf("count the export entries: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("export entries = %d, want the one export that was written", count)
 	}
 }

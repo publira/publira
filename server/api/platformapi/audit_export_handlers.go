@@ -3,7 +3,6 @@ package platformapi
 import (
 	"context"
 	"database/sql"
-	"math"
 	"slices"
 	"time"
 
@@ -45,17 +44,21 @@ func (s *platformServer) ExportAuditLogs(
 	}
 
 	// One statement reads the whole period, so the file is a single snapshot
-	// of the log rather than pages read at different moments.
+	// of the log rather than pages read at different moments, and it reads
+	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 		FilterTenantID:          tenantID,
 		FilterActorUserPublicID: nullStringFilter(req.ActorUserPublicId),
 		FilterAction:            nullStringFilter(req.Action),
 		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
 		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},
-		Limit:                   math.MaxInt32,
+		Limit:                   int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list platform audit logs for export", err, "platform_user_id", actor.UserID.String())
+	}
+	if len(rows) > s.exportRows {
+		return nil, csvexport.TooManyRows(s.exportRows)
 	}
 	w := csvexport.New(slices.Concat(auditexport.Columns, []string{"tenant_public_id", "tenant_name", "target_public_id", "target_name"})...)
 	for _, row := range rows {

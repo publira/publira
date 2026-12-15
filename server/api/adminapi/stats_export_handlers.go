@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"errors"
-	"math"
 	"strconv"
 	"time"
 
@@ -17,11 +16,6 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
-
-// exportAllRows is the limit an export reads a ranked report with: all of it
-// in one statement, so its rows are counted at the same moment and none moves
-// between two pages of the file.
-const exportAllRows = int32(math.MaxInt32)
 
 var (
 	errStatsExportKind            = errors.New("kind is required")
@@ -38,7 +32,11 @@ type statsExport struct {
 }
 
 // ExportStats writes one of the engagement reports as CSV, every row of it,
-// from the same reads the report's own RPC makes.
+// from the same reads the report's own RPC makes. A ranked report is read in
+// one statement, so its rows are counted at the same moment and none moves
+// between two pages of the file, and one row past the bound, so that a report
+// with more is refused; a report by day has a row a day of a period of at
+// most maxStatsPeriodDays, and a drop-off one a row a page of one episode.
 func (s *adminServer) ExportStats(
 	ctx context.Context,
 	req *publiraadminv1.ExportStatsRequest,
@@ -158,14 +156,17 @@ func (s *adminServer) revenueExport(
 	var rows []revenueRankedRow
 	var w *csvexport.Writer
 	if kind == publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_REVENUE_BY_SERIES {
-		rows, err = s.seriesRevenuePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, exportAllRows)
+		rows, err = s.seriesRevenuePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, int32(s.exportRows)+1)
 		w = csvexport.New(append([]string{"start_date", "end_date", "series_id", "series_title"}, figureColumns...)...)
 	} else {
-		rows, err = s.episodeRevenuePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, exportAllRows)
+		rows, err = s.episodeRevenuePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, int32(s.exportRows)+1)
 		w = csvexport.New(append([]string{"start_date", "end_date", "series_id", "series_title", "episode_id", "episode_title"}, figureColumns...)...)
 	}
 	if err != nil {
 		return statsExport{}, s.internalDBError(ctx, "failed to list revenue", err, "tenant_id", tenant.ID.String(), "kind", kind.String())
+	}
+	if len(rows) > s.exportRows {
+		return statsExport{}, csvexport.TooManyRows(s.exportRows)
 	}
 	for _, ranked := range rows {
 		row := ranked.row
@@ -223,9 +224,12 @@ func (s *adminServer) audienceExport(
 		return export, nil
 	}
 
-	rows, err := s.seriesAudiencePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, exportAllRows)
+	rows, err := s.seriesAudiencePage(ctx, report, pagination.CountUUIDKeys{}, pagination.Forward, int32(s.exportRows)+1)
 	if err != nil {
 		return statsExport{}, s.internalDBError(ctx, "failed to list the audience by series", err, "tenant_id", tenant.ID.String())
+	}
+	if len(rows) > s.exportRows {
+		return statsExport{}, csvexport.TooManyRows(s.exportRows)
 	}
 	columns := append([]string{"start_date", "end_date", "series_id", "series_title"}, figureColumns...)
 	w := csvexport.New(append(columns, "rating_average", "rating_count")...)

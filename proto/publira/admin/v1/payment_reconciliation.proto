@@ -237,7 +237,10 @@ service AdminPaymentReconciliationService {
   // Minimum role: tenant_admin.
   rpc ListPaymentReconciliationFindings(ListPaymentReconciliationFindingsRequest) returns (ListPaymentReconciliationFindingsResponse) {}
   // Writes the purchases and refunds of a period as CSV, and records the
-  // download in the audit log.
+  // download in the audit log. A period of more than 100,000 purchases is
+  // failed_precondition with EXPORT_TOO_LARGE and the bound in the max_rows
+  // metadata, recording nothing: the caller narrows the period and asks
+  // again.
   //
   // Minimum role: tenant_admin.
   rpc ExportPurchases(ExportPurchasesRequest) returns (ExportPurchasesResponse) {}

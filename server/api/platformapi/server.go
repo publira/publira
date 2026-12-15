@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/health"
@@ -54,6 +56,9 @@ type platformServer struct {
 	mail *mailguard.Guard
 	// login bounds how often a password may be tried at sign-in.
 	login *loginguard.Guard
+	// exportRows is the most entries one export reads: csvexport.MaxRows, or
+	// fewer in a test that reaches the bound.
+	exportRows int
 }
 
 // internalDBError keeps context cancellation and deadline errors as-is so
@@ -183,6 +188,7 @@ func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailset
 		mail:          mail,
 		login:         loginguard.NewDefault(tokens),
 		storageTester: storageTester,
+		exportRows:    csvexport.MaxRows,
 	}
 	return &API{server: server}
 }
@@ -194,6 +200,16 @@ func handlerFromServer(server *platformServer) http.Handler {
 	health.Register(mux, health.WithDB(server.db))
 	registerPlatformRoutes(mux, server)
 	return mux
+}
+
+// exportDeadline is how long ExportAuditLogs may run. It reads at most
+// csvexport.MaxRows entries, which one statement returns well within it.
+const exportDeadline = 2 * time.Minute
+
+// deadlines are the procedures of this namespace that may run longer than
+// rpcmiddleware.DefaultDeadline.
+var deadlines = map[string]time.Duration{
+	publirasplatformv1connect.PlatformAuditLogServiceExportAuditLogsProcedure: exportDeadline,
 }
 
 func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
@@ -227,7 +243,9 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 		}
 	}
 
-	traced := tracing.ConnectServerInterceptors(ServiceName)
+	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
+		rpcmiddleware.NewDeadlineInterceptor(rpcmiddleware.DefaultDeadline, deadlines),
+	})
 	// Nothing in this namespace carries an upload or a webhook body, so every
 	// procedure reads at most rpcmiddleware.DefaultReadMaxBytes.
 	limits := rpcmiddleware.ReadLimits(nil)

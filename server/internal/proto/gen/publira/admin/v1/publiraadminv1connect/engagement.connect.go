@@ -134,7 +134,9 @@ type AdminEngagementServiceClient interface {
 	// report's every page in one file. It reads what the report's RPC reads, when it is asked,
 	// and records the download in the tenant's audit log. The role is the one
 	// revenue needs whichever report is asked for, since one RPC serves them
-	// all.
+	// all. A ranked report of more than 100,000 rows is failed_precondition
+	// with EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
+	// nothing: the caller narrows the period and asks again.
 	//
 	// Minimum role: tenant_admin.
 	ExportStats(context.Context, *v1.ExportStatsRequest) (*v1.ExportStatsResponse, error)
@@ -183,7 +185,9 @@ type AdminEngagementServiceHandler interface {
 	// report's every page in one file. It reads what the report's RPC reads, when it is asked,
 	// and records the download in the tenant's audit log. The role is the one
 	// revenue needs whichever report is asked for, since one RPC serves them
-	// all.
+	// all. A ranked report of more than 100,000 rows is failed_precondition
+	// with EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
+	// nothing: the caller narrows the period and asks again.
 	//
 	// Minimum role: tenant_admin.
 	ExportStats(context.Context, *v1.ExportStatsRequest) (*v1.ExportStatsResponse, error)

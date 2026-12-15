@@ -16,8 +16,9 @@
 //     to stop a slow-body attack would fail legitimate uploads.
 //     WriteTimeout similarly covers handler work plus the response: image
 //     processing can run 15s per image, and the image routes stream
-//     object bytes to the client. Per-route deadlines belong on the
-//     handler once those paths have explicit budgets.
+//     object bytes to the client. An RPC is bounded instead by the
+//     deadline rpcmiddleware.NewDeadlineInterceptor gives its procedure,
+//     which knows the uploads from the rest.
 package httpserver
 
 import (

@@ -95,7 +95,10 @@ type AdminPaymentReconciliationServiceClient interface {
 	// Minimum role: tenant_admin.
 	ListPaymentReconciliationFindings(context.Context, *v1.ListPaymentReconciliationFindingsRequest) (*v1.ListPaymentReconciliationFindingsResponse, error)
 	// Writes the purchases and refunds of a period as CSV, and records the
-	// download in the audit log.
+	// download in the audit log. A period of more than 100,000 purchases is
+	// failed_precondition with EXPORT_TOO_LARGE and the bound in the max_rows
+	// metadata, recording nothing: the caller narrows the period and asks
+	// again.
 	//
 	// Minimum role: tenant_admin.
 	ExportPurchases(context.Context, *v1.ExportPurchasesRequest) (*v1.ExportPurchasesResponse, error)
@@ -133,7 +136,10 @@ type AdminPaymentReconciliationServiceHandler interface {
 	// Minimum role: tenant_admin.
 	ListPaymentReconciliationFindings(context.Context, *v1.ListPaymentReconciliationFindingsRequest) (*v1.ListPaymentReconciliationFindingsResponse, error)
 	// Writes the purchases and refunds of a period as CSV, and records the
-	// download in the audit log.
+	// download in the audit log. A period of more than 100,000 purchases is
+	// failed_precondition with EXPORT_TOO_LARGE and the bound in the max_rows
+	// metadata, recording nothing: the caller narrows the period and asks
+	// again.
 	//
 	// Minimum role: tenant_admin.
 	ExportPurchases(context.Context, *v1.ExportPurchasesRequest) (*v1.ExportPurchasesResponse, error)

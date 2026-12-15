@@ -413,7 +413,8 @@ func (s *adminServer) ListPaymentReconciliationFindings(
 	return res, nil
 }
 
-// ExportPurchases writes the purchases and refunds of a period as CSV.
+// ExportPurchases writes the purchases and refunds of a period as CSV. It
+// reads one purchase past the bound, so that a period with more is refused.
 func (s *adminServer) ExportPurchases(
 	ctx context.Context,
 	req *publiraadminv1.ExportPurchasesRequest,
@@ -434,9 +435,13 @@ func (s *adminServer) ExportPurchases(
 		TenantID: tenant.ID,
 		StartsAt: period.startsAt,
 		EndsAt:   period.endsAt,
+		Limit:    int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list the purchases to export", err, "tenant_id", tenant.ID.String())
+	}
+	if len(rows) > s.exportRows {
+		return nil, csvexport.TooManyRows(s.exportRows)
 	}
 
 	w := csvexport.New("row_type", "purchase_id", "occurred_at", "purchased_at", "amount", "currency",

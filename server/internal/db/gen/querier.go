@@ -3391,6 +3391,8 @@ type Querier interface {
 	// A refund in full is dated by refunded_at; a refund in part has no date of
 	// its own, so it is listed with the period its purchase was made in. A
 	// purchase paid with coins, or granted without a payment, charged nothing.
+	// The handler reads one row more than an export may hold, to tell a period
+	// that fills the file from one that would overflow it.
 	ListPurchasesForExport(ctx context.Context, arg ListPurchasesForExportParams) ([]ListPurchasesForExportRow, error)
 	// What the console shows of each purchase named, in no particular order: the
 	// episode bought, the volume, the series bundle, or the pack of coins, and the
@@ -3690,7 +3692,9 @@ type Querier interface {
 	ListRoyaltyStatementLinesDesc(ctx context.Context, arg ListRoyaltyStatementLinesDescParams) ([]ListRoyaltyStatementLinesDescRow, error)
 	// Every line of a statement as it was closed, for the CSV export. It reads the
 	// stored columns only, and the period of a statement that is never deleted
-	// while the tenant exists, so the export of a closed month never changes.
+	// while the tenant exists, so the export of a closed month never changes. The
+	// handler reads one line more than an export may hold, to tell a statement
+	// that fills the file from one that would overflow it.
 	ListRoyaltyStatementLinesForExport(ctx context.Context, arg ListRoyaltyStatementLinesForExportParams) ([]ListRoyaltyStatementLinesForExportRow, error)
 	// The months of a tenant already closed, from a month on, for the automatic
 	// close to tell which of the months it owes are still open.

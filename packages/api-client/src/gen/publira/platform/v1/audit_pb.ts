@@ -293,7 +293,10 @@ export const PlatformAuditLogService: GenService<{
   /**
    * Every entry of a period as one CSV file, for every operator role. The
    * export is itself recorded in the audit log, after the entries it read,
-   * and about the tenant the file was narrowed to, if any.
+   * and about the tenant the file was narrowed to, if any. A period that
+   * holds more than 100,000 entries is failed_precondition with
+   * EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
+   * nothing: the caller narrows the period or the filters and asks again.
    *
    * @generated from rpc publira.platform.v1.PlatformAuditLogService.ExportAuditLogs
    */

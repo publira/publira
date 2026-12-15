@@ -92,7 +92,10 @@ service AdminAuditLogService {
   // Minimum role: tenant_admin.
   rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse) {}
   // Every entry of a period as one CSV file. The export is itself recorded
-  // in the tenant's audit log, after the entries it read.
+  // in the tenant's audit log, after the entries it read. A period that holds
+  // more than 100,000 entries is failed_precondition with EXPORT_TOO_LARGE
+  // and the bound in the max_rows metadata, recording nothing: the caller
+  // narrows the period or the filters and asks again.
   //
   // Minimum role: tenant_admin.
   rpc ExportAuditLogs(ExportAuditLogsRequest) returns (ExportAuditLogsResponse) {}

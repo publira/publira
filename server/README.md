@@ -822,6 +822,12 @@ A worker hosting the `maintenance` queue and given `PUBLIRA_CONTENT_STATS_DB_REP
 
 A request to `publira.v1` or `publira.admin.v1` holds one connection of its pool from start to end, bound to the tenant it names, and at most `PUBLIRA_DB_MAX_OPEN_CONNS − 1` of them do at once: the last connection is kept for the queries that run outside a tenant, which those same requests make as well. The image routes give their connection back once the image's row is read, before the object is fetched and converted.
 
+### Request deadlines and statement timeouts
+
+Every RPC of the three namespaces ends by a deadline: one minute (`rpcmiddleware.DefaultDeadline`), or the longer one its namespace's `deadlines` gives an upload, an export, or the download of a reader's data export, ten minutes at most. A request that outruns it is answered `deadline_exceeded`. A statement still running when its request's context ends is cancelled on the server, not only abandoned: pgx sends PostgreSQL a cancel request as it closes the connection, which `TestDBAStatementWhoseContextEndsStopsOnTheServer` in `internal/sqldb` holds it to.
+
+The database roles carry no `statement_timeout`, and `publiractl db roles` sets none. The deadline already bounds every statement an RPC runs, at the length that RPC is allowed. A timeout on a role would have to outlast the longest deadline of every RPC on that login, so it would bound nothing the deadlines leave open, and on `publira_content_stats` it would cut short the maintenance jobs, which rebuild a tenant's data within a job timeout of an hour. An install that wants a ceiling of its own on the API's logins sets one with `ALTER ROLE … SET statement_timeout`, which `publiractl db roles` leaves alone, longer than ten minutes so that no RPC is cut short before its deadline.
+
 ### Local development
 
 `task db:setup` applies `db/seeds/baseline/`, which creates the six login users in the table above without a password, and then `db/seeds/dev/000_role_passwords.sql`, which gives them the development passwords the local defaults above connect with.

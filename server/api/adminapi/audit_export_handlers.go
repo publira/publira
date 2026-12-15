@@ -41,17 +41,21 @@ func (s *adminServer) ExportAuditLogs(
 	}
 
 	// One statement reads the whole period, so the file is a single snapshot
-	// of the log rather than pages read at different moments.
+	// of the log rather than pages read at different moments, and it reads
+	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListAuditLogsByTenantAsc(ctx, dbmodels.ListAuditLogsByTenantAscParams{
 		TenantID:                tenant.ID,
 		FilterActorUserPublicID: nullableString(req.ActorUserPublicId),
 		FilterAction:            nullableString(req.Action),
 		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
 		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},
-		Limit:                   exportAllRows,
+		Limit:                   int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list audit logs for export", err, "tenant_id", tenant.ID.String())
+	}
+	if len(rows) > s.exportRows {
+		return nil, csvexport.TooManyRows(s.exportRows)
 	}
 	w := csvexport.New(auditexport.Columns...)
 	for _, row := range rows {
