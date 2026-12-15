@@ -60,9 +60,9 @@ export const subscriptionEndedPreview = (
 
 /**
  * The mail a reader is sent when their subscription is over, whoever ended it.
- * It names the plan and when it ended, and with it the plan's episodes, and the
- * button opens
- * site's subscription plans, where the reader may subscribe again.
+ * It names the plan, when it ended, and that the plan's episodes closed with
+ * it, and its button opens the site's subscription plans, where the reader may
+ * subscribe again.
  */
 export const SubscriptionEndedEmail = ({
   data,

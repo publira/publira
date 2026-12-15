@@ -1,9 +1,10 @@
 /**
- * Locale-aware number formatting.
+ * Locale-aware formatting of the numbers the message catalog cannot format.
  *
- * The message catalog cannot do this: MessageFormat 2 functions are disabled
- * here (see `locales/README.md`), so a number reaches a message already
- * rendered as a string, and it is rendered here.
+ * The catalog's functions are `:integer`, `:number`, `:offset`, and `:string`
+ * (see `locales/README.md`), so a count is formatted by the message, but a
+ * percentage or a price reaches a message already rendered as a string, and it
+ * is rendered here.
  */
 
 import { toIntlLocale } from "@publira/i18n";

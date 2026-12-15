@@ -10,9 +10,9 @@ const missing: string | undefined = undefined;
 
 /**
  * A locale set of the shape the script rules exist for: two locales that share
- * a language and differ only in the script they are written in. The rules show
- * nothing on a set where every language has one locale, which is what
- * `locales/index.json` holds.
+ * a language and differ only in the script they are written in. It is written
+ * out rather than read from `locales/index.json`, which has that shape too, so
+ * the rules stay covered whichever locales the catalog ships.
  */
 const chinese = ["ja", "en", "zh-Hans", "zh-Hant", "ko"] as const;
 
