@@ -188,38 +188,8 @@ How to change an API contract within this is in [`proto/README.md`](proto/README
 
 Enforced for the shape of `proto/` by `scripts/check-proto-compat.sh`, which runs `buf breaking` against the newest release tag in the `Check` job. Whether a field still means what it meant, and whether the release before still reads a column, an RPC, or an event a change removes, is a review judgement no lint covers.
 
-## API contracts (proto)
-
-Cross-RPC decisions that live in `proto/` — the compatibility a contract change keeps with the previous release, and the cursor pagination shape shared by every list RPC (`token` in, `previous_token` / `next_token` out): see [`proto/README.md`](proto/README.md).
-
-## Database
-
-Schema / migration conventions: see [`db/AGENTS.md`](db/AGENTS.md).
-
-## Server (Go)
-
-Go backend conventions and verification: see [`server/AGENTS.md`](server/AGENTS.md).
-
-## Apps (Next.js)
-
-Shared frontend monorepo conventions: see [`apps/AGENTS.md`](apps/AGENTS.md).
-
-Icons are covered there too: they come from `@publira/icons`, and neither a hand-written `<svg>` in JSX nor a direct `lucide-react` import is allowed outside `packages/icons` — see the **Icons** section of [`apps/AGENTS.md`](apps/AGENTS.md), enforced by `no-restricted-imports` and the repository's own oxlint rule `publira/no-jsx-svg`.
-
-So are the design's two radii, its one shadow, and the face data is set in: `rounded-2xl`, `rounded-3xl`, `rounded-[`, `shadow-(sm|md|lg|xl|2xl)`, `uppercase`, `tracking-[`, and a `font-mono` outside a `<code>` or `<pre>` are refused in the TypeScript and TSX anywhere under `apps/` or `packages/` by the repository's own oxlint rule `publira/design-tokens`.
-
 ## Edge routing
 
 The edge lives in `infra/proxy/` as reverse proxy configuration files, never as Docker labels: labels reach only containers on the same daemon, while the same routing has to run in the Dev Container, in the E2E stack, and in a deployment. [`infra/proxy/README.md`](infra/proxy/README.md) states the contract once and the proxy directories implement it, so a routing change is made there and nowhere else.
 
 `task e2e:routing` runs the contract against every proxy; a change that only one of them satisfies is not finished.
-
-## CI
-
-Job layout, path filters, and failure triage for `.github/workflows/ci.yml`: see [`.github/workflows/README.md`](.github/workflows/README.md).  
-Docker image builds (`infra/docker/README.md`) cover only the `Docker / <target>` job.
-
-## Other
-
-- Before Next.js work: read `apps/AGENTS.md`, the **target** app's `AGENTS.md`, and that app's `node_modules/next/dist/docs/` (do not load every app's guide)
-- After a change: the verification table under **Git commits**
