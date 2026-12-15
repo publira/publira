@@ -80,7 +80,7 @@ func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider, conf
 	return server, mock
 }
 
-// newTestHandler builds the handler the way NewHandler does, with the limit on
+// newTestHandler builds the handler the way New does, with the limit on
 // the mail the console's forms cause given rather than read from the
 // environment: the counters would otherwise be the deployment's shared Redis,
 // where one run of these tests would charge the budget of the next.

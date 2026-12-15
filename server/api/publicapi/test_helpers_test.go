@@ -160,8 +160,6 @@ func expectNextFreeEpisodeLookup(
 		WillReturnRows(rows)
 }
 
-// expectEpisodePreviewImagesLookup registers the read of a withheld body's
-// opening pages, answered with one page per given image id at 1200x1800.
 // episodeEyeCatchVariantColumns are the columns of
 // ListEpisodeEyeCatchVariantsByEpisodeIDs, the read that fills the eye-catch
 // of the episodes an answer carries.
@@ -187,6 +185,8 @@ func expectNoSeriesVolumes(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows(publishedVolumeColumns))
 }
 
+// expectEpisodePreviewImagesLookup registers the read of a withheld body's
+// opening pages, answered with one page per given image id at 1200x1800.
 func expectEpisodePreviewImagesLookup(mock sqlmock.Sqlmock, episodeID uuid.UUID, imageIDs ...uuid.UUID) {
 	rows := sqlmock.NewRows([]string{"id", "display_order", "width", "height"})
 	for index, imageID := range imageIDs {
@@ -376,9 +376,6 @@ func expectNoTenantCommunityLimitOverrides(mock sqlmock.Sqlmock, tenantID uuid.U
 		WillReturnRows(sqlmock.NewRows([]string{"tenant_id"}))
 }
 
-// expectNoSavedPlatformPolicy answers the platform policy read with no saved
-// row, which is the built-in policy: tenant coins not allowed. The server's
-// resolver keeps what it read, so a test server reads it once.
 // expectNoTenantTipAmounts stands in for the read of the amounts a tenant that
 // takes no tips offers, which an episode's detail makes.
 func expectNoTenantTipAmounts(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
@@ -387,6 +384,9 @@ func expectNoTenantTipAmounts(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows([]string{"tip_amounts"}).AddRow("{}"))
 }
 
+// expectNoSavedPlatformPolicy answers the platform policy read with no saved
+// row, which is the built-in policy: tenant coins not allowed. The server's
+// resolver keeps what it read, so a test server reads it once.
 func expectNoSavedPlatformPolicy(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformPolicyConfig)).
 		WillReturnRows(sqlmock.NewRows([]string{"singleton"}))

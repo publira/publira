@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// royaltyZone is the zone seedRoyaltyFixture puts its tenant in: ahead of UTC,
+// royaltyZoneName is the zone seedRoyaltyFixture puts its tenant in: ahead of UTC,
 // so a month's first and last hours fall on another UTC day.
 const royaltyZoneName = "Asia/Seoul"
 
