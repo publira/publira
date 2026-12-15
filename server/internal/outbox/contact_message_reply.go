@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
+	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
@@ -151,6 +153,11 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 			ReplyTo:   contactMessageReplyTo(entry, message.PublicID, inbound),
 			MessageID: entry.MessageID.String,
 		}
+		// An entry stored before inbound ids were held to what the SMTP writer
+		// accepts can still hold one it refuses. Leaving it out costs that one
+		// mail its place in the thread, where naming it would refuse the
+		// answer on every attempt.
+		earlier = slices.DeleteFunc(earlier, func(id string) bool { return !internalsmtp.ValidMessageID(id) })
 		if len(earlier) > 0 {
 			headers.InReplyTo = earlier[len(earlier)-1]
 			headers.References = earlier

@@ -80,6 +80,14 @@ func newContactMessageEnv(t *testing.T, ctx context.Context, tenantPublicID, dom
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return newContactMessageEnvOn(t, ctx, pg, tenantPublicID, domain, message)
+}
+
+// newContactMessageEnvOn seeds the same tenants and message on pg, for a test
+// that runs in parallel on a database of its own.
+func newContactMessageEnvOn(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, tenantPublicID, domain string, message dbmodels.CreateContactMessageParams) contactMessageEnv {
+	t.Helper()
+
 	tenant := pg.SeedTenant(t, tenantPublicID, domain, "Aoto Press")
 	other := pg.SeedTenant(t, tenantPublicID+"X", "other-"+domain, "Other Press")
 	pg.SeedTenantAdmin(t, other.ID, "OUTBOXOTH01", "admin@other-press.example.com", "Other Admin")

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/inboundemail"
 	"github.com/publira/publira/server/internal/inboundprovider"
 	"github.com/publira/publira/server/internal/inboundprovider/inboundprovidertest"
@@ -31,7 +33,9 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
+	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -540,6 +544,107 @@ func TestDBMIMEInboundEmailIsMatchedByItsEnvelopeRecipient(t *testing.T) {
 		}
 		harness.assertNothingStored(t, seeded)
 	})
+}
+
+// A reply whose Message-ID the SMTP writer refuses is stored without it, so the
+// next answer staff write is sent, naming the thread as it stood before.
+func TestDBInboundEmailWithAMalformedMessageIDLeavesTheNextAnswerSendable(t *testing.T) {
+	t.Parallel()
+
+	harness := newInboundHarness(t)
+	fixture := mimetest.Fixture{}
+	harness.server.inboundProviders = inboundprovider.NewRegistry(fixture.Provider())
+	token := fixture.Credentials()[inboundmime.FieldWebhookToken]
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	queries := dbmodels.New(harness.pg.DB)
+	password, err := harness.encryptor.EncryptString(secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password")
+	if err != nil {
+		t.Fatalf("EncryptString: %v", err)
+	}
+	if _, err := queries.InsertPlatformSMTPConfig(ctx, dbmodels.InsertPlatformSMTPConfigParams{
+		Host: "smtp.example.com", Port: 587, Username: "mailer", PasswordEncrypted: password,
+		Encryption: "starttls", FromAddress: "no-reply@example.com",
+	}); err != nil {
+		t.Fatalf("InsertPlatformSMTPConfig: %v", err)
+	}
+
+	for name, malformed := range map[string]string{
+		"no domain":     "abc",
+		"a space in it": "reply 1@example.org",
+	} {
+		t.Run(name, func(t *testing.T) {
+			seeded := harness.newTenant(t, fixture, true)
+			payload, headers := mimetest.Post(token, mimetest.Raw(inboundprovidertest.Mail{
+				From:      "reader@example.net",
+				To:        "contact+" + seeded.messagePublicID + "@" + inboundTestDomain,
+				Subject:   "Re: About my purchase",
+				Text:      "One more thing.\n",
+				MessageID: malformed,
+			}))
+			if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+				t.Fatalf("ProcessInboundEmailWebhook: %v", err)
+			}
+			entries := harness.readerEntries(t, seeded.tenant.ID)
+			if len(entries) != 1 {
+				t.Fatalf("stored %d reader entries, want 1", len(entries))
+			}
+			if entries[0].messageID.Valid {
+				t.Errorf("message_id = %q, want none", entries[0].messageID.String)
+			}
+
+			answerID := uuid.New()
+			if _, err := harness.pg.DB.ExecContext(ctx, `
+				INSERT INTO contact_message_entries (id, tenant_id, contact_message_id, direction, author_id, body, message_id)
+				SELECT $1, tenant_id, contact_message_id, 'staff', author_id, 'It is unlocked on every device.', $3
+				FROM contact_message_entries
+				WHERE contact_message_id = $2 AND direction = 'staff'
+			`, answerID, seeded.messageID, "answer-next@"+seeded.tenant.Domain); err != nil {
+				t.Fatalf("store the next answer: %v", err)
+			}
+			raw, err := json.Marshal(outbox.ContactMessageReplyEmailPayload{
+				TenantID: seeded.tenant.ID.String(),
+				EntryID:  answerID.String(),
+			})
+			if err != nil {
+				t.Fatalf("marshal payload: %v", err)
+			}
+			mailer := &recordingReplyMailer{}
+			send := outbox.NewContactMessageReplyEmailHandler(outbox.EmailHandlerConfig{
+				DB: harness.pg.DB, Encryptor: harness.encryptor, Mailer: mailer,
+			})
+			if err := send(ctx, dbmodels.OutboxEvent{
+				ID:             uuid.New(),
+				TenantID:       uuid.NullUUID{UUID: seeded.tenant.ID, Valid: true},
+				EventType:      outbox.EventTypeContactMessageReplyEmail,
+				Payload:        raw,
+				IdempotencyKey: outbox.ContactMessageReplyEmailIdempotencyKey(answerID),
+			}); err != nil {
+				t.Fatalf("contact message reply email handler: %v", err)
+			}
+			if len(mailer.sent) != 1 {
+				t.Fatalf("sent %d mails, want the answer", len(mailer.sent))
+			}
+			sent := mailer.sent[0]
+			if sent.InReplyTo != seeded.answerMessageID {
+				t.Errorf("In-Reply-To = %q, want the earlier answer, %q", sent.InReplyTo, seeded.answerMessageID)
+			}
+			if want := []string{seeded.answerMessageID}; !slices.Equal(sent.References, want) {
+				t.Errorf("References = %v, want %v", sent.References, want)
+			}
+		})
+	}
+}
+
+// recordingReplyMailer keeps the mails it is handed instead of sending them.
+type recordingReplyMailer struct {
+	sent []internalsmtp.RenderedEmail
+}
+
+func (m *recordingReplyMailer) SendRenderedEmail(_ context.Context, _ emailsettings.SMTPSettings, _ string, email internalsmtp.RenderedEmail) error {
+	m.sent = append(m.sent, email)
+	return nil
 }
 
 // A message staff are already mailed about is not announced again for every
