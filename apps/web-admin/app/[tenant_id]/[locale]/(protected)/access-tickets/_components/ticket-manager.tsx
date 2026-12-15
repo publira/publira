@@ -200,10 +200,6 @@ const TicketListBody = ({
   );
 };
 
-/**
- * One ticket's status, as its own async component: the label is a string the
- * catalog resolves, and a row rendered inside `.map()` cannot await.
- */
 export const TicketManager = async ({
   listErrorMessage,
   locale,
