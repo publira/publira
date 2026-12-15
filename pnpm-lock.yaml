@@ -376,14 +376,14 @@ importers:
         specifier: 'catalog:'
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dnd-kit/dom':
-        specifier: 0.5.3
-        version: 0.5.3
+        specifier: 0.5.4
+        version: 0.5.4
       '@dnd-kit/helpers':
-        specifier: 0.5.3
-        version: 0.5.3
+        specifier: 0.5.4
+        version: 0.5.4
       '@dnd-kit/react':
-        specifier: 0.5.3
-        version: 0.5.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.5.4
+        version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -1466,17 +1466,17 @@ packages:
   '@dnd-kit/collision@0.5.4':
     resolution: {integrity: sha512-NTMdGhB80JYwqztebIOm1O6Yq1s2JPzK5dxFJDxh+A8Y4etgS4jFM5TUhW2m0bKCqwHdio6+143ngJ426fd++w==}
 
-  '@dnd-kit/dom@0.5.3':
-    resolution: {integrity: sha512-JJe+Qu/JmofGzHes3np91sQYwp5spvLcknjRkq+VO59JTqSnQNPXlhHXavRXTwQFabaaRyRzXyH/faAvubCNGw==}
+  '@dnd-kit/dom@0.5.4':
+    resolution: {integrity: sha512-bfEh8xIj205oI3ZOvBw2/v4ufJOr77dFLI3GbDZ4ldJLPVefmxQnCy4jiNmzFJr6Q7rYy7eLdls5L6Aub6VKPg==}
 
   '@dnd-kit/geometry@0.5.4':
     resolution: {integrity: sha512-nGRKETydN5FdbgEDakMf0SpVf79bb5zECR/iLXd7D0D9kdJPs7rUe/XLqn6I8J1j3YneZkV2P9bhtQH6Ny+FZw==}
 
-  '@dnd-kit/helpers@0.5.3':
-    resolution: {integrity: sha512-fErbbjwKMJEdr7e+AMsXaZ6aQY4xPYBMK+nqybB34tE6/lQDLetZHsgLDKNVePsYIZCq/7uWMtlFjqysscWg5A==}
+  '@dnd-kit/helpers@0.5.4':
+    resolution: {integrity: sha512-0HSM7sb+rC5WQfNeob7i/p4KUguLV8hP2NHmP7/FI6BdJ4N4GUkiGP8BtMMFznAXnMyPmuSYXV33NMtLi01UEw==}
 
-  '@dnd-kit/react@0.5.3':
-    resolution: {integrity: sha512-BGn6bakgcRSoKMRQP8cRIGu59e5lGC3/sL0zVWmDMo/9CMPSxgjCcQltDn5TDTwAARnEbuwNEksor4rLtH/yEg==}
+  '@dnd-kit/react@0.5.4':
+    resolution: {integrity: sha512-0HtjmqZ7EHJTgO2658/+SXuaB+2eXHmD03g6MOcsSAEuXFpXfRD4kQRLcZDpd0b3bXYU2OZmuGCeeKglY95egg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -6401,7 +6401,7 @@ snapshots:
       '@dnd-kit/geometry': 0.5.4
       tslib: 2.9.1
 
-  '@dnd-kit/dom@0.5.3':
+  '@dnd-kit/dom@0.5.4':
     dependencies:
       '@dnd-kit/abstract': 0.5.4
       '@dnd-kit/collision': 0.5.4
@@ -6414,15 +6414,15 @@ snapshots:
       '@dnd-kit/state': 0.5.4
       tslib: 2.9.1
 
-  '@dnd-kit/helpers@0.5.3':
+  '@dnd-kit/helpers@0.5.4':
     dependencies:
       '@dnd-kit/abstract': 0.5.4
       tslib: 2.9.1
 
-  '@dnd-kit/react@0.5.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@dnd-kit/react@0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@dnd-kit/abstract': 0.5.4
-      '@dnd-kit/dom': 0.5.3
+      '@dnd-kit/dom': 0.5.4
       '@dnd-kit/state': 0.5.4
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
