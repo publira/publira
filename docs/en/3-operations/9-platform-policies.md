@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-12
+updated: 2026-12-15
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -207,6 +207,11 @@ Some records outlive their period by design:
 
 - A comment hidden by staff, or by the report threshold, is never deleted, whatever its age: it is the record of a moderation decision. Only comments their authors withdrew are purged.
 - The newest leaderboard a tenant has of each kind is always kept, so a ranking never goes blank.
+
+Some records have no period here at all:
+
+- **Audit logs** are never purged. A tenant's is kept for as long as the tenant, and the Platform Console's for as long as the install, as [How long entries are kept](./12-security/3-audit-logs.md#how-long-entries-are-kept) describes.
+- **The outbox's entries**, the mail, push notifications, and cache revalidations the worker sends, are deleted 30 days after they were sent or given up, whatever the periods here say, as [The outbox](./10-scheduled-jobs.md#seeing-what-was-given-up) describes.
 
 Choosing a period:
 

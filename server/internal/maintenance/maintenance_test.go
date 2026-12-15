@@ -73,6 +73,7 @@ func everyJob() map[string]func(context.Context, Deps) error {
 		"purge-withdrawn-comments": WithdrawnCommentPurge{}.Run,
 		"purge-orphan-images":      OrphanImagePurge{}.Run,
 		"purge-webhook-deliveries": WebhookDeliveryPurge{}.Run,
+		"purge-outbox-events":      OutboxEventPurge{}.Run,
 		"build-search-index":       SearchIndexBuild{}.Run,
 	}
 }

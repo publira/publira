@@ -20,6 +20,8 @@
 --     -> outbox_events_idempotency_key_key
 --   RecoverStaleProcessingOutboxEvents
 --     -> idx_outbox_events_processing_updated_at
+--   DeleteFinishedOutboxEventsAcrossTenants
+--     -> idx_outbox_events_finished_updated_at
 
 -- Worker insert. Same idempotency_key is a no-op so retries of the
 -- producing transaction do not create a second row. :one returns no
@@ -291,3 +293,35 @@ WHERE status = 'dead'
     AND NOT outbox_strips_on_finish(event_type)
     AND event_type <> 'webhook_delivery'
 RETURNING *;
+
+-- How many events DeleteFinishedOutboxEventsAcrossTenants would take: those
+-- done or given up before the cutoff, but for those outbox_kept_after_finish
+-- keeps, across every tenant.
+-- name: CountFinishedOutboxEventsAcrossTenants :one
+SELECT count(*)::bigint AS count
+FROM outbox_events
+WHERE status IN ('done', 'dead')
+    AND NOT outbox_kept_after_finish(event_type, payload)
+    AND updated_at < sqlc.arg('cutoff');
+
+-- Deletes at most chunk_size of the events done or given up before the
+-- cutoff, across every tenant, oldest first, but for those
+-- outbox_kept_after_finish keeps. The predicate repeats the one of
+-- idx_outbox_events_finished_updated_at, so the ordered subquery reads them
+-- from it rather than scanning the table. A pending or processing event is
+-- never among them, and SKIP LOCKED leaves a dead one being requeued to the
+-- requeue, whose update makes it pending and takes it out of reach.
+-- name: DeleteFinishedOutboxEventsAcrossTenants :execrows
+WITH finished AS (
+    SELECT f.id
+    FROM outbox_events AS f
+    WHERE f.status IN ('done', 'dead')
+        AND NOT outbox_kept_after_finish(f.event_type, f.payload)
+        AND f.updated_at < sqlc.arg('cutoff')
+    ORDER BY f.updated_at
+    LIMIT sqlc.arg('chunk_size')
+    FOR UPDATE SKIP LOCKED
+)
+DELETE FROM outbox_events AS o
+USING finished
+WHERE o.id = finished.id;

@@ -12,6 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/contentranking"
 	"github.com/publira/publira/server/internal/mfachallenges"
 	"github.com/publira/publira/server/internal/orphanimages"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/recommendfeatures"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
@@ -166,6 +167,22 @@ func LoadWebhookDeliveryPurge() (WebhookDeliveryPurge, error) {
 		return WebhookDeliveryPurge{}, err
 	}
 	return WebhookDeliveryPurge{ChunkSize: size}, nil
+}
+
+// OutboxEventPurge deletes the outbox events finished longer ago than
+// [outbox.EventRetention].
+type OutboxEventPurge struct {
+	ChunkSize int32
+	DryRun    bool
+}
+
+// LoadOutboxEventPurge reads the job's tunables from the environment.
+func LoadOutboxEventPurge() (OutboxEventPurge, error) {
+	size, err := positiveInt32("PUBLIRA_OUTBOX_EVENT_PURGE_CHUNK_SIZE", outbox.DefaultPurgeChunkSize)
+	if err != nil {
+		return OutboxEventPurge{}, err
+	}
+	return OutboxEventPurge{ChunkSize: size}, nil
 }
 
 // OrphanImagePurge deletes the image rows and storage objects nothing

@@ -1,0 +1,12 @@
+-- INDEX: outbox_events idx_outbox_events_finished_updated_at
+-- The events that are finished — done, or given up — by the instant they
+-- were, which is when updated_at last moved, leaving out those
+-- outbox_kept_after_finish keeps. The purge reads the oldest of them from here
+-- without scanning the events still owed or stepping over the kept ones, which
+-- are the oldest and only grow, and a requeue takes a dead one back out by
+-- making it pending.
+--
+-- CONCURRENTLY, so building it does not block the outbox writes every
+-- producing transaction makes, which is also why this statement is the whole
+-- file.
+CREATE INDEX CONCURRENTLY idx_outbox_events_finished_updated_at ON outbox_events USING btree (updated_at) WHERE (((status)::text = ANY ((ARRAY['done'::character varying, 'dead'::character varying])::text[])) AND (NOT outbox_kept_after_finish((event_type)::text, payload)));

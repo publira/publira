@@ -105,6 +105,16 @@ func (PurgeWebhookDeliveriesArgs) InsertOpts() river.InsertOpts {
 	return purgeInsertOpts(webhookDeliveryPurgeInterval)
 }
 
+// PurgeOutboxEventsArgs deletes the outbox events finished longer ago than the
+// retention window.
+type PurgeOutboxEventsArgs struct{}
+
+func (PurgeOutboxEventsArgs) Kind() string { return kindPurgeOutboxEvents }
+
+func (PurgeOutboxEventsArgs) InsertOpts() river.InsertOpts {
+	return purgeInsertOpts(outboxEventPurgeInterval)
+}
+
 // CloseRoyaltyStatementsArgs closes the royalty statement of every month a
 // tenant that chose automatic closing is owed. Like the rebuild chain it keeps
 // no completed run as a reason to skip one: a pass closes only what is owed,
@@ -259,6 +269,21 @@ func (w *purgeWebhookDeliveriesWorker) Timeout(*river.Job[PurgeWebhookDeliveries
 func (w *purgeWebhookDeliveriesWorker) Work(ctx context.Context, job *river.Job[PurgeWebhookDeliveriesArgs]) error {
 	return w.jobs.run(ctx, job.JobRow, ServiceNamePurgeWebhookDeliveries, func(ctx context.Context, deps maintenance.Deps) error {
 		return w.jobs.webhookDeliveries.Run(ctx, deps)
+	})
+}
+
+type purgeOutboxEventsWorker struct {
+	river.WorkerDefaults[PurgeOutboxEventsArgs]
+	jobs *Jobs
+}
+
+func (w *purgeOutboxEventsWorker) Timeout(*river.Job[PurgeOutboxEventsArgs]) time.Duration {
+	return jobTimeout
+}
+
+func (w *purgeOutboxEventsWorker) Work(ctx context.Context, job *river.Job[PurgeOutboxEventsArgs]) error {
+	return w.jobs.run(ctx, job.JobRow, ServiceNamePurgeOutboxEvents, func(ctx context.Context, deps maintenance.Deps) error {
+		return w.jobs.outboxEvents.Run(ctx, deps)
 	})
 }
 

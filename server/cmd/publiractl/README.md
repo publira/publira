@@ -211,6 +211,8 @@ Both take the same flags, which combine: `--event` names one event by its ID, `-
 
 Two kinds of event stay dead, and `outbox requeue` skips them. The auth mail, the form requests, and the sign-up attempt notice — the `*_password_reset_*`, `*_email_change_confirmation_email`, `*_email_verification_*`, `reader_signup_request`, `reader_signup_attempt_notice_email`, and `tenant_admin_invitation_email` types — dropped the token or the form's contents from their payload when they died, so there is nothing left to send: the reader asks for a new mail, and an invitation is resent. A `webhook_delivery` is resent by a Tenant admin from the console instead, which keeps the delivery's record of its attempts. `--event` naming either kind, an event that is not dead, or no event exits `1` saying which.
 
+[`job purge-outbox-events`](#purge-outbox-events) deletes a dead event 30 days after it died, but for the episode announcements it keeps, and neither command finds it after that.
+
 A requeued event of a suspended tenant's mail or push is dropped by the worker rather than sent, as any other is. The commands file nothing in `platform_audit_logs`.
 
 Environment variables:
@@ -562,6 +564,7 @@ The worker's ticker jobs — publishing due episodes, applying free window bound
 | `purge-withdrawn-comments` | Deletes the comments their authors withdrew past the retention window |
 | `purge-orphan-images` | Deletes the image rows and storage objects nothing references |
 | `purge-webhook-deliveries` | Deletes the webhook deliveries delivered or given up more than 30 days ago |
+| `purge-outbox-events` | Deletes the outbox events done or given up more than 30 days ago, but for an episode's announcement |
 | `build-recommend-features` | Rebuilds the daily user and item recommend feature snapshots |
 | `close-royalty-statements` | Closes the royalty statements the tenants on automatic closing are owed |
 | `sync-google-play-voided-purchases` | Takes back the purchases Google Play refunded in the last 30 days |
@@ -826,6 +829,27 @@ Environment variables:
 - `PUBLIRA_CONTENT_STATS_DB_URL`: dedicated connection URL, of a role that reaches every tenant. Falls back to `PUBLIRA_DB_URL`.
 - `PUBLIRA_WEBHOOK_DELIVERY_PURGE_CHUNK_SIZE`: row limit per `DELETE`. Defaults to `1000`, since a delivery given up still carries the body it was to send.
 - `PUBLIRA_WEBHOOK_DELIVERY_PURGE_DRY_RUN`: `true` counts the rows that would be deleted, logs the total, and exits without deleting anything.
+
+The structured log records the cutoff, the chunk size, the rows deleted, the chunk count, and the elapsed time.
+
+## purge-outbox-events
+
+Deletes the `outbox_events` rows that were done or given up more than 30 days before the run, across every tenant and the platform, in chunked `DELETE`s. An event still owed — pending, or processing — is kept whatever its age, and so is a dead one an operator is requeueing at that moment. There is no retention setting: the cutoff is the run's UTC timestamp less 30 days, compared against the event's `updated_at`, which is when it was done or given up.
+
+The rows `outbox_kept_after_finish` names are kept for good: an episode's `episode_published_notification`, and the `member_push_notification` and `notification_email` whose `notification_type` is `episode_published`.
+
+A dead event the purge has deleted can no longer be listed or requeued with [`publiractl outbox`](#outbox).
+
+```bash
+eval "$(task --silent dev-env:env)"
+PUBLIRA_OUTBOX_EVENT_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-outbox-events
+```
+
+Environment variables:
+
+- `PUBLIRA_CONTENT_STATS_DB_URL`: dedicated connection URL, of a role that reaches every tenant. Falls back to `PUBLIRA_DB_URL`.
+- `PUBLIRA_OUTBOX_EVENT_PURGE_CHUNK_SIZE`: row limit per `DELETE`. Defaults to `1000`.
+- `PUBLIRA_OUTBOX_EVENT_PURGE_DRY_RUN`: `true` counts the rows that would be deleted, logs the total, and exits without deleting anything.
 
 The structured log records the cutoff, the chunk size, the rows deleted, the chunk count, and the elapsed time.
 

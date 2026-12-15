@@ -2,10 +2,10 @@
 title: Audit logs
 description: What the Platform Console's audit log and a tenant's audit log record, who can read each, and what neither records.
 published: 2026-10-21
-updated: 2026-10-28
+updated: 2026-12-15
 ---
 
-An install keeps two audit logs that never share entries: the Platform Console's, for what operators and `publiractl` change, and each tenant's, for what its staff change in the tenant console. Entries are never deleted, and the database refuses every role Publira's processes connect as any change to one, save the one it makes itself when the account that acted is deleted and the entry keeps that account's name and public ID in its place. Either log can be [exported as CSV](#exporting-a-log) a period at a time.
+An install keeps two audit logs that never share entries: the Platform Console's, for what operators and `publiractl` change, and each tenant's, for what its staff change in the tenant console. Neither has a retention period, as [How long entries are kept](#how-long-entries-are-kept) describes, and the database refuses every role Publira's processes connect as any change to an entry, save the one it makes itself when the account that acted is deleted and the entry keeps that account's name and public ID in its place. Either log can be [exported as CSV](#exporting-a-log) a period at a time.
 
 ## The Platform Console's log
 
@@ -24,6 +24,15 @@ It records:
 ## A tenant's log
 
 Each tenant's **Audit logs**, under **Administration** in its console, records what its staff do there, two-step verification included, and only its Tenant admins can read it. What it records is in [Audit log](../../4-console/3-setup/8-audit-log.md). It cannot be read from the Platform Console, and what you change for a tenant from the Platform Console or `publiractl` is recorded in the Platform Console's log, not the tenant's.
+
+## How long entries are kept
+
+No purge reaches either log, and no retention period on [Platform defaults and policies](../9-platform-policies.md#retention) applies to them:
+
+- **A tenant's log** is kept for as long as the tenant is. [Deleting the tenant](../2-tenants.md#deleting-a-tenant) erases it with everything else the install keeps for the tenant.
+- **The Platform Console's log** is kept for as long as the install is. Deleting a tenant leaves the entries about it there, the request and the deletion among them.
+
+An entry keeps everything it recorded for all that time, the actor's name and the client address included. A log is the record a publisher's auditor reads, and Publira only ever adds to it, so no role its processes connect as can delete an entry.
 
 ## Exporting a log
 
