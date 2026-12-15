@@ -189,12 +189,22 @@ func TestRegisterWebPushDeviceStoresSubscription(t *testing.T) {
 }
 
 func TestRegisterPushDeviceRejectsAnUnusableRequest(t *testing.T) {
+	_, publicKey, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatalf("GenerateVAPIDKeys: %v", err)
+	}
 	tests := []struct {
 		name      string
 		token     string
 		platform  publirav1.PushPlatform
 		tokenType publirav1.PushTokenType
 		endpoint  string
+		p256dh    string
+		auth      string
+		// readsWebPushKey marks a Web registration refused only after the
+		// handler has read the VAPID public key, which is where the
+		// subscription's own fields start being checked.
+		readsWebPushKey bool
 	}{
 		{
 			name:     "empty token",
@@ -223,6 +233,54 @@ func TestRegisterPushDeviceRejectsAnUnusableRequest(t *testing.T) {
 			tokenType: publirav1.PushTokenType_PUSH_TOKEN_TYPE_INSTALLATION_ID,
 			endpoint:  "https://push.example.test/subscription",
 		},
+		{
+			name:     "android registration with an endpoint",
+			token:    "device-token",
+			platform: publirav1.PushPlatform_PUSH_PLATFORM_ANDROID,
+			endpoint: "https://push.example.test/subscription",
+		},
+		{
+			name:     "android registration with p256dh",
+			token:    "device-token",
+			platform: publirav1.PushPlatform_PUSH_PLATFORM_ANDROID,
+			p256dh:   "p256dh",
+		},
+		{
+			name:     "ios registration with auth",
+			token:    "device-token",
+			platform: publirav1.PushPlatform_PUSH_PLATFORM_IOS,
+			auth:     "auth",
+		},
+		{
+			name:            "web endpoint over plain http",
+			platform:        publirav1.PushPlatform_PUSH_PLATFORM_WEB,
+			endpoint:        "http://push.example.test/subscription",
+			p256dh:          "p256dh",
+			auth:            "auth",
+			readsWebPushKey: true,
+		},
+		{
+			name:            "web endpoint with userinfo",
+			platform:        publirav1.PushPlatform_PUSH_PLATFORM_WEB,
+			endpoint:        "https://user:secret@push.example.test/subscription",
+			p256dh:          "p256dh",
+			auth:            "auth",
+			readsWebPushKey: true,
+		},
+		{
+			name:            "web subscription without p256dh",
+			platform:        publirav1.PushPlatform_PUSH_PLATFORM_WEB,
+			endpoint:        "https://push.example.test/subscription",
+			auth:            "auth",
+			readsWebPushKey: true,
+		},
+		{
+			name:            "web subscription without auth",
+			platform:        publirav1.PushPlatform_PUSH_PLATFORM_WEB,
+			endpoint:        "https://push.example.test/subscription",
+			p256dh:          "p256dh",
+			readsWebPushKey: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -233,6 +291,12 @@ func TestRegisterPushDeviceRejectsAnUnusableRequest(t *testing.T) {
 			client, mock := newNotificationClient(t, tenantID, userID, now)
 			expectLegalPagesAgreed(mock, tenantID, userID)
 			expectPushDeviceCharge(mock, tenantID)
+			if tt.readsWebPushKey {
+				expectPublishedWebPushPublicKey(mock, publicKey)
+			}
+			// Nothing past this point is expected: a refused registration
+			// opens no transaction and stores no row, so a check that lets
+			// the request through fails on the unexpected write.
 
 			_, err := client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
 				Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -240,6 +304,8 @@ func TestRegisterPushDeviceRejectsAnUnusableRequest(t *testing.T) {
 				Platform:  tt.platform,
 				TokenType: tt.tokenType,
 				Endpoint:  tt.endpoint,
+				P256Dh:    tt.p256dh,
+				Auth:      tt.auth,
 			})
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("RegisterPushDevice code = %v, want invalid_argument", connect.CodeOf(err))
@@ -325,6 +391,24 @@ func TestUnregisterPushDeviceUsesWebPushEndpoint(t *testing.T) {
 	}
 	if !resp.Unregistered {
 		t.Fatal("unregistered = false, want true")
+	}
+	assertPublicExpectations(t, mock)
+}
+
+func TestUnregisterPushDeviceRejectsAnEmptyToken(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectPushDeviceCharge(mock, tenantID)
+
+	_, err := client.UnregisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.UnregisterPushDeviceRequest{
+		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Token:    "   ",
+		Endpoint: " ",
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UnregisterPushDevice code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	assertPublicExpectations(t, mock)
 }
