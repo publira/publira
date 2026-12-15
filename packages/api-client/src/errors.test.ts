@@ -17,6 +17,7 @@ import {
   RPC_FIELD_VIOLATION_REASON,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
+  rpcErrorRawMessage,
   rpcErrorReasonMetadataNumber,
 } from "./errors";
 
@@ -40,7 +41,7 @@ const tenantRefusal = (reason: string, code = Code.FailedPrecondition) =>
 /**
  * Stands in for an error that crossed a `"use cache"` boundary in development:
  * React Flight re-creates it from `name` and `message`, so `code` /
- * `rawMessage` are gone.
+ * `rawMessage` are gone and only Connect's `[code]` prefix is left.
  */
 const rehydratedConnectError = (message: string): Error => {
   const error = new Error(message);
@@ -56,10 +57,17 @@ describe("rpcErrorCode", () => {
     );
   });
 
-  it("an error re-created at a cache boundary in development is restored from the message prefix", () => {
+  // Classified the same as the production shape below, so a catch outside the
+  // cache scope fails in development as well, where it is found.
+  it("an error re-created at a cache boundary in development is null", () => {
     expect(
       rpcErrorCode(rehydratedConnectError("[permission_denied] not published"))
-    ).toBe(Code.PermissionDenied);
+    ).toBeNull();
+    expect(
+      rpcErrorDisposition(
+        rehydratedConnectError("[permission_denied] not published")
+      )
+    ).toBe("unexpected");
   });
 
   // React Flight's production client re-creates a thrown error as this generic
@@ -99,6 +107,20 @@ describe("rpcErrorCode", () => {
 
   it("an unknown prefix is null", () => {
     expect(rpcErrorCode(new Error("[teapot] nope"))).toBeNull();
+  });
+});
+
+describe("rpcErrorRawMessage", () => {
+  it("a ConnectError gives its message without the code prefix", () => {
+    expect(
+      rpcErrorRawMessage(new ConnectError("port is closed", Code.Unavailable))
+    ).toBe("port is closed");
+  });
+
+  it("an error re-created at a cache boundary in development is null", () => {
+    expect(
+      rpcErrorRawMessage(rehydratedConnectError("[unavailable] port is closed"))
+    ).toBeNull();
   });
 });
 

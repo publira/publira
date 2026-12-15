@@ -71,11 +71,11 @@ export const dropFailedCacheEntry = (): void => {
  *
  * Classification stays **inside** the cache scope, which is the other reason
  * this shape is the one that works: Next.js re-creates an error that crossed a
- * `"use cache"` boundary from its name and message in development and from
- * nothing but a digest in production, where the outside `catch` receives
- * React's generic `Error`, so `Code` — and with it `rpcErrorDisposition()` and
- * `rpcErrorMessage()` — is gone by the time an outside `catch` sees it. Build
- * the message here, where the `ConnectError` is still intact.
+ * `"use cache"` boundary as a plain `Error`, from its name and message in
+ * development and from nothing but a digest in production, and in neither
+ * build is it a `ConnectError`. `Code` — and with it `rpcErrorDisposition()`
+ * and `rpcErrorMessage()` — is gone by the time an outside `catch` sees it.
+ * Build the message here, where the `ConnectError` is still intact.
  *
  * That is also why the failure carries a `message` rather than the error.
  * React Flight encodes a returned `Error` value as a bare placeholder, which
