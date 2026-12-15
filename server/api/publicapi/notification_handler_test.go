@@ -60,6 +60,7 @@ func newNotificationClient(
 ) (publirav1connect.NotificationServiceClient, sqlmock.Sqlmock) {
 	t.Helper()
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	return publirav1connect.NewNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock
@@ -71,6 +72,7 @@ func TestNotificationListSuccess(t *testing.T) {
 	notificationID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListNotificationsForUserDesc)).
 		WithArgs(userID, tenantID, sql.NullString{String: "web", Valid: true}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
@@ -103,6 +105,7 @@ func TestNotificationListDatabaseErrorIsHidden(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListNotificationsForUserDesc)).
 		WithArgs(userID, tenantID, sql.NullString{String: "web", Valid: true}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
@@ -125,6 +128,7 @@ func TestNotificationListInvalidToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	req := &publirav1.ListNotificationsRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -143,6 +147,7 @@ func TestNotificationCountUnread(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountUnreadNotificationsForUser)).
 		WithArgs(tenantID, userID, sql.NullString{String: "web", Valid: true}).
@@ -168,6 +173,7 @@ func TestNotificationMarkAsReadNotFound(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkNotificationAsRead)).
 		WithArgs(userID, notificationID, tenantID).
@@ -190,6 +196,7 @@ func TestNotificationMarkAsReadInvalidID(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectMemberScope(mock, userID)
 
 	_, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkNotificationAsReadRequest{
 		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -208,6 +215,7 @@ func TestNotificationMarkAllAsRead(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllNotificationsAsRead)).
 		WithArgs(userID, tenantID, sql.NullString{String: "web", Valid: true}).
@@ -232,6 +240,7 @@ func TestNotificationMarkAllAsReadRejectsOverflow(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllNotificationsAsRead)).
 		WithArgs(userID, tenantID, sql.NullString{String: "web", Valid: true}).
@@ -255,6 +264,7 @@ func TestNotificationListFirstPageReportsNextToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
 
 	rows := notificationColumns()
@@ -292,6 +302,7 @@ func TestNotificationListNamesTheCallingSurface(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
 
 	rows := notificationColumns()
@@ -318,8 +329,10 @@ func TestNotificationListNamesTheCallingSurface(t *testing.T) {
 		t.Fatalf("next_token keys = %v, want the app surface first", next.Keys)
 	}
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	_, err = client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
 		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:   resp.NextToken,
@@ -337,6 +350,7 @@ func TestNotificationCountUnreadOnTheApp(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountUnreadNotificationsForUser)).
 		WithArgs(tenantID, userID, sql.NullString{String: "app", Valid: true}).

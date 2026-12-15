@@ -50,6 +50,7 @@ func TestCatalogListPublishedLabelsFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	// The handler over-fetches by one row; that extra row is what says another
@@ -91,6 +92,7 @@ func TestCatalogListPublishedLabelsCarriesPublishedSeriesCount(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := labelColumns().
@@ -126,6 +128,7 @@ func TestCatalogListPublishedLabelsFollowsPreviousTokenBackwards(t *testing.T) {
 	newerID := uuid.Must(uuid.NewV7())
 	olderAt := now.Add(-2 * time.Minute)
 	newerAt := now.Add(-time.Minute)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), olderID, "LABEL002", "Older", olderAt), newerID, "LABEL001", "Newer", newerAt)
@@ -165,6 +168,7 @@ func TestCatalogListPublishedLabelsEmptyPageKeepsAWayBack(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-time.Minute)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsDesc)).
@@ -200,6 +204,7 @@ func TestCatalogListPublishedLabelsRejectsBrokenToken(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -218,6 +223,7 @@ func TestCatalogListPublishedLabelsReadsTheAppSurface(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), labelID, "LABEL001", "App Label", now), uuid.Must(uuid.NewV7()), "LABEL002", "Older", now.Add(-time.Minute))
@@ -249,6 +255,7 @@ func TestCatalogListPublishedLabelsRejectsATokenFromAnotherSurface(t *testing.T)
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -268,6 +275,7 @@ func TestCatalogListPublishedLabelsBindsTheTokenToHasPublishedSeries(t *testing.
 	tenantID := uuid.Must(uuid.NewV7())
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), labelID, "LABEL001", "Busy", now), uuid.Must(uuid.NewV7()), "LABEL002", "Older", now.Add(-time.Minute))
@@ -320,6 +328,7 @@ func TestCatalogListPublishedLabelsRejectsATokenFromTheOtherFilter(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -342,6 +351,7 @@ func TestCatalogListPublishedLabelsVariantLookupErrorIsReturned(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	imageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := labelColumns().AddRow(labelID, "LABEL001", "Label", now, imageID, now, int32(0))
@@ -378,6 +388,7 @@ func TestCatalogGetPublishedLabelDetailSuccess(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABEL000001").
@@ -426,6 +437,7 @@ func TestCatalogGetPublishedLabelDetailReturnsLabelWithNoSeries(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABELEMPTY1").
@@ -457,6 +469,7 @@ func TestCatalogGetPublishedLabelDetailNotFound(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "MISSING00001").
@@ -479,6 +492,7 @@ func TestCatalogGetPublishedLabelDetailFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(3)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
@@ -522,6 +536,7 @@ func TestCatalogGetPublishedLabelDetailRejectsInvalidToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABEL000001").

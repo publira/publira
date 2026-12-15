@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -83,9 +84,10 @@ func TestUploadTenantBrandMarkRefusesWithoutTheTermsAccepted(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	client := publiraadminv1connect.NewTenantBrandMarkServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UploadTenantBrandMark(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UploadTenantBrandMarkRequest{
@@ -135,9 +137,10 @@ func TestUploadTenantBrandMarkRejectsAnInvalidField(t *testing.T) {
 			now := time.Now()
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
-			expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 			req := valid()
 			req.Tenant = &publirattypesv1.TenantContext{TenantId: tenantID.String()}
@@ -159,9 +162,10 @@ func TestUploadTenantBrandMarkStoresTheImageWithItsConsentAndDropsTheOneItReplac
 	userID := uuid.Must(uuid.NewV7())
 	previousImageID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	storedImageID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockTenantForUpdate)).
@@ -231,9 +235,10 @@ func TestDeleteTenantBrandMarkDropsTheMarkAndItsImage(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	imageID := uuid.MustParse("33333333-3333-4333-8333-333333333333")
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockTenantForUpdate)).

@@ -42,6 +42,7 @@ func newReadGuardedClients(t *testing.T) readGuardedClients {
 	// than resource_exhausted.
 	server := newAPIServer(db, dbmodels.New(db), nil, testutil.TokenManager(), nil, slog.Default(), readerGuards{}, nil, nil)
 	server.readGuard = readguard.New(testutil.Limiter(), platformpolicy.Fixed(platformpolicy.Defaults()))
+	server.acquireTenantConn = acquireMockTenantConn(db)
 	resolver := clientip.New(clientip.Config{TrustedProxies: clientip.DefaultTrustedProxies})
 	testServer := httptest.NewServer(resolver.Middleware(handlerFromServer(server)))
 	t.Cleanup(testServer.Close)

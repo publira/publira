@@ -29,8 +29,9 @@ func viewerPreferencesFromRow(row dbmodels.UserViewerPreference) *publirav1.View
 
 // scopeViewerPreferencesUser applies the member half of the
 // user_viewer_preferences policy to the request connection, so a reader reads
-// and rewrites their own row and reaches nobody else's. Direct handler tests use
-// sqlmock and borrow no request connection.
+// and rewrites their own row and reaches nobody else's. A handler called
+// directly, outside the interceptor that borrows it, has no request connection
+// to scope.
 func (s *apiServer) scopeViewerPreferencesUser(ctx context.Context, userID uuid.UUID) error {
 	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
 	if !ok {

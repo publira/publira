@@ -23,6 +23,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -44,8 +45,9 @@ func TestCreateEpisodeSuccess(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	scheduledAtJST := now.Add(2 * time.Hour).In(time.FixedZone("JST", 9*60*60)).Truncate(time.Second)
 	scheduledAtUTC := scheduledAtJST.UTC()
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
@@ -110,8 +112,9 @@ func TestCreateEpisodePublishesAtOnceWhenScheduledAtHasPassed(t *testing.T) {
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	scheduledAt := now.Add(-time.Hour).Truncate(time.Second)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
@@ -240,8 +243,9 @@ func TestCreateEpisodeAppendsWhenOrderIndexUnset(t *testing.T) {
 	seriesID := testSeriesID
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
@@ -287,8 +291,9 @@ func TestCreateEpisodeRollsBackWhenListingInsertFails(t *testing.T) {
 	seriesID := testSeriesID
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
@@ -399,8 +404,9 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Microsecond)
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			if tc.request != nil && tc.request.Tenant != nil {
 				tc.request.Tenant.TenantId = tenantID.String()
@@ -619,8 +625,9 @@ func TestUploadEpisodeImagesSuccess(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
@@ -691,8 +698,9 @@ func TestListEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 	episodeID := testEpisodeID
 	imageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
@@ -730,9 +738,10 @@ func TestReorderEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 	image1ID := uuid.Must(uuid.NewV7())
 	image2ID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
 	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
@@ -835,8 +844,9 @@ func TestUploadEpisodeImagesValidationAndBoundary(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Microsecond)
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			if tc.request != nil && tc.request.Tenant != nil {
 				tc.request.Tenant.TenantId = tenantID.String()
@@ -865,8 +875,9 @@ func TestUploadEpisodeImagesGeneratesDerivatives(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
@@ -930,8 +941,9 @@ func TestUploadEpisodeImagesArchiveSuccess(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
@@ -1039,8 +1051,9 @@ func TestUploadEpisodeImagesArchiveValidationAndBoundary(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Microsecond)
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			if tc.request != nil && tc.request.Tenant != nil {
 				tc.request.Tenant.TenantId = tenantID.String()
@@ -1147,8 +1160,9 @@ func TestUpdateEpisodePublishScheduleValidationAndTimezone(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Microsecond)
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 			if tc.setup != nil {
@@ -1346,7 +1360,8 @@ func newEpisodeClient(
 ) (publiraadminv1connect.AdminSeriesServiceClient, sqlmock.Sqlmock, string) {
 	t.Helper()
 	testServer, mock := newTestAdminServer(t)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	return publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock, sessionToken
@@ -1566,6 +1581,7 @@ func TestListEpisodesEmptyPageKeepsAWayBack(t *testing.T) {
 				t.Fatalf("recovery token = %q, want %q", recoveryToken, wantRecoveryToken)
 			}
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 			recoveryRows := addEpisodeRow(episodeColumns(), boundaryID, "EP002", 2)
@@ -1967,8 +1983,9 @@ func TestUploadEpisodeImagesWithoutPlatformStorage(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
@@ -2025,8 +2042,9 @@ func TestUploadEpisodeImagesWritesEveryVariantToOnePinnedStore(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := testEpisodeID
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)

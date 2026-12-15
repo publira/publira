@@ -240,6 +240,7 @@ func TestGetTenantIncludesTheme(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -335,6 +336,7 @@ func TestGetTenantReadsTheSiteCopyInTheReadersLocale(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -373,6 +375,7 @@ func TestGetTenantAnswersTheTaxRateAndTheInvoiceDetails(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -417,6 +420,7 @@ func TestGetTenantStatesNoRateAfterAChangeToNone(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -453,6 +457,7 @@ func TestGetTenantRefusesAnUnsupportedLocale(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT001", time.Now())
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -472,6 +477,7 @@ func TestGetTenantFailsWhenTheSiteCopyCannotBeRead(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT001", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -501,6 +507,7 @@ func TestGetTenantIncludesBrandingImageVariants(t *testing.T) {
 	logoImageID := uuid.Must(uuid.NewV7())
 	signInImageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -600,6 +607,7 @@ func TestGetTenantAnswersNoThemeWithoutAThemeRow(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -640,6 +648,7 @@ func TestGetTenantAnswersTheBrandMarksWithoutWhoAcceptedThem(t *testing.T) {
 	badgeImageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
 	acceptedAt := now.Add(-time.Hour)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -751,6 +760,7 @@ func TestGetTenantFailsWhenTheBrandingCannotBeRead(t *testing.T) {
 			env := newPublicPaymentServer(t, nil)
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Second)
+			expectTenantScope(env.mock, tenantID, now)
 			expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 			env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 				WithArgs(tenantID).
@@ -782,6 +792,7 @@ func TestGetTenantReturnsConfiguredTimezone(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookupWithTimezone(mock, tenantID, "TENANT001", now, "America/Los_Angeles")
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -820,6 +831,7 @@ func TestGetTenantFallsBackToDefaultTimezone(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookupWithTimezone(mock, tenantID, "TENANT001", now, "")
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -858,6 +870,7 @@ func TestGetTenantReturnsConfiguredDefaultLocale(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookupWithDefaultLocale(mock, tenantID, "TENANT001", now, "en")
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -912,6 +925,7 @@ func TestGetTenantFailsOnAnUnusableStoredLocale(t *testing.T) {
 
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now()
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookupWithDefaultLocale(mock, tenantID, "TENANT001", now, tt.stored)
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -931,6 +945,7 @@ func TestGetTenantReportsWhetherPaymentsCanBeAccepted(t *testing.T) {
 	env := newPublicPaymentServer(t, encryptor)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -970,6 +985,7 @@ func TestGetTenantDoesNotAcceptPaymentsWithUndecryptableSettings(t *testing.T) {
 	env := newPublicPaymentServer(t, nil)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -1026,6 +1042,7 @@ func TestGetTenantReportsTheTenantCommentMode(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now()
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
 			expectTenantConfigWithCommentMode(mock, tenantID, now, tc.mode)
 			expectNoSiteCopy(mock, tenantID)
@@ -1064,6 +1081,7 @@ func TestGetTenantReportsTheConfigDefaultsWithoutAConfigRow(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -1113,6 +1131,7 @@ func TestGetTenantFailsWhenTheConfigCannotBeRead(t *testing.T) {
 	env := newPublicPaymentServer(t, nil)
 	readFailure := errors.New("connection reset")
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(env.mock, tenantID, time.Now())
 	expectTenantLookup(env.mock, tenantID, "TENANT001", time.Now())
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
@@ -1139,6 +1158,7 @@ func TestGetTenantFailsOnAnUnsupportedCommentMode(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectTenantConfigWithCommentMode(mock, tenantID, now, "members_only")
 
@@ -1208,6 +1228,7 @@ func TestGetTenantReportsTheTenantAgeVerification(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now()
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
 			expectTenantAgeVerification(mock, tenantID, now, tc.stored)
 			expectNoSiteCopy(mock, tenantID)
@@ -1245,6 +1266,7 @@ func TestGetTenantFailsOnAnUnsupportedAgeVerification(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectTenantAgeVerification(mock, tenantID, now, "everything")
 
@@ -1277,6 +1299,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now()
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
 			if tc.stored == "" {
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
@@ -1325,6 +1348,7 @@ func TestGetTenantFailsOnAnUnsupportedAppPurchaseRoute(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectTenantConfigWithAppPurchaseRoute(mock, tenantID, now, "coins")
 
@@ -1398,6 +1422,7 @@ func TestGetTenantLeavesOutAStoreWhoseKeyDoesNotDecrypt(t *testing.T) {
 		t.Fatalf("EncryptString: %v", err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 	expectTenantConfigWithAppPurchaseRoute(env.mock, tenantID, now, "store")
 	expectNoSiteCopy(env.mock, tenantID)
@@ -1491,6 +1516,7 @@ func TestGetTenantFailsWhenThePaymentSettingsCannotBeRead(t *testing.T) {
 			env := newPublicPaymentServer(t, nil)
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Second)
+			expectTenantScope(env.mock, tenantID, now)
 			expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 			expectTenantConfigWithAppPurchaseRoute(env.mock, tenantID, now, "store")
 			expectNoSiteCopy(env.mock, tenantID)
@@ -1521,6 +1547,7 @@ func TestGetTenantFailsWhenTheWebPushKeyCannotBeRead(t *testing.T) {
 	readFailure := errors.New("connection reset by peer")
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Second)
+	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookup(env.mock, tenantID, "TENANT001", now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).

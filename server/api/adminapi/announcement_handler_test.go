@@ -80,9 +80,10 @@ func newAnnouncementClient(
 ) (publiraadminv1connect.AdminAnnouncementServiceClient, sqlmock.Sqlmock, string) {
 	t.Helper()
 	testServer, mock := newTestAdminServer(t)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 	return publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock, sessionToken
 }
 
@@ -101,8 +102,9 @@ func TestCreateAnnouncementRefusesATenantAuditor(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAuditor)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, auth.RoleTenantAuditor)
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
@@ -127,10 +129,11 @@ func TestCreateAnnouncementWritesEveryTranslationAndQueuesOneNotificationEvent(t
 	actorID := uuid.Must(uuid.NewV7())
 	announcementID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateAnnouncement)).
@@ -211,10 +214,11 @@ func TestCreateAnnouncementStoresAndRecordsItsDelivery(t *testing.T) {
 			actorID := uuid.Must(uuid.NewV7())
 			announcementID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC().Truncate(time.Microsecond)
-			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "editor")
+			sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
-			expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+			expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 			mock.ExpectBegin()
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateAnnouncement)).
@@ -708,8 +712,9 @@ func TestListAnnouncementsEmptyPageKeepsAWayBack(t *testing.T) {
 				t.Fatalf("recovery token = %q, want %q", recoveryToken, wantRecoveryToken)
 			}
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
-			expectActiveSessionLookupWithRole(mock, tenantID, actorID, sessionToken, now, "tenant_admin")
+			expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 			recoveryRows := announcementColumns()
 			if test.direction == pagination.Forward {
 				recoveryRows = addAnnouncementRow(recoveryRows, boundaryID, tenantID, "Boundary", "body", "", now)

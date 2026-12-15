@@ -4,12 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/netip"
 	"slices"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -98,6 +96,12 @@ type apiServer struct {
 	// and to put a case on 29 February or a minute either side of the tenant's
 	// midnight, which the wall clock reaches only on its own schedule.
 	now func() time.Time
+	// acquireTenantConn binds a connection to one tenant for the whole of a
+	// request, on the read replica when onReplica allows it and the replica
+	// has caught up. It is [apiServer.acquireRequestConn] but in the sqlmock
+	// tests, which hand over a connection of their mock instead, so a request
+	// there still passes the tenant lookup and the suspension check beside it.
+	acquireTenantConn func(ctx context.Context, tenantID uuid.UUID, onReplica bool) (*sql.Conn, func(), error)
 }
 
 type webPushPublicKeySource interface {
@@ -173,24 +177,23 @@ func (s *apiServer) queriesFor(ctx context.Context) Querier {
 }
 
 // beginTenantTx starts a transaction on the request's tenant-scoped connection.
-// Falling back to s.db.BeginTx would leave RLS: that path borrows a different
-// pool connection that has never set app.current_tenant_id. sqlmock tests skip
-// the interceptor, so they are the only callers allowed to begin on the pool.
+// There is no fallback to s.db.BeginTx: that path borrows a different pool
+// connection that has never set app.current_tenant_id, and would leave RLS.
 func (s *apiServer) beginTenantTx(ctx context.Context) (*sql.Tx, error) {
 	if conn, ok := rpcmiddleware.TenantConnFromContext(ctx); ok {
 		return conn.BeginTx(ctx, nil)
 	}
-	if isSQLMockDB(s.db) {
-		return s.db.BeginTx(ctx, nil)
-	}
 	return nil, errors.New("tenant-scoped connection is required to begin a transaction")
 }
 
-func isSQLMockDB(db *sql.DB) bool {
-	if db == nil {
-		return false
+// acquireRequestConn is acquireTenantConn outside the sqlmock tests: the read
+// replica's pools when onReplica allows the replica, the primary otherwise.
+func (s *apiServer) acquireRequestConn(ctx context.Context, tenantID uuid.UUID, onReplica bool) (*sql.Conn, func(), error) {
+	if onReplica {
+		conn, release, _, err := s.reads.Acquire(ctx, tenantID)
+		return conn, release, err
 	}
-	return strings.Contains(strings.ToLower(fmt.Sprintf("%T", db.Driver())), "sqlmock")
+	return tenantconn.Acquire(ctx, s.db, tenantID, s.logger)
 }
 
 // ServiceName is the service.name this namespace's spans carry. The three
@@ -293,7 +296,7 @@ func newAPIServer(
 		DB:      db,
 		Logger:  logger,
 	})
-	return &apiServer{
+	server := &apiServer{
 		db:               db,
 		reads:            readreplica.Pools{Primary: db, Logger: logger},
 		queries:          queries,
@@ -314,6 +317,8 @@ func newAPIServer(
 		disposable:       disposabledomains.New(guards.policy, nil, logger),
 		now:              time.Now,
 	}
+	server.acquireTenantConn = server.acquireRequestConn
+	return server
 }
 
 func handlerFromServer(server *apiServer) http.Handler {
@@ -380,9 +385,6 @@ func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 		if s.db == nil {
 			return next(ctx)
 		}
-		if isSQLMockDB(s.db) {
-			return next(ctx)
-		}
 
 		tenantReq, ok := req.(tenantScopedRequest)
 		if !ok {
@@ -394,13 +396,7 @@ func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 			return err
 		}
 
-		var conn *sql.Conn
-		var release func()
-		if answeredOnReplica(spec.Procedure, rpcmiddleware.RequestHeader(ctx)) {
-			conn, release, _, err = s.reads.Acquire(ctx, tenantID)
-		} else {
-			conn, release, err = tenantconn.Acquire(ctx, s.db, tenantID, s.logger)
-		}
+		conn, release, err := s.acquireTenantConn(ctx, tenantID, answeredOnReplica(spec.Procedure, rpcmiddleware.RequestHeader(ctx)))
 		if err != nil {
 			return s.internalDBError(ctx, "failed to acquire tenant connection", err, "tenant_id", tenantID.String())
 		}

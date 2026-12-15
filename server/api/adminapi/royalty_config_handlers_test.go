@@ -13,6 +13,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -42,13 +43,14 @@ func newRoyaltyConfigClient(t *testing.T) (publiraadminv1connect.AdminRoyaltySer
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	tenantID := uuid.Must(uuid.NewV7())
-	return publiraadminv1connect.NewAdminRoyaltyServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL))), mock, issueTestAdminToken(tenantID.String(), testUserPublicID, "editor"), tenantID
+	return publiraadminv1connect.NewAdminRoyaltyServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL))), mock, issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin), tenantID
 }
 
 func expectRoyaltyConfigAdmin(mock sqlmock.Sqlmock, tenantID uuid.UUID, token string, now time.Time) uuid.UUID {
 	userID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, token, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, token, now)
 	return userID
 }
 

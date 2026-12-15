@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -106,7 +107,7 @@ func TestUpdatePlatformEmailSettingsKeepsExistingPassword(t *testing.T) {
 		WithArgs("smtp.example.com", int32(587), "mailer", existingEncrypted, "starttls", "no-reply@example.com", sql.NullString{String: "reply@example.com", Valid: true}).
 		WillReturnRows(sqlmock.NewRows(platformSMTPColumns()).
 			AddRow(true, "smtp.example.com", 587, "mailer", existingEncrypted, "starttls", "no-reply@example.com", "reply@example.com", now, now, 4))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_email_settings_updated", "smtp_config", "platform")
 	mock.ExpectCommit()
 
 	resp, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), emailUpdateRequest(3))
@@ -156,7 +157,7 @@ func TestUpdatePlatformEmailSettingsCreatesTheRowForRevisionZero(t *testing.T) {
 		WithArgs("smtp.example.com", int32(587), "mailer", sqlmock.AnyArg(), "starttls", "no-reply@example.com", sql.NullString{String: "reply@example.com", Valid: true}).
 		WillReturnRows(sqlmock.NewRows(platformSMTPColumns()).
 			AddRow(true, "smtp.example.com", 587, "mailer", "enc:v1:k1:nonce:ciphertext", "starttls", "no-reply@example.com", "reply@example.com", now, now, 1))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_email_settings_updated", "smtp_config", "platform")
 	mock.ExpectCommit()
 
 	req := emailUpdateRequest(0)
@@ -262,7 +263,7 @@ func TestSendPlatformSmtpTestEmailUsesRequestSettings(t *testing.T) {
 	actorID := uuid.Must(uuid.NewV7())
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_smtp_test_email_sent", "smtp_config", "platform")
 
 	ctx := context.WithValue(context.Background(), platformActorContextKey{}, platformActor{
 		UserID: actorID,
@@ -334,12 +335,11 @@ func TestSendPlatformSmtpTestEmailRefusesAUsernameWithoutEncryption(t *testing.T
 func TestGetPlatformEmailSettingsRejectsNonPlatformRole(t *testing.T) {
 	ts, mock := newIntegrationTestServer(t)
 	now := time.Now()
-	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	expectIntegrationAuth(mock, tenantID, userID, "tenant_admin", now)
+	token := expectOperatorAuth(mock, userID, auth.RoleTenantAdmin, now)
 
 	client := publirasplatformv1connect.NewPlatformEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.GetPlatformEmailSettings(testutil.WithBearer(context.Background(), issueTestPlatformToken("PLATUSER001", integrationPlatformRole)), &publirasplatformv1.GetPlatformEmailSettingsRequest{})
+	_, err := client.GetPlatformEmailSettings(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetPlatformEmailSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("GetPlatformEmailSettings code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -408,7 +408,7 @@ func TestSendPlatformSmtpTestEmailReportsTheFailureReason(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	server.tester = &smtpTesterStub{err: errors.New("535 5.7.8 authentication failed")}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "platform_smtp_test_email_sent", "smtp_config", "platform")
 
 	_, err := server.SendPlatformSmtpTestEmail(newEmailSettingsActorContext(), &publirasplatformv1.SendPlatformSmtpTestEmailRequest{
 		RecipientType:      publirasplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,

@@ -27,6 +27,7 @@ func TestPagesListPublishedPagesSuccess(t *testing.T) {
 	versionID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPagesForTenant)).
 		WithArgs("en", tenantID).
@@ -75,6 +76,7 @@ func TestPagesListPublishedPageSlugsSuccess(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPageSlugsForTenant)).
 		WithArgs(tenantID).
@@ -109,6 +111,7 @@ func TestPagesGetPublishedPageSuccess(t *testing.T) {
 	// The translation was retitled after the page itself last changed.
 	retitledAt := now.Add(time.Hour)
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// Lookup normalizes client slug "privacy" → "/privacy" to match admin storage.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
@@ -150,23 +153,28 @@ func TestPagesGetPublishedPageSuccess(t *testing.T) {
 
 func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 	t.Run("empty-slug", func(t *testing.T) {
-		// Validation fails before tenant lookup when slug is empty.
-		testServer, _ := newTestPublicServer(t)
+		// Validation fails before the handler reads anything past the tenant
+		// the request is bound to.
+		testServer, mock := newTestPublicServer(t)
+		tenantID := uuid.MustParse("00000000-0000-7000-8000-000000000001")
+		expectTenantScope(mock, tenantID, time.Now())
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 		_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: "00000000-0000-7000-8000-000000000001"},
+			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 			Slug:   " ",
 		})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
 		}
+		assertPublicExpectations(t, mock)
 	})
 
 	t.Run("unsupported-locale", func(t *testing.T) {
 		testServer, mock := newTestPublicServer(t)
 
 		tenantID := uuid.Must(uuid.NewV7())
+		expectTenantScope(mock, tenantID, time.Now())
 		expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -186,6 +194,7 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 
 		tenantID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 			WithArgs("ja", tenantID, "/missing").
@@ -211,6 +220,7 @@ func TestPagesGetPublishedPageDatabaseErrorIsHidden(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 		WithArgs("ja", tenantID, "/privacy").
@@ -235,6 +245,7 @@ func TestPagesGetPublishedPagePreservesContextCanceled(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 		WithArgs("ja", tenantID, "/privacy").

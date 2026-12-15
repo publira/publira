@@ -37,6 +37,7 @@ func TestAuthRequestEmailChangeTakesExactlyOneConfirmation(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now().UTC()
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
 			expectLegalPagesAgreed(mock, tenantID, userID)

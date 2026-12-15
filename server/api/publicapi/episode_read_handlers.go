@@ -26,8 +26,8 @@ const (
 
 // scopeEpisodeReadUser applies the member part of the RLS policies that guard
 // a reader's own history — episode_reads and episode_reading_positions — to the
-// request connection. Direct handler tests use sqlmock and therefore have no
-// request connection to scope.
+// request connection. A handler called directly, outside the interceptor that
+// borrows it, has no request connection to scope.
 func (s *apiServer) scopeEpisodeReadUser(ctx context.Context, userID uuid.UUID) error {
 	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
 	if !ok {

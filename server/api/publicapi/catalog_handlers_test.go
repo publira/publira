@@ -51,6 +51,7 @@ func TestCatalogListPublishedSeriesSuccess(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	seriesImageID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantID, "web", false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(21)).
@@ -163,6 +164,7 @@ func TestCatalogListPublishedSeriesFirstPageReportsNextToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// The handler asks for one id past the page to learn that a next page exists.
 	ids := newSeriesIDs(3)
@@ -204,6 +206,7 @@ func TestCatalogListPublishedSeriesFollowsNextToken(t *testing.T) {
 	boundaryPublishedAt := now.Add(-time.Second)
 	token := webToken(pagination.Forward, "published_at_desc", boundaryPublishedAt.Format(time.RFC3339Nano), boundaryID.String())
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(1)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
@@ -245,6 +248,7 @@ func TestCatalogListPublishedSeriesFollowsPreviousTokenBackwards(t *testing.T) {
 	boundaryPublishedAt := now.Add(-10 * time.Second)
 	token := webToken(pagination.Backward, "published_at_desc", boundaryPublishedAt.Format(time.RFC3339Nano), boundaryID.String())
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// A backward page scans ascending, so the oldest id of the page comes first.
 	olderID := uuid.Must(uuid.NewV7())
@@ -296,6 +300,7 @@ func TestCatalogListPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 			sortKey, sortArg := test.boundarySortKey(now)
 			token := webToken(test.direction, test.orderName, sortKey, boundaryID.String())
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs(withScanLocale(test.wantQuery, tenantID, "web", false, nil, nil, nil, nil, nil, boundaryID, false, sortArg, int32(21))...).
@@ -424,6 +429,7 @@ func TestCatalogListPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing.T
 				seriesInclusiveKey,
 			)
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs(withScanLocale(test.wantQuery, tenantID, "web", false, nil, nil, nil, nil, nil, boundaryID, true, sortArg, int32(21))...).
@@ -487,6 +493,7 @@ func TestCatalogListPublishedSeriesSortsByRequestedOrder(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 
 			tenantID := uuid.Must(uuid.NewV7())
+			expectTenantScope(mock, tenantID, time.Now())
 			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs(withScanLocale(test.wantQuery, tenantID, "web", false, nil, nil, nil, nil, nil, nil, false, nil, int32(21))...).
@@ -513,6 +520,7 @@ func TestCatalogListPublishedSeriesTitleTokenCarriesTheTitleKey(t *testing.T) {
 	boundaryID := uuid.Must(uuid.NewV7())
 	token := webToken(pagination.Forward, "title_asc+locale:ja", "Series 001", boundaryID.String())
 
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, nil, boundaryID, false, "Series 001", int32(21)).
@@ -536,6 +544,7 @@ func TestCatalogListPublishedSeriesRejectsTokenFromAnotherOrder(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	token := webToken(pagination.Forward, "published_at_desc", time.Now().UTC().Format(time.RFC3339Nano), uuid.Must(uuid.NewV7()).String())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -555,6 +564,7 @@ func TestCatalogListPublishedSeriesRejectsUnknownOrder(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -576,6 +586,7 @@ func TestCatalogListPublishedSeriesRejectsUnknownFourthKey(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	token := webToken(
 		pagination.Forward,
@@ -604,6 +615,7 @@ func TestCatalogListPublishedSeriesRejectsBrokenToken(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -623,6 +635,7 @@ func TestCatalogListPublishedSeriesLimitOutOfRangeUsesDefault(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantID, "web", false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(21)).
@@ -648,6 +661,7 @@ func TestCatalogListPublishedSeriesTenantIsolation(t *testing.T) {
 	now := time.Now()
 	seriesAID := uuid.Must(uuid.NewV7())
 	seriesBID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantAID, now)
 	expectTenantLookup(mock, tenantAID, "TENANT_A", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantAID, "web", false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(21)).
@@ -656,6 +670,7 @@ func TestCatalogListPublishedSeriesTenantIsolation(t *testing.T) {
 		WithArgs("web", "ja", tenantAID, sqlmock.AnyArg()).
 		WillReturnRows(seriesDetailColumns().
 			AddRow(seriesAID, "SERIES_A", "Series A", "Synopsis A", "ja", "ongoing", []byte("{}"), "all", now, nil, nil, int32(0), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte(`{}`)))
+	expectTenantScope(mock, tenantBID, now)
 	expectTenantLookup(mock, tenantBID, "TENANT_B", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantBID, "web", false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(21)).
@@ -721,6 +736,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	seriesImageID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIESPUB", tenantID).
@@ -880,6 +896,7 @@ func TestCatalogGetEpisodeDetailReportsTheSeriesAgeRating(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -924,6 +941,7 @@ func TestCatalogGetEpisodeDetailFailsOnAStoredRatingItDoesNotKnow(t *testing.T) 
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -947,6 +965,7 @@ func TestCatalogGetSeriesDetailReturnsNotFoundForMissingSeries(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIES_MISSING", tenantID).
@@ -970,6 +989,7 @@ func TestCatalogGetSeriesDetailDatabaseErrorIsHidden(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIESPUB", tenantID).
@@ -994,6 +1014,7 @@ func TestCatalogGetSeriesDetailPreservesContextCanceled(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIESPUB", tenantID).
@@ -1015,6 +1036,7 @@ func TestCatalogListPublishedSeriesDatabaseErrorIsHidden(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantID, "web", false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(21)).
@@ -1083,6 +1105,7 @@ func TestCatalogGetEpisodeDetailTenantBoundary(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			now := time.Now()
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 				WithArgs("ja", tenantID, nil, tc.publicID, "web").
@@ -1271,6 +1294,7 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 			userID := uuid.Must(uuid.NewV7())
 			now := time.Now()
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 				WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -1386,6 +1410,7 @@ func TestCatalogGetEpisodeDetailCarriesItsNeighbors(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE002", "web").
@@ -1441,6 +1466,7 @@ func TestCatalogGetEpisodeDetailMarksAPricedNeighborInAFreeWindowAsFree(t *testi
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -1493,6 +1519,7 @@ func TestCatalogGetEpisodeDetailLeavesAMissingNeighborUnset(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
@@ -1555,6 +1582,7 @@ func TestCatalogGetEpisodeDetailAnswersWithoutTheEyeCatchWhenItsReadFails(t *tes
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").

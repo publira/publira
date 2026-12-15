@@ -124,8 +124,8 @@ func mapAdminNotificationFromRow(row notificationPageRow) *publiraadminv1.AdminN
 
 // scopeNotificationRecipient applies the member half of the notifications and
 // notification_reads policies to the request connection, so the bell shows
-// only the signed-in admin's own rows. Direct handler tests use sqlmock and
-// therefore borrow no request connection.
+// only the signed-in admin's own rows. A handler called directly, outside the
+// interceptor that borrows it, has no request connection to scope.
 func (s *adminServer) scopeNotificationRecipient(ctx context.Context, userID uuid.UUID) error {
 	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
 	if !ok {

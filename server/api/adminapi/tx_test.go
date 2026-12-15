@@ -37,29 +37,17 @@ func TestBeginTenantTxUsesContextConn(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-func TestBeginTenantTxFallsBackToSQLMockDB(t *testing.T) {
+// A server holding a pool still refuses to begin on it: a connection borrowed
+// from the pool has never set app.current_tenant_id.
+func TestBeginTenantTxRequiresTenantConn(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	mock.ExpectBegin()
-	mock.ExpectCommit()
-
-	tx, err := (&adminServer{db: db}).beginTenantTx(context.Background())
-	if err != nil {
-		t.Fatalf("beginTenantTx: %v", err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatalf("commit: %v", err)
+	if _, err := (&adminServer{db: db}).beginTenantTx(context.Background()); err == nil {
+		t.Fatal("beginTenantTx succeeded on the pool, without a tenant-scoped connection")
 	}
 	assertExpectations(t, mock)
-}
-
-func TestBeginTenantTxRequiresTenantConnOutsideSQLMock(t *testing.T) {
-	_, err := (&adminServer{}).beginTenantTx(context.Background())
-	if err == nil {
-		t.Fatal("beginTenantTx succeeded without a tenant-scoped connection")
-	}
 }

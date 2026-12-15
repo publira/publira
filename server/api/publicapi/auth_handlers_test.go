@@ -106,6 +106,7 @@ func newAnnouncementClient(
 ) (publirav1connect.AuthServiceClient, sqlmock.Sqlmock) {
 	t.Helper()
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	return publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock
@@ -131,6 +132,7 @@ func TestAuthListAnnouncementsSuccess(t *testing.T) {
 	announcementID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newAnnouncementClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserDesc)).
 		WithArgs("ja", uuid.NullUUID{UUID: userID, Valid: true}, tenantID, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
@@ -164,6 +166,7 @@ func TestAuthListAnnouncementsFirstPageReportsNextToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newAnnouncementClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserDesc)).
@@ -207,6 +210,7 @@ func TestAuthListAnnouncementsFollowsNextToken(t *testing.T) {
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-time.Minute)
 	client, mock := newAnnouncementClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserDesc)).
 		WithArgs("ja", uuid.NullUUID{UUID: userID, Valid: true}, tenantID, boundaryID, false, boundaryAt, int32(3)).
@@ -236,6 +240,7 @@ func TestAuthListAnnouncementsFollowsPreviousTokenBackwards(t *testing.T) {
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-10 * time.Minute)
 	client, mock := newAnnouncementClient(t, tenantID, userID, now)
+	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserAsc)).
 		WithArgs("ja", uuid.NullUUID{UUID: userID, Valid: true}, tenantID, boundaryID, false, boundaryAt, int32(3)).
@@ -295,6 +300,7 @@ func TestAuthListAnnouncementsEmptyPageKeepsAWayBack(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Microsecond)
 			boundaryID := uuid.Must(uuid.NewV7())
 			client, mock := newAnnouncementClient(t, tenantID, userID, now)
+			expectMemberScope(mock, userID)
 
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs("ja", uuid.NullUUID{UUID: userID, Valid: true}, tenantID, boundaryID, false, now, int32(21)).
@@ -317,8 +323,10 @@ func TestAuthListAnnouncementsEmptyPageKeepsAWayBack(t *testing.T) {
 				t.Fatalf("recovery token = %q, want %q", recoveryToken, wantRecoveryToken)
 			}
 
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
+			expectMemberScope(mock, userID)
 			recoveryRows := addAnnouncementRow(announcementColumns(), boundaryID, tenantID, "boundary", now)
 			if test.direction == pagination.Forward {
 				recoveryRows = addAnnouncementRow(recoveryRows, uuid.Must(uuid.NewV7()), tenantID, "newer", now.Add(time.Minute))
@@ -372,6 +380,7 @@ func TestAuthListAnnouncementsEmptyRecoveryPageDropsBothTokens(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Microsecond)
 			boundaryID := uuid.Must(uuid.NewV7())
 			client, mock := newAnnouncementClient(t, tenantID, userID, now)
+			expectMemberScope(mock, userID)
 
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs("ja", uuid.NullUUID{UUID: userID, Valid: true}, tenantID, boundaryID, true, now, int32(21)).
@@ -441,6 +450,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 		announcementID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		client, mock := newAnnouncementClient(t, tenantID, userID, now)
+		expectMemberScope(mock, userID)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAnnouncementForUser)).
 			WithArgs("ja", userID, announcementID, tenantID).
@@ -501,6 +511,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 		announcementID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 		client, mock := newAnnouncementClient(t, tenantID, userID, now)
+		expectMemberScope(mock, userID)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAnnouncementForUser)).
 			WithArgs("ja", userID, announcementID, tenantID).
@@ -526,6 +537,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 		announcementID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 		client, mock := newAnnouncementClient(t, tenantID, userID, now)
+		expectMemberScope(mock, userID)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAnnouncementForUser)).
 			WithArgs("ja", userID, announcementID, tenantID).
@@ -555,9 +567,11 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		announcementID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
+		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
 			WithArgs(announcementID, tenantID, userID).
 			WillReturnRows(sqlmock.NewRows([]string{"announcement_id", "user_id", "read_at", "tenant_id"}).
@@ -585,6 +599,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		userID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
@@ -609,9 +624,11 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		announcementID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 
+		expectTenantScope(mock, tenantID, now)
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
+		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
 			WithArgs(announcementID, tenantID, userID).
 			WillReturnRows(sqlmock.NewRows([]string{"announcement_id", "user_id", "read_at", "tenant_id"}))
@@ -636,9 +653,11 @@ func TestAuthMarkAllAnnouncementsAsRead(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectMemberScope(mock, userID)
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllAnnouncementsAsRead)).
 		WithArgs(tenantID, userID).
 		WillReturnResult(sqlmock.NewResult(0, 3))

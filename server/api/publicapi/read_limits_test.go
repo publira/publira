@@ -24,7 +24,7 @@ func newReadLimitHandler(t *testing.T) (http.Handler, sqlmock.Sqlmock) {
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	return mustPublicHandler(t, db, dbmodels.New(db), nil), mock
+	return mustMockPublicHandler(t, db, dbmodels.New(db), nil), mock
 }
 
 // Every procedure reads at most its bound of one request, and one byte more is

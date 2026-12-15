@@ -249,7 +249,7 @@ func TestPlatformAuthRequestEmailChangeSuccess(t *testing.T) {
 	}
 	mock.ExpectCommit()
 
-	resp, err := server.RequestEmailChange(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	resp, err := server.RequestEmailChange(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    "platform@example.com",
 		NewEmail:        "next@example.com",
 		CurrentPassword: "current-password",
@@ -364,9 +364,9 @@ func TestPlatformAuthGetMeSuccess(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, userID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	resp, err := server.GetMe(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	resp, err := server.GetMe(bearerHandlerContext(t, token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
 	if err != nil {
 		t.Fatalf("GetMe: %v", err)
 	}
@@ -380,7 +380,7 @@ func TestPlatformAuthLogoutRecordsTheSessionItEnds(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
-	token := issueTestPlatformToken("PLATUSER001", rolePlatformOperator)
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 	claims, err := testutil.TokenManager().Verify(token, auth.AudiencePlatform)
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
@@ -390,7 +390,6 @@ func TestPlatformAuthLogoutRecordsTheSessionItEnds(t *testing.T) {
 		t.Fatal("the test token names no session")
 	}
 
-	expectOperatorAuth(mock, userID, rolePlatformOperator, now)
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.RecordPlatformUserSessionSignedOut)).
 		WithArgs(sessionID, userID, expiresAt).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -411,7 +410,7 @@ func TestPlatformAuthLogoutWithASignedOutTokenRecordsNothing(t *testing.T) {
 		WithArgs(sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 
-	if _, err := server.Logout(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", rolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
+	if _, err := server.Logout(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -423,11 +422,11 @@ func TestPlatformAuthLogoutFailsWhenTheSessionCannotBeRecorded(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	userID := uuid.Must(uuid.NewV7())
 
-	expectOperatorAuth(mock, userID, rolePlatformOperator, time.Now())
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, time.Now())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.RecordPlatformUserSessionSignedOut)).
 		WillReturnError(errors.New("connection reset"))
 
-	_, err := server.Logout(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", rolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceLogoutRequest{})
+	_, err := server.Logout(bearerHandlerContext(t, token), &publirasplatformv1.PlatformAuthServiceLogoutRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("Logout code = %v, want internal", connect.CodeOf(err))
 	}

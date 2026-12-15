@@ -12,6 +12,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -87,6 +88,7 @@ func TestAdminGetTenantByDomainFailsOnAnUnusableStoredLocale(t *testing.T) {
 func TestAdminRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	ts, mock := newTestAdminServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
+	expectTenantScope(mock, tenantID, time.Now())
 	expectTenantLookup(mock, tenantID, "TENANT001", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertOutboxEvent)).
 		WithArgs(
@@ -161,9 +163,10 @@ func TestUpdateTenantConfigRecordsItsInvalidationBeforeCommitting(t *testing.T) 
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	expectSiteCopyLockedAs(mock, tenantID, "ja", sqlmock.NewRows(tenantConfigTranslationColumns()))
@@ -192,9 +195,10 @@ func TestUpdateTenantConfigDeletesTheCopyOfALocaleItClears(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	expectSiteCopyLockedAs(mock, tenantID, "en", tenantSiteCopyRow(tenantID, "en", now))
@@ -229,9 +233,10 @@ func TestUpdateTenantConfigWritesNothingWhenTheCopyIsUnchanged(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	expectSiteCopyLockedAs(mock, tenantID, "ja", tenantSiteCopyRow(tenantID, "ja", now))
@@ -255,14 +260,15 @@ func TestTenantConfigRefusesALocaleTheTenantDoesNotOffer(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
 	client := publiraadminv1connect.NewAdminAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	expectOnlyJapanese := func() {
+		expectTenantScope(mock, tenantID, now)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID)).
 			WithArgs(tenantID).
 			WillReturnRows(sqlmock.NewRows(tenantColumns()).
 				AddRow(tenantID, "TENANT001", "tenant.example", "Tenant", now, "active", nil, "UTC", "ja", "{ja}", nil, nil))
-		expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+		expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	}
 
 	expectOnlyJapanese()
@@ -291,9 +297,10 @@ func TestGetTenantConfigReadsOnlyTheLocaleAsked(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_auditor")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAuditor)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_auditor")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigTranslation)).
 		WithArgs(tenantID, "en").
 		WillReturnError(sql.ErrNoRows)
@@ -320,9 +327,10 @@ func TestUpdateTenantConfigRollsBackWhenItsInvalidationCannotBeRecorded(t *testi
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, "tenant_admin")
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookupWithRole(mock, tenantID, userID, sessionToken, now, "tenant_admin")
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	mock.ExpectBegin()
 	expectSiteCopyLockedAs(mock, tenantID, "ja", sqlmock.NewRows(tenantConfigTranslationColumns()))

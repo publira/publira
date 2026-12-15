@@ -28,6 +28,7 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 	purchaseID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -105,6 +106,7 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -160,6 +162,7 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	purchaseID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -233,6 +236,7 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -303,6 +307,7 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -382,6 +387,7 @@ func TestPurchaseListForwardPageReturnsNeighborTokens(t *testing.T) {
 	secondAt := firstAt.Add(-time.Minute)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -425,6 +431,7 @@ func TestPurchaseListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *testing
 	middleAt := oldestAt.Add(time.Minute)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesAsc)).
@@ -493,6 +500,7 @@ func TestPurchaseListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 			cursorAt := now.Add(-time.Minute)
 
 			testServer, mock := newTestPublicServer(t)
+			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(tt.query)).
@@ -543,6 +551,7 @@ func TestPurchaseListRejectsInvalidToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
@@ -561,6 +570,7 @@ func TestPurchaseListRequiresSignIn(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

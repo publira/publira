@@ -4,10 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -69,7 +71,12 @@ func operatorTestUserColumns() []string {
 	return []string{"id", "public_id", "email", "password_hash", "name", "status", "created_at", "credentials_version"}
 }
 
+// issueTestPlatformToken signs userPublicID in to the Platform Console as role,
+// which has to be one of the roles [auth] defines.
 func issueTestPlatformToken(userPublicID, role string) string {
+	if !slices.Contains([]string{auth.RolePlatformSuperAdmin, auth.RolePlatformOperator, auth.RolePlatformAuditor, auth.RoleTenantAdmin, auth.RoleTenantEditor, auth.RoleTenantAuditor}, role) {
+		panic(fmt.Sprintf("issueTestPlatformToken: %q is not a role", role))
+	}
 	token, _, err := testutil.TokenManager().Issue(
 		userPublicID,
 		auth.AudiencePlatform,
@@ -88,7 +95,13 @@ func operatorTestColumns() []string {
 	return []string{"id", "public_id", "email", "name", "role", "status", "created_at"}
 }
 
-func expectOperatorAuth(mock sqlmock.Sqlmock, userID uuid.UUID, role string, now time.Time) {
+// expectOperatorAuth expects the reads that verify an operator's session,
+// answering PLATUSER001, active and holding role, and returns a token for that
+// session issued with the same role. The server reads the role from the
+// database on every request rather than from the token, so the two are stated
+// once, here, rather than apart where they could disagree.
+func expectOperatorAuth(mock sqlmock.Sqlmock, userID uuid.UUID, role string, now time.Time) string {
+	token := issueTestPlatformToken("PLATUSER001", role)
 	expectSessionNotSignedOut(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByPublicID)).
 		WithArgs("PLATUSER001").
@@ -98,6 +111,7 @@ func expectOperatorAuth(mock sqlmock.Sqlmock, userID uuid.UUID, role string, now
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformUserRoles)).
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(role))
+	return token
 }
 
 // newOperatorActorContext signs a platform_operator in, as the authentication
@@ -110,9 +124,23 @@ func newOperatorActorContext(userID uuid.UUID) context.Context {
 	})
 }
 
-func expectOperatorAuditLogInsert(mock sqlmock.Sqlmock) {
+// expectOperatorAuditLogInsert expects the entry an operator's change files,
+// naming action and the target it was made to: targetType and targetID are
+// empty for an entry that names none.
+func expectOperatorAuditLogInsert(mock sqlmock.Sqlmock, action, targetType, targetID string) {
+	anyArg := sqlmock.AnyArg()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertPlatformAuditLog)).
+		WithArgs(anyArg, anyArg, anyArg, action, nullableArg(targetType), nullableArg(targetID), anyArg, anyArg, anyArg, anyArg, anyArg, anyArg, anyArg, anyArg).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
+// nullableArg is a nullable text column's value as the driver is sent it: NULL
+// for an empty string.
+func nullableArg(value string) driver.Value {
+	if value == "" {
+		return nil
+	}
+	return value
 }
 
 func assertOperatorHandlerExpectations(t *testing.T, mock sqlmock.Sqlmock) {
@@ -123,12 +151,6 @@ func assertOperatorHandlerExpectations(t *testing.T, mock sqlmock.Sqlmock) {
 }
 
 // HTTP/Connect Integration Test Helpers
-
-// Constants for HTTP integration tests (Connect RPC via NewHandler)
-const (
-	integrationSessionToken = "platform-session-token"
-	integrationPlatformRole = "platform_operator"
-)
 
 // testSupportedLocalesRow is a tenants.supported_locales value as the driver
 // returns it: every locale, the set a tenant that predates the choice offers.
@@ -204,29 +226,11 @@ func validIntegrationCreateTenantRequest() *publirasplatformv1.CreateTenantReque
 	}
 }
 
-func expectIntegrationAuth(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID, role string, now time.Time) {
-	_ = tenantID
-	expectSessionNotSignedOut(mock)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByPublicID)).
-		WithArgs("PLATUSER001").
-		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
-			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
-
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformUserRoles)).
-		WithArgs(userID).
-		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(role))
-}
-
 func assertIntegrationExpectations(t *testing.T, mock sqlmock.Sqlmock) {
 	t.Helper()
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet SQL expectations: %v", err)
 	}
-}
-
-func expectIntegrationAuditLogInsert(mock sqlmock.Sqlmock) {
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertPlatformAuditLog)).
-		WillReturnResult(sqlmock.NewResult(0, 1))
 }
 
 func duplicatePublicIDError() error {

@@ -42,6 +42,7 @@ func TestAuthGetPinnedAnnouncementAnswersWithoutASession(t *testing.T) {
 	until := now.Add(24 * time.Hour)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPinnedAnnouncementForTenant)).
 		WithArgs("ja", tenantID).
@@ -82,6 +83,7 @@ func TestAuthGetPinnedAnnouncementIsEmptyWhenNothingIsPinned(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPinnedAnnouncementForTenant)).
 		WithArgs("ja", tenantID).
@@ -129,6 +131,7 @@ func TestAuthListAnnouncementsAnswersAVisitorWithNoSession(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
 	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserDesc)).
 		WithArgs("ja", uuid.NullUUID{}, tenantID, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).

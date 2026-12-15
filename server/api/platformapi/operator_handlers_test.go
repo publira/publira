@@ -13,6 +13,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -41,7 +42,7 @@ func TestListOperatorsFirstPageReportsNextToken(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	actorID := uuid.Must(uuid.NewV7())
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
-	expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsDesc)).
 		WithArgs(uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(addOperatorRow(
@@ -52,7 +53,7 @@ func TestListOperatorsFirstPageReportsNextToken(t *testing.T) {
 			ids[2], "PLATUSER003", now.Add(-2*time.Minute),
 		))
 
-	resp, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{Limit: 2})
+	resp, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListOperators: %v", err)
 	}
@@ -81,14 +82,14 @@ func TestListOperatorsFollowsNextToken(t *testing.T) {
 	boundaryAt := now.Add(-time.Minute)
 	resultID := uuid.Must(uuid.NewV7())
 	resultAt := now.Add(-2 * time.Minute)
-	expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsDesc)).
 		WithArgs(boundaryID, false, boundaryAt, int32(3)).
 		WillReturnRows(addOperatorRow(
 			sqlmock.NewRows(operatorTestColumns()), resultID, "PLATUSER003", resultAt,
 		))
 
-	resp, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{
+	resp, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 	})
@@ -121,7 +122,7 @@ func TestListOperatorsFollowsPreviousTokenBackwards(t *testing.T) {
 	actorID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-10 * time.Minute)
-	expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsAsc)).
 		WithArgs(boundaryID, false, boundaryAt, int32(3)).
 		WillReturnRows(addOperatorRow(
@@ -129,7 +130,7 @@ func TestListOperatorsFollowsPreviousTokenBackwards(t *testing.T) {
 			uuid.Must(uuid.NewV7()), "PLATUSER001", now.Add(-time.Minute),
 		))
 
-	resp, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{
+	resp, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Backward, boundaryAt, boundaryID),
 	})
@@ -165,12 +166,12 @@ func TestListOperatorsEmptyPageReturnsOneRecoveryToken(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Microsecond)
 			actorID := uuid.Must(uuid.NewV7())
 			boundaryID := uuid.Must(uuid.NewV7())
-			expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+			token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.query)).
 				WithArgs(boundaryID, false, now, int32(21)).
 				WillReturnRows(sqlmock.NewRows(operatorTestColumns()))
 
-			resp, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{
+			resp, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{
 				Token: pagination.EncodeTimeUUID(test.direction, now, boundaryID),
 			})
 			if err != nil {
@@ -197,12 +198,12 @@ func TestListOperatorsEmptyRecoveryPageDropsBothTokens(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	actorID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsDesc)).
 		WithArgs(boundaryID, true, now, int32(21)).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()))
 
-	resp, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{
+	resp, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{
 		Token: pagination.EncodeTimeUUIDRecovery(pagination.Forward, now, boundaryID),
 	})
 	if err != nil {
@@ -221,11 +222,11 @@ func TestListOperatorsRejectsInvalidToken(t *testing.T) {
 		pagination.Encode(pagination.Forward, time.Now().Format(time.RFC3339Nano), uuid.Must(uuid.NewV7()).String(), "not-inclusive"),
 	}
 
-	for _, token := range tests {
+	for _, pageToken := range tests {
 		server, mock := newOperatorHandlerTestServer(t)
 		now := time.Now().UTC().Truncate(time.Microsecond)
-		expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), rolePlatformOperator, now)
-		_, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{Token: token})
+		token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
+		_, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{Token: pageToken})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ListOperators code = %v, want invalid_argument", connect.CodeOf(err))
 		}
@@ -239,12 +240,12 @@ func TestListOperatorsRejectsInvalidToken(t *testing.T) {
 func TestListOperatorsHidesDatabaseError(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsDesc)).
 		WithArgs(uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnError(errors.New("relation platform_users does not exist"))
 
-	_, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{})
+	_, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListOperators code = %v, want internal", connect.CodeOf(err))
 	}
@@ -257,12 +258,12 @@ func TestListOperatorsHidesDatabaseError(t *testing.T) {
 func TestListOperatorsPreservesContextCanceled(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformOperatorsDesc)).
 		WithArgs(uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnError(context.Canceled)
 
-	_, err := server.ListOperators(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.ListOperatorsRequest{})
+	_, err := server.ListOperators(bearerHandlerContext(t, token), &publirasplatformv1.ListOperatorsRequest{})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ListOperators error = %v, want context.Canceled", err)
 	}
@@ -274,13 +275,13 @@ func TestGetOperator(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	actorID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, actorID, rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, actorID, auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByPublicID)).
 		WithArgs("PLATUSER002").
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER002", "operator2@example.com", "Operator Two", rolePlatformOperator, "active", now))
 
-	resp, err := server.GetOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.GetOperatorRequest{PublicId: "PLATUSER002"})
+	resp, err := server.GetOperator(bearerHandlerContext(t, token), &publirasplatformv1.GetOperatorRequest{PublicId: "PLATUSER002"})
 	if err != nil {
 		t.Fatalf("GetOperator: %v", err)
 	}
@@ -296,12 +297,12 @@ func TestGetOperator(t *testing.T) {
 func TestGetOperatorNotFound(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByPublicID)).
 		WithArgs("MISSINGUSER1").
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.GetOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.GetOperatorRequest{PublicId: "MISSINGUSER1"})
+	_, err := server.GetOperator(bearerHandlerContext(t, token), &publirasplatformv1.GetOperatorRequest{PublicId: "MISSINGUSER1"})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetOperator code = %v, want not_found", connect.CodeOf(err))
 	}
@@ -311,9 +312,9 @@ func TestGetOperatorNotFound(t *testing.T) {
 func TestGetOperatorRequiresPublicID(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), rolePlatformOperator, now)
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 
-	_, err := server.GetOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.GetOperatorRequest{PublicId: "   "})
+	_, err := server.GetOperator(bearerHandlerContext(t, token), &publirasplatformv1.GetOperatorRequest{PublicId: "   "})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("GetOperator code = %v, want invalid_argument", connect.CodeOf(err))
 	}
@@ -325,7 +326,7 @@ func TestCreateOperatorSuccess(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	newOperatorID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByEmail)).
@@ -350,10 +351,10 @@ func TestCreateOperatorSuccess(t *testing.T) {
 		WithArgs(newOperatorID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(newOperatorID, "PLATNEW001", "new-operator@example.com", "New Operator", "platform_operator", "active", now))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "operator_created", "operator", newOperatorID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.CreateOperatorRequest{
+	resp, err := server.CreateOperator(bearerHandlerContext(t, token), &publirasplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new-operator@example.com",
 		Role:  "platform_operator",
@@ -371,9 +372,9 @@ func TestCreateOperatorRequiresSuperAdmin(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	operatorID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, operatorID, "platform_operator", now)
+	token := expectOperatorAuth(mock, operatorID, auth.RolePlatformOperator, now)
 
-	_, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.CreateOperatorRequest{
+	_, err := server.CreateOperator(bearerHandlerContext(t, token), &publirasplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new-operator@example.com",
 		Role:  "platform_operator",
@@ -432,9 +433,9 @@ func TestCreateOperatorRejectsInvalidInput(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformSuperAdmin, time.Now())
 
-			_, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), tt.req)
+			_, err := server.CreateOperator(bearerHandlerContext(t, token), tt.req)
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("CreateOperator code = %v, want invalid_argument", connect.CodeOf(err))
 			}
@@ -452,7 +453,7 @@ func TestUpdateOperatorRoleSuccess(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -470,10 +471,10 @@ func TestUpdateOperatorRoleSuccess(t *testing.T) {
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER002", "operator2@example.com", "Operator Two", "platform_auditor", "active", now))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "operator_updated", "operator", targetID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.UpdateOperatorRole(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UpdateOperatorRoleRequest{
+	resp, err := server.UpdateOperatorRole(bearerHandlerContext(t, token), &publirasplatformv1.UpdateOperatorRoleRequest{
 		OperatorId: targetID.String(),
 		Role:       "platform_auditor",
 	})
@@ -498,9 +499,9 @@ func TestUpdateOperatorRoleRejectsRoleOutsideOperatorRoles(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformSuperAdmin, time.Now())
 
-			_, err := server.UpdateOperatorRole(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UpdateOperatorRoleRequest{
+			_, err := server.UpdateOperatorRole(bearerHandlerContext(t, token), &publirasplatformv1.UpdateOperatorRoleRequest{
 				OperatorId: uuid.Must(uuid.NewV7()).String(),
 				Role:       tt.role,
 			})
@@ -521,7 +522,7 @@ func TestSuspendOperatorSuccess(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -535,15 +536,15 @@ func TestSuspendOperatorSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.BumpPlatformUserCredentialsVersion)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
-			AddRow(targetID, "PLATUSER001", "platform@example.com", "hash", "User", "active", now, int32(2)))
+			AddRow(targetID, "PLATUSER003", "operator3@example.com", "hash", "Operator Three", "suspended", now, int32(2)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER003", "operator3@example.com", "Operator Three", "platform_operator", "suspended", now))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "operator_suspended", "operator", targetID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.SuspendOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendOperatorRequest{OperatorId: targetID.String()})
+	resp, err := server.SuspendOperator(bearerHandlerContext(t, token), &publirasplatformv1.SuspendOperatorRequest{OperatorId: targetID.String()})
 	if err != nil {
 		t.Fatalf("SuspendOperator: %v", err)
 	}
@@ -558,7 +559,7 @@ func TestUnsuspendOperatorRejectsInvalidState(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -567,7 +568,7 @@ func TestUnsuspendOperatorRejectsInvalidState(t *testing.T) {
 			AddRow(targetID, "PLATUSER004", "operator4@example.com", "Operator Four", "platform_operator", "active", now))
 	mock.ExpectRollback()
 
-	_, err := server.UnsuspendOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UnsuspendOperatorRequest{OperatorId: targetID.String()})
+	_, err := server.UnsuspendOperator(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendOperatorRequest{OperatorId: targetID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("UnsuspendOperator code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -579,7 +580,7 @@ func TestDeactivateOperatorSuccess(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -593,15 +594,15 @@ func TestDeactivateOperatorSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.BumpPlatformUserCredentialsVersion)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
-			AddRow(targetID, "PLATUSER001", "platform@example.com", "hash", "User", "active", now, int32(2)))
+			AddRow(targetID, "PLATUSER005", "operator5@example.com", "hash", "Operator Five", "inactive", now, int32(2)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER005", "operator5@example.com", "Operator Five", "platform_operator", "inactive", now))
-	expectOperatorAuditLogInsert(mock)
+	expectOperatorAuditLogInsert(mock, "operator_deleted", "operator", targetID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.DeactivateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
+	resp, err := server.DeactivateOperator(bearerHandlerContext(t, token), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
 	if err != nil {
 		t.Fatalf("DeactivateOperator: %v", err)
 	}
@@ -615,9 +616,9 @@ func TestDeactivateOperatorRequiresSuperAdmin(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	operatorID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, operatorID, "platform_operator", now)
+	token := expectOperatorAuth(mock, operatorID, auth.RolePlatformOperator, now)
 
-	_, err := server.DeactivateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: uuid.Must(uuid.NewV7()).String()})
+	_, err := server.DeactivateOperator(bearerHandlerContext(t, token), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: uuid.Must(uuid.NewV7()).String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeactivateOperator code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -628,7 +629,7 @@ func TestDeactivateOperatorSelfDeactivationForbidden(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -637,7 +638,7 @@ func TestDeactivateOperatorSelfDeactivationForbidden(t *testing.T) {
 			AddRow(adminID, "PLATUSER001", "platform@example.com", "Platform User", "platform_super_admin", "active", now))
 	mock.ExpectRollback()
 
-	_, err := server.DeactivateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: adminID.String()})
+	_, err := server.DeactivateOperator(bearerHandlerContext(t, token), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: adminID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("DeactivateOperator code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -649,7 +650,7 @@ func TestDeactivateOperatorAlreadyInactiveRejected(t *testing.T) {
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
 	targetID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
@@ -658,7 +659,7 @@ func TestDeactivateOperatorAlreadyInactiveRejected(t *testing.T) {
 			AddRow(targetID, "PLATUSER006", "operator6@example.com", "Operator Six", "platform_operator", "inactive", now))
 	mock.ExpectRollback()
 
-	_, err := server.DeactivateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
+	_, err := server.DeactivateOperator(bearerHandlerContext(t, token), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("DeactivateOperator code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -669,9 +670,9 @@ func TestSuspendOperatorRejectsMalformedOperatorID(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	adminID := uuid.Must(uuid.NewV7())
-	expectOperatorAuth(mock, adminID, "platform_super_admin", now)
+	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
-	_, err := server.SuspendOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.SuspendOperatorRequest{OperatorId: "PLATUSER003"})
+	_, err := server.SuspendOperator(bearerHandlerContext(t, token), &publirasplatformv1.SuspendOperatorRequest{OperatorId: "PLATUSER003"})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("SuspendOperator code = %v, want invalid_argument", connect.CodeOf(err))
 	}
