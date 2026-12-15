@@ -2,7 +2,7 @@
 title: Search
 description: Choose the engine the storefront search finds works, authors, and labels with, move from the database to OpenSearch or Elasticsearch, and rebuild the index.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-15
 ---
 
 The search on every tenant's site finds series, authors, and labels through one engine, shared by every tenant. An install starts on the database itself and needs nothing more; OpenSearch or Elasticsearch is an option for an install that wants results ranked by relevance. This page compares the engines, moves the search from one to another, and covers the index an engine keeps.
@@ -97,10 +97,14 @@ A definition is the `settings.analysis` object of the index, as JSON of at most 
 Give a language a definition of its own to search it with that language's plugin: its index is built from that definition, and every other language's from the shared one.
 
 - In the Platform Console, **Text analysis** has a tab for the shared definition, **Shared**, which says which languages use it, and a tab for each language. A language without a definition of its own shows the shared one in its tab, to start from. **Save text analysis** in that tab saves the editor as the language's own definition, and **Use the shared definition** discards it, so the language is built from the shared one again.
-- With `publiractl`, `search set` takes a language's own definition:
+- With `publiractl`, `search set` takes a language's own definition. Name the engine, its URL, its username, and its password again as they were saved, since `search set` replaces every saved setting with the flags it is given:
 
 ```bash
-publiractl search set --engine opensearch --url https://search.example.com --locale-analysis-file ja=japanese-analysis.json
+publiractl search set \
+  --engine opensearch \
+  --url https://search.example.com:9200 \
+  --username publira --password-file /run/secrets/search-password \
+  --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file` takes a language and a file as `LOCALE=FILE`, and `--shared-analysis-for ja` builds that language from the shared definition again. Repeat either for each language; a language neither names keeps what it has, and so does every language when `search set` is run without them. The languages are `ja`, `en`, `ko`, `zh-Hans`, and `zh-Hant`. `publiractl search show` lists the languages that have a definition of their own under **Own analysis**.
