@@ -1,6 +1,6 @@
 ---
 name: organize-github-issues
-description: Create, triage, audit, or reorganize GitHub Issues using consistent titles, issue types, Issue fields, labels, milestones, epics, Sub-issues, dependency Relationships, assignees, and statuses. Use when an agent must create Issues, normalize an existing backlog including closed Issues, remove redundant metadata, estimate Priority or Effort, build an issue hierarchy, start or stop work on an Issue (assigning it and setting its status to In progress), or make GitHub work tracking easier to search and maintain.
+description: Create, triage, audit, or reorganize GitHub Issues using consistent titles, issue types, Issue fields, labels, milestones, epics, Sub-issues, dependency Relationships, assignees, and statuses. Use when an agent must create Issues, normalize an existing backlog including closed Issues, remove redundant metadata, estimate Priority or Effort, build an issue hierarchy, start or stop work on an Issue (assigning it, setting its status to In progress, opening the pull request that closes it, and answering that pull request's review), or make GitHub work tracking easier to search and maintain.
 ---
 
 # Organize GitHub Issues
@@ -85,6 +85,7 @@ The descriptions are the one place the release plan is written down, so nothing 
 - Decide without asking when one milestone is the obvious home for the work.
 - Among the milestones that could hold the work, ask only when two are genuinely equal candidates — for example, whether a piece of work blocks a release or can follow it. Ask the user that one question, naming the candidates, and propose the change to the descriptions that would have settled it, so the answer is written where the next choice reads it instead of being left behind as a precedent. Edit a description only when the user accepts the change.
 - Never create, rename, or close a milestone unless the user asks for it. When no existing milestone fits, ask rather than inventing one.
+- A pull request carries no milestone, and `gh pr create` is not given `--milestone`. It is tied to the Issue it closes by `Fixes #N`, so the release it belongs to is read from that Issue's milestone; a copy on the pull request is one more place for the plan to disagree with itself when the Issue moves.
 
 ## Model hierarchy and sequencing
 
@@ -135,6 +136,8 @@ Only one client gets an Issue when the feature exists because of that client's m
 
 When a feature is left to one client for any other reason, that client's Issue says why in its body. The admin and platform consoles have no mobile counterpart, so none of this applies to them.
 
+The two client Issues land as two pull requests, never one that mixes the web apps and `mobile/`, even when a single Issue names both: the clients are written in different languages and reviewed by different readings, and neither compiles against the other's code. A change to the `locales/*.json` catalogs both generate their copy from goes in the lower pull request of a stack, or lands first on its own, so that each client's pull request builds on a catalog that already has its keys.
+
 ## [Create an Issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue)
 
 1. Search for duplicates, bot-managed equivalents, and suitable existing parents.
@@ -162,10 +165,18 @@ The status is GitHub's [issue status](https://github.blog/changelog/2026-11-23-i
 1. Read the Issue's assignees and status. Stop and report when someone else is assigned or the status is In progress or In review.
 2. Assign the signed-in account with `gh issue edit NUMBER --add-assignee @me`.
 3. Set the status to In progress. Assigning a user moves the Issue to Todo, so do this after step 2.
-4. After the pull request that closes the Issue is open, read the status back. GitHub moves it to In review for an open pull request and leaves it In progress for a draft; set it yourself when it did not move.
-5. When the session ends without a pull request, remove the assignment with `--remove-assignee @me` and set the status back to the one read in step 1.
+4. Open the pull request that closes the Issue as **The pull request that closes an Issue** below describes.
+5. After the pull request is open, read the status back. GitHub moves it to In review for an open pull request and leaves it In progress for a draft; set it yourself when it did not move.
+6. When the session ends without a pull request, remove the assignment with `--remove-assignee @me` and set the status back to the one read in step 1.
 
 Do not set Done to finish work: it closes the Issue before the change has landed, and merging the pull request closes it as Done anyway.
+
+## The pull request that closes an Issue
+
+- Write `Fixes #N` in the pull request body, not only in a commit message, which a squash merge discards, and confirm that `gh pr view <n> --json closingIssuesReferences` names the Issue. The upper layer of a stack opened before `gh stack link` closes no Issue until its body is saved again (`gh pr edit <n> --body-file <file>`) once it is in the stack, and nothing reports the missing link: the Issue simply stays open when the layer merges.
+- Besides the Issue it closes, the body names an Issue only when that tells the reviewer something the hierarchy does not. Leave out sibling and follow-up Issues: each number lists the pull request on that Issue's timeline, repeating what the parent already shows, and a follow-up named after a closing keyword, as in "follow in the pull request that closes #N", is closed by this merge too.
+- A link in the body, in a commit message, or in a file the pull request adds reaches a page a signed-out reader can open now. A page that does not exist yet gets its link from the pull request that creates it, so that the two become reachable together; nothing in a private repository such as `publira/ops` is linked, only named. The body becomes the merge commit message, where a link that 404s stays broken for good.
+- Answer a review comment once the fix is settled — checked against the precedents that decide its shape, tested, and pushed — not once per attempt, which leaves a thread of corrections the reviewer has to read to the end. Correct a mistake in a comment you already posted in that same comment: strike the wrong text through with `~~…~~` and write the correction beside it. Rewriting it so the mistake disappears hides from a reader who already acted on it that it was wrong, and a second comment splits one answer across two places.
 
 ## Normalize a backlog
 
