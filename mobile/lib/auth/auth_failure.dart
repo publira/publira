@@ -27,6 +27,16 @@ enum AuthFailureKind {
   /// field violation with the reason `PASSWORD_TOO_LONG`.
   passwordTooLong,
 
+  /// The tenant does not accept the address, which its email rejection
+  /// settings list or whose domain they list: a field violation with the
+  /// reason `EMAIL_REFUSED` on the field that carried it. The reader gives
+  /// another address rather than sending this one again.
+  emailRefused,
+
+  /// The tenant does not accept addresses from disposable email services, and
+  /// this is one: a field violation with the reason `EMAIL_DISPOSABLE_DOMAIN`.
+  emailDisposableDomain,
+
   /// The API would not take the birth date as a past calendar date.
   birthDateInvalid,
 

@@ -340,6 +340,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return switch (failure) {
       AuthFailureKind.network => messages.errorsRpcUnavailable,
       AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
+      AuthFailureKind.emailRefused => messages.authEmailRefused,
+      AuthFailureKind.emailDisposableDomain =>
+        messages.authEmailDisposableDomain,
       _ => messages.signUpFailed,
     };
   }

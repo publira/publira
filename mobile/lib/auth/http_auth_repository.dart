@@ -811,7 +811,8 @@ class HttpAuthRepository implements AuthRepository {
         );
       }
     } on ConnectException catch (error) {
-      throw _toPasswordLengthFailure(error, 'password') ??
+      throw _toEmailRefusalFailure(error, 'email') ??
+          _toPasswordLengthFailure(error, 'password') ??
           _toMailFailure(error);
     }
   }
@@ -1437,7 +1438,8 @@ class HttpAuthRepository implements AuthRepository {
         ),
       );
     } on ConnectException catch (error) {
-      throw _toAccountFailure(error);
+      throw _toEmailRefusalFailure(error, 'new_email') ??
+          _toAccountFailure(error);
     }
   }
 
@@ -1461,7 +1463,8 @@ class HttpAuthRepository implements AuthRepository {
         ),
       );
     } on ConnectException catch (error) {
-      throw await _toConfirmationFailure(session, error);
+      throw _toEmailRefusalFailure(error, 'new_email') ??
+          await _toConfirmationFailure(session, error);
     }
   }
 
@@ -1483,7 +1486,8 @@ class HttpAuthRepository implements AuthRepository {
         ),
       );
     } on ConnectException catch (error) {
-      throw _toPasskeyConfirmationFailure(error);
+      throw _toEmailRefusalFailure(error, 'new_email') ??
+          _toPasskeyConfirmationFailure(error);
     }
   }
 
@@ -1899,6 +1903,25 @@ class HttpAuthRepository implements AuthRepository {
     if (error.refusedField(field, passwordTooLongReason)) {
       return AuthFailure(
         AuthFailureKind.passwordTooLong,
+        message: error.message,
+      );
+    }
+    return null;
+  }
+
+  /// The refusal of an address the tenant does not accept, named on
+  /// [field], the request field that carried it; `null` for any other
+  /// refusal.
+  AuthFailure? _toEmailRefusalFailure(ConnectException error, String field) {
+    if (error.code != 'invalid_argument') {
+      return null;
+    }
+    if (error.refusedField(field, emailRefusedReason)) {
+      return AuthFailure(AuthFailureKind.emailRefused, message: error.message);
+    }
+    if (error.refusedField(field, emailDisposableDomainReason)) {
+      return AuthFailure(
+        AuthFailureKind.emailDisposableDomain,
         message: error.message,
       );
     }

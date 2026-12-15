@@ -473,6 +473,35 @@ void main() {
     expect(find.byKey(const ValueKey('sign-up-submit')), findsOneWidget);
   });
 
+  group('an address the tenant does not accept', () {
+    for (final (kind, copy) in [
+      (
+        AuthFailureKind.emailRefused,
+        'This site does not accept this email address. '
+            'Use another email address.',
+      ),
+      (
+        AuthFailureKind.emailDisposableDomain,
+        'This site does not accept addresses from disposable email services. '
+            'Use another email address.',
+      ),
+    ]) {
+      testWidgets('asks for another address (${kind.name})', (tester) async {
+        repository.signUpFailure = AuthFailure(kind);
+        await pumpApp(tester);
+
+        await fillSignUpForm(tester);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('sign-up-error')),
+        );
+
+        expect(find.text(copy), findsOneWidget);
+        expect(find.byKey(const ValueKey('sign-up-submit')), findsOneWidget);
+      });
+    }
+  });
+
   testWidgets('the pending state asks for another confirmation email', (
     tester,
   ) async {
