@@ -2,8 +2,8 @@
 title: 검색
 description: 사이트 검색이 작품, 작가, 레이블을 찾는 데 쓰는 엔진을 고르고, 데이터베이스에서 OpenSearch나 Elasticsearch로 옮기고, 인덱스를 다시 구축합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 모든 테넌트 사이트의 검색은 모든 테넌트가 함께 쓰는 엔진 하나로 시리즈, 작가, 레이블을 찾습니다. 설치 환경은 데이터베이스 자체로 시작하며 그 밖에 필요한 것은 없습니다. 관련도순으로 정렬된 결과를 원하는 설치 환경은 OpenSearch나 Elasticsearch를 선택할 수 있습니다. 이 페이지에서는 엔진들을 비교하고, 검색을 한 엔진에서 다른 엔진으로 옮기는 방법과 엔진이 유지하는 인덱스를 설명합니다.
@@ -98,10 +98,14 @@ publiractl search show
 언어를 그 언어의 플러그인으로 검색하려면 그 언어에 자체 정의를 지정하세요. 그 언어의 인덱스는 그 정의로, 다른 모든 언어의 인덱스는 공유 정의로 구축됩니다.
 
 - 플랫폼 콘솔의 **텍스트 분석**에는 공유 정의의 탭인 **공유**가 있어 어느 언어가 그 정의를 쓰는지 보여 주며, 언어마다 탭이 하나씩 있습니다. 자체 정의가 없는 언어의 탭에는 출발점으로 공유 정의가 표시됩니다. 그 탭의 **텍스트 분석 저장**은 편집기의 내용을 그 언어의 자체 정의로 저장하고, **공유 정의 사용**은 자체 정의를 버려 그 언어를 다시 공유 정의로 구축하게 합니다.
-- `publiractl`에서는 `search set`이 언어의 자체 정의를 받습니다.
+- `publiractl`에서는 `search set`이 언어의 자체 정의를 받습니다. `search set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 엔진, URL, 사용자 이름, 비밀번호도 저장할 때와 같게 다시 지정하세요.
 
 ```bash
-publiractl search set --engine opensearch --url https://search.example.com --locale-analysis-file ja=japanese-analysis.json
+publiractl search set \
+  --engine opensearch \
+  --url https://search.example.com:9200 \
+  --username publira --password-file /run/secrets/search-password \
+  --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file`은 언어와 파일을 `LOCALE=FILE` 형식으로 받고, `--shared-analysis-for ja`는 그 언어를 다시 공유 정의로 구축하게 합니다. 언어마다 어느 쪽이든 반복해서 지정하세요. 어느 쪽에도 지정되지 않은 언어는 지금 가진 정의를 유지하며, 둘 다 없이 `search set`을 실행하면 모든 언어가 그렇습니다. 언어는 `ja`, `en`, `ko`, `zh-Hans`, `zh-Hant`입니다. `publiractl search show`는 자체 정의가 있는 언어를 **Own analysis** 아래에 나열합니다.

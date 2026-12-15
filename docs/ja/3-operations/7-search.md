@@ -2,8 +2,8 @@
 title: 検索
 description: ストアフロントで作品、著者、レーベルを探す検索エンジンの選び方と、データベースからOpenSearchやElasticsearchへの切り替え、インデックスの再構築を説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 各テナントのサイトの検索は、すべてのテナントが共有する1つのエンジンでシリーズ、著者、レーベルを探します。インストールは最初データベースそのもので検索するので、ほかに用意するものはありません。結果を関連度順に並べたいインストールでは、OpenSearchかElasticsearchも選べます。このページでは、エンジンの違いと、別のエンジンへの切り替え方、エンジンが持つインデックスを説明します。
@@ -111,10 +111,14 @@ publiractl search show
 ある言語をその言語のプラグインで検索するには、その言語に独自の定義を与えます。その言語のインデックスは独自の定義から、ほかの言語のインデックスは共有の定義から作られます。
 
 - プラットフォーム管理画面の**テキスト解析**には、共有の定義のための**共有**タブと、言語ごとのタブがあります。**共有**タブには、共有の定義を使っている言語が表示されます。独自の定義がない言語のタブには、書き始めの土台として共有の定義が表示されます。そのタブで**テキスト解析を保存**を選ぶとエディターの内容がその言語独自の定義として保存され、**共有の定義を使う**を選ぶと独自の定義は破棄されて、その言語は再び共有の定義から作られます。
-- `publiractl`では、`search set`で言語独自の定義を指定します。
+- `publiractl`では、`search set`で言語独自の定義を指定します。`search set`は保存済みの設定を指定したフラグの値ですべて置き換えるので、エンジン、URL、ユーザー名、パスワードも保存したときと同じものを指定し直してください。
 
 ```bash
-publiractl search set --engine opensearch --url https://search.example.com --locale-analysis-file ja=japanese-analysis.json
+publiractl search set \
+  --engine opensearch \
+  --url https://search.example.com:9200 \
+  --username publira --password-file /run/secrets/search-password \
+  --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file`には、言語とファイルを`LOCALE=FILE`の形で指定します。`--shared-analysis-for ja`を指定すると、その言語は再び共有の定義から作られます。どちらも言語ごとに繰り返し指定できます。どちらにも指定しなかった言語は今の設定のままで、どちらも付けずに`search set`を実行すれば、すべての言語が今の設定のままです。指定できる言語は`ja`、`en`、`ko`、`zh-Hans`、`zh-Hant`です。独自の定義を持つ言語は、`publiractl search show`の**Own analysis**に表示されます。

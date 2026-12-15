@@ -2,8 +2,8 @@
 title: 搜索
 description: 选择网站搜索用于查找作品、作者和书系的引擎，从数据库迁移到OpenSearch或Elasticsearch，以及重建索引。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 每个租户网站上的搜索都通过同一个引擎查找系列、作者和书系，该引擎由所有租户共用。安装实例一开始直接使用数据库本身，无需任何额外组件；希望按相关性对结果排序的安装实例可以选择OpenSearch或Elasticsearch。本页比较各个引擎，介绍如何将搜索从一个引擎迁移到另一个引擎，以及引擎所维护的索引。
@@ -98,10 +98,14 @@ worker进程每30秒查找一次需要构建的索引，填充索引所需的时
 为某种语言提供专属定义，就能用该语言的插件进行搜索：该语言的索引基于这个定义构建，其他语言的索引则基于共享定义构建。
 
 - 在平台控制台中，**文本分析**有一个用于共享定义的标签页**共享**，其中显示哪些语言在使用它，此外每种语言各有一个标签页。没有专属定义的语言会在其标签页中显示共享定义，作为起点。在该标签页中点击**保存文本分析**，会将编辑器中的内容保存为该语言的专属定义，**使用共享定义**则会丢弃专属定义，使该语言重新基于共享定义构建。
-- 使用`publiractl`时，`search set`接收某种语言的专属定义：
+- 使用`publiractl`时，`search set`接收某种语言的专属定义。由于`search set`会用所给的选项替换所有已保存的设置，请按保存时的值重新指定引擎、URL、用户名和密码：
 
 ```bash
-publiractl search set --engine opensearch --url https://search.example.com --locale-analysis-file ja=japanese-analysis.json
+publiractl search set \
+  --engine opensearch \
+  --url https://search.example.com:9200 \
+  --username publira --password-file /run/secrets/search-password \
+  --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file`以`LOCALE=FILE`的形式接收语言和文件，`--shared-analysis-for ja`则使该语言重新基于共享定义构建。每种语言都要分别重复指定；两者都未指定的语言保持原样，不带这些选项运行`search set`时，所有语言都保持原样。语言有`ja`、`en`、`ko`、`zh-Hans`和`zh-Hant`。`publiractl search show`会在**Own analysis**下列出拥有专属定义的语言。
