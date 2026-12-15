@@ -363,6 +363,38 @@ func (q *Queries) LockTenantAdminInvitationByHashForTenant(ctx context.Context, 
 	return i, err
 }
 
+const LockTenantAdminInvitationByIDForTenant = `-- name: LockTenantAdminInvitationByIDForTenant :one
+SELECT id, tenant_id, email, token_hash, expires_at, accepted_at, canceled_at, created_at, updated_at, role
+FROM tenant_admin_invitations
+WHERE tenant_id = $1
+    AND id = $2
+LIMIT 1
+FOR UPDATE
+`
+
+type LockTenantAdminInvitationByIDForTenantParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) LockTenantAdminInvitationByIDForTenant(ctx context.Context, arg LockTenantAdminInvitationByIDForTenantParams) (TenantAdminInvitation, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantAdminInvitationByIDForTenant, arg.TenantID, arg.ID)
+	var i TenantAdminInvitation
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Email,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.AcceptedAt,
+		&i.CanceledAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Role,
+	)
+	return i, err
+}
+
 const MarkTenantAdminInvitationAccepted = `-- name: MarkTenantAdminInvitationAccepted :one
 UPDATE tenant_admin_invitations
 SET accepted_at = COALESCE(accepted_at, NOW()),
@@ -401,6 +433,7 @@ SET token_hash = $3,
     expires_at = $4,
     role = $5,
     canceled_at = NULL,
+    accepted_at = NULL,
     updated_at = NOW()
 WHERE tenant_id = $1
     AND email = $2
@@ -416,7 +449,9 @@ type UpdateTenantAdminInvitationForResendParams struct {
 }
 
 // A resend passes the role the invitation already grants; inviting the same
-// address again passes the role that invitation asks for.
+// address again passes the role that invitation asks for. Either way the row
+// becomes a pending invitation: an address invited again after its account
+// was deleted is invited anew, not reported as having accepted already.
 func (q *Queries) UpdateTenantAdminInvitationForResend(ctx context.Context, arg UpdateTenantAdminInvitationForResendParams) (TenantAdminInvitation, error) {
 	row := q.db.QueryRowContext(ctx, UpdateTenantAdminInvitationForResend,
 		arg.TenantID,
