@@ -944,8 +944,8 @@ message BulkEditEpisodeCreditsRequest {
   reserved 2, 3;
   reserved "series_public_id", "episode_public_ids";
   publira.types.v1.TenantContext tenant = 1;
-  // Exactly one operation per call. It is a oneof so that the share work can
-  // add a rate operation beside these three without changing what they mean.
+  // Exactly one operation per call. It is a oneof so that another operation
+  // can join these without changing what they mean.
   oneof operation {
     AddEpisodeCreditOperation add = 4;
     ReplaceEpisodeCreditOperation replace = 5;
