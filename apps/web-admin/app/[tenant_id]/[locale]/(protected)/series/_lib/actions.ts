@@ -487,9 +487,11 @@ export const updateSeriesAction = async (
   updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
   updateTag(seriesListCacheTag(parsed.data.tenantId));
   updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
-  // The access tickets and the purchases name the series they belong to.
+  // The access tickets and the purchases name the series they belong to, and
+  // the promotion codes name the series they apply to.
   updateTag(accessTicketsCacheTag(parsed.data.tenantId));
   updateTag(purchasesCacheTag(parsed.data.tenantId));
+  updateTag(promotionCodesCacheTag(parsed.data.tenantId));
 
   redirect(
     translationEditPath(
@@ -675,10 +677,12 @@ export const deleteSeriesTranslationAction = async (
   updateTag(seriesCacheTag(tenantId, publicId));
   updateTag(seriesListCacheTag(tenantId));
   updateTag(tenantDashboardCacheTag(tenantId));
-  // The access tickets and the purchases name the series they belong to, and
-  // the translation deleted may be the one they named it in.
+  // The access tickets, the purchases, and the promotion codes name the series
+  // they belong or apply to, and the translation deleted may be the one they
+  // named it in.
   updateTag(accessTicketsCacheTag(tenantId));
   updateTag(purchasesCacheTag(tenantId));
+  updateTag(promotionCodesCacheTag(tenantId));
 
   redirect(
     translationEditPath(`/series/${publicId}`, undefined, "translation_deleted")

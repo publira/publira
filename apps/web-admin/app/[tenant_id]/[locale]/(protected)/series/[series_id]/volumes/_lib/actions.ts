@@ -24,6 +24,8 @@ import {
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
+import { promotionCodesCacheTag } from "#lib/promotion-code";
+import { purchasesCacheTag } from "#lib/purchase";
 import {
   createVolume,
   deleteVolumeCoverImage,
@@ -246,6 +248,10 @@ export const updateVolumeAction = async (
   }
 
   updateTag(volumesCacheTag(tenantId, seriesId));
+  // The purchases name the volume bought, and the promotion codes the volume
+  // they apply to.
+  updateTag(purchasesCacheTag(tenantId));
+  updateTag(promotionCodesCacheTag(tenantId));
 
   return { message: t("admin.series.volumes.updated"), ok: true };
 };
