@@ -24,6 +24,14 @@ WHERE tenant_id = $1
     AND id = $2
 LIMIT 1;
 
+-- name: LockTenantAdminInvitationByIDForTenant :one
+SELECT *
+FROM tenant_admin_invitations
+WHERE tenant_id = $1
+    AND id = $2
+LIMIT 1
+FOR UPDATE;
+
 -- name: GetTenantAdminInvitationByHashForTenant :one
 SELECT *
 FROM tenant_admin_invitations
@@ -40,13 +48,16 @@ LIMIT 1
 FOR UPDATE;
 
 -- A resend passes the role the invitation already grants; inviting the same
--- address again passes the role that invitation asks for.
+-- address again passes the role that invitation asks for. Either way the row
+-- becomes a pending invitation: an address invited again after its account
+-- was deleted is invited anew, not reported as having accepted already.
 -- name: UpdateTenantAdminInvitationForResend :one
 UPDATE tenant_admin_invitations
 SET token_hash = $3,
     expires_at = $4,
     role = $5,
     canceled_at = NULL,
+    accepted_at = NULL,
     updated_at = NOW()
 WHERE tenant_id = $1
     AND email = $2

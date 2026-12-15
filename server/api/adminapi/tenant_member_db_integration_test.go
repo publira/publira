@@ -551,6 +551,100 @@ func TestDBAnInvitationGrantsTheRoleItNames(t *testing.T) {
 	}
 }
 
+// An address whose account accepted an invitation and was then deleted is
+// invited anew when invited again: the link in the new mail creates an account
+// with the role it names, instead of reporting the old invitation as accepted.
+// The invitation the account accepted is never mailed again by id.
+func TestDBInvitingAnAddressAgainAfterItsAccountWasDeletedInvitesItAnew(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.tenantMemberClient()
+	ctx := context.Background()
+	const email = "invitee@tenant-a.example.com"
+
+	first, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CreateTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Email: email,
+	})
+	if err != nil {
+		t.Fatalf("CreateTenantAdminInvitation: %v", err)
+	}
+	firstToken := env.latestInvitationMailToken(t, tenant)
+	if _, err := env.authClient().AcceptTenantAdminInvitation(ctx, &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Token: firstToken, Name: "Invitee", Password: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("AcceptTenantAdminInvitation: %v", err)
+	}
+
+	_, err = client.ResendTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.ResendTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), InvitationId: first.Invitation.Id,
+	})
+	if code := connect.CodeOf(err); code != connect.CodeFailedPrecondition {
+		t.Fatalf("ResendTenantAdminInvitation of the accepted invitation: code = %v, want failed_precondition (err = %v)", code, err)
+	}
+
+	if _, err := env.PG.DB.ExecContext(ctx, `DELETE FROM users WHERE tenant_id = $1 AND email = $2`, tenant.Tenant.ID, email); err != nil {
+		t.Fatalf("delete the invitee's account: %v", err)
+	}
+
+	again, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CreateTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Email: email, Role: auth.RoleTenantEditor,
+	})
+	if err != nil {
+		t.Fatalf("CreateTenantAdminInvitation again: %v", err)
+	}
+	if again.RoleGrantedImmediately || again.Invitation.GetStatus() != "pending" || again.Invitation.GetRole() != auth.RoleTenantEditor {
+		t.Fatalf("response = %+v, want a pending invitation as %s", again, auth.RoleTenantEditor)
+	}
+	token := env.latestInvitationMailToken(t, tenant)
+	if token == firstToken {
+		t.Fatal("the new mail carries the accepted invitation's link")
+	}
+	if state := env.invitationStatus(t, tenant, token); state.Status != "pending" || state.AccountExists {
+		t.Fatalf("state = %+v, want a pending invitation for an address with no account", state)
+	}
+
+	accepted, err := env.authClient().AcceptTenantAdminInvitation(ctx, &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), Token: token, Name: "Invitee Again", Password: testutil.SeededPassword,
+	})
+	if err != nil {
+		t.Fatalf("AcceptTenantAdminInvitation again: %v", err)
+	}
+	if !accepted.Accepted || !accepted.AccountCreated {
+		t.Fatalf("accept response = %+v, want an accepted invitation with a new account", accepted)
+	}
+	if count := env.countRows(t, `
+		SELECT count(*) FROM tenant_user_roles tur JOIN users u ON u.id = tur.user_id
+		WHERE u.tenant_id = $1 AND u.email = $2 AND tur.role = $3
+	`, tenant.Tenant.ID, email, auth.RoleTenantEditor); count != 1 {
+		t.Fatalf("invitee %s roles = %d, want 1", auth.RoleTenantEditor, count)
+	}
+	if state := env.invitationStatus(t, tenant, token); state.Status != "accepted" {
+		t.Fatalf("invitation status = %q, want accepted", state.Status)
+	}
+}
+
+// latestInvitationMailToken reads the link of the invitation mail the tenant
+// queued last.
+func (e *adminDBEnv) latestInvitationMailToken(t *testing.T, tenant adminDBTenant) string {
+	t.Helper()
+
+	var payload []byte
+	if err := e.PG.DB.QueryRowContext(context.Background(), `
+		SELECT payload FROM outbox_events WHERE tenant_id = $1 AND event_type = $2
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1
+	`, tenant.Tenant.ID, outbox.EventTypeTenantAdminInvitationEmail).Scan(&payload); err != nil {
+		t.Fatalf("load outbox event: %v", err)
+	}
+	var body outbox.TenantAdminInvitationPayload
+	if err := json.Unmarshal(payload, &body); err != nil {
+		t.Fatalf("decode outbox payload: %v", err)
+	}
+	return body.Token
+}
+
 // An invitation as an Editor or an Auditor sent to an address that already has
 // an account gives that account the role at once, as one as a tenant_admin
 // does, but never takes a role away from a member who holds one.

@@ -149,7 +149,9 @@ func (p InviteParams) normalize() (email, role string, err error) {
 // role. That includes an account whose password was chosen by whoever typed
 // the address into a sign-up form, whether or not the sign-up's confirmation
 // link was followed since: the role waits for the link mailed to the address,
-// which [ClaimInvited] hands the account over on.
+// which [ClaimInvited] hands the account over on. A rearmed invitation is
+// pending whatever became of it before, so an address whose account accepted
+// one and was deleted since is invited anew.
 //
 // A user granted tenant_admin on the spot loses any role they held, which can
 // only be a weaker one. Any other role is refused with [ErrAlreadyMember] when
@@ -252,12 +254,20 @@ type ResendParams struct {
 }
 
 // Resend gives a pending or expired invitation a new link and a new expiry
-// inside tx, and queues the mail again.
+// inside tx, and queues the mail again. The row stays locked from the check to
+// the update: rearming makes the invitation pending, so an acceptance landing
+// in between would otherwise be undone and the invitee mailed a second link.
 func Resend(ctx context.Context, tx *sql.Tx, p ResendParams) (dbmodels.TenantAdminInvitation, error) {
 	q := dbmodels.New(tx)
-	invitation, err := getInvitation(ctx, q, InvitationParams{TenantID: p.TenantID, InvitationID: p.InvitationID})
+	invitation, err := q.LockTenantAdminInvitationByIDForTenant(ctx, dbmodels.LockTenantAdminInvitationByIDForTenantParams{
+		TenantID: p.TenantID,
+		ID:       p.InvitationID,
+	})
 	if err != nil {
-		return dbmodels.TenantAdminInvitation{}, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return dbmodels.TenantAdminInvitation{}, ErrInvitationNotFound
+		}
+		return dbmodels.TenantAdminInvitation{}, fmt.Errorf("lock tenant admin invitation: %w", err)
 	}
 	if invitation.AcceptedAt.Valid {
 		return dbmodels.TenantAdminInvitation{}, ErrInvitationAccepted

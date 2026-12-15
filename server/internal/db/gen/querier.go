@@ -4387,6 +4387,7 @@ type Querier interface {
 	// be left billing for no one with nothing queued to cancel it.
 	LockSubscriptionsOfUser(ctx context.Context, arg LockSubscriptionsOfUserParams) error
 	LockTenantAdminInvitationByHashForTenant(ctx context.Context, arg LockTenantAdminInvitationByHashForTenantParams) (TenantAdminInvitation, error)
+	LockTenantAdminInvitationByIDForTenant(ctx context.Context, arg LockTenantAdminInvitationByIDForTenantParams) (TenantAdminInvitation, error)
 	// Serializes the saves of one tenant's coin settings, so the check that the
 	// names hold the default locale's and the write after it see the same rows.
 	LockTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) (TenantCoinConfig, error)
@@ -5535,7 +5536,9 @@ type Querier interface {
 	UpdateSeriesTranslationSynopsis(ctx context.Context, arg UpdateSeriesTranslationSynopsisParams) (int64, error)
 	UpdateSubscriptionPlan(ctx context.Context, arg UpdateSubscriptionPlanParams) (int64, error)
 	// A resend passes the role the invitation already grants; inviting the same
-	// address again passes the role that invitation asks for.
+	// address again passes the role that invitation asks for. Either way the row
+	// becomes a pending invitation: an address invited again after its account
+	// was deleted is invited anew, not reported as having accepted already.
 	UpdateTenantAdminInvitationForResend(ctx context.Context, arg UpdateTenantAdminInvitationForResendParams) (TenantAdminInvitation, error)
 	UpdateTenantCoinConfig(ctx context.Context, arg UpdateTenantCoinConfigParams) (TenantCoinConfig, error)
 	UpdateTenantCommunityLimitOverrides(ctx context.Context, arg UpdateTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
