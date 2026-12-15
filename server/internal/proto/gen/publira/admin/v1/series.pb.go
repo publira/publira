@@ -2863,6 +2863,9 @@ type CreateEpisodeRequest struct {
 	Title  string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// Position in the series. 0 appends after the current last episode, so a
 	// client paging through ListEpisodes does not have to find the end itself.
+	// Any other value places the episode at that position only while it is
+	// free: a position another episode of the series holds is refused with
+	// already_exists rather than shared, and nothing after it is shifted.
 	OrderIndex         int32 `protobuf:"varint,4,opt,name=order_index,json=orderIndex,proto3" json:"order_index,omitempty"`
 	Price              int32 `protobuf:"varint,5,opt,name=price,proto3" json:"price,omitempty"`
 	ReadingPeriodHours int32 `protobuf:"varint,6,opt,name=reading_period_hours,json=readingPeriodHours,proto3" json:"reading_period_hours,omitempty"`

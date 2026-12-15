@@ -143,6 +143,55 @@ func TestDBCreateEpisodeConcurrentAppendsDistinctOrderIndexes(t *testing.T) {
 	}
 }
 
+// An explicit order_index takes a free position and is refused on one
+// another episode of the series holds, so no two episodes share a number.
+func TestDBCreateEpisodeAtAnExplicitOrderIndex(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	seriesID := env.seriesID(t, createDBSeries(t, client, tenant, "Explicit Position Series"))
+	create := func(title string, orderIndex int32) (*publiraadminv1.CreateEpisodeResponse, error) {
+		return client.CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
+			Tenant:     tenant.tenantContext(),
+			SeriesId:   seriesID,
+			Title:      title,
+			OrderIndex: orderIndex,
+		})
+	}
+
+	if _, err := create("Episode One", 0); err != nil {
+		t.Fatalf("CreateEpisode appended: %v", err)
+	}
+	_, err := create("Second Episode One", 1)
+	if connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("CreateEpisode at a taken order_index code = %v, want %v (err=%v)", connect.CodeOf(err), connect.CodeAlreadyExists, err)
+	}
+	resp, err := create("Episode Five", 5)
+	if err != nil {
+		t.Fatalf("CreateEpisode at a free order_index: %v", err)
+	}
+	if resp.Episode.OrderIndex != 5 {
+		t.Fatalf("order_index = %d, want 5", resp.Episode.OrderIndex)
+	}
+
+	listed, err := client.ListEpisodes(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodesRequest{
+		Tenant:   tenant.tenantContext(),
+		SeriesId: seriesID,
+	})
+	if err != nil {
+		t.Fatalf("ListEpisodes: %v", err)
+	}
+	got := make([]string, 0, len(listed.Episodes))
+	for _, episode := range listed.Episodes {
+		got = append(got, fmt.Sprintf("%d:%s", episode.OrderIndex, episode.Title))
+	}
+	if want := []string{"1:Episode One", "5:Episode Five"}; !slices.Equal(got, want) {
+		t.Fatalf("ListEpisodes = %v, want %v", got, want)
+	}
+}
+
 func TestDBReorderEpisodesPersistsNewOrder(t *testing.T) {
 	t.Parallel()
 

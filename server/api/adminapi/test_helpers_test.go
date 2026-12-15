@@ -717,6 +717,14 @@ func expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock sqlmock.Sqlmock, tenan
 	mock.ExpectCommit()
 }
 
+// expectEpisodeOrderIndexTaken answers CreateEpisode's check whether another
+// episode of the series already holds the explicit order_index it was given.
+func expectEpisodeOrderIndexTaken(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID, orderIndex int32, taken bool) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.EpisodeOrderIndexTakenForTenantAndSeries)).
+		WithArgs(tenantID, seriesID, orderIndex).
+		WillReturnRows(sqlmock.NewRows([]string{"taken"}).AddRow(taken))
+}
+
 // expectCreateEpisodeBaseInsert expects the insert of the episode row and then
 // the write of its title, in the tenant's default locale.
 func expectCreateEpisodeBaseInsert(mock sqlmock.Sqlmock, seriesID, episodeID, tenantID uuid.UUID, title string, orderIndex int32, now time.Time, publicID string) {

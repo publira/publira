@@ -192,6 +192,15 @@ FROM episodes e
 WHERE s.tenant_id = $1
     AND e.series_id = $2;
 
+-- name: EpisodeOrderIndexTakenForTenantAndSeries :one
+SELECT EXISTS (
+        SELECT 1
+        FROM episodes e
+        WHERE e.tenant_id = sqlc.arg('tenant_id')
+            AND e.series_id = sqlc.arg('series_id')
+            AND e.order_index = sqlc.arg('order_index')
+    )::boolean AS taken;
+
 -- name: UpdateEpisodeOrderIndexByIDForTenantAndSeries :exec
 UPDATE episodes e
 SET order_index = sqlc.arg('order_index')
