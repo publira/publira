@@ -69,8 +69,9 @@ export interface LocalePathname {
  * Split a leading locale segment off a public pathname.
  *
  * `locale` is `null` when the first segment is not a supported locale, which
- * is how `proxy.ts` recognises a bookmark from before the locale prefix
- * existed. `pathname` is what remains, always starting with `/`.
+ * is how `proxy.ts` recognises a path without a locale prefix, the one it
+ * serves in the tenant's default locale. `pathname` is what remains, always
+ * starting with `/`.
  */
 export const splitLocalePathname = (pathname: string): LocalePathname => {
   const segments = splitSegments(pathname);

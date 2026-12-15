@@ -396,6 +396,14 @@ const toTenantBrandMarks = (
 };
 
 /**
+ * Whether a checkout offers the promotion code field. A tenant that could not
+ * be read offers none, as it takes no payment.
+ */
+export const tenantAcceptsPromotionCodes = (
+  tenant: Pick<TenantSiteInfo, "acceptsPromotionCodes"> | null
+): boolean => tenant?.acceptsPromotionCodes ?? false;
+
+/**
  * `null` when the tenant does not exist, is not readable, or could not be
  * fetched at all.
  *
@@ -410,14 +418,6 @@ const toTenantBrandMarks = (
  * Callers cannot tell "no tenant" from "could not ask" — deliberately: both
  * render the same defaults, and the distinction has no reader-facing meaning.
  */
-/**
- * Whether a checkout offers the promotion code field. A tenant that could not
- * be read offers none, as it takes no payment.
- */
-export const tenantAcceptsPromotionCodes = (
-  tenant: Pick<TenantSiteInfo, "acceptsPromotionCodes"> | null
-): boolean => tenant?.acceptsPromotionCodes ?? false;
-
 export const getTenantSiteInfo = async (
   tenantId: string
 ): Promise<TenantSiteInfo | null> => {
@@ -713,10 +713,11 @@ export const getTenantSales = async (tenantId: string): Promise<TenantSales> =>
  * own and the site agrees with the admin console about what the tenant's
  * default is.
  *
- * `proxy.ts` does **not** use this: the locale-less redirect happens before any
- * route renders, where `"use cache"` reads are unavailable, so it takes the
- * `default_locale` that `GetTenantByDomain` returns alongside the tenant id
- * (`lib/tenant-resolution.ts`). Both paths resolve to the same setting.
+ * `proxy.ts` does **not** use this: it chooses the locale a path without a
+ * prefix is served in before any route renders, where `"use cache"` reads are
+ * unavailable, so it takes the `default_locale` that `GetTenantByDomain`
+ * returns alongside the tenant id (`lib/tenant-resolution.ts`). Both paths
+ * resolve to the same setting.
  *
  * An unavailable tenant read throws rather than naming a language of its own:
  * the caller is choosing what a reader sees, and a stand-in would show them a
