@@ -1,6 +1,6 @@
 ---
 name: organize-github-issues
-description: Create, triage, audit, or reorganize GitHub Issues using consistent titles, issue types, Issue fields, labels, milestones, epics, Sub-issues, dependency Relationships, assignees, and statuses. Use when an agent must create Issues, normalize an existing backlog including closed Issues, remove redundant metadata, estimate Priority or Effort, build an issue hierarchy, start or stop work on an Issue (assigning it, setting its status to In progress, opening the pull request that closes it, and answering that pull request's review), or make GitHub work tracking easier to search and maintain.
+description: Create, triage, audit, or reorganize GitHub Issues using consistent titles, issue types, Issue fields, labels, milestones, epics, Sub-issues, dependency Relationships, assignees, and statuses. Use when an agent must create Issues, normalize an existing backlog including closed Issues, remove redundant metadata, estimate Priority or Effort, build an issue hierarchy, mark an Issue that waits for a release (`waiting-for-release`), start or stop work on an Issue (assigning it, setting its status to In progress, opening the pull request that closes it, and answering that pull request's review), or make GitHub work tracking easier to search and maintain.
 ---
 
 # Organize GitHub Issues
@@ -68,7 +68,7 @@ Use labels only for orthogonal facets that types and fields do not express, for 
 
 - ownership or component: `area/server`, `area/mobile`
 - cross-cutting concern: `security`, `documentation`
-- workflow or resolution: `duplicate`, `blocked`, `good first issue`
+- workflow or resolution: `duplicate`, `blocked`, `waiting-for-release`, `good first issue`
 - hierarchy role: `epic`
 
 Remove or avoid labels such as `type/*`, `priority/*`, `effort/*`, `bug`, or `enhancement` when the equivalent Issue type or field is available. Remember that repository labels can also be used by pull requests; inspect that impact before deleting a label.
@@ -111,6 +111,15 @@ When an existing Issue turns out to block another one, the prerequisite becomes 
 3. Order it before the blocked Issue among that parent's Sub-issues, with `reprioritizeSubIssue` and the blocked Issue as `beforeId` as [references/github-api.md](references/github-api.md) shows. A Sub-issue added through `--parent` or `--add-sub-issue` lands at the end of the list, after the Issue it blocks.
 
 When the blocked Issue has no parent, the `blocked by` link is the whole of it.
+
+### Work that waits for a release
+
+Some work can ship only in a release after the one that carries its prerequisite: a privilege, a column, or an RPC that the previous release still uses is retired only once a release that no longer uses it has been tagged (**Compatibility between adjacent releases** in `AGENTS.md`). Which mark such an Issue carries depends on where the prerequisite stands:
+
+- The prerequisite's pull request is not merged yet: the Issue is `blocked by` the prerequisite's Issue, and carries no label.
+- The prerequisite's pull request is merged and no release tag carries it: the Issue carries the `waiting-for-release` label. `blocked by` now points to a closed Issue, so without the label the Issue looks ready while it is not, and the only other way to tell is to compare its acceptance criteria against the release tags. Every release is cut from `main`, so the first release published after the merge carries the prerequisite.
+
+Apply the label when you find an Issue in the second state, while triaging or before starting it; `git tag --contains` with the prerequisite's merge commit printing nothing says no release tag carries it. Do not remove the label by hand: the maintenance bot in publira/agents removes it when the next release is published, and the Issue is ready from then on.
 
 ### Work that spans the backend and the web apps
 
@@ -162,7 +171,7 @@ When a test is flaky because of a known defect in a release of an upstream depen
 
 The status is GitHub's [issue status](https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-are-in-public-preview/): Backlog, Todo, In progress, In review, Done, Not planned, or Duplicate. `gh` has no flag for it, so read and set it through GraphQL as [references/github-api.md](references/github-api.md) shows.
 
-1. Read the Issue's assignees and status. Stop and report when someone else is assigned or the status is In progress or In review.
+1. Read the Issue's assignees, status, and labels. Stop and report when someone else is assigned, the status is In progress or In review, or the Issue carries `waiting-for-release`.
 2. Assign the signed-in account with `gh issue edit NUMBER --add-assignee @me`.
 3. Set the status to In progress. Assigning a user moves the Issue to Todo, so do this after step 2.
 4. Open the pull request that closes the Issue as **The pull request that closes an Issue** below describes.
@@ -208,6 +217,7 @@ Confirm all applicable invariants:
 - every open actionable leaf Issue has Effort
 - parent Epics have `epic`, valid Sub-issues, and no Effort
 - dependencies represent prerequisites rather than mere association
+- every open Issue whose prerequisite is merged but in no release tag has `waiting-for-release`, and none whose prerequisite is still open has it
 - no Issue has multiple parents
 - every epic has a completion condition its Sub-issues can meet; no parent groups Issues that only share a theme
 - every prerequisite found for an Issue that has a parent sits under that parent, before the Issue it blocks
