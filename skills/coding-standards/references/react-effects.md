@@ -4,7 +4,7 @@ Official docs: [You Might Not Need an Effect](https://react.dev/learn/you-might-
 
 Reference skill (vendored; do not edit): `vercel-react-best-practices` derived-state / event-handler rules. Detailed OK/NG below is authoritative for this repo.
 
-oxlint (ultracite preset) enforces this via `react/react-compiler` and `react-hooks/rules-of-hooks`.
+oxlint (ultracite preset) covers part of this through `react/react-compiler` and `react-hooks/rules-of-hooks`, but no rule detects a props→state Effect, and none detects the render-time `prev*` + `setState` that stands in for one.
 
 ## Decision flow
 
