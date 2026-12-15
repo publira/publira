@@ -332,7 +332,7 @@ REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM publira_platform, 
 -- action — a deleted creator nulling its reference, a deleted tenant taking its
 -- statements along — runs with the rights of the table's owner and needs none
 -- of them.
-REVOKE UPDATE ON
+REVOKE UPDATE, DELETE ON
     royalty_statements,
     royalty_statement_lines,
     royalty_statement_purchases,
@@ -340,17 +340,6 @@ REVOKE UPDATE ON
     royalty_statement_subscription_parts,
     royalty_statement_creator_subtotals
 FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public, publira_ticker;
--- The maintenance role keeps DELETE because the worker of the release before
--- erases a marked tenant's statements with it, and keeps running while an
--- upgrade replaces it (#7441).
-REVOKE DELETE ON
-    royalty_statements,
-    royalty_statement_lines,
-    royalty_statement_purchases,
-    royalty_statement_subscription_payments,
-    royalty_statement_subscription_parts,
-    royalty_statement_creator_subtotals
-FROM publira_platform, publira_outbox, publira_admin, publira_public, publira_ticker;
 
 -- That function runs as the owner of audit_logs, and a role may attach any
 -- trigger function it can execute to a table of its own, so EXECUTE is taken
