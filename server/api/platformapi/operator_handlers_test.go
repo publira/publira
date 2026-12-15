@@ -433,9 +433,9 @@ func TestCreateOperatorRejectsInvalidInput(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformSuperAdmin, time.Now())
 
-			_, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), tt.req)
+			_, err := server.CreateOperator(bearerHandlerContext(t, token), tt.req)
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("CreateOperator code = %v, want invalid_argument", connect.CodeOf(err))
 			}
@@ -499,9 +499,9 @@ func TestUpdateOperatorRoleRejectsRoleOutsideOperatorRoles(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformSuperAdmin, time.Now())
 
-			_, err := server.UpdateOperatorRole(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UpdateOperatorRoleRequest{
+			_, err := server.UpdateOperatorRole(bearerHandlerContext(t, token), &publirasplatformv1.UpdateOperatorRoleRequest{
 				OperatorId: uuid.Must(uuid.NewV7()).String(),
 				Role:       tt.role,
 			})
