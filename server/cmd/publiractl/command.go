@@ -105,7 +105,7 @@ func (e *commandEnv) secretManager() (*secretcrypto.Manager, error) {
 
 // runGroup dispatches args through g. It exits 0 on success, 1 on a failure
 // the command reports, and 2 on a usage error, with the usage text on stderr.
-func runGroup(g *commandGroup, args []string, con console, stdout io.Writer) int {
+func runGroup(ctx context.Context, g *commandGroup, args []string, con console, stdout io.Writer) int {
 	stderr := con.stderr
 	if len(args) == 0 {
 		return usageError(stderr, "a "+g.words("command")+" is required", g.usage())
@@ -113,12 +113,12 @@ func runGroup(g *commandGroup, args []string, con console, stdout io.Writer) int
 	for _, sub := range g.groups {
 		if sub.name == args[0] {
 			sub.name = g.words(sub.name)
-			return runGroup(&sub, args[1:], con, stdout)
+			return runGroup(ctx, &sub, args[1:], con, stdout)
 		}
 	}
 	for i := range g.commands {
 		if g.commands[i].name == args[0] {
-			return runCommand(g, &g.commands[i], args[1:], con, stdout)
+			return runCommand(ctx, g, &g.commands[i], args[1:], con, stdout)
 		}
 	}
 	return usageError(stderr, fmt.Sprintf("unknown %s %q", g.words("command"), args[0]), g.usage())
@@ -133,8 +133,9 @@ func (g *commandGroup) words(word string) string {
 }
 
 // runCommand runs c, a command of g, with its flags in args. It exits as
-// runGroup does.
-func runCommand(g *commandGroup, c *command, args []string, con console, stdout io.Writer) int {
+// runGroup does, except that a command a signal interrupted exits with the
+// status the shell gives a process that signal killed.
+func runCommand(ctx context.Context, g *commandGroup, c *command, args []string, con console, stdout io.Writer) int {
 	stderr := con.stderr
 	name := g.words(c.name)
 	f := &commandFlags{FlagSet: flag.NewFlagSet(name, flag.ContinueOnError)}
@@ -172,7 +173,12 @@ func runCommand(g *commandGroup, c *command, args []string, con console, stdout 
 		stdout:  stdout,
 		logger:  logger,
 	}
-	if err := run(context.Background(), env); err != nil {
+	if err := run(ctx, env); err != nil {
+		var interrupted *interruptedError
+		if errors.As(context.Cause(ctx), &interrupted) {
+			_, _ = fmt.Fprintf(stderr, "publiractl: %s stopped: %v\n", name, interrupted)
+			return interrupted.exitStatus()
+		}
 		if errors.Is(err, errLogged) {
 			return 1
 		}

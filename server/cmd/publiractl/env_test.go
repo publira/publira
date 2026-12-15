@@ -11,7 +11,7 @@ import (
 func runEnvGenerate(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&rootGroup, append([]string{"env", "generate"}, args...), pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &rootGroup, append([]string{"env", "generate"}, args...), pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

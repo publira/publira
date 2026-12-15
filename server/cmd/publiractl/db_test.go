@@ -12,7 +12,7 @@ import (
 
 func TestRunDBWithoutCommand(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"db"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"db"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	if !strings.Contains(stderr.String(), "Usage: publiractl db <command> [flags]") {
@@ -22,7 +22,7 @@ func TestRunDBWithoutCommand(t *testing.T) {
 
 func TestRunUnknownDBCommand(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"db", "rollback"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"db", "rollback"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	out := stderr.String()
@@ -36,7 +36,7 @@ func TestRunUnknownDBCommand(t *testing.T) {
 
 func TestRunDBRejectsExtraArguments(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"db", "migrate", "20260101000000"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"db", "migrate", "20260101000000"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	out := stderr.String()

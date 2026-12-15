@@ -17,7 +17,7 @@ import (
 func retentionCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&retentionGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &retentionGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

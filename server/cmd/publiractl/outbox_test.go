@@ -18,9 +18,10 @@ import (
 // outboxCommand runs one outbox command against the database
 // PUBLIRA_PLATFORM_DB_URL names, and answers its exit status, stdout, and
 // stderr.
-func outboxCommand(args ...string) (int, string, string) {
+func outboxCommand(t *testing.T, args ...string) (int, string, string) {
+	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := runGroup(&outboxGroup, args, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), &outboxGroup, args, pipedConsole("", &stderr), &stdout)
 	return code, stdout.String(), stderr.String()
 }
 
@@ -83,7 +84,7 @@ func TestOutboxListAndRequeue(t *testing.T) {
 	webhook := insertOutboxEvent(t, pg, &tenantA, tenantwebhooks.OutboxEventType, outbox.StatusDead, tenantwebhooks.MaxAttempts)
 	pending := insertOutboxEvent(t, pg, &tenantA, outbox.EventTypePurchaseReceipt, outbox.StatusPending, 3)
 
-	code, listed, stderr := outboxCommand("list")
+	code, listed, stderr := outboxCommand(t, "list")
 	if code != 0 {
 		t.Fatalf("list: exit code = %d\n%s", code, stderr)
 	}
@@ -98,12 +99,12 @@ func TestOutboxListAndRequeue(t *testing.T) {
 	if !strings.Contains(listed, "OUTBOXAAAAAA") || !strings.Contains(listed, "dial tcp: connection refused") {
 		t.Errorf("list = %q, want each event's tenant and last error", listed)
 	}
-	if code, listed, _ := outboxCommand("list", "--tenant", "outbox-b.example.com"); code != 0 || !strings.Contains(listed, receipt.String()) || strings.Contains(listed, reply.String()) {
+	if code, listed, _ := outboxCommand(t, "list", "--tenant", "outbox-b.example.com"); code != 0 || !strings.Contains(listed, receipt.String()) || strings.Contains(listed, reply.String()) {
 		t.Errorf("list --tenant: exit code = %d, output = %q, want tenant B's event alone", code, listed)
 	}
 
 	// Leaving every flag out is not a way to requeue every dead event.
-	if code, _, stderr := outboxCommand("requeue"); code != 1 || !strings.Contains(stderr, "--all") {
+	if code, _, stderr := outboxCommand(t, "requeue"); code != 1 || !strings.Contains(stderr, "--all") {
 		t.Fatalf("requeue with no flag: exit code = %d, stderr = %q, want 1 naming --all", code, stderr)
 	}
 	if got := readOutboxEvent(t, pg, reply); got.status != outbox.StatusDead {
@@ -111,7 +112,7 @@ func TestOutboxListAndRequeue(t *testing.T) {
 	}
 
 	before := time.Now()
-	if code, out, stderr := outboxCommand("requeue", "--event", reply.String()); code != 0 || !strings.Contains(out, "Requeued 1 dead event\n") {
+	if code, out, stderr := outboxCommand(t, "requeue", "--event", reply.String()); code != 0 || !strings.Contains(out, "Requeued 1 dead event\n") {
 		t.Fatalf("requeue --event: exit code = %d, output = %q\n%s", code, out, stderr)
 	}
 	got := readOutboxEvent(t, pg, reply)
@@ -131,12 +132,12 @@ func TestOutboxListAndRequeue(t *testing.T) {
 		{id: pending, want: "it is pending"},
 		{id: uuid.Must(uuid.NewV7()), want: "no outbox event has that ID"},
 	} {
-		if code, _, stderr := outboxCommand("requeue", "--event", tc.id.String()); code != 1 || !strings.Contains(stderr, tc.want) {
+		if code, _, stderr := outboxCommand(t, "requeue", "--event", tc.id.String()); code != 1 || !strings.Contains(stderr, tc.want) {
 			t.Errorf("requeue --event %s: exit code = %d, stderr = %q, want 1 saying %q", tc.id, code, stderr, tc.want)
 		}
 	}
 
-	if code, out, stderr := outboxCommand("requeue", "--all"); code != 0 || !strings.Contains(out, "Requeued 2 dead events\n") {
+	if code, out, stderr := outboxCommand(t, "requeue", "--all"); code != 0 || !strings.Contains(out, "Requeued 2 dead events\n") {
 		t.Fatalf("requeue --all: exit code = %d, output = %q\n%s", code, out, stderr)
 	}
 	for id, want := range map[uuid.UUID]string{

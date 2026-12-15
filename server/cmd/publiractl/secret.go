@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +21,9 @@ type console struct {
 	// one line from it without echoing it.
 	isTerminal   func() bool
 	readPassword func() ([]byte, error)
+	// saveTerminal records the terminal's state, and the function it returns
+	// puts that state back.
+	saveTerminal func() (restore func() error, err error)
 }
 
 func osConsole() console {
@@ -29,6 +33,58 @@ func osConsole() console {
 		stderr:       os.Stderr,
 		isTerminal:   func() bool { return term.IsTerminal(fd) },
 		readPassword: func() ([]byte, error) { return term.ReadPassword(fd) },
+		saveTerminal: func() (func() error, error) {
+			state, err := term.GetState(fd)
+			if err != nil {
+				return nil, err
+			}
+			return func() error { return term.Restore(fd, state) }, nil
+		},
+	}
+}
+
+// readMasked reads one line from the terminal without echoing it, and gives up
+// with ctx's cause when ctx is done first. The masked read turns echo off and
+// turns it back on only when it returns, which an interrupted command does not
+// wait for, so the state saved before it is put back here instead.
+func (c console) readMasked(ctx context.Context) ([]byte, error) {
+	restore, err := c.saveTerminal()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := awaitInput(ctx, c.readPassword)
+	if ctx.Err() != nil {
+		if restoreErr := restore(); restoreErr != nil {
+			return nil, errors.Join(err, fmt.Errorf("restore the terminal: %w", restoreErr))
+		}
+	}
+	return raw, err
+}
+
+// awaitInput runs read, which blocks until stdin gives it something, and
+// returns ctx's cause as soon as ctx is done. A blocked read cannot be
+// interrupted, so it is left behind to end with the process; a signal caught
+// to cancel ctx would otherwise leave the command waiting at its prompt.
+func awaitInput[T any](ctx context.Context, read func() (T, error)) (T, error) {
+	type result struct {
+		value T
+		err   error
+	}
+	if err := context.Cause(ctx); err != nil {
+		var zero T
+		return zero, err
+	}
+	done := make(chan result, 1)
+	go func() {
+		value, err := read()
+		done <- result{value, err}
+	}()
+	select {
+	case r := <-done:
+		return r.value, r.err
+	case <-ctx.Done():
+		var zero T
+		return zero, context.Cause(ctx)
 	}
 }
 
@@ -171,7 +227,7 @@ func (f *commandFlags) checkSecretSources() error {
 // from a masked prompt on the terminal. One line break ending the file, the
 // variable, or stdin is dropped, so `echo "$PASSWORD" | publiractl …` stores
 // the password alone.
-func (s *secret) read(con console) (string, error) {
+func (s *secret) read(ctx context.Context, con console) (string, error) {
 	var value string
 	switch {
 	case s.file != "":
@@ -183,7 +239,7 @@ func (s *secret) read(con console) (string, error) {
 	case s.env != "":
 		value = dropLineBreak([]byte(os.Getenv(s.env)))
 	case s.fromStdin:
-		raw, err := io.ReadAll(con.stdin)
+		raw, err := awaitInput(ctx, func() ([]byte, error) { return io.ReadAll(con.stdin) })
 		if err != nil {
 			return "", fmt.Errorf("read the %s from stdin: %w", s.label, err)
 		}
@@ -194,7 +250,7 @@ func (s *secret) read(con console) (string, error) {
 			prompt += " (blank keeps the saved one)"
 		}
 		_, _ = fmt.Fprintf(con.stderr, "%s: ", prompt)
-		raw, err := con.readPassword()
+		raw, err := con.readMasked(ctx)
 		_, _ = io.WriteString(con.stderr, "\n")
 		if err != nil {
 			return "", fmt.Errorf("read the %s: %w", s.label, err)

@@ -14,7 +14,7 @@ import (
 func platformCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&platformGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &platformGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 
@@ -58,7 +58,7 @@ func TestPlatformSetSavesTheDefaultsNewTenantsStartOn(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	if code := runGroup(&tenantGroup, []string{"create", "--name", "Example", "--domain", "comics.example.com", "--default-locale", "en"}, pipedConsole("", &stderr), &stdout); code != 0 {
+	if code := runGroup(t.Context(), &tenantGroup, []string{"create", "--name", "Example", "--domain", "comics.example.com", "--default-locale", "en"}, pipedConsole("", &stderr), &stdout); code != 0 {
 		t.Fatalf("tenant create: exit code = %d\n%s", code, stderr.String())
 	}
 	var tenantTimezone string

@@ -23,7 +23,7 @@ import (
 func webPushCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&webPushGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &webPushGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

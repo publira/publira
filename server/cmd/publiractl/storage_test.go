@@ -21,7 +21,7 @@ import (
 func storageCommand(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&storageGroup, args, pipedConsole(stdin, &errOut), &out)
+	code = runGroup(t.Context(), &storageGroup, args, pipedConsole(stdin, &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 
@@ -287,7 +287,7 @@ func TestStorageSetReachesRunningServers(t *testing.T) {
 
 func TestStorageSetHelpSaysWhenTheSecretIsAskedFor(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := runGroup(&storageGroup, []string{"set", "--help"}, pipedConsole("", &errOut), &out); code != 0 {
+	if code := runGroup(t.Context(), &storageGroup, []string{"set", "--help"}, pipedConsole("", &errOut), &out); code != 0 {
 		t.Fatalf("exit code = %d", code)
 	}
 	for _, want := range []string{

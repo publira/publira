@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -23,7 +26,7 @@ func TestSecretFromStdinDropsOneTrailingLineBreak(t *testing.T) {
 	} {
 		var stderr bytes.Buffer
 		s := &secret{name: "password", label: "password", fromStdin: true}
-		got, err := s.read(pipedConsole(tc.stdin, &stderr))
+		got, err := s.read(t.Context(), pipedConsole(tc.stdin, &stderr))
 		if err != nil {
 			t.Fatalf("read(%q): %v", tc.stdin, err)
 		}
@@ -39,11 +42,12 @@ func TestSecretPromptsOnATerminalWithoutEchoingIt(t *testing.T) {
 		stdin:        strings.NewReader(""),
 		stderr:       &stderr,
 		isTerminal:   func() bool { return true },
+		saveTerminal: untouchedTerminal,
 		readPassword: func() ([]byte, error) { return []byte(testSecretValue), nil },
 	}
 	s := &secret{name: "smtp-password", label: "SMTP password"}
 
-	got, err := s.read(con)
+	got, err := s.read(t.Context(), con)
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -61,7 +65,7 @@ func TestSecretWithoutATerminalOrItsFlagNamesTheFlag(t *testing.T) {
 	var stderr bytes.Buffer
 	s := &secret{name: "smtp-password", label: "SMTP password"}
 
-	_, err := s.read(pipedConsole(testSecretValue, &stderr))
+	_, err := s.read(t.Context(), pipedConsole(testSecretValue, &stderr))
 	if err == nil || !strings.Contains(err.Error(), "--smtp-password-stdin") {
 		t.Fatalf("error = %v, want the flag named", err)
 	}
@@ -90,13 +94,14 @@ func TestSecretRefusesAnEmptyValue(t *testing.T) {
 			con: console{
 				stderr:       &bytes.Buffer{},
 				isTerminal:   func() bool { return true },
+				saveTerminal: untouchedTerminal,
 				readPassword: func() ([]byte, error) { return nil, nil },
 			},
 			s: &secret{name: "password", label: "password"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := tc.s.read(tc.con); err == nil || !strings.Contains(err.Error(), "empty") {
+			if _, err := tc.s.read(t.Context(), tc.con); err == nil || !strings.Contains(err.Error(), "empty") {
 				t.Fatalf("error = %v, want the empty value refused", err)
 			}
 		})
@@ -107,10 +112,11 @@ func TestSecretPromptFailureIsReported(t *testing.T) {
 	con := console{
 		stderr:       &bytes.Buffer{},
 		isTerminal:   func() bool { return true },
+		saveTerminal: untouchedTerminal,
 		readPassword: func() ([]byte, error) { return nil, errors.New("interrupted") },
 	}
 	s := &secret{name: "password", label: "password"}
-	if _, err := s.read(con); err == nil || !strings.Contains(err.Error(), "interrupted") {
+	if _, err := s.read(t.Context(), con); err == nil || !strings.Contains(err.Error(), "interrupted") {
 		t.Fatalf("error = %v, want the prompt failure", err)
 	}
 }
@@ -143,22 +149,23 @@ func TestKeepableSecretReadsBlankAsKeep(t *testing.T) {
 	blankPrompt := console{
 		stderr:       &stderr,
 		isTerminal:   func() bool { return true },
+		saveTerminal: untouchedTerminal,
 		readPassword: func() ([]byte, error) { return nil, nil },
 	}
 	s := &secret{name: "password", label: "SMTP password", keepable: true}
 
-	if got, err := s.read(blankPrompt); err != nil || got != "" {
+	if got, err := s.read(t.Context(), blankPrompt); err != nil || got != "" {
 		t.Fatalf("blank at the prompt = %q, %v; want \"\"", got, err)
 	}
 	if want := "SMTP password (blank keeps the saved one): \n"; stderr.String() != want {
 		t.Fatalf("prompt = %q, want %q", stderr.String(), want)
 	}
-	if got, err := s.read(pipedConsole(testSecretValue, &bytes.Buffer{})); err != nil || got != "" {
+	if got, err := s.read(t.Context(), pipedConsole(testSecretValue, &bytes.Buffer{})); err != nil || got != "" {
 		t.Fatalf("no terminal and no flag = %q, %v; want \"\" without reading stdin", got, err)
 	}
 
 	s.fromStdin = true
-	if _, err := s.read(pipedConsole("\n", &bytes.Buffer{})); err == nil || !strings.Contains(err.Error(), "empty") {
+	if _, err := s.read(t.Context(), pipedConsole("\n", &bytes.Buffer{})); err == nil || !strings.Contains(err.Error(), "empty") {
 		t.Fatalf("an empty stdin = %v, want it refused", err)
 	}
 }
@@ -176,7 +183,7 @@ func writeSecretFile(t *testing.T, contents string) string {
 // what it holds without the line break an editor ends it with.
 func TestSecretFromAFileDropsOneTrailingLineBreak(t *testing.T) {
 	s := &secret{name: "password", label: "password", file: writeSecretFile(t, testSecretValue+"\n")}
-	got, err := s.read(pipedConsole("from stdin", &bytes.Buffer{}))
+	got, err := s.read(t.Context(), pipedConsole("from stdin", &bytes.Buffer{}))
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -196,7 +203,7 @@ func TestSecretFromAFileRefusesAMissingOrEmptyOne(t *testing.T) {
 		{name: "empty and keepable", s: &secret{name: "password", label: "password", keepable: true, file: writeSecretFile(t, "")}, want: "empty"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := tc.s.read(pipedConsole("", &bytes.Buffer{})); err == nil || !strings.Contains(err.Error(), tc.want) {
+			if _, err := tc.s.read(t.Context(), pipedConsole("", &bytes.Buffer{})); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("error = %v, want one mentioning %q", err, tc.want)
 			}
 		})
@@ -234,7 +241,7 @@ func TestSecretSourcesAllowSeveralFilesButNotBothFlagsOfOneSecret(t *testing.T) 
 func TestSecretFileFlagRefusesAnEmptyPath(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	tg := &testGroup{}
-	code := runGroup(tg.group(), []string{"save", "--host", "example.com", "--password-file="}, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save", "--host", "example.com", "--password-file="}, pipedConsole("", &stderr), &stdout)
 	if code != 2 || !strings.HasPrefix(stderr.String(), `publiractl: invalid value "" for flag --password-file: names no file`) {
 		t.Fatalf("exit code = %d, stderr = %q; want a usage error naming --password-file", code, stderr.String())
 	}
@@ -248,7 +255,7 @@ func TestSecretFileFlagRefusesAnEmptyPath(t *testing.T) {
 func TestSecretFromAVariableDropsOneTrailingLineBreak(t *testing.T) {
 	t.Setenv("PUBLIRA_TEST_SECRET", testSecretValue+"\n")
 	s := &secret{name: "password", label: "password", env: "PUBLIRA_TEST_SECRET"}
-	got, err := s.read(pipedConsole("from stdin", &bytes.Buffer{}))
+	got, err := s.read(t.Context(), pipedConsole("from stdin", &bytes.Buffer{}))
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -304,11 +311,95 @@ func TestSecretVariableRefusesAnUnsetOrEmptyOne(t *testing.T) {
 func TestSecretEnvFlagRefusesAnEmptyName(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	tg := &testGroup{}
-	code := runGroup(tg.group(), []string{"save", "--host", "example.com", "--password-env="}, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save", "--host", "example.com", "--password-env="}, pipedConsole("", &stderr), &stdout)
 	if code != 2 || !strings.HasPrefix(stderr.String(), `publiractl: invalid value "" for flag --password-env: names no variable`) {
 		t.Fatalf("exit code = %d, stderr = %q; want a usage error naming --password-env", code, stderr.String())
 	}
 	if tg.wrote {
 		t.Fatal("the command ran")
+	}
+}
+
+// untouchedTerminal is a terminal whose state nothing needs to put back.
+func untouchedTerminal() (func() error, error) {
+	return func() error { return nil }, nil
+}
+
+func TestSecretPromptRestoresTheTerminalWhenInterrupted(t *testing.T) {
+	var stderr bytes.Buffer
+	restored := 0
+	reading := make(chan struct{})
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	con := console{
+		stdin:      strings.NewReader(""),
+		stderr:     &stderr,
+		isTerminal: func() bool { return true },
+		saveTerminal: func() (func() error, error) {
+			return func() error { restored++; return nil }, nil
+		},
+		// The masked read turns echo off and waits for a line that never
+		// comes, as one does when Ctrl-C is pressed at the prompt.
+		readPassword: func() ([]byte, error) {
+			close(reading)
+			<-release
+			return nil, errors.New("read after the prompt was given up")
+		},
+	}
+	ctx, cancel := context.WithCancelCause(t.Context())
+	go func() {
+		<-reading
+		cancel(&interruptedError{signal: syscall.SIGINT})
+	}()
+	s := &secret{name: "smtp-password", label: "SMTP password"}
+
+	_, err := s.read(ctx, con)
+	var interrupted *interruptedError
+	if !errors.As(err, &interrupted) {
+		t.Fatalf("read = %v, want the interrupt", err)
+	}
+	if restored != 1 {
+		t.Fatalf("the terminal was restored %d times, want once", restored)
+	}
+	if want := "SMTP password: \n"; stderr.String() != want {
+		t.Fatalf("stderr = %q, want %q, so the shell's prompt starts on a line of its own", stderr.String(), want)
+	}
+}
+
+// A masked read that returns has put the terminal back itself.
+func TestSecretPromptLeavesTheTerminalToAReadThatReturns(t *testing.T) {
+	restored := 0
+	con := console{
+		stdin:      strings.NewReader(""),
+		stderr:     &bytes.Buffer{},
+		isTerminal: func() bool { return true },
+		saveTerminal: func() (func() error, error) {
+			return func() error { restored++; return nil }, nil
+		},
+		readPassword: func() ([]byte, error) { return []byte(testSecretValue), nil },
+	}
+	s := &secret{name: "smtp-password", label: "SMTP password"}
+
+	if _, err := s.read(t.Context(), con); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if restored != 0 {
+		t.Fatalf("the terminal was restored %d times, want none", restored)
+	}
+}
+
+func TestSecretFromStdinStopsWhenInterrupted(t *testing.T) {
+	stdin, _ := io.Pipe()
+	t.Cleanup(func() { _ = stdin.Close() })
+	con := pipedConsole("", &bytes.Buffer{})
+	con.stdin = stdin
+	ctx, cancel := context.WithCancelCause(t.Context())
+	cancel(&interruptedError{signal: syscall.SIGTERM})
+	s := &secret{name: "password", label: "password", fromStdin: true}
+
+	_, err := s.read(ctx, con)
+	var interrupted *interruptedError
+	if !errors.As(err, &interrupted) {
+		t.Fatalf("read = %v, want the interrupt", err)
 	}
 }

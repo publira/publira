@@ -40,7 +40,7 @@ func setResealKeys(t *testing.T, primary string, keyIDs ...string) *secretcrypto
 func dbCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&dbGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &dbGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

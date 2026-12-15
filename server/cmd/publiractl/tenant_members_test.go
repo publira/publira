@@ -19,7 +19,7 @@ import (
 func tenantCommand(t *testing.T, stdin string, args ...string) string {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	if code := runGroup(&tenantGroup, args, pipedConsole(stdin, &stderr), &stdout); code != 0 {
+	if code := runGroup(t.Context(), &tenantGroup, args, pipedConsole(stdin, &stderr), &stdout); code != 0 {
 		t.Fatalf("tenant %s: exit code = %d\n%s", strings.Join(args, " "), code, stderr.String())
 	}
 	return stdout.String()
@@ -209,7 +209,7 @@ func TestTenantAdminCreateGeneratesAPassword(t *testing.T) {
 	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 
 	var stdout, stderr bytes.Buffer
-	code := runGroup(&tenantGroup, []string{
+	code := runGroup(t.Context(), &tenantGroup, []string{
 		"admin", "create", "--tenant", "tenant-a.example.com", "--email", "owner@tenant-a.example.com", "--name", "Owner", "--generate-password",
 	}, pipedConsole("", &stderr), &stdout)
 	if code != 0 {
@@ -310,7 +310,7 @@ func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := runGroup(&tenantGroup, tc.args, pipedConsole(tc.stdin, &stderr), &stdout)
+			code := runGroup(t.Context(), &tenantGroup, tc.args, pipedConsole(tc.stdin, &stderr), &stdout)
 			if code != 1 {
 				t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
 			}
@@ -327,7 +327,7 @@ func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
 
 func TestTenantUsageListsItsGroups(t *testing.T) {
 	var stderr bytes.Buffer
-	if code := run([]string{"tenant"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"tenant"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	for _, want := range []string{"show", "update", "suspend", "resume", "member", "invite", "admin"} {
@@ -337,7 +337,7 @@ func TestTenantUsageListsItsGroups(t *testing.T) {
 	}
 
 	stderr.Reset()
-	if code := run([]string{"tenant", "admin", "create", "-h"}, &stderr); code != 0 {
+	if code := run(t.Context(), []string{"tenant", "admin", "create", "-h"}, &stderr); code != 0 {
 		t.Fatalf("exit code = %d, want 0\n%s", code, stderr.String())
 	}
 	for _, want := range []string{"Usage: publiractl tenant admin create [flags]", "--tenant", "--email", "--role", "--password-stdin", "--generate-password"} {

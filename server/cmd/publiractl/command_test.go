@@ -36,7 +36,7 @@ func (tg *testGroup) group() *commandGroup {
 			setup: func(f *commandFlags) func(context.Context, *commandEnv) error {
 				host := f.String("host", "", "the host to save")
 				password := f.Secret("password", "example password")
-				return func(_ context.Context, env *commandEnv) error {
+				return func(ctx context.Context, env *commandEnv) error {
 					if tg.failWith != nil {
 						return tg.failWith
 					}
@@ -44,7 +44,7 @@ func (tg *testGroup) group() *commandGroup {
 					if err != nil {
 						return err
 					}
-					value, err := password.read(env.console)
+					value, err := password.read(ctx, env.console)
 					if err != nil {
 						return err
 					}
@@ -81,7 +81,7 @@ func TestRunGroupStoresASecretReadFromStdin(t *testing.T) {
 	tg := &testGroup{}
 	var stdout, stderr bytes.Buffer
 
-	code := runGroup(tg.group(), []string{"save", "--host", "smtp.example.com", "--password-stdin"}, pipedConsole(testSecretValue+"\n", &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save", "--host", "smtp.example.com", "--password-stdin"}, pipedConsole(testSecretValue+"\n", &stderr), &stdout)
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0\n%s", code, stderr.String())
 	}
@@ -109,7 +109,7 @@ func TestRunGroupStopsBeforeWritingWithoutEncryptionKeys(t *testing.T) {
 	tg := &testGroup{}
 	var stdout, stderr bytes.Buffer
 
-	code := runGroup(tg.group(), []string{"save", "--password-stdin"}, pipedConsole(testSecretValue, &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save", "--password-stdin"}, pipedConsole(testSecretValue, &stderr), &stdout)
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
 	}
@@ -126,7 +126,7 @@ func TestRunGroupRefusesALoggingValueItDoesNotKnow(t *testing.T) {
 	tg := &testGroup{}
 	var stdout, stderr bytes.Buffer
 
-	code := runGroup(tg.group(), []string{"save"}, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save"}, pipedConsole("", &stderr), &stdout)
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
 	}
@@ -142,7 +142,7 @@ func TestRunGroupReportsACommandFailure(t *testing.T) {
 	tg := &testGroup{failWith: errors.New("the object store refused the credentials")}
 	var stdout, stderr bytes.Buffer
 
-	code := runGroup(tg.group(), []string{"save"}, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), tg.group(), []string{"save"}, pipedConsole("", &stderr), &stdout)
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}
@@ -171,7 +171,7 @@ func TestRunGroupRefusesASecretOnTheCommandLine(t *testing.T) {
 			tg := &testGroup{}
 			var stdout, stderr bytes.Buffer
 
-			code := runGroup(tg.group(), tc.args, pipedConsole("", &stderr), &stdout)
+			code := runGroup(t.Context(), tg.group(), tc.args, pipedConsole("", &stderr), &stdout)
 			if code != 2 {
 				t.Fatalf("exit code = %d, want 2\n%s", code, stderr.String())
 			}
@@ -209,7 +209,7 @@ func TestRunGroupUsageErrors(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := runGroup((&testGroup{}).group(), tc.args, pipedConsole("", &stderr), &stdout)
+			code := runGroup(t.Context(), (&testGroup{}).group(), tc.args, pipedConsole("", &stderr), &stdout)
 			if code != 2 {
 				t.Fatalf("exit code = %d, want 2", code)
 			}
@@ -225,7 +225,7 @@ func TestRunGroupUsageErrors(t *testing.T) {
 
 func TestRunGroupHelpListsTheSecretFlag(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	code := runGroup((&testGroup{}).group(), []string{"save", "-h"}, pipedConsole("", &stderr), &stdout)
+	code := runGroup(t.Context(), (&testGroup{}).group(), []string{"save", "-h"}, pipedConsole("", &stderr), &stdout)
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
@@ -244,7 +244,7 @@ func TestRunGroupHelpListsTheSecretFlag(t *testing.T) {
 // environment.
 func TestRunGroupHelpNamesTheVariableLastAsTheFallback(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := runGroup((&testGroup{}).group(), []string{"save", "-h"}, pipedConsole("", &stderr), &stdout); code != 0 {
+	if code := runGroup(t.Context(), (&testGroup{}).group(), []string{"save", "-h"}, pipedConsole("", &stderr), &stdout); code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
 	usage := stderr.String()
