@@ -207,15 +207,21 @@ func eraseRows(ctx context.Context, db *sql.DB, logger *slog.Logger, tables []ta
 }
 
 // eraseTable deletes the tenant's rows from t until none is left.
+//
+// The outer DELETE checks tenant_id again because a ctid is a position in one
+// physical table: on a partitioned table the same ctid names a row in every
+// partition, and matching on it alone would delete other tenants' rows that sit
+// at those positions.
 func eraseTable(ctx context.Context, db *sql.DB, q *dbmodels.Queries, t table, tenantID uuid.UUID, batchSize int) (int64, error) {
 	statement := fmt.Sprintf(`
 		DELETE FROM public.%[1]s
-		WHERE ctid = ANY (ARRAY(
-			SELECT ctid
-			FROM public.%[1]s
-			WHERE tenant_id = $1
-			LIMIT $2
-		))`, t.ident)
+		WHERE tenant_id = $1
+			AND ctid = ANY (ARRAY(
+				SELECT ctid
+				FROM public.%[1]s
+				WHERE tenant_id = $1
+				LIMIT $2
+			))`, t.ident)
 	var total int64
 	for {
 		if err := ctx.Err(); err != nil {
