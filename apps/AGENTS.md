@@ -638,9 +638,9 @@ Icons come from `@publira/icons`, a thin wrapper around `lucide-react`. App and 
 
 `pnpm check` fails on a `lucide-react` import (`no-restricted-imports`, with a `packages/icons/src/**` override). It also fails on an `<svg>` element in JSX (`publira/no-jsx-svg`, the repository's own oxlint rule from `@publira/oxlint-plugin`) outside `packages/icons` and the exceptions the rule's override in `oxlint.config.ts` lists with their reasons.
 
-Third-party brand marks — a service's logo, a store badge, a sign-in provider's mark — are never committed, in code or in fixtures, and `@publira/icons` does not carry them. Each owner hands its mark out under its own guidelines to the party that displays it, which is the tenant, so a mark is a tenant-uploaded asset that the screen draws when present and replaces with its text label when absent.
-
 The reason is not line count. A hand-written icon is drawn in its own coordinate system and stroke width, so it never matches the lucide icons standing next to it. And a path written into JSX gets copy-pasted instead of imported, so the same glyph drifts between files while the shared component that already covers it goes unused. Neither shows up in review — the markup looks fine on its own.
+
+`@publira/icons` carries no third-party brand mark: those are uploaded by the tenant, under **Third-party marks** in the [root `AGENTS.md`](../AGENTS.md#third-party-marks-uploaded-by-the-tenant-never-committed).
 
 ### NG (do not)
 
