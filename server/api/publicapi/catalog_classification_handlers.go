@@ -282,8 +282,6 @@ func (s *apiServer) ListPublishedGenres(
 	return res, nil
 }
 
-// genreEyeCatchVariantsByImageIDs fetches the variants of the given genre
-// images.
 func (s *apiServer) genreEyeCatchVariantsByImageIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,

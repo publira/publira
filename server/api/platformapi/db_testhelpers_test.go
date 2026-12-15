@@ -110,7 +110,7 @@ func issueDBIntegrationToken(operator testutil.PlatformOperator) string {
 }
 
 // platformOutboxToken pulls the link secret out of the queued mail event, which
-// is where a confirmation token now waits until the worker renders it.
+// is where a confirmation token waits until the worker renders it.
 func platformOutboxToken(t *testing.T, pg *testutil.PostgresEnv, eventType, idempotencyKeySuffix string) string {
 	t.Helper()
 
@@ -142,7 +142,7 @@ func platformOutboxToken(t *testing.T, pg *testutil.PostgresEnv, eventType, idem
 }
 
 // countOutboxEvents counts the queued mail of one kind, which is how a test says
-// "and nothing was mailed" now that the RPC no longer sends anything itself.
+// "and nothing was mailed": the RPCs send no mail themselves.
 func countOutboxEvents(t *testing.T, pg *testutil.PostgresEnv, eventType string) int {
 	t.Helper()
 

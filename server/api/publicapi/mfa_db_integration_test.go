@@ -146,8 +146,8 @@ func assertReason(t *testing.T, err error, code connect.Code, reason string) {
 	}
 }
 
-// The acceptance criterion: a reader enrolls, is asked for the code at the
-// next sign-in, and passes with one.
+// A reader enrolls, is asked for the code at the next sign-in, and passes
+// with one.
 func TestDBMfaReaderEnrollsAndIsAskedForTheCodeAtLogin(t *testing.T) {
 	t.Parallel()
 
@@ -478,8 +478,8 @@ func TestDBMfaChallengeRefusals(t *testing.T) {
 	}
 }
 
-// The acceptance criterion: turning it off asks for the password and a code,
-// and the next sign-in asks for the password alone.
+// Turning it off asks for the password and a code, and the next sign-in asks
+// for the password alone.
 func TestDBMfaDisableAsksForThePasswordAndACode(t *testing.T) {
 	t.Parallel()
 
@@ -680,8 +680,8 @@ func TestDBMfaRegenerateRecoveryCodesTakesTheAuthenticator(t *testing.T) {
 	assertReason(t, err, connect.CodeUnauthenticated, rpcerrors.ReasonMfaInvalidCode)
 }
 
-// The acceptance criterion: once a Tenant admin removes it, the next sign-in
-// asks for the password alone.
+// Once a Tenant admin removes it, the next sign-in asks for the password
+// alone.
 func TestDBMfaResetLeavesThePasswordAlone(t *testing.T) {
 	t.Parallel()
 

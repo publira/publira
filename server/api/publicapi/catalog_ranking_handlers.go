@@ -592,11 +592,8 @@ func (s *apiServer) ListRankedSeries(
 			res.NextToken = encodeRankedSeriesCursor(
 				pagination.Forward, leaderboard, snapshots.current.ID, rankByID[last.ID], last.ID)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. Recover only once: a
-	// recovery token that comes back empty leaves both tokens empty rather
-	// than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		res.PreviousToken = encodeRankedSeriesRecoveryToken(pagination.Backward, leaderboard, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:

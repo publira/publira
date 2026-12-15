@@ -269,10 +269,8 @@ func (s *apiServer) Login(
 	return &publirav1.LoginResponse{User: account, AccessToken: accessToken, Device: device}, nil
 }
 
-// The reader auth mails are enqueued as outbox_events rows in the
-// transaction that writes what they announce, and rendered and delivered by the
-// resident worker. Every row names the tenant the account belongs to, in the
-// column and in the payload alike, which is what the table's own check
+// Every reader auth mail's outbox row names the tenant the account belongs to,
+// in the column and in the payload alike, which is what the table's own check
 // constraint and its tenant-isolation policy both require.
 
 func enqueueReaderEmailChangeConfirmationEmail(
@@ -364,8 +362,7 @@ func queueReaderAuthRequest(
 }
 
 // insertPublicOutboxEvent queues one side effect of a public-API write, in the
-// transaction that performs it. The auth mails above and the staff alerts a
-// reader's comment raises are all queued through here.
+// transaction that performs it.
 func insertPublicOutboxEvent(
 	ctx context.Context,
 	queries dbmodels.Querier,
@@ -2099,11 +2096,8 @@ func (s *apiServer) ListAnnouncements(
 			last := rows[len(rows)-1]
 			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.deliveredAt, last.id)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:

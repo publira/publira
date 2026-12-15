@@ -720,7 +720,6 @@ func genreInUseError(assigned int32) error {
 	)
 }
 
-// genreByID reads the genre a request names.
 func (s *adminServer) genreByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetGenreByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetGenreByIDForTenant(ctx, dbmodels.GetGenreByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {

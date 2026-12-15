@@ -107,12 +107,10 @@ func newTestHandler(
 // db, whose sqlmock expectations are ordered. Sharing db, whichever of the two
 // reaches it first takes the expectation the other was owed, so a test that
 // expects a statement after the commit passes or fails on scheduling alone.
-// On a database of its own the completion reaches none of them. It finds no
-// expectation there either and gives up, which costs nothing: what these tests
-// assert is the tags each write sends and the outbox row it records, and
-// marking that row done is the requester's own behaviour, tested where it is
-// defined. Its logger is silenced so the failure is not mistaken for the
-// handler's.
+// On a database of its own the completion finds no expectation and gives up,
+// which costs nothing: marking an invalidation done is tested where the
+// requester is defined. Its logger is silenced so the failure is not mistaken
+// for the handler's.
 func newTestAPI(
 	db *sql.DB,
 	completions *sql.DB,

@@ -186,10 +186,8 @@ func (s *adminServer) ListCreatorCredits(
 		if hasNext {
 			res.NextToken = encodeCreatorCreditKeys(pagination.Forward, creatorCreditKeysOf(rows[len(rows)-1]))
 		}
-	// An empty page means the boundary credit was removed after the token was
-	// issued. Hand back a token to where the client came from, and recover
-	// only once: a recovery token that also comes back empty leaves both
-	// tokens empty so the client falls back to the first page.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		keys.inclusive = true
 		res.PreviousToken = encodeCreatorCreditKeys(pagination.Backward, keys)

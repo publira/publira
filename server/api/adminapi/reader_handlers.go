@@ -205,10 +205,8 @@ func (s *adminServer) ListReaders(
 			last := rows[len(rows)-1]
 			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, and only once:
-	// when the recovery query is itself empty the boundary row is gone too, so
-	// both tokens stay empty and the client starts over from the first page.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:
@@ -255,7 +253,6 @@ func readerPublicIDArg(raw string) (string, error) {
 	return publicID, nil
 }
 
-// readerIDArg parses the reader_id a reader action names.
 func readerIDArg(raw string) (uuid.UUID, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -365,9 +362,8 @@ func refuseOwnAccount(sessionCtx rpcmiddleware.SessionContext, readerID uuid.UUI
 }
 
 // keepAnAdmin refuses taking away the tenant's last active tenant_admin, which
-// the members screen refuses the same way. Hiding staff from the readers
-// screen used to keep them out of reach; now that they are listed, this is what
-// keeps the tenant from being locked out.
+// the members screen refuses the same way. Staff are listed on the readers
+// screen, so this is what keeps the tenant from being locked out.
 func keepAnAdmin(ctx context.Context, tx *sql.Tx, tenantID, readerID uuid.UUID) error {
 	err := tenantmembers.KeepAnAdminBeside(ctx, tx, tenantID, readerID)
 	if errors.Is(err, tenantmembers.ErrLastAdmin) {

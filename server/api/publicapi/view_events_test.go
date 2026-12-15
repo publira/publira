@@ -75,7 +75,7 @@ func TestResolveViewActorMintsWhenCookieIsUnusable(t *testing.T) {
 		{name: "nil-uuid", header: cookieHeader(uuid.Nil.String())},
 		{name: "signed-nil-uuid", header: cookieHeader(signedAnonymousID(uuid.Nil))},
 		// A bare UUID is what a caller would make up to count as a new viewer
-		// on every request, and what the cookie held before it was signed.
+		// on every request.
 		{name: "unsigned-uuid", header: cookieHeader(uuid.Must(uuid.NewV7()).String())},
 		{name: "signed-by-another-secret", header: cookieHeader(auth.NewTokenManager([]byte("another-secret-of-at-least-32-bytes")).SignAnonymousID(uuid.Must(uuid.NewV7())))},
 	}

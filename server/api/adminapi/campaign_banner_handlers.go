@@ -246,7 +246,6 @@ func (s *adminServer) campaignBannerMessages(ctx context.Context, tenantID uuid.
 	return banners, nil
 }
 
-// campaignBannerByID reads the banner a request names.
 func (s *adminServer) campaignBannerByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetCampaignBannerByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetCampaignBannerByIDForTenant(ctx, dbmodels.GetCampaignBannerByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {

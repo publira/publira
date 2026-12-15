@@ -193,7 +193,6 @@ func (s *adminServer) volumeMessages(ctx context.Context, tenantID uuid.UUID, ro
 	return volumes, nil
 }
 
-// volumeByID reads the volume a request names.
 func (s *adminServer) volumeByID(ctx context.Context, tenantID, id uuid.UUID) (dbmodels.GetVolumeByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetVolumeByIDForTenant(ctx, dbmodels.GetVolumeByIDForTenantParams{TenantID: tenantID, ID: id})
 	if err != nil {

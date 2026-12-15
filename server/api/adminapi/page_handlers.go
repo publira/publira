@@ -200,7 +200,6 @@ func normalizePageSlugForStorage(slug string) (string, error) {
 		return "", nil
 	}
 
-	// Collapse repeated slashes, then strip outer slashes for segment checks.
 	for strings.Contains(normalized, "//") {
 		normalized = strings.ReplaceAll(normalized, "//", "/")
 	}
@@ -412,7 +411,6 @@ func (s *adminServer) UpdatePage(
 			return nil, s.internalDBError(ctx, "failed to update page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 		}
 	}
-	// Only overwrite display_in_footer when the client sets the optional field.
 	// Omitted values stay as the existing row (COALESCE in UpdatePage).
 	params := dbmodels.UpdatePageParams{
 		ID:       pageID,
@@ -944,7 +942,6 @@ func (s *adminServer) RollbackToVersion(
 	if err != nil {
 		return nil, err
 	}
-	// Fetch the target version to copy its content
 	target, err := s.queriesFor(ctx).GetPageVersionByIDForTranslation(ctx, dbmodels.GetPageVersionByIDForTranslationParams{
 		TenantID:      tenant.ID,
 		ID:            versionID,

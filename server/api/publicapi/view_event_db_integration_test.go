@@ -285,8 +285,8 @@ func TestDBViewEventIsNotRecordedForAnUnpublishedTarget(t *testing.T) {
 
 // The detail RPCs are behind a `"use cache"` boundary in web-storefront, and a
 // fill of that cache reaches the API carrying neither the reader's cookie nor a
-// bearer. When they instrumented views themselves, every fill minted a fresh
-// actor and left a row nothing could deduplicate.
+// bearer, so a view they recorded would mint a fresh actor per fill and leave a
+// row nothing could deduplicate.
 func TestDBRepeatedDetailReadsRecordNoViewEvents(t *testing.T) {
 	t.Parallel()
 

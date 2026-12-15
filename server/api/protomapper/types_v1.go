@@ -466,7 +466,6 @@ func TenantThemeFromGetRow(
 	return theme
 }
 
-// TenantThemePaletteFromDarkRow carries a tenant's dark palette.
 func TenantThemePaletteFromDarkRow(row dbmodels.TenantThemeDark) *publirattypesv1.TenantThemePalette {
 	return &publirattypesv1.TenantThemePalette{
 		PrimaryColor:               row.PrimaryColor,

@@ -282,10 +282,8 @@ func (s *apiServer) readerRecommendedSeriesPage(
 			last := rows[len(rows)-1]
 			res.NextToken = encodeReaderRecommendedCursor(pagination.Forward, sortKeysByID[last.ID], last)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, and only once:
-	// a recovery token that comes back empty means the boundary is gone too,
-	// so both tokens stay empty rather than bouncing between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		res.PreviousToken = encodeReaderRecommendedRecoveryToken(pagination.Backward, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:

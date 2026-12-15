@@ -16,15 +16,11 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// assertCreditedReaderRefusal fails unless err is the refusal a reader credited
-// on the episode gets.
 func assertCreditedReaderRefusal(t *testing.T, err error) {
 	t.Helper()
 	assertPermissionDeniedReason(t, err, rpcerrors.ReasonReaderCreditedOnEpisode)
 }
 
-// assertPermissionDeniedReason fails unless err is permission_denied carrying
-// the ErrorInfo reason given.
 func assertPermissionDeniedReason(t *testing.T, err error, reason string) {
 	t.Helper()
 

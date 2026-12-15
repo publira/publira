@@ -42,7 +42,6 @@ func createGenreWithEyeCatch(
 	return created.Genre
 }
 
-// genreVariantURLs lists the URLs of the variants of one ratio.
 func genreVariantURLs(genre *publirattypesv1.Genre, variantType string) []string {
 	urls := make([]string, 0)
 	for _, variant := range genre.GetEyeCatchImageVariants() {

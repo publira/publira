@@ -69,7 +69,7 @@ func TestDBAdminADiscountedSaleIsPaidOnItsListPrice(t *testing.T) {
 }
 
 // A sale recorded before list prices were, or by the previous release, has no
-// list price and is credited at what was paid, as it always was.
+// list price and is credited at what was paid.
 func TestDBAdminASaleWithoutAListPriceIsPaidOnWhatWasPaid(t *testing.T) {
 	t.Parallel()
 

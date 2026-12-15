@@ -29,7 +29,6 @@ import (
 // from a provider is cut to.
 const maxAccountNameRunes = 100
 
-// idTokenVerifier checks the ID tokens a reader signs in with.
 type idTokenVerifier interface {
 	Verify(ctx context.Context, provider, rawToken string, audiences []string, nonce string) (signin.Claims, error)
 }

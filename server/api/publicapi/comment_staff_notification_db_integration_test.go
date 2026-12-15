@@ -40,7 +40,6 @@ func newStaffAlertFixture(t *testing.T, prefix string) commentFixture {
 	return seedCommentFixture(t, env, prefix)
 }
 
-// staffAlertCount counts the queued alerts of one kind for a tenant.
 func (e *publicDBEnv) staffAlertCount(t *testing.T, tenant testutil.Tenant, eventType string) int {
 	t.Helper()
 

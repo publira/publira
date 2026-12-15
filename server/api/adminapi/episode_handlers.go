@@ -347,11 +347,8 @@ func (s *adminServer) ListEpisodes(
 		if hasNext {
 			res.NextToken = encodeEpisodeCursor(pagination.Forward, listKey, rows[len(rows)-1])
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		res.PreviousToken = encodeEpisodeRecoveryToken(pagination.Backward, listKey, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:
@@ -690,10 +687,9 @@ func (s *adminServer) CreateEpisode(
 	}
 
 	// An unset order_index means "append". Resolving it here keeps the client
-	// from having to read the whole series to find the end, which a paged
-	// ListEpisodes can no longer hand it in one call. The MAX is a separate
-	// statement from the lock so READ COMMITTED sees rows committed while
-	// this transaction waited.
+	// from having to read every page of ListEpisodes to find the end. The MAX
+	// is a separate statement from the lock so READ COMMITTED sees rows
+	// committed while this transaction waited.
 	orderIndex := req.OrderIndex
 	if orderIndex == 0 {
 		maxOrderIndex, maxErr := q.GetMaxEpisodeOrderIndexBySeriesForTenant(ctx, dbmodels.GetMaxEpisodeOrderIndexBySeriesForTenantParams{

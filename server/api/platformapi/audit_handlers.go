@@ -284,11 +284,8 @@ func (s *platformServer) ListAuditLogs(
 			last := rows[len(rows)-1]
 			resp.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		resp.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:

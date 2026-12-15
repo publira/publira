@@ -90,7 +90,6 @@ func stripeWebhookRequest(tenantID string, payload []byte, headers http.Header) 
 	return paymentWebhookRequest(tenantID, stripe.ID, payload, headers)
 }
 
-// stripeSettings enables Stripe with the given secret key and webhook secret.
 func stripeSettings(secretKey, webhookSecret string) paymentsettings.UpdateInput {
 	return paymentsettings.UpdateInput{
 		Provider: stripe.ID,

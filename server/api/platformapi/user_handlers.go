@@ -247,7 +247,6 @@ func (s *platformServer) ListEndUsers(
 	ctx context.Context,
 	req *publirasplatformv1.ListEndUsersRequest,
 ) (*publirasplatformv1.ListEndUsersResponse, error) {
-	// Check for platform operator permission.
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -327,11 +326,8 @@ func (s *platformServer) ListEndUsers(
 			last := users[len(users)-1]
 			resp.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
 		}
-	// An empty page means the boundary row was removed after the token was
-	// issued. Hand back a token to where the client came from, so the only way
-	// out is not to start over from the first page. A recovery token that comes
-	// back empty means the boundary row is gone too: recover once, then leave
-	// both tokens empty rather than bouncing the client between empty pages.
+	// An empty page means the boundary row is gone. Hand back a token to where
+	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		resp.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:
@@ -345,7 +341,6 @@ func (s *platformServer) GetEndUser(
 	ctx context.Context,
 	req *publirasplatformv1.GetEndUserRequest,
 ) (*publirasplatformv1.GetEndUserResponse, error) {
-	// Check for platform operator permission.
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -377,7 +372,6 @@ func (s *platformServer) SuspendEndUser(
 	ctx context.Context,
 	req *publirasplatformv1.SuspendEndUserRequest,
 ) (*publirasplatformv1.SuspendEndUserResponse, error) {
-	// Check for platform operator permission.
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -399,7 +393,6 @@ func (s *platformServer) SuspendEndUser(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	// Update the status.
 	updated, err := txq.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
 		TenantID: user.TenantID.UUID,
 		ID:       user.ID,
@@ -435,7 +428,6 @@ func (s *platformServer) UnsuspendEndUser(
 	ctx context.Context,
 	req *publirasplatformv1.UnsuspendEndUserRequest,
 ) (*publirasplatformv1.UnsuspendEndUserResponse, error) {
-	// Check for platform operator permission.
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -486,7 +478,6 @@ func (s *platformServer) DeleteEndUser(
 	ctx context.Context,
 	req *publirasplatformv1.DeleteEndUserRequest,
 ) (*publirasplatformv1.DeleteEndUserResponse, error) {
-	// Check for platform operator permission.
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err

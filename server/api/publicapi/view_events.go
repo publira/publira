@@ -69,10 +69,8 @@ func (a viewActor) resolved() bool {
 // same case: a rejected bearer usually comes from a caller that cannot keep the
 // cookie either — web-storefront sends one or the other, and keeps a minted
 // identifier only from a call it made without a bearer — so minting would open
-// a new actor on every request and put back
-// exactly the unbounded actor growth this instrumentation was moved out of the
-// detail reads to stop. Such a view is attributed to a cookie when one came
-// with it, and otherwise not recorded at all.
+// a new actor on every request. Such a view is attributed to a cookie when one
+// came with it, and otherwise not recorded at all.
 func resolveViewActor(tokens *auth.TokenManager, userID uuid.NullUUID, header *connect.Header) (viewActor, *http.Cookie) {
 	if userID.Valid {
 		return viewActor{userID: userID}, nil
@@ -95,9 +93,8 @@ func resolveViewActor(tokens *auth.TokenManager, userID uuid.NullUUID, header *c
 
 // anonymousIDFromCookie accepts the cookie only when it carries an identifier
 // this server minted. The value reaches content_events.anonymous_id, and each
-// new one is another unique viewer, so a value the caller made up — a bare
-// UUID included, which is what the cookie held before it was signed — is
-// treated as absent and replaced by a minted identifier.
+// new one is another unique viewer, so a value the caller made up, a bare UUID
+// included, is treated as absent and replaced by a minted identifier.
 func anonymousIDFromCookie(tokens *auth.TokenManager, header *connect.Header) (uuid.UUID, bool) {
 	if header == nil {
 		return uuid.Nil, false

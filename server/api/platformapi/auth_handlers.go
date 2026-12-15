@@ -56,7 +56,7 @@ func (s *platformServer) authenticatePlatformSession(
 	_ string,
 	headers *connect.Header,
 ) (dbmodels.PlatformUser, dbmodels.PlatformUser, string, error) {
-	// First return value kept for call-site arity; use the user as both (session removed).
+	// The operator fills both of the first two results, kept for the callers' arity.
 	platformUser, resolvedRole, _, err := s.verifyPlatformSession(ctx, headers)
 	if err != nil {
 		return dbmodels.PlatformUser{}, dbmodels.PlatformUser{}, "", err

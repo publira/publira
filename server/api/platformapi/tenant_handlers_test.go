@@ -380,8 +380,6 @@ func TestListTenantMembersRejectsAnotherTenantsToken(t *testing.T) {
 	}
 }
 
-// TestListTenantMembersEmptyList asserts that a tenant with no members yields
-// an empty list.
 func TestListTenantMembersEmptyList(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -406,8 +404,6 @@ func TestListTenantMembersEmptyList(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestListTenantMembersTenantNotFound asserts that an unknown tenant yields
-// NotFound.
 func TestListTenantMembersTenantNotFound(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 

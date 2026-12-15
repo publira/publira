@@ -13,7 +13,6 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// adminLogin signs in to the console with password and answers the error.
 func (e *adminDBEnv) adminLogin(t *testing.T, tenant adminDBTenant, email, password string) (*publiraadminv1.AdminAuthServiceLoginResponse, error) {
 	t.Helper()
 	return e.authClient().Login(context.Background(), &publiraadminv1.AdminAuthServiceLoginRequest{

@@ -44,9 +44,8 @@ func (e *adminDBEnv) resetReaderMfa(admin adminDBTenant, readerID string) (*publ
 	})
 }
 
-// The acceptance criterion: a Tenant admin removes a reader's two-step
-// verification, which leaves the account behind its password alone, and the
-// removal is audited.
+// A Tenant admin removes a reader's two-step verification, which leaves the
+// account behind its password alone, and the removal is audited.
 func TestDBAdminResetReaderMfaRemovesEveryFactor(t *testing.T) {
 	t.Parallel()
 

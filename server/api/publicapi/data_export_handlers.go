@@ -171,7 +171,6 @@ func (s *apiServer) DownloadMyDataExport(
 	}
 }
 
-// dataExportState names what has become of a request.
 func dataExportState(row dbmodels.UserDataExport) publirav1.DataExportState {
 	switch {
 	case row.ReadyAt.Valid:
