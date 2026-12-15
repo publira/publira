@@ -951,3 +951,82 @@ func TestVerifyRefusesForgedTokens(t *testing.T) {
 		})
 	}
 }
+
+func TestEmailUnsubscribeToken(t *testing.T) {
+	manager := NewTokenManager([]byte(testSecret))
+	now := time.Now()
+	const (
+		subject  = "USER0000001"
+		tenantID = "tenant-id"
+		category = "comments"
+	)
+
+	token, expiresAt, err := manager.IssueEmailUnsubscribeToken(subject, tenantID, category, now)
+	if err != nil {
+		t.Fatalf("IssueEmailUnsubscribeToken: %v", err)
+	}
+	if want := now.Add(EmailUnsubscribeTokenTTL).Truncate(time.Second); !expiresAt.Truncate(time.Second).Equal(want) {
+		t.Fatalf("expiresAt = %v, want %v", expiresAt, want)
+	}
+	claims, err := manager.VerifyEmailUnsubscribeToken(token)
+	if err != nil {
+		t.Fatalf("VerifyEmailUnsubscribeToken: %v", err)
+	}
+	if claims.Subject != subject || claims.TenantID != tenantID || claims.EmailCategory != category {
+		t.Fatalf("claims = (%q, %q, %q), want (%q, %q, %q)",
+			claims.Subject, claims.TenantID, claims.EmailCategory, subject, tenantID, category)
+	}
+
+	t.Run("expired", func(t *testing.T) {
+		old, _, err := manager.IssueEmailUnsubscribeToken(subject, tenantID, category, now.Add(-EmailUnsubscribeTokenTTL-time.Minute))
+		if err != nil {
+			t.Fatalf("IssueEmailUnsubscribeToken: %v", err)
+		}
+		if _, err := manager.VerifyEmailUnsubscribeToken(old); err == nil {
+			t.Fatal("verified an expired token, want it rejected")
+		}
+	})
+	t.Run("signed with another secret", func(t *testing.T) {
+		other := NewTokenManager([]byte("another-unit-test-auth-jwt-secret-32b!"))
+		if _, err := other.VerifyEmailUnsubscribeToken(token); err == nil {
+			t.Fatal("verified a token another secret signed, want it rejected")
+		}
+	})
+	t.Run("another audience", func(t *testing.T) {
+		session, _, err := manager.Issue(subject, AudiencePublic, tenantID, "", 1, now)
+		if err != nil {
+			t.Fatalf("Issue: %v", err)
+		}
+		if _, err := manager.VerifyEmailUnsubscribeToken(session); err == nil {
+			t.Fatal("verified an access token as an unsubscribe token, want it rejected")
+		}
+		if _, err := manager.Verify(token, AudiencePublic); err == nil {
+			t.Fatal("verified an unsubscribe token as an access token, want it rejected")
+		}
+	})
+	t.Run("signed without a tenant or a category", func(t *testing.T) {
+		for name, claims := range map[string]AccessTokenClaims{
+			"no tenant":   {EmailCategory: category},
+			"no category": {TenantID: tenantID},
+		} {
+			forged, _, err := manager.sign(claims, subject, AudienceEmailUnsubscribe, "", time.Hour, now)
+			if err != nil {
+				t.Fatalf("sign: %v", err)
+			}
+			if _, err := manager.VerifyEmailUnsubscribeToken(forged); err == nil {
+				t.Errorf("%s: verified, want it rejected", name)
+			}
+		}
+	})
+	t.Run("issued without a subject, a tenant, or a category", func(t *testing.T) {
+		for name, args := range map[string][3]string{
+			"no subject":  {" ", tenantID, category},
+			"no tenant":   {subject, " ", category},
+			"no category": {subject, tenantID, " "},
+		} {
+			if _, _, err := manager.IssueEmailUnsubscribeToken(args[0], args[1], args[2], now); err == nil {
+				t.Errorf("%s: issued, want it rejected", name)
+			}
+		}
+	})
+}

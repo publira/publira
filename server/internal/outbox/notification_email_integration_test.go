@@ -55,7 +55,7 @@ func (f notificationEmailFixture) mailRefusing(t *testing.T, ctx context.Context
 	t.Helper()
 	event := f.queuedEvent(t, ctx, NotificationEmailIdempotencyKey(f.tenant.ID, notificationType, subjectKey))
 	mailer := &failingRecipientMailer{fail: refuse}
-	handler := NewNotificationEmailHandler(EmailHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer})
+	handler := NewNotificationEmailHandler(EmailHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer, Unsubscribe: testUnsubscribeSigner})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("notification email handler: %v", err)
 	}

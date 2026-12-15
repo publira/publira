@@ -400,6 +400,7 @@ func (q *Queries) DeleteNotificationsBySubjects(ctx context.Context, arg DeleteN
 const ListNotificationEmailRecipients = `-- name: ListNotificationEmailRecipients :many
 SELECT n.id AS notification_id,
     n.user_id,
+    u.public_id AS user_public_id,
     n.category,
     n.payload,
     u.email
@@ -443,6 +444,7 @@ type ListNotificationEmailRecipientsParams struct {
 type ListNotificationEmailRecipientsRow struct {
 	NotificationID uuid.UUID       `json:"notification_id"`
 	UserID         uuid.UUID       `json:"user_id"`
+	UserPublicID   string          `json:"user_public_id"`
 	Category       string          `json:"category"`
 	Payload        json.RawMessage `json:"payload"`
 	Email          string          `json:"email"`
@@ -482,6 +484,7 @@ func (q *Queries) ListNotificationEmailRecipients(ctx context.Context, arg ListN
 		if err := rows.Scan(
 			&i.NotificationID,
 			&i.UserID,
+			&i.UserPublicID,
 			&i.Category,
 			&i.Payload,
 			&i.Email,

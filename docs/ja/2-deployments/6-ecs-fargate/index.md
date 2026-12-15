@@ -2,8 +2,8 @@
 title: Amazon ECS (Fargate)
 description: CloudFrontとApplication Load Balancerの背後で、PubliraをAWS Fargate上のAmazon ECSサービスとして動かす手順を、パラメーターとタスク定義の用意からテナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 このページでは、マネージドサービスを用意したVPCから始めて、テナント管理画面に初めてログインするまでを説明します。プロセスはすべてAWS Fargate上のAmazon ECSサービスとして動かし、CloudFrontとApplication Load Balancerをリバースプロキシにします。手順は[インストール](../2-installing.md)と同じです。各手順がなぜ必要か、シークレットがそれぞれ何を守るか、データベースロールがそれぞれどこまで触れられるかは、そちらで説明しています。リバースプロキシは[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)の要件どおりに置きます。このページで扱うのはECSとFargateに固有のことで、Publiraの各部分をどのAWSリソースにするか、2つのページの要件をそのリソースでどう満たすかです。
@@ -118,7 +118,7 @@ done
 | パラメーター | 読むもの | 環境変数 |
 | --- | --- | --- |
 | `secret-encryption-keys` | `publira-server`、`publira-worker`、`publiractl setup` | `PUBLIRA_SECRET_ENCRYPTION_KEYS` |
-| `auth-jwt-secret` | `publira-server` | `PUBLIRA_AUTH_JWT_SECRET` |
+| `auth-jwt-secret` | `publira-server`、`publira-worker` | `PUBLIRA_AUTH_JWT_SECRET` |
 | `storefront-auth-secret`、`admin-auth-secret` | `web-storefront`と`web-admin`が1つずつ | `PUBLIRA_AUTH_SECRET` |
 | `revalidate-token` | `publira-server`、`publira-worker`、`web-storefront`、`web-admin` | `PUBLIRA_REVALIDATE_TOKEN` |
 | `web-service-token` | `publira-server`と`web-admin` | `PUBLIRA_WEB_SERVICE_TOKEN` |
@@ -595,6 +595,10 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         {
           "name": "PUBLIRA_SECRET_ENCRYPTION_KEYS",
           "valueFrom": "/publira/secret-encryption-keys"
+        },
+        {
+          "name": "PUBLIRA_AUTH_JWT_SECRET",
+          "valueFrom": "/publira/auth-jwt-secret"
         },
         {
           "name": "PUBLIRA_REVALIDATE_TOKEN",

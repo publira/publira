@@ -142,28 +142,28 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	requests["subscription_payment_failed"] = subscriptionPaymentFailedEmailRequest(delivery, failed, "Monthly", "https://aoto.example.test/mypage")
 	requests["subscription_ended"] = subscriptionEndedEmailRequest(delivery, SubscriptionEndedPayload{EndedAt: at}, "Monthly", "https://aoto.example.test/plans")
 
-	links := notificationEmailLinks{tenant: tenant, settings: "https://aoto.example.test/settings/notifications"}
+	links := notificationEmailLinks{tenant: tenant, settings: "https://aoto.example.test/settings/notifications", signer: testUnsubscribeSigner, now: at}
 	for name, notification := range map[string]struct {
 		compose  notificationEmailComposer
 		category string
 		body     any
 	}{
-		"reader_episode_published": {episodePublishedEmail, "", EpisodePublishedNotificationBody{
+		"reader_episode_published": {episodePublishedEmail, string(NotificationCategoryFollowedEpisodes), EpisodePublishedNotificationBody{
 			EpisodeID: "E", EpisodeTitle: "Chapter 1\nThe Shore", SeriesID: "S", SeriesTitle: "The Lighthouse Keeper",
 		}},
-		"reader_announcement_posted to followers": {announcementPostedEmail, "", announcementNotificationBody{AnnouncementTitle: "Summer break"}},
+		"reader_announcement_posted to followers": {announcementPostedEmail, string(NotificationCategoryAnnouncements), announcementNotificationBody{AnnouncementTitle: "Summer break"}},
 		"reader_announcement_posted to everyone": {announcementPostedEmail, string(NotificationCategoryEveryone),
 			announcementNotificationBody{AnnouncementTitle: "Terms updated"}},
-		"reader_comment_approved": {commentApprovedEmail, "", commentAuthorNotificationBody{
+		"reader_comment_approved": {commentApprovedEmail, string(NotificationCategoryComments), commentAuthorNotificationBody{
 			EpisodeID: "E", EpisodeTitle: "Chapter 1", SeriesID: "S", SeriesTitle: "The Lighthouse Keeper",
 		}},
-		"reader_data_export_ready": {dataExportReadyEmail, "", dataExportNotificationBody{ExpiresAt: at.Format(time.RFC3339Nano)}},
+		"reader_data_export_ready": {dataExportReadyEmail, string(NotificationCategoryAccount), dataExportNotificationBody{ExpiresAt: at.Format(time.RFC3339Nano)}},
 	} {
 		payload, err := json.Marshal(notification.body)
 		if err != nil {
 			t.Fatalf("encode %s: %v", name, err)
 		}
-		email, err := notification.compose(dbmodels.ListNotificationEmailRecipientsRow{Category: notification.category, Payload: payload}, links)
+		email, err := notification.compose(dbmodels.ListNotificationEmailRecipientsRow{UserPublicID: "READER000001", Category: notification.category, Payload: payload}, links)
 		if err != nil {
 			t.Fatalf("compose %s: %v", name, err)
 		}

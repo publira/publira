@@ -119,7 +119,7 @@ These values are read when a process starts. Rotating one is a matter of giving 
 
 | Value | Change it on | What the change does |
 | --- | --- | --- |
-| `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | Signs everyone out: readers on every tenant's site and in its mobile app, staff in every tenant console, and operators in the Platform Console |
+| `PUBLIRA_AUTH_JWT_SECRET` | `publira server` and `publira worker` | Signs everyone out: readers on every tenant's site and in its mobile app, staff in every tenant console, and operators in the Platform Console |
 | `PUBLIRA_AUTH_SECRET` of one web app | That web app | Signs out the users of that app alone |
 | The cache revalidation token | `publira server`, `publira worker`, and every web app | Signs nobody out |
 | The web service token | `publira server` and `web-admin` | Signs nobody out |
@@ -132,6 +132,8 @@ On a Docker Compose install, the variables are `PUBLIRA_AUTH_JWT_SECRET`, `PUBLI
 Every session is an access token signed with this key, so a new key ends them all at once. A reader or a member of staff who opens a page is sent to the sign-in screen with "Your session has expired. Please sign in again." The session of a tenant's mobile app is the same kind of token, so it ends too. A member of staff halfway through a two-step verification sign-in starts again from the password.
 
 The links to an episode's images carry a short-lived token signed with the same key. A tenant's site keeps the page of a free episode cached for up to an hour, links included, so a free episode's images can fail to load until that page is rebuilt.
+
+The unsubscribe link in a notification mail is signed with it too, so a mail sent before the change can no longer turn its mail off in one click. The settings page the mail links to still does, and the next mail carries a link that works.
 
 Rotate it whenever it may have leaked, and whenever a session key has: a session cookie carries an access token that stays valid for a day, and only a new signing key ends it sooner.
 

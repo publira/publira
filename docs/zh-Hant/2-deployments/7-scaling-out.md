@@ -2,8 +2,8 @@
 title: 水平擴展
 description: 安裝實例超出起初的規模時該多執行哪些處理程序、每個副本必須共用什麼，以及哪些部分無法水平擴展。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 安裝實例變慢或即將成長時，要增加的是它原本就在執行的處理程序：繁忙的處理程序多執行幾個副本，`publira server`依其回應的流量拆分，`publira worker`依其負責的工作拆分。本頁說明哪些處理程序可以執行多個副本、在那之前必須先準備好什麼、安裝實例的負載落在哪裡、`publira server`可以拆分到什麼程度、`publira worker`如何拆分、副本增加時資料庫必須能接受什麼、如何把讀者的目錄讀取與worker處理程序的每日重建移到資料庫的複本上，以及哪些部分無論增加多少副本都無法減輕負擔。本頁適用於任何平台，[Kubernetes](./5-kubernetes/index.md)與[在AWS Fargate上執行Amazon ECS](./6-ecs-fargate/index.md)頁面備有對應的資訊清單與指令。
@@ -13,7 +13,7 @@ source_updated: 2026-12-08
 每個常駐處理程序都可以執行任意數量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`與`email-renderer`。它們都不會自行保存第二個副本需要的狀態：
 
 - **安裝實例儲存的內容都在PostgreSQL與物件儲存中**。每一列資料都在資料庫中，每張上傳的圖片都在儲存貯體中，因此無論在哪裡啟動副本，服務的都是同一個安裝實例。
-- **工作階段是一個Cookie**。Web應用程式會把讀者或工作人員的工作階段封裝進加密的Cookie，瀏覽器在每次請求時都會送回；API則在每次呼叫時檢查其中的存取權杖。應用程式的任何副本都能開啟其他副本簽發的工作階段，因此邊緣不需要黏性工作階段。也因此，同一個應用程式的每個副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每個副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`與密鑰加密金鑰。
+- **工作階段是一個Cookie**。Web應用程式會把讀者或工作人員的工作階段封裝進加密的Cookie，瀏覽器在每次請求時都會送回；API則在每次呼叫時檢查其中的存取權杖。應用程式的任何副本都能開啟其他副本簽發的工作階段，因此邊緣不需要黏性工作階段。也因此，同一個應用程式的每個副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每個副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`與密鑰加密金鑰。`publira worker`的每個副本也需要相同的`PUBLIRA_AUTH_JWT_SECRET`，因為`publira server`要驗證`publira worker`簽署並放入通知郵件的取消訂閱連結。
 - **設定是從資料庫讀取，而不是由處理程序保存**。儲存的平台政策會在十秒內傳到每個執行中的`publira server`副本，儲存的物件儲存或搜尋引擎設定則會在30秒內傳到伺服器與worker處理程序的每個副本。因此儲存設定不需要重新啟動，也不會有副本停留在舊值。
 - **副本在執行期間共用的內容都在Valkey中**。速率限制計數器、轉換後的圖片，以及Web應用程式的頁面快取都保存在那裡，而不是處理程序的記憶體中，詳見[必須先共用的內容](#必須先共用的內容)。
 

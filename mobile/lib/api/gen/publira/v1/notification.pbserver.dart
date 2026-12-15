@@ -34,6 +34,9 @@ abstract class NotificationServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.RegisterPushDeviceRequest request);
   $async.Future<$1.UnregisterPushDeviceResponse> unregisterPushDevice(
       $pb.ServerContext ctx, $1.UnregisterPushDeviceRequest request);
+  $async.Future<$1.UnsubscribeNotificationEmailResponse>
+      unsubscribeNotificationEmail($pb.ServerContext ctx,
+          $1.UnsubscribeNotificationEmailRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -49,6 +52,8 @@ abstract class NotificationServiceBase extends $pb.GeneratedService {
         return $1.RegisterPushDeviceRequest();
       case 'UnregisterPushDevice':
         return $1.UnregisterPushDeviceRequest();
+      case 'UnsubscribeNotificationEmail':
+        return $1.UnsubscribeNotificationEmailRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -73,6 +78,9 @@ abstract class NotificationServiceBase extends $pb.GeneratedService {
       case 'UnregisterPushDevice':
         return unregisterPushDevice(
             ctx, request as $1.UnregisterPushDeviceRequest);
+      case 'UnsubscribeNotificationEmail':
+        return unsubscribeNotificationEmail(
+            ctx, request as $1.UnsubscribeNotificationEmailRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

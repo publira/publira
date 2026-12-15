@@ -402,6 +402,21 @@ func TestWorkerRefusesAPlatformAppURLThatIsNotOne(t *testing.T) {
 	}
 }
 
+// The Outbox drain signs the one-click unsubscribe URL of every notification
+// mail a reader can turn off, so the worker refuses to start without the key
+// the server verifies it with, rather than leaving every such mail waiting.
+func TestWorkerRefusesToDrainTheOutboxWithoutTheAccessTokenSigningKey(t *testing.T) {
+	secrets := testutil.DeploymentSecrets()
+	delete(secrets, "PUBLIRA_AUTH_JWT_SECRET")
+	code, output := testutil.RunMain(t, testutil.Env(secrets, revalidationWithoutPlatformConsole()), "worker")
+	if code == 0 {
+		t.Fatalf("exit code = 0, want a failure; output:\n%s", output)
+	}
+	if !strings.Contains(output, "PUBLIRA_AUTH_JWT_SECRET") {
+		t.Fatalf("output does not name PUBLIRA_AUTH_JWT_SECRET:\n%s", output)
+	}
+}
+
 // The worker starts on the same footing. Object storage is not among what it
 // needs either: the orphan image sweep is the only job that needs a bucket,
 // and it resolves one from the platform's settings when a run starts.

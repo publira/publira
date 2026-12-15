@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -13,11 +15,16 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
+
+// testUnsubscribeSigner signs the unsubscribe URLs of the mail these tests
+// compose, and verifies them back.
+var testUnsubscribeSigner = auth.NewTokenManager([]byte("publira-unit-test-unsubscribe-secret-32b"))
 
 // stubNotificationEmailQuerier answers recipients the way the query walks
 // them: in user_id order after the cursor, leaving out the rows already
@@ -110,10 +117,11 @@ func notificationEmailRecipients(t *testing.T, addresses ...string) []dbmodels.L
 		t.Fatalf("encode payload: %v", err)
 	}
 	rows := make([]dbmodels.ListNotificationEmailRecipientsRow, 0, len(addresses))
-	for _, address := range addresses {
+	for index, address := range addresses {
 		rows = append(rows, dbmodels.ListNotificationEmailRecipientsRow{
 			NotificationID: uuid.Must(uuid.NewV7()),
 			UserID:         uuid.Must(uuid.NewV7()),
+			UserPublicID:   fmt.Sprintf("READER%06d", index),
 			Category:       string(NotificationCategoryFollowedEpisodes),
 			Payload:        payload,
 			Email:          address,
@@ -157,7 +165,7 @@ func notificationEmailTestHandler(mailer internalsmtp.RenderedSender, queries no
 			timeZone:   "UTC",
 		}, nil
 	}
-	return newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer}, queries, resolve, paging)
+	return newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner}, queries, resolve, paging)
 }
 
 func TestNotificationEmailMailsEveryRecipientOnceAcrossPages(t *testing.T) {
@@ -258,12 +266,35 @@ func TestNotificationEmailPassesOverARecipientRefusedForGood(t *testing.T) {
 	}
 }
 
-// A mail a notification setting could have kept out names that setting's page
-// as its List-Unsubscribe, and one no setting keeps out names none.
-func TestNotificationEmailNamesTheSettingsAsListUnsubscribeOnlyWhereASettingKeepsItOut(t *testing.T) {
+// unsubscribeClaims reads back the token of an unsubscribe URL a mail was
+// composed with, after checking the URL is the storefront route that takes it.
+func unsubscribeClaims(t *testing.T, link string) *auth.AccessTokenClaims {
+	t.Helper()
+	parsed, err := url.Parse(link)
+	if err != nil {
+		t.Fatalf("parse unsubscribe url %q: %v", link, err)
+	}
+	if got, want := parsed.Scheme+"://"+parsed.Host+parsed.Path, "https://aoto.example.test"+unsubscribePath; got != want {
+		t.Fatalf("unsubscribe url = %q, want it on %q", link, want)
+	}
+	claims, err := testUnsubscribeSigner.VerifyEmailUnsubscribeToken(parsed.Query().Get("token"))
+	if err != nil {
+		t.Fatalf("verify the unsubscribe token of %q: %v", link, err)
+	}
+	return claims
+}
+
+// A mail a notification setting could have kept out names, as its
+// List-Unsubscribe, the URL that turns off that setting's email cell for its
+// reader, and one no setting keeps out names none.
+func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKeepsItOut(t *testing.T) {
+	t.Setenv(tenantorigin.SchemeEnv, "https")
+	tenantID := uuid.New()
 	links := notificationEmailLinks{
-		tenant:   dbmodels.Tenant{Domain: "aoto.example.test"},
+		tenant:   dbmodels.Tenant{ID: tenantID, Domain: "aoto.example.test"},
 		settings: "https://aoto.example.test/settings/notifications",
+		signer:   testUnsubscribeSigner,
+		now:      time.Now(),
 	}
 	encode := func(body any) []byte {
 		t.Helper()
@@ -277,64 +308,109 @@ func TestNotificationEmailNamesTheSettingsAsListUnsubscribeOnlyWhereASettingKeep
 	announcement := encode(announcementNotificationBody{AnnouncementTitle: "Closed for the holidays"})
 	for name, tc := range map[string]struct {
 		notificationType string
-		row              dbmodels.ListNotificationEmailRecipientsRow
-		want             string
+		category         NotificationCategory
+		payload          []byte
+		// cell is the category the unsubscribe URL turns off, empty for a
+		// mail that names none.
+		cell NotificationCategory
 	}{
 		"an episode of a followed series": {
 			notificationType: NotificationTypeEpisodePublished,
-			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryFollowedEpisodes), Payload: episode},
-			want:             links.settings,
+			category:         NotificationCategoryFollowedEpisodes,
+			payload:          episode,
+			cell:             NotificationCategoryFollowedEpisodes,
+		},
+		"an episode of a followed creator": {
+			notificationType: NotificationTypeEpisodePublished,
+			category:         NotificationCategoryFollowedCreators,
+			payload:          episode,
+			cell:             NotificationCategoryFollowedCreators,
 		},
 		"an approved comment": {
 			notificationType: NotificationTypeCommentApproved,
-			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryComments), Payload: encode(commentAuthorNotificationBody{EpisodeID: "EPISODE00001", SeriesID: "SERIES000001"})},
-			want:             links.settings,
+			category:         NotificationCategoryComments,
+			payload:          encode(commentAuthorNotificationBody{EpisodeID: "EPISODE00001", SeriesID: "SERIES000001"}),
+			cell:             NotificationCategoryComments,
 		},
 		"an announcement the readers' cells decide": {
 			notificationType: NotificationTypeAnnouncementPosted,
-			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryAnnouncements), Payload: announcement},
-			want:             links.settings,
+			category:         NotificationCategoryAnnouncements,
+			payload:          announcement,
+			cell:             NotificationCategoryAnnouncements,
 		},
 		"an announcement for everyone": {
 			notificationType: NotificationTypeAnnouncementPosted,
-			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryEveryone), Payload: announcement},
+			category:         NotificationCategoryEveryone,
+			payload:          announcement,
 		},
 		"a ready data export": {
 			notificationType: NotificationTypeDataExportReady,
-			row:              dbmodels.ListNotificationEmailRecipientsRow{Category: string(NotificationCategoryAccount), Payload: encode(dataExportNotificationBody{ExpiresAt: "2026-12-15T00:00:00Z"})},
+			category:         NotificationCategoryAccount,
+			payload:          encode(dataExportNotificationBody{ExpiresAt: "2026-12-15T00:00:00Z"}),
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			email, err := notificationEmailTemplates[tc.notificationType](tc.row, links)
+			row := dbmodels.ListNotificationEmailRecipientsRow{UserPublicID: "READER000001", Category: string(tc.category), Payload: tc.payload}
+			email, err := notificationEmailTemplates[tc.notificationType](row, links)
 			if err != nil {
 				t.Fatalf("compose: %v", err)
 			}
-			if email.unsubscribe != tc.want {
-				t.Fatalf("unsubscribe = %q, want %q", email.unsubscribe, tc.want)
+			if tc.cell == "" {
+				if email.unsubscribe != "" {
+					t.Fatalf("unsubscribe = %q, want none", email.unsubscribe)
+				}
+				return
+			}
+			claims := unsubscribeClaims(t, email.unsubscribe)
+			if claims.Subject != row.UserPublicID || claims.TenantID != tenantID.String() || claims.EmailCategory != string(tc.cell) {
+				t.Fatalf("unsubscribe token names (%q, %q, %q), want (%q, %q, %q)",
+					claims.Subject, claims.TenantID, claims.EmailCategory, row.UserPublicID, tenantID, tc.cell)
 			}
 		})
 	}
 }
 
-// The unsubscribe URL a mail is composed with is the header the relay is
-// handed.
-func TestNotificationEmailHandsTheRelayItsListUnsubscribe(t *testing.T) {
-	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
+// Each recipient's mail is handed to the relay with its own reader's one-click
+// unsubscribe.
+func TestNotificationEmailHandsTheRelayEachReadersOneClickUnsubscribe(t *testing.T) {
+	t.Setenv(tenantorigin.SchemeEnv, "https")
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test")}
 	mailer := &failingRecipientMailer{}
 	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
 
 	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
-	if len(mailer.mails) != 1 {
-		t.Fatalf("mailed %d mails, want 1", len(mailer.mails))
+	if len(mailer.mails) != 2 {
+		t.Fatalf("mailed %d mails, want 2", len(mailer.mails))
 	}
-	want, err := tenantSiteURL(dbmodels.Tenant{Domain: "aoto.example.test"}, notificationSettingsPath)
-	if err != nil {
-		t.Fatalf("tenantSiteURL: %v", err)
+	for index, mail := range mailer.mails {
+		if !mail.ListUnsubscribePost {
+			t.Errorf("mail %d offers no one-click unsubscribe", index)
+		}
+		if got, want := unsubscribeClaims(t, mail.ListUnsubscribe).Subject, queries.recipients[index].UserPublicID; got != want {
+			t.Errorf("mail %d unsubscribes %q, want its own reader %q", index, got, want)
+		}
 	}
-	if got := mailer.mails[0].ListUnsubscribe; got != want {
-		t.Fatalf("ListUnsubscribe = %q, want %q", got, want)
+}
+
+// A worker started without the key that signs the unsubscribe URL leaves the
+// mail owed until it is started with one, rather than mailing a way out that
+// does not work.
+func TestNotificationEmailWaitsForTheUnsubscribeSigner(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
+	mailer := &failingRecipientMailer{}
+	resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
+		return tenantDelivery{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, timeZone: "UTC"}, nil
+	}
+	handler := newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer}, queries, resolve, defaultNotificationEmailPaging)
+
+	err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil))
+	if !IsBlocked(err) {
+		t.Fatalf("handler = %v, want it blocked", err)
+	}
+	if len(mailer.attempted) != 0 {
+		t.Fatalf("mailed %v, want nobody", mailer.attempted)
 	}
 }
 

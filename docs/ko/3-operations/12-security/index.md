@@ -2,8 +2,8 @@
 title: 설치 환경 보호
 description: 설치 환경이 테넌트와 자격 증명을 서로 분리하는 방법, 각 시크릿을 둘 수 있는 곳, 취약점을 신고하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-10
-source_updated: 2026-12-10
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 설치 환경에는 모든 테넌트의 결제 제공자와 메일 서버 자격 증명, 모든 독자의 개인정보, 그리고 이를 봉인하는 키가 있습니다. 이 페이지는 이를 안전하게 지키는 운영자를 위한 것으로, 설치 환경이 이를 서로 분리하기 위해 무엇에 의존하는지, 그리고 각 시크릿을 어디에 둘 수 있는지 설명합니다. 각 시크릿을 교체하는 방법, 2단계 인증과 감사 로그가 제공하는 것, 설치 환경 앞의 웹 애플리케이션 방화벽과 요청 제한이 해야 할 일은 [이 섹션의 내용](#이-섹션의-내용)에 있는 페이지에서 다룹니다.
@@ -29,7 +29,7 @@ source_updated: 2026-12-10
 | 시크릿 | 설정할 곳 | 절대 두지 않을 곳 | 가진 사람이 할 수 있는 것 |
 | --- | --- | --- | --- |
 | 시크릿 암호화 키 | `publira server`, `publira worker`, `publiractl` | 웹 앱 | 데이터베이스 사본이 있으면, 설치 환경이 저장한 모든 자격 증명을 열 수 있습니다 |
-| 액세스 토큰 서명 키 `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 그 밖의 모든 곳 | 어떤 독자, 스태프, 운영자의 세션이든 서명할 수 있습니다 |
+| 액세스 토큰 서명 키 `PUBLIRA_AUTH_JWT_SECRET` | `publira server`, `publira worker` | 그 밖의 모든 곳 | 어떤 독자, 스태프, 운영자의 세션이든 서명할 수 있습니다 |
 | 각 웹 앱의 세션 키 `PUBLIRA_AUTH_SECRET` | 그 웹 앱 | `publira server`, `publira worker` | 사용자의 액세스 토큰을 담고 있는 그 앱의 세션 쿠키를 읽고 위조할 수 있습니다 |
 | 캐시 재검증 토큰 | `publira server`, `publira worker`, 모든 웹 앱 | `publiractl` | 캐시된 어떤 페이지든 원하는 만큼 자주 폐기할 수 있습니다 |
 | 웹 서비스 토큰 | `publira server`, `web-admin` | `web-storefront`, `web-platform`, `publira worker` | 공개되지 않은 시리즈를 포함한 모든 테넌트의 카탈로그를 읽을 수 있습니다 |

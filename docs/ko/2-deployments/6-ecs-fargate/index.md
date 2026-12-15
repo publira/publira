@@ -2,8 +2,8 @@
 title: AWS Fargate의 Amazon ECS
 description: 파라미터와 태스크 정의부터 테넌트 콘솔에 처음 로그인하기까지, CloudFront와 Application Load Balancer 뒤에서 AWS Fargate의 Amazon ECS 서비스로 설치 환경을 실행합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 이 페이지는 관리형 서비스를 준비한 VPC에서 시작해 테넌트 콘솔에 처음 로그인하기까지 설치 환경을 만들어 갑니다. 모든 프로세스는 AWS Fargate의 Amazon ECS 서비스이며, 엣지는 Application Load Balancer 앞의 CloudFront입니다. 단계는 [설치](../2-installing.md)와 같습니다. 각 단계가 왜 필요한지, 각 시크릿이 무엇을 보호하는지, 각 데이터베이스 역할이 무엇에 접근할 수 있는지는 그 페이지가 설명하며, 엣지는 [엣지](../4-edge/index.md#엣지가-해야-하는-일)가 요구하는 방식으로 앞에 둡니다. 이 페이지는 ECS와 Fargate에 고유한 부분, 즉 각 구성 요소가 어떤 리소스가 되는지, 그리고 두 페이지의 각 요구 사항을 그 리소스로 어떻게 충족하는지를 다룹니다.
@@ -91,7 +91,7 @@ done
 | 파라미터 | 읽는 곳 | 변수 |
 | --- | --- | --- |
 | `secret-encryption-keys` | `publira-server`, `publira-worker`, `publiractl setup` | `PUBLIRA_SECRET_ENCRYPTION_KEYS` |
-| `auth-jwt-secret` | `publira-server` | `PUBLIRA_AUTH_JWT_SECRET` |
+| `auth-jwt-secret` | `publira-server`, `publira-worker` | `PUBLIRA_AUTH_JWT_SECRET` |
 | `storefront-auth-secret`, `admin-auth-secret` | `web-storefront`와 `web-admin`이 각각 하나씩 | `PUBLIRA_AUTH_SECRET` |
 | `revalidate-token` | `publira-server`, `publira-worker`, `web-storefront`, `web-admin` | `PUBLIRA_REVALIDATE_TOKEN` |
 | `web-service-token` | `publira-server`와 `web-admin` | `PUBLIRA_WEB_SERVICE_TOKEN` |
@@ -568,6 +568,10 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         {
           "name": "PUBLIRA_SECRET_ENCRYPTION_KEYS",
           "valueFrom": "/publira/secret-encryption-keys"
+        },
+        {
+          "name": "PUBLIRA_AUTH_JWT_SECRET",
+          "valueFrom": "/publira/auth-jwt-secret"
         },
         {
           "name": "PUBLIRA_REVALIDATE_TOKEN",

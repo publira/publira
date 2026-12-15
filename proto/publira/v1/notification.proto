@@ -126,6 +126,33 @@ message MarkAllNotificationsAsReadResponse {
   int32 marked_count = 1;
 }
 
+// Which email cell of NotificationPreferences a notification mail answers to,
+// named after the category of its cells there.
+enum NotificationEmailCategory {
+  NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED = 0;
+  // followed_episodes_email_enabled
+  NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES = 1;
+  // followed_creators_email_enabled
+  NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS = 2;
+  // comments_email_enabled
+  NOTIFICATION_EMAIL_CATEGORY_COMMENTS = 3;
+  // announcements_email_enabled
+  NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS = 4;
+}
+
+message UnsubscribeNotificationEmailRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The token of the unsubscribe URL a notification mail names in its
+  // List-Unsubscribe header: the `token` query parameter of
+  // `<site>/api/v1/unsubscribe?token=<token>`.
+  string token = 2;
+}
+
+message UnsubscribeNotificationEmailResponse {
+  // The email cell that is now off.
+  NotificationEmailCategory category = 1;
+}
+
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {}
   rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {}
@@ -133,4 +160,16 @@ service NotificationService {
   rpc MarkAllNotificationsAsRead(MarkAllNotificationsAsReadRequest) returns (MarkAllNotificationsAsReadResponse) {}
   rpc RegisterPushDevice(RegisterPushDeviceRequest) returns (RegisterPushDeviceResponse) {}
   rpc UnregisterPushDevice(UnregisterPushDeviceRequest) returns (UnregisterPushDeviceResponse) {}
+
+  // Turns off the email cell of NotificationPreferences that the token names,
+  // for the reader it names, without a session: the token is what a mail
+  // client's RFC 8058 one-click unsubscribe carries. The effect can only turn
+  // mail off, so a token presented again turns off what is already off and
+  // answers the same.
+  //
+  // A token that does not verify, that has expired, or that names another
+  // tenant is unauthenticated. A reader the token names who no longer has an
+  // account is not_found. resource_exhausted once the reader has spent the
+  // allowance UpdateNotificationSettings spends as well.
+  rpc UnsubscribeNotificationEmail(UnsubscribeNotificationEmailRequest) returns (UnsubscribeNotificationEmailResponse) {}
 }

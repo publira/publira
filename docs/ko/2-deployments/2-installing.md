@@ -2,8 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-14
-source_updated: 2026-12-14
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -37,7 +37,7 @@ source_updated: 2026-12-14
 | 시크릿 | 생성 방법 | 설정 대상 | 보호하는 것 |
 | --- | --- | --- | --- |
 | 시크릿 암호화 키 | `PUBLIRA_SECRET_ENCRYPTION_KEYS`로 `k1:$(openssl rand -base64 32)`, `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`로 `k1` | `publira server`, `publira worker`, `publiractl` | 설치 환경이 저장하는 모든 자격 증명. SMTP 비밀번호, 오브젝트 스토리지의 시크릿 키, 검색 엔진의 비밀번호, Web Push 개인 키, 그리고 각 테넌트의 결제·푸시·로그인 자격 증명 |
-| 액세스 토큰 서명 키 | `PUBLIRA_AUTH_JWT_SECRET`으로 `openssl rand -base64 32` | `publira server` | 로그인한 모든 세션. 이 키를 가진 사람은 어떤 사용자의 토큰이든 서명할 수 있고, 그 사용자로서 모든 API를 호출할 수 있습니다 |
+| 액세스 토큰 서명 키 | `PUBLIRA_AUTH_JWT_SECRET`으로 `openssl rand -base64 32` | `publira server`, `publira worker` | 로그인한 모든 세션과 모든 알림 메일의 수신 거부 링크. 이 키를 가진 사람은 어떤 사용자의 토큰이든 서명할 수 있고, 그 사용자로서 모든 API를 호출할 수 있습니다 |
 | 각 웹 앱의 세션 키 | 그 앱의 `PUBLIRA_AUTH_SECRET`으로 `openssl rand -base64 32` | `web-storefront`와 `web-admin`에 각각 하나씩 | 사용자의 액세스 토큰을 담는 세션 쿠키. 두 앱이 같은 값을 공유해도 되지만, 그럴 필요는 없습니다 |
 | 캐시 재검증 토큰 | `openssl rand -hex 32` | `publira server`, `publira worker`, `web-storefront`, `web-admin`에 `PUBLIRA_REVALIDATE_TOKEN`으로 | 변경 후 서버가 웹 앱의 캐시된 페이지를 버리게 할 때 호출하는 엔드포인트. 이 토큰이 없으면 서버는 아무것도 보내지 않고, 웹 앱은 변경 전에 캐시한 내용을 계속 제공합니다. 32바이트보다 짧은 값이면 `publira server`와 `publira worker`가 시작하지 않습니다 |
 | 웹 서비스 토큰 | `PUBLIRA_WEB_SERVICE_TOKEN`으로 `openssl rand -base64 32` | `publira server`와 `web-admin` | 콘솔이 스태프 개인이 아니라 콘솔 자신으로서 수행하는 읽기. 예를 들어 모든 스태프가 똑같이 보는 카탈로그 목록이 이에 해당하며, 덕분에 모든 스태프를 위해 한 번만 캐시할 수 있습니다. 이 토큰이 없으면 `web-admin`은 시작하지 않고, 32바이트보다 짧은 값이면 `publira server`가 시작하지 않습니다 |

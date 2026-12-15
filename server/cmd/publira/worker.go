@@ -18,6 +18,7 @@ import (
 
 	"github.com/publira/publira/server/api/publicapi"
 	"github.com/publira/publira/server/internal/appstore"
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/fcmsettings"
@@ -197,6 +198,9 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 
 	var webhookAllowedAddresses, smtpAllowedAddresses []netip.Prefix
 	var platformAppURL *url.URL
+	// Declared as the interface and set only from a manager that was built,
+	// the typed-nil guard the cache recorder below has as well.
+	var unsubscribe outbox.EmailUnsubscribeSigner
 	if queues.outbox {
 		// The Outbox drain builds the links in the mail it sends, so a value no
 		// link can be built on is refused here rather than by every mail event
@@ -223,6 +227,15 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		if err != nil {
 			return half{}, failed("PUBLIRA_SMTP_ALLOWED_ADDRESSES is invalid", err)
 		}
+		// Every notification mail a reader can turn off carries a one-click
+		// unsubscribe URL that the server verifies, so the drain signs it with
+		// the server's key and refuses to start without it, as the server does.
+		var tokens *auth.TokenManager
+		tokens, err = auth.NewTokenManagerFromEnv()
+		if err != nil {
+			return half{}, failed("failed to load the access token signing key", err)
+		}
+		unsubscribe = tokens
 	}
 
 	// How the jobs are paced is read before a pool is opened too, so a value
@@ -387,6 +400,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		Renderer:  resolveEmailRenderer(logger),
 
 		PlatformAppURL: platformAppURL,
+		Unsubscribe:    unsubscribe,
 	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},

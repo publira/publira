@@ -2,8 +2,8 @@
 title: 保护安装实例
 description: 安装实例如何将租户和凭据相互隔离，每个密钥可以放在哪里，以及如何报告漏洞。
 published: 2026-11-03
-updated: 2026-12-10
-source_updated: 2026-12-10
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 安装实例保存着每个租户的支付服务商和邮件服务器的凭据、每位读者的个人数据，以及用于加密它们的密钥。本页面向负责保护这些内容的运营人员：说明安装实例依靠什么将它们相互隔离，以及每个密钥可以放在哪里。如何替换每个密钥、两步验证和审计日志能为您提供什么，以及安装实例前面的Web应用防火墙和速率限制应该做什么，请参阅[本节内容](#本节内容)下的各页。
@@ -29,7 +29,7 @@ source_updated: 2026-12-10
 | 密钥 | 设置在 | 绝不设置在 | 持有者能做什么 |
 | --- | --- | --- | --- |
 | 密钥加密密钥 | `publira server`、`publira worker`、`publiractl` | Web应用 | 在获得数据库副本的情况下，打开安装实例保存的所有凭据 |
-| 访问令牌签名密钥`PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 其他所有进程 | 为任何读者、工作人员或运营人员签发会话 |
+| 访问令牌签名密钥`PUBLIRA_AUTH_JWT_SECRET` | `publira server`和`publira worker` | 其他所有进程 | 为任何读者、工作人员或运营人员签发会话 |
 | 每个Web应用的会话密钥`PUBLIRA_AUTH_SECRET` | 该Web应用 | `publira server`、`publira worker` | 读取和伪造该应用的会话Cookie，其中携带用户的访问令牌 |
 | 缓存重新验证令牌 | `publira server`、`publira worker`以及每个Web应用 | `publiractl` | 随意丢弃任何缓存页面，次数不限 |
 | Web服务令牌 | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | 读取任何租户的目录（包括未发布的系列） |

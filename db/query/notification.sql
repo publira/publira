@@ -403,6 +403,7 @@ ON CONFLICT (platform_notification_id, platform_user_id) DO NOTHING;
 -- first page asks for.
 SELECT n.id AS notification_id,
     n.user_id,
+    u.public_id AS user_public_id,
     n.category,
     n.payload,
     u.email

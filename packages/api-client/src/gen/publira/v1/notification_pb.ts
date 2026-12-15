@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/v1/notification.proto.
  */
 export const file_publira_v1_notification: GenFile = /*@__PURE__*/
-  fileDesc("Ch1wdWJsaXJhL3YxL25vdGlmaWNhdGlvbi5wcm90bxIKcHVibGlyYS52MSKAAQoQTm90aWZpY2F0aW9uSXRlbRIKCgJpZBgBIAEoCRIZChFub3RpZmljYXRpb25fdHlwZRgCIAEoCRIPCgdwYXlsb2FkGAMgASgJEg8KB2lzX3JlYWQYBCABKAgSDwoHcmVhZF9hdBgFIAEoCRISCgpjcmVhdGVkX2F0GAYgASgJIpsBChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg0KBWxpbWl0GAIgASgFEg0KBXRva2VuGAMgASgJEjAKB3N1cmZhY2UYBCABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2UifAoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRIzCg1ub3RpZmljYXRpb25zGAEgAygLMhwucHVibGlyYS52MS5Ob3RpZmljYXRpb25JdGVtEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAki5gEKGVJlZ2lzdGVyUHVzaERldmljZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg0KBXRva2VuGAIgASgJEioKCHBsYXRmb3JtGAMgASgOMhgucHVibGlyYS52MS5QdXNoUGxhdGZvcm0SEAoIZW5kcG9pbnQYBCABKAkSDgoGcDI1NmRoGAUgASgJEgwKBGF1dGgYBiABKAkSLQoKdG9rZW5fdHlwZRgHIAEoDjIZLnB1YmxpcmEudjEuUHVzaFRva2VuVHlwZSIwChpSZWdpc3RlclB1c2hEZXZpY2VSZXNwb25zZRISCgpyZWdpc3RlcmVkGAEgASgIIm8KG1VucmVnaXN0ZXJQdXNoRGV2aWNlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFdG9rZW4YAiABKAkSEAoIZW5kcG9pbnQYAyABKAkiNAocVW5yZWdpc3RlclB1c2hEZXZpY2VSZXNwb25zZRIUCgx1bnJlZ2lzdGVyZWQYASABKAgihAEKH0NvdW50VW5yZWFkTm90aWZpY2F0aW9uc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EjAKB3N1cmZhY2UYAiABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2UiOAogQ291bnRVbnJlYWROb3RpZmljYXRpb25zUmVzcG9uc2USFAoMdW5yZWFkX2NvdW50GAEgASgFImkKHU1hcmtOb3RpZmljYXRpb25Bc1JlYWRSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIXCg9ub3RpZmljYXRpb25faWQYAiABKAkiMAoeTWFya05vdGlmaWNhdGlvbkFzUmVhZFJlc3BvbnNlEg4KBm1hcmtlZBgBIAEoCCKGAQohTWFya0FsbE5vdGlmaWNhdGlvbnNBc1JlYWRSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIwCgdzdXJmYWNlGAIgASgOMh8ucHVibGlyYS50eXBlcy52MS5DbGllbnRTdXJmYWNlIjoKIk1hcmtBbGxOb3RpZmljYXRpb25zQXNSZWFkUmVzcG9uc2USFAoMbWFya2VkX2NvdW50GAEgASgFKnYKDFB1c2hQbGF0Zm9ybRIdChlQVVNIX1BMQVRGT1JNX1VOU1BFQ0lGSUVEEAASGQoVUFVTSF9QTEFURk9STV9BTkRST0lEEAESFQoRUFVTSF9QTEFURk9STV9JT1MQAhIVChFQVVNIX1BMQVRGT1JNX1dFQhADKn0KDVB1c2hUb2tlblR5cGUSHwobUFVTSF9UT0tFTl9UWVBFX1VOU1BFQ0lGSUVEEAASJgoiUFVTSF9UT0tFTl9UWVBFX1JFR0lTVFJBVElPTl9UT0tFThABEiMKH1BVU0hfVE9LRU5fVFlQRV9JTlNUQUxMQVRJT05fSUQQAjK4BQoTTm90aWZpY2F0aW9uU2VydmljZRJiChFMaXN0Tm90aWZpY2F0aW9ucxIkLnB1YmxpcmEudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0GiUucHVibGlyYS52MS5MaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlIgASdwoYQ291bnRVbnJlYWROb3RpZmljYXRpb25zEisucHVibGlyYS52MS5Db3VudFVucmVhZE5vdGlmaWNhdGlvbnNSZXF1ZXN0GiwucHVibGlyYS52MS5Db3VudFVucmVhZE5vdGlmaWNhdGlvbnNSZXNwb25zZSIAEnEKFk1hcmtOb3RpZmljYXRpb25Bc1JlYWQSKS5wdWJsaXJhLnYxLk1hcmtOb3RpZmljYXRpb25Bc1JlYWRSZXF1ZXN0GioucHVibGlyYS52MS5NYXJrTm90aWZpY2F0aW9uQXNSZWFkUmVzcG9uc2UiABJ9ChpNYXJrQWxsTm90aWZpY2F0aW9uc0FzUmVhZBItLnB1YmxpcmEudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNBc1JlYWRSZXF1ZXN0Gi4ucHVibGlyYS52MS5NYXJrQWxsTm90aWZpY2F0aW9uc0FzUmVhZFJlc3BvbnNlIgASZQoSUmVnaXN0ZXJQdXNoRGV2aWNlEiUucHVibGlyYS52MS5SZWdpc3RlclB1c2hEZXZpY2VSZXF1ZXN0GiYucHVibGlyYS52MS5SZWdpc3RlclB1c2hEZXZpY2VSZXNwb25zZSIAEmsKFFVucmVnaXN0ZXJQdXNoRGV2aWNlEicucHVibGlyYS52MS5VbnJlZ2lzdGVyUHVzaERldmljZVJlcXVlc3QaKC5wdWJsaXJhLnYxLlVucmVnaXN0ZXJQdXNoRGV2aWNlUmVzcG9uc2UiAEJLWklnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvdjE7cHVibGlyYXYxYgZwcm90bzM", [file_publira_types_v1_types]);
+  fileDesc("Ch1wdWJsaXJhL3YxL25vdGlmaWNhdGlvbi5wcm90bxIKcHVibGlyYS52MSKAAQoQTm90aWZpY2F0aW9uSXRlbRIKCgJpZBgBIAEoCRIZChFub3RpZmljYXRpb25fdHlwZRgCIAEoCRIPCgdwYXlsb2FkGAMgASgJEg8KB2lzX3JlYWQYBCABKAgSDwoHcmVhZF9hdBgFIAEoCRISCgpjcmVhdGVkX2F0GAYgASgJIpsBChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg0KBWxpbWl0GAIgASgFEg0KBXRva2VuGAMgASgJEjAKB3N1cmZhY2UYBCABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2UifAoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRIzCg1ub3RpZmljYXRpb25zGAEgAygLMhwucHVibGlyYS52MS5Ob3RpZmljYXRpb25JdGVtEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAki5gEKGVJlZ2lzdGVyUHVzaERldmljZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg0KBXRva2VuGAIgASgJEioKCHBsYXRmb3JtGAMgASgOMhgucHVibGlyYS52MS5QdXNoUGxhdGZvcm0SEAoIZW5kcG9pbnQYBCABKAkSDgoGcDI1NmRoGAUgASgJEgwKBGF1dGgYBiABKAkSLQoKdG9rZW5fdHlwZRgHIAEoDjIZLnB1YmxpcmEudjEuUHVzaFRva2VuVHlwZSIwChpSZWdpc3RlclB1c2hEZXZpY2VSZXNwb25zZRISCgpyZWdpc3RlcmVkGAEgASgIIm8KG1VucmVnaXN0ZXJQdXNoRGV2aWNlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFdG9rZW4YAiABKAkSEAoIZW5kcG9pbnQYAyABKAkiNAocVW5yZWdpc3RlclB1c2hEZXZpY2VSZXNwb25zZRIUCgx1bnJlZ2lzdGVyZWQYASABKAgihAEKH0NvdW50VW5yZWFkTm90aWZpY2F0aW9uc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EjAKB3N1cmZhY2UYAiABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1cmZhY2UiOAogQ291bnRVbnJlYWROb3RpZmljYXRpb25zUmVzcG9uc2USFAoMdW5yZWFkX2NvdW50GAEgASgFImkKHU1hcmtOb3RpZmljYXRpb25Bc1JlYWRSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIXCg9ub3RpZmljYXRpb25faWQYAiABKAkiMAoeTWFya05vdGlmaWNhdGlvbkFzUmVhZFJlc3BvbnNlEg4KBm1hcmtlZBgBIAEoCCKGAQohTWFya0FsbE5vdGlmaWNhdGlvbnNBc1JlYWRSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIwCgdzdXJmYWNlGAIgASgOMh8ucHVibGlyYS50eXBlcy52MS5DbGllbnRTdXJmYWNlIjoKIk1hcmtBbGxOb3RpZmljYXRpb25zQXNSZWFkUmVzcG9uc2USFAoMbWFya2VkX2NvdW50GAEgASgFImUKI1Vuc3Vic2NyaWJlTm90aWZpY2F0aW9uRW1haWxSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgV0b2tlbhgCIAEoCSJfCiRVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVzcG9uc2USNwoIY2F0ZWdvcnkYASABKA4yJS5wdWJsaXJhLnYxLk5vdGlmaWNhdGlvbkVtYWlsQ2F0ZWdvcnkqdgoMUHVzaFBsYXRmb3JtEh0KGVBVU0hfUExBVEZPUk1fVU5TUEVDSUZJRUQQABIZChVQVVNIX1BMQVRGT1JNX0FORFJPSUQQARIVChFQVVNIX1BMQVRGT1JNX0lPUxACEhUKEVBVU0hfUExBVEZPUk1fV0VCEAMqfQoNUHVzaFRva2VuVHlwZRIfChtQVVNIX1RPS0VOX1RZUEVfVU5TUEVDSUZJRUQQABImCiJQVVNIX1RPS0VOX1RZUEVfUkVHSVNUUkFUSU9OX1RPS0VOEAESIwofUFVTSF9UT0tFTl9UWVBFX0lOU1RBTExBVElPTl9JRBACKocCChlOb3RpZmljYXRpb25FbWFpbENhdGVnb3J5EisKJ05PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9VTlNQRUNJRklFRBAAEjEKLU5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9GT0xMT1dFRF9FUElTT0RFUxABEjEKLU5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9GT0xMT1dFRF9DUkVBVE9SUxACEigKJE5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9DT01NRU5UUxADEi0KKU5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9BTk5PVU5DRU1FTlRTEAQyvgYKE05vdGlmaWNhdGlvblNlcnZpY2USYgoRTGlzdE5vdGlmaWNhdGlvbnMSJC5wdWJsaXJhLnYxLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBolLnB1YmxpcmEudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZSIAEncKGENvdW50VW5yZWFkTm90aWZpY2F0aW9ucxIrLnB1YmxpcmEudjEuQ291bnRVbnJlYWROb3RpZmljYXRpb25zUmVxdWVzdBosLnB1YmxpcmEudjEuQ291bnRVbnJlYWROb3RpZmljYXRpb25zUmVzcG9uc2UiABJxChZNYXJrTm90aWZpY2F0aW9uQXNSZWFkEikucHVibGlyYS52MS5NYXJrTm90aWZpY2F0aW9uQXNSZWFkUmVxdWVzdBoqLnB1YmxpcmEudjEuTWFya05vdGlmaWNhdGlvbkFzUmVhZFJlc3BvbnNlIgASfQoaTWFya0FsbE5vdGlmaWNhdGlvbnNBc1JlYWQSLS5wdWJsaXJhLnYxLk1hcmtBbGxOb3RpZmljYXRpb25zQXNSZWFkUmVxdWVzdBouLnB1YmxpcmEudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNBc1JlYWRSZXNwb25zZSIAEmUKElJlZ2lzdGVyUHVzaERldmljZRIlLnB1YmxpcmEudjEuUmVnaXN0ZXJQdXNoRGV2aWNlUmVxdWVzdBomLnB1YmxpcmEudjEuUmVnaXN0ZXJQdXNoRGV2aWNlUmVzcG9uc2UiABJrChRVbnJlZ2lzdGVyUHVzaERldmljZRInLnB1YmxpcmEudjEuVW5yZWdpc3RlclB1c2hEZXZpY2VSZXF1ZXN0GigucHVibGlyYS52MS5VbnJlZ2lzdGVyUHVzaERldmljZVJlc3BvbnNlIgASgwEKHFVuc3Vic2NyaWJlTm90aWZpY2F0aW9uRW1haWwSLy5wdWJsaXJhLnYxLlVuc3Vic2NyaWJlTm90aWZpY2F0aW9uRW1haWxSZXF1ZXN0GjAucHVibGlyYS52MS5VbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVzcG9uc2UiAEJLWklnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvdjE7cHVibGlyYXYxYgZwcm90bzM", [file_publira_types_v1_types]);
 
 /**
  * @generated from message publira.v1.NotificationItem
@@ -383,6 +383,51 @@ export const MarkAllNotificationsAsReadResponseSchema: GenMessage<MarkAllNotific
   messageDesc(file_publira_v1_notification, 12);
 
 /**
+ * @generated from message publira.v1.UnsubscribeNotificationEmailRequest
+ */
+export type UnsubscribeNotificationEmailRequest = Message<"publira.v1.UnsubscribeNotificationEmailRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * The token of the unsubscribe URL a notification mail names in its
+   * List-Unsubscribe header: the `token` query parameter of
+   * `<site>/api/v1/unsubscribe?token=<token>`.
+   *
+   * @generated from field: string token = 2;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message publira.v1.UnsubscribeNotificationEmailRequest.
+ * Use `create(UnsubscribeNotificationEmailRequestSchema)` to create a new message.
+ */
+export const UnsubscribeNotificationEmailRequestSchema: GenMessage<UnsubscribeNotificationEmailRequest> = /*@__PURE__*/
+  messageDesc(file_publira_v1_notification, 13);
+
+/**
+ * @generated from message publira.v1.UnsubscribeNotificationEmailResponse
+ */
+export type UnsubscribeNotificationEmailResponse = Message<"publira.v1.UnsubscribeNotificationEmailResponse"> & {
+  /**
+   * The email cell that is now off.
+   *
+   * @generated from field: publira.v1.NotificationEmailCategory category = 1;
+   */
+  category: NotificationEmailCategory;
+};
+
+/**
+ * Describes the message publira.v1.UnsubscribeNotificationEmailResponse.
+ * Use `create(UnsubscribeNotificationEmailResponseSchema)` to create a new message.
+ */
+export const UnsubscribeNotificationEmailResponseSchema: GenMessage<UnsubscribeNotificationEmailResponse> = /*@__PURE__*/
+  messageDesc(file_publira_v1_notification, 14);
+
+/**
  * Which platform the registration is for, so a message can carry the
  * platform-specific block its delivery needs.
  *
@@ -450,6 +495,53 @@ export const PushTokenTypeSchema: GenEnum<PushTokenType> = /*@__PURE__*/
   enumDesc(file_publira_v1_notification, 1);
 
 /**
+ * Which email cell of NotificationPreferences a notification mail answers to,
+ * named after the category of its cells there.
+ *
+ * @generated from enum publira.v1.NotificationEmailCategory
+ */
+export enum NotificationEmailCategory {
+  /**
+   * @generated from enum value: NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * followed_episodes_email_enabled
+   *
+   * @generated from enum value: NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES = 1;
+   */
+  FOLLOWED_EPISODES = 1,
+
+  /**
+   * followed_creators_email_enabled
+   *
+   * @generated from enum value: NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS = 2;
+   */
+  FOLLOWED_CREATORS = 2,
+
+  /**
+   * comments_email_enabled
+   *
+   * @generated from enum value: NOTIFICATION_EMAIL_CATEGORY_COMMENTS = 3;
+   */
+  COMMENTS = 3,
+
+  /**
+   * announcements_email_enabled
+   *
+   * @generated from enum value: NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS = 4;
+   */
+  ANNOUNCEMENTS = 4,
+}
+
+/**
+ * Describes the enum publira.v1.NotificationEmailCategory.
+ */
+export const NotificationEmailCategorySchema: GenEnum<NotificationEmailCategory> = /*@__PURE__*/
+  enumDesc(file_publira_v1_notification, 2);
+
+/**
  * @generated from service publira.v1.NotificationService
  */
 export const NotificationService: GenService<{
@@ -500,6 +592,25 @@ export const NotificationService: GenService<{
     methodKind: "unary";
     input: typeof UnregisterPushDeviceRequestSchema;
     output: typeof UnregisterPushDeviceResponseSchema;
+  },
+  /**
+   * Turns off the email cell of NotificationPreferences that the token names,
+   * for the reader it names, without a session: the token is what a mail
+   * client's RFC 8058 one-click unsubscribe carries. The effect can only turn
+   * mail off, so a token presented again turns off what is already off and
+   * answers the same.
+   *
+   * A token that does not verify, that has expired, or that names another
+   * tenant is unauthenticated. A reader the token names who no longer has an
+   * account is not_found. resource_exhausted once the reader has spent the
+   * allowance UpdateNotificationSettings spends as well.
+   *
+   * @generated from rpc publira.v1.NotificationService.UnsubscribeNotificationEmail
+   */
+  unsubscribeNotificationEmail: {
+    methodKind: "unary";
+    input: typeof UnsubscribeNotificationEmailRequestSchema;
+    output: typeof UnsubscribeNotificationEmailResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_publira_v1_notification, 0);

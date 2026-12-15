@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-14
-source_updated: 2026-12-14
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -37,7 +37,7 @@ source_updated: 2026-12-14
 | 密鑰 | 產生方式 | 設定於 | 保護的對象 |
 | --- | --- | --- | --- |
 | 密鑰加密金鑰 | 以`k1:$(openssl rand -base64 32)`作為`PUBLIRA_SECRET_ENCRYPTION_KEYS`，並以`k1`作為`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `publira server`、`publira worker`、`publiractl` | 安裝實例儲存的所有認證資訊：SMTP密碼、物件儲存的私密金鑰、搜尋引擎的密碼、Web Push私密金鑰，以及每個租戶的付款、推播與登入認證資訊 |
-| 存取權杖簽署金鑰 | 以`openssl rand -base64 32`作為`PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 所有已登入的工作階段。持有它的人可以為任何使用者簽署權杖，並以該使用者身分呼叫所有API |
+| 存取權杖簽署金鑰 | 以`openssl rand -base64 32`作為`PUBLIRA_AUTH_JWT_SECRET` | `publira server`和`publira worker` | 所有已登入的工作階段，以及每封通知郵件中的取消訂閱連結。持有它的人可以為任何使用者簽署權杖，並以該使用者身分呼叫所有API |
 | 各Web應用程式的工作階段金鑰 | 以`openssl rand -base64 32`作為該應用程式的`PUBLIRA_AUTH_SECRET` | `web-storefront`與`web-admin`，各一個 | 攜帶使用者存取權杖的工作階段Cookie。兩個應用程式可以共用一個，但不一定要共用 |
 | 快取重新驗證權杖 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`與`web-admin`，作為`PUBLIRA_REVALIDATE_TOKEN` | 伺服器在變更後呼叫、用來捨棄Web應用程式所快取頁面的端點。若沒有它，伺服器不會傳送任何通知，Web應用程式會繼續提供變更前所快取的內容。短於32位元組時，`publira server`與`publira worker`不會啟動 |
 | Web服務權杖 | 以`openssl rand -base64 32`作為`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`與`web-admin` | 主控台以自身身分而非以某位工作人員身分進行的讀取，例如所有工作人員看到的都相同的作品目錄清單，讓主控台能為所有人只快取一次。沒有它，`web-admin`不會啟動；短於32位元組時，`publira server`不會啟動 |

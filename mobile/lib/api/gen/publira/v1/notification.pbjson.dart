@@ -50,6 +50,26 @@ final $typed_data.Uint8List pushTokenTypeDescriptor = $convert.base64Decode(
     'hfVE9LRU5fVFlQRV9SRUdJU1RSQVRJT05fVE9LRU4QARIjCh9QVVNIX1RPS0VOX1RZUEVfSU5T'
     'VEFMTEFUSU9OX0lEEAI=');
 
+@$core.Deprecated('Use notificationEmailCategoryDescriptor instead')
+const NotificationEmailCategory$json = {
+  '1': 'NotificationEmailCategory',
+  '2': [
+    {'1': 'NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED', '2': 0},
+    {'1': 'NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES', '2': 1},
+    {'1': 'NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS', '2': 2},
+    {'1': 'NOTIFICATION_EMAIL_CATEGORY_COMMENTS', '2': 3},
+    {'1': 'NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS', '2': 4},
+  ],
+};
+
+/// Descriptor for `NotificationEmailCategory`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List notificationEmailCategoryDescriptor = $convert.base64Decode(
+    'ChlOb3RpZmljYXRpb25FbWFpbENhdGVnb3J5EisKJ05PVElGSUNBVElPTl9FTUFJTF9DQVRFR0'
+    '9SWV9VTlNQRUNJRklFRBAAEjEKLU5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9GT0xMT1dF'
+    'RF9FUElTT0RFUxABEjEKLU5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9GT0xMT1dFRF9DUk'
+    'VBVE9SUxACEigKJE5PVElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9DT01NRU5UUxADEi0KKU5P'
+    'VElGSUNBVElPTl9FTUFJTF9DQVRFR09SWV9BTk5PVU5DRU1FTlRTEAQ=');
+
 @$core.Deprecated('Use notificationItemDescriptor instead')
 const NotificationItem$json = {
   '1': 'NotificationItem',
@@ -352,6 +372,50 @@ final $typed_data.Uint8List markAllNotificationsAsReadResponseDescriptor =
         'CiJNYXJrQWxsTm90aWZpY2F0aW9uc0FzUmVhZFJlc3BvbnNlEiEKDG1hcmtlZF9jb3VudBgBIA'
         'EoBVILbWFya2VkQ291bnQ=');
 
+@$core.Deprecated('Use unsubscribeNotificationEmailRequestDescriptor instead')
+const UnsubscribeNotificationEmailRequest$json = {
+  '1': 'UnsubscribeNotificationEmailRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+    {'1': 'token', '3': 2, '4': 1, '5': 9, '10': 'token'},
+  ],
+};
+
+/// Descriptor for `UnsubscribeNotificationEmailRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List unsubscribeNotificationEmailRequestDescriptor =
+    $convert.base64Decode(
+        'CiNVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy'
+        '5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIUCgV0b2tlbhgCIAEoCVIF'
+        'dG9rZW4=');
+
+@$core.Deprecated('Use unsubscribeNotificationEmailResponseDescriptor instead')
+const UnsubscribeNotificationEmailResponse$json = {
+  '1': 'UnsubscribeNotificationEmailResponse',
+  '2': [
+    {
+      '1': 'category',
+      '3': 1,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.v1.NotificationEmailCategory',
+      '10': 'category'
+    },
+  ],
+};
+
+/// Descriptor for `UnsubscribeNotificationEmailResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List unsubscribeNotificationEmailResponseDescriptor =
+    $convert.base64Decode(
+        'CiRVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVzcG9uc2USQQoIY2F0ZWdvcnkYASABKA'
+        '4yJS5wdWJsaXJhLnYxLk5vdGlmaWNhdGlvbkVtYWlsQ2F0ZWdvcnlSCGNhdGVnb3J5');
+
 const $core.Map<$core.String, $core.dynamic> NotificationServiceBase$json = {
   '1': 'NotificationService',
   '2': [
@@ -385,6 +449,11 @@ const $core.Map<$core.String, $core.dynamic> NotificationServiceBase$json = {
       '2': '.publira.v1.UnregisterPushDeviceRequest',
       '3': '.publira.v1.UnregisterPushDeviceResponse'
     },
+    {
+      '1': 'UnsubscribeNotificationEmail',
+      '2': '.publira.v1.UnsubscribeNotificationEmailRequest',
+      '3': '.publira.v1.UnsubscribeNotificationEmailResponse'
+    },
   ],
 };
 
@@ -411,6 +480,10 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.v1.RegisterPushDeviceResponse': RegisterPushDeviceResponse$json,
   '.publira.v1.UnregisterPushDeviceRequest': UnregisterPushDeviceRequest$json,
   '.publira.v1.UnregisterPushDeviceResponse': UnregisterPushDeviceResponse$json,
+  '.publira.v1.UnsubscribeNotificationEmailRequest':
+      UnsubscribeNotificationEmailRequest$json,
+  '.publira.v1.UnsubscribeNotificationEmailResponse':
+      UnsubscribeNotificationEmailResponse$json,
 };
 
 /// Descriptor for `NotificationService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -427,4 +500,6 @@ final $typed_data.Uint8List notificationServiceDescriptor = $convert.base64Decod
     'UucHVibGlyYS52MS5SZWdpc3RlclB1c2hEZXZpY2VSZXF1ZXN0GiYucHVibGlyYS52MS5SZWdp'
     'c3RlclB1c2hEZXZpY2VSZXNwb25zZRJpChRVbnJlZ2lzdGVyUHVzaERldmljZRInLnB1Ymxpcm'
     'EudjEuVW5yZWdpc3RlclB1c2hEZXZpY2VSZXF1ZXN0GigucHVibGlyYS52MS5VbnJlZ2lzdGVy'
-    'UHVzaERldmljZVJlc3BvbnNl');
+    'UHVzaERldmljZVJlc3BvbnNlEoEBChxVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsEi8ucH'
+    'VibGlyYS52MS5VbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVxdWVzdBowLnB1YmxpcmEu'
+    'djEuVW5zdWJzY3JpYmVOb3RpZmljYXRpb25FbWFpbFJlc3BvbnNl');

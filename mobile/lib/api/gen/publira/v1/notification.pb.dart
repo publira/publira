@@ -1127,6 +1127,156 @@ class MarkAllNotificationsAsReadResponse extends $pb.GeneratedMessage {
   void clearMarkedCount() => $_clearField(1);
 }
 
+class UnsubscribeNotificationEmailRequest extends $pb.GeneratedMessage {
+  factory UnsubscribeNotificationEmailRequest({
+    $0.TenantContext? tenant,
+    $core.String? token,
+  }) {
+    final result = UnsubscribeNotificationEmailRequest._();
+    if (tenant != null) result.tenant = tenant;
+    if (token != null) result.token = token;
+    return result;
+  }
+
+  UnsubscribeNotificationEmailRequest._();
+
+  factory UnsubscribeNotificationEmailRequest.fromBuffer(
+          $core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UnsubscribeNotificationEmailRequest()..mergeFromBuffer(data, registry);
+  factory UnsubscribeNotificationEmailRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UnsubscribeNotificationEmailRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UnsubscribeNotificationEmailRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: UnsubscribeNotificationEmailRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnsubscribeNotificationEmailRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnsubscribeNotificationEmailRequest copyWith(
+          void Function(UnsubscribeNotificationEmailRequest) updates) =>
+      super.copyWith((message) =>
+              updates(message as UnsubscribeNotificationEmailRequest))
+          as UnsubscribeNotificationEmailRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use UnsubscribeNotificationEmailRequest() / UnsubscribeNotificationEmailRequest.new instead')
+  static UnsubscribeNotificationEmailRequest create() =>
+      UnsubscribeNotificationEmailRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      UnsubscribeNotificationEmailRequest._();
+  @$core.override
+  UnsubscribeNotificationEmailRequest createEmptyInstance() =>
+      UnsubscribeNotificationEmailRequest._();
+  @$core.pragma('dart2js:noInline')
+  static UnsubscribeNotificationEmailRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<
+              UnsubscribeNotificationEmailRequest>(
+          UnsubscribeNotificationEmailRequest.$_createMessage);
+  static UnsubscribeNotificationEmailRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+
+  /// The token of the unsubscribe URL a notification mail names in its
+  /// List-Unsubscribe header: the `token` query parameter of
+  /// `<site>/api/v1/unsubscribe?token=<token>`.
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+}
+
+class UnsubscribeNotificationEmailResponse extends $pb.GeneratedMessage {
+  factory UnsubscribeNotificationEmailResponse({
+    NotificationEmailCategory? category,
+  }) {
+    final result = UnsubscribeNotificationEmailResponse._();
+    if (category != null) result.category = category;
+    return result;
+  }
+
+  UnsubscribeNotificationEmailResponse._();
+
+  factory UnsubscribeNotificationEmailResponse.fromBuffer(
+          $core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UnsubscribeNotificationEmailResponse()..mergeFromBuffer(data, registry);
+  factory UnsubscribeNotificationEmailResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UnsubscribeNotificationEmailResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UnsubscribeNotificationEmailResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: UnsubscribeNotificationEmailResponse.$_createMessage)
+    ..aE<NotificationEmailCategory>(1, _omitFieldNames ? '' : 'category',
+        enumValues: NotificationEmailCategory.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnsubscribeNotificationEmailResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnsubscribeNotificationEmailResponse copyWith(
+          void Function(UnsubscribeNotificationEmailResponse) updates) =>
+      super.copyWith((message) =>
+              updates(message as UnsubscribeNotificationEmailResponse))
+          as UnsubscribeNotificationEmailResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use UnsubscribeNotificationEmailResponse() / UnsubscribeNotificationEmailResponse.new instead')
+  static UnsubscribeNotificationEmailResponse create() =>
+      UnsubscribeNotificationEmailResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      UnsubscribeNotificationEmailResponse._();
+  @$core.override
+  UnsubscribeNotificationEmailResponse createEmptyInstance() =>
+      UnsubscribeNotificationEmailResponse._();
+  @$core.pragma('dart2js:noInline')
+  static UnsubscribeNotificationEmailResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<
+              UnsubscribeNotificationEmailResponse>(
+          UnsubscribeNotificationEmailResponse.$_createMessage);
+  static UnsubscribeNotificationEmailResponse? _defaultInstance;
+
+  /// The email cell that is now off.
+  @$pb.TagNumber(1)
+  NotificationEmailCategory get category => $_getN(0);
+  @$pb.TagNumber(1)
+  set category(NotificationEmailCategory value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCategory() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCategory() => $_clearField(1);
+}
+
 class NotificationServiceApi {
   final $pb.RpcClient _client;
 
@@ -1164,6 +1314,26 @@ class NotificationServiceApi {
           $pb.ClientContext? ctx, UnregisterPushDeviceRequest request) =>
       _client.invoke<UnregisterPushDeviceResponse>(ctx, 'NotificationService',
           'UnregisterPushDevice', request, UnregisterPushDeviceResponse());
+
+  /// Turns off the email cell of NotificationPreferences that the token names,
+  /// for the reader it names, without a session: the token is what a mail
+  /// client's RFC 8058 one-click unsubscribe carries. The effect can only turn
+  /// mail off, so a token presented again turns off what is already off and
+  /// answers the same.
+  ///
+  /// A token that does not verify, that has expired, or that names another
+  /// tenant is unauthenticated. A reader the token names who no longer has an
+  /// account is not_found. resource_exhausted once the reader has spent the
+  /// allowance UpdateNotificationSettings spends as well.
+  $async.Future<UnsubscribeNotificationEmailResponse>
+      unsubscribeNotificationEmail($pb.ClientContext? ctx,
+              UnsubscribeNotificationEmailRequest request) =>
+          _client.invoke<UnsubscribeNotificationEmailResponse>(
+              ctx,
+              'NotificationService',
+              'UnsubscribeNotificationEmail',
+              request,
+              UnsubscribeNotificationEmailResponse());
 }
 
 const $core.bool _omitFieldNames =

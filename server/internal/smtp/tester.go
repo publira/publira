@@ -58,6 +58,11 @@ type RenderedEmail struct {
 	// List-Unsubscribe header a mail client offers beside the sender. Empty
 	// leaves the header out, for a mail nobody can stop.
 	ListUnsubscribe string
+	// ListUnsubscribePost says that a POST of List-Unsubscribe=One-Click to
+	// ListUnsubscribe stops the mail by itself, with no page in between, which
+	// is written as the RFC 8058 List-Unsubscribe-Post header a mail client
+	// unsubscribes with in one click. It is ignored without ListUnsubscribe.
+	ListUnsubscribePost bool
 }
 
 type Client struct {
@@ -259,6 +264,9 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 	}
 	if email.ListUnsubscribe != "" {
 		headers = append(headers, fmt.Sprintf("List-Unsubscribe: <%s>", email.ListUnsubscribe))
+		if email.ListUnsubscribePost {
+			headers = append(headers, "List-Unsubscribe-Post: List-Unsubscribe=One-Click")
+		}
 	}
 	if email.HTML == "" {
 		headers = append(headers, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: quoted-printable")

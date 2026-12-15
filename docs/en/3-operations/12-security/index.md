@@ -2,7 +2,7 @@
 title: Securing an install
 description: How an install keeps tenants and credentials apart, where each secret may go, and how to report a vulnerability.
 published: 2026-10-07
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 An install holds the credentials of every tenant's payment provider and mail server, the personal data of every reader, and the keys that seal them. This page is for the operator who keeps them safe: what the install relies on to keep them apart, and where each secret may go. How to replace each secret, what two-step verification and the audit logs give you, and what a web application firewall and rate limits in front of the install should do, are on the pages under [In this section](#in-this-section).
@@ -28,7 +28,7 @@ Give each secret only to the processes that read it. A process that does not nee
 | Secret | Set it on | Never on | What its holder can do |
 | --- | --- | --- | --- |
 | The secret encryption keys | `publira server`, `publira worker`, `publiractl` | The web apps | Open every credential the install stores, given a copy of the database |
-| The access token signing key, `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | Everything else | Sign a session for any reader, member of staff, or operator |
+| The access token signing key, `PUBLIRA_AUTH_JWT_SECRET` | `publira server`, `publira worker` | Everything else | Sign a session for any reader, member of staff, or operator |
 | Each web app's session key, `PUBLIRA_AUTH_SECRET` | That web app | `publira server`, `publira worker` | Read and forge that app's session cookies, which carry the user's access token |
 | The cache revalidation token | `publira server`, `publira worker`, and every web app | `publiractl` | Drop any cached page, as often as they like |
 | The web service token | `publira server`, `web-admin` | `web-storefront`, `web-platform`, `publira worker` | Read the catalog of any tenant, unpublished series included |
