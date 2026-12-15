@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	// AccessTokenTTL matches the previous session TTL.
 	AccessTokenTTL = 24 * time.Hour
 
 	// MediaTokenTTL bounds how long a media URL keeps working after it leaves

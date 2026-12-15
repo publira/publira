@@ -105,7 +105,6 @@ var (
 	_ paymentprovider.UnsignedNotifier      = (*Provider)(nil)
 )
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithBaseURLs points the provider at other origins of the API for
@@ -117,7 +116,6 @@ func WithBaseURLs(production, sandbox string) Option {
 	}
 }
 
-// New answers the PayPay provider.
 func New(options ...Option) *Provider {
 	p := &Provider{
 		productionURL: ProductionURL,

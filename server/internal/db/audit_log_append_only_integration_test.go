@@ -104,7 +104,7 @@ func TestDeletingAnAccountAsTheConsoleKeepsItsActorInTheAuditLog(t *testing.T) {
 }
 
 // A tenant's history holds the tenant back: deleting a tenant that has audit
-// entries is refused, where it used to take the entries with it.
+// entries is refused.
 func TestDeletingATenantWithAuditHistoryIsRefused(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)

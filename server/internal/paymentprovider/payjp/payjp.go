@@ -88,7 +88,6 @@ type Provider struct {
 	httpClient payjpv2.HttpRequestDoer
 }
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithBaseURL points the provider at another PAY.JP API origin, as a test's
@@ -99,7 +98,6 @@ func WithBaseURL(baseURL string) Option {
 	}
 }
 
-// New answers the PAY.JP provider.
 func New(options ...Option) *Provider {
 	p := &Provider{
 		baseURL: payjpv2.DEFAULT_BASE_URL,

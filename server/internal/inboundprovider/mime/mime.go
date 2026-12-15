@@ -47,7 +47,6 @@ const (
 // Provider reads a mail posted whole.
 type Provider struct{}
 
-// New answers the provider.
 func New() *Provider {
 	return &Provider{}
 }

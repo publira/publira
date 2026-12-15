@@ -2,11 +2,10 @@
 // are addressed by in URLs and API payloads.
 //
 // A public ID is 12 standard Base58 characters drawn from crypto/rand: about
-// 70.3 bits of entropy in the same character varying(12) column the previous
-// UUID-prefix format filled with 48 bits. Base58 leaves out 0, O, I and l, so a
-// public ID is also distinguishable at a glance from the hexadecimal UUIDs used
-// for primary keys. Values are case-sensitive; store and look them up by exact
-// match.
+// 70.3 bits of entropy in a character varying(12) column. Base58 leaves out 0,
+// O, I and l, so a public ID is also distinguishable at a glance from the
+// hexadecimal UUIDs used for primary keys. Values are case-sensitive; store and
+// look them up by exact match.
 package publicid
 
 import (

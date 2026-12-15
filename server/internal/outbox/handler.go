@@ -13,9 +13,8 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
-// EventTypeTest is the first-cut event the worker processes. Business
-// emitters (invitation email and so on) register later; this kind exists so
-// the queue, retries, and restart recovery can be tested without them.
+// EventTypeTest exists so the queue, retries, and restart recovery can be
+// tested without a business handler.
 const EventTypeTest = "outbox_test"
 
 // Handler runs the side effect for one claimed outbox event. It must be
@@ -158,13 +157,12 @@ type Registry struct {
 	attempts map[string]int
 }
 
-// NewRegistry returns an empty handler set.
 func NewRegistry() *Registry {
 	return &Registry{handlers: make(map[string]Handler), messages: make(map[string]bool)}
 }
 
 // DefaultRegistry registers the test event used by the worker's own
-// tests. Invitation-email handlers land in a later issue.
+// tests.
 func DefaultRegistry() *Registry {
 	r := NewRegistry()
 	r.Register(EventTypeTest, HandleTestEvent)
@@ -272,7 +270,6 @@ func (r *Registry) attemptBudgets() map[string]int {
 	return budgets
 }
 
-// Lookup returns the handler for eventType.
 func (r *Registry) Lookup(eventType string) (Handler, bool) {
 	if r == nil {
 		return nil, false

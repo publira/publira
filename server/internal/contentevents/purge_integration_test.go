@@ -52,7 +52,6 @@ func TestRunDeletesOnlyExpiredEvents(t *testing.T) {
 		insertEvent(t, pg.DB, eventSeed{tenantID: otherTenant.ID, userID: otherViewer.ID, seriesID: otherSeries.ID, debounceBucket: 6, eventType: "series_view", occurredAt: cutoff.Add(-24 * time.Hour)}),
 	}
 
-	// The batch connects as the content stats role.
 	purger := New(pg.OpenContentStatsDB(t))
 	opts := Options{Now: now, Retention: table}
 

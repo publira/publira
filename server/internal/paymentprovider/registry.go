@@ -20,18 +20,8 @@ type Registry struct {
 }
 
 // NewRegistry registers providers, and panics on an id that is malformed or
-// registered twice, on a field declared twice or both secret and public, on a
-// provider that declares no currency, a currency twice, or a code that is not
-// three capital letters, on one that declares stored checkouts without a
-// checkout lifetime or a lifetime without them, on one that names its payments
-// by their checkouts without declaring stored checkouts, the only providers
-// handed the id of a checkout, on a [RefundFollower] or a [CheckoutFollower]
-// that declares a signature header, on a [CheckoutFollower] that does not
-// declare stored checkouts, on a [BrowserCheckout] that does not declare
-// them, names its payments by their checkouts, or follows its checkouts, and
-// on a provider that declares no signature header without being an
-// [UnsignedNotifier] that declares stored checkouts: each is a programming
-// error in the provider list.
+// registered twice, or on a declaration the rest of the server cannot rely
+// on, as each panic names: each is a programming error in the provider list.
 func NewRegistry(providers ...Provider) *Registry {
 	r := &Registry{providers: make(map[string]Provider, len(providers))}
 	for _, provider := range providers {

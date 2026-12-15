@@ -15,7 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// Neither column has a default any more, so an insert that says nothing about
+// Neither column has a default, so an insert that says nothing about
 // the language cannot succeed. That is what keeps a row from quietly landing on
 // one locale.
 func TestDefaultLocaleColumnsHaveNoDefault(t *testing.T) {
@@ -114,8 +114,6 @@ func upsertPlatformConfigWithLocale(ctx context.Context, db *sql.DB, defaultLoca
 	return err
 }
 
-// isCheckViolation lives in engagement_integration_test.go, in this same
-// package.
 func isNotNullViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {

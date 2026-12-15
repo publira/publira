@@ -34,8 +34,7 @@ type Sender interface {
 }
 
 // RenderedSender sends an email with a plain-text body and, when the sender
-// composed one, an HTML alternative beside it. Sender remains the plain-text
-// interface used by existing notification flows.
+// composed one, an HTML alternative beside it.
 type RenderedSender interface {
 	SendRenderedEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) error
 }

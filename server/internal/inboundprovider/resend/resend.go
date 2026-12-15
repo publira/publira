@@ -55,7 +55,6 @@ type Provider struct {
 	now        func() time.Time
 }
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithBaseURL points the provider at another Resend API origin, as a test's
@@ -80,7 +79,6 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
-// New answers the Resend provider.
 func New(options ...Option) *Provider {
 	p := &Provider{
 		baseURL:    DefaultBaseURL,

@@ -69,7 +69,6 @@ type Provider struct {
 	certificates map[string]*signingCertificate
 }
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithHTTPClient has the provider make every request with client: the signing
@@ -80,7 +79,6 @@ func WithHTTPClient(client *http.Client) Option {
 	}
 }
 
-// New answers the SES provider.
 func New(options ...Option) *Provider {
 	p := &Provider{
 		// Long enough to read a mail of maxMailBytes from S3.

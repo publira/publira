@@ -59,8 +59,7 @@ type Periods struct {
 	WeeklyRankingSnapshotDays int
 }
 
-// Builtin is what an installation that has saved nothing keeps: the defaults
-// the purge batches had before the periods became settings.
+// Builtin is what an installation that has saved nothing keeps.
 //
 // A withdrawn comment outlives its withdrawal long enough for a report or a
 // dispute about it to be settled. A daily snapshot covers a quarter of

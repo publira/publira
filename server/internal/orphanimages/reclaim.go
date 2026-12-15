@@ -95,7 +95,6 @@ type Result struct {
 	DryRun bool
 }
 
-// New constructs a Reclaimer backed by db and store.
 func New(db *sql.DB, store storage.Reclaimer) *Reclaimer {
 	if db == nil {
 		return &Reclaimer{storage: store}

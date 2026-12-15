@@ -36,8 +36,8 @@ func TestNewTokenManagerFromEnv(t *testing.T) {
 		}
 	})
 
-	// The three cases below used to yield a signing key committed to this
-	// repository, which let anyone forge an access token.
+	// A fallback key for the three cases below would be one committed to this
+	// repository, which would let anyone forge an access token.
 	t.Run("fails when the variable is unset", func(t *testing.T) {
 		t.Setenv("PUBLIRA_AUTH_JWT_SECRET", "")
 

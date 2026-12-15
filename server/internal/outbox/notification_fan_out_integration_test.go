@@ -255,7 +255,6 @@ func assertEachTenantUserNotifiedOnce(ctx context.Context, t *testing.T, pg *tes
 	}
 }
 
-// assertQueued checks an outbox event is queued under idempotencyKey.
 func assertQueued(ctx context.Context, t *testing.T, pg *testutil.PostgresEnv, idempotencyKey string) {
 	t.Helper()
 

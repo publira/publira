@@ -283,7 +283,7 @@ func startWorkerWithTickerJobs(t *testing.T, pg *testutil.PostgresEnv) {
 	})
 }
 
-// assertJobRan is the half of the move an operator cares about: the run is a
+// assertJobRan is the half an operator cares about: the run is a
 // river_job row they can query, not a line in one process's log.
 func assertJobRan(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, kind string) {
 	t.Helper()

@@ -96,7 +96,6 @@ type Options struct {
 	CheckTimeout time.Duration
 }
 
-// Option mutates Options.
 type Option func(*Options)
 
 // WithDB registers a database ping check. A nil db is reported as not configured.

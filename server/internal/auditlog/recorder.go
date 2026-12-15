@@ -54,13 +54,11 @@ func (a PlatformActor) Entry(e PlatformEntry) PlatformEntry {
 	return e
 }
 
-// Querier is the minimal DB interface required by Recorder.
 type Querier interface {
 	InsertPlatformAuditLog(ctx context.Context, arg dbmodels.InsertPlatformAuditLogParams) error
 	InsertAuditLog(ctx context.Context, arg dbmodels.InsertAuditLogParams) error
 }
 
-// PlatformEntry holds the data for a platform audit log event.
 type PlatformEntry struct {
 	// The operator who acted, or uuid.Nil for a change made with no session.
 	// Leaving it empty requires RoleSystem, which is the only value the stored
@@ -74,7 +72,7 @@ type PlatformEntry struct {
 	TenantID   uuid.UUID
 	Action     string
 	TargetType string // e.g. "series", "episode", "tenant", "operator", "user"
-	TargetID   string // ID of the affected resource
+	TargetID   string
 	Outcome    string // "success" or "failure"
 	// Why the action failed, or the detail of a successful change that the
 	// target alone does not tell, such as the role an operator was given.
@@ -94,7 +92,6 @@ type TenantSnapshot struct {
 	AdminDomain string
 }
 
-// TenantEntry holds the data for a tenant audit log event.
 type TenantEntry struct {
 	TenantID uuid.UUID
 	// The member who acted, or uuid.Nil for an action the platform took on the
@@ -115,7 +112,7 @@ type TenantEntry struct {
 	ActorRole     string
 	Action        string
 	TargetType    string // e.g. "series", "episode", "creator", "label"
-	TargetID      string // ID of the affected resource
+	TargetID      string
 	Outcome       string // "success" or "failure"
 	// Why the action was taken, or why it failed. An entry that deletes a
 	// record names it here instead, since no row is left to join its ID to.
@@ -142,7 +139,6 @@ type syncRecorder struct {
 	logger  *slog.Logger
 }
 
-// New creates a Recorder using the given DB querier and logger.
 func New(queries Querier, logger *slog.Logger) Recorder {
 	if logger == nil {
 		logger = slog.Default()

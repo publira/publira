@@ -53,7 +53,6 @@ type Skipped struct {
 	StatDate time.Time
 }
 
-// New constructs an Aggregator backed by db.
 func New(db *sql.DB) *Aggregator {
 	return NewReplicated(readreplica.Pools{Primary: db})
 }

@@ -87,7 +87,6 @@ func keyOf(cfg opensearchbackend.Config) openKey {
 	}
 }
 
-// NewResolver returns a Resolver over cfg.
 func NewResolver(cfg ResolverConfig) *Resolver {
 	interval := cfg.Interval
 	switch {

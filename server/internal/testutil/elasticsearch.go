@@ -82,7 +82,6 @@ type SearchEngine struct {
 	LanguagePlugins bool
 }
 
-// searchEngineNode is one engine's shared node.
 type searchEngineNode struct {
 	name    string
 	start   func(*testing.T) string

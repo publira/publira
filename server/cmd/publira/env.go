@@ -13,12 +13,8 @@ import (
 
 // dbURLFromEnv reads the connection one role's pool opens with, from the file
 // name+"_FILE" names or from name itself, falling back to that role's
-// development URL. PUBLIRA_DB_URL is deliberately not a link in
-// the chain: it is the migration tooling's connection, the superuser locally,
-// so falling back to it would hand a process more privilege than its role
-// wherever the variable is left unset, which is exactly the mistake production
-// must not make. An unset variable lands on the role's development password
-// and fails to authenticate instead.
+// development URL, never to PUBLIRA_DB_URL, which would hand a process the
+// superuser's privilege wherever its variable is left unset.
 func dbURLFromEnv(name, fallback string) (string, error) {
 	url, err := secretenv.Lookup(name)
 	if err != nil || url != "" {

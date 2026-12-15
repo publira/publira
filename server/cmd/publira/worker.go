@@ -157,11 +157,7 @@ func (q *workerQueues) add(value string) error {
 }
 
 // workerServiceNames is one service.name per periodic job alongside the
-// Outbox drain's, so a run of publish-episodes is still a
-// publira-publish-episodes trace, and a rebuild of the daily stats a
-// publira-aggregate-content-stats one, now that none of them has a process or
-// a schedule of its own. The drain's comes first: it is the worker process's
-// default.
+// Outbox drain's. The drain's comes first: it is the worker process's default.
 func workerServiceNames() []string {
 	serviceNames := append([]string{outbox.ServiceName}, tickerjobs.ServiceNames()...)
 	return append(serviceNames, maintenancejobs.ServiceNames()...)
@@ -420,10 +416,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 }
 
 // workerPools is one pool per PostgreSQL login the queues a worker hosts
-// connect as, nil for a login none of them needs. Each job family connects as
-// the role named for its work rather than on the outbox pool: publira_outbox
-// owns River's schema and holds CREATE on the public schema so rivermigrate can
-// alter it, which is the privilege the jobs must not have. publira_ticker
+// connect as, nil for a login none of them needs. publira_ticker
 // promotes episodes and records cache drops and creates nothing, and
 // publira_content_stats rebuilds and purges, the role the publiractl
 // subcommands use for the same work.

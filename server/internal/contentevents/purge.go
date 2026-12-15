@@ -56,7 +56,6 @@ type Result struct {
 	DryRun bool
 }
 
-// New constructs a Purger backed by db.
 func New(db *sql.DB) *Purger {
 	return &Purger{db: db}
 }

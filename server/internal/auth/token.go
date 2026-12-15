@@ -17,8 +17,6 @@ import (
 	"github.com/publira/publira/server/internal/logging"
 )
 
-// AccessTokenTTL is defined in jwt.go (24h).
-
 // HashToken returns a hex-encoded SHA-256 digest (email tokens, reset tokens, etc.).
 func HashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))

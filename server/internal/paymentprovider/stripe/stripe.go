@@ -85,7 +85,6 @@ type Provider struct {
 	backends *stripego.Backends
 }
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithAPIURL points the provider at another Stripe API origin, a fake of it in
@@ -100,7 +99,6 @@ func WithAPIURL(apiURL string) Option {
 	}
 }
 
-// New answers the Stripe provider.
 func New(options ...Option) *Provider {
 	p := &Provider{}
 	for _, option := range options {

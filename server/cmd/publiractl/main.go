@@ -9,21 +9,13 @@
 // reports its schema version. job runs one of the worker's maintenance jobs by
 // hand: the second argument names the job, which is configured through
 // environment variables, rebuilds, purges, or closes a period of data once, and
-// exits. The worker schedules the same jobs, so nothing needs to schedule this
-// command.
+// exits.
 //
 // The settings and provisioning groups change what the Platform Console
 // changes. They connect as PUBLIRA_PLATFORM_DB_URL, take a secret only from a
 // masked prompt, stdin, or a file, and file their audit entries under
 // auditlog.SystemPlatformActor. setup runs them in order, asking for what an
 // install needs to serve its first tenant.
-//
-// Each job is a thin invocation of internal/maintenance, which the worker's
-// River jobs invoke as well, so an operator's explicit run and a scheduled one
-// are the same implementation.
-//
-// The jobs that have to act the moment a stored instant passes are not here:
-// they run as River periodic jobs inside the worker (internal/tickerjobs).
 package main
 
 import (
@@ -92,11 +84,10 @@ const defaultContentStatsDBURL = "postgres://publira_content_stats:contentstatsp
 // resolveJobDBURL is the connection a job opens: its own variables in order,
 // then PUBLIRA_DB_URL, then defaultContentStatsDBURL.
 //
-// PUBLIRA_WORKER_DB_URL belongs to no chain here. The jobs once shared it
-// with the worker because both ran on the same connection, but it now names
-// publira_outbox, a role that owns River's schema and that the daily jobs
-// must not be able to alter. PUBLIRA_DB_URL stays in the chain because it is
-// where a job ran before the dedicated stats role existed.
+// PUBLIRA_WORKER_DB_URL belongs to no chain here: it names publira_outbox, a
+// role that owns River's schema and that the daily jobs must not be able to
+// alter. PUBLIRA_DB_URL stays in the chain because it is where a job ran
+// before the dedicated stats role existed.
 func resolveJobDBURL(names ...string) (string, error) {
 	return resolveDBURL(defaultContentStatsDBURL, slices.Concat(names, []string{"PUBLIRA_DB_URL"})...)
 }

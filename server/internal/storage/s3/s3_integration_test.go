@@ -13,7 +13,6 @@ func TestS3Storage_Integration(t *testing.T) {
 	env := testutil.StartRustFS(t)
 	env.CreateBucket(t)
 
-	// Initialize S3 storage
 	s3Store, err := s3.New(context.Background(), s3.Config{
 		Bucket:         env.Bucket,
 		Region:         env.Region,
@@ -24,7 +23,6 @@ func TestS3Storage_Integration(t *testing.T) {
 		t.Fatalf("s3.New: %v", err)
 	}
 
-	// Upload object
 	uploadReq := storage.UploadRequest{
 		ObjectKey:   "test/hello.txt",
 		Data:        []byte("Hello RustFS S3"),

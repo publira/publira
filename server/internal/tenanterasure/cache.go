@@ -38,7 +38,6 @@ func NewRedisCache(url string) (*RedisCache, error) {
 	return &RedisCache{Client: redis.NewClient(opts)}, nil
 }
 
-// Close closes the connection.
 func (c *RedisCache) Close() error {
 	return c.Client.Close()
 }

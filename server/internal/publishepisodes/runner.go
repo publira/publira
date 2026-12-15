@@ -87,7 +87,6 @@ func RevalidateTags(tenantID uuid.UUID) []string {
 	}
 }
 
-// New constructs a worker that publishes due episodes against db.
 func New(db *sql.DB, queries *dbmodels.Queries, reval *revalidate.Requester, logger *slog.Logger, maxRetries int) *Runner {
 	if logger == nil {
 		logger = slog.Default()

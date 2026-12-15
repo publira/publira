@@ -6,18 +6,6 @@
 // the coins of each grant that expired, opening the episodes a series'
 // free-after-publication rule has reached, and delivering the announcements
 // scheduled for a time that has passed — as River periodic jobs.
-//
-// Each of them used to be a process of its own on a ticker, which meant a
-// deployment each to schedule, supervise, and keep from overlapping. River is
-// already in the worker next to them, and it answers all of it: the schedule is
-// the periodic job, the overlap guard is the unique constraint below, and a due
-// run is a row in river_job that an operator can see rather than a log line
-// they have to go looking for.
-//
-// The jobs keep a connection of their own. The worker's own login owns River's
-// schema and therefore holds CREATE on the public schema, which is exactly the
-// privilege these must not have: they read and write a small set of catalog
-// tables and create nothing.
 package tickerjobs
 
 import (
@@ -316,10 +304,9 @@ func (j *Jobs) schedule() []scheduled {
 
 // PeriodicJobs is the schedule River enqueues them on.
 //
-// RunOnStart is what the ticker processes did with their first pass, and every
-// job here still needs it: a deployment that was down over a scheduled time, a
-// window boundary, or a midnight catches up as soon as it comes back rather
-// than at the next interval.
+// Every one runs on start as well, so a deployment that was down over a
+// scheduled time, a window boundary, or a midnight catches up as soon as it
+// comes back rather than at the next interval.
 func (j *Jobs) PeriodicJobs() []*river.PeriodicJob {
 	entries := j.schedule()
 	periodic := make([]*river.PeriodicJob, 0, len(entries))
@@ -444,9 +431,9 @@ func (DeliverAnnouncementsArgs) InsertOpts() river.InsertOpts { return tickerIns
 // and a pass that outlasts its own interval.
 //
 // MaxAttempts is 1 because none of them reports failure upwards: each one
-// logs what it could not finish and leaves it for the next run, which is what
-// made them tickers in the first place. A River retry would only start the same
-// full pass again sooner than the schedule already will.
+// logs what it could not finish and leaves it for the next run. A River retry
+// would only start the same full pass again sooner than the schedule already
+// will.
 func tickerInsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:       QueueName,

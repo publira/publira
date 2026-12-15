@@ -89,7 +89,6 @@ var (
 	_ paymentprovider.UnsignedNotifier = (*Provider)(nil)
 )
 
-// Option configures a [Provider].
 type Option func(*Provider)
 
 // WithAPIURL points the provider at another origin of the API, as the E2E
@@ -108,7 +107,6 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
-// New answers the Paidy provider.
 func New(options ...Option) *Provider {
 	p := &Provider{
 		apiURL:     APIURL,
