@@ -52,6 +52,7 @@ const (
 	ServiceNamePurgeWithdrawnComments = "publira-purge-withdrawn-comments"
 	ServiceNamePurgeOrphanImages      = "publira-purge-orphan-images"
 	ServiceNamePurgeWebhookDeliveries = "publira-purge-webhook-deliveries"
+	ServiceNamePurgeOutboxEvents      = "publira-purge-outbox-events"
 
 	ServiceNameCloseRoyaltyStatements = "publira-close-royalty-statements"
 
@@ -130,6 +131,7 @@ const (
 	kindPurgeWithdrawnComments = "maintenance.purge_withdrawn_comments"
 	kindPurgeOrphanImages      = "maintenance.purge_orphan_images"
 	kindPurgeWebhookDeliveries = "maintenance.purge_webhook_deliveries"
+	kindPurgeOutboxEvents      = "maintenance.purge_outbox_events"
 
 	kindCloseRoyaltyStatements = "maintenance.close_royalty_statements"
 
@@ -205,6 +207,7 @@ const (
 	withdrawnCommentPurgeInterval = time.Hour
 	orphanImagePurgeInterval      = 24 * time.Hour
 	webhookDeliveryPurgeInterval  = 24 * time.Hour
+	outboxEventPurgeInterval      = 24 * time.Hour
 	dataExportPurgeInterval       = time.Hour
 )
 
@@ -222,6 +225,7 @@ func ServiceNames() []string {
 		ServiceNamePurgeWithdrawnComments,
 		ServiceNamePurgeOrphanImages,
 		ServiceNamePurgeWebhookDeliveries,
+		ServiceNamePurgeOutboxEvents,
 		ServiceNameCloseRoyaltyStatements,
 		ServiceNameSyncGooglePlayVoidedPurchases,
 		ServiceNameBuildSearchIndex,
@@ -285,6 +289,7 @@ type Jobs struct {
 	withdrawnComments maintenance.WithdrawnCommentPurge
 	orphanImages      maintenance.OrphanImagePurge
 	webhookDeliveries maintenance.WebhookDeliveryPurge
+	outboxEvents      maintenance.OutboxEventPurge
 
 	royaltyStatements maintenance.RoyaltyStatementClose
 
@@ -358,6 +363,9 @@ func New(cfg Config) (*Jobs, error) {
 	if jobs.webhookDeliveries, err = maintenance.LoadWebhookDeliveryPurge(); err != nil {
 		return nil, fmt.Errorf("maintenancejobs: %w", err)
 	}
+	if jobs.outboxEvents, err = maintenance.LoadOutboxEventPurge(); err != nil {
+		return nil, fmt.Errorf("maintenancejobs: %w", err)
+	}
 	return jobs, nil
 }
 
@@ -405,6 +413,9 @@ func (j *Jobs) Register(workers *river.Workers) error {
 	if err := river.AddWorkerSafely(workers, &purgeWebhookDeliveriesWorker{jobs: j}); err != nil {
 		return fmt.Errorf("maintenancejobs: register purge-webhook-deliveries worker: %w", err)
 	}
+	if err := river.AddWorkerSafely(workers, &purgeOutboxEventsWorker{jobs: j}); err != nil {
+		return fmt.Errorf("maintenancejobs: register purge-outbox-events worker: %w", err)
+	}
 	if err := river.AddWorkerSafely(workers, &closeRoyaltyStatementsWorker{jobs: j}); err != nil {
 		return fmt.Errorf("maintenancejobs: register close-royalty-statements worker: %w", err)
 	}
@@ -450,6 +461,7 @@ func (j *Jobs) PeriodicJobs() []*river.PeriodicJob {
 		{withdrawnCommentPurgeInterval, PurgeWithdrawnCommentsArgs{}},
 		{orphanImagePurgeInterval, PurgeOrphanImagesArgs{}},
 		{webhookDeliveryPurgeInterval, PurgeWebhookDeliveriesArgs{}},
+		{outboxEventPurgeInterval, PurgeOutboxEventsArgs{}},
 		{royaltyCloseInterval, CloseRoyaltyStatementsArgs{}},
 		{googlePlayVoidedPurchaseInterval, SyncGooglePlayVoidedPurchasesArgs{}},
 		{searchIndexBuildInterval, BuildSearchIndexArgs{}},
@@ -495,6 +507,7 @@ func (j *Jobs) Settings() []any {
 		"orphan_images_min_age", j.orphanImages.MinAge,
 		"orphan_images_page_size", j.orphanImages.PageSize,
 		"webhook_delivery_purge_chunk_size", j.webhookDeliveries.ChunkSize,
+		"outbox_event_purge_chunk_size", j.outboxEvents.ChunkSize,
 	}
 }
 

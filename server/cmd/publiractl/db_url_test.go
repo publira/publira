@@ -33,6 +33,7 @@ var jobDBURLChains = []struct {
 			"build-data-exports",
 			"purge-data-exports",
 			"purge-webhook-deliveries",
+			"purge-outbox-events",
 			"erase-tenants",
 		},
 		resolve: resolveContentStatsDBURL,

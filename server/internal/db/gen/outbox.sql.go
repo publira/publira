@@ -73,6 +73,24 @@ func (q *Queries) ClaimPendingOutboxEvents(ctx context.Context, limit int32) ([]
 	return items, nil
 }
 
+const CountFinishedOutboxEventsAcrossTenants = `-- name: CountFinishedOutboxEventsAcrossTenants :one
+SELECT count(*)::bigint AS count
+FROM outbox_events
+WHERE status IN ('done', 'dead')
+    AND NOT outbox_kept_after_finish(event_type, payload)
+    AND updated_at < $1
+`
+
+// How many events DeleteFinishedOutboxEventsAcrossTenants would take: those
+// done or given up before the cutoff, but for those outbox_kept_after_finish
+// keeps, across every tenant.
+func (q *Queries) CountFinishedOutboxEventsAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountFinishedOutboxEventsAcrossTenants, cutoff)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const DeferOutboxEvent = `-- name: DeferOutboxEvent :one
 UPDATE outbox_events
 SET
@@ -115,6 +133,42 @@ func (q *Queries) DeferOutboxEvent(ctx context.Context, arg DeferOutboxEventPara
 		&i.ProgressCursor,
 	)
 	return i, err
+}
+
+const DeleteFinishedOutboxEventsAcrossTenants = `-- name: DeleteFinishedOutboxEventsAcrossTenants :execrows
+WITH finished AS (
+    SELECT f.id
+    FROM outbox_events AS f
+    WHERE f.status IN ('done', 'dead')
+        AND NOT outbox_kept_after_finish(f.event_type, f.payload)
+        AND f.updated_at < $1
+    ORDER BY f.updated_at
+    LIMIT $2
+    FOR UPDATE SKIP LOCKED
+)
+DELETE FROM outbox_events AS o
+USING finished
+WHERE o.id = finished.id
+`
+
+type DeleteFinishedOutboxEventsAcrossTenantsParams struct {
+	Cutoff    time.Time `json:"cutoff"`
+	ChunkSize int32     `json:"chunk_size"`
+}
+
+// Deletes at most chunk_size of the events done or given up before the
+// cutoff, across every tenant, oldest first, but for those
+// outbox_kept_after_finish keeps. The predicate repeats the one of
+// idx_outbox_events_finished_updated_at, so the ordered subquery reads them
+// from it rather than scanning the table. A pending or processing event is
+// never among them, and SKIP LOCKED leaves a dead one being requeued to the
+// requeue, whose update makes it pending and takes it out of reach.
+func (q *Queries) DeleteFinishedOutboxEventsAcrossTenants(ctx context.Context, arg DeleteFinishedOutboxEventsAcrossTenantsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteFinishedOutboxEventsAcrossTenants, arg.Cutoff, arg.ChunkSize)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const GetOutboxEvent = `-- name: GetOutboxEvent :one
@@ -223,6 +277,8 @@ type InsertOutboxEventParams struct {
 //	  -> outbox_events_idempotency_key_key
 //	RecoverStaleProcessingOutboxEvents
 //	  -> idx_outbox_events_processing_updated_at
+//	DeleteFinishedOutboxEventsAcrossTenants
+//	  -> idx_outbox_events_finished_updated_at
 //
 // Worker insert. Same idempotency_key is a no-op so retries of the
 // producing transaction do not create a second row. :one returns no

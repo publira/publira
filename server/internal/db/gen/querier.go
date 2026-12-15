@@ -223,6 +223,10 @@ type Querier interface {
 	// in at most one volume, so an assignment has to take it out of the other
 	// volume first.
 	CountEpisodesInOtherVolumes(ctx context.Context, arg CountEpisodesInOtherVolumesParams) (int32, error)
+	// How many events DeleteFinishedOutboxEventsAcrossTenants would take: those
+	// done or given up before the cutoff, but for those outbox_kept_after_finish
+	// keeps, across every tenant.
+	CountFinishedOutboxEventsAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error)
 	CountGenreTranslations(ctx context.Context, arg CountGenreTranslationsParams) (int32, error)
 	CountInReviewEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// How many of the labels a plan is saved with belong to the tenant.
@@ -727,6 +731,14 @@ type Querier interface {
 	// The runs that finished before finished_before, every tenant's, which take
 	// their findings with them.
 	DeleteExpiredPaymentReconciliationsAcrossTenants(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
+	// Deletes at most chunk_size of the events done or given up before the
+	// cutoff, across every tenant, oldest first, but for those
+	// outbox_kept_after_finish keeps. The predicate repeats the one of
+	// idx_outbox_events_finished_updated_at, so the ordered subquery reads them
+	// from it rather than scanning the table. A pending or processing event is
+	// never among them, and SKIP LOCKED leaves a dead one being requeued to the
+	// requeue, whose update makes it pending and takes it out of reach.
+	DeleteFinishedOutboxEventsAcrossTenants(ctx context.Context, arg DeleteFinishedOutboxEventsAcrossTenantsParams) (int64, error)
 	// The finished run of a period and source, which a run started again
 	// replaces. An unfinished one is left for the worker, and the run started
 	// again answers it instead.
@@ -2055,6 +2067,8 @@ type Querier interface {
 	//     -> outbox_events_idempotency_key_key
 	//   RecoverStaleProcessingOutboxEvents
 	//     -> idx_outbox_events_processing_updated_at
+	//   DeleteFinishedOutboxEventsAcrossTenants
+	//     -> idx_outbox_events_finished_updated_at
 	// Worker insert. Same idempotency_key is a no-op so retries of the
 	// producing transaction do not create a second row. :one returns no
 	// rows on conflict.
