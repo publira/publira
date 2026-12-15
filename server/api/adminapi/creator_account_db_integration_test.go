@@ -43,8 +43,15 @@ func (e *adminDBEnv) unlinkCreatorAccount(tenant adminDBTenant, creatorID string
 
 func (e *adminDBEnv) creatorAccountsOf(t *testing.T, tenant adminDBTenant, creatorPublicID string) []*publiraadminv1.CreatorAccount {
 	t.Helper()
+	return e.creatorAccountsWithBearer(t, tenant.token(), tenant, creatorPublicID)
+}
 
-	res, err := e.creatorClient().GetCreator(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.GetCreatorRequest{
+// creatorAccountsWithBearer reads the creator's links with any credential the
+// admin API takes, a tenant's API key included.
+func (e *adminDBEnv) creatorAccountsWithBearer(t *testing.T, bearer string, tenant adminDBTenant, creatorPublicID string) []*publiraadminv1.CreatorAccount {
+	t.Helper()
+
+	res, err := e.creatorClient().GetCreator(testutil.WithBearer(context.Background(), bearer), &publiraadminv1.GetCreatorRequest{
 		Tenant:   tenant.tenantContext(),
 		PublicId: creatorPublicID,
 	})
@@ -180,7 +187,8 @@ func TestDBLinkCreatorAccountRefusesAnythingButAnActiveReaderOfTheTenant(t *test
 }
 
 // Readers are the tenant admin's to see, so an editor can neither change a
-// link nor read who is linked.
+// link nor read who is linked, and an auditor and a catalog:read API key, which
+// may both read the Author, are answered it without the linked accounts.
 func TestDBCreatorAccountsAreTheTenantAdminsAlone(t *testing.T) {
 	t.Parallel()
 
@@ -188,6 +196,8 @@ func TestDBCreatorAccountsAreTheTenantAdminsAlone(t *testing.T) {
 	admin := env.seedTenantWithAdmin(t, "CETENANT0001", "creator-editor.example.com", "Creator Editor", "CEADMIN00001", "admin@creator-editor.example.com")
 	editor := admin.as(env.PG.SeedTenantUser(t, admin.Tenant.ID, "CEEDITOR0001", "editor@creator-editor.example.com", "Editor", auth.RoleTenantEditor))
 	creator := env.createCreator(t, admin, "Pen Name").Creator
+	auditor := admin.as(env.PG.SeedTenantUser(t, admin.Tenant.ID, "CEAUDITOR001", "auditor@creator-editor.example.com", "Auditor", auth.RoleTenantAuditor))
+	catalogKey := createAPIKey(t, env, admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_READ).Key
 	reader := env.PG.SeedEndUser(t, admin.Tenant.ID, "CEREADER0001", "reader@creator-editor.example.com", "Reader")
 
 	if _, err := env.linkCreatorAccount(editor, creator.Id, reader); connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -201,6 +211,12 @@ func TestDBCreatorAccountsAreTheTenantAdminsAlone(t *testing.T) {
 	}
 	if got := env.creatorAccountsOf(t, editor, creator.PublicId); len(got) != 0 {
 		t.Fatalf("editor GetCreator accounts = %+v, want none", got)
+	}
+	if got := env.creatorAccountsOf(t, auditor, creator.PublicId); len(got) != 0 {
+		t.Fatalf("auditor GetCreator accounts = %+v, want none", got)
+	}
+	if got := env.creatorAccountsWithBearer(t, catalogKey, admin, creator.PublicId); len(got) != 0 {
+		t.Fatalf("catalog:read API key GetCreator accounts = %+v, want none", got)
 	}
 	if got := creatorAccountReaderPublicIDs(env.creatorAccountsOf(t, admin, creator.PublicId)); !slices.Equal(got, []string{reader.PublicID}) {
 		t.Fatalf("admin GetCreator accounts = %v, want %s", got, reader.PublicID)
