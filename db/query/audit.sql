@@ -1,3 +1,9 @@
+-- A write the async recorder retries carries the ID of the attempt before it,
+-- which can have committed after the recorder stopped waiting for it, so an
+-- insert that finds its ID already taken has landed and does nothing. The
+-- primary key is the table's only constraint of that kind. Naming it as the
+-- conflict target would ask for SELECT on id, which a role that only appends
+-- entries does not hold.
 -- name: InsertPlatformAuditLog :exec
 INSERT INTO platform_audit_logs (
     id,
@@ -14,13 +20,16 @@ INSERT INTO platform_audit_logs (
     tenant_name,
     tenant_domain,
     tenant_admin_domain
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+ON CONFLICT DO NOTHING;
 
 -- An entry can land after its actor's account is gone: the async recorder
 -- writes it once the request has answered, and the account can be deleted in
 -- between. The trigger that keeps a deleted actor only reaches entries already
 -- written, so this one files itself the same way, under the public ID and name
 -- the caller kept, rather than failing the foreign key and being dropped.
+-- A retried write does nothing once its ID is taken, as InsertPlatformAuditLog
+-- does.
 -- name: InsertAuditLog :exec
 INSERT INTO audit_logs (
     id,
@@ -56,7 +65,8 @@ SELECT sqlc.arg('id'),
     sqlc.narg('client_ip')
 FROM (SELECT 1) AS entry
     LEFT JOIN users actor ON actor.tenant_id = sqlc.arg('tenant_id')
-    AND actor.id = sqlc.narg('actor_user_id')::uuid;
+    AND actor.id = sqlc.narg('actor_user_id')::uuid
+ON CONFLICT DO NOTHING;
 
 -- Platform ListAuditLogs is (created_at, id) DESC. Forward uses the DESC
 -- query; backward uses ASC so the index can be scanned in reverse. The handler
