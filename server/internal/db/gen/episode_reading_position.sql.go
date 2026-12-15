@@ -14,7 +14,7 @@ import (
 )
 
 const GetMyEpisodeReadingPosition = `-- name: GetMyEpisodeReadingPosition :one
-SELECT e.public_id AS episode_public_id,
+SELECT e.id AS episode_id,
     rp.page_index,
     rp.page_count,
     rp.updated_at
@@ -41,10 +41,10 @@ type GetMyEpisodeReadingPositionParams struct {
 }
 
 type GetMyEpisodeReadingPositionRow struct {
-	EpisodePublicID string    `json:"episode_public_id"`
-	PageIndex       int32     `json:"page_index"`
-	PageCount       int32     `json:"page_count"`
-	UpdatedAt       time.Time `json:"updated_at"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+	PageIndex int32     `json:"page_index"`
+	PageCount int32     `json:"page_count"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // The reader's position in one episode, gated on the same publication and body
@@ -59,7 +59,7 @@ func (q *Queries) GetMyEpisodeReadingPosition(ctx context.Context, arg GetMyEpis
 	)
 	var i GetMyEpisodeReadingPositionRow
 	err := row.Scan(
-		&i.EpisodePublicID,
+		&i.EpisodeID,
 		&i.PageIndex,
 		&i.PageCount,
 		&i.UpdatedAt,
@@ -621,7 +621,6 @@ func (q *Queries) ListMyRecentSeriesDesc(ctx context.Context, arg ListMyRecentSe
 const SaveEpisodeReadingPosition = `-- name: SaveEpisodeReadingPosition :one
 WITH readable AS (
     SELECT e.id,
-        e.public_id,
         (
             SELECT COUNT(*)
             FROM episode_images ei
@@ -656,7 +655,7 @@ saved AS (
         END
     RETURNING page_index, page_count, updated_at
 )
-SELECT r.public_id AS episode_public_id,
+SELECT r.id AS episode_id,
     r.page_count AS episode_page_count,
     s.page_index,
     s.page_count,
@@ -674,7 +673,7 @@ type SaveEpisodeReadingPositionParams struct {
 }
 
 type SaveEpisodeReadingPositionRow struct {
-	EpisodePublicID  string        `json:"episode_public_id"`
+	EpisodeID        uuid.UUID     `json:"episode_id"`
 	EpisodePageCount int32         `json:"episode_page_count"`
 	PageIndex        sql.NullInt32 `json:"page_index"`
 	PageCount        sql.NullInt32 `json:"page_count"`
@@ -707,7 +706,7 @@ func (q *Queries) SaveEpisodeReadingPosition(ctx context.Context, arg SaveEpisod
 	)
 	var i SaveEpisodeReadingPositionRow
 	err := row.Scan(
-		&i.EpisodePublicID,
+		&i.EpisodeID,
 		&i.EpisodePageCount,
 		&i.PageIndex,
 		&i.PageCount,

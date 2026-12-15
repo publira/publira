@@ -57,12 +57,15 @@ message ListSubscriptionPlansResponse {
   repeated AdminSubscriptionPlan plans = 1;
 }
 
-// A plan as an announcement's audience names it: by its public id, and by
+// A plan as an announcement's audience names it: by its primary key, and by
 // the name the console shows for it. Nothing about what the plan costs or who
 // holds it is in it, which is what lets every member of staff read it.
 message SubscriptionPlanName {
   string public_id = 1;
   string name = 2;
+  // The plan's primary key, which AnnouncementAudienceCondition.Subscription
+  // takes as plan_id.
+  string id = 3;
 }
 
 message ListSubscriptionPlanNamesRequest {

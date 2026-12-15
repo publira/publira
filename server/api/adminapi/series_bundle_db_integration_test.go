@@ -103,7 +103,7 @@ func TestDBListPurchasesNamesTheSeriesBundleBought(t *testing.T) {
 	}
 	f.seedPurchase(t, purchaseSeed{reader: f.bob, episode: f.episodeB, purchasedAt: time.Now().Add(-2 * time.Hour), paymentID: "pi_other_series"})
 
-	res := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID})
+	res := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String()})
 	if len(res.Purchases) != 1 {
 		t.Fatalf("purchases of series A = %+v, want the bundle alone", res.Purchases)
 	}

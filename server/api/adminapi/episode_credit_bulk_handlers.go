@@ -166,13 +166,11 @@ func (s *adminServer) BulkEditEpisodeCredits(
 	// Reported in the order the request listed the episodes, which is the
 	// order the console's range picker composed and the order it shows the
 	// result in.
-	changed := make([]string, 0, len(outcome.changed))
 	changedIDs := make([]string, 0, len(outcome.changed))
 	unchanged := make([]*publiraadminv1.UnchangedEpisodeCredit, 0, len(episodeIDs)-len(outcome.changed))
 	for _, id := range episodeIDs {
 		episode := lockedByID[id]
 		if _, ok := outcome.changed[episode.ID]; ok {
-			changed = append(changed, episode.PublicID)
 			changedIDs = append(changedIDs, episode.ID.String())
 			continue
 		}
@@ -181,15 +179,13 @@ func (s *adminServer) BulkEditEpisodeCredits(
 			reason = publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_CREDITED_ON_THE_EPISODE
 		}
 		unchanged = append(unchanged, &publiraadminv1.UnchangedEpisodeCredit{
-			EpisodePublicId: episode.PublicID,
-			EpisodeId:       episode.ID.String(),
-			Reason:          reason,
+			EpisodeId: episode.ID.String(),
+			Reason:    reason,
 		})
 	}
 	return &publiraadminv1.BulkEditEpisodeCreditsResponse{
-		ChangedEpisodePublicIds: changed,
-		ChangedEpisodeIds:       changedIDs,
-		UnchangedEpisodes:       unchanged,
+		ChangedEpisodeIds: changedIDs,
+		UnchangedEpisodes: unchanged,
 	}, nil
 }
 

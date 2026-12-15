@@ -137,7 +137,9 @@ type ListEndUsersRequest struct {
 	// One of the statuses EndUser.status lists.
 	Status        string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedBefore string `protobuf:"bytes,5,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"` // RFC 3339
-	// Tenant public_id. Empty means every tenant.
+	// Replaced by tenant_id, which wins over it when set.
+	//
+	// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
 	TenantPublicId string `protobuf:"bytes,7,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
 	Token string `protobuf:"bytes,8,opt,name=token,proto3" json:"token,omitempty"`
@@ -147,7 +149,10 @@ type ListEndUsersRequest struct {
 	// Addresses are compared lowercased and without the +tag of the local part,
 	// so john+news@Example.com finds john@example.com. Empty means every
 	// address.
-	Email         string `protobuf:"bytes,10,opt,name=email,proto3" json:"email,omitempty"`
+	Email string `protobuf:"bytes,10,opt,name=email,proto3" json:"email,omitempty"`
+	// Restricts the list to one tenant's users, by primary key. Empty means
+	// every tenant.
+	TenantId      string `protobuf:"bytes,11,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -210,6 +215,7 @@ func (x *ListEndUsersRequest) GetCreatedBefore() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
 func (x *ListEndUsersRequest) GetTenantPublicId() string {
 	if x != nil {
 		return x.TenantPublicId
@@ -234,6 +240,13 @@ func (x *ListEndUsersRequest) GetUserIds() []string {
 func (x *ListEndUsersRequest) GetEmail() string {
 	if x != nil {
 		return x.Email
+	}
+	return ""
+}
+
+func (x *ListEndUsersRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
 	}
 	return ""
 }
@@ -671,17 +684,18 @@ const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"tenant_ids\x18\x06 \x03(\tR\ttenantIds\x12\x1f\n" +
 	"\vtenant_name\x18\a \x01(\tR\n" +
 	"tenantName\x12\x0e\n" +
-	"\x02id\x18\b \x01(\tR\x02id\"\xa0\x02\n" +
+	"\x02id\x18\b \x01(\tR\x02id\"\xc1\x02\n" +
 	"\x13ListEndUsersRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12#\n" +
 	"\rcreated_after\x18\x03 \x01(\tR\fcreatedAfter\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12%\n" +
-	"\x0ecreated_before\x18\x05 \x01(\tR\rcreatedBefore\x12(\n" +
-	"\x10tenant_public_id\x18\a \x01(\tR\x0etenantPublicId\x12\x14\n" +
+	"\x0ecreated_before\x18\x05 \x01(\tR\rcreatedBefore\x12,\n" +
+	"\x10tenant_public_id\x18\a \x01(\tB\x02\x18\x01R\x0etenantPublicId\x12\x14\n" +
 	"\x05token\x18\b \x01(\tR\x05token\x12\x19\n" +
 	"\buser_ids\x18\t \x03(\tR\auserIds\x12\x14\n" +
 	"\x05email\x18\n" +
-	" \x01(\tR\x05emailJ\x04\b\x02\x10\x03J\x04\b\x06\x10\aR\x06offsetR\n" +
+	" \x01(\tR\x05email\x12\x1b\n" +
+	"\ttenant_id\x18\v \x01(\tR\btenantIdJ\x04\b\x02\x10\x03J\x04\b\x06\x10\aR\x06offsetR\n" +
 	"public_ids\"\x90\x01\n" +
 	"\x14ListEndUsersResponse\x122\n" +
 	"\x05users\x18\x01 \x03(\v2\x1c.publira.platform.v1.EndUserR\x05users\x12%\n" +

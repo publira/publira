@@ -5202,13 +5202,14 @@ func (x *MarkEpisodeAsReadResponse) GetReadAt() string {
 // position was saved, which is what lets a client show progress without
 // reading the episode itself.
 type ReadingPosition struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	EpisodePublicId string                 `protobuf:"bytes,1,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
-	PageIndex       int32                  `protobuf:"varint,2,opt,name=page_index,json=pageIndex,proto3" json:"page_index,omitempty"`
-	PageCount       int32                  `protobuf:"varint,3,opt,name=page_count,json=pageCount,proto3" json:"page_count,omitempty"`
-	UpdatedAt       string                 `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	PageIndex int32                  `protobuf:"varint,2,opt,name=page_index,json=pageIndex,proto3" json:"page_index,omitempty"`
+	PageCount int32                  `protobuf:"varint,3,opt,name=page_count,json=pageCount,proto3" json:"page_count,omitempty"`
+	UpdatedAt string                 `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// The episode the position is in, by primary key.
+	EpisodeId     string `protobuf:"bytes,5,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReadingPosition) Reset() {
@@ -5241,13 +5242,6 @@ func (*ReadingPosition) Descriptor() ([]byte, []int) {
 	return file_publira_v1_catalog_proto_rawDescGZIP(), []int{54}
 }
 
-func (x *ReadingPosition) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
-	}
-	return ""
-}
-
 func (x *ReadingPosition) GetPageIndex() int32 {
 	if x != nil {
 		return x.PageIndex
@@ -5265,6 +5259,13 @@ func (x *ReadingPosition) GetPageCount() int32 {
 func (x *ReadingPosition) GetUpdatedAt() string {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *ReadingPosition) GetEpisodeId() string {
+	if x != nil {
+		return x.EpisodeId
 	}
 	return ""
 }
@@ -10621,15 +10622,16 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"episode_id\x18\x04 \x01(\tR\tepisodeIdJ\x04\b\x02\x10\x03R\x11episode_public_id\"4\n" +
 	"\x19MarkEpisodeAsReadResponse\x12\x17\n" +
-	"\aread_at\x18\x01 \x01(\tR\x06readAt\"\x9a\x01\n" +
-	"\x0fReadingPosition\x12*\n" +
-	"\x11episode_public_id\x18\x01 \x01(\tR\x0fepisodePublicId\x12\x1d\n" +
+	"\aread_at\x18\x01 \x01(\tR\x06readAt\"\xa6\x01\n" +
+	"\x0fReadingPosition\x12\x1d\n" +
 	"\n" +
 	"page_index\x18\x02 \x01(\x05R\tpageIndex\x12\x1d\n" +
 	"\n" +
 	"page_count\x18\x03 \x01(\x05R\tpageCount\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\tR\tupdatedAt\"\xe7\x01\n" +
+	"updated_at\x18\x04 \x01(\tR\tupdatedAt\x12\x1d\n" +
+	"\n" +
+	"episode_id\x18\x05 \x01(\tR\tepisodeIdJ\x04\b\x01\x10\x02R\x11episode_public_id\"\xe7\x01\n" +
 	"\x1aSaveReadingPositionRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
 	"\n" +

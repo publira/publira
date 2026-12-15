@@ -5135,12 +5135,12 @@ func (*BulkEditEpisodeCreditsRequest_Remove) isBulkEditEpisodeCreditsRequest_Ope
 func (*BulkEditEpisodeCreditsRequest_SetShare) isBulkEditEpisodeCreditsRequest_Operation() {}
 
 type UnchangedEpisodeCredit struct {
-	state           protoimpl.MessageState       `protogen:"open.v1"`
-	EpisodePublicId string                       `protobuf:"bytes,1,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
-	Reason          EpisodeCreditUnchangedReason `protobuf:"varint,2,opt,name=reason,proto3,enum=publira.admin.v1.EpisodeCreditUnchangedReason" json:"reason,omitempty"`
-	EpisodeId       string                       `protobuf:"bytes,3,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state  protoimpl.MessageState       `protogen:"open.v1"`
+	Reason EpisodeCreditUnchangedReason `protobuf:"varint,2,opt,name=reason,proto3,enum=publira.admin.v1.EpisodeCreditUnchangedReason" json:"reason,omitempty"`
+	// The episode, by primary key.
+	EpisodeId     string `protobuf:"bytes,3,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UnchangedEpisodeCredit) Reset() {
@@ -5173,13 +5173,6 @@ func (*UnchangedEpisodeCredit) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_series_proto_rawDescGZIP(), []int{69}
 }
 
-func (x *UnchangedEpisodeCredit) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
-	}
-	return ""
-}
-
 func (x *UnchangedEpisodeCredit) GetReason() EpisodeCreditUnchangedReason {
 	if x != nil {
 		return x.Reason
@@ -5196,13 +5189,12 @@ func (x *UnchangedEpisodeCredit) GetEpisodeId() string {
 
 type BulkEditEpisodeCreditsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The episodes the operation wrote on, in the order the request listed them.
-	ChangedEpisodePublicIds []string `protobuf:"bytes,1,rep,name=changed_episode_public_ids,json=changedEpisodePublicIds,proto3" json:"changed_episode_public_ids,omitempty"`
 	// The episodes it left as they were, in the same order, each with the reason
 	// it did. A deliberate deviation is a visible skip here rather than a silent
 	// one, which is the point of reporting them at all.
 	UnchangedEpisodes []*UnchangedEpisodeCredit `protobuf:"bytes,2,rep,name=unchanged_episodes,json=unchangedEpisodes,proto3" json:"unchanged_episodes,omitempty"`
-	// changed_episode_public_ids by id, in the same order.
+	// The episodes the operation wrote on, by primary key, in the order the
+	// request listed them.
 	ChangedEpisodeIds []string `protobuf:"bytes,3,rep,name=changed_episode_ids,json=changedEpisodeIds,proto3" json:"changed_episode_ids,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -5236,13 +5228,6 @@ func (x *BulkEditEpisodeCreditsResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use BulkEditEpisodeCreditsResponse.ProtoReflect.Descriptor instead.
 func (*BulkEditEpisodeCreditsResponse) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_series_proto_rawDescGZIP(), []int{70}
-}
-
-func (x *BulkEditEpisodeCreditsResponse) GetChangedEpisodePublicIds() []string {
-	if x != nil {
-		return x.ChangedEpisodePublicIds
-	}
-	return nil
 }
 
 func (x *BulkEditEpisodeCreditsResponse) GetUnchangedEpisodes() []*UnchangedEpisodeCredit {
@@ -9411,16 +9396,14 @@ const file_publira_admin_v1_series_proto_rawDesc = "" +
 	"\tseries_id\x18\b \x01(\tR\bseriesId\x12\x1f\n" +
 	"\vepisode_ids\x18\t \x03(\tR\n" +
 	"episodeIdsB\v\n" +
-	"\toperationJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x10series_public_idR\x12episode_public_ids\"\xab\x01\n" +
-	"\x16UnchangedEpisodeCredit\x12*\n" +
-	"\x11episode_public_id\x18\x01 \x01(\tR\x0fepisodePublicId\x12F\n" +
+	"\toperationJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x10series_public_idR\x12episode_public_ids\"\x98\x01\n" +
+	"\x16UnchangedEpisodeCredit\x12F\n" +
 	"\x06reason\x18\x02 \x01(\x0e2..publira.admin.v1.EpisodeCreditUnchangedReasonR\x06reason\x12\x1d\n" +
 	"\n" +
-	"episode_id\x18\x03 \x01(\tR\tepisodeId\"\xe6\x01\n" +
-	"\x1eBulkEditEpisodeCreditsResponse\x12;\n" +
-	"\x1achanged_episode_public_ids\x18\x01 \x03(\tR\x17changedEpisodePublicIds\x12W\n" +
+	"episode_id\x18\x03 \x01(\tR\tepisodeIdJ\x04\b\x01\x10\x02R\x11episode_public_id\"\xcb\x01\n" +
+	"\x1eBulkEditEpisodeCreditsResponse\x12W\n" +
 	"\x12unchanged_episodes\x18\x02 \x03(\v2(.publira.admin.v1.UnchangedEpisodeCreditR\x11unchangedEpisodes\x12.\n" +
-	"\x13changed_episode_ids\x18\x03 \x03(\tR\x11changedEpisodeIds\"\xb4\x02\n" +
+	"\x13changed_episode_ids\x18\x03 \x03(\tR\x11changedEpisodeIdsJ\x04\b\x01\x10\x02R\x1achanged_episode_public_ids\"\xb4\x02\n" +
 	"&UploadSeriesEyeCatchAspectImageRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12!\n" +
 	"\fvariant_type\x18\x03 \x01(\tR\vvariantType\x12\x1d\n" +

@@ -44,13 +44,19 @@ message ListAccessTicketsRequest {
   publira.types.v1.TenantContext tenant = 1;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 2;
-  // Optional filters (empty = no filter).
-  string user_public_id = 4;
-  string episode_public_id = 5;
+  // Optional filters (empty = no filter). Replaced by user_id and
+  // episode_id, each of which wins over its twin when set.
+  string user_public_id = 4 [deprecated = true];
+  string episode_public_id = 5 [deprecated = true];
   // When true, omit revoked tickets from the list.
   bool active_only = 6;
   // Opaque token from a previous response. Empty for the first page.
   string token = 7;
+  // Only the tickets issued to this user, by primary key. Empty is no filter,
+  // and one naming no user of the tenant is an empty list.
+  string user_id = 8;
+  // Only the tickets to this episode, by primary key, read as user_id is.
+  string episode_id = 9;
 }
 
 message ListAccessTicketsResponse {

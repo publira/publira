@@ -193,6 +193,7 @@ type endUserQueryFilters struct {
 	userIDs        []uuid.UUID
 	status         sql.NullString
 	tenantPublicID sql.NullString
+	tenantID       uuid.NullUUID
 	email          sql.NullString
 }
 
@@ -211,6 +212,7 @@ func (s *platformServer) endUserPage(
 			Ids:             filters.userIDs,
 			Status:          filters.status,
 			TenantPublicID:  filters.tenantPublicID,
+			TenantID:        filters.tenantID,
 			Email:           filters.email,
 			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 			CursorInclusive: keys.Inclusive,
@@ -230,6 +232,7 @@ func (s *platformServer) endUserPage(
 		Ids:             filters.userIDs,
 		Status:          filters.status,
 		TenantPublicID:  filters.tenantPublicID,
+		TenantID:        filters.tenantID,
 		Email:           filters.email,
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,
@@ -279,7 +282,16 @@ func (s *platformServer) ListEndUsers(
 		return nil, err
 	}
 	filterStatus := strings.TrimSpace(req.Status)
-	filterTenantPublicID := strings.TrimSpace(req.TenantPublicId)
+	filterTenantID, err := tenantIDFilter(req.TenantId)
+	if err != nil {
+		return nil, err
+	}
+	// The public ID twin is read only while tenant_id is empty, for the
+	// console of the previous release that sends nothing else.
+	var filterTenantPublicID string
+	if !filterTenantID.Valid {
+		filterTenantPublicID = strings.TrimSpace(req.TenantPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+	}
 	filterEmail := emailaddress.Canonical(strings.TrimSpace(req.Email))
 	filters := endUserQueryFilters{
 		createdAfter:   createdAfterFilter,
@@ -287,6 +299,7 @@ func (s *platformServer) ListEndUsers(
 		userIDs:        userIDs,
 		status:         sql.NullString{String: filterStatus, Valid: filterStatus != ""},
 		tenantPublicID: sql.NullString{String: filterTenantPublicID, Valid: filterTenantPublicID != ""},
+		tenantID:       filterTenantID,
 		email:          sql.NullString{String: filterEmail, Valid: filterEmail != ""},
 	}
 	listKey := pagination.NewListKey("created_at_desc").
@@ -295,7 +308,8 @@ func (s *platformServer) ListEndUsers(
 		Value("status", filterStatus).
 		Values("user_ids", uuidStrings(userIDs)).
 		Value("tenant_public_id", filterTenantPublicID).
-		Value("email", filterEmail)
+		Value("email", filterEmail).
+		Value("tenant_id", tenantIDKey(filterTenantID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)

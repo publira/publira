@@ -273,16 +273,26 @@ func (s *adminServer) ListPurchases(
 	if purchasedFrom.Valid && purchasedTo.Valid && !purchasedFrom.Time.Before(purchasedTo.Time) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "purchased_from must be before purchased_to")
 	}
-	seriesPublicID := strings.TrimSpace(req.SeriesPublicId)
-	episodePublicID := strings.TrimSpace(req.EpisodePublicId)
+	seriesID, seriesPublicID, err := listFilterID(req.SeriesId, req.SeriesPublicId, "series_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
 	// The address is matched regardless of case, so the token names it in one.
 	readerEmail := emailaddress.Normalize(req.ReaderEmail)
+	// Each filter is keyed the way the request named it, so a token the
+	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("purchased_at_desc").
 		Value("series_public_id", seriesPublicID).
 		Value("episode_public_id", episodePublicID).
 		Value("reader_email", readerEmail).
 		Time("purchased_from", purchasedFrom.Time, purchasedFrom.Valid).
-		Time("purchased_to", purchasedTo.Time, purchasedTo.Valid)
+		Time("purchased_to", purchasedTo.Time, purchasedTo.Valid).
+		Value("series_id", nonNilID(seriesID)).
+		Value("episode_id", nonNilID(episodeID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)
@@ -291,8 +301,12 @@ func (s *adminServer) ListPurchases(
 		}
 	}
 
+	// The list query is scoped to the tenant, so a primary key naming another
+	// tenant's series or episode is an empty list like one naming nothing.
 	filter := purchasePageFilter{
 		tenantID:      tenant.ID,
+		seriesID:      uuid.NullUUID{UUID: seriesID, Valid: seriesID != uuid.Nil},
+		episodeID:     uuid.NullUUID{UUID: episodeID, Valid: episodeID != uuid.Nil},
 		readerEmail:   sql.NullString{String: readerEmail, Valid: readerEmail != ""},
 		purchasedFrom: purchasedFrom,
 		purchasedTo:   purchasedTo,

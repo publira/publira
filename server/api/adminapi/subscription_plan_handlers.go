@@ -392,7 +392,7 @@ func (s *adminServer) ListSubscriptionPlanNames(
 	}
 	plans := make([]*publiraadminv1.SubscriptionPlanName, 0, len(rows))
 	for _, row := range rows {
-		plans = append(plans, &publiraadminv1.SubscriptionPlanName{PublicId: row.PublicID, Name: row.Name})
+		plans = append(plans, &publiraadminv1.SubscriptionPlanName{Id: row.ID.String(), PublicId: row.PublicID, Name: row.Name})
 	}
 	return &publiraadminv1.ListSubscriptionPlanNamesResponse{Plans: plans}, nil
 }

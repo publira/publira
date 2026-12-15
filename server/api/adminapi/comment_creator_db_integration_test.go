@@ -83,7 +83,7 @@ func TestDBAdminCommentCarriesTheCreditedCreator(t *testing.T) {
 	assertAdminCommentCreator(t, "listed on an uncredited episode", adminCommentByPublicID(t, listed, elsewhere.PublicID), testutil.Creator{})
 
 	// Narrowing the list to the account reads the same answer per episode.
-	byAccount := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorPublicId: fixture.creatorAccount.PublicID}).Comments
+	byAccount := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorId: fixture.creatorAccount.ID.String()}).Comments
 	assertAdminCommentCreator(t, "the account's on the credited episode", adminCommentByPublicID(t, byAccount, byCreator.PublicID), fixture.creator)
 	assertAdminCommentCreator(t, "the account's on an uncredited episode", adminCommentByPublicID(t, byAccount, elsewhere.PublicID), testutil.Creator{})
 

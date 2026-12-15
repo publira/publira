@@ -481,8 +481,8 @@ func TestDBSubscriptionPlanNamesTheStoreProductsItIsSoldAs(t *testing.T) {
 
 // Every member of staff may read the tenant's plans by name, unpublished ones
 // included and in the order they were created, and what goes over the wire
-// is each plan's public id and name: nothing it costs, nothing Stripe calls
-// it, and nobody who holds it.
+// is each plan's ids and name: nothing it costs, nothing Stripe calls it, and
+// nobody who holds it.
 func TestDBListSubscriptionPlanNamesAnswersThePlansByNameAlone(t *testing.T) {
 	t.Parallel()
 
@@ -501,7 +501,7 @@ func TestDBListSubscriptionPlanNamesAnswersThePlansByNameAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListSubscriptionPlanNames: %v", err)
 	}
-	want := []*publiraadminv1.SubscriptionPlanName{{PublicId: monthly.PublicID, Name: "Monthly"}, {PublicId: yearly.PublicID, Name: "Yearly"}}
+	want := []*publiraadminv1.SubscriptionPlanName{{Id: monthly.ID.String(), PublicId: monthly.PublicID, Name: "Monthly"}, {Id: yearly.ID.String(), PublicId: yearly.PublicID, Name: "Yearly"}}
 	if !slices.EqualFunc(res.Plans, want, func(a, b *publiraadminv1.SubscriptionPlanName) bool { return proto.Equal(a, b) }) {
 		t.Fatalf("plans = %v, want %v", res.Plans, want)
 	}
@@ -527,8 +527,8 @@ func TestDBListSubscriptionPlanNamesAnswersThePlansByNameAlone(t *testing.T) {
 	}
 	for _, plan := range answer.Plans {
 		keys := slices.Sorted(maps.Keys(plan))
-		if !slices.Equal(keys, []string{"name", "publicId"}) {
-			t.Fatalf("a plan went over the wire with %v, want its publicId and name alone", keys)
+		if !slices.Equal(keys, []string{"id", "name", "publicId"}) {
+			t.Fatalf("a plan went over the wire with %v, want its id, publicId, and name alone", keys)
 		}
 	}
 }

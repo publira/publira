@@ -113,3 +113,32 @@ func canonicalIDs(list reorderList) ([]string, error) {
 	}
 	return canonical, nil
 }
+
+// nonNilID is a primary key as a list key's filter value: empty for
+// uuid.Nil, which recordIDArg answers for a filter left empty, so the filter
+// stays off.
+func nonNilID(id uuid.UUID) string {
+	if id == uuid.Nil {
+		return ""
+	}
+	return id.String()
+}
+
+// listFilterID reads one filter of a list request: the primary key it names,
+// or, while that is empty, the public ID twin the key replaced, which the
+// console of the previous release sends alone. At most one of the two comes
+// back set. A key that is present but nil names no record, so it is refused
+// rather than read as an absent filter that would list every record.
+func listFilterID(rawID, rawPublicID, field string) (uuid.UUID, string, error) {
+	if strings.TrimSpace(rawID) == "" {
+		return uuid.Nil, strings.TrimSpace(rawPublicID), nil
+	}
+	id, err := recordIDArg(rawID, field)
+	if err != nil {
+		return uuid.Nil, "", err
+	}
+	if id == uuid.Nil {
+		return uuid.Nil, "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", field), field)
+	}
+	return id, "", nil
+}

@@ -523,7 +523,8 @@ func (q *Queries) ListPublishedSubscriptionPlansForTenant(ctx context.Context, t
 }
 
 const ListSubscriptionPlanNamesForTenant = `-- name: ListSubscriptionPlanNamesForTenant :many
-SELECT sp.public_id,
+SELECT sp.id,
+    sp.public_id,
     sp.name
 FROM subscription_plans sp
 WHERE sp.tenant_id = $1
@@ -532,11 +533,12 @@ ORDER BY sp.created_at ASC,
 `
 
 type ListSubscriptionPlanNamesForTenantRow struct {
-	PublicID string `json:"public_id"`
-	Name     string `json:"name"`
+	ID       uuid.UUID `json:"id"`
+	PublicID string    `json:"public_id"`
+	Name     string    `json:"name"`
 }
 
-// Every plan of the tenant by its public id and name alone, in the order
+// Every plan of the tenant by its ids and name alone, in the order
 // ListSubscriptionPlansForTenant reads them.
 func (q *Queries) ListSubscriptionPlanNamesForTenant(ctx context.Context, tenantID uuid.UUID) ([]ListSubscriptionPlanNamesForTenantRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSubscriptionPlanNamesForTenant, tenantID)
@@ -547,7 +549,7 @@ func (q *Queries) ListSubscriptionPlanNamesForTenant(ctx context.Context, tenant
 	var items []ListSubscriptionPlanNamesForTenantRow
 	for rows.Next() {
 		var i ListSubscriptionPlanNamesForTenantRow
-		if err := rows.Scan(&i.PublicID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.PublicID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

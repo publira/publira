@@ -2032,18 +2032,23 @@ final $typed_data.Uint8List markEpisodeAsReadResponseDescriptor =
 const ReadingPosition$json = {
   '1': 'ReadingPosition',
   '2': [
-    {'1': 'episode_public_id', '3': 1, '4': 1, '5': 9, '10': 'episodePublicId'},
     {'1': 'page_index', '3': 2, '4': 1, '5': 5, '10': 'pageIndex'},
     {'1': 'page_count', '3': 3, '4': 1, '5': 5, '10': 'pageCount'},
     {'1': 'updated_at', '3': 4, '4': 1, '5': 9, '10': 'updatedAt'},
+    {'1': 'episode_id', '3': 5, '4': 1, '5': 9, '10': 'episodeId'},
   ],
+  '9': [
+    {'1': 1, '2': 2},
+  ],
+  '10': ['episode_public_id'],
 };
 
 /// Descriptor for `ReadingPosition`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List readingPositionDescriptor = $convert.base64Decode(
-    'Cg9SZWFkaW5nUG9zaXRpb24SKgoRZXBpc29kZV9wdWJsaWNfaWQYASABKAlSD2VwaXNvZGVQdW'
-    'JsaWNJZBIdCgpwYWdlX2luZGV4GAIgASgFUglwYWdlSW5kZXgSHQoKcGFnZV9jb3VudBgDIAEo'
-    'BVIJcGFnZUNvdW50Eh0KCnVwZGF0ZWRfYXQYBCABKAlSCXVwZGF0ZWRBdA==');
+    'Cg9SZWFkaW5nUG9zaXRpb24SHQoKcGFnZV9pbmRleBgCIAEoBVIJcGFnZUluZGV4Eh0KCnBhZ2'
+    'VfY291bnQYAyABKAVSCXBhZ2VDb3VudBIdCgp1cGRhdGVkX2F0GAQgASgJUgl1cGRhdGVkQXQS'
+    'HQoKZXBpc29kZV9pZBgFIAEoCVIJZXBpc29kZUlkSgQIARACUhFlcGlzb2RlX3B1YmxpY19pZA'
+    '==');
 
 @$core.Deprecated('Use saveReadingPositionRequestDescriptor instead')
 const SaveReadingPositionRequest$json = {

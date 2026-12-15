@@ -94,8 +94,8 @@ func TestDBReaderStateRPCsAddressTheEpisodeAndTheSeriesByID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveReadingPosition: %v", err)
 	}
-	if got := saved.Position.GetEpisodePublicId(); got != episode.PublicID {
-		t.Fatalf("saved position names %q, want %s", got, episode.PublicID)
+	if got := saved.Position.GetEpisodeId(); got != episode.ID.String() {
+		t.Fatalf("saved position names %q, want %s", got, episode.ID)
 	}
 
 	position, err := reads.GetMyReadingPosition(testutil.WithBearer(context.Background(), token), &publirav1.GetMyReadingPositionRequest{
@@ -105,8 +105,8 @@ func TestDBReaderStateRPCsAddressTheEpisodeAndTheSeriesByID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetMyReadingPosition: %v", err)
 	}
-	if position.Position.GetPageIndex() != 4 || position.Position.GetEpisodePublicId() != episode.PublicID {
-		t.Fatalf("position = %+v, want page 4 of %s", position.Position, episode.PublicID)
+	if position.Position.GetPageIndex() != 4 || position.Position.GetEpisodeId() != episode.ID.String() {
+		t.Fatalf("position = %+v, want page 4 of %s", position.Position, episode.ID)
 	}
 
 	progress, err := reads.GetMySeriesProgress(testutil.WithBearer(context.Background(), token), &publirav1.GetMySeriesProgressRequest{

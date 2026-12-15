@@ -124,12 +124,12 @@ func creditEpisodeWithAGuest(t *testing.T, env *adminDBEnv, fixture bulkCreditFi
 	}
 }
 
-// unchangedReasons reads the response's skip list as episode → reason, which is
+// unchangedReasons reads the response's skip list as episode ID → reason, which is
 // what a test about what the operation passed over compares.
 func unchangedReasons(unchanged []*publiraadminv1.UnchangedEpisodeCredit) map[string]publiraadminv1.EpisodeCreditUnchangedReason {
 	reasons := make(map[string]publiraadminv1.EpisodeCreditUnchangedReason, len(unchanged))
 	for _, episode := range unchanged {
-		reasons[episode.EpisodePublicId] = episode.Reason
+		reasons[episode.EpisodeId] = episode.Reason
 	}
 	return reasons
 }
@@ -163,8 +163,8 @@ func TestDBBulkEditEpisodeCreditsReplacesTheArtistAcrossTheRange(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BulkEditEpisodeCredits: %v", err)
 	}
-	if !slices.Equal(edited.ChangedEpisodePublicIds, fixture.episodes) {
-		t.Fatalf("changed = %v, want all eleven episodes in the order they were listed, %v", edited.ChangedEpisodePublicIds, fixture.episodes)
+	if !slices.Equal(edited.ChangedEpisodeIds, env.episodeIDs(t, fixture.episodes)) {
+		t.Fatalf("changed = %v, want all eleven episodes in the order they were listed, %v", edited.ChangedEpisodeIds, env.episodeIDs(t, fixture.episodes))
 	}
 	if len(edited.UnchangedEpisodes) != 0 {
 		t.Fatalf("unchanged = %v, want none", unchangedReasons(edited.UnchangedEpisodes))
@@ -229,16 +229,16 @@ func TestDBBulkEditEpisodeCreditsReportsTheEpisodesThatNeverHadTheCredit(t *test
 	if err != nil {
 		t.Fatalf("BulkEditEpisodeCredits: %v", err)
 	}
-	if !slices.Equal(edited.ChangedEpisodePublicIds, fixture.episodes) {
-		t.Fatalf("changed = %v, want the three episodes the writer was credited on, %v", edited.ChangedEpisodePublicIds, fixture.episodes)
+	if !slices.Equal(edited.ChangedEpisodeIds, env.episodeIDs(t, fixture.episodes)) {
+		t.Fatalf("changed = %v, want the three episodes the writer was credited on, %v", edited.ChangedEpisodeIds, env.episodeIDs(t, fixture.episodes))
 	}
 	reasons := unchangedReasons(edited.UnchangedEpisodes)
 	if len(reasons) != len(later) {
 		t.Fatalf("unchanged = %v, want exactly the two episodes created after the writer left", reasons)
 	}
 	for _, episodePublicID := range later {
-		if reasons[episodePublicID] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_NOT_CREDITED {
-			t.Fatalf("episode %q reported %v, want not_credited", episodePublicID, reasons[episodePublicID])
+		if reasons[env.episodeID(t, episodePublicID)] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_NOT_CREDITED {
+			t.Fatalf("episode %q reported %v, want not_credited", episodePublicID, reasons[env.episodeID(t, episodePublicID)])
 		}
 	}
 }
@@ -267,15 +267,15 @@ func TestDBBulkEditEpisodeCreditsLeavesACreditWrittenOnTheEpisode(t *testing.T) 
 	if err != nil {
 		t.Fatalf("BulkEditEpisodeCredits: %v", err)
 	}
-	if len(edited.ChangedEpisodePublicIds) != 0 {
-		t.Fatalf("changed = %v, want none: the only matching credit is the episode's own", edited.ChangedEpisodePublicIds)
+	if len(edited.ChangedEpisodeIds) != 0 {
+		t.Fatalf("changed = %v, want none: the only matching credit is the episode's own", edited.ChangedEpisodeIds)
 	}
 	reasons := unchangedReasons(edited.UnchangedEpisodes)
-	if reasons[fixture.episodes[1]] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_CREDITED_ON_THE_EPISODE {
-		t.Fatalf("the guest episode reported %v, want credited_on_the_episode", reasons[fixture.episodes[1]])
+	if reasons[env.episodeID(t, fixture.episodes[1])] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_CREDITED_ON_THE_EPISODE {
+		t.Fatalf("the guest episode reported %v, want credited_on_the_episode", reasons[env.episodeID(t, fixture.episodes[1])])
 	}
-	if reasons[fixture.episodes[0]] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_NOT_CREDITED {
-		t.Fatalf("an episode that never credited the guest reported %v, want not_credited", reasons[fixture.episodes[0]])
+	if reasons[env.episodeID(t, fixture.episodes[0])] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_NOT_CREDITED {
+		t.Fatalf("an episode that never credited the guest reported %v, want not_credited", reasons[env.episodeID(t, fixture.episodes[0])])
 	}
 
 	listed, err := env.seriesClient().ListEpisodeCredits(testutil.WithBearer(context.Background(), fixture.tenant.token()), &publiraadminv1.ListEpisodeCreditsRequest{
@@ -319,12 +319,12 @@ func TestDBBulkEditEpisodeCreditsAddsTheCreditWhereItIsMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BulkEditEpisodeCredits: %v", err)
 	}
-	if want := fixture.episodes[1:]; !slices.Equal(edited.ChangedEpisodePublicIds, want) {
-		t.Fatalf("changed = %v, want the two episodes that did not credit the writer, %v", edited.ChangedEpisodePublicIds, want)
+	if want := env.episodeIDs(t, fixture.episodes[1:]); !slices.Equal(edited.ChangedEpisodeIds, want) {
+		t.Fatalf("changed = %v, want the two episodes that did not credit the writer, %v", edited.ChangedEpisodeIds, want)
 	}
 	reasons := unchangedReasons(edited.UnchangedEpisodes)
-	if reasons[fixture.episodes[0]] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_ALREADY_CREDITED {
-		t.Fatalf("the episode that already credited the writer reported %v, want already_credited", reasons[fixture.episodes[0]])
+	if reasons[env.episodeID(t, fixture.episodes[0])] != publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_ALREADY_CREDITED {
+		t.Fatalf("the episode that already credited the writer reported %v, want already_credited", reasons[env.episodeID(t, fixture.episodes[0])])
 	}
 
 	listed, err := env.seriesClient().ListEpisodeCredits(testutil.WithBearer(context.Background(), fixture.tenant.token()), &publiraadminv1.ListEpisodeCreditsRequest{

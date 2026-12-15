@@ -668,26 +668,26 @@ func TestDBAdminListCommentsFiltersAndPages(t *testing.T) {
 		t.Fatalf("pending list = %v, want %s", got, second.PublicID)
 	}
 
-	byEpisode := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID})
+	byEpisode := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String()})
 	if got := adminCommentPublicIDs(byEpisode.Comments); !slices.Equal(got, []string{second.PublicID, first.PublicID}) {
 		t.Fatalf("episode list = %v, want the two comments on that episode", got)
 	}
 
-	bySeries := fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesPublicId: otherSeries.PublicID})
+	bySeries := fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesId: otherSeries.ID.String()})
 	if got := adminCommentPublicIDs(bySeries.Comments); !slices.Equal(got, []string{elsewhere.PublicID}) {
 		t.Fatalf("series list = %v, want %s", got, elsewhere.PublicID)
 	}
 
 	// Filters compose, so a status inside one series narrows to the intersection
 	// rather than to whichever filter was applied last.
-	composed := fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesPublicId: otherSeries.PublicID, Status: "pending"})
+	composed := fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesId: otherSeries.ID.String(), Status: "pending"})
 	if got := adminCommentPublicIDs(composed.Comments); len(got) != 0 {
 		t.Fatalf("composed list = %v, want no pending comment in that series", got)
 	}
 
 	// A filter naming nothing this tenant has is an empty page, not an error:
 	// the console reaches this RPC with identifiers read from its own screens.
-	if got := adminCommentPublicIDs(fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesPublicId: "NOSUCHSERIE"}).Comments); len(got) != 0 {
+	if got := adminCommentPublicIDs(fixture.list(t, &publiraadminv1.ListCommentsRequest{SeriesId: uuid.NewString()}).Comments); len(got) != 0 {
 		t.Fatalf("unknown series list = %v, want an empty page", got)
 	}
 
@@ -708,39 +708,100 @@ func TestDBAdminListCommentsFiltersAndPages(t *testing.T) {
 	}
 
 	// A filtered list pages within itself, and its tokens name that list alone.
-	episodePage := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1})
+	episodePage := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), Limit: 1})
 	if got := adminCommentPublicIDs(episodePage.Comments); !slices.Equal(got, []string{second.PublicID}) {
 		t.Fatalf("first episode page = %v, want %s", got, second.PublicID)
 	}
-	episodeNext := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1, Token: episodePage.NextToken})
+	episodeNext := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), Limit: 1, Token: episodePage.NextToken})
 	if got := adminCommentPublicIDs(episodeNext.Comments); !slices.Equal(got, []string{first.PublicID}) {
 		t.Fatalf("second episode page = %v, want %s", got, first.PublicID)
 	}
-	episodeBack := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1, Token: episodeNext.PreviousToken})
+	episodeBack := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), Limit: 1, Token: episodeNext.PreviousToken})
 	if got := adminCommentPublicIDs(episodeBack.Comments); !slices.Equal(got, []string{second.PublicID}) {
 		t.Fatalf("episode page back = %v, want %s", got, second.PublicID)
 	}
 
 	recovery := pagination.NewListKey("created_at_desc").
-		Value("episode_public_id", fixture.episode.PublicID).
+		Value("episode_id", fixture.episode.ID.String()).
 		EncodeTimeUUIDRecovery(pagination.Backward, time.Now().UTC(), uuid.Must(uuid.NewV7()))
 	for _, test := range []struct {
 		token string
 		req   *publiraadminv1.ListCommentsRequest
 	}{
 		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{}},
-		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: otherEpisode.PublicID}},
-		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Status: "pending"}},
-		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, SeriesPublicId: fixture.series.PublicID}},
-		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, AuthorPublicId: "FLTAUTHOR01"}},
-		{token: page.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID}},
-		{token: recovery, req: &publiraadminv1.ListCommentsRequest{EpisodePublicId: otherEpisode.PublicID}},
+		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodeId: otherEpisode.ID.String()}},
+		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), Status: "pending"}},
+		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), SeriesId: fixture.series.ID.String()}},
+		{token: episodePage.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String(), AuthorId: uuid.NewString()}},
+		{token: page.NextToken, req: &publiraadminv1.ListCommentsRequest{EpisodeId: fixture.episode.ID.String()}},
+		{token: recovery, req: &publiraadminv1.ListCommentsRequest{EpisodeId: otherEpisode.ID.String()}},
 	} {
 		test.req.Tenant = fixture.admin.tenantContext()
 		test.req.Token = test.token
 		if _, err := env.commentClient().ListComments(testutil.WithBearer(context.Background(), fixture.admin.token()), test.req); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ListComments %+v with another filter's token error = %v, want invalid_argument", test.req, err)
 		}
+	}
+}
+
+// The console of the previous release names the series, the episode, and the
+// author by public ID alone. Those still filter; a primary key sent beside its
+// twin wins; and a token pages only the list named the way it was issued for.
+func TestDBAdminListCommentsReadsThePreviousReleasesPublicIDFilters(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	fixture := newCommentModerationFixture(t, env, "PRV", "previous.example.com")
+	otherSeries := env.PG.SeedSeries(t, fixture.admin.Tenant.ID, testutil.SeriesSeed{
+		PublicID:  "PRVSERIES02",
+		Title:     "Second Series",
+		Published: true,
+	})
+	otherEpisode := env.PG.SeedEpisode(t, fixture.admin.Tenant.ID, otherSeries.ID, testutil.EpisodeSeed{
+		PublicID: "PRVEPISODE2",
+		Title:    "Second Episode",
+		Status:   testutil.EpisodeStatusPublished,
+	})
+	first := fixture.seedComment(t, "PRVFIRST0001", "published")
+	second := fixture.seedComment(t, "PRVSECOND001", "pending")
+	elsewhere := fixture.seedCommentOn(t, otherEpisode.ID, "PRVOTHER0001", "published")
+
+	for _, test := range []struct {
+		name string
+		req  *publiraadminv1.ListCommentsRequest
+		want []string
+	}{
+		{"an episode", &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID}, []string{second.PublicID, first.PublicID}},                                    //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"a series", &publiraadminv1.ListCommentsRequest{SeriesPublicId: otherSeries.PublicID}, []string{elsewhere.PublicID}},                                                        //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"an author", &publiraadminv1.ListCommentsRequest{AuthorPublicId: fixture.readerPublicID}, []string{elsewhere.PublicID, second.PublicID, first.PublicID}},                    //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"a series no one has", &publiraadminv1.ListCommentsRequest{SeriesPublicId: "NOSUCHSERIE"}, nil},                                                                             //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"a key beside another twin", &publiraadminv1.ListCommentsRequest{SeriesId: otherSeries.ID.String(), SeriesPublicId: fixture.series.PublicID}, []string{elsewhere.PublicID}}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+	} {
+		if got := adminCommentPublicIDs(fixture.list(t, test.req).Comments); !slices.Equal(got, test.want) {
+			t.Fatalf("%s list = %v, want %v", test.name, got, test.want)
+		}
+	}
+
+	page := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1})                        //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+	next := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1, Token: page.NextToken}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+	if got := adminCommentPublicIDs(next.Comments); !slices.Equal(got, []string{first.PublicID}) {
+		t.Fatalf("second page by public ID = %v, want %s", got, first.PublicID)
+	}
+	_, err := env.commentClient().ListComments(testutil.WithBearer(context.Background(), fixture.admin.token()), &publiraadminv1.ListCommentsRequest{
+		Tenant:    fixture.admin.tenantContext(),
+		EpisodeId: fixture.episode.ID.String(),
+		Limit:     1,
+		Token:     page.NextToken,
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListComments by primary key with a public ID list's token error = %v, want invalid_argument", err)
+	}
+	_, err = env.commentClient().ListComments(testutil.WithBearer(context.Background(), fixture.admin.token()), &publiraadminv1.ListCommentsRequest{
+		Tenant:   fixture.admin.tenantContext(),
+		AuthorId: fixture.readerPublicID,
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListComments with an author_id that is not an identifier error = %v, want invalid_argument", err)
 	}
 }
 
