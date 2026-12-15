@@ -15,9 +15,8 @@ import {
 } from "@publira/web-session";
 import {
   hostCookieAttributes,
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
-  hostCookieWrites,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -105,14 +104,6 @@ export const SIGN_IN_REQUEST_COOKIE_NAME = hostCookieName(
   "publira_web_storefront_sign_in"
 );
 
-/**
- * Where the request is kept: at `/`, which a `__Host-` name requires, under its
- * prefixed name, and at the callback's path under its plain name, where the
- * release before reads it.
- */
-const signInRequestPath = (name: string): string =>
-  name === SIGN_IN_REQUEST_COOKIE_NAME ? "/" : "/api/v1/auth";
-
 const signInRequestSchema = z.object({
   accessToken: z.string().min(1).optional(),
   emailChange: z
@@ -180,7 +171,7 @@ export const writeSignInRequest = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     ...hostCookieAttributes(),
     httpOnly: true,
     maxAge: SIGN_IN_COOKIE_MAX_AGE_SECONDS,
@@ -188,9 +179,7 @@ export const writeSignInRequest = async (
     sameSite: "none",
     secure: true,
     value: sealed,
-  })) {
-    cookieStore.set({ ...cookie, path: signInRequestPath(cookie.name) });
-  }
+  });
 };
 
 /** The request this browser started, or `null` when it holds none to act on. */
@@ -213,13 +202,10 @@ export const readSignInRequest = async (): Promise<SignInRequest | null> => {
 export const clearSignInRequest = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(SIGN_IN_REQUEST_COOKIE_NAME)) {
-    cookieStore.delete({
-      ...cookie,
-      path: signInRequestPath(cookie.name),
-      secure: true,
-    });
-  }
+  cookieStore.delete({
+    ...hostCookieDeletion(SIGN_IN_REQUEST_COOKIE_NAME),
+    secure: true,
+  });
 };
 
 /** Whether the state a provider echoed is the one this browser was given. */
@@ -280,16 +266,14 @@ export const writePendingSignUp = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     httpOnly: true,
     maxAge: PENDING_SIGN_UP_MAX_AGE_SECONDS,
     ...hostCookieAttributes(),
     name: PENDING_SIGN_UP_COOKIE_NAME,
     sameSite: "lax",
     value: sealed,
-  })) {
-    cookieStore.set(cookie);
-  }
+  });
 };
 
 export const readPendingSignUp = async (): Promise<PendingSignUp | null> => {
@@ -310,7 +294,5 @@ export const readPendingSignUp = async (): Promise<PendingSignUp | null> => {
 export const clearPendingSignUp = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(PENDING_SIGN_UP_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(PENDING_SIGN_UP_COOKIE_NAME));
 };

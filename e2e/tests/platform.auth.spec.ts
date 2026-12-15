@@ -14,7 +14,6 @@ import {
 } from "../src/scenarios/auth";
 import {
   bumpPlatformUserCredentialsVersion,
-  clearSignInCookie,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -120,7 +119,7 @@ test.describe("web-platform auth", () => {
     page,
   }) => {
     await signInAsSeedPlatformSuperAdmin(page, "/tenants");
-    await clearSignInCookie(page.context(), PLATFORM_SESSION_COOKIE_NAME);
+    await page.context().clearCookies({ name: PLATFORM_SESSION_COOKIE_NAME });
 
     await page.goto(platformUrl("/tenants"));
     await expectLoginPage(page);

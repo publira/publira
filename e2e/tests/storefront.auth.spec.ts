@@ -17,7 +17,6 @@ import {
 } from "../src/scenarios/multi-tenant";
 import {
   bumpUserCredentialsVersion,
-  clearSignInCookie,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -159,7 +158,7 @@ test.describe("web-storefront auth", () => {
     page,
   }) => {
     await signInAsSeedMember(page, "/my");
-    await clearSignInCookie(page.context(), HOST_SESSION_COOKIE_NAME);
+    await page.context().clearCookies({ name: HOST_SESSION_COOKIE_NAME });
 
     await page.goto(storefrontUrl("/my"));
     await expectLoginPage(page);

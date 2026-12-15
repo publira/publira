@@ -39,12 +39,8 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build |
 | `hostCookieName(baseName)` | `profileCookieName(baseName)` with `__Host-` in front whenever `secureCookies()`. A browser takes a `__Host-` cookie only from the host itself, never one a sibling host wrote for a shared parent domain. Every cookie that carries or guards a sign-in is named with it |
 | `hostCookieAttributes()` | `path: "/"` and `secure`, which a browser requires before it takes a `__Host-` cookie |
-| `legacyCookieName(name)` | The name a `hostCookieName` cookie had before it carried the prefix, which the release before reads |
-| `readHostCookie(cookies, name)` | The cookie's value, read under `name` alone, never under its legacy name, which a sibling host can write |
-| `hostCookieWrites(cookie)` | What to hand `cookies().set()`: the cookie under its prefixed name and under its legacy one |
-| `hostCookieDeletions(name)` | What to hand `cookies().delete()`, once per name, with `Secure` and `Path=/`. Deleting by name alone sends no `Secure`, and a browser ignores it for a `__Host-` name |
-
-An install runs two releases side by side while it replaces its processes one at a time or rolls one back, and a release that read or wrote only one of the names would leave the other as it was. So the prefix comes in over three releases: the first wrote and deleted both names and read the legacy one; this one reads the prefixed one and still writes and deletes both, so a copy of the release before keeps working beside it; the one after writes the prefixed one alone.
+| `readHostCookie(cookies, name)` | The cookie's value, read under `name` alone, never under the name without the prefix, which a sibling host can write |
+| `hostCookieDeletion(name)` | What to hand `cookies().delete()`: the name with `Secure` and `Path=/`. Deleting by name alone sends no `Secure`, and a browser ignores it for a `__Host-` name |
 
 ## Environment variables
 
@@ -63,7 +59,6 @@ import {
   resolveAuthSecret,
   sessionCookieOptions,
 } from "@publira/web-session";
-import { hostCookieWrites } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
 const sealed = await encryptSessionPayload(
@@ -77,13 +72,11 @@ const sealed = await encryptSessionPayload(
 
 const cookieStore = await cookies();
 
-for (const cookie of hostCookieWrites({
+cookieStore.set({
   ...sessionCookieOptions(result.expiresAt),
   name: PUBLIC_SESSION_COOKIE_NAME,
   value: sealed,
-})) {
-  cookieStore.set(cookie);
-}
+});
 ```
 
 ### Reading it back
@@ -131,7 +124,7 @@ await apiClient.auth.getMe(
 
 ```ts
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
   profileCookieName,
   readHostCookie,
@@ -147,12 +140,10 @@ export const DISMISSED_ANNOUNCEMENT_COOKIE = profileCookieName(
 
 const session = readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME);
 
-for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
-  cookieStore.delete(cookie);
-}
+cookieStore.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
 ```
 
-Every cookie the apps set goes through one of the two, not only the session one: `hostCookieName` for a cookie that carries or guards a sign-in, written with `hostCookieAttributes()` (`sessionCookieOptions` includes them) through `hostCookieWrites`, and `profileCookieName` for the rest.
+Every cookie the apps set goes through one of the two, not only the session one: `hostCookieName` for a cookie that carries or guards a sign-in, written with `hostCookieAttributes()` (`sessionCookieOptions` includes them) and deleted through `hostCookieDeletion`, and `profileCookieName` for the rest.
 
 ## Commands
 

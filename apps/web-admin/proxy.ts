@@ -13,7 +13,7 @@ import {
   suspendedTenantResponse,
 } from "@publira/utils/suspended-tenant";
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import type { NextRequest } from "next/server";
@@ -184,9 +184,7 @@ const routeRequest = async (request: NextRequest) => {
       hasStoredSessionCookie &&
       (await isSessionRevokedRedirect(request.nextUrl, sessionCookie ?? ""))
     ) {
-      for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
-        response.cookies.delete(cookie);
-      }
+      response.cookies.delete(hostCookieDeletion(ADMIN_SESSION_COOKIE_NAME));
     }
 
     return withLocale(response);
@@ -215,9 +213,7 @@ const routeRequest = async (request: NextRequest) => {
   // out is not worth carrying to the login page, where it would only be
   // rejected again.
   if (hasStoredSessionCookie) {
-    for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
-      response.cookies.delete(cookie);
-    }
+    response.cookies.delete(hostCookieDeletion(ADMIN_SESSION_COOKIE_NAME));
   }
 
   return withLocale(response);

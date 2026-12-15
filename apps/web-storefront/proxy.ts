@@ -13,7 +13,7 @@ import {
   suspendedTenantResponse,
 } from "@publira/utils/suspended-tenant";
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import type { NextRequest } from "next/server";
@@ -75,9 +75,7 @@ const redirectToLogin = (
   );
 
   if (clearSession) {
-    for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
-      response.cookies.delete(cookie);
-    }
+    response.cookies.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
   }
 
   return response;
@@ -502,9 +500,7 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
   const response = rewriteTo(request, rewritePathname);
 
   if (isRejectedSession) {
-    for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
-      response.cookies.delete(cookie);
-    }
+    response.cookies.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
   }
 
   return withResolvedLocale(response);

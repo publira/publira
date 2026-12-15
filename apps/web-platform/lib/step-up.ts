@@ -1,8 +1,7 @@
 import { sessionCookieOptions } from "@publira/web-session";
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
-  hostCookieWrites,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -56,13 +55,11 @@ export const writeStepUpCookie = async (stepUp: {
 }): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     ...sessionCookieOptions(toCookieExpires(stepUp.expiresAt)),
     name: STEP_UP_COOKIE_NAME,
     value: stepUp.token,
-  })) {
-    cookieStore.set(cookie);
-  }
+  });
 };
 
 /**
@@ -75,7 +72,5 @@ export const writeStepUpCookie = async (stepUp: {
 export const clearStepUpCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(STEP_UP_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(STEP_UP_COOKIE_NAME));
 };

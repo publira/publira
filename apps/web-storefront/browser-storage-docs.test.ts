@@ -28,8 +28,7 @@ const COOKIE_NAME_PATTERN = /profileCookieName\(\s*"(?<name>[^"]+)"/gu;
 
 /**
  * A cookie named with `hostCookieName` is written under the `__Host-` prefix
- * on every deployment, and under its plain name beside it, so the page names
- * both.
+ * on every deployment, so the page names it with the prefix.
  */
 const HOST_COOKIE_NAME_PATTERN = /hostCookieName\(\s*"(?<name>[^"]+)"/gu;
 
@@ -82,10 +81,7 @@ describe("the browser storage a tenant's privacy policy is written from", () => 
   it("names every cookie the storefront sets", () => {
     const cookieNames = [
       ...collect(COOKIE_NAME_PATTERN),
-      ...collect(HOST_COOKIE_NAME_PATTERN).flatMap((name) => [
-        `__Host-${name}`,
-        name,
-      ]),
+      ...collect(HOST_COOKIE_NAME_PATTERN).map((name) => `__Host-${name}`),
       ...SHARED_COOKIE_NAMES,
     ];
 

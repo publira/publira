@@ -20,9 +20,8 @@ import {
   sessionCookieOptions,
 } from "@publira/web-session";
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
-  hostCookieWrites,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -146,13 +145,11 @@ export const writeMfaChallenge = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     ...sessionCookieOptions(toCookieExpires(expiresAt)),
     name: MFA_CHALLENGE_COOKIE_NAME,
     value: sealed,
-  })) {
-    cookieStore.set(cookie);
-  }
+  });
 };
 
 /**
@@ -177,7 +174,5 @@ export const finishMfaChallenge = async ({
 export const clearMfaChallenge = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(MFA_CHALLENGE_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(MFA_CHALLENGE_COOKIE_NAME));
 };

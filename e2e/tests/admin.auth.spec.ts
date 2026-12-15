@@ -21,7 +21,6 @@ import {
 import {
   ADMIN_SESSION_COOKIE_NAME,
   bumpUserCredentialsVersion,
-  clearSignInCookie,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -144,7 +143,7 @@ test.describe("web-admin auth", () => {
     page,
   }) => {
     await signInAsSeedAdmin(page, "/series");
-    await clearSignInCookie(page.context(), ADMIN_SESSION_COOKIE_NAME);
+    await page.context().clearCookies({ name: ADMIN_SESSION_COOKIE_NAME });
 
     await page.goto(adminUrl("/series"));
     await expectLoginPage(page);

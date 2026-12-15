@@ -42,35 +42,13 @@ const HOST_COOKIE_PREFIX = "__Host-";
  * other's readers and staff. A browser takes a `__Host-` cookie only from a
  * secure origin, with `Secure`, `Path=/`, and no `Domain`, so no sibling can
  * write one. Such a cookie is written with {@link hostCookieAttributes}, or
- * the browser ignores the `Set-Cookie`.
- *
- * An install runs two releases side by side while it replaces its processes
- * one at a time or rolls one back, and a browser then carries what either
- * release wrote. This release reads the prefixed name ({@link readHostCookie})
- * and still writes and deletes both ({@link hostCookieWrites},
- * {@link hostCookieDeletions}), so a copy of the release before, which reads
- * the plain one, keeps working beside it.
+ * the browser ignores the `Set-Cookie`, and deleted with
+ * {@link hostCookieDeletion}.
  */
 export const hostCookieName = (baseName: string): string => {
   const name = profileCookieName(baseName);
 
   return secureCookies() ? `${HOST_COOKIE_PREFIX}${name}` : name;
-};
-
-/**
- * The name a {@link hostCookieName} cookie had before it carried the prefix,
- * which the release before reads.
- */
-export const legacyCookieName = (name: string): string =>
-  name.startsWith(HOST_COOKIE_PREFIX)
-    ? name.slice(HOST_COOKIE_PREFIX.length)
-    : name;
-
-/** Both names of a {@link hostCookieName} cookie, or the one it has. */
-const hostCookieNames = (name: string): string[] => {
-  const legacyName = legacyCookieName(name);
-
-  return legacyName === name ? [name] : [name, legacyName];
 };
 
 /** The attributes a {@link hostCookieName} cookie must be written with. */
@@ -91,10 +69,9 @@ interface CookieReader {
 
 /**
  * The value of the {@link hostCookieName} cookie `name` among `cookies`, read
- * under that name alone. The release before writes and deletes the prefixed
- * name beside the plain one, so it keeps this one current too, and a plain
- * name is never read in its place: under it, a sibling host's cookie for a
- * shared parent domain would pass for one this host wrote.
+ * under that name alone. The plain name is never read in its place: under it,
+ * a sibling host's cookie for a shared parent domain would pass for one this
+ * host wrote.
  */
 export const readHostCookie = (
   cookies: CookieReader,
@@ -102,23 +79,13 @@ export const readHostCookie = (
 ): string | undefined => cookies.get(name)?.value;
 
 /**
- * What to hand `cookies().set()` for a {@link hostCookieName} cookie: `cookie`
- * under each of its names.
+ * What to hand `cookies().delete()` for a {@link hostCookieName} cookie.
+ * Deleting by name alone sends no `Secure`, and a browser ignores that
+ * `Set-Cookie` for a `__Host-` name, leaving the cookie in place.
  */
-export const hostCookieWrites = <const TCookie extends { name: string }>(
-  cookie: TCookie
-): TCookie[] =>
-  hostCookieNames(cookie.name).map((name) => ({ ...cookie, name }));
-
-/**
- * What to hand `cookies().delete()` for a {@link hostCookieName} cookie, once
- * per name. Deleting by name alone sends no `Secure`, and a browser ignores
- * that `Set-Cookie` for a `__Host-` name, leaving the cookie in place.
- */
-export const hostCookieDeletions = (
+export const hostCookieDeletion = (
   name: string
-): (HostCookieAttributes & { name: string })[] =>
-  hostCookieNames(name).map((cookieName) => ({
-    ...hostCookieAttributes(),
-    name: cookieName,
-  }));
+): HostCookieAttributes & { name: string } => ({
+  ...hostCookieAttributes(),
+  name,
+});

@@ -18,9 +18,8 @@ import {
 } from "@publira/web-session";
 import {
   hostCookieAttributes,
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
-  hostCookieWrites,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -61,16 +60,14 @@ export const writePendingPasskeyRegistration = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     httpOnly: true,
     maxAge: PENDING_PASSKEY_REGISTRATION_MAX_AGE_SECONDS,
     ...hostCookieAttributes(),
     name: PENDING_PASSKEY_REGISTRATION_COOKIE_NAME,
     sameSite: "lax",
     value: sealed,
-  })) {
-    cookieStore.set(cookie);
-  }
+  });
 };
 
 /**
@@ -108,9 +105,7 @@ export const readPendingPasskeyRegistration = async (
 export const clearPendingPasskeyRegistration = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(
-    PENDING_PASSKEY_REGISTRATION_COOKIE_NAME
-  )) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(
+    hostCookieDeletion(PENDING_PASSKEY_REGISTRATION_COOKIE_NAME)
+  );
 };
