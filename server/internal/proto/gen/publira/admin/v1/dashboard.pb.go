@@ -141,8 +141,9 @@ type DashboardQueueItem struct {
 	SeriesTitle     string                 `protobuf:"bytes,2,opt,name=series_title,json=seriesTitle,proto3" json:"series_title,omitempty"`
 	EpisodePublicId string                 `protobuf:"bytes,3,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	EpisodeTitle    string                 `protobuf:"bytes,4,opt,name=episode_title,json=episodeTitle,proto3" json:"episode_title,omitempty"`
-	Status          string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	ScheduledAt     string                 `protobuf:"bytes,6,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	// One of the statuses publira.types.v1.Episode.status lists.
+	Status      string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	ScheduledAt string `protobuf:"bytes,6,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
 	// EPISODE_REVIEW_STATE_UNSPECIFIED for an episode no review round was
 	// opened for.
 	ReviewState   v1.EpisodeReviewState `protobuf:"varint,7,opt,name=review_state,json=reviewState,proto3,enum=publira.types.v1.EpisodeReviewState" json:"review_state,omitempty"`

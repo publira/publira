@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/commentmode"
 	"github.com/publira/publira/server/internal/contentevents"
@@ -696,11 +697,6 @@ func (s *apiServer) WithdrawEpisodeComment(
 // The episode_comment_reports.reason values, matching the CHECK constraint on
 // the column.
 const (
-	commentReportReasonSpam    = "spam"
-	commentReportReasonAbuse   = "abuse"
-	commentReportReasonSpoiler = "spoiler"
-	commentReportReasonOther   = "other"
-
 	// maxCommentReportNoteRunes counts Unicode code points, as the body limit
 	// does, so a note costs the same length whatever script it is written in.
 	maxCommentReportNoteRunes = 1000
@@ -710,20 +706,14 @@ const (
 // rejected rather than read as 'other': a reporter who picked nothing has not
 // said what is wrong, and the queue is worked from the reason.
 func commentReportReason(reason publirav1.CommentReportReason) (string, error) {
-	switch reason {
-	case publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPAM:
-		return commentReportReasonSpam, nil
-	case publirav1.CommentReportReason_COMMENT_REPORT_REASON_ABUSE:
-		return commentReportReasonAbuse, nil
-	case publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPOILER:
-		return commentReportReasonSpoiler, nil
-	case publirav1.CommentReportReason_COMMENT_REPORT_REASON_OTHER:
-		return commentReportReasonOther, nil
-	case publirav1.CommentReportReason_COMMENT_REPORT_REASON_UNSPECIFIED:
+	if reason == publirav1.CommentReportReason_COMMENT_REPORT_REASON_UNSPECIFIED {
 		return "", connect.NewError(connect.CodeInvalidArgument, "reason is required")
-	default:
+	}
+	stored, err := protomapper.CommentReportReasonToStored(reason)
+	if err != nil {
 		return "", connect.NewError(connect.CodeInvalidArgument, "reason is not a supported reason")
 	}
+	return stored, nil
 }
 
 // validateCommentReportNote normalises the reporter's own sentence. It is

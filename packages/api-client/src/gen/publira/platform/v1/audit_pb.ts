@@ -22,6 +22,9 @@ export type PlatformAuditLog = Message<"publira.platform.v1.PlatformAuditLog"> &
   actorUserPublicId: string;
 
   /**
+   * One of the roles PlatformOperator.role lists for an entry an operator
+   * produced, or system for one publiractl did.
+   *
    * @generated from field: string actor_role = 2;
    */
   actorRole: string;
@@ -52,6 +55,8 @@ export type PlatformAuditLog = Message<"publira.platform.v1.PlatformAuditLog"> &
   targetPublicId: string;
 
   /**
+   * One of the values publira.admin.v1.AdminAuditLog.outcome lists.
+   *
    * @generated from field: string outcome = 7;
    */
   outcome: string;

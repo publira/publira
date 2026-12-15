@@ -852,7 +852,14 @@ class HttpPurchaseRepository implements PurchaseRepository {
               rateBps: purchase.taxRateBps,
             )
           : null,
-      store: purchase.store.trim(),
+      store: switch (purchase.inAppPurchaseStore) {
+        pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_APP_STORE => 'app_store',
+        pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_GOOGLE_PLAY =>
+          'google_play',
+        // A server of v0.9.0 or earlier sends only the store's name.
+        // ignore: deprecated_member_use
+        _ => purchase.store.trim(),
+      },
       // Unspecified, which the server never answers, reads as the permanent
       // copy.
       kind: purchase.kind == pb.PurchaseKind.PURCHASE_KIND_RENTAL

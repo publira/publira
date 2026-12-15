@@ -4,6 +4,7 @@ import {
   PaymentReconciliationMode,
   PaymentReconciliationStatus,
 } from "@publira/api-client/admin/payment-reconciliation";
+import { InAppPurchaseStore } from "@publira/api-client/admin/types";
 import {
   BadRequestSchema,
   Code,
@@ -63,6 +64,7 @@ const run = {
   findingCount: 2n,
   finishedAt: "2026-11-01T00:01:00Z",
   id: RUN_ID,
+  inAppPurchaseStore: InAppPurchaseStore.UNSPECIFIED,
   matchedCount: 40n,
   provider: "stripe",
   purchaseCount: 41n,

@@ -1085,7 +1085,8 @@ export type EpisodePublication = Message<"publira.admin.v1.EpisodePublication"> 
   episodeTitle: string;
 
   /**
-   * "scheduled" or "published".
+   * "scheduled" or "published", of the statuses publira.types.v1.Episode.status
+   * lists.
    *
    * @generated from field: string status = 5;
    */

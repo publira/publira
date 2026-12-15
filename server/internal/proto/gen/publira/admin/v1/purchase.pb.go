@@ -7,7 +7,8 @@
 package publiraadminv1
 
 import (
-	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	v11 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	v1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -117,9 +118,14 @@ type AdminPurchase struct {
 	// it ("stripe", "payjp"), or "coins" for a purchase paid with the tenant's
 	// coins. Empty for a purchase made in a store or granted without a payment.
 	Provider string `protobuf:"bytes,14,opt,name=provider,proto3" json:"provider,omitempty"`
-	// The store that charged the reader ("app_store", "google_play"). Empty for
-	// every other purchase.
+	// Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+	// store's name ("app_store", "google_play"), empty on every purchase no
+	// store charged. The second release after v0.9.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 	Store string `protobuf:"bytes,15,opt,name=store,proto3" json:"store,omitempty"`
+	// The store that charged the reader. Unspecified for every other purchase.
+	InAppPurchaseStore v1.InAppPurchaseStore `protobuf:"varint,34,opt,name=in_app_purchase_store,json=inAppPurchaseStore,proto3,enum=publira.v1.InAppPurchaseStore" json:"in_app_purchase_store,omitempty"`
 	// True for a payment made in the provider's or the store's test mode, which
 	// no money reached the tenant through.
 	Test bool `protobuf:"varint,16,opt,name=test,proto3" json:"test,omitempty"`
@@ -141,15 +147,15 @@ type AdminPurchase struct {
 	// purchase is refunded through the store and never here. While
 	// refund_requested_amount is set, only RefundPurchaseInPart for that amount
 	// asks.
-	Refundable     bool             `protobuf:"varint,21,opt,name=refundable,proto3" json:"refundable,omitempty"`
-	VolumeId       string           `protobuf:"bytes,22,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
-	VolumePublicId string           `protobuf:"bytes,23,opt,name=volume_public_id,json=volumePublicId,proto3" json:"volume_public_id,omitempty"`
-	VolumeTitle    string           `protobuf:"bytes,24,opt,name=volume_title,json=volumeTitle,proto3" json:"volume_title,omitempty"`
-	SeriesBundle   *v1.SeriesBundle `protobuf:"bytes,25,opt,name=series_bundle,json=seriesBundle,proto3" json:"series_bundle,omitempty"`
+	Refundable     bool              `protobuf:"varint,21,opt,name=refundable,proto3" json:"refundable,omitempty"`
+	VolumeId       string            `protobuf:"bytes,22,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
+	VolumePublicId string            `protobuf:"bytes,23,opt,name=volume_public_id,json=volumePublicId,proto3" json:"volume_public_id,omitempty"`
+	VolumeTitle    string            `protobuf:"bytes,24,opt,name=volume_title,json=volumeTitle,proto3" json:"volume_title,omitempty"`
+	SeriesBundle   *v11.SeriesBundle `protobuf:"bytes,25,opt,name=series_bundle,json=seriesBundle,proto3" json:"series_bundle,omitempty"`
 	// The pack of coins bought, set on a purchase of one, which names no
 	// episode, volume, or series. Its coins are revoked once the purchase is
 	// refunded in full or disputed.
-	CoinPack *v1.PurchasedCoinPack `protobuf:"bytes,26,opt,name=coin_pack,json=coinPack,proto3" json:"coin_pack,omitempty"`
+	CoinPack *v11.PurchasedCoinPack `protobuf:"bytes,26,opt,name=coin_pack,json=coinPack,proto3" json:"coin_pack,omitempty"`
 	// The tenant's word for its coins in the tenant's default locale, set
 	// beside coin_pack.
 	CoinName string `protobuf:"bytes,27,opt,name=coin_name,json=coinName,proto3" json:"coin_name,omitempty"`
@@ -169,7 +175,7 @@ type AdminPurchase struct {
 	// to its Authors, which names the episode and opens nothing. A purchase of
 	// a volume, of the rest of a series, or of a pack is PURCHASE_KIND_PURCHASE.
 	// A tip is refunded as a sale is.
-	Kind v1.PurchaseKind `protobuf:"varint,31,opt,name=kind,proto3,enum=publira.types.v1.PurchaseKind" json:"kind,omitempty"`
+	Kind v11.PurchaseKind `protobuf:"varint,31,opt,name=kind,proto3,enum=publira.types.v1.PurchaseKind" json:"kind,omitempty"`
 	// The price before a promotion code took its discount off, in the minor
 	// unit of currency: what the purchase would have been sold at, and what a
 	// royalty statement credits it at. Equal to price on a purchase no code
@@ -312,11 +318,19 @@ func (x *AdminPurchase) GetProvider() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 func (x *AdminPurchase) GetStore() string {
 	if x != nil {
 		return x.Store
 	}
 	return ""
+}
+
+func (x *AdminPurchase) GetInAppPurchaseStore() v1.InAppPurchaseStore {
+	if x != nil {
+		return x.InAppPurchaseStore
+	}
+	return v1.InAppPurchaseStore(0)
 }
 
 func (x *AdminPurchase) GetTest() bool {
@@ -382,14 +396,14 @@ func (x *AdminPurchase) GetVolumeTitle() string {
 	return ""
 }
 
-func (x *AdminPurchase) GetSeriesBundle() *v1.SeriesBundle {
+func (x *AdminPurchase) GetSeriesBundle() *v11.SeriesBundle {
 	if x != nil {
 		return x.SeriesBundle
 	}
 	return nil
 }
 
-func (x *AdminPurchase) GetCoinPack() *v1.PurchasedCoinPack {
+func (x *AdminPurchase) GetCoinPack() *v11.PurchasedCoinPack {
 	if x != nil {
 		return x.CoinPack
 	}
@@ -424,11 +438,11 @@ func (x *AdminPurchase) GetTaxAmount() int64 {
 	return 0
 }
 
-func (x *AdminPurchase) GetKind() v1.PurchaseKind {
+func (x *AdminPurchase) GetKind() v11.PurchaseKind {
 	if x != nil {
 		return x.Kind
 	}
-	return v1.PurchaseKind(0)
+	return v11.PurchaseKind(0)
 }
 
 func (x *AdminPurchase) GetListPrice() int64 {
@@ -450,7 +464,7 @@ func (x *AdminPurchase) GetPromotionCode() string {
 // starts again from the first page.
 type ListPurchasesRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
@@ -500,7 +514,7 @@ func (*ListPurchasesRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_purchase_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ListPurchasesRequest) GetTenant() *v1.TenantContext {
+func (x *ListPurchasesRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -622,7 +636,7 @@ func (x *ListPurchasesResponse) GetNextToken() string {
 // proto/README.md.
 type ListReaderPurchasesRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Required. The reader whose purchases to list, named by AdminReader.id.
 	ReaderId string `protobuf:"bytes,2,opt,name=reader_id,json=readerId,proto3" json:"reader_id,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
@@ -664,7 +678,7 @@ func (*ListReaderPurchasesRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_purchase_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *ListReaderPurchasesRequest) GetTenant() *v1.TenantContext {
+func (x *ListReaderPurchasesRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -756,7 +770,7 @@ func (x *ListReaderPurchasesResponse) GetNextToken() string {
 
 type GetPurchaseRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant        *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	PurchaseId    string                 `protobuf:"bytes,2,opt,name=purchase_id,json=purchaseId,proto3" json:"purchase_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -792,7 +806,7 @@ func (*GetPurchaseRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_purchase_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *GetPurchaseRequest) GetTenant() *v1.TenantContext {
+func (x *GetPurchaseRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -852,7 +866,7 @@ func (x *GetPurchaseResponse) GetPurchase() *AdminPurchase {
 
 type RefundPurchaseRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
-	Tenant     *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant     *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	PurchaseId string                 `protobuf:"bytes,2,opt,name=purchase_id,json=purchaseId,proto3" json:"purchase_id,omitempty"`
 	// Required. Why staff are giving the reader their money back, recorded on
 	// the audit log entry of the refund, which is the only record of who
@@ -892,7 +906,7 @@ func (*RefundPurchaseRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_purchase_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *RefundPurchaseRequest) GetTenant() *v1.TenantContext {
+func (x *RefundPurchaseRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -959,7 +973,7 @@ func (x *RefundPurchaseResponse) GetPurchase() *AdminPurchase {
 
 type RefundPurchaseInPartRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
-	Tenant     *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant     *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	PurchaseId string                 `protobuf:"bytes,2,opt,name=purchase_id,json=purchaseId,proto3" json:"purchase_id,omitempty"`
 	// Required. What to give back, in the minor unit of the purchase's
 	// currency: above zero, and at most what the provider has not reported
@@ -1001,7 +1015,7 @@ func (*RefundPurchaseInPartRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_purchase_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *RefundPurchaseInPartRequest) GetTenant() *v1.TenantContext {
+func (x *RefundPurchaseInPartRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -1077,7 +1091,7 @@ var File_publira_admin_v1_purchase_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_purchase_proto_rawDesc = "" +
 	"\n" +
-	"\x1fpublira/admin/v1/purchase.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\x91\n" +
+	"\x1fpublira/admin/v1/purchase.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\x1a\x18publira/v1/catalog.proto\"\xe8\n" +
 	"\n" +
 	"\rAdminPurchase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
@@ -1097,8 +1111,9 @@ const file_publira_admin_v1_purchase_proto_rawDesc = "" +
 	"\fpurchased_at\x18\f \x01(\tR\vpurchasedAt\x12\x1d\n" +
 	"\n" +
 	"expires_at\x18\r \x01(\tR\texpiresAt\x12\x1a\n" +
-	"\bprovider\x18\x0e \x01(\tR\bprovider\x12\x14\n" +
-	"\x05store\x18\x0f \x01(\tR\x05store\x12\x12\n" +
+	"\bprovider\x18\x0e \x01(\tR\bprovider\x12\x18\n" +
+	"\x05store\x18\x0f \x01(\tB\x02\x18\x01R\x05store\x12Q\n" +
+	"\x15in_app_purchase_store\x18\" \x01(\x0e2\x1e.publira.v1.InAppPurchaseStoreR\x12inAppPurchaseStore\x12\x12\n" +
 	"\x04test\x18\x10 \x01(\bR\x04test\x12'\n" +
 	"\x0frefunded_amount\x18\x11 \x01(\x03R\x0erefundedAmount\x12\x1f\n" +
 	"\vrefunded_at\x18\x12 \x01(\tR\n" +
@@ -1210,41 +1225,43 @@ var file_publira_admin_v1_purchase_proto_goTypes = []any{
 	(*RefundPurchaseResponse)(nil),       // 9: publira.admin.v1.RefundPurchaseResponse
 	(*RefundPurchaseInPartRequest)(nil),  // 10: publira.admin.v1.RefundPurchaseInPartRequest
 	(*RefundPurchaseInPartResponse)(nil), // 11: publira.admin.v1.RefundPurchaseInPartResponse
-	(*v1.SeriesBundle)(nil),              // 12: publira.types.v1.SeriesBundle
-	(*v1.PurchasedCoinPack)(nil),         // 13: publira.types.v1.PurchasedCoinPack
-	(v1.PurchaseKind)(0),                 // 14: publira.types.v1.PurchaseKind
-	(*v1.TenantContext)(nil),             // 15: publira.types.v1.TenantContext
+	(v1.InAppPurchaseStore)(0),           // 12: publira.v1.InAppPurchaseStore
+	(*v11.SeriesBundle)(nil),             // 13: publira.types.v1.SeriesBundle
+	(*v11.PurchasedCoinPack)(nil),        // 14: publira.types.v1.PurchasedCoinPack
+	(v11.PurchaseKind)(0),                // 15: publira.types.v1.PurchaseKind
+	(*v11.TenantContext)(nil),            // 16: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_purchase_proto_depIdxs = []int32{
-	0,  // 0: publira.admin.v1.AdminPurchase.revocation_reason:type_name -> publira.admin.v1.PurchaseRevocationReason
-	12, // 1: publira.admin.v1.AdminPurchase.series_bundle:type_name -> publira.types.v1.SeriesBundle
-	13, // 2: publira.admin.v1.AdminPurchase.coin_pack:type_name -> publira.types.v1.PurchasedCoinPack
-	14, // 3: publira.admin.v1.AdminPurchase.kind:type_name -> publira.types.v1.PurchaseKind
-	15, // 4: publira.admin.v1.ListPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 5: publira.admin.v1.ListPurchasesResponse.purchases:type_name -> publira.admin.v1.AdminPurchase
-	15, // 6: publira.admin.v1.ListReaderPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 7: publira.admin.v1.ListReaderPurchasesResponse.purchases:type_name -> publira.admin.v1.AdminPurchase
-	15, // 8: publira.admin.v1.GetPurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 9: publira.admin.v1.GetPurchaseResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
-	15, // 10: publira.admin.v1.RefundPurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 11: publira.admin.v1.RefundPurchaseResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
-	15, // 12: publira.admin.v1.RefundPurchaseInPartRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 13: publira.admin.v1.RefundPurchaseInPartResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
-	2,  // 14: publira.admin.v1.AdminPurchaseService.ListPurchases:input_type -> publira.admin.v1.ListPurchasesRequest
-	4,  // 15: publira.admin.v1.AdminPurchaseService.ListReaderPurchases:input_type -> publira.admin.v1.ListReaderPurchasesRequest
-	6,  // 16: publira.admin.v1.AdminPurchaseService.GetPurchase:input_type -> publira.admin.v1.GetPurchaseRequest
-	8,  // 17: publira.admin.v1.AdminPurchaseService.RefundPurchase:input_type -> publira.admin.v1.RefundPurchaseRequest
-	10, // 18: publira.admin.v1.AdminPurchaseService.RefundPurchaseInPart:input_type -> publira.admin.v1.RefundPurchaseInPartRequest
-	3,  // 19: publira.admin.v1.AdminPurchaseService.ListPurchases:output_type -> publira.admin.v1.ListPurchasesResponse
-	5,  // 20: publira.admin.v1.AdminPurchaseService.ListReaderPurchases:output_type -> publira.admin.v1.ListReaderPurchasesResponse
-	7,  // 21: publira.admin.v1.AdminPurchaseService.GetPurchase:output_type -> publira.admin.v1.GetPurchaseResponse
-	9,  // 22: publira.admin.v1.AdminPurchaseService.RefundPurchase:output_type -> publira.admin.v1.RefundPurchaseResponse
-	11, // 23: publira.admin.v1.AdminPurchaseService.RefundPurchaseInPart:output_type -> publira.admin.v1.RefundPurchaseInPartResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	12, // 0: publira.admin.v1.AdminPurchase.in_app_purchase_store:type_name -> publira.v1.InAppPurchaseStore
+	0,  // 1: publira.admin.v1.AdminPurchase.revocation_reason:type_name -> publira.admin.v1.PurchaseRevocationReason
+	13, // 2: publira.admin.v1.AdminPurchase.series_bundle:type_name -> publira.types.v1.SeriesBundle
+	14, // 3: publira.admin.v1.AdminPurchase.coin_pack:type_name -> publira.types.v1.PurchasedCoinPack
+	15, // 4: publira.admin.v1.AdminPurchase.kind:type_name -> publira.types.v1.PurchaseKind
+	16, // 5: publira.admin.v1.ListPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 6: publira.admin.v1.ListPurchasesResponse.purchases:type_name -> publira.admin.v1.AdminPurchase
+	16, // 7: publira.admin.v1.ListReaderPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 8: publira.admin.v1.ListReaderPurchasesResponse.purchases:type_name -> publira.admin.v1.AdminPurchase
+	16, // 9: publira.admin.v1.GetPurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 10: publira.admin.v1.GetPurchaseResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
+	16, // 11: publira.admin.v1.RefundPurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 12: publira.admin.v1.RefundPurchaseResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
+	16, // 13: publira.admin.v1.RefundPurchaseInPartRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 14: publira.admin.v1.RefundPurchaseInPartResponse.purchase:type_name -> publira.admin.v1.AdminPurchase
+	2,  // 15: publira.admin.v1.AdminPurchaseService.ListPurchases:input_type -> publira.admin.v1.ListPurchasesRequest
+	4,  // 16: publira.admin.v1.AdminPurchaseService.ListReaderPurchases:input_type -> publira.admin.v1.ListReaderPurchasesRequest
+	6,  // 17: publira.admin.v1.AdminPurchaseService.GetPurchase:input_type -> publira.admin.v1.GetPurchaseRequest
+	8,  // 18: publira.admin.v1.AdminPurchaseService.RefundPurchase:input_type -> publira.admin.v1.RefundPurchaseRequest
+	10, // 19: publira.admin.v1.AdminPurchaseService.RefundPurchaseInPart:input_type -> publira.admin.v1.RefundPurchaseInPartRequest
+	3,  // 20: publira.admin.v1.AdminPurchaseService.ListPurchases:output_type -> publira.admin.v1.ListPurchasesResponse
+	5,  // 21: publira.admin.v1.AdminPurchaseService.ListReaderPurchases:output_type -> publira.admin.v1.ListReaderPurchasesResponse
+	7,  // 22: publira.admin.v1.AdminPurchaseService.GetPurchase:output_type -> publira.admin.v1.GetPurchaseResponse
+	9,  // 23: publira.admin.v1.AdminPurchaseService.RefundPurchase:output_type -> publira.admin.v1.RefundPurchaseResponse
+	11, // 24: publira.admin.v1.AdminPurchaseService.RefundPurchaseInPart:output_type -> publira.admin.v1.RefundPurchaseInPartResponse
+	20, // [20:25] is the sub-list for method output_type
+	15, // [15:20] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_purchase_proto_init() }

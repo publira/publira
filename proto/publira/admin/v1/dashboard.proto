@@ -23,6 +23,7 @@ message DashboardQueueItem {
   string series_title = 2;
   string episode_public_id = 3;
   string episode_title = 4;
+  // One of the statuses publira.types.v1.Episode.status lists.
   string status = 5;
   string scheduled_at = 6;
   // EPISODE_REVIEW_STATE_UNSPECIFIED for an episode no review round was

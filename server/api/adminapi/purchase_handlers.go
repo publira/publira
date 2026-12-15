@@ -113,7 +113,8 @@ func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentse
 		PurchasedAt:           row.PurchasedAt.UTC().Format(time.RFC3339),
 		ExpiresAt:             formatOptionalTime(row.ExpiresAt),
 		Provider:              formatOptionalString(row.Provider),
-		Store:                 formatOptionalString(row.Store),
+		Store:                 formatOptionalString(row.Store), //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it
+		InAppPurchaseStore:    protomapper.InAppPurchaseStoreFromStored(formatOptionalString(row.Store)),
 		Test:                  row.IsTest,
 		RefundedAmount:        int64(row.RefundedAmount.Int32),
 		RefundedAt:            formatOptionalTime(row.RefundedAt),

@@ -90,6 +90,8 @@ export type DashboardQueueItem = Message<"publira.admin.v1.DashboardQueueItem"> 
   episodeTitle: string;
 
   /**
+   * One of the statuses publira.types.v1.Episode.status lists.
+   *
    * @generated from field: string status = 5;
    */
   status: string;

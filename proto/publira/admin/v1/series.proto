@@ -420,7 +420,8 @@ message EpisodePublication {
   string series_title = 2;
   string episode_public_id = 3;
   string episode_title = 4;
-  // "scheduled" or "published".
+  // "scheduled" or "published", of the statuses publira.types.v1.Episode.status
+  // lists.
   string status = 5;
   // The RFC 3339 instant a published episode was published, or a scheduled
   // one is to be.

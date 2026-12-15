@@ -32,11 +32,16 @@ export type PlatformOperator = Message<"publira.platform.v1.PlatformOperator"> &
   email: string;
 
   /**
+   * One of platform_super_admin, platform_operator, platform_auditor. Every
+   * other field that names an operator's role points here.
+   *
    * @generated from field: string role = 4;
    */
   role: string;
 
   /**
+   * One of the statuses EndUser.status lists.
+   *
    * @generated from field: string status = 5;
    */
   status: string;
@@ -168,6 +173,8 @@ export type CreateOperatorRequest = Message<"publira.platform.v1.CreateOperatorR
   email: string;
 
   /**
+   * One of the roles PlatformOperator.role lists.
+   *
    * @generated from field: string role = 3;
    */
   role: string;
@@ -202,6 +209,8 @@ export const CreateOperatorResponseSchema: GenMessage<CreateOperatorResponse> = 
  */
 export type UpdateOperatorRoleRequest = Message<"publira.platform.v1.UpdateOperatorRoleRequest"> & {
   /**
+   * One of the roles PlatformOperator.role lists.
+   *
    * @generated from field: string role = 2;
    */
   role: string;

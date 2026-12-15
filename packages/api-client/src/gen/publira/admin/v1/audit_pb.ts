@@ -34,6 +34,11 @@ export type AdminAuditLog = Message<"publira.admin.v1.AdminAuditLog"> & {
   actorName: string;
 
   /**
+   * One of the roles TenantMember.role lists for an entry staff produced,
+   * api_key for one an API key produced, or system for one no account or key
+   * did. Every other field that names who filed a tenant's audit entry points
+   * here.
+   *
    * @generated from field: string actor_role = 3;
    */
   actorRole: string;
@@ -54,6 +59,9 @@ export type AdminAuditLog = Message<"publira.admin.v1.AdminAuditLog"> & {
   targetId: string;
 
   /**
+   * success or failure. Every other field that names how an audited action
+   * ended points here.
+   *
    * @generated from field: string outcome = 7;
    */
   outcome: string;

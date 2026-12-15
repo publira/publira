@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -138,8 +139,12 @@ func TestDBAdminCommentReportQueueCarriesTheCommentItIsAbout(t *testing.T) {
 	// A report cannot be judged from the reason alone: the queue carries what
 	// the reader said, who they are, and the comment in the state it is in.
 	queued := queue.Reports[0]
-	if queued.Reason != "spoiler" || queued.Note != "Gives away the ending." {
-		t.Fatalf("queued report = (%q, %q), want the reason and the note the reader gave", queued.Reason, queued.Note)
+	if queued.CommentReportReason != publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPOILER || queued.Note != "Gives away the ending." {
+		t.Fatalf("queued report = (%s, %q), want the reason and the note the reader gave", queued.CommentReportReason, queued.Note)
+	}
+	// The console of the release before reads the reason by its name.
+	if queued.Reason != "spoiler" { //nolint:staticcheck // the deprecated field is what this checks is still sent
+		t.Fatalf("queued report's reason name = %q, want spoiler", queued.Reason) //nolint:staticcheck // as above
 	}
 	if queued.Status != "open" || queued.ResolvedAt != "" {
 		t.Fatalf("queued report = (%s, %q), want open with no decision on it", queued.Status, queued.ResolvedAt)

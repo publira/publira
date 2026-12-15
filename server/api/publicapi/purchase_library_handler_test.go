@@ -145,11 +145,15 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 	}
 	// The store charged the reader and issued their receipt, so a client names
 	// the store rather than the tenant on it.
-	if got := response.Purchases[0].Store; got != "" {
-		t.Fatalf("store of a purchase the tenant charged = %q, want empty", got)
+	if got := response.Purchases[0].InAppPurchaseStore; got != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED {
+		t.Fatalf("store of a purchase the tenant charged = %s, want unspecified", got)
 	}
-	if got := response.Purchases[2]; got.Store != "app_store" || got.GetTaxAmount() != 100 {
-		t.Fatalf("store purchase = %q with tax %v, want app_store with 100", got.Store, got.TaxAmount)
+	if got := response.Purchases[2]; got.InAppPurchaseStore != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE || got.GetTaxAmount() != 100 {
+		t.Fatalf("store purchase = %s with tax %v, want the App Store with 100", got.InAppPurchaseStore, got.TaxAmount)
+	}
+	// The app of the release before reads the store by its name.
+	if got := response.Purchases[2].Store; got != "app_store" { //nolint:staticcheck // the deprecated field is what this checks is still sent
+		t.Fatalf("store purchase's store name = %q, want app_store", got)
 	}
 	assertPublicExpectations(t, mock)
 }

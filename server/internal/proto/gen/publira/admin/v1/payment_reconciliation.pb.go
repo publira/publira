@@ -7,7 +7,8 @@
 package publiraadminv1
 
 import (
-	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	v11 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	v1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -258,15 +259,21 @@ func (PaymentReconciliationMode) EnumDescriptor() ([]byte, []int) {
 
 // One reconciliation of one period against one source: the web payment
 // provider the tenant takes payments through, or one of the stores. Exactly
-// one of provider and store is set.
+// one of provider and in_app_purchase_store is set.
 type PaymentReconciliation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The payment provider, as its declaration names it ("stripe", "payjp").
 	Provider string `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
-	// The store ("app_store", "google_play").
+	// Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+	// store's name ("app_store", "google_play"), empty on a run of the payment
+	// provider. The second release after v0.9.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/payment_reconciliation.proto.
 	Store string `protobuf:"bytes,3,opt,name=store,proto3" json:"store,omitempty"`
+	// The store.
+	InAppPurchaseStore v1.InAppPurchaseStore `protobuf:"varint,14,opt,name=in_app_purchase_store,json=inAppPurchaseStore,proto3,enum=publira.v1.InAppPurchaseStore" json:"in_app_purchase_store,omitempty"`
 	// The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
 	// zone as it was when the run was started.
 	StartDate string                      `protobuf:"bytes,4,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
@@ -333,11 +340,19 @@ func (x *PaymentReconciliation) GetProvider() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/payment_reconciliation.proto.
 func (x *PaymentReconciliation) GetStore() string {
 	if x != nil {
 		return x.Store
 	}
 	return ""
+}
+
+func (x *PaymentReconciliation) GetInAppPurchaseStore() v1.InAppPurchaseStore {
+	if x != nil {
+		return x.InAppPurchaseStore
+	}
+	return v1.InAppPurchaseStore(0)
 }
 
 func (x *PaymentReconciliation) GetStartDate() string {
@@ -558,7 +573,7 @@ func (x *PaymentReconciliationFinding) GetOccurredAt() string {
 
 type StartPaymentReconciliationRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
 	// zone. At most 366 days, starting no more than 10 years before today and
 	// ending no later than today.
@@ -598,7 +613,7 @@ func (*StartPaymentReconciliationRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_payment_reconciliation_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *StartPaymentReconciliationRequest) GetTenant() *v1.TenantContext {
+func (x *StartPaymentReconciliationRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -669,7 +684,7 @@ func (x *StartPaymentReconciliationResponse) GetReconciliations() []*PaymentReco
 // proto/README.md.
 type ListPaymentReconciliationsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
@@ -708,7 +723,7 @@ func (*ListPaymentReconciliationsRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_payment_reconciliation_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *ListPaymentReconciliationsRequest) GetTenant() *v1.TenantContext {
+func (x *ListPaymentReconciliationsRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -795,7 +810,7 @@ func (x *ListPaymentReconciliationsResponse) GetNextToken() string {
 // rules: proto/README.md. Changing a filter starts again from the first page.
 type ListPaymentReconciliationFindingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Required. The run, named by PaymentReconciliation.id.
 	ReconciliationId string `protobuf:"bytes,2,opt,name=reconciliation_id,json=reconciliationId,proto3" json:"reconciliation_id,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
@@ -840,7 +855,7 @@ func (*ListPaymentReconciliationFindingsRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_payment_reconciliation_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *ListPaymentReconciliationFindingsRequest) GetTenant() *v1.TenantContext {
+func (x *ListPaymentReconciliationFindingsRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -946,7 +961,7 @@ func (x *ListPaymentReconciliationFindingsResponse) GetNextToken() string {
 
 type ExportPurchasesRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
-	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Tenant *v11.TenantContext     `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
 	// zone. At most 366 days.
 	StartDate     string `protobuf:"bytes,2,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
@@ -985,7 +1000,7 @@ func (*ExportPurchasesRequest) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_payment_reconciliation_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *ExportPurchasesRequest) GetTenant() *v1.TenantContext {
+func (x *ExportPurchasesRequest) GetTenant() *v11.TenantContext {
 	if x != nil {
 		return x.Tenant
 	}
@@ -1077,11 +1092,12 @@ var File_publira_admin_v1_payment_reconciliation_proto protoreflect.FileDescript
 
 const file_publira_admin_v1_payment_reconciliation_proto_rawDesc = "" +
 	"\n" +
-	"-publira/admin/v1/payment_reconciliation.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xf8\x03\n" +
+	"-publira/admin/v1/payment_reconciliation.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\x1a\x18publira/v1/catalog.proto\"\xcf\x04\n" +
 	"\x15PaymentReconciliation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
-	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x14\n" +
-	"\x05store\x18\x03 \x01(\tR\x05store\x12\x1d\n" +
+	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x18\n" +
+	"\x05store\x18\x03 \x01(\tB\x02\x18\x01R\x05store\x12Q\n" +
+	"\x15in_app_purchase_store\x18\x0e \x01(\x0e2\x1e.publira.v1.InAppPurchaseStoreR\x12inAppPurchaseStore\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x04 \x01(\tR\tstartDate\x12\x19\n" +
 	"\bend_date\x18\x05 \x01(\tR\aendDate\x12E\n" +
@@ -1203,34 +1219,36 @@ var file_publira_admin_v1_payment_reconciliation_proto_goTypes = []any{
 	(*ListPaymentReconciliationFindingsResponse)(nil), // 11: publira.admin.v1.ListPaymentReconciliationFindingsResponse
 	(*ExportPurchasesRequest)(nil),                    // 12: publira.admin.v1.ExportPurchasesRequest
 	(*ExportPurchasesResponse)(nil),                   // 13: publira.admin.v1.ExportPurchasesResponse
-	(*v1.TenantContext)(nil),                          // 14: publira.types.v1.TenantContext
+	(v1.InAppPurchaseStore)(0),                        // 14: publira.v1.InAppPurchaseStore
+	(*v11.TenantContext)(nil),                         // 15: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_payment_reconciliation_proto_depIdxs = []int32{
-	0,  // 0: publira.admin.v1.PaymentReconciliation.status:type_name -> publira.admin.v1.PaymentReconciliationStatus
-	1,  // 1: publira.admin.v1.PaymentReconciliation.failure:type_name -> publira.admin.v1.PaymentReconciliationFailure
-	2,  // 2: publira.admin.v1.PaymentReconciliationFinding.kind:type_name -> publira.admin.v1.PaymentReconciliationFindingKind
-	14, // 3: publira.admin.v1.StartPaymentReconciliationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	4,  // 4: publira.admin.v1.StartPaymentReconciliationResponse.reconciliations:type_name -> publira.admin.v1.PaymentReconciliation
-	14, // 5: publira.admin.v1.ListPaymentReconciliationsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	4,  // 6: publira.admin.v1.ListPaymentReconciliationsResponse.reconciliations:type_name -> publira.admin.v1.PaymentReconciliation
-	14, // 7: publira.admin.v1.ListPaymentReconciliationFindingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 8: publira.admin.v1.ListPaymentReconciliationFindingsRequest.kind:type_name -> publira.admin.v1.PaymentReconciliationFindingKind
-	3,  // 9: publira.admin.v1.ListPaymentReconciliationFindingsRequest.mode:type_name -> publira.admin.v1.PaymentReconciliationMode
-	5,  // 10: publira.admin.v1.ListPaymentReconciliationFindingsResponse.findings:type_name -> publira.admin.v1.PaymentReconciliationFinding
-	14, // 11: publira.admin.v1.ExportPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	6,  // 12: publira.admin.v1.AdminPaymentReconciliationService.StartPaymentReconciliation:input_type -> publira.admin.v1.StartPaymentReconciliationRequest
-	8,  // 13: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliations:input_type -> publira.admin.v1.ListPaymentReconciliationsRequest
-	10, // 14: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliationFindings:input_type -> publira.admin.v1.ListPaymentReconciliationFindingsRequest
-	12, // 15: publira.admin.v1.AdminPaymentReconciliationService.ExportPurchases:input_type -> publira.admin.v1.ExportPurchasesRequest
-	7,  // 16: publira.admin.v1.AdminPaymentReconciliationService.StartPaymentReconciliation:output_type -> publira.admin.v1.StartPaymentReconciliationResponse
-	9,  // 17: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliations:output_type -> publira.admin.v1.ListPaymentReconciliationsResponse
-	11, // 18: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliationFindings:output_type -> publira.admin.v1.ListPaymentReconciliationFindingsResponse
-	13, // 19: publira.admin.v1.AdminPaymentReconciliationService.ExportPurchases:output_type -> publira.admin.v1.ExportPurchasesResponse
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	14, // 0: publira.admin.v1.PaymentReconciliation.in_app_purchase_store:type_name -> publira.v1.InAppPurchaseStore
+	0,  // 1: publira.admin.v1.PaymentReconciliation.status:type_name -> publira.admin.v1.PaymentReconciliationStatus
+	1,  // 2: publira.admin.v1.PaymentReconciliation.failure:type_name -> publira.admin.v1.PaymentReconciliationFailure
+	2,  // 3: publira.admin.v1.PaymentReconciliationFinding.kind:type_name -> publira.admin.v1.PaymentReconciliationFindingKind
+	15, // 4: publira.admin.v1.StartPaymentReconciliationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	4,  // 5: publira.admin.v1.StartPaymentReconciliationResponse.reconciliations:type_name -> publira.admin.v1.PaymentReconciliation
+	15, // 6: publira.admin.v1.ListPaymentReconciliationsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	4,  // 7: publira.admin.v1.ListPaymentReconciliationsResponse.reconciliations:type_name -> publira.admin.v1.PaymentReconciliation
+	15, // 8: publira.admin.v1.ListPaymentReconciliationFindingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	2,  // 9: publira.admin.v1.ListPaymentReconciliationFindingsRequest.kind:type_name -> publira.admin.v1.PaymentReconciliationFindingKind
+	3,  // 10: publira.admin.v1.ListPaymentReconciliationFindingsRequest.mode:type_name -> publira.admin.v1.PaymentReconciliationMode
+	5,  // 11: publira.admin.v1.ListPaymentReconciliationFindingsResponse.findings:type_name -> publira.admin.v1.PaymentReconciliationFinding
+	15, // 12: publira.admin.v1.ExportPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	6,  // 13: publira.admin.v1.AdminPaymentReconciliationService.StartPaymentReconciliation:input_type -> publira.admin.v1.StartPaymentReconciliationRequest
+	8,  // 14: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliations:input_type -> publira.admin.v1.ListPaymentReconciliationsRequest
+	10, // 15: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliationFindings:input_type -> publira.admin.v1.ListPaymentReconciliationFindingsRequest
+	12, // 16: publira.admin.v1.AdminPaymentReconciliationService.ExportPurchases:input_type -> publira.admin.v1.ExportPurchasesRequest
+	7,  // 17: publira.admin.v1.AdminPaymentReconciliationService.StartPaymentReconciliation:output_type -> publira.admin.v1.StartPaymentReconciliationResponse
+	9,  // 18: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliations:output_type -> publira.admin.v1.ListPaymentReconciliationsResponse
+	11, // 19: publira.admin.v1.AdminPaymentReconciliationService.ListPaymentReconciliationFindings:output_type -> publira.admin.v1.ListPaymentReconciliationFindingsResponse
+	13, // 20: publira.admin.v1.AdminPaymentReconciliationService.ExportPurchases:output_type -> publira.admin.v1.ExportPurchasesResponse
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_payment_reconciliation_proto_init() }

@@ -1469,6 +1469,33 @@ void main() {
       expect(active.status, MyPurchaseStatus.active);
     });
 
+    test('names the store that charged the reader', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server.myPurchases = [
+        purchase('purchase-app-store', active: true)
+          ..inAppPurchaseStore =
+              pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_APP_STORE,
+        purchase('purchase-google-play', active: true)
+          ..inAppPurchaseStore =
+              pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
+        // A server of v0.9.0 or earlier sends only the store's name.
+        // ignore: deprecated_member_use
+        purchase('purchase-named', active: true)..store = 'google_play',
+        purchase('purchase-site', active: true),
+      ];
+
+      final purchases = (await repository().listMyPurchases(
+        locale: 'en',
+      )).purchases;
+
+      expect(purchases.map((purchase) => purchase.store), [
+        'app_store',
+        'google_play',
+        'google_play',
+        '',
+      ]);
+    });
+
     test('names a volume and the rest of a series as such', () async {
       accessToken = ConnectFixtureServer.memberAccessToken;
       server.myPurchases = [

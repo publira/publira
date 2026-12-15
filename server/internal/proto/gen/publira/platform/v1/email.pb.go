@@ -123,14 +123,15 @@ func (TestEmailRecipientType) EnumDescriptor() ([]byte, []int) {
 }
 
 type PlatformEmailSettings struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	Host        string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
-	Port        int32                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
-	Username    string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
-	Encryption  string                 `protobuf:"bytes,4,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromAddress string                 `protobuf:"bytes,5,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo     string                 `protobuf:"bytes,6,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
-	HasPassword bool                   `protobuf:"varint,7,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Host     string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	Port     int32                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	Username string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
+	Encryption  string `protobuf:"bytes,4,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromAddress string `protobuf:"bytes,5,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo     string `protobuf:"bytes,6,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	HasPassword bool   `protobuf:"varint,7,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
 	// Version of the settings row these values were read at. It moves with every
 	// write, so a caller can state which version its save is based on. Zero says
 	// no settings are saved yet; every other field is empty alongside it.
@@ -320,9 +321,10 @@ type UpdatePlatformEmailSettingsRequest struct {
 	// password until it states the password again or clears it.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
-	// One of tls, starttls, and none. none is refused beside a username with
-	// INVALID_ARGUMENT naming this field, since the password would cross the
-	// network in clear; a relay that takes no credentials may use it.
+	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
+	// none is refused beside a username with INVALID_ARGUMENT naming this
+	// field, since the password would cross the network in clear; a relay that
+	// takes no credentials may use it.
 	Encryption  string `protobuf:"bytes,6,opt,name=encryption,proto3" json:"encryption,omitempty"`
 	FromAddress string `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
 	ReplyTo     string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
@@ -488,6 +490,7 @@ type SendPlatformSmtpTestEmailRequest struct {
 	// password until it states its own.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
+	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
 	// As in the save: none is refused beside a username with INVALID_ARGUMENT
 	// naming this field.
 	Encryption    string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`

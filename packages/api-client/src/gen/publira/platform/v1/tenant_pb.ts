@@ -29,9 +29,10 @@ export type Tenant = Message<"publira.platform.v1.Tenant"> & {
   name: string;
 
   /**
-   * active | suspended | deleting. A deleting tenant is a suspended one an
-   * operator asked to delete: it is refused everywhere a suspended tenant is,
-   * and the worker is erasing it.
+   * One of active, suspended, deleting. A deleting tenant is a suspended one
+   * an operator asked to delete: it is refused everywhere a suspended tenant
+   * is, and the worker is erasing it. Every other field that names where a
+   * tenant stands points here.
    *
    * @generated from field: string status = 3;
    */
@@ -103,6 +104,8 @@ export type ListTenantsRequest = Message<"publira.platform.v1.ListTenantsRequest
   name: string;
 
   /**
+   * One of the statuses Tenant.status lists.
+   *
    * @generated from field: string status = 5;
    */
   status: string;
@@ -394,11 +397,15 @@ export type TenantMember = Message<"publira.platform.v1.TenantMember"> & {
   email: string;
 
   /**
+   * One of the roles publira.admin.v1.TenantMember.role lists.
+   *
    * @generated from field: string role = 4;
    */
   role: string;
 
   /**
+   * One of the statuses EndUser.status lists.
+   *
    * @generated from field: string status = 5;
    */
   status: string;
@@ -490,6 +497,8 @@ export const ListTenantMembersResponseSchema: GenMessage<ListTenantMembersRespon
  */
 export type AddTenantMemberRequest = Message<"publira.platform.v1.AddTenantMemberRequest"> & {
   /**
+   * One of the roles publira.admin.v1.TenantMember.role lists.
+   *
    * @generated from field: string role = 3;
    */
   role: string;
@@ -539,6 +548,8 @@ export const AddTenantMemberResponseSchema: GenMessage<AddTenantMemberResponse> 
  */
 export type UpdateTenantMemberRoleRequest = Message<"publira.platform.v1.UpdateTenantMemberRoleRequest"> & {
   /**
+   * One of the roles publira.admin.v1.TenantMember.role lists.
+   *
    * @generated from field: string role = 3;
    */
   role: string;
@@ -637,6 +648,8 @@ export type TenantAdminInvitation = Message<"publira.platform.v1.TenantAdminInvi
   email: string;
 
   /**
+   * One of the statuses publira.admin.v1.TenantAdminInvitation.status lists.
+   *
    * @generated from field: string status = 3;
    */
   status: string;
@@ -662,8 +675,8 @@ export type TenantAdminInvitation = Message<"publira.platform.v1.TenantAdminInvi
   canceledAt: string;
 
   /**
-   * The role accepting the invitation grants:
-   * tenant_admin | tenant_editor | tenant_auditor
+   * The role accepting the invitation grants, one of the roles
+   * publira.admin.v1.TenantMember.role lists.
    *
    * @generated from field: string role = 8;
    */

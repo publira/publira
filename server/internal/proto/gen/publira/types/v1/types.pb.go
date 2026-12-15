@@ -1172,7 +1172,11 @@ type User struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
 	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Role     string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	// The account's role: in the public and admin APIs, one of the roles
+	// publira.admin.v1.TenantMember.role lists, empty for an account with none;
+	// in the platform API, one of the roles
+	// publira.platform.v1.PlatformOperator.role lists.
+	Role string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	// The reader's own birth date as YYYY-MM-DD, empty when they have given
 	// none. Set where a User stands for the account the request authenticated
 	// or signed in as, which is GetMe, UpdateMe, Login, LoginWithIdToken and
@@ -2435,9 +2439,11 @@ type Episode struct {
 	OrderIndex         int32                  `protobuf:"varint,3,opt,name=order_index,json=orderIndex,proto3" json:"order_index,omitempty"`
 	Price              int32                  `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
 	ReadingPeriodHours int32                  `protobuf:"varint,5,opt,name=reading_period_hours,json=readingPeriodHours,proto3" json:"reading_period_hours,omitempty"`
-	Status             string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	ScheduledAt        string                 `protobuf:"bytes,7,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
-	PublishedAt        string                 `protobuf:"bytes,8,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
+	// One of draft, scheduled, published. Every other field that names where an
+	// episode's publication stands points here.
+	Status      string `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	ScheduledAt string `protobuf:"bytes,7,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	PublishedAt string `protobuf:"bytes,8,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
 	// Who this episode is credited to, in role priority order. Every episode
 	// carries its own credits, baked from the series when it was created, so an
 	// artist who took over at episode 12 is on episode 12 onwards and not on the
@@ -3918,10 +3924,11 @@ type PageVersion struct {
 	VersionNumber   int32                  `protobuf:"varint,3,opt,name=version_number,json=versionNumber,proto3" json:"version_number,omitempty"`
 	ContentMarkdown string                 `protobuf:"bytes,4,opt,name=content_markdown,json=contentMarkdown,proto3" json:"content_markdown,omitempty"`
 	AuthorUserId    string                 `protobuf:"bytes,5,opt,name=author_user_id,json=authorUserId,proto3" json:"author_user_id,omitempty"`
-	Status          string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	PublishAt       string                 `protobuf:"bytes,7,opt,name=publish_at,json=publishAt,proto3" json:"publish_at,omitempty"`
-	CreatedAt       string                 `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	PublishedAt     string                 `protobuf:"bytes,9,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
+	// One of draft, published.
+	Status      string `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	PublishAt   string `protobuf:"bytes,7,opt,name=publish_at,json=publishAt,proto3" json:"publish_at,omitempty"`
+	CreatedAt   string `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	PublishedAt string `protobuf:"bytes,9,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
 	// When the last publication of this version asked every reader to agree to
 	// the page again (AdminPagesService.PublishVersion's require_agreement).
 	// Empty where no publication of it did.

@@ -8081,12 +8081,18 @@ type MyPurchase struct {
 	// including one discounted by a code entered on the provider's checkout
 	// page.
 	PromotionCode string `protobuf:"bytes,21,opt,name=promotion_code,json=promotionCode,proto3" json:"promotion_code,omitempty"`
-	// The store that charged the reader ("app_store", "google_play"), which
-	// issued their receipt in place of the tenant. Empty on every other
-	// purchase, the tenant's own checkout's and one paid with coins among them.
-	Store         string `protobuf:"bytes,22,opt,name=store,proto3" json:"store,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+	// store's name ("app_store", "google_play"), empty on every purchase no
+	// store charged. The second release after v0.9.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/v1/catalog.proto.
+	Store string `protobuf:"bytes,22,opt,name=store,proto3" json:"store,omitempty"`
+	// The store that charged the reader, which issued their receipt in place of
+	// the tenant. Unspecified on every other purchase, the tenant's own
+	// checkout's and one paid with coins among them.
+	InAppPurchaseStore InAppPurchaseStore `protobuf:"varint,23,opt,name=in_app_purchase_store,json=inAppPurchaseStore,proto3,enum=publira.v1.InAppPurchaseStore" json:"in_app_purchase_store,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *MyPurchase) Reset() {
@@ -8266,11 +8272,19 @@ func (x *MyPurchase) GetPromotionCode() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/v1/catalog.proto.
 func (x *MyPurchase) GetStore() string {
 	if x != nil {
 		return x.Store
 	}
 	return ""
+}
+
+func (x *MyPurchase) GetInAppPurchaseStore() InAppPurchaseStore {
+	if x != nil {
+		return x.InAppPurchaseStore
+	}
+	return InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -10804,7 +10818,7 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"\b_surface\"I\n" +
 	"$StartSeriesRemainderCheckoutResponse\x12!\n" +
-	"\fcheckout_url\x18\x01 \x01(\tR\vcheckoutUrl\"\x85\a\n" +
+	"\fcheckout_url\x18\x01 \x01(\tR\vcheckoutUrl\"\xdc\a\n" +
 	"\n" +
 	"MyPurchase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
@@ -10835,8 +10849,9 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"tax_amount\x18\x13 \x01(\x05H\x01R\ttaxAmount\x88\x01\x01\x12\x1d\n" +
 	"\n" +
 	"list_price\x18\x14 \x01(\x05R\tlistPrice\x12%\n" +
-	"\x0epromotion_code\x18\x15 \x01(\tR\rpromotionCode\x12\x14\n" +
-	"\x05store\x18\x16 \x01(\tR\x05storeB\x0f\n" +
+	"\x0epromotion_code\x18\x15 \x01(\tR\rpromotionCode\x12\x18\n" +
+	"\x05store\x18\x16 \x01(\tB\x02\x18\x01R\x05store\x12Q\n" +
+	"\x15in_app_purchase_store\x18\x17 \x01(\x0e2\x1e.publira.v1.InAppPurchaseStoreR\x12inAppPurchaseStoreB\x0f\n" +
 	"\r_tax_rate_bpsB\r\n" +
 	"\v_tax_amount\"\xd0\x01\n" +
 	"\x16ListMyPurchasesRequest\x127\n" +
@@ -11437,148 +11452,149 @@ var file_publira_v1_catalog_proto_depIdxs = []int32{
 	147, // 159: publira.v1.MyPurchase.volume:type_name -> publira.types.v1.Volume
 	154, // 160: publira.v1.MyPurchase.series_bundle:type_name -> publira.types.v1.SeriesBundle
 	155, // 161: publira.v1.MyPurchase.coin_pack:type_name -> publira.types.v1.PurchasedCoinPack
-	141, // 162: publira.v1.ListMyPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	142, // 163: publira.v1.ListMyPurchasesRequest.surface:type_name -> publira.types.v1.ClientSurface
-	108, // 164: publira.v1.ListMyPurchasesResponse.purchases:type_name -> publira.v1.MyPurchase
-	141, // 165: publira.v1.ProcessPaymentWebhookRequest.tenant:type_name -> publira.types.v1.TenantContext
-	138, // 166: publira.v1.ProcessPaymentWebhookRequest.headers:type_name -> publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
-	141, // 167: publira.v1.GetBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	139, // 168: publira.v1.GetBrowserCheckoutResponse.credentials:type_name -> publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
-	141, // 169: publira.v1.CompleteBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	141, // 170: publira.v1.StartStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 171: publira.v1.StartStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	108, // 172: publira.v1.StartStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
-	141, // 173: publira.v1.PreviewPromotionCodeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	120, // 174: publira.v1.PreviewPromotionCodeRequest.sales:type_name -> publira.v1.PromotionCodeSale
-	10,  // 175: publira.v1.PreviewPromotionCodeRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	142, // 176: publira.v1.PreviewPromotionCodeRequest.surface:type_name -> publira.types.v1.ClientSurface
-	153, // 177: publira.v1.PromotionCodeSale.kind:type_name -> publira.types.v1.PurchaseKind
-	122, // 178: publira.v1.PreviewPromotionCodeResponse.quotes:type_name -> publira.v1.PromotionCodeQuote
-	11,  // 179: publira.v1.PromotionCodeQuote.refusal:type_name -> publira.v1.PromotionCodeQuote.Refusal
-	141, // 180: publira.v1.StartTipCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 181: publira.v1.StartTipCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
-	142, // 182: publira.v1.StartTipCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
-	141, // 183: publira.v1.StartStoreTipRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 184: publira.v1.StartStoreTipRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	141, // 185: publira.v1.ConfirmStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
-	9,   // 186: publira.v1.ConfirmStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
-	108, // 187: publira.v1.ConfirmStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
-	141, // 188: publira.v1.ProcessAppStoreNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	141, // 189: publira.v1.ProcessGooglePlayNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	140, // 190: publira.v1.ProcessGooglePlayNotificationRequest.headers:type_name -> publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
-	141, // 191: publira.v1.GetMyTicketStateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	142, // 192: publira.v1.GetMyTicketStateRequest.surface:type_name -> publira.types.v1.ClientSurface
-	134, // 193: publira.v1.GetMyTicketStateResponse.open_tickets:type_name -> publira.v1.WaitFreeTicket
-	141, // 194: publira.v1.UseTicketRequest.tenant:type_name -> publira.types.v1.TenantContext
-	142, // 195: publira.v1.UseTicketRequest.surface:type_name -> publira.types.v1.ClientSurface
-	134, // 196: publira.v1.UseTicketResponse.ticket:type_name -> publira.v1.WaitFreeTicket
-	12,  // 197: publira.v1.CatalogService.ListPublishedLabels:input_type -> publira.v1.ListPublishedLabelsRequest
-	14,  // 198: publira.v1.CatalogService.ListPublishedSeries:input_type -> publira.v1.ListPublishedSeriesRequest
-	16,  // 199: publira.v1.CatalogService.GetSeriesDetail:input_type -> publira.v1.GetSeriesDetailRequest
-	19,  // 200: publira.v1.CatalogService.GetSeriesEpisodeAccess:input_type -> publira.v1.GetSeriesEpisodeAccessRequest
-	23,  // 201: publira.v1.CatalogService.GetEpisodeDetail:input_type -> publira.v1.GetEpisodeDetailRequest
-	27,  // 202: publira.v1.CatalogService.ListPublishedCreators:input_type -> publira.v1.ListPublishedCreatorsRequest
-	29,  // 203: publira.v1.CatalogService.GetPublishedCreatorDetail:input_type -> publira.v1.GetPublishedCreatorDetailRequest
-	32,  // 204: publira.v1.CatalogService.GetPublishedLabelDetail:input_type -> publira.v1.GetPublishedLabelDetailRequest
-	36,  // 205: publira.v1.CatalogService.ListPublishedGenres:input_type -> publira.v1.ListPublishedGenresRequest
-	39,  // 206: publira.v1.CatalogService.ListPublishedTags:input_type -> publira.v1.ListPublishedTagsRequest
-	41,  // 207: publira.v1.CatalogService.SearchPublishedSeries:input_type -> publira.v1.SearchPublishedSeriesRequest
-	43,  // 208: publira.v1.CatalogService.SearchPublishedCreators:input_type -> publira.v1.SearchPublishedCreatorsRequest
-	45,  // 209: publira.v1.CatalogService.SearchPublishedLabels:input_type -> publira.v1.SearchPublishedLabelsRequest
-	47,  // 210: publira.v1.CatalogService.ListRecommendedSeries:input_type -> publira.v1.ListRecommendedSeriesRequest
-	49,  // 211: publira.v1.CatalogService.ListMyRecommendedSeries:input_type -> publira.v1.ListMyRecommendedSeriesRequest
-	52,  // 212: publira.v1.CatalogService.ListRankedSeries:input_type -> publira.v1.ListRankedSeriesRequest
-	54,  // 213: publira.v1.CatalogService.ListRelatedSeries:input_type -> publira.v1.ListRelatedSeriesRequest
-	57,  // 214: publira.v1.CatalogService.ListSitemapEntries:input_type -> publira.v1.ListSitemapEntriesRequest
-	59,  // 215: publira.v1.CatalogService.ListSitemapFileStarts:input_type -> publira.v1.ListSitemapFileStartsRequest
-	62,  // 216: publira.v1.CatalogService.ListCampaignBanners:input_type -> publira.v1.ListCampaignBannersRequest
-	64,  // 217: publira.v1.EpisodeReadService.MarkEpisodeAsRead:input_type -> publira.v1.MarkEpisodeAsReadRequest
-	67,  // 218: publira.v1.EpisodeReadService.SaveReadingPosition:input_type -> publira.v1.SaveReadingPositionRequest
-	69,  // 219: publira.v1.EpisodeReadService.GetMyReadingPosition:input_type -> publira.v1.GetMyReadingPositionRequest
-	71,  // 220: publira.v1.EpisodeReadService.GetMySeriesProgress:input_type -> publira.v1.GetMySeriesProgressRequest
-	75,  // 221: publira.v1.EpisodeReadService.ListMyRecentSeries:input_type -> publira.v1.ListMyRecentSeriesRequest
-	78,  // 222: publira.v1.EpisodeReadService.ListMyEpisodeReads:input_type -> publira.v1.ListMyEpisodeReadsRequest
-	81,  // 223: publira.v1.FollowService.GetMyFollowStatus:input_type -> publira.v1.GetMyFollowStatusRequest
-	83,  // 224: publira.v1.FollowService.Follow:input_type -> publira.v1.FollowRequest
-	85,  // 225: publira.v1.FollowService.Unfollow:input_type -> publira.v1.UnfollowRequest
-	88,  // 226: publira.v1.FollowService.ListMyFollows:input_type -> publira.v1.ListMyFollowsRequest
-	91,  // 227: publira.v1.FollowService.ListMyFollowUpdates:input_type -> publira.v1.ListMyFollowUpdatesRequest
-	93,  // 228: publira.v1.RatingService.RateEpisode:input_type -> publira.v1.RateEpisodeRequest
-	95,  // 229: publira.v1.RatingService.GetMyEpisodeRating:input_type -> publira.v1.GetMyEpisodeRatingRequest
-	97,  // 230: publira.v1.RatingService.GetMySeriesRating:input_type -> publira.v1.GetMySeriesRatingRequest
-	100, // 231: publira.v1.ContentViewService.RecordContentView:input_type -> publira.v1.RecordContentViewRequest
-	102, // 232: publira.v1.PurchaseService.StartEpisodeCheckout:input_type -> publira.v1.StartEpisodeCheckoutRequest
-	104, // 233: publira.v1.PurchaseService.StartVolumeCheckout:input_type -> publira.v1.StartVolumeCheckoutRequest
-	106, // 234: publira.v1.PurchaseService.StartSeriesRemainderCheckout:input_type -> publira.v1.StartSeriesRemainderCheckoutRequest
-	109, // 235: publira.v1.PurchaseService.ListMyPurchases:input_type -> publira.v1.ListMyPurchasesRequest
-	111, // 236: publira.v1.PurchaseService.ProcessPaymentWebhook:input_type -> publira.v1.ProcessPaymentWebhookRequest
-	113, // 237: publira.v1.PurchaseService.GetBrowserCheckout:input_type -> publira.v1.GetBrowserCheckoutRequest
-	115, // 238: publira.v1.PurchaseService.CompleteBrowserCheckout:input_type -> publira.v1.CompleteBrowserCheckoutRequest
-	117, // 239: publira.v1.PurchaseService.StartStorePurchase:input_type -> publira.v1.StartStorePurchaseRequest
-	119, // 240: publira.v1.PurchaseService.PreviewPromotionCode:input_type -> publira.v1.PreviewPromotionCodeRequest
-	127, // 241: publira.v1.PurchaseService.ConfirmStorePurchase:input_type -> publira.v1.ConfirmStorePurchaseRequest
-	129, // 242: publira.v1.PurchaseService.ProcessAppStoreNotification:input_type -> publira.v1.ProcessAppStoreNotificationRequest
-	131, // 243: publira.v1.PurchaseService.ProcessGooglePlayNotification:input_type -> publira.v1.ProcessGooglePlayNotificationRequest
-	123, // 244: publira.v1.PurchaseService.StartTipCheckout:input_type -> publira.v1.StartTipCheckoutRequest
-	125, // 245: publira.v1.PurchaseService.StartStoreTip:input_type -> publira.v1.StartStoreTipRequest
-	133, // 246: publira.v1.WaitFreeService.GetMyTicketState:input_type -> publira.v1.GetMyTicketStateRequest
-	136, // 247: publira.v1.WaitFreeService.UseTicket:input_type -> publira.v1.UseTicketRequest
-	13,  // 248: publira.v1.CatalogService.ListPublishedLabels:output_type -> publira.v1.ListPublishedLabelsResponse
-	15,  // 249: publira.v1.CatalogService.ListPublishedSeries:output_type -> publira.v1.ListPublishedSeriesResponse
-	18,  // 250: publira.v1.CatalogService.GetSeriesDetail:output_type -> publira.v1.GetSeriesDetailResponse
-	21,  // 251: publira.v1.CatalogService.GetSeriesEpisodeAccess:output_type -> publira.v1.GetSeriesEpisodeAccessResponse
-	25,  // 252: publira.v1.CatalogService.GetEpisodeDetail:output_type -> publira.v1.GetEpisodeDetailResponse
-	28,  // 253: publira.v1.CatalogService.ListPublishedCreators:output_type -> publira.v1.ListPublishedCreatorsResponse
-	30,  // 254: publira.v1.CatalogService.GetPublishedCreatorDetail:output_type -> publira.v1.GetPublishedCreatorDetailResponse
-	33,  // 255: publira.v1.CatalogService.GetPublishedLabelDetail:output_type -> publira.v1.GetPublishedLabelDetailResponse
-	37,  // 256: publira.v1.CatalogService.ListPublishedGenres:output_type -> publira.v1.ListPublishedGenresResponse
-	40,  // 257: publira.v1.CatalogService.ListPublishedTags:output_type -> publira.v1.ListPublishedTagsResponse
-	42,  // 258: publira.v1.CatalogService.SearchPublishedSeries:output_type -> publira.v1.SearchPublishedSeriesResponse
-	44,  // 259: publira.v1.CatalogService.SearchPublishedCreators:output_type -> publira.v1.SearchPublishedCreatorsResponse
-	46,  // 260: publira.v1.CatalogService.SearchPublishedLabels:output_type -> publira.v1.SearchPublishedLabelsResponse
-	48,  // 261: publira.v1.CatalogService.ListRecommendedSeries:output_type -> publira.v1.ListRecommendedSeriesResponse
-	50,  // 262: publira.v1.CatalogService.ListMyRecommendedSeries:output_type -> publira.v1.ListMyRecommendedSeriesResponse
-	53,  // 263: publira.v1.CatalogService.ListRankedSeries:output_type -> publira.v1.ListRankedSeriesResponse
-	55,  // 264: publira.v1.CatalogService.ListRelatedSeries:output_type -> publira.v1.ListRelatedSeriesResponse
-	58,  // 265: publira.v1.CatalogService.ListSitemapEntries:output_type -> publira.v1.ListSitemapEntriesResponse
-	60,  // 266: publira.v1.CatalogService.ListSitemapFileStarts:output_type -> publira.v1.ListSitemapFileStartsResponse
-	63,  // 267: publira.v1.CatalogService.ListCampaignBanners:output_type -> publira.v1.ListCampaignBannersResponse
-	65,  // 268: publira.v1.EpisodeReadService.MarkEpisodeAsRead:output_type -> publira.v1.MarkEpisodeAsReadResponse
-	68,  // 269: publira.v1.EpisodeReadService.SaveReadingPosition:output_type -> publira.v1.SaveReadingPositionResponse
-	70,  // 270: publira.v1.EpisodeReadService.GetMyReadingPosition:output_type -> publira.v1.GetMyReadingPositionResponse
-	73,  // 271: publira.v1.EpisodeReadService.GetMySeriesProgress:output_type -> publira.v1.GetMySeriesProgressResponse
-	76,  // 272: publira.v1.EpisodeReadService.ListMyRecentSeries:output_type -> publira.v1.ListMyRecentSeriesResponse
-	79,  // 273: publira.v1.EpisodeReadService.ListMyEpisodeReads:output_type -> publira.v1.ListMyEpisodeReadsResponse
-	82,  // 274: publira.v1.FollowService.GetMyFollowStatus:output_type -> publira.v1.GetMyFollowStatusResponse
-	84,  // 275: publira.v1.FollowService.Follow:output_type -> publira.v1.FollowResponse
-	86,  // 276: publira.v1.FollowService.Unfollow:output_type -> publira.v1.UnfollowResponse
-	89,  // 277: publira.v1.FollowService.ListMyFollows:output_type -> publira.v1.ListMyFollowsResponse
-	92,  // 278: publira.v1.FollowService.ListMyFollowUpdates:output_type -> publira.v1.ListMyFollowUpdatesResponse
-	94,  // 279: publira.v1.RatingService.RateEpisode:output_type -> publira.v1.RateEpisodeResponse
-	96,  // 280: publira.v1.RatingService.GetMyEpisodeRating:output_type -> publira.v1.GetMyEpisodeRatingResponse
-	98,  // 281: publira.v1.RatingService.GetMySeriesRating:output_type -> publira.v1.GetMySeriesRatingResponse
-	101, // 282: publira.v1.ContentViewService.RecordContentView:output_type -> publira.v1.RecordContentViewResponse
-	103, // 283: publira.v1.PurchaseService.StartEpisodeCheckout:output_type -> publira.v1.StartEpisodeCheckoutResponse
-	105, // 284: publira.v1.PurchaseService.StartVolumeCheckout:output_type -> publira.v1.StartVolumeCheckoutResponse
-	107, // 285: publira.v1.PurchaseService.StartSeriesRemainderCheckout:output_type -> publira.v1.StartSeriesRemainderCheckoutResponse
-	110, // 286: publira.v1.PurchaseService.ListMyPurchases:output_type -> publira.v1.ListMyPurchasesResponse
-	112, // 287: publira.v1.PurchaseService.ProcessPaymentWebhook:output_type -> publira.v1.ProcessPaymentWebhookResponse
-	114, // 288: publira.v1.PurchaseService.GetBrowserCheckout:output_type -> publira.v1.GetBrowserCheckoutResponse
-	116, // 289: publira.v1.PurchaseService.CompleteBrowserCheckout:output_type -> publira.v1.CompleteBrowserCheckoutResponse
-	118, // 290: publira.v1.PurchaseService.StartStorePurchase:output_type -> publira.v1.StartStorePurchaseResponse
-	121, // 291: publira.v1.PurchaseService.PreviewPromotionCode:output_type -> publira.v1.PreviewPromotionCodeResponse
-	128, // 292: publira.v1.PurchaseService.ConfirmStorePurchase:output_type -> publira.v1.ConfirmStorePurchaseResponse
-	130, // 293: publira.v1.PurchaseService.ProcessAppStoreNotification:output_type -> publira.v1.ProcessAppStoreNotificationResponse
-	132, // 294: publira.v1.PurchaseService.ProcessGooglePlayNotification:output_type -> publira.v1.ProcessGooglePlayNotificationResponse
-	124, // 295: publira.v1.PurchaseService.StartTipCheckout:output_type -> publira.v1.StartTipCheckoutResponse
-	126, // 296: publira.v1.PurchaseService.StartStoreTip:output_type -> publira.v1.StartStoreTipResponse
-	135, // 297: publira.v1.WaitFreeService.GetMyTicketState:output_type -> publira.v1.GetMyTicketStateResponse
-	137, // 298: publira.v1.WaitFreeService.UseTicket:output_type -> publira.v1.UseTicketResponse
-	248, // [248:299] is the sub-list for method output_type
-	197, // [197:248] is the sub-list for method input_type
-	197, // [197:197] is the sub-list for extension type_name
-	197, // [197:197] is the sub-list for extension extendee
-	0,   // [0:197] is the sub-list for field type_name
+	9,   // 162: publira.v1.MyPurchase.in_app_purchase_store:type_name -> publira.v1.InAppPurchaseStore
+	141, // 163: publira.v1.ListMyPurchasesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	142, // 164: publira.v1.ListMyPurchasesRequest.surface:type_name -> publira.types.v1.ClientSurface
+	108, // 165: publira.v1.ListMyPurchasesResponse.purchases:type_name -> publira.v1.MyPurchase
+	141, // 166: publira.v1.ProcessPaymentWebhookRequest.tenant:type_name -> publira.types.v1.TenantContext
+	138, // 167: publira.v1.ProcessPaymentWebhookRequest.headers:type_name -> publira.v1.ProcessPaymentWebhookRequest.HeadersEntry
+	141, // 168: publira.v1.GetBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	139, // 169: publira.v1.GetBrowserCheckoutResponse.credentials:type_name -> publira.v1.GetBrowserCheckoutResponse.CredentialsEntry
+	141, // 170: publira.v1.CompleteBrowserCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	141, // 171: publira.v1.StartStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 172: publira.v1.StartStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	108, // 173: publira.v1.StartStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
+	141, // 174: publira.v1.PreviewPromotionCodeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	120, // 175: publira.v1.PreviewPromotionCodeRequest.sales:type_name -> publira.v1.PromotionCodeSale
+	10,  // 176: publira.v1.PreviewPromotionCodeRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	142, // 177: publira.v1.PreviewPromotionCodeRequest.surface:type_name -> publira.types.v1.ClientSurface
+	153, // 178: publira.v1.PromotionCodeSale.kind:type_name -> publira.types.v1.PurchaseKind
+	122, // 179: publira.v1.PreviewPromotionCodeResponse.quotes:type_name -> publira.v1.PromotionCodeQuote
+	11,  // 180: publira.v1.PromotionCodeQuote.refusal:type_name -> publira.v1.PromotionCodeQuote.Refusal
+	141, // 181: publira.v1.StartTipCheckoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10,  // 182: publira.v1.StartTipCheckoutRequest.client:type_name -> publira.v1.StartEpisodeCheckoutRequest.Client
+	142, // 183: publira.v1.StartTipCheckoutRequest.surface:type_name -> publira.types.v1.ClientSurface
+	141, // 184: publira.v1.StartStoreTipRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 185: publira.v1.StartStoreTipRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	141, // 186: publira.v1.ConfirmStorePurchaseRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,   // 187: publira.v1.ConfirmStorePurchaseRequest.store:type_name -> publira.v1.InAppPurchaseStore
+	108, // 188: publira.v1.ConfirmStorePurchaseResponse.purchase:type_name -> publira.v1.MyPurchase
+	141, // 189: publira.v1.ProcessAppStoreNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	141, // 190: publira.v1.ProcessGooglePlayNotificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	140, // 191: publira.v1.ProcessGooglePlayNotificationRequest.headers:type_name -> publira.v1.ProcessGooglePlayNotificationRequest.HeadersEntry
+	141, // 192: publira.v1.GetMyTicketStateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	142, // 193: publira.v1.GetMyTicketStateRequest.surface:type_name -> publira.types.v1.ClientSurface
+	134, // 194: publira.v1.GetMyTicketStateResponse.open_tickets:type_name -> publira.v1.WaitFreeTicket
+	141, // 195: publira.v1.UseTicketRequest.tenant:type_name -> publira.types.v1.TenantContext
+	142, // 196: publira.v1.UseTicketRequest.surface:type_name -> publira.types.v1.ClientSurface
+	134, // 197: publira.v1.UseTicketResponse.ticket:type_name -> publira.v1.WaitFreeTicket
+	12,  // 198: publira.v1.CatalogService.ListPublishedLabels:input_type -> publira.v1.ListPublishedLabelsRequest
+	14,  // 199: publira.v1.CatalogService.ListPublishedSeries:input_type -> publira.v1.ListPublishedSeriesRequest
+	16,  // 200: publira.v1.CatalogService.GetSeriesDetail:input_type -> publira.v1.GetSeriesDetailRequest
+	19,  // 201: publira.v1.CatalogService.GetSeriesEpisodeAccess:input_type -> publira.v1.GetSeriesEpisodeAccessRequest
+	23,  // 202: publira.v1.CatalogService.GetEpisodeDetail:input_type -> publira.v1.GetEpisodeDetailRequest
+	27,  // 203: publira.v1.CatalogService.ListPublishedCreators:input_type -> publira.v1.ListPublishedCreatorsRequest
+	29,  // 204: publira.v1.CatalogService.GetPublishedCreatorDetail:input_type -> publira.v1.GetPublishedCreatorDetailRequest
+	32,  // 205: publira.v1.CatalogService.GetPublishedLabelDetail:input_type -> publira.v1.GetPublishedLabelDetailRequest
+	36,  // 206: publira.v1.CatalogService.ListPublishedGenres:input_type -> publira.v1.ListPublishedGenresRequest
+	39,  // 207: publira.v1.CatalogService.ListPublishedTags:input_type -> publira.v1.ListPublishedTagsRequest
+	41,  // 208: publira.v1.CatalogService.SearchPublishedSeries:input_type -> publira.v1.SearchPublishedSeriesRequest
+	43,  // 209: publira.v1.CatalogService.SearchPublishedCreators:input_type -> publira.v1.SearchPublishedCreatorsRequest
+	45,  // 210: publira.v1.CatalogService.SearchPublishedLabels:input_type -> publira.v1.SearchPublishedLabelsRequest
+	47,  // 211: publira.v1.CatalogService.ListRecommendedSeries:input_type -> publira.v1.ListRecommendedSeriesRequest
+	49,  // 212: publira.v1.CatalogService.ListMyRecommendedSeries:input_type -> publira.v1.ListMyRecommendedSeriesRequest
+	52,  // 213: publira.v1.CatalogService.ListRankedSeries:input_type -> publira.v1.ListRankedSeriesRequest
+	54,  // 214: publira.v1.CatalogService.ListRelatedSeries:input_type -> publira.v1.ListRelatedSeriesRequest
+	57,  // 215: publira.v1.CatalogService.ListSitemapEntries:input_type -> publira.v1.ListSitemapEntriesRequest
+	59,  // 216: publira.v1.CatalogService.ListSitemapFileStarts:input_type -> publira.v1.ListSitemapFileStartsRequest
+	62,  // 217: publira.v1.CatalogService.ListCampaignBanners:input_type -> publira.v1.ListCampaignBannersRequest
+	64,  // 218: publira.v1.EpisodeReadService.MarkEpisodeAsRead:input_type -> publira.v1.MarkEpisodeAsReadRequest
+	67,  // 219: publira.v1.EpisodeReadService.SaveReadingPosition:input_type -> publira.v1.SaveReadingPositionRequest
+	69,  // 220: publira.v1.EpisodeReadService.GetMyReadingPosition:input_type -> publira.v1.GetMyReadingPositionRequest
+	71,  // 221: publira.v1.EpisodeReadService.GetMySeriesProgress:input_type -> publira.v1.GetMySeriesProgressRequest
+	75,  // 222: publira.v1.EpisodeReadService.ListMyRecentSeries:input_type -> publira.v1.ListMyRecentSeriesRequest
+	78,  // 223: publira.v1.EpisodeReadService.ListMyEpisodeReads:input_type -> publira.v1.ListMyEpisodeReadsRequest
+	81,  // 224: publira.v1.FollowService.GetMyFollowStatus:input_type -> publira.v1.GetMyFollowStatusRequest
+	83,  // 225: publira.v1.FollowService.Follow:input_type -> publira.v1.FollowRequest
+	85,  // 226: publira.v1.FollowService.Unfollow:input_type -> publira.v1.UnfollowRequest
+	88,  // 227: publira.v1.FollowService.ListMyFollows:input_type -> publira.v1.ListMyFollowsRequest
+	91,  // 228: publira.v1.FollowService.ListMyFollowUpdates:input_type -> publira.v1.ListMyFollowUpdatesRequest
+	93,  // 229: publira.v1.RatingService.RateEpisode:input_type -> publira.v1.RateEpisodeRequest
+	95,  // 230: publira.v1.RatingService.GetMyEpisodeRating:input_type -> publira.v1.GetMyEpisodeRatingRequest
+	97,  // 231: publira.v1.RatingService.GetMySeriesRating:input_type -> publira.v1.GetMySeriesRatingRequest
+	100, // 232: publira.v1.ContentViewService.RecordContentView:input_type -> publira.v1.RecordContentViewRequest
+	102, // 233: publira.v1.PurchaseService.StartEpisodeCheckout:input_type -> publira.v1.StartEpisodeCheckoutRequest
+	104, // 234: publira.v1.PurchaseService.StartVolumeCheckout:input_type -> publira.v1.StartVolumeCheckoutRequest
+	106, // 235: publira.v1.PurchaseService.StartSeriesRemainderCheckout:input_type -> publira.v1.StartSeriesRemainderCheckoutRequest
+	109, // 236: publira.v1.PurchaseService.ListMyPurchases:input_type -> publira.v1.ListMyPurchasesRequest
+	111, // 237: publira.v1.PurchaseService.ProcessPaymentWebhook:input_type -> publira.v1.ProcessPaymentWebhookRequest
+	113, // 238: publira.v1.PurchaseService.GetBrowserCheckout:input_type -> publira.v1.GetBrowserCheckoutRequest
+	115, // 239: publira.v1.PurchaseService.CompleteBrowserCheckout:input_type -> publira.v1.CompleteBrowserCheckoutRequest
+	117, // 240: publira.v1.PurchaseService.StartStorePurchase:input_type -> publira.v1.StartStorePurchaseRequest
+	119, // 241: publira.v1.PurchaseService.PreviewPromotionCode:input_type -> publira.v1.PreviewPromotionCodeRequest
+	127, // 242: publira.v1.PurchaseService.ConfirmStorePurchase:input_type -> publira.v1.ConfirmStorePurchaseRequest
+	129, // 243: publira.v1.PurchaseService.ProcessAppStoreNotification:input_type -> publira.v1.ProcessAppStoreNotificationRequest
+	131, // 244: publira.v1.PurchaseService.ProcessGooglePlayNotification:input_type -> publira.v1.ProcessGooglePlayNotificationRequest
+	123, // 245: publira.v1.PurchaseService.StartTipCheckout:input_type -> publira.v1.StartTipCheckoutRequest
+	125, // 246: publira.v1.PurchaseService.StartStoreTip:input_type -> publira.v1.StartStoreTipRequest
+	133, // 247: publira.v1.WaitFreeService.GetMyTicketState:input_type -> publira.v1.GetMyTicketStateRequest
+	136, // 248: publira.v1.WaitFreeService.UseTicket:input_type -> publira.v1.UseTicketRequest
+	13,  // 249: publira.v1.CatalogService.ListPublishedLabels:output_type -> publira.v1.ListPublishedLabelsResponse
+	15,  // 250: publira.v1.CatalogService.ListPublishedSeries:output_type -> publira.v1.ListPublishedSeriesResponse
+	18,  // 251: publira.v1.CatalogService.GetSeriesDetail:output_type -> publira.v1.GetSeriesDetailResponse
+	21,  // 252: publira.v1.CatalogService.GetSeriesEpisodeAccess:output_type -> publira.v1.GetSeriesEpisodeAccessResponse
+	25,  // 253: publira.v1.CatalogService.GetEpisodeDetail:output_type -> publira.v1.GetEpisodeDetailResponse
+	28,  // 254: publira.v1.CatalogService.ListPublishedCreators:output_type -> publira.v1.ListPublishedCreatorsResponse
+	30,  // 255: publira.v1.CatalogService.GetPublishedCreatorDetail:output_type -> publira.v1.GetPublishedCreatorDetailResponse
+	33,  // 256: publira.v1.CatalogService.GetPublishedLabelDetail:output_type -> publira.v1.GetPublishedLabelDetailResponse
+	37,  // 257: publira.v1.CatalogService.ListPublishedGenres:output_type -> publira.v1.ListPublishedGenresResponse
+	40,  // 258: publira.v1.CatalogService.ListPublishedTags:output_type -> publira.v1.ListPublishedTagsResponse
+	42,  // 259: publira.v1.CatalogService.SearchPublishedSeries:output_type -> publira.v1.SearchPublishedSeriesResponse
+	44,  // 260: publira.v1.CatalogService.SearchPublishedCreators:output_type -> publira.v1.SearchPublishedCreatorsResponse
+	46,  // 261: publira.v1.CatalogService.SearchPublishedLabels:output_type -> publira.v1.SearchPublishedLabelsResponse
+	48,  // 262: publira.v1.CatalogService.ListRecommendedSeries:output_type -> publira.v1.ListRecommendedSeriesResponse
+	50,  // 263: publira.v1.CatalogService.ListMyRecommendedSeries:output_type -> publira.v1.ListMyRecommendedSeriesResponse
+	53,  // 264: publira.v1.CatalogService.ListRankedSeries:output_type -> publira.v1.ListRankedSeriesResponse
+	55,  // 265: publira.v1.CatalogService.ListRelatedSeries:output_type -> publira.v1.ListRelatedSeriesResponse
+	58,  // 266: publira.v1.CatalogService.ListSitemapEntries:output_type -> publira.v1.ListSitemapEntriesResponse
+	60,  // 267: publira.v1.CatalogService.ListSitemapFileStarts:output_type -> publira.v1.ListSitemapFileStartsResponse
+	63,  // 268: publira.v1.CatalogService.ListCampaignBanners:output_type -> publira.v1.ListCampaignBannersResponse
+	65,  // 269: publira.v1.EpisodeReadService.MarkEpisodeAsRead:output_type -> publira.v1.MarkEpisodeAsReadResponse
+	68,  // 270: publira.v1.EpisodeReadService.SaveReadingPosition:output_type -> publira.v1.SaveReadingPositionResponse
+	70,  // 271: publira.v1.EpisodeReadService.GetMyReadingPosition:output_type -> publira.v1.GetMyReadingPositionResponse
+	73,  // 272: publira.v1.EpisodeReadService.GetMySeriesProgress:output_type -> publira.v1.GetMySeriesProgressResponse
+	76,  // 273: publira.v1.EpisodeReadService.ListMyRecentSeries:output_type -> publira.v1.ListMyRecentSeriesResponse
+	79,  // 274: publira.v1.EpisodeReadService.ListMyEpisodeReads:output_type -> publira.v1.ListMyEpisodeReadsResponse
+	82,  // 275: publira.v1.FollowService.GetMyFollowStatus:output_type -> publira.v1.GetMyFollowStatusResponse
+	84,  // 276: publira.v1.FollowService.Follow:output_type -> publira.v1.FollowResponse
+	86,  // 277: publira.v1.FollowService.Unfollow:output_type -> publira.v1.UnfollowResponse
+	89,  // 278: publira.v1.FollowService.ListMyFollows:output_type -> publira.v1.ListMyFollowsResponse
+	92,  // 279: publira.v1.FollowService.ListMyFollowUpdates:output_type -> publira.v1.ListMyFollowUpdatesResponse
+	94,  // 280: publira.v1.RatingService.RateEpisode:output_type -> publira.v1.RateEpisodeResponse
+	96,  // 281: publira.v1.RatingService.GetMyEpisodeRating:output_type -> publira.v1.GetMyEpisodeRatingResponse
+	98,  // 282: publira.v1.RatingService.GetMySeriesRating:output_type -> publira.v1.GetMySeriesRatingResponse
+	101, // 283: publira.v1.ContentViewService.RecordContentView:output_type -> publira.v1.RecordContentViewResponse
+	103, // 284: publira.v1.PurchaseService.StartEpisodeCheckout:output_type -> publira.v1.StartEpisodeCheckoutResponse
+	105, // 285: publira.v1.PurchaseService.StartVolumeCheckout:output_type -> publira.v1.StartVolumeCheckoutResponse
+	107, // 286: publira.v1.PurchaseService.StartSeriesRemainderCheckout:output_type -> publira.v1.StartSeriesRemainderCheckoutResponse
+	110, // 287: publira.v1.PurchaseService.ListMyPurchases:output_type -> publira.v1.ListMyPurchasesResponse
+	112, // 288: publira.v1.PurchaseService.ProcessPaymentWebhook:output_type -> publira.v1.ProcessPaymentWebhookResponse
+	114, // 289: publira.v1.PurchaseService.GetBrowserCheckout:output_type -> publira.v1.GetBrowserCheckoutResponse
+	116, // 290: publira.v1.PurchaseService.CompleteBrowserCheckout:output_type -> publira.v1.CompleteBrowserCheckoutResponse
+	118, // 291: publira.v1.PurchaseService.StartStorePurchase:output_type -> publira.v1.StartStorePurchaseResponse
+	121, // 292: publira.v1.PurchaseService.PreviewPromotionCode:output_type -> publira.v1.PreviewPromotionCodeResponse
+	128, // 293: publira.v1.PurchaseService.ConfirmStorePurchase:output_type -> publira.v1.ConfirmStorePurchaseResponse
+	130, // 294: publira.v1.PurchaseService.ProcessAppStoreNotification:output_type -> publira.v1.ProcessAppStoreNotificationResponse
+	132, // 295: publira.v1.PurchaseService.ProcessGooglePlayNotification:output_type -> publira.v1.ProcessGooglePlayNotificationResponse
+	124, // 296: publira.v1.PurchaseService.StartTipCheckout:output_type -> publira.v1.StartTipCheckoutResponse
+	126, // 297: publira.v1.PurchaseService.StartStoreTip:output_type -> publira.v1.StartStoreTipResponse
+	135, // 298: publira.v1.WaitFreeService.GetMyTicketState:output_type -> publira.v1.GetMyTicketStateResponse
+	137, // 299: publira.v1.WaitFreeService.UseTicket:output_type -> publira.v1.UseTicketResponse
+	249, // [249:300] is the sub-list for method output_type
+	198, // [198:249] is the sub-list for method input_type
+	198, // [198:198] is the sub-list for extension type_name
+	198, // [198:198] is the sub-list for extension extendee
+	0,   // [0:198] is the sub-list for field type_name
 }
 
 func init() { file_publira_v1_catalog_proto_init() }

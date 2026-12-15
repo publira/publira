@@ -28,9 +28,10 @@ type TenantMember struct {
 	UserPublicId string                 `protobuf:"bytes,1,opt,name=user_public_id,json=userPublicId,proto3" json:"user_public_id,omitempty"`
 	Name         string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Email        string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// tenant_admin | tenant_editor | tenant_auditor
+	// One of tenant_admin, tenant_editor, tenant_auditor. Every other field
+	// that names a console role on a tenant points here.
 	Role string `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty"`
-	// active | suspended | inactive
+	// One of the statuses publira.platform.v1.EndUser.status lists.
 	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
 	// RFC3339
 	CreatedAt     string `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -248,7 +249,7 @@ func (x *ListTenantMembersResponse) GetNextToken() string {
 type UpdateTenantMemberRoleRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// tenant_admin | tenant_editor | tenant_auditor
+	// One of the roles TenantMember.role lists.
 	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	UserId        string `protobuf:"bytes,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -462,7 +463,8 @@ type TenantAdminInvitation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Email string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	// pending | accepted | canceled | expired
+	// One of pending, accepted, canceled, expired. Every other field that names
+	// where an invitation to a tenant stands points here.
 	Status string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
 	// RFC3339
 	CreatedAt string `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -472,8 +474,8 @@ type TenantAdminInvitation struct {
 	AcceptedAt string `protobuf:"bytes,6,opt,name=accepted_at,json=acceptedAt,proto3" json:"accepted_at,omitempty"`
 	// RFC3339; empty unless canceled.
 	CanceledAt string `protobuf:"bytes,7,opt,name=canceled_at,json=canceledAt,proto3" json:"canceled_at,omitempty"`
-	// The role accepting the invitation grants:
-	// tenant_admin | tenant_editor | tenant_auditor
+	// The role accepting the invitation grants, one of the roles
+	// TenantMember.role lists.
 	Role          string `protobuf:"bytes,8,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -699,7 +701,7 @@ type CreateTenantAdminInvitationRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	Email  string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	// tenant_admin | tenant_editor | tenant_auditor. Empty is tenant_admin.
+	// One of the roles TenantMember.role lists. Empty is tenant_admin.
 	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -827,7 +829,7 @@ type AddTenantMemberRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	Email  string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	// tenant_admin | tenant_editor | tenant_auditor
+	// One of the roles TenantMember.role lists.
 	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

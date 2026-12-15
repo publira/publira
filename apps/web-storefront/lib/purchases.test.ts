@@ -1,5 +1,9 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { ClientSurface, PurchaseKind } from "@publira/api-client/public/types";
+import {
+  ClientSurface,
+  InAppPurchaseStore,
+  PurchaseKind,
+} from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tenantPurchasesTag } from "./cache-tags";
@@ -164,8 +168,18 @@ describe("listMyPurchases", () => {
       nextToken: "",
       previousToken: "",
       purchases: [
-        { currency: "JPY", id: "PURCHASE01", store: "app_store" },
-        { currency: "JPY", id: "PURCHASE02", store: "" },
+        {
+          currency: "JPY",
+          id: "PURCHASE01",
+          inAppPurchaseStore: InAppPurchaseStore.GOOGLE_PLAY,
+          store: "google_play",
+        },
+        {
+          currency: "JPY",
+          id: "PURCHASE02",
+          inAppPurchaseStore: InAppPurchaseStore.UNSPECIFIED,
+          store: "",
+        },
       ],
     });
 
@@ -174,6 +188,18 @@ describe("listMyPurchases", () => {
     expect(
       result.purchases.map(({ chargedByStore }) => chargedByStore)
     ).toEqual([true, false]);
+  });
+
+  it("reads the store's name from a server that sends no enum", async () => {
+    mockListMyPurchases.mockResolvedValueOnce({
+      nextToken: "",
+      previousToken: "",
+      purchases: [{ currency: "JPY", id: "PURCHASE01", store: "app_store" }],
+    });
+
+    const result = await listMyPurchases(TENANT_ID, { locale: "en" });
+
+    expect(result.purchases[0]?.chargedByStore).toBe(true);
   });
 
   it("says which purchases are rentals and which are tips", async () => {

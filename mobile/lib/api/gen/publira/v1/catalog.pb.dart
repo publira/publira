@@ -10121,7 +10121,8 @@ class MyPurchase extends $pb.GeneratedMessage {
     $core.int? taxAmount,
     $core.int? listPrice,
     $core.String? promotionCode,
-    $core.String? store,
+    @$core.Deprecated('This field is deprecated.') $core.String? store,
+    InAppPurchaseStore? inAppPurchaseStore,
   }) {
     final result = MyPurchase._();
     if (id != null) result.id = id;
@@ -10146,6 +10147,8 @@ class MyPurchase extends $pb.GeneratedMessage {
     if (listPrice != null) result.listPrice = listPrice;
     if (promotionCode != null) result.promotionCode = promotionCode;
     if (store != null) result.store = store;
+    if (inAppPurchaseStore != null)
+      result.inAppPurchaseStore = inAppPurchaseStore;
     return result;
   }
 
@@ -10190,6 +10193,8 @@ class MyPurchase extends $pb.GeneratedMessage {
     ..aI(20, _omitFieldNames ? '' : 'listPrice')
     ..aOS(21, _omitFieldNames ? '' : 'promotionCode')
     ..aOS(22, _omitFieldNames ? '' : 'store')
+    ..aE<InAppPurchaseStore>(23, _omitFieldNames ? '' : 'inAppPurchaseStore',
+        enumValues: InAppPurchaseStore.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -10466,17 +10471,33 @@ class MyPurchase extends $pb.GeneratedMessage {
   @$pb.TagNumber(21)
   void clearPromotionCode() => $_clearField(21);
 
-  /// The store that charged the reader ("app_store", "google_play"), which
-  /// issued their receipt in place of the tenant. Empty on every other
-  /// purchase, the tenant's own checkout's and one paid with coins among them.
+  /// Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+  /// store's name ("app_store", "google_play"), empty on every purchase no
+  /// store charged. The second release after v0.9.0 may remove it.
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(22)
   $core.String get store => $_getSZ(21);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(22)
   set store($core.String value) => $_setString(21, value);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(22)
   $core.bool hasStore() => $_has(21);
+  @$core.Deprecated('This field is deprecated.')
   @$pb.TagNumber(22)
   void clearStore() => $_clearField(22);
+
+  /// The store that charged the reader, which issued their receipt in place of
+  /// the tenant. Unspecified on every other purchase, the tenant's own
+  /// checkout's and one paid with coins among them.
+  @$pb.TagNumber(23)
+  InAppPurchaseStore get inAppPurchaseStore => $_getN(22);
+  @$pb.TagNumber(23)
+  set inAppPurchaseStore(InAppPurchaseStore value) => $_setField(23, value);
+  @$pb.TagNumber(23)
+  $core.bool hasInAppPurchaseStore() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearInAppPurchaseStore() => $_clearField(23);
 }
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.

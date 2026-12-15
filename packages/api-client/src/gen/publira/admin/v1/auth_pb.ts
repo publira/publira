@@ -1313,6 +1313,8 @@ export type AdminAuthServiceGetTenantAdminInvitationStateResponse = Message<"pub
   email: string;
 
   /**
+   * One of the statuses TenantAdminInvitation.status lists.
+   *
    * @generated from field: string status = 2;
    */
   status: string;
@@ -1335,8 +1337,8 @@ export type AdminAuthServiceGetTenantAdminInvitationStateResponse = Message<"pub
   accountExists: boolean;
 
   /**
-   * The role accepting the invitation grants:
-   * tenant_admin | tenant_editor | tenant_auditor
+   * The role accepting the invitation grants, one of the roles
+   * TenantMember.role lists.
    *
    * @generated from field: string role = 5;
    */

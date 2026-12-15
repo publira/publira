@@ -25,6 +25,12 @@ export type {
   CommentReport,
 } from "../gen/publira/admin/v1/comment_pb.js";
 
+// The public API's enums an admin.v1 entity carries, so that one set of values
+// is not spelled two ways.
+export { InAppPurchaseStore } from "../gen/publira/v1/catalog_pb.js";
+
+export { CommentReportReason } from "../gen/publira/v1/comment_pb.js";
+
 export type {
   ContactMessage,
   ContactMessageEntry,

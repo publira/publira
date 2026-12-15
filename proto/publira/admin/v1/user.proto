@@ -9,6 +9,7 @@ import "publira/types/v1/types.proto";
 message AdminTenantUser {
   string public_id = 1;
   string name = 2;
+  // One of the roles TenantMember.role lists.
   string role = 3;
 }
 
@@ -35,7 +36,7 @@ message AdminReader {
   string public_id = 1;
   string name = 2;
   string email = 3;
-  // One of active, suspended, inactive.
+  // One of the statuses publira.platform.v1.EndUser.status lists.
   string status = 4;
   string created_at = 5;
   // When the reader confirmed their address. Empty until they have.
@@ -45,9 +46,8 @@ message AdminReader {
   // reader who asks for it to be corrected.
   string birth_date = 8;
   string id = 9;
-  // The highest console role the account holds — tenant_admin, tenant_editor,
-  // or tenant_auditor — as TenantMember.role names it. Empty for an account
-  // with none.
+  // The highest console role the account holds, one of the roles
+  // TenantMember.role lists. Empty for an account with none.
   string role = 10;
   // The account's icon as it shows it now, the way the storefront renders it
   // next to the account's comments. Empty for an account that shows none.
@@ -66,8 +66,8 @@ message ListReadersRequest {
   // Matches a substring of the name or the email, ignoring case. Empty lists
   // every reader.
   string query = 2;
-  // One of active, suspended, inactive. Empty lists every status. Anything
-  // else is invalid_argument.
+  // One of the statuses publira.platform.v1.EndUser.status lists. Empty lists
+  // every status. Anything else is invalid_argument.
   string status = 3;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 4;

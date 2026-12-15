@@ -39,6 +39,9 @@ export type TenantEmailSettings = Message<"publira.admin.v1.TenantEmailSettings"
   username: string;
 
   /**
+   * One of tls, starttls, none. Every other field that names how a
+   * connection to an SMTP relay is encrypted points here.
+   *
    * @generated from field: string encryption = 5;
    */
   encryption: string;
@@ -155,9 +158,10 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
   password: string;
 
   /**
-   * One of tls, starttls, and none. none is refused beside a username with
-   * INVALID_ARGUMENT naming this field, since the password would cross the
-   * network in clear; a relay that takes no credentials may use it.
+   * One of the values TenantEmailSettings.encryption lists. none is refused
+   * beside a username with INVALID_ARGUMENT naming this field, since the
+   * password would cross the network in clear; a relay that takes no
+   * credentials may use it.
    *
    * @generated from field: string encryption = 8;
    */
@@ -299,8 +303,8 @@ export type SendTenantSmtpTestEmailRequest = Message<"publira.admin.v1.SendTenan
   password: string;
 
   /**
-   * As in the save: none is refused beside a username with INVALID_ARGUMENT
-   * naming this field.
+   * One of the values TenantEmailSettings.encryption lists. As in the save:
+   * none is refused beside a username with INVALID_ARGUMENT naming this field.
    *
    * @generated from field: string encryption = 10;
    */
