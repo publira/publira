@@ -58,10 +58,6 @@ A page there is written for a reader with a task — an operator deploying an in
 
 Enforced by `pnpm docs:check`, which `pnpm preflight` and the `Check` job run, for everything but the choice of where a text belongs and which pull request carries it, which are review judgements.
 
-A page is written to the `writing-standards` skill: a change a reader should notice sets the page's `updated` to the day the pull request is merged, on every page the branch changes; a translation says what its English page says, in the register and punctuation of its tree's language; and the tenant console host is never named `admin.<domain>` alone. `pnpm docs:check` enforces the format of `updated`, a translation's shape, and part of each language's punctuation; the rest is review. Read the skill before writing, translating, or reviewing a page.
-
-A page, a screen's copy, and a code comment never say that something is not shown yet or has no field yet: such a sentence marks a missing feature, and an Issue to implement it is filed instead. No lint covers this; the full rule is in the `writing-standards` skill.
-
 ## Working on an Issue: assigned and In progress
 
 Work on an Issue shows on the Issue for as long as it lasts: whoever takes it on is among its assignees, and its status is **In progress**. That is how the Issue list, the issues dashboard, and a repository board grouped by status tell a contributor which Issues somebody is working on and who, and how one session tells that another has already started. An agent works as the account `gh` is signed in as, so that is the account it assigns.
@@ -170,45 +166,11 @@ Entries in `.agents/skills/*` listed in `skills-lock.json` are vendored (overwri
 
 Auto-update: the maintenance bot in publira/agents runs `npx skills update -p -y` weekly and opens a pull request when there is a diff.
 
-Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.claude/skills/*` reach them through relative symlinks. Edit the canonical copy under `skills/`, and keep its links relative so both paths resolve. In-repo skills:
-
-| Skill | Purpose |
-| --- | --- |
-| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog) |
-| `skills/dev-env-profile` | Prepare or verify the isolated local development profile before worktree development |
-| `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
-| `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
-| `skills/writing-standards` | Full text of the writing standards this file only states as norms (documentation pages and their translations, each translated tree's language, copy that announces a missing feature) |
+Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.claude/skills/*` reach them through relative symlinks. Edit the canonical copy under `skills/`, and keep its links relative so both paths resolve.
 
 Claude Code loads this file at the start of every session, and a nested `AGENTS.md` once it reads a file in that directory, so every line here is loaded in every session. A standard a skill carries is therefore not restated here, not even as its norm, and a skill's files are not linked from here: a skill reaches the agent through its own `name` and `description`, and a second copy or a path here only makes the same rule get read twice. A norm here that a skill already carries is a leftover, not a precedent.
 
 No `CLAUDE.md` is kept anywhere in the repository: while one sits in the working directory or above it, Claude Code reads the `CLAUDE.md` files alone, so a single shim hides every `AGENTS.md` it does not import.
-
-## A credited creator: `creator` in code, "Author" on screen
-
-The person credited on a work is a `creator` in every identifier: proto messages, RPCs and enum values, Go files and query names, route segments, module names, catalog key namespaces, and test fixtures. The tables are already named that way, and the identifier stays `creator` whichever word the screen ends up showing.
-
-The word on screen is one per locale — 著者 (`ja`), Author (`en`), 작가 (`ko`), 作者 (`zh-Hans` and `zh-Hant`) — and it is the same word on the storefront and in both consoles. クリエイター, 크리에이터, and 创作者 / 創作者 name the same concept a second time, so they are not used.
-
-The writer of a comment is a reader, not one of these, and every locale gives them a word of their own: 投稿者, Commenter, 작성자, 评论者, 留言者. That concept keeps `author` in its identifiers (`Comment.author_public_id`), which is why the two must stay apart in the copy.
-
-No lint covers this. `git grep` cannot tell which of the two senses an `author` belongs to, and the displayed word is a translation judgement in five catalogs.
-
-## Third-party marks: uploaded by the tenant, never committed
-
-No third-party logo or mark — a service's logo, a store badge, a sign-in or payment provider's mark — is committed anywhere in this repository: not in code, not as a static file, and not in a fixture, a seed row, or a test asset, whichever directory it would sit in. Everything here is redistributed under the repository's license, and a mark is not ours to license: each owner hands its mark out under its own guidelines to the party that displays it, which is the tenant. A tenant administrator who has agreed to the owner's terms uploads the mark on the branding screen, and a screen draws the upload when there is one and the service's name as text when there is not.
-
-A third-party SDK that renders the owner's official button is not used to show the mark either. It brings the mark in at runtime rather than from the repository, which takes the choice away from the tenant all the same, and it loads the owner's script and sends the reader's browser to the owner before the reader has chosen that provider. The button is one of ours, drawn with the tenant's upload or with the service's name as text, and a flow that needs the owner's SDK starts it from that button's handler.
-
-No lint covers this: an image or a path in an SVG does not say whose mark it is.
-
-## Environment variables: `PUBLIRA_*`
-
-Every environment variable that **only this repository's own code reads** is named `PUBLIRA_*`. A variable keeps its outside name only when the software that consumes the value looks that name up itself — the AWS SDK, `NODE_ENV`, `PORT`. That test, who performs the lookup, is the whole rule: `S3_*`, `AUTH_SECRET`, `REDIS_URL`, and the cache-related `NEXT_*` names are all ours, so all of them carry the prefix.
-
-A variable a GitHub Actions workflow declares only for its own step's inline `run:` script, or only for `${{ env.* }}` expressions, is outside the rule and keeps a plain name: nothing else looks it up. So is the version pin of an outside tool a workflow installs, which keeps its `<TOOL>_VERSION` name whether an expression, an action, or a script reads it, and the pin of that release's content recorded beside it, such as `SQLC_LINUX_AMD64` or `FLUTTER_COMMIT`: they only say which release of someone else's software to fetch. Any other value a program or script the step runs reads from its environment is `PUBLIRA_*` again.
-
-Nothing fails on a wrong name. `turbo.jsonc` passes `PUBLIRA_*` through and turbo runs in strict env mode, so a non-conforming variable silently does nothing while every service still starts. Do not add a `passThroughEnv` exception to keep such a name — rename the variable. An entry there is for a name that is genuinely someone else's, which is why `PORT` has one.
 
 ## Package scripts: always through Turborepo
 
@@ -217,56 +179,6 @@ A package script `turbo.jsonc` defines a task for — `build`, `dev`, `test`, `t
 Bypassing turbo is for the case where turbo itself is the problem, a local cache that has gone inconsistent, and even then `--force` or discarding `.turbo/cache` comes first and the direct invocation is the last resort. A script turbo defines no task for is outside the rule altogether: `@publira/email-renderer`'s `start`, and `pnpm --dir e2e exec …`, which runs a binary rather than a package script.
 
 Nothing rejects the bypassing spelling. The failure it causes is not a failure of the command that used it either — the package script runs, and only the process it started reports the missing `dist/`, in a log someone has to go and read.
-
-## TypeScript executed directly by Node.js
-
-TypeScript that Node.js can execute by stripping types runs on Node.js directly (`node --watch path/to/entry.ts`). Do not add `tsx` by convention or to omit relative import extensions; keep such code inside erasable syntax, with `.ts` extensions on relative imports and `import type` for type-only bindings.
-
-Nothing fails on a violation at author time — type stripping and `node --watch` do not type-check, so verify with `pnpm preflight`.
-
-## React: Effects and useEffectEvent
-
-User actions belong in event handlers, values derivable from props and state are computed during render, edit state is dropped by remounting with a changed `key`, and `useEffect` is reserved for syncing with an external system — with `useEffectEvent` called only from inside an Effect. Never leave a props→state Effect behind an `oxlint-disable`.
-
-oxlint (ultracite preset) covers part of this through `react/react-compiler` and `react-hooks/rules-of-hooks`, but no rule detects a props→state Effect, and none detects the render-time `prev*` + `setState` that stands in for one. Read the `coding-standards` skill before writing or reviewing an Effect.
-
-## Date and time: `Temporal`, not `Date`
-
-Frontend and shared-package code must not use `Date` directly: use `Temporal` and the helpers in `@publira/utils`, and make the time zone an explicit decision at every conversion. Never re-add a fixed `+09:00`.
-
-Enforced by oxlint `no-restricted-globals` (`Date`) in `oxlint.config.ts`; `pnpm check` fails on a violation.
-
-## Next.js cache: `cacheHandler` vs `cacheHandlers`
-
-Wire **both**, backed by Redis (`@publira/next-cache-handlers`): `cacheHandlers` (plural) is the backend for `"use cache"`, and `cacheHandler` (singular) covers ISR, Route Handlers, `fetch` / `unstable_cache`, and `next/image`. With only one, the other path stays local in multi-instance deploys.
-
-No lint covers this — it is per-app configuration in `next.config.ts`.
-
-## Framework internals: the public API only
-
-Code depends on a framework or library only through its public, documented API. A module the package does not document — `next/dist/server/app-render/work-unit-async-storage.external`, or any other path under a package's `dist/` — can change shape or disappear in a minor release without notice, so isolating the import in one place and watching it with a test still brings a break into every upgrade. When the public API cannot do what a design needs, the design changes to what the public API allows, and the limit is stated in the pull request; an internal module is not offered as an option.
-
-No lint covers this: `no-restricted-imports` in `oxlint.config.ts` restricts only the deep imports listed there.
-
-## Type aliases: only when they add meaning
-
-A type alias, or a renaming `import { X as Y }`, exists only when it says something the original name does not: a narrowed or composed type, or a name from this repository's domain. One made only to shorten a library's type name (`type Project = PlaywrightTestProject`) drops which library and which kind of thing the type is, for a few characters of line length; use the original name.
-
-No lint covers this — no tool can tell an alias that adds meaning from one that only shortens.
-
-## The pnpm catalog: versions more than one package shares
-
-A dependency one package uses is pinned to an exact version in that package's `package.json`; the catalog in `pnpm-workspace.yaml` holds a version several packages share, so that they move together. A single-consumer entry keeps nothing in step and only makes pull requests conflict on that file. The exception is a package released together with a catalog entry, such as `@next/playwright` and `@next/third-parties` beside `next`: it has to carry that entry's version, so it stays beside it however few packages use it.
-
-No lint covers this — counting a dependency's consumers is a review judgement. A single-consumer entry still in the catalog is a leftover, not a precedent. Read the `coding-standards` skill before adding, moving, or removing a dependency.
-
-## Renovate annotations: on every pin written for Renovate
-
-Every pin written for Renovate to move, beyond what its built-in managers read from a `package.json`, a `go.mod`, or an image reference, carries a `# renovate: datasource=… depName=…` comment on the line above it, in the format the existing pins use: a Dockerfile `ARG`, a workflow's `<TOOL>_VERSION`, and the content pin recorded beside one (`SQLC_LINUX_AMD64`, `FLUTTER_COMMIT`), whichever manager moves it — the organization preset or one in `.github/renovate.json5`. The mark is what tells a reader, without opening the Renovate configuration, that a value updates itself. When a manager of the organization preset would also match the line and move only part of it, the line is reshaped so that it no longer matches — one `<version>@<digest>` value under a name that does not end in `_VERSION` — and the mark stays. The one value matched without a mark is a version stamp a generator writes into its output, where a mark would not survive the next run.
-
-A tool that needs no Node.js is not installed through npm, which would bring Node.js and a wrapper package into a step that needs neither: it is fetched as its own release and pinned to its content, as `infra/docker/AGENTS.md` describes for a Dockerfile.
-
-No lint covers this. A pin without its mark is matched by no manager, and Renovate reports nothing about a value it does not match, so the pin goes stale without a sign.
 
 ## Compatibility between adjacent releases
 

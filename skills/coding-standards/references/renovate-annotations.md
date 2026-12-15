@@ -1,0 +1,7 @@
+# Renovate annotations: on every pin written for Renovate
+
+Every pin written for Renovate to move, beyond what its built-in managers read from a `package.json`, a `go.mod`, or an image reference, carries a `# renovate: datasource=… depName=…` comment on the line above it, in the format the existing pins use: a Dockerfile `ARG`, a workflow's `<TOOL>_VERSION`, and the content pin recorded beside one (`SQLC_LINUX_AMD64`, `FLUTTER_COMMIT`), whichever manager moves it — the organization preset or one in `.github/renovate.json5`. The mark is what tells a reader, without opening the Renovate configuration, that a value updates itself. When a manager of the organization preset would also match the line and move only part of it, the line is reshaped so that it no longer matches — one `<version>@<digest>` value under a name that does not end in `_VERSION` — and the mark stays. The one value matched without a mark is a version stamp a generator writes into its output, where a mark would not survive the next run.
+
+A tool that needs no Node.js is not installed through npm, which would bring Node.js and a wrapper package into a step that needs neither: it is fetched as its own release and pinned to its content, as `infra/docker/AGENTS.md` describes for a Dockerfile.
+
+No lint covers this. A pin without its mark is matched by no manager, and Renovate reports nothing about a value it does not match, so the pin goes stale without a sign.

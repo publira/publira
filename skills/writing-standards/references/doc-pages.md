@@ -16,7 +16,7 @@ The author makes that judgement and bumps the date before requesting review, and
 
 A translated page says what its English page says, for a reader of that locale: every step, condition, caveat, and reason survives, and nothing is added that the English page does not say. A fact that is wrong or missing in the translation is fixed in the English page first and carried across, so the two never disagree on what the product does.
 
-A screen element is named by its label in that locale's catalog, `locales/<locale>.json`, at the key whose `locales/en.json` text the English page uses, so the reader finds on screen the words the page names. The credited creator and the writer of a comment take the words the root [`AGENTS.md`](../../../AGENTS.md#a-credited-creator-creator-in-code-author-on-screen) fixes for that locale.
+A screen element is named by its label in that locale's catalog, `locales/<locale>.json`, at the key whose `locales/en.json` text the English page uses, so the reader finds on screen the words the page names. The credited creator and the writer of a comment take the words [`credited-creator.md`](credited-creator.md) fixes for that locale.
 
 How a page is written in a translated tree's language — its register, its spacing, its punctuation, and the words it prefers — is in the reference beside this one named after that tree's locale, `<locale>.md`. The pull request that adds a tree adds its reference too.
 

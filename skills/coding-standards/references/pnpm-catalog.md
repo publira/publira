@@ -19,6 +19,8 @@ The `catalog:` in `pnpm-workspace.yaml` exists to keep a version that several pa
 
 The exception in step 2 is decided by how the package is released, not by the count, so it survives every row of the table for as long as the entry it is released with stays in the catalog.
 
+A single-consumer entry still in the catalog is a leftover, not a precedent: move it out rather than adding a neighbour beside it.
+
 ## NG / OK
 
 ```yaml

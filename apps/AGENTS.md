@@ -4,10 +4,6 @@ Shared conventions for Next.js apps under `apps/` (`web-admin`, `web-storefront`
 
 A rule that holds in two or three apps, or that compares them, lives here; a rule for one app alone lives in that app's own `AGENTS.md`. The app's file also carries the `nextjs-agent-*` blocks that `next dev` writes between its `<!-- BEGIN:nextjs-agent-… -->` and `<!-- END:nextjs-agent-… -->` markers. `next dev` rewrites only what lies between them, so the app's own guide stays outside them, and whatever `next dev` writes inside them is committed with the work rather than reverted.
 
-## React Effects / useEffectEvent
-
-Norm and enforcement: repository root [AGENTS.md](../AGENTS.md) (React: Effects and useEffectEvent). Decision flow and OK/NG rules: the `coding-standards` skill.
-
 ## Shared components: compose slots, do not aggregate values in props
 
 `@publira/layouts` and `@publira/ui-components` use the Compound Component Pattern. A shared component owns only its DOM structure; each independently resolved piece of copy, navigation, branding, or action is passed as a named child slot. Keep each async slot's `<Suspense>` boundary at the call site, where its fallback size is visible.
@@ -598,7 +594,7 @@ The shape a screen takes when its copy moves into the catalog. Worked example: `
 - **A string that has to be an attribute has no boundary.** `placeholder`, `aria-label`, and `title` cannot stream, so they come from a section that already blocks, resolved as a string
 - **Keys live under the app's namespace.** Split by reader (`platform.*` / `admin.*` / `storefront.*`), then by screen. Lift a string into an area-wide section (`platform.auth.fields`) only once more than one screen uses it. The top-level list is in `locales/README.md`
 - **A zod schema carrying user-facing messages is a function of the catalog, not a module constant.** Its wording depends on the request's locale, which only a Server Action or a suspended section can resolve. Pass the same locale to `toFormErrorMessage(parsed.error, { locale })` and `rpcErrorMessage(error, fallback, { locale, overrides })`
-- **No copy announces what is missing.** A screen never says that something is not shown yet or has no field yet; an Issue to build it is filed instead. Norm: root [AGENTS.md](../AGENTS.md#user-documentation-docs). Full rule: the `writing-standards` skill
+- **No copy announces what is missing.** A screen never says that something is not shown yet or has no field yet; an Issue to build it is filed instead. Full rule: the `writing-standards` skill
 - **Never write a sentence into a `Suspense` fallback.** A fallback is part of the static shell and cannot follow the locale; use a `Skeleton` sized to the string it stands in for
 - **`metadata` becomes `generateMetadata`.** `<title>` is screen copy too. It streams separately on a route whose body already reads request data (`node_modules/next/dist/docs/`, generate-metadata / With Cache Components)
 
@@ -641,7 +637,7 @@ Icons come from `@publira/icons`, a thin wrapper around `lucide-react`. App and 
 
 The reason is not line count. A hand-written icon is drawn in its own coordinate system and stroke width, so it never matches the lucide icons standing next to it. And a path written into JSX gets copy-pasted instead of imported, so the same glyph drifts between files while the shared component that already covers it goes unused. Neither shows up in review — the markup looks fine on its own.
 
-`@publira/icons` carries no third-party brand mark: those are uploaded by the tenant, under **Third-party marks** in the [root `AGENTS.md`](../AGENTS.md#third-party-marks-uploaded-by-the-tenant-never-committed).
+`@publira/icons` carries no third-party brand mark: those are uploaded by the tenant, under **Third-party marks** in the `coding-standards` skill.
 
 ### NG (do not)
 
