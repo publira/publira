@@ -197,10 +197,12 @@ func TestContactMessageReplyEmailThreadsUnderTheEarlierEntries(t *testing.T) {
 // A thread can hold a reader's id the SMTP writer refuses, stored before such
 // ids were dropped on the way in. The answer still goes out, without it.
 func TestContactMessageReplyEmailLeavesOutAnIDTheWriterRefuses(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXRP008", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP008", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL08",
 		ReplyToEmail: "reader@example.test",
 		Body:         "Which episodes can I read without an account?",
