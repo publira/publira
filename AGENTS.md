@@ -106,12 +106,15 @@ A web edit that only follows from the backend change and has no screen of its ow
 
 The code `task gen` writes into `packages/api-client/src/gen/` travels with the `proto/` change it comes from in the same way. Splitting any of these out leaves the backend layer recording something the console cannot name, or failing to compile on its own, and stacks a frontend pull request with no screen behind it. Anything a user sees or operates as new — a screen, a form, a control, a flow that calls the new RPC — is the frontend layer, however small its diff.
 
+An Issue that spans the web apps and `mobile/` is split the same way, one pull request per client, even when it names both in one Issue and no backend change sits beneath them. The two clients are written in different languages and reviewed by different readings, and neither compiles against the other's code, so a diff that mixes them is one a reviewer has to read twice over with nothing gained by reading it at once. What they do share, the `locales/*.json` catalogs both generate their copy from, goes in the lower pull request of a stack or lands first on its own, so that each client's pull request builds on a catalog that already has its keys.
+
 No check enforces this; whether a cross-cutting change had to stay atomic, and whether a web edit has a screen of its own, is a review judgement.
 
 The stack is built with `gh stack` (`gh extension install github/gh-stack`, with `git config rerere.enabled true` so a conflict resolved in one layer replays in the layers above): `gh stack init <backend-branch>` adopts the bottom layer, `gh stack add <frontend-branch>` branches the top from it, and `gh stack rebase` and `gh stack push` take the place of `git rebase origin/main` and `git push --force-with-lease`, layer by layer. Stage by path as everywhere else; `gh stack add -Am` stages the whole tree. Where the vendored `gh-stack` skill and this section disagree, this section wins:
 
 - Open each layer with `gh pr create --base <lower-branch>`, not `gh stack submit --auto`, whose drafts take their title and body from a commit or a branch name rather than from the template. Score each layer's diff on its own (`git diff origin/main...<backend-branch>`, `git diff <backend-branch>...<frontend-branch>`).
 - `gh stack link <backend-pr> <frontend-pr>` is not optional: a base branch alone does not make the upper pull request part of a stack, and its `CI` run does not start until it is linked. Confirm with `gh stack view --json`.
+- After `gh stack link`, save the body of each pull request above the bottom again, unchanged (`gh pr edit <n> --body-file <file>`), and confirm that `gh pr view <n> --json closingIssuesReferences` names its Issue. A pull request opened with `--base <lower-branch>` and linked afterwards closes no Issue, although its body says `Fixes #N`, until its body is saved once it is in the stack, and nothing reports the missing link: the Issue simply stays open when the layer merges.
 - A fix belongs to the layer that owns it: check that layer out (`gh stack down`, `gh stack checkout <branch>`), commit there, replay the layers above with `gh stack rebase --upstack`, return with `gh stack top`, push with `gh stack push`.
 - Never `gh stack merge` or `gh pr merge`: `main` is merged through its queue, and a linked stack enters it through its top pull request, which merges every layer beneath it. Queueing the bottom first only adds a wait and a second `CI` run, so never suggest it. When a lower layer has landed on its own, `gh stack sync` rebases the rest onto `main` without replaying the merged commits.
 
@@ -159,6 +162,32 @@ Enforced by the `Check upgrade notes` job of the `Release notes` workflow for th
 A pull request whose commits carry an `Assisted-by:` trailer carries the `ai-assisted` label too, and whoever opens it applies the label: `gh pr create --label ai-assisted`, or `gh pr edit --add-label ai-assisted` when an agent's commit is pushed onto a pull request opened without one. The trailer remains the disclosure; the label carries it to the pull request list and the notification, where a reviewer decides how to read the diff — an agent's diff is fluent everywhere, including the places it did not understand. The label follows the trailers and nothing else, so it is never set on a pull request whose commits carry none.
 
 The maintenance bot in publira/agents also keeps the label in step with the trailers, adding it and removing it to match, but it is the backstop for a forgotten label and for a contributor without permission to label, not the way the label is meant to arrive. The author already knows what the commits say when the pull request is opened, so the label goes on in that same request instead of spending a bot run on writing it afterwards.
+
+### Milestones: on the Issue, never on the pull request
+
+A pull request carries no milestone; the Issue it closes carries one, and `gh pr create` is not given `--milestone`. A pull request is tied to its Issue by `Fixes #N`, so which release a change belongs to is read from the Issue's milestone, and a second copy on the pull request is one more place for the plan to disagree with itself when the Issue moves to another milestone. The rules for choosing an Issue's milestone are not an invitation to copy it onto the pull request that closes it.
+
+No check enforces this; a reviewer removes the milestone.
+
+### Links: to pages a signed-out reader can open
+
+A link written into a repository file, a pull request body, or a commit message reaches a page that a reader who is not signed in to GitHub can open today. A page that does not exist yet — a document another open pull request creates, a setting not switched on yet — is not linked; the pull request that creates the page adds the link, so the page and the link to it become reachable together. Nothing in the private `publira/ops` is linked, by URL or as `publira/ops#N`: name what it holds instead, such as the ruleset's name. A file is read from the moment it merges by readers who do not know the link was meant to start working later, and a pull request body becomes the merge commit message, where a link that 404s stays broken for good.
+
+No check enforces this; a reviewer follows the link signed out.
+
+### Issue references in a pull request body
+
+A pull request body names the Issue it closes, with `Fixes #N`, and an Issue it relates to when naming it tells the reviewer something the Issue hierarchy does not. It does not name the sibling and follow-up Issues that hierarchy already shows: every number in the body lists the pull request on that Issue's timeline and in the merge commit, which only repeats what the parent already says, and a sentence that names a follow-up with a closing keyword in front of it, such as "follow in the pull request that closes #N", closes that Issue too when this one merges.
+
+No check enforces this; a reviewer asks for the number to be removed.
+
+### Replies to review comments: once, after the fix settles
+
+A review comment is answered once, after the fix it asks for is settled: checked against the precedents and the related Issues that decide its shape, tested, and pushed. A reply posted after each attempt leaves a thread of corrections that the reviewer has to read to the end to learn what was actually done.
+
+A mistake in a comment one has already posted is corrected in that same comment: strike the wrong text through with `~~…~~` and write the correction beside it. Rewriting the comment so the mistake disappears hides from a reader who already acted on it that it was wrong, and a second comment that corrects the first splits one answer across two places; the strikethrough keeps the mistake visible and the answer in one comment.
+
+No check enforces this; it is visible only on the pull request's timeline.
 
 ## Skill packages
 
