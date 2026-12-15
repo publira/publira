@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-15
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -16,8 +16,8 @@ The steps are written for an install you run yourself, as [Installing](./2-insta
 | What | What it holds | Back it up |
 | --- | --- | --- |
 | The PostgreSQL database | Everything the install stores, and the work it still has to do | Yes |
-| The object store bucket | Every uploaded image | Yes, after the database |
-| The secret encryption keys | The keys every stored credential is sealed with | Yes, apart from the database |
+| The object store bucket | Every uploaded image, and the readers' data downloads | Yes, after the database |
+| The secret encryption keys | The keys every stored credential and secret is sealed with | Yes, apart from the database |
 | The other secrets | The role passwords, the signing keys, and the tokens the processes share | Keep them; each one can be replaced |
 | Valkey | Caches and counters | No |
 | The search engine's index | A copy of the catalog, when the search runs on OpenSearch or Elasticsearch | No; it is rebuilt from the database |
@@ -28,17 +28,25 @@ The database holds every tenant, every account, the catalog, every comment and p
 
 ### The bucket
 
-The bucket holds every image staff upload — covers, episode pages, logos, creator portraits — each one as a set of objects under `tenants/`, one per size and format. A row in the database names each object by its key, and Publira keeps nothing else in the bucket.
+The bucket holds two kinds of objects, each under a prefix of its own, and a row in the database names each object by its key:
+
+- Under `tenants/`, every image staff upload — covers, episode pages, logos, creator portraits — each one as a set of objects, one per size and format.
+- Under `data-exports/`, the copies of their data that readers asked to download, each kept until its download expires.
+
+Publira keeps nothing else in the bucket.
 
 ### The secret encryption keys
 
-`PUBLIRA_SECRET_ENCRYPTION_KEYS` and `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` are not stored anywhere in the install. The database holds every credential sealed with them:
+`PUBLIRA_SECRET_ENCRYPTION_KEYS` and `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` are not stored anywhere in the install. The database holds every value sealed with them, the same values [`db reseal`](../3-operations/12-security/1-rotating-secrets.md#3-seal-the-stored-values-again) seals again when a key is rotated:
 
-- The platform's SMTP password, the object store's secret key, the search engine's password, and the Web Push private key.
+- The platform's SMTP password, the object store's secret key, the search engine's passwords, and the Web Push private key.
 - Each tenant's own SMTP password, and its payment provider, App Store, Google Play, Firebase, Sign in with Apple, and inbound mail credentials.
-- The two-step verification secret of every tenant console administrator who turned it on.
+- The signing secret of every webhook endpoint a tenant set up.
+- The authenticator secret of everyone who turned on two-step verification with an authenticator app: tenant staff, readers, and Platform Console operators.
+- The token each Sign in with Apple link holds, which the install revokes with Apple when a reader deletes their account or removes the link.
+- The Sign in with Apple codes and tokens carried by work still waiting for the worker.
 
-A database restored without the keys has every row, but none of these can be read. The worker cannot send mail, the server cannot reach the bucket, every tenant has to enter its credentials again, and no administrator's authenticator app passes two-step verification.
+A database restored without the keys has every row, but none of these can be read. The worker cannot send mail, the server cannot reach the bucket, and every tenant has to enter its credentials again. Every member of staff, reader, and operator who turned on two-step verification with an authenticator app is refused at that step of the sign-in, until it is removed from their account. No webhook endpoint is sent anything until a Tenant admin rotates its signing secret, and no Sign in with Apple link is revoked with Apple when its reader leaves or removes it.
 
 Keep every key the list holds, including one you rotated away from while a value is still sealed with it, and keep them apart from the database backups. A copy of the database together with the keys is every credential the install stores.
 
@@ -55,7 +63,7 @@ Stop `publira worker`, back up the database and then the bucket, and start the w
 
 ### 1. Stop the worker
 
-Stop every `publira worker` replica before the database backup starts, and keep them stopped until the bucket copy has finished. The worker's purges of unused images and of readers' expired data downloads are the only things that delete objects from the bucket, and with them stopped, nothing removes an object the database backup names before the copy reaches it. Do not run `publiractl job purge-orphan-images` or `publiractl job purge-data-exports` during the backup either.
+Stop every `publira worker` replica before the database backup starts, and keep them stopped until the bucket copy has finished. The worker's purges of unused images and of readers' expired data downloads, and its erasure of each tenant an operator deleted, which deletes every object under that tenant's two prefixes, are the only things that delete objects from the bucket. With them stopped, nothing removes an object the database backup names before the copy reaches it. Do not run `publiractl job purge-orphan-images`, `publiractl job purge-data-exports`, or `publiractl job erase-tenants` during the backup either.
 
 The rest of the install keeps serving. What the worker would have done meanwhile — mail, push notifications, cache revalidation, and publishing an episode whose scheduled time arrives — waits in the database and is done as soon as the worker starts again.
 

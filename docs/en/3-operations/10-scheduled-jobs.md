@@ -2,7 +2,7 @@
 title: Scheduled and maintenance jobs
 description: What publira worker does on its own schedule, how it catches up after downtime, how it retries outgoing mail, push, and cache revalidation, and when to run a job by hand with publiractl job.
 published: 2026-10-07
-updated: 2026-12-11
+updated: 2026-12-15
 ---
 
 Everything an install does without a request is done by `publira worker`: it publishes the episodes scheduled for now, tells the web apps which cached pages a change made stale, sends mail and push notifications, rebuilds the statistics and rankings, and deletes what has passed its retention period. Nothing else has to run on a timer, and no host cron or Kubernetes CronJob is needed. This page says what runs when, how to tell which job is behind a symptom, and how to run one by hand with `publiractl job`.
@@ -269,6 +269,6 @@ Every job can be run again, and alongside the worker's own pass of it:
 | `build-data-exports` | Does nothing when no reader is waiting for a copy. One the worker is preparing is not taken up a second time |
 | `erase-tenants` | Does nothing when no tenant is waiting to be erased, or when the worker is erasing one |
 
-The one exception is timing: do not run `purge-orphan-images` or `purge-data-exports` while a backup of the bucket is being copied, as [Backup and restore](../2-deployments/9-backup-and-restore.md#1-stop-the-worker) describes.
+The one exception is timing: do not run `purge-orphan-images`, `purge-data-exports`, or `erase-tenants` while a backup of the bucket is being copied, as [Backup and restore](../2-deployments/9-backup-and-restore.md#1-stop-the-worker) describes.
 
 The publication, free reading period, day rollover, and pinned announcement jobs have no command of their own. To make them act, get the worker running.

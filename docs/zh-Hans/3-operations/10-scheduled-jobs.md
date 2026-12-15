@@ -2,8 +2,8 @@
 title: 定时任务与维护任务
 description: publira worker按自己的时间表执行哪些工作、停机后如何补做、如何重试外发的邮件、推送和缓存重新验证，以及何时使用publiractl job手动运行任务。
 published: 2026-11-03
-updated: 2026-12-11
-source_updated: 2026-12-11
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 安装实例在没有请求的情况下所做的一切都由`publira worker`完成：它发布预约在此刻发布的章节，告知Web应用哪些缓存页面因更改而过时，发送邮件和推送通知，重建统计数据和排行榜，并删除超过保留期限的内容。没有其他任何东西需要按定时器运行，也不需要主机的cron或Kubernetes CronJob。本页说明什么在何时运行、如何判断某个症状背后是哪个任务，以及如何使用`publiractl job`手动运行任务。
@@ -270,6 +270,6 @@ docker run --rm -e PUBLIRA_CONTENT_STATS_DB_URL \
 | `build-data-exports` | 没有读者在等待副本时，不做任何事。worker进程正在准备的副本不会被再次处理 |
 | `erase-tenants` | 没有等待删除的租户，或worker进程正在删除时，不做任何事 |
 
-唯一的例外是时机：在复制存储桶的备份时，请不要运行`purge-orphan-images`或`purge-data-exports`，详见[备份与恢复](../2-deployments/9-backup-and-restore.md#1-停止worker进程)。
+唯一的例外是时机：在复制存储桶的备份时，请不要运行`purge-orphan-images`、`purge-data-exports`或`erase-tenants`，详见[备份与恢复](../2-deployments/9-backup-and-restore.md#1-停止worker进程)。
 
 发布、免费阅读期、日期切换和置顶公告任务没有自己的命令。要让它们执行，请让worker进程运行起来。

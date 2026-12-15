@@ -2,8 +2,8 @@
 title: 定期ジョブとメンテナンスジョブ
 description: publira workerが自動で実行する処理と、停止後の追いつき方、メールやプッシュ通知やキャッシュの再検証の再試行、publiractl jobで手動実行すべき場面を説明します。
 published: 2026-10-29
-updated: 2026-12-11
-source_updated: 2026-12-11
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 リクエストを受けずにPubliraが行う処理は、すべて`publira worker`が担います。予約時刻を迎えたエピソードの公開、変更によって古くなったキャッシュのWebアプリへの通知、メールとプッシュ通知の送信、統計とランキングの再構築、保持期間を過ぎたデータの削除です。ほかにタイマーで動かすものはなく、ホストのcronもKubernetesのCronJobも要りません。このページでは、どの処理がいつ動くか、症状からどのジョブを調べればよいか、`publiractl job`でジョブを手動で実行する方法を説明します。
@@ -291,6 +291,6 @@ docker run --rm -e PUBLIRA_CONTENT_STATS_DB_URL \
 | `build-data-exports` | 写しを待っている読者がいなければ何もしません。ワーカーが用意している写しを重ねて用意することはありません |
 | `erase-tenants` | 消去を待っているテナントがなければ、またはワーカーが消去している最中なら、何もしません |
 
-唯一の例外は実行のタイミングです。[バックアップと復元](../2-deployments/9-backup-and-restore.md#1-ワーカーを停止する)で説明しているとおり、バケットのバックアップをコピーしている間は`purge-orphan-images`と`purge-data-exports`を実行しないでください。
+唯一の例外は実行のタイミングです。[バックアップと復元](../2-deployments/9-backup-and-restore.md#1-ワーカーを停止する)で説明しているとおり、バケットのバックアップをコピーしている間は`purge-orphan-images`、`purge-data-exports`、`erase-tenants`を実行しないでください。
 
 予約公開、無料公開期間、日付の切り替え、バナーに掲出するお知らせのジョブには、専用のコマンドがありません。これらを動かすには、ワーカーを起動してください。
