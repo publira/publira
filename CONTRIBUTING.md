@@ -197,16 +197,16 @@ A new worktree has no `node_modules/`, so its first commit fails in the `oxfmt` 
 
 ## Verifying a change
 
-Run the commands that match the area you changed, from the repository root. They are the same commands CI runs.
+Run the commands that match the area you changed, from the repository root. They are the same commands CI runs, scoped to what your change can reach: the full server and E2E suites run in the pull request's CI.
 
 | Area | Commands |
 | --- | --- |
-| `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`) |
-| `server/` | `task server:lint`, `task server:test-short`, and `task server:test` before finishing (it needs Docker for Testcontainers); `task server:build` when `cmd/` changes |
+| `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
+| `server/` | `task server:lint`, `task server:test-short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `task server:test` when the change crosses packages widely; `task server:build` when `cmd/` changes |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `task gen`, then `sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
 | `db/migrations/` | `task db:reset`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
 | `mobile/` | `task mobile:check` |
-| Behaviour that spans the web apps and the API | `task e2e` |
+| Behaviour that spans the web apps and the API | The affected specs and projects, through `task e2e -- <spec>` |
 | `docs/`, and any `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, or skill under `skills/` | `pnpm docs:check`: the pages under `docs/<locale>/`, each translation against `docs/en/`, and every link from them or between those files to a file and a heading |
 | Everything | `pnpm check` formats and lints every file type oxfmt supports, Markdown included |
 
