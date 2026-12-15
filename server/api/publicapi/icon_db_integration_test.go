@@ -4,10 +4,8 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"image"
 	"image/png"
-	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -17,11 +15,9 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
-	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/testutil"
@@ -51,19 +47,9 @@ func (s *iconStore) objectKeys() []string {
 func newIconDBEnv(t *testing.T, guards readerGuards, store storage.Provider) *publicDBEnv {
 	t.Helper()
 
-	// The client only has to exist for the requester to record: with no pool
-	// to mark a send done on, the requester leaves every send to the worker.
-	t.Setenv("PUBLIRA_WEB_STOREFRONT_INTERNAL_URL", "http://127.0.0.1:1")
-	client, err := revalidate.NewClient("test-revalidate-token-at-least-32-bytes", slog.Default())
-	if err != nil {
-		t.Fatalf("revalidate.NewClient: %v", err)
-	}
 	return newPublicDBEnvConfigured(t, guards, openMailGuard(), func(api *apiServer, db *sql.DB) {
 		api.storage = store
-		api.reval = revalidate.NewRequester(revalidate.RequesterConfig{
-			Client:  client,
-			Queries: dbmodels.New(db),
-		})
+		api.reval = recordingRequester(t, db)
 	})
 }
 
@@ -384,36 +370,4 @@ func TestDBListEpisodeCommentsCarriesTheAuthorsIcon(t *testing.T) {
 			t.Fatalf("comment %s author icon after the removal = %v, want none", comment.PublicId, comment.AuthorIconImageVariants)
 		}
 	}
-}
-
-// revalidatedTags is every cache tag the tenant's writes have recorded an
-// invalidation of.
-func (e *publicDBEnv) revalidatedTags(t *testing.T, tenant testutil.Tenant) []string {
-	t.Helper()
-
-	rows, err := e.PG.DB.QueryContext(context.Background(),
-		`SELECT payload FROM outbox_events WHERE tenant_id = $1 AND event_type = $2`,
-		tenant.ID, outbox.EventTypeNextCacheRevalidation,
-	)
-	if err != nil {
-		t.Fatalf("list cache invalidations: %v", err)
-	}
-	defer rows.Close() //nolint:errcheck
-
-	var tags []string
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
-			t.Fatalf("scan cache invalidation: %v", err)
-		}
-		var payload outbox.NextCacheRevalidationPayload
-		if err := json.Unmarshal(raw, &payload); err != nil {
-			t.Fatalf("decode cache invalidation: %v", err)
-		}
-		tags = append(tags, payload.Tags...)
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("list cache invalidations: %v", err)
-	}
-	return tags
 }

@@ -331,9 +331,11 @@ func (s *apiServer) RateEpisode(
 // changes after a reader reacts. Every client records ratings through
 // RateEpisode, so this shared boundary keeps mobile and web mutations
 // consistent.
+//
+// A rating changes the aggregate of its own series alone, and every read that
+// shows it carries that series' tag, so that tag is all a press drops.
 func seriesRatingRevalidateTags(tenantID, seriesPublicID string) []string {
 	return []string{
-		fmt.Sprintf("tenant:%s:series:detail", strings.TrimSpace(tenantID)),
 		fmt.Sprintf("tenant:%s:series:%s", strings.TrimSpace(tenantID), strings.TrimSpace(seriesPublicID)),
 	}
 }
@@ -355,9 +357,10 @@ type storedRating struct {
 // event written beside the rating rather than with it would simply be missing:
 // nothing reconciles ratings afterwards.
 //
-// A reader already at 5 adds nothing, and no event is filed. Their press is not
-// an error — they have said everything the control lets them say — so the reply
-// is the score they are already at.
+// A reader already at 5 adds nothing, so no event is filed and no cache drop is
+// owed: no read answers differently. Their press is not an error — they have
+// said everything the control lets them say — so the reply is the score they
+// are already at.
 func (s *apiServer) storeEpisodeRating(
 	ctx context.Context,
 	tenantID, userID uuid.UUID,
@@ -400,6 +403,7 @@ func (s *apiServer) storeEpisodeRating(
 	if err != nil {
 		return storedRating{}, err
 	}
+	var owed revalidate.Owed
 	if added := rating.Score - before; added > 0 {
 		eventID, idErr := uuid.NewV7()
 		if idErr != nil {
@@ -418,16 +422,16 @@ func (s *apiServer) storeEpisodeRating(
 		}); err != nil {
 			return storedRating{}, err
 		}
+		owed, err = s.reval.Record(ctx, txq, tenantID, seriesRatingRevalidateTags(tenantID.String(), episode.SeriesPublicID))
+		if err != nil {
+			return storedRating{}, err
+		}
 	}
 
 	count, err := txq.GetEpisodeRatingCount(ctx, dbmodels.GetEpisodeRatingCountParams{
 		TenantID:  tenantID,
 		EpisodeID: episode.ID,
 	})
-	if err != nil {
-		return storedRating{}, err
-	}
-	owed, err := s.reval.Record(ctx, txq, tenantID, seriesRatingRevalidateTags(tenantID.String(), episode.SeriesPublicID))
 	if err != nil {
 		return storedRating{}, err
 	}
