@@ -335,18 +335,6 @@ const OperatorDetailContent = async ({
                   })}
                 </p>
               </Field.Root>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                    <Message message="platform.operators.last_login" />
-                  </Suspense>
-                </Field.Label>
-                <p className="text-sm text-muted-foreground">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                    <Message message="platform.operators.not_fetched" />
-                  </Suspense>
-                </p>
-              </Field.Root>
             </div>
           </ConsoleSection.Root>
 
