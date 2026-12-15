@@ -342,7 +342,7 @@ describe("social sign-in", () => {
   });
 });
 
-describe("social sign-in beside the release before the __Host- prefix", () => {
+describe("social sign-in under the __Host- name", () => {
   const PREFIXED = "__Host-publira_web_storefront_sign_in";
   const PLAIN = "publira_web_storefront_sign_in";
 
@@ -360,49 +360,52 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
     vi.resetModules();
   });
 
-  it("keeps the request under both names, the plain one where the release before keeps it", async () => {
-    const { writeSignInRequest } = await import("./social-sign-in");
-
-    await writeSignInRequest(signInRequest);
-
-    expect(cookieJar.get(PREFIXED)?.options.path).toBe("/");
-    expect(cookieJar.get(PLAIN)?.options.path).toBe("/api/v1/auth");
-    expect(cookieJar.get(PLAIN)?.value).toBe(cookieJar.get(PREFIXED)?.value);
-  });
-
-  it("checks a callback against the request kept under the prefixed name, not one under the plain name", async () => {
+  /** A request sealed as a sibling host on a shared parent domain could. */
+  const plantPlainRequest = async (state: string): Promise<void> => {
     const { encryptPayload } = await import("@publira/web-session");
 
-    const { readSignInRequest, writeSignInRequest } =
-      await import("./social-sign-in");
-
-    await writeSignInRequest(signInRequest);
-
-    // What a sibling host on a shared parent domain can write.
-    const planted = { ...signInRequest, state: "planted-state" };
     cookieJar.set(PLAIN, {
       options: { path: "/api/v1/auth" },
       value: await encryptPayload(
-        planted,
+        { ...signInRequest, state },
         "a".repeat(32),
         "storefront-sign-in-request"
       ),
     });
+  };
+
+  it("keeps the request under the prefixed name alone, at the path the prefix requires", async () => {
+    const { writeSignInRequest } = await import("./social-sign-in");
+
+    await writeSignInRequest(signInRequest);
+
+    expect([...cookieJar.keys()]).toEqual([PREFIXED]);
+    expect(cookieJar.get(PREFIXED)?.options).toMatchObject({
+      path: "/",
+      sameSite: "none",
+      secure: true,
+    });
+  });
+
+  it("checks a callback against the request kept under the prefixed name, not one under the plain name", async () => {
+    const { readSignInRequest, writeSignInRequest } =
+      await import("./social-sign-in");
+
+    await writeSignInRequest(signInRequest);
+    await plantPlainRequest("planted-state");
 
     await expect(readSignInRequest()).resolves.toEqual(signInRequest);
   });
 
   it("finds no request where only the plain name holds one", async () => {
-    const { readSignInRequest, writeSignInRequest } =
-      await import("./social-sign-in");
+    const { readSignInRequest } = await import("./social-sign-in");
 
-    await writeSignInRequest(signInRequest);
-    cookieJar.delete(PREFIXED);
+    await plantPlainRequest("planted-state");
 
     await expect(readSignInRequest()).resolves.toBeNull();
   });
 
-  it("spends the request under both names", async () => {
+  it("spends the request under the prefixed name alone", async () => {
     const { clearSignInRequest, writeSignInRequest } =
       await import("./social-sign-in");
 
@@ -410,10 +413,8 @@ describe("social sign-in beside the release before the __Host- prefix", () => {
     await clearSignInRequest();
 
     expect(cookieJar.has(PREFIXED)).toBe(false);
-    expect(cookieJar.has(PLAIN)).toBe(false);
-    expect(cookieDeletions.get(PLAIN)).toEqual({
-      path: "/api/v1/auth",
-      secure: true,
-    });
+    expect([...cookieDeletions.entries()]).toEqual([
+      [PREFIXED, { path: "/", secure: true }],
+    ]);
   });
 });

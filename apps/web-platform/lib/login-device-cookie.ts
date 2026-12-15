@@ -2,7 +2,6 @@ import { loginDeviceCookie } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
 import {
   hostCookieName,
-  hostCookieWrites,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
@@ -45,11 +44,7 @@ export const writeLoginDeviceCookie = async (
   try {
     const cookieStore = await cookies();
 
-    for (const cookie of hostCookieWrites(
-      loginDeviceCookie(LOGIN_DEVICE_COOKIE_NAME, device)
-    )) {
-      cookieStore.set(cookie);
-    }
+    cookieStore.set(loginDeviceCookie(LOGIN_DEVICE_COOKIE_NAME, device));
   } catch (error) {
     console.error("[web-platform] login device cookie write failed", error);
   }

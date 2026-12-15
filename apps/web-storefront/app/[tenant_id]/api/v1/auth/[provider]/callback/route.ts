@@ -1,5 +1,5 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
-import { hostCookieDeletions } from "@publira/web-session/cookie-name";
+import { hostCookieDeletion } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -251,9 +251,7 @@ const finishDeletion = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
 
   const loginPath = await tenantLocalePath(tenantId, locale, "/login");
 

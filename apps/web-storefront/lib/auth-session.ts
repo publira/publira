@@ -6,8 +6,7 @@ import {
   sessionCookieOptions,
 } from "@publira/web-session";
 import {
-  hostCookieDeletions,
-  hostCookieWrites,
+  hostCookieDeletion,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { updateTag } from "next/cache";
@@ -48,13 +47,11 @@ export const sealPublicSessionCookie = async (
 
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieWrites({
+  cookieStore.set({
     ...sessionCookieOptions(session.expiresAt),
     name: PUBLIC_SESSION_COOKIE_NAME,
     value: sealed,
-  })) {
-    cookieStore.set(cookie);
-  }
+  });
 };
 
 /**
@@ -90,9 +87,7 @@ export const writePublicSessionCookie = async (
 export const clearPublicSessionCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(PUBLIC_SESSION_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
 
   updateTag(getPublicSessionCacheTag(PUBLIC_SESSION_COOKIE_NAME));
 };

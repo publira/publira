@@ -2,10 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   hostCookieAttributes,
-  hostCookieDeletions,
+  hostCookieDeletion,
   hostCookieName,
-  hostCookieWrites,
-  legacyCookieName,
   profileCookieName,
   readHostCookie,
 } from "./cookie-name";
@@ -93,20 +91,6 @@ describe("hostCookieAttributes", () => {
   });
 });
 
-describe("legacyCookieName", () => {
-  it("takes the prefix off", () => {
-    expect(legacyCookieName("__Host-publira_web_storefront_auth")).toBe(
-      "publira_web_storefront_auth"
-    );
-  });
-
-  it("keeps a name that has none", () => {
-    expect(legacyCookieName("publira_web_storefront_auth")).toBe(
-      "publira_web_storefront_auth"
-    );
-  });
-});
-
 const cookieJar = (values: Record<string, string>) => ({
   get: (name: string) =>
     name in values ? { value: values[name] ?? "" } : undefined,
@@ -152,45 +136,24 @@ describe("readHostCookie", () => {
   });
 });
 
-describe("hostCookieWrites", () => {
-  it("writes the prefixed name, and the plain one for the release before", () => {
-    expect(
-      hostCookieWrites({
-        name: "__Host-publira_web_storefront_auth",
-        path: "/",
-        secure: true,
-        value: "sealed",
-      })
-    ).toEqual([
-      {
-        name: "__Host-publira_web_storefront_auth",
-        path: "/",
-        secure: true,
-        value: "sealed",
-      },
-      {
-        name: "publira_web_storefront_auth",
-        path: "/",
-        secure: true,
-        value: "sealed",
-      },
-    ]);
-  });
-
-  it("writes once where the name carries no prefix", () => {
-    expect(
-      hostCookieWrites({ name: "publira_web_storefront_auth", value: "sealed" })
-    ).toEqual([{ name: "publira_web_storefront_auth", value: "sealed" }]);
-  });
-});
-
-describe("hostCookieDeletions", () => {
-  it("deletes both names with Secure and Path=/, which a browser needs before it drops a __Host- cookie", () => {
+describe("hostCookieDeletion", () => {
+  it("deletes the prefixed name alone, with the Secure and Path=/ a browser needs before it drops a __Host- cookie", () => {
     vi.stubEnv("NODE_ENV", "production");
 
-    expect(hostCookieDeletions("__Host-publira_web_storefront_auth")).toEqual([
-      { name: "__Host-publira_web_storefront_auth", path: "/", secure: true },
-      { name: "publira_web_storefront_auth", path: "/", secure: true },
-    ]);
+    expect(hostCookieDeletion("__Host-publira_web_storefront_auth")).toEqual({
+      name: "__Host-publira_web_storefront_auth",
+      path: "/",
+      secure: true,
+    });
+  });
+
+  it("deletes a development cookie without Secure", () => {
+    vi.stubEnv("NODE_ENV", "development");
+
+    expect(hostCookieDeletion("publira_web_storefront_auth")).toEqual({
+      name: "publira_web_storefront_auth",
+      path: "/",
+      secure: false,
+    });
   });
 });

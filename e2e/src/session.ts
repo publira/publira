@@ -1,4 +1,4 @@
-import type { BrowserContext, Cookie, Page } from "@playwright/test";
+import type { Cookie, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
@@ -75,27 +75,6 @@ const resolveJwtSecret = (): Uint8Array => {
   }
 
   return textEncoder.encode(secret);
-};
-
-/**
- * A sign-in cookie's names: the apps write and delete one under its `__Host-`
- * name, which is the one they read, and under the plain name it had before,
- * which the release before reads.
- */
-const signInCookieNames = (name: string): string[] => [
-  ...new Set([name, name.replace(/^__Host-/u, "")]),
-];
-
-/** Drop the sign-in cookie `name` from `context`, under both its names. */
-export const clearSignInCookie = async (
-  context: BrowserContext,
-  name: string
-): Promise<void> => {
-  await Promise.all(
-    signInCookieNames(name).map((cookieName) =>
-      context.clearCookies({ name: cookieName })
-    )
-  );
 };
 
 export const sessionCookieValue = (
@@ -207,14 +186,8 @@ export const replaceSessionCookie = async (
     sessionAudience(cookieName, payload.tenantId)
   );
 
-  await clearSignInCookie(page.context(), cookieName);
-  await page
-    .context()
-    .addCookies(
-      signInCookieNames(cookieName).map((name) =>
-        signInCookie(name, baseUrl, value)
-      )
-    );
+  await page.context().clearCookies({ name: cookieName });
+  await page.context().addCookies([signInCookie(cookieName, baseUrl, value)]);
 };
 
 /**

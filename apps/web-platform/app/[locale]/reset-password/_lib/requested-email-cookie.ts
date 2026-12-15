@@ -11,10 +11,9 @@ import { z } from "zod";
  * address stays out of access logs, browser history, and `Referer`, and so a
  * link cannot make the confirmation name an address nobody submitted.
  *
- * The name takes the `__Host-` prefix outright: no release before wrote this
- * cookie, so there is no plain name to keep reading, and a sibling host cannot
- * plant one. A page cannot delete a cookie while it renders, so `maxAge` is
- * the only thing that ends it.
+ * The name takes the `__Host-` prefix, so a sibling host cannot plant one. A
+ * page cannot delete a cookie while it renders, so `maxAge` is the only thing
+ * that ends it.
  */
 export const RESET_PASSWORD_REQUESTED_EMAIL_COOKIE = hostCookieName(
   "publira_web_platform_reset_password_email"

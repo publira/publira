@@ -1,6 +1,6 @@
 import { proveSessionRejection, resolveAuthSecret } from "@publira/web-session";
 import {
-  hostCookieDeletions,
+  hostCookieDeletion,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
 import { updateTag } from "next/cache";
@@ -47,9 +47,7 @@ export interface SessionRejectable {
 export const clearAdminSessionCookie = async (): Promise<void> => {
   const cookieStore = await cookies();
 
-  for (const cookie of hostCookieDeletions(ADMIN_SESSION_COOKIE_NAME)) {
-    cookieStore.delete(cookie);
-  }
+  cookieStore.delete(hostCookieDeletion(ADMIN_SESSION_COOKIE_NAME));
 
   await clearStepUpCookie();
   updateTag(ADMIN_SESSION_CACHE_TAG);
