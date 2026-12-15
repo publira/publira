@@ -184,19 +184,72 @@ func TestDBFollowServiceDoesNotRevealUnavailableTargets(t *testing.T) {
 	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLC", "member-follow-c@example.com", "Member C", "tenant_member")
 	draftSeries := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLC1", Title: "Draft series"})
 	draftEpisode := env.PG.SeedEpisode(t, tenant.ID, draftSeries.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLC", Title: "Draft episode", Status: testutil.EpisodeStatusPublished})
+	// The Author is credited on a series, so only the series being a draft
+	// keeps them out of the catalog.
+	draftCreator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFOLC1", Name: "Draft creator"})
+	env.PG.SeedSeriesCreator(t, tenant.ID, draftSeries.ID, draftCreator.ID, "")
 	foreignSeries := env.PG.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLC2", Title: "Foreign series", Published: true})
 	foreignEpisode := env.PG.SeedEpisode(t, otherTenant.ID, foreignSeries.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLD", Title: "Foreign episode", Status: testutil.EpisodeStatusPublished})
+	foreignCreator := env.PG.SeedCreator(t, otherTenant.ID, testutil.CreatorSeed{PublicID: "CREATORFOLC2", Name: "Foreign creator"})
+	env.PG.SeedSeriesCreator(t, otherTenant.ID, foreignSeries.ID, foreignCreator.ID, "")
 	client := env.followClient()
 
-	for _, target := range []*publirav1.FollowTarget{episodeFollowTarget(draftEpisode.ID.String()), episodeFollowTarget(foreignEpisode.ID.String()), episodeFollowTarget(uuid.NewString()), seriesFollowTarget(draftSeries.ID.String()), seriesFollowTarget(foreignSeries.ID.String()), seriesFollowTarget(uuid.NewString())} {
+	for _, target := range []*publirav1.FollowTarget{
+		episodeFollowTarget(draftEpisode.ID.String()),
+		episodeFollowTarget(foreignEpisode.ID.String()),
+		episodeFollowTarget(uuid.NewString()),
+		seriesFollowTarget(draftSeries.ID.String()),
+		seriesFollowTarget(foreignSeries.ID.String()),
+		seriesFollowTarget(uuid.NewString()),
+		creatorFollowTarget(draftCreator.ID.String()),
+		creatorFollowTarget(foreignCreator.ID.String()),
+		creatorFollowTarget(uuid.NewString()),
+	} {
 		_, err := client.Follow(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), &publirav1.FollowRequest{Tenant: tenantContext(tenant), Target: target})
 		if connect.CodeOf(err) != connect.CodeNotFound {
-			t.Fatalf("Follow %q code = %v, want not_found (err=%v)", target.Id, connect.CodeOf(err), err)
+			t.Fatalf("Follow %v %q code = %v, want not_found (err=%v)", target.Type, target.Id, connect.CodeOf(err), err)
 		}
 	}
+}
 
-	_, err := client.ListMyFollows(context.Background(), &publirav1.ListMyFollowsRequest{Tenant: tenantContext(tenant)})
-	if connect.CodeOf(err) != connect.CodeUnauthenticated {
-		t.Fatalf("anonymous ListMyFollows code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
+func TestDBFollowServiceRequiresSession(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTFOLE", "follow-e.example.com", "Follow E")
+	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLE1", Title: "Public series", Published: true})
+	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLE", Title: "Public episode", Status: testutil.EpisodeStatusPublished})
+	client := env.followClient()
+	// A target a reader can see, so the only thing refused is the missing session.
+	target := episodeFollowTarget(episode.ID.String())
+	ctx := context.Background()
+
+	for _, call := range []struct {
+		name string
+		do   func() error
+	}{
+		{"Follow", func() error {
+			_, err := client.Follow(ctx, &publirav1.FollowRequest{Tenant: tenantContext(tenant), Target: target})
+			return err
+		}},
+		{"Unfollow", func() error {
+			_, err := client.Unfollow(ctx, &publirav1.UnfollowRequest{Tenant: tenantContext(tenant), Target: target})
+			return err
+		}},
+		{"GetMyFollowStatus", func() error {
+			_, err := client.GetMyFollowStatus(ctx, &publirav1.GetMyFollowStatusRequest{Tenant: tenantContext(tenant), Target: target})
+			return err
+		}},
+		{"ListMyFollows", func() error {
+			_, err := client.ListMyFollows(ctx, &publirav1.ListMyFollowsRequest{Tenant: tenantContext(tenant)})
+			return err
+		}},
+	} {
+		if err := call.do(); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("anonymous %s code = %v, want unauthenticated (err=%v)", call.name, connect.CodeOf(err), err)
+		}
+	}
+	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_follows WHERE tenant_id = $1", tenant.ID); got != 0 {
+		t.Fatalf("episode follow rows after anonymous Follow = %d, want 0", got)
 	}
 }
