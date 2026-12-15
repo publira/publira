@@ -41,6 +41,11 @@ func TestServicePrincipalFailsClosedWhereAPersonIsNeeded(t *testing.T) {
 			t.Fatalf("requireTenantAdmin code = %v, want %v", connect.CodeOf(err), connect.CodePermissionDenied)
 		}
 	})
+	t.Run("the tenant editor role", func(t *testing.T) {
+		if _, err := s.requireTenantEditor(serviceContext(t)); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("requireTenantEditor code = %v, want %v", connect.CodeOf(err), connect.CodePermissionDenied)
+		}
+	})
 	t.Run("an admin media token", func(t *testing.T) {
 		images := []*publirattypesv1.EpisodeImage{{ImageUrl: "/images/episode.webp"}}
 		err := s.attachAdminMediaToken(serviceContext(t), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), images)
