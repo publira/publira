@@ -75,6 +75,19 @@ const renameFormData = (): FormData => {
   return formData;
 };
 
+const imageFile = () =>
+  new File([new Uint8Array([1, 2, 3])], "cover.png", { type: "image/png" });
+
+const variant = {
+  contentType: "image/webp",
+  fileSizeBytes: 1024n,
+  height: 1200,
+  label: "square_1200w",
+  url: "https://cdn.example.com/labels/LABEL001/square.webp",
+  variantType: "square",
+  width: 1200,
+};
+
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
@@ -150,6 +163,63 @@ describe("label actions", () => {
     const result = await updateLabelEyeCatchAction(null, renameFormData());
 
     expect(result?.message).toBe("Cover image updated.");
+  });
+
+  it("a rename saved with an image that came back without generated images reaches every list that shows the label", async () => {
+    mockUpdateLabel.mockResolvedValueOnce({
+      label: {
+        eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+        eyeCatchImageVariants: [],
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Renamed label",
+        publicId: "LABEL001",
+      },
+      ok: true,
+    });
+
+    const { updateLabelEyeCatchAction } = await import("./actions");
+    const formData = renameFormData();
+    formData.set("eye_catch_image", imageFile());
+    const result = await updateLabelEyeCatchAction(null, formData);
+
+    expect(result).toEqual({
+      message:
+        "The upload was accepted, but generated images could not be confirmed. Please try again.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+  });
+
+  it("a rename saved with an image that left the saved timestamp where it was reaches every list that shows the label", async () => {
+    mockUpdateLabel.mockResolvedValueOnce({
+      label: {
+        eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
+        eyeCatchImageVariants: [variant],
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Renamed label",
+        publicId: "LABEL001",
+      },
+      ok: true,
+    });
+
+    const { updateLabelEyeCatchAction } = await import("./actions");
+    const formData = renameFormData();
+    formData.set("current_eye_catch_image_updated_at", "2026-09-23T00:00:00Z");
+    formData.set("eye_catch_image", imageFile());
+    const result = await updateLabelEyeCatchAction(null, formData);
+
+    expect(result).toEqual({
+      message:
+        "The upload has not been applied. Select the image again and try again.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
   it("a rejected rename clears no cache", async () => {

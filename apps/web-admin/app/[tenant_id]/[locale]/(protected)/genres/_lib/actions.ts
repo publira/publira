@@ -498,6 +498,10 @@ export const updateGenreEyeCatchAction = async (
     return { message: result.message, ok: false };
   }
 
+  // The genre is saved whatever the checks below say about its image, so the
+  // list drops what it holds before either of them can return.
+  updateTag(genresCacheTag(tenantId));
+
   if (
     eyeCatchImageData &&
     !clearEyeCatchImage &&
@@ -520,8 +524,6 @@ export const updateGenreEyeCatchAction = async (
       ok: false,
     };
   }
-
-  updateTag(genresCacheTag(tenantId));
 
   return { message: t("admin.genres.eye_catch_updated"), ok: true };
 };
