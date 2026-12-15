@@ -50,8 +50,9 @@ func newTestAdminServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
 
 // newTestAdminServerWithStorage builds the same server against a chosen
 // storage provider, so a test that cares what was uploaded can pass one that
-// keeps the bytes.
-func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider) (*httptest.Server, sqlmock.Sqlmock) {
+// keeps the bytes. Each of configure changes the server before it starts
+// serving.
+func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider, configure ...func(*adminServer)) (*httptest.Server, sqlmock.Sqlmock) {
 	t.Helper()
 	disableRevalidationUnlessRecorded(t)
 	db, mock, err := sqlmock.New()
@@ -71,6 +72,9 @@ func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider) (*ht
 	api, err := newTestAPI(db, completions, dbmodels.New(db), provider, slog.Default(), nil, nil)
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
+	}
+	for _, configure := range configure {
+		configure(api.server)
 	}
 	server, _ := newReauthenticatedServer(t, handlerFromServer(api.server))
 	return server, mock

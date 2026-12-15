@@ -7,6 +7,7 @@ import (
 	"errors"
 	"regexp"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
@@ -463,6 +465,129 @@ func TestRevokeAccessTicketAlreadyRevoked(t *testing.T) {
 	}
 
 	// No update and no audit insert should have been expected beyond the get above.
+	assertExpectations(t, mock)
+}
+
+// tenantAuditEntries keeps the tenant entries a handler records. The recorder
+// the sqlmock server otherwise writes through logs an insert nobody expected
+// and carries on, so an entry a branch must not write would fail nothing.
+type tenantAuditEntries struct {
+	mu      sync.Mutex
+	entries []auditlog.TenantEntry
+}
+
+func (r *tenantAuditEntries) RecordPlatform(context.Context, auditlog.PlatformEntry) {}
+
+func (r *tenantAuditEntries) RecordTenant(_ context.Context, e auditlog.TenantEntry) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.entries = append(r.entries, e)
+}
+
+func (r *tenantAuditEntries) actions() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	actions := make([]string, 0, len(r.entries))
+	for _, e := range r.entries {
+		actions = append(actions, e.Action)
+	}
+	return actions
+}
+
+// newRevokeRaceClient serves RevokeAccessTicket for a ticket that is still
+// unrevoked when it is looked up and that the conditional update then finds
+// no longer revocable, as when another request revoked it in between. The
+// expectations of the re-read that follows are the caller's.
+func newRevokeRaceClient(
+	t *testing.T,
+	tenantID, ticketID uuid.UUID,
+) (publiraadminv1connect.AdminAccessTicketServiceClient, sqlmock.Sqlmock, string, *tenantAuditEntries) {
+	t.Helper()
+
+	recorded := &tenantAuditEntries{}
+	testServer, mock := newTestAdminServerWithStorage(t, &testStorageProvider{}, func(server *adminServer) {
+		server.recorder = recorded
+		server.requestScopedRecorder = false
+	})
+	actorID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+
+	expectTenantScope(mock, tenantID, now)
+	expectTenantLookup(mock, tenantID, "TENANT", now)
+	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
+		WithArgs(tenantID, ticketID).
+		WillReturnRows(sqlmock.NewRows(ticketDetailColumns()).AddRow(
+			ticketID, tenantID, "TICKET000001", uuid.Must(uuid.NewV7()), "EPISODE001", "Episode 1",
+			"SERIES001", "Series 1", uuid.Must(uuid.NewV7()), "MEMBER001", "Sample Member", "member@example.com",
+			nil, nil, nil, actorID, now,
+		))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.RevokeAccessTicketForTenant)).
+		WithArgs(tenantID, ticketID).
+		WillReturnError(sql.ErrNoRows)
+
+	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
+	return client, mock, sessionToken, recorded
+}
+
+// A ticket another request revoked between the lookup and the update comes
+// back revoked, as a double-submitted revoke expects, and only the request
+// that revoked it records the revocation.
+func TestRevokeAccessTicketRevokedConcurrently(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	ticketID := uuid.Must(uuid.NewV7())
+	client, mock, sessionToken, recorded := newRevokeRaceClient(t, tenantID, ticketID)
+
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
+		WithArgs(tenantID, ticketID).
+		WillReturnRows(sqlmock.NewRows(ticketDetailColumns()).AddRow(
+			ticketID, tenantID, "TICKET000001", uuid.Must(uuid.NewV7()), "EPISODE001", "Episode 1",
+			"SERIES001", "Series 1", uuid.Must(uuid.NewV7()), "MEMBER001", "Sample Member", "member@example.com",
+			nil, now, nil, uuid.Must(uuid.NewV7()), now.Add(-time.Hour),
+		))
+
+	resp, err := client.RevokeAccessTicket(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.RevokeAccessTicketRequest{
+		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		AccessTicketId: ticketID.String(),
+	})
+	if err != nil {
+		t.Fatalf("RevokeAccessTicket: %v", err)
+	}
+	if resp.Ticket.Status != "revoked" || resp.Ticket.RevokedAt == "" {
+		t.Fatalf("ticket status = %q (revoked_at %q), want revoked", resp.Ticket.Status, resp.Ticket.RevokedAt)
+	}
+	if got := recorded.actions(); len(got) != 0 {
+		t.Fatalf("audit entries = %v, want none", got)
+	}
+
+	assertExpectations(t, mock)
+}
+
+// A ticket that is gone by the time the update runs is not found, as it would
+// have been had it been gone at the lookup.
+func TestRevokeAccessTicketRemovedConcurrently(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	ticketID := uuid.Must(uuid.NewV7())
+	client, mock, sessionToken, recorded := newRevokeRaceClient(t, tenantID, ticketID)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
+		WithArgs(tenantID, ticketID).
+		WillReturnError(sql.ErrNoRows)
+
+	_, err := client.RevokeAccessTicket(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.RevokeAccessTicketRequest{
+		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		AccessTicketId: ticketID.String(),
+	})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+	if got := recorded.actions(); len(got) != 0 {
+		t.Fatalf("audit entries = %v, want none", got)
+	}
+
 	assertExpectations(t, mock)
 }
 
