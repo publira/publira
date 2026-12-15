@@ -2,6 +2,8 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -88,6 +90,38 @@ func TestDBRateEpisodeStoresTheWholeRatingInSingleMode(t *testing.T) {
 		"SELECT COUNT(*) FROM content_events WHERE tenant_id = $1 AND event_type = 'rating' AND series_id = $2",
 		tenant.ID, series.ID); got != 1 {
 		t.Fatalf("rating events carrying the series = %d, want 1", got)
+	}
+}
+
+// A press drops the cached reads of the series it rated and of no other, so the
+// details of every other series the tenant has stay cached, and a press that
+// raises nothing drops nothing at all.
+func TestDBRateEpisodeRevalidatesOnlyTheRatedSeries(t *testing.T) {
+	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, db *sql.DB) {
+		api.reval = recordingRequester(t, db)
+	})
+	tenant := env.seedTenant(t, "TENANTRATEV", "rate-reval.example.com", "Rate Reval")
+	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEV", "member-rate-reval@example.com", "Member", "tenant_member")
+	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEV", Title: "Public series", Published: true})
+	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEV", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
+	client := env.ratingClient()
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, member))
+
+	if _, err := client.RateEpisode(ctx, rateEpisodeRequest(tenant, episode.ID.String(), 1)); err != nil {
+		t.Fatalf("first RateEpisode: %v", err)
+	}
+	want := []string{"tenant:" + tenant.ID.String() + ":series:" + series.PublicID}
+	if got := env.revalidatedTags(t, tenant); !slices.Equal(got, want) {
+		t.Fatalf("recorded cache invalidations after the first press = %v, want %v", got, want)
+	}
+
+	// In the default mode the first press stored the whole rating, so this one
+	// changes no read.
+	if _, err := client.RateEpisode(ctx, rateEpisodeRequest(tenant, episode.ID.String(), 1)); err != nil {
+		t.Fatalf("second RateEpisode: %v", err)
+	}
+	if got := env.revalidatedTags(t, tenant); !slices.Equal(got, want) {
+		t.Fatalf("recorded cache invalidations after a press that added nothing = %v, want %v", got, want)
 	}
 }
 

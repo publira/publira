@@ -3,6 +3,7 @@ package publicapi
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"net/http/httptest"
 	"net/netip"
@@ -22,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -377,4 +379,55 @@ func mailGuardWith(perAddress, perSource platformpolicy.HourDay) *mailguard.Guar
 	policy.MailRequestsPerAddress = perAddress
 	policy.MailRequestsPerSource = perSource
 	return mailguard.New(testutil.Limiter(), platformpolicy.Fixed(policy), slog.Default())
+}
+
+// recordingRequester records the cache invalidations the server's writes owe
+// on db, where revalidatedTags reads them back, and sends none of them. It sets
+// an environment variable, so a test that uses it cannot run in parallel.
+func recordingRequester(t *testing.T, db *sql.DB) *revalidate.Requester {
+	t.Helper()
+
+	// The client only has to exist for the requester to record: with no pool
+	// to mark a send done on, the requester leaves every send to the worker.
+	t.Setenv("PUBLIRA_WEB_STOREFRONT_INTERNAL_URL", "http://127.0.0.1:1")
+	client, err := revalidate.NewClient("test-revalidate-token-at-least-32-bytes", slog.Default())
+	if err != nil {
+		t.Fatalf("revalidate.NewClient: %v", err)
+	}
+	return revalidate.NewRequester(revalidate.RequesterConfig{
+		Client:  client,
+		Queries: dbmodels.New(db),
+	})
+}
+
+// revalidatedTags is every cache tag the tenant's writes have recorded an
+// invalidation of.
+func (e *publicDBEnv) revalidatedTags(t *testing.T, tenant testutil.Tenant) []string {
+	t.Helper()
+
+	rows, err := e.PG.DB.QueryContext(context.Background(),
+		`SELECT payload FROM outbox_events WHERE tenant_id = $1 AND event_type = $2`,
+		tenant.ID, outbox.EventTypeNextCacheRevalidation,
+	)
+	if err != nil {
+		t.Fatalf("list cache invalidations: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+
+	var tags []string
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			t.Fatalf("scan cache invalidation: %v", err)
+		}
+		var payload outbox.NextCacheRevalidationPayload
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			t.Fatalf("decode cache invalidation: %v", err)
+		}
+		tags = append(tags, payload.Tags...)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("list cache invalidations: %v", err)
+	}
+	return tags
 }
