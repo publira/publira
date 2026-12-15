@@ -175,81 +175,21 @@ const DISPOSITION_BY_CODE: Readonly<Record<Code, RpcErrorDisposition>> = {
   [Code.Unknown]: "unexpected",
 };
 
-/** `NotFound` → `not_found`, matching Connect's own wire spelling. */
-const toWireName = (name: string): string =>
-  name.charAt(0).toLowerCase() +
-  name
-    .slice(1)
-    .replaceAll(/[A-Z]/gu, (character) => `_${character.toLowerCase()}`);
-
-/** `Object.values` of a numeric enum holds its names as well as its values. */
-const isCode = (value: Code | string): value is Code =>
-  typeof value === "number";
-
-const buildCodeByWireName = (): ReadonlyMap<string, Code> => {
-  const byWireName = new Map<string, Code>();
-
-  for (const value of Object.values(Code)) {
-    if (isCode(value)) {
-      byWireName.set(toWireName(Code[value]), value);
-    }
-  }
-
-  return byWireName;
-};
-
-let codeByWireName: ReadonlyMap<string, Code> | undefined;
-
-/**
- * Connect prefixes every error message with its own code, e.g.
- * `[not_found] series not found`. This reads that prefix back.
- */
-const codeFromMessagePrefix = (message: string): Code | null => {
-  const match = /^\[(?<wireName>[a-z_]+)\]/u.exec(message);
-  const wireName = match?.groups?.wireName;
-
-  if (!wireName) {
-    return null;
-  }
-
-  codeByWireName ??= buildCodeByWireName();
-
-  return codeByWireName.get(wireName) ?? null;
-};
-
-/**
- * An error that crossed a `"use cache"` boundary in development. React Flight
- * re-creates it from `name` and `message` there, so `code` and `rawMessage` are
- * gone and `instanceof ConnectError` no longer holds, but the `[code]` prefix
- * survives. A production build carries nothing but a digest: the outside
- * `catch` receives React's generic `Error`, which this does not match, so the
- * value is not an RPC error at all. That is why callers classify inside the
- * cache scope.
- *
- * The name is required, not merely the message shape. Without it any
- * `new Error("[not_found] …")` would classify as an RPC failure and stop
- * `rethrowUnclassifiedRpcError()` from doing its job.
- */
-const isRehydratedConnectError = (cause: unknown): cause is Error =>
-  cause instanceof Error && cause.name === "ConnectError";
-
 /**
  * The Connect `Code` behind a caught value, or `null` when it is not an RPC
  * error at all.
  *
  * `ConnectError` implements `Symbol.hasInstance`, so `instanceof` already works
- * across realms and duplicated module instances; the rehydrated case falls back
- * to Connect's own `[not_found]` message prefix. This function is the one place
- * in the repository that reads that prefix — call sites classify by `Code` and
- * never by message text.
+ * across realms and duplicated module instances. An error that crossed a
+ * `"use cache"` boundary is not one: React Flight re-creates it as a plain
+ * `Error`, and this answers `null` for it in development as in production, so
+ * a `catch` outside the cache scope that classifies fails in `next dev` too
+ * rather than only in production. Callers classify inside the cache scope,
+ * where the `ConnectError` is intact, and never by message text.
  */
 export const rpcErrorCode = (cause: unknown): Code | null => {
   if (cause instanceof ConnectError) {
     return cause.code;
-  }
-
-  if (isRehydratedConnectError(cause)) {
-    return codeFromMessagePrefix(cause.message);
   }
 
   return null;
@@ -350,10 +290,6 @@ export const rethrowUnclassifiedRpcError = (cause: unknown): void => {
 export const rpcErrorRawMessage = (cause: unknown): string | null => {
   if (cause instanceof ConnectError) {
     return cause.rawMessage;
-  }
-
-  if (isRehydratedConnectError(cause)) {
-    return cause.message.replace(/^\[[a-z_]+\]\s*/u, "");
   }
 
   return null;
