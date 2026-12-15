@@ -837,8 +837,6 @@ service TenantSettingsService {
   rpc UpdateTenantCommentSettings(UpdateTenantCommentSettingsRequest) returns (UpdateTenantCommentSettingsResponse) {}
   // Minimum role: tenant_auditor.
   rpc GetTenantCreatorPageSettings(GetTenantCreatorPageSettingsRequest) returns (GetTenantCreatorPageSettingsResponse) {}
-  // A save with creator_pages_show_sales true and creator_pages_enabled false
-  // is kept. The pages stay hidden until they are turned on.
   // Minimum role: tenant_admin.
   rpc UpdateTenantCreatorPageSettings(UpdateTenantCreatorPageSettingsRequest) returns (UpdateTenantCreatorPageSettingsResponse) {}
   // Minimum role: tenant_auditor.

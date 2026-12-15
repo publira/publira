@@ -83,7 +83,6 @@ func (PaymentReconciliationStatus) EnumDescriptor() ([]byte, []int) {
 	return file_publira_admin_v1_payment_reconciliation_proto_rawDescGZIP(), []int{0}
 }
 
-// Why a reconciliation failed.
 type PaymentReconciliationFailure int32
 
 const (

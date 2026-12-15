@@ -375,8 +375,6 @@ export const DeleteTenantResponseSchema: GenMessage<DeleteTenantResponse> = /*@_
   messageDesc(file_publira_platform_v1_tenant, 12);
 
 /**
- * A member of a tenant.
- *
  * @generated from message publira.platform.v1.TenantMember
  */
 export type TenantMember = Message<"publira.platform.v1.TenantMember"> & {

@@ -315,7 +315,7 @@ export type UploadLabelEyeCatchAspectImageRequest = Message<"publira.admin.v1.Up
 
   /**
    * Where in the upload the cut is taken. Omitted, the image is cut from its
-   * centre as it always has been.
+   * centre.
    *
    * @generated from field: publira.types.v1.ImageCropRect crop = 6;
    */

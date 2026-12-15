@@ -86,8 +86,7 @@ message AdminComment {
 message CommentReport {
   // The report's uuid, since a report has no public_id of its own. Nothing
   // reader-facing ever names a report, so there is no identifier here to keep
-  // out of a URL a reader could see, and AdminNotification is identified the
-  // same way.
+  // out of a URL a reader could see.
   string report_id = 1;
   // One of spam, abuse, spoiler, other, as the reporter chose it.
   string reason = 2;

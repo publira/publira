@@ -1001,7 +1001,7 @@ message UploadSeriesEyeCatchAspectImageRequest {
   bytes image_data = 4;
   string image_content_type = 5;
   // Where in the upload the cut is taken. Omitted, the image is cut from its
-  // centre as it always has been.
+  // centre.
   publira.types.v1.ImageCropRect crop = 6;
   string series_id = 7;
 }

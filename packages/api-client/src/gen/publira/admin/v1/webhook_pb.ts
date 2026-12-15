@@ -722,8 +722,6 @@ export const WebhookEventTypeSchema: GenEnum<WebhookEventType> = /*@__PURE__*/
   enumDesc(file_publira_admin_v1_webhook, 0);
 
 /**
- * How a delivery stands.
- *
  * @generated from enum publira.admin.v1.WebhookDeliveryStatus
  */
 export enum WebhookDeliveryStatus {

@@ -14,26 +14,17 @@ import 'dart:core' as $core;
 
 import 'package:protobuf/protobuf.dart' as $pb;
 
-/// Sort order of a published series list.
 class SeriesOrder extends $pb.ProtobufEnum {
   /// Same as SERIES_ORDER_PUBLISHED_AT_DESC in a list. A search gives it a
   /// meaning of its own, stated at SearchPublishedSeriesRequest.order.
   static const SeriesOrder SERIES_ORDER_UNSPECIFIED =
       SeriesOrder._(0, _omitEnumNames ? '' : 'SERIES_ORDER_UNSPECIFIED');
-
-  /// Newest published first.
   static const SeriesOrder SERIES_ORDER_PUBLISHED_AT_DESC =
       SeriesOrder._(1, _omitEnumNames ? '' : 'SERIES_ORDER_PUBLISHED_AT_DESC');
-
-  /// Oldest published first.
   static const SeriesOrder SERIES_ORDER_PUBLISHED_AT_ASC =
       SeriesOrder._(2, _omitEnumNames ? '' : 'SERIES_ORDER_PUBLISHED_AT_ASC');
-
-  /// By title, ascending.
   static const SeriesOrder SERIES_ORDER_TITLE_ASC =
       SeriesOrder._(3, _omitEnumNames ? '' : 'SERIES_ORDER_TITLE_ASC');
-
-  /// By title, descending.
   static const SeriesOrder SERIES_ORDER_TITLE_DESC =
       SeriesOrder._(4, _omitEnumNames ? '' : 'SERIES_ORDER_TITLE_DESC');
 

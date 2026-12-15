@@ -115,7 +115,6 @@ message DeleteTenantResponse {
   Tenant tenant = 1;
 }
 
-// A member of a tenant.
 message TenantMember {
   string user_public_id = 1;
   string name = 2;

@@ -21,7 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Request to check the platform setup status.
 type CheckSetupStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -58,7 +57,6 @@ func (*CheckSetupStatusRequest) Descriptor() ([]byte, []int) {
 	return file_publira_platform_v1_setup_proto_rawDescGZIP(), []int{0}
 }
 
-// Response carrying the platform setup status.
 type CheckSetupStatusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// True once the platform has been set up, meaning at least one user exists.
@@ -120,7 +118,6 @@ func (x *CheckSetupStatusResponse) GetDefaultLocale() string {
 	return ""
 }
 
-// Request to create the first operator account.
 type CreateInitialUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -220,7 +217,6 @@ func (x *CreateInitialUserRequest) GetDefaultTimezone() string {
 	return ""
 }
 
-// Response returned after the first operator account is created.
 type CreateInitialUserResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields

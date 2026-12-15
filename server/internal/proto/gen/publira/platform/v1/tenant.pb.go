@@ -779,7 +779,6 @@ func (x *DeleteTenantResponse) GetTenant() *Tenant {
 	return nil
 }
 
-// A member of a tenant.
 type TenantMember struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserPublicId  string                 `protobuf:"bytes,1,opt,name=user_public_id,json=userPublicId,proto3" json:"user_public_id,omitempty"`

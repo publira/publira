@@ -330,8 +330,7 @@ type CommentReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The report's uuid, since a report has no public_id of its own. Nothing
 	// reader-facing ever names a report, so there is no identifier here to keep
-	// out of a URL a reader could see, and AdminNotification is identified the
-	// same way.
+	// out of a URL a reader could see.
 	ReportId string `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
 	// One of spam, abuse, spoiler, other, as the reporter chose it.
 	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`

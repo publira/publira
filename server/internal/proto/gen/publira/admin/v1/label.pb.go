@@ -602,7 +602,7 @@ type UploadLabelEyeCatchAspectImageRequest struct {
 	ImageData        []byte `protobuf:"bytes,4,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	ImageContentType string `protobuf:"bytes,5,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
 	// Where in the upload the cut is taken. Omitted, the image is cut from its
-	// centre as it always has been.
+	// centre.
 	Crop *v1.ImageCropRect `protobuf:"bytes,6,opt,name=crop,proto3" json:"crop,omitempty"`
 	// The label's primary key (Label.id).
 	LabelId       string `protobuf:"bytes,7,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`

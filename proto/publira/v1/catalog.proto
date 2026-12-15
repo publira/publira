@@ -36,18 +36,13 @@ message ListPublishedLabelsResponse {
   string next_token = 3;
 }
 
-// Sort order of a published series list.
 enum SeriesOrder {
   // Same as SERIES_ORDER_PUBLISHED_AT_DESC in a list. A search gives it a
   // meaning of its own, stated at SearchPublishedSeriesRequest.order.
   SERIES_ORDER_UNSPECIFIED = 0;
-  // Newest published first.
   SERIES_ORDER_PUBLISHED_AT_DESC = 1;
-  // Oldest published first.
   SERIES_ORDER_PUBLISHED_AT_ASC = 2;
-  // By title, ascending.
   SERIES_ORDER_TITLE_ASC = 3;
-  // By title, descending.
   SERIES_ORDER_TITLE_DESC = 4;
   // By the most recent episode of each series, newest first. A series whose
   // episodes are all still unpublished sorts by its own publication instant,
@@ -330,8 +325,6 @@ message EpisodeNeighbor {
   string campaign_ends_at = 10;
 }
 
-// Episode detail for public viewing.
-// Body/content is represented as ordered images for the reader UI.
 message GetEpisodeDetailResponse {
   publira.types.v1.Episode episode = 1;
   publira.types.v1.Series series = 2;
@@ -339,7 +332,6 @@ message GetEpisodeDetailResponse {
   // EPISODE_ACCESS_AGE_RESTRICTED; preview_images stands in for them there,
   // and preview_pages for as many of them as the episode opens as a preview.
   repeated publira.types.v1.EpisodeImage images = 3;
-  // Viewer access state for this episode.
   EpisodeAccess access = 4;
   // RFC3339 end of the free window open on this episode, empty when none is.
   // A priced episode reads as free until this instant and is locked again
@@ -419,8 +411,7 @@ message PublishedCreator {
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
 // Sorted by creator name, then id. There is no order field: name order is the
-// only list the storefront needs, and a later selectable order would have to
-// carry its name in the token (see proto/README.md).
+// only list the storefront needs.
 message ListPublishedCreatorsRequest {
   publira.types.v1.TenantContext tenant = 1;
   // Max items in one page. <= 0 or > 100 falls back to 20.
@@ -441,8 +432,7 @@ message ListPublishedCreatorsResponse {
 
 // Cursor pagination for the creator's published series. Field shape and token
 // rules: proto/README.md. Sorted by title, then id. There is no order field:
-// title order is the only series list the creator page needs, and a later
-// selectable order would have to carry its name in the token.
+// title order is the only series list the creator page needs.
 message GetPublishedCreatorDetailRequest {
   publira.types.v1.TenantContext tenant = 1;
   string public_id = 2;
@@ -487,8 +477,7 @@ message PublishedLabel {
 
 // Cursor pagination for the label's published series. Field shape and token
 // rules: proto/README.md. Sorted by title, then id. There is no order field:
-// title order is the only series list the label page needs, and a later
-// selectable order would have to carry its name in the token.
+// title order is the only series list the label page needs.
 message GetPublishedLabelDetailRequest {
   publira.types.v1.TenantContext tenant = 1;
   string public_id = 2;
@@ -1114,7 +1103,7 @@ service CatalogService {
   // behavioural signals and then by publication date, so a storefront slot can
   // take the first page and a "see more" view can keep paging into the rest.
   // A tenant whose signals have not produced a snapshot yet gets the new
-  // arrivals alone, which is what the slot showed before rankings existed.
+  // arrivals alone.
   // A ranking rebuilt between two pages moves the boundary the same way an
   // unpublished series does; the token names a position, not a snapshot.
   rpc ListRecommendedSeries(ListRecommendedSeriesRequest) returns (ListRecommendedSeriesResponse) {}

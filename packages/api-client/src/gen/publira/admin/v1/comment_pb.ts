@@ -223,8 +223,7 @@ export type CommentReport = Message<"publira.admin.v1.CommentReport"> & {
   /**
    * The report's uuid, since a report has no public_id of its own. Nothing
    * reader-facing ever names a report, so there is no identifier here to keep
-   * out of a URL a reader could see, and AdminNotification is identified the
-   * same way.
+   * out of a URL a reader could see.
    *
    * @generated from field: string report_id = 1;
    */

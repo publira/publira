@@ -22,21 +22,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Sort order of a published series list.
 type SeriesOrder int32
 
 const (
 	// Same as SERIES_ORDER_PUBLISHED_AT_DESC in a list. A search gives it a
 	// meaning of its own, stated at SearchPublishedSeriesRequest.order.
-	SeriesOrder_SERIES_ORDER_UNSPECIFIED SeriesOrder = 0
-	// Newest published first.
+	SeriesOrder_SERIES_ORDER_UNSPECIFIED       SeriesOrder = 0
 	SeriesOrder_SERIES_ORDER_PUBLISHED_AT_DESC SeriesOrder = 1
-	// Oldest published first.
-	SeriesOrder_SERIES_ORDER_PUBLISHED_AT_ASC SeriesOrder = 2
-	// By title, ascending.
-	SeriesOrder_SERIES_ORDER_TITLE_ASC SeriesOrder = 3
-	// By title, descending.
-	SeriesOrder_SERIES_ORDER_TITLE_DESC SeriesOrder = 4
+	SeriesOrder_SERIES_ORDER_PUBLISHED_AT_ASC  SeriesOrder = 2
+	SeriesOrder_SERIES_ORDER_TITLE_ASC         SeriesOrder = 3
+	SeriesOrder_SERIES_ORDER_TITLE_DESC        SeriesOrder = 4
 	// By the most recent episode of each series, newest first. A series whose
 	// episodes are all still unpublished sorts by its own publication instant,
 	// which is the last thing that happened to it.
@@ -1871,8 +1866,6 @@ func (x *EpisodeNeighbor) GetCampaignEndsAt() string {
 	return ""
 }
 
-// Episode detail for public viewing.
-// Body/content is represented as ordered images for the reader UI.
 type GetEpisodeDetailResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Episode *v1.Episode            `protobuf:"bytes,1,opt,name=episode,proto3" json:"episode,omitempty"`
@@ -1881,8 +1874,7 @@ type GetEpisodeDetailResponse struct {
 	// EPISODE_ACCESS_AGE_RESTRICTED; preview_images stands in for them there,
 	// and preview_pages for as many of them as the episode opens as a preview.
 	Images []*v1.EpisodeImage `protobuf:"bytes,3,rep,name=images,proto3" json:"images,omitempty"`
-	// Viewer access state for this episode.
-	Access EpisodeAccess `protobuf:"varint,4,opt,name=access,proto3,enum=publira.v1.EpisodeAccess" json:"access,omitempty"`
+	Access EpisodeAccess      `protobuf:"varint,4,opt,name=access,proto3,enum=publira.v1.EpisodeAccess" json:"access,omitempty"`
 	// RFC3339 end of the free window open on this episode, empty when none is.
 	// A priced episode reads as free until this instant and is locked again
 	// afterwards, which is what a countdown on the reader's screen counts down
@@ -2173,8 +2165,7 @@ func (x *PublishedCreator) GetId() string {
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
 // Sorted by creator name, then id. There is no order field: name order is the
-// only list the storefront needs, and a later selectable order would have to
-// carry its name in the token (see proto/README.md).
+// only list the storefront needs.
 type ListPublishedCreatorsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -2310,8 +2301,7 @@ func (x *ListPublishedCreatorsResponse) GetNextToken() string {
 
 // Cursor pagination for the creator's published series. Field shape and token
 // rules: proto/README.md. Sorted by title, then id. There is no order field:
-// title order is the only series list the creator page needs, and a later
-// selectable order would have to carry its name in the token.
+// title order is the only series list the creator page needs.
 type GetPublishedCreatorDetailRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -2560,8 +2550,7 @@ func (x *PublishedLabel) GetPublishedSeriesCount() int32 {
 
 // Cursor pagination for the label's published series. Field shape and token
 // rules: proto/README.md. Sorted by title, then id. There is no order field:
-// title order is the only series list the label page needs, and a later
-// selectable order would have to carry its name in the token.
+// title order is the only series list the label page needs.
 type GetPublishedLabelDetailRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

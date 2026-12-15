@@ -377,7 +377,7 @@ export type CreateCreatorRequest = Message<"publira.admin.v1.CreateCreatorReques
 
   /**
    * Where in the upload the square icon is cut. Omitted, the image is cut
-   * from its centre as it always has been.
+   * from its centre.
    *
    * @generated from field: publira.types.v1.ImageCropRect icon_image_crop = 6;
    */
@@ -444,7 +444,7 @@ export type UpdateCreatorRequest = Message<"publira.admin.v1.UpdateCreatorReques
 
   /**
    * Where in the upload the square icon is cut. Omitted, the image is cut
-   * from its centre as it always has been.
+   * from its centre.
    *
    * @generated from field: publira.types.v1.ImageCropRect icon_image_crop = 8;
    */

@@ -28,8 +28,7 @@ message UpdatePageRequest {
   // read before someone else renamed the translation. Unset leaves the stored
   // title; a set one must not be blank.
   optional string title = 3;
-  // optional so title-only updates do not clear an existing true value
-  // (proto3 non-optional bool maps omitted fields to false).
+  // optional so title-only updates do not clear an existing true value.
   optional bool display_in_footer = 4;
   string locale = 5;
 }

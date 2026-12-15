@@ -93,8 +93,7 @@ export type UpdatePageRequest = Message<"publira.admin.v1.UpdatePageRequest"> & 
   title?: string | undefined;
 
   /**
-   * optional so title-only updates do not clear an existing true value
-   * (proto3 non-optional bool maps omitted fields to false).
+   * optional so title-only updates do not clear an existing true value.
    *
    * @generated from field: optional bool display_in_footer = 4;
    */

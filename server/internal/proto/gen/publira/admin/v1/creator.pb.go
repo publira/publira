@@ -660,7 +660,7 @@ type CreateCreatorRequest struct {
 	IconImageData        []byte                 `protobuf:"bytes,4,opt,name=icon_image_data,json=iconImageData,proto3" json:"icon_image_data,omitempty"`
 	IconImageContentType string                 `protobuf:"bytes,5,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
 	// Where in the upload the square icon is cut. Omitted, the image is cut
-	// from its centre as it always has been.
+	// from its centre.
 	IconImageCrop *v1.ImageCropRect `protobuf:"bytes,6,opt,name=icon_image_crop,json=iconImageCrop,proto3" json:"icon_image_crop,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -791,7 +791,7 @@ type UpdateCreatorRequest struct {
 	IconImageContentType string                 `protobuf:"bytes,6,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
 	ClearIconImage       bool                   `protobuf:"varint,7,opt,name=clear_icon_image,json=clearIconImage,proto3" json:"clear_icon_image,omitempty"`
 	// Where in the upload the square icon is cut. Omitted, the image is cut
-	// from its centre as it always has been.
+	// from its centre.
 	IconImageCrop *v1.ImageCropRect `protobuf:"bytes,8,opt,name=icon_image_crop,json=iconImageCrop,proto3" json:"icon_image_crop,omitempty"`
 	// The creator's primary key (Creator.id).
 	CreatorId     string `protobuf:"bytes,9,opt,name=creator_id,json=creatorId,proto3" json:"creator_id,omitempty"`

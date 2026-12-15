@@ -338,7 +338,7 @@ message ExportRoyaltyStatementResponse {
   bytes csv = 1;
 }
 
-// Creator royalties. Every RPC here is limited to the tenant admin role.
+// Creator royalties.
 service AdminRoyaltyService {
   // Reads the close policy. Tenants that have not selected one read as manual.
   //
