@@ -860,8 +860,6 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         ),
       );
     }
-    // The footer is the page under the list: a spinner while there is one left
-    // to read, and what went wrong when the last attempt at it failed.
     final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
     // A catalog whose every series was left out is not an empty one, so the
     // empty message waits for one that published nothing.

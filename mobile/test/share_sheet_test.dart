@@ -266,7 +266,6 @@ void main() {
 }
 
 extension<T> on Stream<T> {
-  /// This stream, then [next].
   Stream<T> followedBy(Stream<T> next) async* {
     yield* this;
     yield* next;

@@ -38,9 +38,6 @@ Uint8List applyXorKeyStream({
 }
 
 /// Runs [applyXorKeyStream] outside the UI isolate on native platforms.
-///
-/// `compute` runs its callback on the current thread on web, where Dart does
-/// not expose isolates, and moves the byte loop to a worker isolate on mobile.
 Future<Uint8List> applyXorKeyStreamInBackground({
   required Uint8List bytes,
   required List<int> key,

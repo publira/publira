@@ -52,8 +52,8 @@ class FollowControl extends StatefulWidget {
 class _FollowControlState extends State<FollowControl> {
   /// Whether the reader follows the target, and `null` while that is unknown:
   /// before the first answer, and after one that failed. An unknown state
-  /// offers to follow, which is the request the API answers the same way
-  /// whether or not the follow is already there.
+  /// offers to follow, which the API answers the same way whether or not the
+  /// follow is already there.
   bool? _following;
 
   var _loading = false;

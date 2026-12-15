@@ -5,8 +5,8 @@ import 'package:publira/tenant/tenant_brand.dart';
 
 /// Layout of what the library writes. A file written under another number is
 /// dropped rather than read, so a shape change costs the saved episodes and
-/// never a failed launch. It also covers the shape of the files themselves:
-/// authenticated sealing arrived as one of these numbers.
+/// never a failed launch. It also covers the shape of the files themselves,
+/// such as how they are sealed.
 const offlineIndexVersion = 5;
 
 /// The whole of one device's saved index: the catalog snapshot, the series

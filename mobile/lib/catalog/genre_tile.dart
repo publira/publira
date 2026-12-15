@@ -60,7 +60,6 @@ class GenreTile extends StatelessWidget {
 /// How many covers a tile holds: a 2×2 mosaic.
 const _mosaicCells = 4;
 
-/// Space between the cells of the mosaic.
 const _cellGap = 2.0;
 
 /// What a genre's tile draws in its portrait frame. The eye-catch the console

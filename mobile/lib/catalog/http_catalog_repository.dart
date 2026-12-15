@@ -795,7 +795,6 @@ class HttpCatalogRepository implements CatalogRepository {
     }
   }
 
-  /// The `publira.v1.SeriesOrder` the API is asked for.
   static pb.SeriesOrder _seriesOrder(SeriesListOrder order) => switch (order) {
     SeriesListOrder.newest => pb.SeriesOrder.SERIES_ORDER_PUBLISHED_AT_DESC,
     SeriesListOrder.updated =>

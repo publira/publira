@@ -37,10 +37,9 @@ void main() {
     WidgetTester tester, {
     AuthSession? session,
     // Four sections stand above one another, and a screen the height of a
-    // phone would leave the ones at the bottom unbuilt — a test about a
-    // section the viewport never reached proves nothing about it. A test about
-    // paging asks for [phoneSize] instead, because what it is about is the
-    // rows a reader has to scroll to reach.
+    // phone would leave the ones at the bottom unbuilt. A test about paging
+    // asks for [phoneSize] instead, because the rows a reader has to scroll to
+    // reach are what it is about.
     Size size = const Size(800, 2400),
   }) async {
     tester.view.physicalSize = size;

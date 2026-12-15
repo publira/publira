@@ -3,14 +3,9 @@ import 'package:flutter/foundation.dart';
 
 /// The Firebase project this build receives push notifications from.
 ///
-/// The values are the ones the Firebase console shows for the project's
-/// Android and iOS apps. They arrive through `--dart-define`, the way every
-/// other connection setting the app has does, rather than through a
-/// `google-services.json` / `GoogleService-Info.plist` committed to the
-/// repository: a build serves one tenant and one Firebase project, and which
-/// project that is belongs to whoever builds it. Passing the values to
-/// [FirebaseOptions] also means the Android build needs no `google-services`
-/// Gradle plugin.
+/// The values arrive through `--dart-define`, as the README's Firebase
+/// configuration describes. Passing them to [FirebaseOptions] means the
+/// Android build needs no `google-services` Gradle plugin.
 ///
 /// A build given none of them starts with no Firebase project, so push is off
 /// and the account screen leaves the switch out.

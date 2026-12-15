@@ -125,7 +125,6 @@ void main() {
       expect(param.applicationUserName, intentId);
       expect(purchases.confirmed, ['jws-2000000000000001']);
       expect(platform.finished.single.purchaseID, '2000000000000001');
-      // Nothing is sent to the web checkout.
       expect(purchases.checkouts, isEmpty);
       expect(launcher.opened, isEmpty);
     });
