@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/storage"
 )
 
-// TestAdminHandlerExposesOnlyAdminRoutes asserts that NewHandler serves the
+// TestAdminHandlerExposesOnlyAdminRoutes asserts that the handler serves the
 // admin API (AdminSeriesService, AdminAuthService) and registers none of the
 // public API (CatalogService, AuthService) or of the platform API.
 func TestAdminHandlerExposesOnlyAdminRoutes(t *testing.T) {

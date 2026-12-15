@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/logging"
 )
 
-// TestPublicHandlerExposesOnlyPublicRoutes asserts that NewHandler serves the
+// TestPublicHandlerExposesOnlyPublicRoutes asserts that the handler serves the
 // public API (CatalogService, AuthService) and registers none of the admin API
 // (AdminSeriesService, AdminAuthService).
 func TestPublicHandlerExposesOnlyPublicRoutes(t *testing.T) {

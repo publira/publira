@@ -11,9 +11,9 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// Episodes have no artwork of their own, so the episode read carries its
-// series' eye catch for the links to the neighbouring episodes, the same
-// variants the series read answers with.
+// The episode read carries its series' eye catch, the same variants the series
+// read answers with: a client draws it on the links to the neighbouring
+// episodes in place of the eye-catch an episode does not have of its own.
 func TestDBGetEpisodeDetailCarriesTheSeriesEyeCatch(t *testing.T) {
 	t.Parallel()
 

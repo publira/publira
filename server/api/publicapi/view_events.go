@@ -187,7 +187,7 @@ type resolvedContentViewTarget struct {
 	episodeID uuid.NullUUID
 }
 
-// resolveContentViewTarget mirrors resolveRatingTarget: every member-facing RPC
+// resolveContentViewTarget mirrors resolveRatingEpisode: every member-facing RPC
 // that acts on a catalog entity starts from the public query, so a foreign,
 // unpublished, or missing target, or one the calling surface may not show, is
 // NotFound before anything is written.

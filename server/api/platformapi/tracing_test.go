@@ -31,7 +31,7 @@ func TestConnectHandlerContinuesTheCallersTrace(t *testing.T) {
 	otel.SetTracerProvider(provider)
 	otel.SetTextMapPropagator(propagation.TraceContext{})
 
-	// NewHandler builds the interceptor, so it has to run after the
+	// newTestHandler builds the interceptor, so it has to run after the
 	// globals above are in place.
 	ts := newPlatformTestServer(newTestHandler(nil, nil))
 	t.Cleanup(ts.Close)
