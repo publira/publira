@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
@@ -24,6 +25,7 @@ type episodeReviewFixture struct {
 	admin     adminDBTenant
 	editor    adminDBTenant
 	auditor   adminDBTenant
+	seriesID  uuid.UUID
 	episodeID string
 	publicID  string
 }
@@ -36,7 +38,7 @@ func (e *adminDBEnv) seedEpisodeReviewFixture(t *testing.T, prefix string) episo
 	auditor := admin.as(e.PG.SeedTenantUser(t, admin.Tenant.ID, prefix+"AUDIT1", "auditor@"+prefix+".example.com", "Auditor", auth.RoleTenantAuditor))
 	series := e.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SER001", Title: "Series", Published: true})
 	episode := e.PG.SeedEpisode(t, admin.Tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: prefix + "EP0001", Title: "Episode", Status: testutil.EpisodeStatusDraft})
-	return episodeReviewFixture{admin: admin, editor: editor, auditor: auditor, episodeID: episode.ID.String(), publicID: episode.PublicID}
+	return episodeReviewFixture{admin: admin, editor: editor, auditor: auditor, seriesID: series.ID, episodeID: episode.ID.String(), publicID: episode.PublicID}
 }
 
 func (e *adminDBEnv) setEpisodeReviewRequired(t *testing.T, admin adminDBTenant, required bool) {
@@ -536,5 +538,209 @@ func TestDBOnlyATenantAdminChangesAPublishedEpisodeWhileReviewIsRequired(t *test
 	env.setEpisodeReviewRequired(t, f.admin, false)
 	if err := rename(testutil.WithBearer(ctx, f.editor.token()), "Renamed by an Editor with review off"); err != nil {
 		t.Fatalf("UpdateEpisodeTitle by an Editor with review off: %v", err)
+	}
+}
+
+// episodeReviewTrail is what a decision leaves in a tenant besides the
+// episode itself: the audit entries and the outbox events, among them the
+// notifications to followers and to the submitter.
+type episodeReviewTrail struct {
+	auditEntries int
+	outboxEvents int
+	openRounds   int
+}
+
+func (e *adminDBEnv) episodeReviewTrail(t *testing.T, tenantID uuid.UUID) episodeReviewTrail {
+	t.Helper()
+	return episodeReviewTrail{
+		auditEntries: e.countRows(t, "SELECT count(*) FROM audit_logs WHERE tenant_id = $1", tenantID),
+		outboxEvents: e.countRows(t, "SELECT count(*) FROM outbox_events WHERE tenant_id = $1", tenantID),
+		openRounds:   e.countRows(t, "SELECT count(*) FROM episode_reviews WHERE tenant_id = $1 AND decision IS NULL", tenantID),
+	}
+}
+
+// decideEpisode approves the episode, or returns it with a comment, as the
+// fixture's Tenant admin in the fixture's tenant.
+func (e *adminDBEnv) decideEpisode(f episodeReviewFixture, decision, episodeID string) error {
+	ctx := testutil.WithBearer(context.Background(), f.admin.token())
+	if decision == episodeReviewApproved {
+		_, err := e.seriesClient().ApproveEpisode(ctx, &publiraadminv1.ApproveEpisodeRequest{
+			Tenant: f.admin.tenantContext(), EpisodeId: episodeID,
+		})
+		return err
+	}
+	_, err := e.seriesClient().ReturnEpisode(ctx, &publiraadminv1.ReturnEpisodeRequest{
+		Tenant: f.admin.tenantContext(), EpisodeId: episodeID, Comment: "Fix the last page.",
+	})
+	return err
+}
+
+// Only an episode in review is decided on. Approving one again would record a
+// second approval and, for one whose time has passed, publish it again, so a
+// decision on a draft, an approved, or a returned episode is refused and
+// leaves no audit entry and no notification behind.
+func TestDBADecisionIsRefusedForAnEpisodeOutOfReview(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVOUT")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	ctx := context.Background()
+	series := env.seriesClient()
+
+	// The fixture's episode is approved with a time that has passed, so the
+	// approval publishes it and queues the notification to its followers.
+	if _, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, ScheduledAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("schedule the approved episode: %v", err)
+	}
+	if err := env.decideEpisode(f, episodeReviewApproved, f.episodeID); err != nil {
+		t.Fatalf("ApproveEpisode: %v", err)
+	}
+	if events := env.pendingOutboxEvents(t, outbox.EventTypeEpisodePublishedNotification); len(events) != 1 {
+		t.Fatalf("published notifications = %d, want 1 from the approval", len(events))
+	}
+
+	returned := env.PG.SeedEpisode(t, f.admin.Tenant.ID, f.seriesID, testutil.EpisodeSeed{PublicID: "REVOUTEP0002", Title: "Returned", Status: testutil.EpisodeStatusDraft})
+	if _, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: returned.ID.String(), ScheduledAt: time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("schedule the returned episode: %v", err)
+	}
+	if err := env.decideEpisode(f, episodeReviewReturned, returned.ID.String()); err != nil {
+		t.Fatalf("ReturnEpisode: %v", err)
+	}
+
+	draft := env.PG.SeedEpisode(t, f.admin.Tenant.ID, f.seriesID, testutil.EpisodeSeed{PublicID: "REVOUTEP0003", Title: "Draft", Status: testutil.EpisodeStatusDraft})
+
+	before := env.episodeReviewTrail(t, f.admin.Tenant.ID)
+	for _, tc := range []struct {
+		name      string
+		decision  string
+		episodeID string
+		wantState string
+	}{
+		{name: "approve an approved episode", decision: episodeReviewApproved, episodeID: f.episodeID, wantState: episodeReviewApproved},
+		{name: "return an approved episode", decision: episodeReviewReturned, episodeID: f.episodeID, wantState: episodeReviewApproved},
+		{name: "approve a returned episode", decision: episodeReviewApproved, episodeID: returned.ID.String(), wantState: episodeReviewReturned},
+		{name: "return a returned episode", decision: episodeReviewReturned, episodeID: returned.ID.String(), wantState: episodeReviewReturned},
+		{name: "approve a draft", decision: episodeReviewApproved, episodeID: draft.ID.String(), wantState: ""},
+		{name: "return a draft", decision: episodeReviewReturned, episodeID: draft.ID.String(), wantState: ""},
+	} {
+		if err := env.decideEpisode(f, tc.decision, tc.episodeID); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("%s: code = %v, want failed_precondition", tc.name, connect.CodeOf(err))
+		}
+		if got := env.storedReviewState(t, tc.episodeID); got != tc.wantState {
+			t.Fatalf("%s: review state = %q, want %q", tc.name, got, tc.wantState)
+		}
+	}
+	if after := env.episodeReviewTrail(t, f.admin.Tenant.ID); after != before {
+		t.Fatalf("trail after the refused decisions = %+v, want %+v", after, before)
+	}
+}
+
+// The listing says whether an episode is in review and the open round is what
+// a decision closes, and a decision needs both. A round already decided under
+// a listing still in review is what a concurrent decision leaves the second
+// one to find; a round left open under a listing that is not in review is not
+// one a Tenant admin can see waiting. Either is refused without a trace.
+func TestDBADecisionNeedsTheListingInReviewAndAnOpenRound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVRND")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	ctx := context.Background()
+	series := env.seriesClient()
+	at := time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339)
+
+	if _, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, ScheduledAt: at,
+	}); err != nil {
+		t.Fatalf("schedule the decided episode: %v", err)
+	}
+	if _, err := env.PG.DB.ExecContext(ctx,
+		"UPDATE episode_reviews SET decision = 'approved', decided_at = NOW() WHERE episode_id = $1 AND decision IS NULL", f.episodeID); err != nil {
+		t.Fatalf("decide the open round: %v", err)
+	}
+
+	reopened := env.PG.SeedEpisode(t, f.admin.Tenant.ID, f.seriesID, testutil.EpisodeSeed{PublicID: "REVRNDEP0002", Title: "Reopened", Status: testutil.EpisodeStatusDraft})
+	if _, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: reopened.ID.String(), ScheduledAt: at,
+	}); err != nil {
+		t.Fatalf("schedule the returned episode: %v", err)
+	}
+	if err := env.decideEpisode(f, episodeReviewReturned, reopened.ID.String()); err != nil {
+		t.Fatalf("ReturnEpisode: %v", err)
+	}
+	if _, err := env.PG.DB.ExecContext(ctx,
+		"INSERT INTO episode_reviews (id, tenant_id, episode_id) VALUES (uuidv7(), $1, $2)", f.admin.Tenant.ID, reopened.ID); err != nil {
+		t.Fatalf("open a round under the returned listing: %v", err)
+	}
+
+	before := env.episodeReviewTrail(t, f.admin.Tenant.ID)
+	for _, tc := range []struct {
+		name      string
+		decision  string
+		episodeID string
+		wantState string
+	}{
+		{name: "approve with the round decided", decision: episodeReviewApproved, episodeID: f.episodeID, wantState: episodeReviewInReview},
+		{name: "return with the round decided", decision: episodeReviewReturned, episodeID: f.episodeID, wantState: episodeReviewInReview},
+		{name: "approve with the listing returned", decision: episodeReviewApproved, episodeID: reopened.ID.String(), wantState: episodeReviewReturned},
+		{name: "return with the listing returned", decision: episodeReviewReturned, episodeID: reopened.ID.String(), wantState: episodeReviewReturned},
+	} {
+		if err := env.decideEpisode(f, tc.decision, tc.episodeID); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("%s: code = %v, want failed_precondition", tc.name, connect.CodeOf(err))
+		}
+		if got := env.storedReviewState(t, tc.episodeID); got != tc.wantState {
+			t.Fatalf("%s: review state = %q, want %q", tc.name, got, tc.wantState)
+		}
+	}
+	if after := env.episodeReviewTrail(t, f.admin.Tenant.ID); after != before {
+		t.Fatalf("trail after the refused decisions = %+v, want %+v", after, before)
+	}
+}
+
+// A Tenant admin decides on the episodes of their own tenant. Another
+// tenant's episode in review answers not_found, as one that does not exist
+// does, and stays in review with its round open.
+func TestDBADecisionIsRefusedForAnotherTenantsEpisode(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVOWN")
+	other := env.seedEpisodeReviewFixture(t, "REVOTH")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	env.setEpisodeReviewRequired(t, other.admin, true)
+
+	if _, err := env.seriesClient().UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), other.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: other.editor.tenantContext(), EpisodeId: other.episodeID, ScheduledAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("schedule the other tenant's episode: %v", err)
+	}
+
+	ownBefore := env.episodeReviewTrail(t, f.admin.Tenant.ID)
+	otherBefore := env.episodeReviewTrail(t, other.admin.Tenant.ID)
+	if otherBefore.openRounds != 1 {
+		t.Fatalf("open rounds of the other tenant = %d, want its episode in review", otherBefore.openRounds)
+	}
+	for _, decision := range []string{episodeReviewApproved, episodeReviewReturned} {
+		if err := env.decideEpisode(f, decision, other.episodeID); connect.CodeOf(err) != connect.CodeNotFound {
+			t.Fatalf("%s the other tenant's episode: code = %v, want not_found", decision, connect.CodeOf(err))
+		}
+	}
+	if got := env.storedReviewState(t, other.episodeID); got != episodeReviewInReview {
+		t.Fatalf("other tenant's review state = %q, want it still in review", got)
+	}
+	if got := env.countRows(t, "SELECT count(*) FROM episode_listings WHERE episode_id = $1 AND status = 'scheduled'", other.episodeID); got != 1 {
+		t.Fatal("other tenant's episode is no longer scheduled, want it left unpublished")
+	}
+	if after := env.episodeReviewTrail(t, other.admin.Tenant.ID); after != otherBefore {
+		t.Fatalf("other tenant's trail = %+v, want %+v", after, otherBefore)
+	}
+	if after := env.episodeReviewTrail(t, f.admin.Tenant.ID); after != ownBefore {
+		t.Fatalf("own tenant's trail = %+v, want %+v", after, ownBefore)
 	}
 }
