@@ -288,20 +288,12 @@ export default defineConfig({
     },
     {
       /**
-       * All three apps ship their document with no `lang`, and scripts write
-       * one once a locale has been read.
+       * All three apps ship their document with no `lang`, and the `<head>`
+       * script the `react/no-danger` override above allows writes one once a
+       * locale has been read.
        *
-       * Every value the attribute could take needs a read — the operator's
-       * cookie and the stored default behind it in the consoles, the URL's
-       * locale segment in `web-storefront` — and a root layout that awaits
-       * blocks the whole tree. An `<html>` attribute is never worth that, so
-       * every root layout stays synchronous and the locale reaches the script
-       * from what the browser already has: the two cookies in the consoles
-       * (`LOCALE_LANG_SCRIPT`), the path and the proxy-published default in
-       * `web-storefront` (`PATH_LOCALE_LANG_SCRIPT`).
-       *
-       * Until it runs the document names no language, and a document that
-       * carries neither source keeps naming none. A `lang` the document is not
+       * Until it runs the document names no language, and a document whose
+       * script finds no locale keeps naming none. A `lang` the document is not
        * written in tells a screen reader to pronounce the page in the wrong
        * language, which is worse for the reader this rule protects than an
        * absent one, and it is what AGENTS.md means by not misreporting an
@@ -399,7 +391,7 @@ export default defineConfig({
     "publira/no-jsx-svg": "error",
     // Fires on non-route modules whose path/name contains "page".
     "react-doctor/nextjs-missing-metadata": "off",
-    // Large form/workspace components are known debt; not for this enablement.
+    // Large form/workspace components are known debt.
     "react-doctor/no-giant-component": "off",
     // React Compiler is not enabled in next.config; keep useCallback intentional.
     "react-doctor/react-compiler-no-manual-memoization": "off",
