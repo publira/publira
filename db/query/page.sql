@@ -48,7 +48,8 @@ WHERE page_id = sqlc.arg('page_id')
 ORDER BY created_at ASC, id ASC;
 
 -- name: LockPageForTenant :one
--- Serializes the writers that must not leave a page without a translation.
+-- Serializes the writers that must not leave a page without a translation,
+-- and those that number a new version of one of its translations.
 SELECT id
 FROM pages
 WHERE id = sqlc.arg('id')
@@ -133,8 +134,9 @@ WHERE id = sqlc.arg('id') AND tenant_id = sqlc.arg('tenant_id')
 RETURNING *;
 
 -- name: GetMaxPageVersionNumberByTranslationID :one
--- The caller adds one to this to number the version it is about to create;
--- COALESCE makes the first version of a translation number 1.
+-- The caller adds one to this to number the version it is about to create,
+-- holding LockPageForTenant until it has, so that no other save reads the same
+-- number; COALESCE makes the first version of a translation number 1.
 SELECT COALESCE(MAX(version_number), 0)::int AS max_version
 FROM page_versions
 WHERE tenant_id = sqlc.arg('tenant_id')

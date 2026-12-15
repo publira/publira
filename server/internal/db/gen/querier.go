@@ -1279,8 +1279,9 @@ type Querier interface {
 	GetMaxEpisodeOrderIndexBySeriesForTenant(ctx context.Context, arg GetMaxEpisodeOrderIndexBySeriesForTenantParams) (int32, error)
 	// Where a newly created genre goes: after everything that already exists.
 	GetMaxGenreDisplayOrderForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
-	// The caller adds one to this to number the version it is about to create;
-	// COALESCE makes the first version of a translation number 1.
+	// The caller adds one to this to number the version it is about to create,
+	// holding LockPageForTenant until it has, so that no other save reads the same
+	// number; COALESCE makes the first version of a translation number 1.
 	GetMaxPageVersionNumberByTranslationID(ctx context.Context, arg GetMaxPageVersionNumberByTranslationIDParams) (int32, error)
 	// Where a newly created volume goes: after every volume the series has.
 	GetMaxVolumeOrderIndexForSeries(ctx context.Context, arg GetMaxVolumeOrderIndexForSeriesParams) (int32, error)
@@ -4211,7 +4212,8 @@ type Querier interface {
 	// takes a key share lock on the page row through its foreign key, which waits
 	// for this one and fails once it commits.
 	LockPageForDeletion(ctx context.Context, arg LockPageForDeletionParams) (LockPageForDeletionRow, error)
-	// Serializes the writers that must not leave a page without a translation.
+	// Serializes the writers that must not leave a page without a translation,
+	// and those that number a new version of one of its translations.
 	LockPageForTenant(ctx context.Context, arg LockPageForTenantParams) (uuid.UUID, error)
 	// Every version of the page. A reader's agreement takes a key share lock on
 	// the version it names through its foreign key, and publishing a version

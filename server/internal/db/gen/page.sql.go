@@ -188,8 +188,9 @@ type GetMaxPageVersionNumberByTranslationIDParams struct {
 	TranslationID uuid.UUID `json:"translation_id"`
 }
 
-// The caller adds one to this to number the version it is about to create;
-// COALESCE makes the first version of a translation number 1.
+// The caller adds one to this to number the version it is about to create,
+// holding LockPageForTenant until it has, so that no other save reads the same
+// number; COALESCE makes the first version of a translation number 1.
 func (q *Queries) GetMaxPageVersionNumberByTranslationID(ctx context.Context, arg GetMaxPageVersionNumberByTranslationIDParams) (int32, error) {
 	row := q.db.QueryRowContext(ctx, GetMaxPageVersionNumberByTranslationID, arg.TenantID, arg.TranslationID)
 	var max_version int32
@@ -940,7 +941,8 @@ type LockPageForTenantParams struct {
 	TenantID uuid.UUID `json:"tenant_id"`
 }
 
-// Serializes the writers that must not leave a page without a translation.
+// Serializes the writers that must not leave a page without a translation,
+// and those that number a new version of one of its translations.
 func (q *Queries) LockPageForTenant(ctx context.Context, arg LockPageForTenantParams) (uuid.UUID, error) {
 	row := q.db.QueryRowContext(ctx, LockPageForTenant, arg.ID, arg.TenantID)
 	var id uuid.UUID
