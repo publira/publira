@@ -63,7 +63,7 @@ Enforced by `pnpm docs:check`, which `pnpm preflight` and the `Check` job run, f
 Work on an Issue shows on the Issue for as long as it lasts: whoever takes it on is among its assignees, and its status is **In progress**. That is how the Issue list, the issues dashboard, and a repository board grouped by status tell a contributor which Issues somebody is working on and who, and how one session tells that another has already started. An agent works as the account `gh` is signed in as, so that is the account it assigns.
 
 - Before starting, read the Issue's assignees and status. An Issue assigned to someone else, or already In progress or In review, is being worked on, by a contributor or by another session: report that and leave it alone rather than starting the same work twice.
-- An Issue labelled `waiting-for-release` is left alone the same way: it depends on a change that no release tag carries yet, and it cannot ship until a release that carries it is published, which is when the label comes off.
+- An Issue labelled `waiting-for-release` is left alone the same way: it depends on a change that no release carries yet, and it cannot ship until a release that carries it is published, which is when the label comes off.
 - On starting, assign yourself, then set the status to In progress. Assigning a user moves an Issue to Todo, so the status is set after the assignment, not before it.
 - Opening the pull request moves the status on by itself: an Issue that an open pull request will close is In review, and one whose pull request is a draft stays In progress. Read the status back once the pull request is open, and set it when it did not move.
 - Merging the pull request closes the Issue as Done; there is nothing to set.

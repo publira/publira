@@ -117,9 +117,13 @@ When the blocked Issue has no parent, the `blocked by` link is the whole of it.
 Some work can ship only in a release after the one that carries its prerequisite: a privilege, a column, or an RPC that the previous release still uses is retired only once a release that no longer uses it has been tagged (**Compatibility between adjacent releases** in `AGENTS.md`). Which mark such an Issue carries depends on where the prerequisite stands:
 
 - The prerequisite's pull request is not merged yet: the Issue is `blocked by` the prerequisite's Issue, and carries no label.
-- The prerequisite's pull request is merged and no release tag carries it: the Issue carries the `waiting-for-release` label. `blocked by` now points to a closed Issue, so without the label the Issue looks ready while it is not, and the only other way to tell is to compare its acceptance criteria against the release tags. Every release is cut from `main`, so the first release published after the merge carries the prerequisite.
+- The prerequisite's pull request is merged and no release carries it: the Issue carries the `waiting-for-release` label. `blocked by` now points to a closed Issue, so without the label the Issue looks ready while it is not, and the only other way to tell is to compare its acceptance criteria against the release tags. Every release is cut from `main`, so the first release published after the merge, prereleases aside, carries the prerequisite.
 
-Apply the label when you find an Issue in the second state, while triaging or before starting it; `git tag --contains` with the prerequisite's merge commit printing nothing says no release tag carries it. Do not remove the label by hand: the maintenance bot in publira/agents removes it when the next release is published, and the Issue is ready from then on.
+A prerelease, a tag with a suffix such as `v1.0.0-rc.1`, does not count: **Two releases side by side** in `docs/en/2-deployments/10-releases.md` leaves prereleases out of what the next release keeps working with. `git tag --contains <merge commit> 'v*'` listing no tag without a suffix says no release carries the prerequisite.
+
+The label is for that wait alone. An Issue that only needs its prerequisite merged, such as the frontend Issue of a change that spans the backend and the web apps, is ready once the prerequisite lands and never carries it.
+
+Apply the label when you find an Issue in the second state, while triaging or before starting it. Do not remove it by hand: the maintenance bot in publira/agents removes it when the next release is published, and the Issue is ready from then on. The bot removes it on a prerelease as well until publira/agents#419 is fixed; put it back when that happens.
 
 ### Work that spans the backend and the web apps
 
@@ -217,7 +221,7 @@ Confirm all applicable invariants:
 - every open actionable leaf Issue has Effort
 - parent Epics have `epic`, valid Sub-issues, and no Effort
 - dependencies represent prerequisites rather than mere association
-- every open Issue whose prerequisite is merged but in no release tag has `waiting-for-release`, and none whose prerequisite is still open has it
+- every open Issue that has to ship in a release after the one carrying its prerequisite, and whose prerequisite is merged but in no release yet, has `waiting-for-release`; no other Issue has it
 - no Issue has multiple parents
 - every epic has a completion condition its Sub-issues can meet; no parent groups Issues that only share a theme
 - every prerequisite found for an Issue that has a parent sits under that parent, before the Issue it blocks
