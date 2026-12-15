@@ -304,7 +304,7 @@ func validateMailHeaders(email RenderedEmail) error {
 		if id == "" && index < 2 {
 			continue
 		}
-		if !validMsgID(id) {
+		if !ValidMessageID(id) {
 			return fmt.Errorf("%q is not a message id", id)
 		}
 	}
@@ -324,10 +324,11 @@ func validUnsubscribeURL(raw string) bool {
 	return err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host != ""
 }
 
-// validMsgID accepts the inside of an RFC 5322 msg-id: a left and a right
+// ValidMessageID accepts the inside of an RFC 5322 msg-id: a left and a right
 // part around one "@", with nothing in either that would end the header or
-// the id early.
-func validMsgID(id string) bool {
+// the id early. It is the check every Message-ID, In-Reply-To, and References
+// id of a mail has to pass for the mail to be sent.
+func ValidMessageID(id string) bool {
 	left, right, ok := strings.Cut(id, "@")
 	if !ok || left == "" || right == "" || strings.Contains(right, "@") {
 		return false

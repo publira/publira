@@ -20,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
+	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
 
@@ -177,8 +178,12 @@ func (s *apiServer) storeInboundReply(
 		s.logger.InfoContext(ctx, "inbound email names a sender an entry cannot hold and was dropped", logAttrs...)
 		return nil
 	}
+	// An id the SMTP writer refuses is not kept: every later answer names the
+	// entry's id in its thread headers, and one the writer refuses would stop
+	// each of them from being sent. The delivery key still recognises a
+	// redelivery of a mail kept without one.
 	var mailID sql.NullString
-	if id := msg.MessageID; id != "" && len(id) <= maxInboundEmailMessageIDLength && inboundprovider.ValidText(id) {
+	if id := msg.MessageID; len(id) <= maxInboundEmailMessageIDLength && internalsmtp.ValidMessageID(id) {
 		mailID = sql.NullString{String: id, Valid: true}
 	}
 	// A provider's key is unique only among that provider's deliveries, and a

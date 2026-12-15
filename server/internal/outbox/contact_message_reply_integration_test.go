@@ -194,6 +194,43 @@ func TestContactMessageReplyEmailThreadsUnderTheEarlierEntries(t *testing.T) {
 	}
 }
 
+// A thread can hold a reader's id the SMTP writer refuses, stored before such
+// ids were dropped on the way in. The answer still goes out, without it.
+func TestContactMessageReplyEmailLeavesOutAnIDTheWriterRefuses(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnv(t, ctx, "OUTBOXRP008", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTRPL08",
+		ReplyToEmail: "reader@example.test",
+		Body:         "Which episodes can I read without an account?",
+	})
+	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXRPS08", "kei@aoto.example.test", "Kei Arata")
+	first := env.storeStaffAnswer(t, ctx, author, "Every episode marked free.")
+	for _, malformed := range []string{"abc", "reply 1@reader.example.test"} {
+		env.storeEntry(t, ctx, dbmodels.CreateContactMessageEntryParams{
+			Direction: "reader",
+			Body:      "And on the app?",
+			FromEmail: sql.NullString{String: "reader@example.test", Valid: true},
+			MessageID: sql.NullString{String: malformed, Valid: true},
+		})
+	}
+	second := env.storeStaffAnswer(t, ctx, author, "The app shows the same episodes.")
+
+	mailer := &recordingMailer{}
+	if err := env.replyHandler(mailer)(ctx, env.replyEvent(t, second.ID)); err != nil {
+		t.Fatalf("contact message reply email handler: %v", err)
+	}
+
+	sent := mailer.sent[0].email
+	if sent.InReplyTo != first.MessageID.String {
+		t.Errorf("In-Reply-To = %q, want the latest id the writer accepts, %q", sent.InReplyTo, first.MessageID.String)
+	}
+	if want := []string{first.MessageID.String}; !slices.Equal(sent.References, want) {
+		t.Errorf("References = %v, want %v", sent.References, want)
+	}
+}
+
 // An author who can no longer sign in names nobody, and the tenant's own
 // Reply-To takes the reader's reply instead.
 func TestContactMessageReplyEmailFallsBackWhenTheAuthorIsGone(t *testing.T) {
