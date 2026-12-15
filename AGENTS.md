@@ -50,6 +50,21 @@ A passage that a doc comment or a test already carries is deleted outright rathe
 
 No lint covers this — no tool can tell reference from reasoning. A README section that predates the rule is a leftover, not a precedent: move it to the code or the test rather than writing a neighbour for it.
 
+## What a code comment holds
+
+A comment gives this repository's reason for the code beside it: why a value is what it is, what a naive alternative would break, in a sentence, and what was measured. That is the reasoning **What a README holds** sends to the code site, and it is all a comment is for: every line of one is read by whoever opens the file, every agent session included, and a comment that carries no reason buries the ones that do.
+
+A comment leaves out:
+
+- what the code, an identifier, or the official documentation or JSDoc of the API it calls already says. The reader can get that from the source itself, and a second copy drifts from it.
+- the alternatives weighed and rejected, and the history of the change. Those belong in the pull request body, which records its moment and is never rewritten. Saying what a naive alternative would break, and stopping there, is the reason itself.
+
+A comment is as long as the comments around it. A comment that is shortened keeps its reason: what goes is the restatement and the narration around it, not the sentence that says why.
+
+A line a tool or a test reads, such as a `Minimum role:` line in `proto/`, a `# renovate:` mark, or the reason a `//nolint` or `oxlint-disable` directive carries, is held to what that tool expects rather than to this.
+
+No lint covers this; it is a review judgement, because no tool can tell a reason from a restatement. A comment that predates the rule is a leftover, not a precedent: cut it down to its reason rather than writing a neighbour in its style.
+
 ## User documentation: `docs/`
 
 `docs/en/` and its translations beside it hold the pages the website publishes under `/docs/`, and [`docs/README.md`](docs/README.md) is the contract they are read by: the names, the URLs they map to, the frontmatter, the link rules, and how a translation follows `docs/en/`.
