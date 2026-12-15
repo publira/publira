@@ -2,7 +2,7 @@
 title: Your account
 description: Change the email address you sign in to the console with, and protect your account with two-step verification, a passkey, and recovery codes.
 published: 2026-10-07
-updated: 2026-12-12
+updated: 2026-12-15
 ---
 
 Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has two cards: **Change the email address** and **Two-step verification**.
@@ -80,7 +80,7 @@ From then on, the screen after your password offers **Use a passkey** first. Cho
 
 A passkey answers within the same five minutes as a code, and a passkey the console refuses counts toward the same lock as a wrong code. The browser saying it cannot use a passkey, a prompt you closed or that timed out, and a passkey the console does not recognize each leave a message on the screen, and the code field is still one click away.
 
-A passkey belongs to the tenant's domain when the console is served on that domain or under it, as `admin.<domain>` is, and to the console's own host otherwise. If the operator changes the tenant's domain, or moves the console onto or off it, the console stops offering the passkeys created before. If you also have an authenticator app, sign in with it or a recovery code. If a passkey was your only second factor, the console signs you in on your password alone, or, if you are a Tenant admin the operator requires two-step verification of, asks you to set it up again.
+A passkey belongs to the console's own host, wherever the console is served, and never to the tenant's domain, even when the console is under it as `admin.<domain>` is. If the operator moves the console to another host, by giving it a new admin domain or by changing the domain of a tenant whose console is on `admin.<domain>`, the console stops offering the passkeys created before. A new domain for a tenant whose console has an admin domain of its own leaves the console where it is, and its passkeys working. If you also have an authenticator app, sign in with it or a recovery code. If a passkey was your only second factor, the console signs you in on your password alone, or, if you are a Tenant admin the operator requires two-step verification of, asks you to set it up again.
 
 ### Recovery codes
 
