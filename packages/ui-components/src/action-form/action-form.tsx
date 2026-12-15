@@ -348,42 +348,6 @@ export const ActionFormPending = ({
   children: ReactNode;
 }): ReactNode => (useOwnSubmissionPending() ? children : null);
 
-/**
- * A form component that encapsulates `useActionState`.
- *
- * **Node mode** — pass a ReactNode as `children`. The message the Action
- * returns is rendered for you; the submit control is one of the children, so
- * its wording and its classes sit on the element itself:
- *
- * ```tsx
- * <ActionForm.Root action={myAction}>
- *   <Field.Root>...</Field.Root>
- *   <ActionForm.Submit className="w-full">
- *     <ActionForm.Idle>Save</ActionForm.Idle>
- *     <ActionForm.Pending>Saving...</ActionForm.Pending>
- *   </ActionForm.Submit>
- * </ActionForm.Root>
- * ```
- *
- * **Render-function mode** — place the message yourself, and read the state
- * the Action returned. The message goes in a `FormMessageRegion`, rendered
- * whether or not there is one, so that screen readers announce it:
- *
- * ```tsx
- * <ActionForm.Root action={myAction}>
- *   {({ isPending, state }) => (
- *     <>
- *       <Field.Root>...</Field.Root>
- *       <FormMessageRegion variant={state?.ok ? "success" : "destructive"}>
- *         {state?.message}
- *       </FormMessageRegion>
- *       <Button disabled={isPending} type="submit">Save</Button>
- *     </>
- *   )}
- * </ActionForm.Root>
- * ```
- */
-
 type ActionFormRenderFunction<State extends ActionFormResult> = (
   props: ActionFormRenderProps<State>
 ) => ReactNode;
@@ -429,6 +393,41 @@ export interface ActionFormProps<
   showSuccess?: boolean;
 }
 
+/**
+ * A form component that encapsulates `useActionState`.
+ *
+ * **Node mode** — pass a ReactNode as `children`. The message the Action
+ * returns is rendered for you; the submit control is one of the children, so
+ * its wording and its classes sit on the element itself:
+ *
+ * ```tsx
+ * <ActionForm.Root action={myAction}>
+ *   <Field.Root>...</Field.Root>
+ *   <ActionForm.Submit className="w-full">
+ *     <ActionForm.Idle>Save</ActionForm.Idle>
+ *     <ActionForm.Pending>Saving...</ActionForm.Pending>
+ *   </ActionForm.Submit>
+ * </ActionForm.Root>
+ * ```
+ *
+ * **Render-function mode** — place the message yourself, and read the state
+ * the Action returned. The message goes in a `FormMessageRegion`, rendered
+ * whether or not there is one, so that screen readers announce it:
+ *
+ * ```tsx
+ * <ActionForm.Root action={myAction}>
+ *   {({ isPending, state }) => (
+ *     <>
+ *       <Field.Root>...</Field.Root>
+ *       <FormMessageRegion variant={state?.ok ? "success" : "destructive"}>
+ *         {state?.message}
+ *       </FormMessageRegion>
+ *       <Button disabled={isPending} type="submit">Save</Button>
+ *     </>
+ *   )}
+ * </ActionForm.Root>
+ * ```
+ */
 export const ActionForm = <State extends ActionFormResult = ActionFormResult>({
   action,
   children,
