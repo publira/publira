@@ -431,3 +431,17 @@ func (e *publicDBEnv) revalidatedTags(t *testing.T, tenant testutil.Tenant) []st
 	}
 	return tags
 }
+
+// revalidatedTagCount is how many recorded invalidations name tag. A record
+// names each of its tags once, so this counts the writes that owed its drop.
+func (e *publicDBEnv) revalidatedTagCount(t *testing.T, tenant testutil.Tenant, tag string) int {
+	t.Helper()
+
+	count := 0
+	for _, recorded := range e.revalidatedTags(t, tenant) {
+		if recorded == tag {
+			count++
+		}
+	}
+	return count
+}

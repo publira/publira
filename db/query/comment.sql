@@ -597,19 +597,25 @@ RETURNING *;
 -- The author's own deletion. It applies to a comment staff had removed too,
 -- since the author still sees that comment unchanged. The removal columns
 -- are cleared because no removal is in force on a withdrawn row any more;
--- audit_logs keeps what staff did and why.
-UPDATE episode_comments
+-- audit_logs keeps what staff did and why. withdraws_publication is read from
+-- the row as this update found it, and says whether the comment was on the
+-- episode's public list, whose cached copy is then stale.
+UPDATE episode_comments c
 SET status = 'withdrawn',
     withdrawn_at = NOW(),
     hidden_at = NULL,
     hidden_by = NULL,
     hidden_reason = NULL,
     updated_at = NOW()
-WHERE tenant_id = sqlc.arg('tenant_id')
-    AND user_id = sqlc.arg('user_id')
-    AND id = sqlc.arg('id')
-    AND status <> 'withdrawn'
-RETURNING *;
+FROM episodes e
+WHERE e.id = c.episode_id
+    AND c.tenant_id = sqlc.arg('tenant_id')
+    AND c.user_id = sqlc.arg('user_id')
+    AND c.id = sqlc.arg('id')
+    AND c.status <> 'withdrawn'
+RETURNING c.*,
+    (old.status = 'published')::boolean AS withdraws_publication,
+    e.public_id AS episode_public_id;
 
 -- name: DeleteEpisodeCommentByIDForTenant :execrows
 -- The irreversible removal staff reach for when the text must not be retained

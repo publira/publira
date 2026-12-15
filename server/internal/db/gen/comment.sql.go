@@ -1600,18 +1600,22 @@ func (q *Queries) RestoreEpisodeCommentByIDForTenant(ctx context.Context, arg Re
 }
 
 const WithdrawEpisodeCommentForUser = `-- name: WithdrawEpisodeCommentForUser :one
-UPDATE episode_comments
+UPDATE episode_comments c
 SET status = 'withdrawn',
     withdrawn_at = NOW(),
     hidden_at = NULL,
     hidden_by = NULL,
     hidden_reason = NULL,
     updated_at = NOW()
-WHERE tenant_id = $1
-    AND user_id = $2
-    AND id = $3
-    AND status <> 'withdrawn'
-RETURNING id, tenant_id, public_id, episode_id, user_id, body, status, approved_by, hidden_by, hidden_reason, created_at, updated_at, published_at, hidden_at, withdrawn_at, open_report_count
+FROM episodes e
+WHERE e.id = c.episode_id
+    AND c.tenant_id = $1
+    AND c.user_id = $2
+    AND c.id = $3
+    AND c.status <> 'withdrawn'
+RETURNING c.id, c.tenant_id, c.public_id, c.episode_id, c.user_id, c.body, c.status, c.approved_by, c.hidden_by, c.hidden_reason, c.created_at, c.updated_at, c.published_at, c.hidden_at, c.withdrawn_at, c.open_report_count,
+    (old.status = 'published')::boolean AS withdraws_publication,
+    e.public_id AS episode_public_id
 `
 
 type WithdrawEpisodeCommentForUserParams struct {
@@ -1620,13 +1624,36 @@ type WithdrawEpisodeCommentForUserParams struct {
 	ID       uuid.UUID `json:"id"`
 }
 
+type WithdrawEpisodeCommentForUserRow struct {
+	ID                   uuid.UUID      `json:"id"`
+	TenantID             uuid.UUID      `json:"tenant_id"`
+	PublicID             string         `json:"public_id"`
+	EpisodeID            uuid.UUID      `json:"episode_id"`
+	UserID               uuid.UUID      `json:"user_id"`
+	Body                 string         `json:"body"`
+	Status               string         `json:"status"`
+	ApprovedBy           uuid.NullUUID  `json:"approved_by"`
+	HiddenBy             uuid.NullUUID  `json:"hidden_by"`
+	HiddenReason         sql.NullString `json:"hidden_reason"`
+	CreatedAt            time.Time      `json:"created_at"`
+	UpdatedAt            time.Time      `json:"updated_at"`
+	PublishedAt          sql.NullTime   `json:"published_at"`
+	HiddenAt             sql.NullTime   `json:"hidden_at"`
+	WithdrawnAt          sql.NullTime   `json:"withdrawn_at"`
+	OpenReportCount      int32          `json:"open_report_count"`
+	WithdrawsPublication bool           `json:"withdraws_publication"`
+	EpisodePublicID      string         `json:"episode_public_id"`
+}
+
 // The author's own deletion. It applies to a comment staff had removed too,
 // since the author still sees that comment unchanged. The removal columns
 // are cleared because no removal is in force on a withdrawn row any more;
-// audit_logs keeps what staff did and why.
-func (q *Queries) WithdrawEpisodeCommentForUser(ctx context.Context, arg WithdrawEpisodeCommentForUserParams) (EpisodeComment, error) {
+// audit_logs keeps what staff did and why. withdraws_publication is read from
+// the row as this update found it, and says whether the comment was on the
+// episode's public list, whose cached copy is then stale.
+func (q *Queries) WithdrawEpisodeCommentForUser(ctx context.Context, arg WithdrawEpisodeCommentForUserParams) (WithdrawEpisodeCommentForUserRow, error) {
 	row := q.db.QueryRowContext(ctx, WithdrawEpisodeCommentForUser, arg.TenantID, arg.UserID, arg.ID)
-	var i EpisodeComment
+	var i WithdrawEpisodeCommentForUserRow
 	err := row.Scan(
 		&i.ID,
 		&i.TenantID,
@@ -1644,6 +1671,8 @@ func (q *Queries) WithdrawEpisodeCommentForUser(ctx context.Context, arg Withdra
 		&i.HiddenAt,
 		&i.WithdrawnAt,
 		&i.OpenReportCount,
+		&i.WithdrawsPublication,
+		&i.EpisodePublicID,
 	)
 	return i, err
 }

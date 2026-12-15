@@ -359,11 +359,13 @@ func TestDBListEpisodeCommentsCarriesTheAuthorsIcon(t *testing.T) {
 	}
 
 	// The list a storefront has cached carries the icon's URL, which stops
-	// answering once the icon is replaced, so the change owes its drop.
-	env.deleteMyIcon(t, tenant, withIcon)
+	// answering once the icon is replaced, so the change owes its drop. The
+	// posts above owe the same tag, so only a record made by the removal counts.
 	want := commentListRevalidateTags(tenant.ID, episode.PublicID)[0]
-	if tags := env.revalidatedTags(t, tenant); !slices.Contains(tags, want) {
-		t.Fatalf("recorded cache invalidations = %v, want %s", tags, want)
+	before := env.revalidatedTagCount(t, tenant, want)
+	env.deleteMyIcon(t, tenant, withIcon)
+	if got := env.revalidatedTagCount(t, tenant, want); got != before+1 {
+		t.Fatalf("recorded invalidations of %s = %d, want %d", want, got, before+1)
 	}
 	for _, comment := range env.listComments(t, tenant, episode.ID.String(), 0, "").Comments {
 		if len(comment.AuthorIconImageVariants) != 0 {

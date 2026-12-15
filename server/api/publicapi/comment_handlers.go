@@ -464,10 +464,11 @@ func enqueueStaffCommentNotification(
 
 // storeComment writes the comment and, in the same transaction, whichever
 // follow-on write its status calls for: the alert that tells staff a comment is
-// waiting in the approval queue, or the engagement event a comment that is
-// already public has earned. One transaction, so a queue entry nobody is told
-// about cannot outlive the request that made it, and neither can a public
-// comment the reader's own history never records.
+// waiting in the approval queue, or, for a comment that is already public, the
+// engagement event it has earned and the drop of the episode's cached comment
+// list. One transaction, so a queue entry nobody is told about cannot outlive
+// the request that made it, and neither can a public comment the reader's own
+// history never records or a storefront never shows.
 //
 // The public ID is generated here rather than by the caller: a collision is
 // resolved by retrying the insert, and inside a transaction that retry has to
@@ -491,6 +492,7 @@ func (s *apiServer) storeComment(
 	if err != nil {
 		return dbmodels.EpisodeComment{}, err
 	}
+	var owed revalidate.Owed
 	if params.Status == commentStatusPending {
 		if err := enqueueStaffCommentNotification(
 			ctx, txq, outbox.EventTypeCommentAwaitingApprovalNotification, params.TenantID, subject, s.now(),
@@ -505,10 +507,14 @@ func (s *apiServer) storeComment(
 		if err := tenantwebhooks.QueueCommentPosted(ctx, txq, params.TenantID, comment.ID); err != nil {
 			return dbmodels.EpisodeComment{}, err
 		}
+		if owed, err = s.reval.Record(ctx, txq, params.TenantID, commentListRevalidateTags(params.TenantID, subject.episodePublicID)); err != nil {
+			return dbmodels.EpisodeComment{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return dbmodels.EpisodeComment{}, err
 	}
+	s.reval.Send(ctx, owed)
 	return comment, nil
 }
 
@@ -663,6 +669,10 @@ func (s *apiServer) PostEpisodeComment(
 // The row is kept in the 'withdrawn' state instead of being removed, so staff
 // can still read a comment whose author took it down while a report about it is
 // open; the retention purge is what finally deletes it.
+//
+// Withdrawing a published comment owes the drop of the episode's cached comment
+// list, recorded in the transaction of the withdrawal. A comment awaiting
+// approval or removed by staff was never on that list, so it owes none.
 func (s *apiServer) WithdrawEpisodeComment(
 	ctx context.Context,
 	req *publirav1.WithdrawEpisodeCommentRequest,
@@ -676,7 +686,14 @@ func (s *apiServer) WithdrawEpisodeComment(
 		return nil, err
 	}
 
-	_, err = s.queriesFor(ctx).WithdrawEpisodeCommentForUser(ctx, dbmodels.WithdrawEpisodeCommentForUserParams{
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin comment withdrawal transaction", err, "tenant_id", tenant.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	withdrawn, err := txq.WithdrawEpisodeCommentForUser(ctx, dbmodels.WithdrawEpisodeCommentForUserParams{
 		TenantID: tenant.ID,
 		UserID:   user.ID,
 		ID:       commentID,
@@ -690,6 +707,18 @@ func (s *apiServer) WithdrawEpisodeComment(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to withdraw episode comment", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
+
+	var owed revalidate.Owed
+	if withdrawn.WithdrawsPublication {
+		if owed, err = s.reval.Record(ctx, txq, tenant.ID, commentListRevalidateTags(tenant.ID, withdrawn.EpisodePublicID)); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for a withdrawn comment", err, "tenant_id", tenant.ID.String(), "comment_id", commentID.String())
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit comment withdrawal", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	s.reval.Send(ctx, owed)
 
 	return noStorePrivateResponse(ctx, &publirav1.WithdrawEpisodeCommentResponse{}), nil
 }
@@ -773,9 +802,11 @@ func (s *apiServer) autoHideReportedComment(
 // commentListRevalidateTags names the storefront's cached comment list for one
 // episode.
 //
-// A comment the report threshold removed is gone from every answer this API
-// gives, but the section a reader sees is served from a cached page, so the
-// removal only reaches them once that entry is dropped.
+// A comment published, withdrawn, or removed by the report threshold changes
+// the answer this API gives at once, but the section a reader sees is served
+// from a cached page, so the change only reaches them once that entry is
+// dropped. The storefront's own actions drop it too; the record here is for
+// every other client of this API, such as the mobile app.
 func commentListRevalidateTags(tenantID uuid.UUID, episodePublicID string) []string {
 	return []string{fmt.Sprintf("tenant:%s:episode:%s:comments", tenantID.String(), episodePublicID)}
 }

@@ -5746,8 +5746,10 @@ type Querier interface {
 	// The author's own deletion. It applies to a comment staff had removed too,
 	// since the author still sees that comment unchanged. The removal columns
 	// are cleared because no removal is in force on a withdrawn row any more;
-	// audit_logs keeps what staff did and why.
-	WithdrawEpisodeCommentForUser(ctx context.Context, arg WithdrawEpisodeCommentForUserParams) (EpisodeComment, error)
+	// audit_logs keeps what staff did and why. withdraws_publication is read from
+	// the row as this update found it, and says whether the comment was on the
+	// episode's public list, whose cached copy is then stale.
+	WithdrawEpisodeCommentForUser(ctx context.Context, arg WithdrawEpisodeCommentForUserParams) (WithdrawEpisodeCommentForUserRow, error)
 	// The open round of an episode taken back to a draft. It was decided by no one
 	// and says nothing, so it is deleted rather than kept beside the rounds that
 	// were.
