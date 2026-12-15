@@ -579,12 +579,14 @@ func TestAdminMfaVerifyLocksTheAccountAfterRepeatedFailures(t *testing.T) {
 		}
 	}
 
-	// The lock holds even for the code that would otherwise be right.
+	// The lock holds even for a code that would otherwise be right. The
+	// enrollment spent the current step, so a code from it would be refused
+	// as a reuse with no lock at all; the next one is still unspent.
 	login := mfaLogin(t, env, tenant)
 	_, err := env.authClient().VerifyMfa(context.Background(), &publiraadminv1.AdminAuthServiceVerifyMfaRequest{
 		Tenant:         tenant.tenantContext(),
 		ChallengeToken: login.MfaChallenge.Token,
-		Code:           mfaCode(t, secret),
+		Code:           mfaNextCode(t, secret),
 	})
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("VerifyMfa while locked = %v, want resource exhausted (err=%v)", connect.CodeOf(err), err)
