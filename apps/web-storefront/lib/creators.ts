@@ -51,12 +51,7 @@ export interface PublishedCreatorListResult {
   nextToken: string;
 }
 
-/**
- * The generated `PublishedCreator` fields {@link mapPublishedCreator} reads.
- * Naming them against the message type is what makes a proto rename fail here —
- * a restated structural type keeps compiling, and the creator page then renders
- * a nameless creator with no profile text and nothing pointing at the cause.
- */
+/** The generated `PublishedCreator` fields {@link mapPublishedCreator} reads. */
 type RawPublishedCreator = Pick<
   PublishedCreator,
   | "iconImageUrl"
@@ -78,11 +73,6 @@ const mapPublishedCreator = (
   seriesCount: creator.publishedSeriesCount ?? 0,
 });
 
-/**
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`.
- */
 export const listPublishedCreators = async (
   tenantId: string,
   {
@@ -143,8 +133,7 @@ export const listPublishedCreators = async (
  * Only the name is matched: a biography that mentions another creator would
  * otherwise answer a name search with someone the reader did not ask for.
  *
- * Cursor pagination as {@link listPublishedCreators}, plus the rule that a token
- * belongs to the query it was built for.
+ * A token belongs to the query it was built for.
  */
 export const searchPublishedCreators = async (
   tenantId: string,
@@ -206,8 +195,7 @@ export const searchPublishedCreators = async (
  * returns `not_found` or `permission_denied` for those and the public site
  * must not tell them apart.
  *
- * `ok: false` when the fetch itself failed. Neither case throws: a `"use cache"`
- * fill that throws fails the whole request.
+ * `ok: false` when the fetch itself failed.
  *
  * Related series are one cursor page. Pass the previous response's token to
  * move; the first call (empty token) is enough to render the creator.

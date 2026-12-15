@@ -71,10 +71,6 @@ export const loadStorefrontClientMessages = async (
  * scope, where the locale has to be part of the cache key, and a Server Action,
  * where `next/root-params` is unavailable. A Server Component uses
  * `getMessages()` from `lib/get-messages.ts`, which resolves the locale for it.
- *
- * What comes back resolves a string. Copy that is rendered as a node is a
- * `<Message>` behind its own `<Suspense>` instead, which is what keeps one
- * string's wait off the rest of the screen.
  */
 export const getMessagesFor = async (
   locale: Locale

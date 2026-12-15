@@ -48,12 +48,7 @@ export interface ListMyFollowUpdatesInput {
   locale: Locale;
 }
 
-/**
- * The generated `FollowUpdate` fields {@link mapFollowUpdate} reads. Naming
- * them against the message type is what makes a proto rename fail here — a
- * restated structural type keeps compiling, and the section then renders rows
- * with a blank title linking to an empty episode ID.
- */
+/** The generated `FollowUpdate` fields {@link mapFollowUpdate} reads. */
 type RawFollowUpdate = Pick<FollowUpdate, "episode" | "series">;
 
 const mapFollowUpdate = (update: RawFollowUpdate): FollowUpdateItem | null => {

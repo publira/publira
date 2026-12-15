@@ -66,7 +66,6 @@ const verify = async (formData = codeFormData()) => {
   return verifyMfaAction(null, formData);
 };
 
-/** Where the Action sent the reader, as a URL. */
 const redirectedTo = async (formData = codeFormData()): Promise<URL> => {
   try {
     await verify(formData);

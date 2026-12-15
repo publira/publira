@@ -86,7 +86,6 @@ const LONGEST_ENTRY: SitemapEntryItem = {
 /** Far past any catalogue a tenant runs, and under the index's own limit. */
 const MAX_SITEMAP_FILES = 1000;
 
-/** The generated `SitemapEntry` fields {@link toSitemapEntryItem} reads. */
 type RawSitemapEntry = Pick<
   SitemapEntry,
   | "kind"
@@ -488,11 +487,9 @@ export const getSitemapFileTokens = async (
   return tokens.ok ? tokens : cachedReadFailure(tokens.message);
 };
 
-/** The path of sitemap file `index` behind a `<sitemapindex>`. */
 export const sitemapFileHref = (index: number): string =>
   `/sitemap/${index}.xml`;
 
-/** A `<sitemapindex>` naming `count` files. */
 export const renderSitemapIndex = (origin: string, count: number): string =>
   [
     '<?xml version="1.0" encoding="UTF-8"?>',

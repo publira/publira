@@ -78,10 +78,7 @@ export interface EyeCatchImageVariant {
 
 /**
  * The generated `SeriesEyeCatchVariant` fields {@link toEyeCatchImageVariants}
- * reads. Naming them against the message type is what makes a proto rename fail
- * here — a restated structural type keeps compiling, the empty string it
- * substitutes fails the check below, and the page then renders its no-image
- * placeholder with nothing pointing at the cause.
+ * reads.
  */
 type RawEyeCatchImageVariant = Pick<
   SeriesEyeCatchVariant,
@@ -192,12 +189,7 @@ export interface SeriesListItem {
   ageRating?: RestrictedAgeRating;
 }
 
-/**
- * The generated `Series` fields {@link toSeriesListItem} reads. Naming them
- * against the message type is what makes a proto rename fail here — a restated
- * structural type keeps compiling, and a storefront card then loses its label
- * and its creator names with nothing pointing at the cause.
- */
+/** The generated `Series` fields {@link toSeriesListItem} reads. */
 type RawSeriesListItem = Pick<
   Series,
   | "ageRating"
@@ -374,10 +366,7 @@ export interface EpisodeDetail {
   title: string;
 }
 
-/**
- * The generated `Episode` fields {@link mapEpisodeDetail} reads. Naming them
- * against the message type is what makes a proto rename fail here.
- */
+/** The generated `Episode` fields {@link mapEpisodeDetail} reads. */
 type RawEpisode = Pick<
   Episode,
   | "campaignEndsAt"
@@ -534,8 +523,7 @@ export type EpisodeAccessState =
   | "locked";
 
 /**
- * Map the RPC enum onto the public-site union. Unspecified falls back to
- * price so a missing field cannot open a paid body.
+ * Unspecified falls back to price so a missing field cannot open a paid body.
  */
 export const toEpisodeAccessState = (
   access: EpisodeAccess | number | undefined,
@@ -971,12 +959,7 @@ export interface LabelListItem {
   eyeCatchImageVariants?: EyeCatchImageVariant[];
 }
 
-/**
- * The generated `PublishedLabel` fields {@link toLabelListItem} reads. Naming
- * them against the message type is what makes a proto rename fail here — a
- * restated structural type keeps compiling, and a label row then renders
- * nameless with nothing pointing at the cause.
- */
+/** The generated `PublishedLabel` fields {@link toLabelListItem} reads. */
 type RawLabelListItem = Pick<
   PublishedLabel,
   | "eyeCatchImageUpdatedAt"
@@ -1051,10 +1034,6 @@ export interface SeriesListFilters {
 }
 
 /**
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`.
- *
  * A `genrePublicId` or `tagSlug` naming nothing of this tenant is `not_found`
  * on the RPC rather than an empty page, and arrives here as the read failure
  * every other RPC error does. The two screens that fix one resolve it against
@@ -1332,12 +1311,7 @@ export const findPublishedTagBySlug = async (
  *
  * The ranking is what the engagement batch builds out of reading, purchase and
  * rating signals. A tenant whose signals have not produced a snapshot yet gets
- * the newest published series alone, which is what the storefront slot showed
- * before rankings existed.
- *
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`.
+ * the newest published series alone.
  */
 export const listRecommendedSeries = async (
   tenantId: string,
@@ -1406,11 +1380,9 @@ export type MyRecommendedSeriesPage =
  * rejects is reported the same way, so a stale cookie leaves the caller on the
  * shared shelf rather than on a failure.
  *
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`. A token carries which of the two orders it was built in,
- * so one minted before the batch wrote or dropped the reader's features is
- * rejected and the caller starts again at the first page.
+ * A token carries which of the two orders it was built in, so one minted
+ * before the batch wrote or dropped the reader's features is rejected and the
+ * caller starts again at the first page.
  */
 export const listMyRecommendedSeries = async (
   tenantId: string,
@@ -1495,10 +1467,8 @@ export const listMyRecommendedSeries = async (
  * what the section has to show when the series it hangs under goes away between
  * two reads, and it is cacheable.
  *
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`. A token carries the series it was scored against, so it
- * cannot be continued under a different one.
+ * A token carries the series it was scored against, so it cannot be continued
+ * under a different one.
  */
 export const listRelatedSeries = async (
   tenantId: string,
@@ -1666,10 +1636,8 @@ const toRankedSeriesPage = (
  * This is the shared read, so it serves only a rating the tenant's age rule
  * does not cover; a covered one goes through {@link listReaderRankedSeries}.
  *
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`. A token carries the period, rating, and genre it was
- * built for, so changing any of them restarts at page 1.
+ * A token carries the period, rating, and genre it was built for, so changing
+ * any of them restarts at page 1.
  */
 export const listRankedSeries = async (
   tenantId: string,
@@ -1800,11 +1768,9 @@ export interface LabelListPage {
 export const SEARCH_QUERY_MAX_LENGTH = 100;
 
 /**
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`. `query` is the keyword the token was built for — sending
- * a token from another query is rejected by the server, and so is one sent
- * with another sort or filter.
+ * `query` is the keyword the token was built for — sending a token from
+ * another query is rejected by the server, and so is one sent with another
+ * sort or filter.
  *
  * An `order` left out is the search's own order rather than the newest first
  * {@link listPublishedSeries} falls back to. A `genrePublicId` naming no genre
@@ -2035,9 +2001,7 @@ const toSeriesDetail = (
  * unpublished, or belongs to another tenant — the server returns `not_found`
  * for all three, and the public site must not tell them apart either.
  *
- * `ok: false` when the fetch itself failed. Neither case throws: a `"use cache"`
- * fill that throws fails the whole request, so the awaiting page never gets to
- * render either a 404 or a fallback.
+ * `ok: false` when the fetch itself failed.
  */
 export const getSeriesDetail = async (
   tenantId: string,

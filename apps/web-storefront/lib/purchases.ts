@@ -123,13 +123,6 @@ const emptyPurchasePage: Pick<
   purchases: [],
 };
 
-/**
- * The generated `MyPurchase` fields {@link mapPurchase} reads. Naming them
- * against the message type is what makes a proto rename fail here — a restated
- * structural type keeps compiling, and the purchases list then renders a row
- * with a blank episode title and a zero price with nothing pointing at the
- * cause.
- */
 type RawPurchase = Pick<
   MyPurchase,
   | "coinName"

@@ -62,13 +62,6 @@ const emptyEpisodeReadPage: Pick<
   reads: [],
 };
 
-/**
- * The generated `MyEpisodeRead` fields {@link mapEpisodeRead} reads. Naming
- * them against the message type is what makes a proto rename fail here — a
- * restated structural type keeps compiling, and the history then renders rows
- * with a blank title linking to an empty episode ID, with nothing naming the
- * cause.
- */
 type RawEpisodeRead = Pick<MyEpisodeRead, "episode" | "readAt" | "series">;
 
 const mapEpisodeRead = (read: RawEpisodeRead): EpisodeReadItem => ({

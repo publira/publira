@@ -149,8 +149,8 @@ describe("recordContentView", () => {
     );
   });
 
-  // A bare UUID is what this app used to mint itself. The API files no view
-  // under an identifier it did not sign, so it answers with one of its own.
+  // The API files no view under an identifier it did not sign, so it answers
+  // with one of its own.
   it("replaces a stored actor the API answered with a new one", async () => {
     const set = cookieStore("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
     respondWith(minted);

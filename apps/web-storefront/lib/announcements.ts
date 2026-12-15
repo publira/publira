@@ -72,12 +72,7 @@ const mapErrorToMessage = async (
   });
 };
 
-/**
- * The generated `AnnouncementItem` fields {@link mapAnnouncementItem} reads.
- * Naming them against the message type is what makes a proto rename fail here —
- * a restated structural type keeps compiling, and the inbox then renders a row
- * with an empty title and body with nothing pointing at the cause.
- */
+/** The generated `AnnouncementItem` fields {@link mapAnnouncementItem} reads. */
 type RawAnnouncementItem = Pick<
   AnnouncementItem,
   "body" | "createdAt" | "id" | "isRead" | "linkUrl" | "locale" | "title"
@@ -104,11 +99,6 @@ const mapAnnouncementItems = (
     mapAnnouncementItem(item, requestedLocale)
   );
 
-/**
- * Cursor pagination: `token` is whatever the previous response returned as
- * `previousToken` / `nextToken`, and is opaque to the caller. Contract:
- * `proto/README.md`.
- */
 export interface ListMyAnnouncementsOptions {
   limit?: number;
   /**
@@ -422,8 +412,7 @@ export const getMyAnnouncement = async (
  * tenant's word to everyone who opens the site, and read state belongs to the
  * list. A missing, malformed, or other-tenant id is `ok: true` with `null`, and
  * so is a targeted announcement, which the API answers only to the readers it
- * was sent to; a failed read is `ok: false`, a value rather than a throw
- * because a `"use cache"` fill that throws fails the whole request.
+ * was sent to; a failed read is `ok: false`.
  */
 export const getAnnouncement = async (
   tenantId: string,

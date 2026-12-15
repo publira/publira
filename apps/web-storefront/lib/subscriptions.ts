@@ -120,12 +120,6 @@ const subscriptionStatuses: Partial<
   [SubscriptionStatus.UNPAID]: "unpaid",
 };
 
-/**
- * The generated `SubscriptionPlan` fields {@link toSubscriptionPlanItem}
- * reads. Naming them against the message type is what makes a proto rename
- * fail here — a restated structural type keeps compiling, and the plan page
- * then quotes a price of nothing with nothing pointing at the cause.
- */
 type RawSubscriptionPlan = Pick<
   SubscriptionPlan,
   | "currency"
@@ -246,10 +240,6 @@ export const listSubscriptionPlans = async (
   };
 };
 
-/**
- * The generated `Subscription` fields {@link toSubscriptionItem} reads, named
- * against the message type for the reason {@link RawSubscriptionPlan} is.
- */
 type RawSubscription = Pick<
   Subscription,
   "cancelAtPeriodEnd" | "currentPeriodEnd" | "plan" | "status" | "store"

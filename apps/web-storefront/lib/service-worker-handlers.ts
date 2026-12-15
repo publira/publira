@@ -261,7 +261,6 @@ const openPushTarget = async (
   await scope.clients.openWindow(target);
 };
 
-/** Wire the handlers onto the worker's global scope. */
 export const registerPushHandlers = (scope: PushWorkerScope): void => {
   // The worker is first registered from a page that is already open, which a
   // worker controls only from its next load, and the storefront moves between

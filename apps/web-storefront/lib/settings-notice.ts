@@ -19,7 +19,6 @@ const SETTINGS_SUCCESS_NOTICES = [
   "profile_updated",
 ] as const;
 
-/** A type guard for one of `values`. */
 const isOneOf = <const Value extends string>(values: readonly Value[]) => {
   const set: ReadonlySet<string> = new Set(values);
 

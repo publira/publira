@@ -42,7 +42,7 @@ const hiddenReasonSchema = z.enum([
 
 /**
  * Invalid or empty values become `undefined` so one bad field does not drop
- * the rest of the object. Used as the inner schema of {@link payloadSchema}.
+ * the rest of the object.
  */
 const optionalResourceId = z.preprocess((value) => {
   const parsed = resourceIdSchema.safeParse(value);
@@ -67,8 +67,8 @@ const optionalHiddenReason = z.preprocess((value) => {
 }, hiddenReasonSchema.optional());
 
 /**
- * Known inbox fields only. `z.object` strips unknown keys. A bad value on one
- * field becomes `undefined` so the rest of the payload can still be used.
+ * Known inbox fields only. A bad value on one field becomes `undefined` so the
+ * rest of the payload can still be used.
  */
 const payloadSchema = z.object({
   announcement_title: optionalLabel,

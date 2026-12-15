@@ -99,8 +99,7 @@ export const GoogleTagLoader = ({
   ...scripts
 }: GoogleTagScripts & {
   /**
-   * Absent where the tenant asks no reader, which leaves the page exactly as
-   * it was before the setting existed. `cookieName` is where the banner
+   * Absent where the tenant asks no reader. `cookieName` is where the banner
    * keeps the reader's answer.
    */
   consent?: {

@@ -377,7 +377,6 @@ export const forwardToGoogleTagGateway = async (
       outgoing.destroy(new UpstreamTimeoutError());
     });
     outgoing.end(body ?? undefined);
-    // Rejects with the request's `error`.
     // SAFETY: a `ClientRequest` emits `response` with the one `IncomingMessage`.
     [received] = (await once(outgoing, "response")) as [IncomingMessage];
   } catch (error) {

@@ -74,12 +74,6 @@ export interface ListMyRecentSeriesInput {
   locale: Locale;
 }
 
-/**
- * The generated fields the mappers below read. Naming them against the message
- * types is what makes a proto rename fail here — a restated structural type
- * keeps compiling, and the offer then points at an empty episode ID with
- * nothing naming the cause.
- */
 type RawRecentSeries = Pick<RecentSeries, "episode" | "series">;
 
 type RawSeriesProgress = Pick<SeriesProgress, "episode" | "isFinished">;

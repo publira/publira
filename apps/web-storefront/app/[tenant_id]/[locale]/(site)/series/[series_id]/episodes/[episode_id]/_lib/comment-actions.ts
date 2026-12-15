@@ -41,11 +41,6 @@ const MAX_COMMENT_BODY_LENGTH = 1000;
 
 const publicIdFormSchema = z.string().trim().min(1).max(64);
 
-/**
- * The comment form's own rules. It is a function of the locale rather than a
- * module constant: its wording follows the locale the form was submitted from,
- * and it resolves that copy itself.
- */
 const postCommentSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -76,9 +71,6 @@ const postCommentSchema = async (locale: Locale) => {
 const MAX_COMMENT_REPORT_NOTE_LENGTH = 1000;
 
 /**
- * The report dialog's own rules, worded in the locale the dialog was submitted
- * from for the same reason {@link postCommentSchema} is.
- *
  * The reason is checked against the list the chooser was built from rather than
  * against a free string: a submission naming anything else did not come from
  * that chooser, and the RPC would answer it with a generic rejection the reader

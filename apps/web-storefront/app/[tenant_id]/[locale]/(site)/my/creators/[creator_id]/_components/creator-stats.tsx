@@ -298,7 +298,6 @@ export const CreatorStats = async ({
   );
 };
 
-/** What stands in for {@link CreatorStats} while it reads. */
 export const CreatorStatsSkeleton = () => (
   <>
     <section className="grid gap-4 border border-border bg-card p-6">

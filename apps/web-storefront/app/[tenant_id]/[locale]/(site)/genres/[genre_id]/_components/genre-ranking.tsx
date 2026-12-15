@@ -20,7 +20,7 @@ export const GENRE_RANKING_SHELF_SIZE = 6;
  * week, draws nothing at all, heading included, the way the top page's genre
  * module does for a tenant with no genres: a heading over an empty row would
  * announce a chart this genre does not have, and the page then opens on its
- * filterable list as it did before rankings existed.
+ * filterable list.
  *
  * The link opens the weekly chart, since that is the period this shelf is the
  * head of. A genre's chart is an all-ages one, so no cover on it is hidden.

@@ -159,11 +159,7 @@ const AppStoreLinks = ({
   </div>
 );
 
-/**
- * Why the body is closed, in the six states the gate can be in. Each branch
- * writes its own key out: a key chosen somewhere else and handed over as a
- * value is one that nothing reading this file can account for.
- */
+/** Why the body is closed, in the six states the gate can be in. */
 const ClosedBecause = ({
   payable,
   signedIn,
@@ -718,7 +714,7 @@ const CoinSection = ({
 
 /**
  * What the gate says about wait-for-free, in the five states the offer can be
- * in, each with its own key written out for the reason the gate gives.
+ * in.
  *
  * A ticket that is ready is the Shu, which the gate takes from the purchase.
  * One still recharging becomes ready while the reader looks at the page, after

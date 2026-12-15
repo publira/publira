@@ -112,8 +112,7 @@ const SeriesListFilters = async ({
 
 /**
  * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
+ * the accessor: an `aria-label` cannot be a node.
  */
 const SeriesPaginationNav = async ({ children }: { children: ReactNode }) => {
   const t = await getMessages();

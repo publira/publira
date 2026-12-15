@@ -97,8 +97,6 @@ describe("listPublishedCreators", () => {
     });
   });
 
-  // A `"use cache"` function must not throw: the fill would fail the whole
-  // request instead of reaching the awaiting page.
   it("If acquisition fails, return the failure value without throwing", async () => {
     mockListPublishedCreators.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)

@@ -19,10 +19,7 @@ import { getTenantId } from "#lib/tenant-id";
 import { coinsPageHref, parseCoinsSearchParams } from "../_lib/search-params";
 import type { CoinsPageSearchParams } from "../_lib/search-params";
 
-/**
- * What one entry did, in the six kinds the history holds. Each branch writes
- * its own key out.
- */
+/** What one entry did, in the six kinds the history holds. */
 const TransactionKind = ({ kind }: { kind: CoinTransactionItem["kind"] }) => {
   switch (kind) {
     case "grant": {

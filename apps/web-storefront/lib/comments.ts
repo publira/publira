@@ -111,12 +111,7 @@ const emptyPage: EpisodeCommentPage = {
   previousToken: "",
 };
 
-/**
- * The generated `EpisodeComment` fields {@link toPublicComment} reads. Naming
- * them against the message is what makes a proto rename fail here rather than
- * leaving the section rendering rows whose body silently became an empty
- * string.
- */
+/** The generated `EpisodeComment` fields {@link toPublicComment} reads. */
 type RawEpisodeComment = Pick<
   EpisodeComment,
   | "authorIconImageVariants"
