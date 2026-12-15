@@ -9,9 +9,9 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 /**
  * What the operator console looks like, at a phone width, a tablet width, and a desktop width.
  *
- * These record the screens rather than assert anything about them; the
- * assertions before each shot only establish that the page finished arriving,
- * since a skeleton photographs as readily as the content that replaces it.
+ * The assertions before each shot only establish that the page finished
+ * arriving, since a skeleton photographs as readily as the content that
+ * replaces it.
  *
  * Both screens print when something was created — the tenant list in its own
  * column, the dashboard in the recent events it lists — and both list every

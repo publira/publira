@@ -43,10 +43,7 @@ const save = async (page: Page): Promise<void> => {
  * The Platform Console's Web Push settings: the subject that turns browser
  * notifications on for the whole installation.
  *
- * The row is one for the installation, and the storefront suites subscribe
- * against its key pair, which is why this suite has a project of its own after
- * the parallel ones. It snapshots the row `task e2e:db` saved and puts it back
- * afterwards.
+ * It snapshots the row `task e2e:db` saved and puts it back afterwards.
  */
 test.describe("web-platform Web Push settings", () => {
   test.describe.configure({ mode: "serial" });

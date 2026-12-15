@@ -78,12 +78,8 @@ const lineRows = (page: Page) =>
     .filter({ hasNot: page.getByRole("columnheader") });
 
 /**
- * What a reader linked to Authors reads of them from My Page: each Author's
- * figures, the closed months with the lines that name them, the download of
- * those lines, and the comments on their episodes. Another Author's page,
- * statement, and download are not found, for a linked reader and an unlinked
- * one alike. The pages and the sales are tenant settings, so the suite
- * applies them itself and runs in order.
+ * The Author pages and sales a linked reader reads from My Page are tenant
+ * settings, so the suite applies them itself and runs in order.
  */
 test.describe.configure({ mode: "serial" });
 

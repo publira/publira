@@ -436,7 +436,6 @@ test.describe("platform tenant operations", () => {
     ).toBeVisible();
     await expect(page.locator("table tbody tr").first()).toBeVisible();
 
-    // Detail deep-link still reaches the tenant we just mutated.
     await page.goto(platformUrl(`/tenants/${tenantId}`));
     await expect(
       page.getByRole("heading", { name: `Tenant: ${name} (audited)` })
@@ -498,7 +497,6 @@ test.describe("platform tenant operations", () => {
   }) => {
     applyScenarioSql(PLATFORM_OPERATORS_SCENARIO);
 
-    // Drop super-admin session and sign in as platform_operator.
     await signOutPlatform(page);
     await signInAsScenarioPlatformOperator(page, "/operators/new");
 

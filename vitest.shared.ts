@@ -17,10 +17,9 @@ import { defineConfig } from "vitest/config";
  * pressure Vitest stops being able to start a worker at all.
  *
  * One worker per workspace leaves the parallelism to turbo, the layer that
- * knows how many workspaces there are. Raising `testTimeout` instead was tried
- * and does not fix it — at 30s the same tests still timed out — and it would
- * have cost the timeout its only real use, catching a test that has genuinely
- * hung.
+ * knows how many workspaces there are. Raising `testTimeout` does not fix it —
+ * at 30s the same tests still timed out — and would cost the timeout its only
+ * real use, catching a test that has genuinely hung.
  */
 export default defineConfig({
   test: {

@@ -429,7 +429,6 @@ test.describe("admin publish flow", () => {
     await page.getByRole("button", { name: "Create series" }).click();
 
     await expect(formMessage(page)).toContainText(/A label is required/u);
-    // Still on the create form — no redirect.
     await expect(page).toHaveURL(/\/series\/new/u);
   });
 

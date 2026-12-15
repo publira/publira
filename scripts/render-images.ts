@@ -5,9 +5,9 @@
  *
  * Nothing in the stack renders SVG on the way in — a fixture is picked in a
  * file field and a body page is uploaded to object storage — so the raster is
- * committed too. Committing only the raster is what this replaces: a JPEG on
- * its own can be swapped but never edited, and its history records that some
- * bytes moved and nothing else.
+ * committed too. The source is kept beside it because a JPEG on its own can be
+ * swapped but never edited, and its history records that some bytes moved and
+ * nothing else.
  *
  * `assets/images.json` maps each source to the paths it renders to. One source
  * can have several, which is why the mapping is a file rather than a rule about

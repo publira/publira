@@ -29,13 +29,10 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  * account, the platform's defaults and policies, notifications, and the
  * audit log.
  *
- * Each test takes the region one passage explains and compares it with the
- * image beside that page, so a change to the console that alters a documented
- * screen fails here until the image is regenerated. The operators other than
- * the seeded super admin, the notification, and the audit log entries are
- * written by `db/seeds/scenarios/470_docs_platform.sql`, with fixed dates. A
- * form is filled in where a passage explains what filling it in shows, and is
- * never saved.
+ * The operators other than the seeded super admin, the notification, and the
+ * audit log entries are written by `db/seeds/scenarios/470_docs_platform.sql`,
+ * with fixed dates. A form is filled in where a passage explains what filling
+ * it in shows, and is never saved.
  */
 test.use({ baseURL: WEB_PLATFORM_BASE_URL });
 

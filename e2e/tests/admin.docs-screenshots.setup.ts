@@ -30,19 +30,11 @@ import { STOREFRONT_SUBSCRIPTIONS_SCENARIO } from "../src/scenarios/storefront-s
  *
  * Most of it lives on the tenants other suites own, which are applied here as
  * those suites apply them, and the `<nnn>_docs_*` files add to them what only
- * the documentation needs: comments in every state, episodes waiting to be
- * published, an unpublished page, announcements, invitations, a closed royalty
- * statement and an Editor of its tenant, the Platform Console's own tenants,
- * operators, and records, campaign banners in
- * every standing, a Google tag saved in the gateway mode, subscription plans
- * in both states, one with a subscriber, a promotion code a reader redeemed,
- * a week of sign-ups followed for the cohorts, API keys, a webhook
- * endpoint, and its deliveries, and a reader with two-step verification on.
- * Applying every file once, rather than from the specs that read them, is
- * what lets those specs run beside one another: a spec applying a file again deletes rows
- * another spec may be photographing at that moment. Nothing is reverted
- * afterwards, since each suite that owns one of these tenants applies its file
- * again before it runs.
+ * the documentation needs. Applying every file once, rather than from the
+ * specs that read them, is what lets those specs run beside one another: a
+ * spec applying a file again deletes rows another spec may be photographing at
+ * that moment. Nothing is reverted afterwards, since each suite that owns one
+ * of these tenants applies its file again before it runs.
  */
 const SCENARIOS = [
   COMMENT_MODERATION_SCENARIO,

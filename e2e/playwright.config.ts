@@ -232,7 +232,6 @@ const docsScreenshotSetup = /\.docs-screenshots\.setup\./u;
  */
 const tabletSpecs = /\.tablet\./u;
 
-/** What every screenshot project shares. */
 const screenshotProjectUse = {
   ...desktopChrome,
   connectOptions: { wsEndpoint: BROWSER_WS_ENDPOINT },
@@ -259,8 +258,7 @@ const screenshotDependencies = [
 /**
  * CI is `ubuntu-latest`, which a public repository gets with 4 vCPU. Three
  * workers leave headroom for the Next servers, the Go server, and Chromium. The same
- * count is used locally so isolation assumptions match CI. CLI `--workers=1`
- * still overrides.
+ * count is used locally so isolation assumptions match CI.
  */
 const workers = 3;
 

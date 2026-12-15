@@ -16,16 +16,6 @@ import { SEED_PLATFORM_SUPER_ADMIN } from "../src/scenarios/platform-tenants";
  * policy row against the revision it was rendered at, so its suites run one
  * after another here rather than beside one another, where each would refuse
  * the other's save as stale.
- *
- * The platform's allowance for tenant-issued coins: an Operator turns it on
- * and off, and an Auditor sees the same checkbox and has the save refused.
- *
- * The anonymous read limits: an operator raises one and the server stores
- * it, and a value below what the edge admits is not submitted.
- *
- * The reader, inbound email, and API key limits: each is shown as stored, an
- * operator's new value reaches the column the server charges against, and a
- * daily value below its shorter window is refused beside the daily field.
  */
 
 const SECURITY_POLICY_PATH = "/policies/security";

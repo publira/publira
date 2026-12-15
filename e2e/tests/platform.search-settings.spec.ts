@@ -188,11 +188,9 @@ const expectOpenSearchAnswering = async (answering: boolean): Promise<void> => {
  * The Platform Console's catalog search settings: the engine every tenant's
  * storefront searches with, and the switch from one to another.
  *
- * The row is one for the whole installation, which is why this suite has a
- * project of its own after the catalog search suite. Under `task e2e:search`
- * it moves the stack from OpenSearch to PostgreSQL and back; in every other
- * run there is no engine to move to, so it shows a build that cannot reach
- * one, which leaves the search on PostgreSQL throughout.
+ * Under `task e2e:search` it moves the stack from OpenSearch to PostgreSQL and
+ * back; in every other run there is no engine to move to, so it shows a build
+ * that cannot reach one, which leaves the search on PostgreSQL throughout.
  */
 test.describe("web-platform search settings", () => {
   test.describe.configure({ mode: "serial" });

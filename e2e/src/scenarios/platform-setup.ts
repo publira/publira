@@ -24,15 +24,12 @@ export const SETUP_OPERATOR = {
 /**
  * The language chosen on the setup form, and the code it is saved under.
  *
- * What this suite asserts about the choice is that `platform_config` holds it
- * afterwards, which it reads from the row rather than from a screen. That the
- * saved default then outranks the visitor's own `Accept-Language` is a separate
- * claim, and `platform.locale-switching.spec.ts` makes it directly: it saves a
- * language and opens the login screen in a fresh context with no cookie.
- *
- * So the form picks English, which is also what the development seed stores —
- * the restore file puts back exactly what the form chose — and every screen
- * this suite reads afterwards is in the same language as the rest of `e2e/`.
+ * The suite reads the choice back from `platform_config` rather than from a
+ * screen, and `platform.locale-switching.spec.ts` covers the saved default
+ * outranking `Accept-Language`. So the form picks English, which the
+ * development seed stores too: the restore file puts back exactly what the
+ * form chose, and every screen this suite reads stays in the language of the
+ * rest of `e2e/`.
  */
 export const SETUP_DEFAULT_LOCALE_LABEL = "English" as const;
 

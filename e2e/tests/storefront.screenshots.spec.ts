@@ -17,15 +17,9 @@ import { storefrontPath } from "../src/urls";
 /**
  * What the public site looks like, at a phone width, a tablet width, and a desktop width.
  *
- * These record the screens rather than assert anything about them: a change to
- * one arrives as an image next to the image it replaces, instead of as a
- * description of it. The assertions before each shot are only there to be sure
- * the page finished arriving — every section streams in behind Suspense, and a
- * skeleton photographs as readily as the content that replaces it.
- *
- * The dates on these screens come from
- * `db/seeds/scenarios/160_screenshot_baseline.sql`, which pins what the
- * development seed dates from the moment it ran.
+ * The assertions before each shot are only there to be sure the page finished
+ * arriving — every section streams in behind Suspense, and a skeleton
+ * photographs as readily as the content that replaces it.
  */
 
 /**

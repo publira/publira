@@ -229,8 +229,8 @@ test.describe("web-storefront member settings", () => {
     await expect(
       page.getByRole("heading", { name: "New from your follows" })
     ).toBeVisible();
-    // Nothing on the screen tells the reader who they are any more: the name
-    // is in the account menu, and the rest is on `/settings`.
+    // Nothing on the screen tells the reader who they are: the name is in the
+    // account menu, and the rest is on `/settings`.
     await expect(page.getByText(MEMBER_SETTINGS_MEMBER.publicId)).toBeHidden();
 
     await openStorefrontUserMenu(page);
@@ -258,7 +258,7 @@ test.describe("web-storefront member settings", () => {
     expect(memberField("name")).toBe(RENAMED_DISPLAY_NAME);
 
     // The account menu in the site header is where the reader's own name is
-    // shown now, so that is where a rename has to land.
+    // shown, so that is where a rename has to land.
     await page.goto(storefrontUrl("/my"));
     await openStorefrontUserMenu(page);
     await expect(

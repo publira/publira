@@ -51,11 +51,9 @@ export const readJSON = async <Body>(
   guard: (value: unknown) => value is Body
 ): Promise<Body | null> => parseJSON(await readBody(request), guard);
 
-/** Whether `value` is a string. */
 export const isString = (value: unknown): value is string =>
   typeof value === "string";
 
-/** Whether `value` is an object, and not `null` or an array. */
 export const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -75,7 +73,6 @@ export const answerJSON = <Body>(
   body: Body
 ): void => answer(response, status, "application/json", JSON.stringify(body));
 
-/** Send the browser on to `location`. */
 export const redirect = (response: ServerResponse, location: string): void => {
   response.writeHead(303, { location });
   response.end();

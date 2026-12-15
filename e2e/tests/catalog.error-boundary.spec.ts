@@ -42,10 +42,6 @@ import { storefrontPath } from "../src/urls";
  * the failure not being cached); this file owns the retry affordance.
  */
 test.describe("web-storefront site error boundary", () => {
-  // Isolated project `catalog-error-boundary` (see playwright.config.ts).
-  // Filename `.error-boundary.` is what keeps this file off the parallel
-  // web-storefront project; it is chained after `catalog-outage` so the two
-  // stopServer specs cannot overlap.
   test.describe.configure({ mode: "serial" });
 
   test.afterAll(() => {
@@ -80,8 +76,8 @@ test.describe("web-storefront site error boundary", () => {
         storefrontPath(`/series/${uncachedSeriesId}`)
       );
 
-      // The point of the whole issue: a failing route answers with the site's
-      // own error screen, not a bare 500.
+      // A failing route answers with the site's own error screen, not a bare
+      // 500.
       expect(response?.status(), await page.content()).toBe(200);
       await expect(page.getByText("Could not show this page")).toBeVisible();
       // Site chrome survives — the failure is inside the layout, not above it.

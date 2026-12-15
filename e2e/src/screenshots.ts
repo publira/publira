@@ -96,13 +96,11 @@ const expectEveryImageLoaded = async (page: Page): Promise<void> => {
  *
  * A full-page shot is taken at the document's own scroll width, so a screen
  * whose content is laid out wider than that photographs as a screen with its
- * right-hand side missing rather than as an obviously broken one — which is
- * how a `white-space: nowrap` deep inside one component, propagated upward as
- * the min-content width of the console's page grid, reached a committed
- * baseline unnoticed. `<main>` is where that shows: it is the column the page
- * body fills in all three apps, and its scroll width is the width its content
- * demanded. The document's own scroll width covers the other ending, where
- * nothing clips and the window scrolls sideways instead.
+ * right-hand side missing rather than as an obviously broken one. `<main>` is
+ * where that shows: it is the column the page body fills in all three apps,
+ * and its scroll width is the width its content demanded. The document's own
+ * scroll width covers the other ending, where nothing clips and the window
+ * scrolls sideways instead.
  *
  * A box that scrolls sideways on purpose does not register here: `Table` wraps
  * itself in an `overflow-auto` container precisely so that a wide table
@@ -205,8 +203,8 @@ const waitForNetworkToGoQuiet = async (page: Page): Promise<void> => {
  * {@link expectEveryImageLoaded} explains.
  */
 export const waitForScreenToSettle = async (page: Page): Promise<void> => {
-  // The quiet network is the readiness condition, as explained above: no
-  // locator can tell the hydration that is still to come from one that is done.
+  // No locator can tell the hydration that is still to come from one that is
+  // done.
   await waitForNetworkToGoQuiet(page);
   await expect(page.locator(LOADING_PLACEHOLDER)).toHaveCount(0);
   await expectEveryImageLoaded(page);

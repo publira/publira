@@ -41,7 +41,6 @@ trap 'rm -rf "${work}"' EXIT
 mkdir "${work}/${name}"
 
 for file in "${files[@]}"; do
-  # -L writes the file a link points to, as a regular file.
   cp -L "infra/deploy/${file}" "${work}/${name}/${file}"
 done
 

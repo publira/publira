@@ -97,10 +97,8 @@ const checkList = (page: Page) =>
  * The Platform Console's storage settings: the single S3-compatible store every
  * upload and every image read goes to.
  *
- * The row is one for the whole installation, which is why this suite has a
- * project of its own after the parallel ones. It snapshots the row `task
- * e2e:db` saved and puts it back afterwards, and every value it saves in
- * between still addresses the stack's own bucket.
+ * It snapshots the row `task e2e:db` saved and puts it back afterwards, and
+ * every value it saves in between still addresses the stack's own bucket.
  */
 test.describe("web-platform storage settings", () => {
   test.describe.configure({ mode: "serial" });

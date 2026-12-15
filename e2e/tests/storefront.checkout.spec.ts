@@ -41,32 +41,9 @@ import {
 
 /**
  * Readers buying through Stripe Checkout, against the stack's stand-in for
- * Stripe: one rents an episode at its gate and another buys its permanent
- * copy, a third buys an episode at the campaign price open on it, a fourth
- * buys a volume from the series page and a fifth every episode of the series
- * at the discount the admin sets on the series form. Each pays on the
- * checkout page, returns to the page the sale was started from with what the
- * webhook opened, and finds the sale in the library. Another tips the Authors
- * from the end of an episode, the same way, and the tip is announced, signed,
- * to the receiver the tenant subscribed to tips.
- *
- * Last, the admin issues a promotion code from the console: a sixth reader
- * applies it at episode 1's gate, pays the discounted price on a checkout page
- * that offers no code of its own, and finds what they paid in the library,
- * while the open month's royalties credit the sale at the price before the
- * code; a seventh enters a code the tenant does not hold and is told so, and
- * is told the same of the code a neighbouring tenant issued. Before any of
- * it, a reader leaves the checkout page without paying and comes back to the
- * gate with nothing bought.
- *
- * Then the admin adds PAY.JP beside Stripe, and one more reader chooses
- * Stripe at an episode's gate and is sent to its checkout page.
- *
- * Every purchase so far is notified through an endpoint on an API version
- * other than the one the server's client sends, as Stripe renders an event in
- * the version of the endpoint it delivers it to. Last, the tenant's endpoint
- * is replaced by one of a version the install does not read, and a reader
- * who pays through it is refused and opens nothing.
+ * Stripe. Purchases are notified through an endpoint on an API version other
+ * than the one the server's client sends, as Stripe renders an event in the
+ * version of the endpoint it delivers it to.
  */
 
 /**
