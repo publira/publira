@@ -586,5 +586,18 @@ void main() {
         failsWith(AuthFailureKind.sessionExpired),
       );
     });
+
+    test('tells an address the tenant does not accept apart', () async {
+      await expectLater(
+        auth.requestEmailChangeWithProvider(
+          member,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: ConnectFixtureServer.disposableEmail,
+          credential: issueGoogleToken(email: 'member@gmail.example'),
+        ),
+        failsWith(AuthFailureKind.emailDisposableDomain),
+      );
+      expect(server.requestedEmailChanges, isEmpty);
+    });
   });
 }

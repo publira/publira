@@ -468,6 +468,49 @@ void main() {
       );
     });
 
+    for (final (kind, copy) in [
+      (
+        AuthFailureKind.emailRefused,
+        'This site does not accept this email address. '
+            'Use another email address.',
+      ),
+      (
+        AuthFailureKind.emailDisposableDomain,
+        'This site does not accept addresses from disposable email services. '
+            'Use another email address.',
+      ),
+    ]) {
+      testWidgets('an address the tenant does not accept asks for another '
+          '(${kind.name})', (tester) async {
+        repository.accountFailure = AuthFailure(kind);
+        await openFromAccount(
+          tester,
+          'account-change-email',
+          'change-email-new',
+        );
+
+        await tester.enterText(
+          find.byKey(const ValueKey('change-email-new')),
+          'moved@example.com',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('change-email-password')),
+          'current-password',
+        );
+        await tester.tap(find.byKey(const ValueKey('change-email-submit')));
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('change-email-error')),
+        );
+
+        expect(find.text(copy), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('change-email-submit')),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('an address that cannot be read offers another try', (
       tester,
     ) async {

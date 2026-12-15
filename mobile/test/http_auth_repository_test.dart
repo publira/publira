@@ -1115,6 +1115,50 @@ void main() {
     });
   });
 
+  group('an address the tenant does not accept', () {
+    test('is told apart on a sign-up, for either reason', () async {
+      await expectLater(
+        () => auth.signUp(
+          name: 'New Reader',
+          email: ConnectFixtureServer.refusedEmail,
+          password: 'newpassword',
+        ),
+        failsWith(AuthFailureKind.emailRefused),
+      );
+      await expectLater(
+        () => auth.signUp(
+          name: 'New Reader',
+          email: ConnectFixtureServer.disposableEmail,
+          password: 'newpassword',
+        ),
+        failsWith(AuthFailureKind.emailDisposableDomain),
+      );
+      expect(server.signups, isEmpty);
+    });
+
+    test('is told apart on an email change, for either reason', () async {
+      await expectLater(
+        () => auth.requestEmailChange(
+          stored,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: ConnectFixtureServer.refusedEmail,
+          currentPassword: ConnectFixtureServer.memberPassword,
+        ),
+        failsWith(AuthFailureKind.emailRefused),
+      );
+      await expectLater(
+        () => auth.requestEmailChange(
+          stored,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: ConnectFixtureServer.disposableEmail,
+          currentPassword: ConnectFixtureServer.memberPassword,
+        ),
+        failsWith(AuthFailureKind.emailDisposableDomain),
+      );
+      expect(server.requestedEmailChanges, isEmpty);
+    });
+  });
+
   test('requestEmailChange sends both addresses and the password', () async {
     await auth.requestEmailChange(
       stored,

@@ -805,6 +805,11 @@ final class AppMessages {
     return _format('mobile.auth.check_spam');
   }
 
+  /// `mobile.auth.email_disposable_domain`
+  String get authEmailDisposableDomain {
+    return _format('mobile.auth.email_disposable_domain');
+  }
+
   /// `mobile.auth.email_invalid`
   String get authEmailInvalid {
     return _format('mobile.auth.email_invalid');
@@ -813,6 +818,11 @@ final class AppMessages {
   /// `mobile.auth.email_label`
   String get authEmailLabel {
     return _format('mobile.auth.email_label');
+  }
+
+  /// `mobile.auth.email_refused`
+  String get authEmailRefused {
+    return _format('mobile.auth.email_refused');
   }
 
   /// `mobile.auth.email_required`
@@ -5135,8 +5145,11 @@ const _jaSources = <String, String>{
   'mobile.announcements.unread': '未読',
   'mobile.announcements.unread_shown': '表示中のうち未読{\$count}件',
   'mobile.auth.check_spam': 'メールが届かない場合は、迷惑メールフォルダもご確認ください。',
+  'mobile.auth.email_disposable_domain':
+      'このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。',
   'mobile.auth.email_invalid': 'メールアドレスの形式が正しくありません。',
   'mobile.auth.email_label': 'メールアドレス',
+  'mobile.auth.email_refused': 'このサイトではこのメールアドレスは使えません。別のメールアドレスを入力してください。',
   'mobile.auth.email_required': 'メールアドレスを入力してください',
   'mobile.auth.name_required': '表示名を入力してください。',
   'mobile.auth.name_too_long': '表示名は100文字以内で入力してください。',
@@ -6249,8 +6262,12 @@ const _enSources = <String, String>{
   'mobile.announcements.unread_shown': '{\$count} unread among those shown',
   'mobile.auth.check_spam':
       'If the email does not arrive, check your spam folder.',
+  'mobile.auth.email_disposable_domain':
+      'This site does not accept addresses from disposable email services. Use another email address.',
   'mobile.auth.email_invalid': 'Enter a valid email address.',
   'mobile.auth.email_label': 'Email address',
+  'mobile.auth.email_refused':
+      'This site does not accept this email address. Use another email address.',
   'mobile.auth.email_required': 'Enter your email address.',
   'mobile.auth.name_required': 'Enter a display name.',
   'mobile.auth.name_too_long':
@@ -7486,8 +7503,12 @@ const _koSources = <String, String>{
   'mobile.announcements.unread': '읽지 않음',
   'mobile.announcements.unread_shown': '표시된 항목 중 읽지 않음 {\$count}개',
   'mobile.auth.check_spam': '메일이 도착하지 않으면 스팸함도 확인해 주세요.',
+  'mobile.auth.email_disposable_domain':
+      '이 사이트에서는 일회용 이메일 서비스의 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
   'mobile.auth.email_invalid': '올바른 이메일 주소를 입력해 주세요.',
   'mobile.auth.email_label': '이메일 주소',
+  'mobile.auth.email_refused':
+      '이 사이트에서는 이 이메일 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
   'mobile.auth.email_required': '이메일 주소를 입력해 주세요.',
   'mobile.auth.name_required': '표시 이름을 입력해 주세요.',
   'mobile.auth.name_too_long': '표시 이름은 100자 이내로 입력해 주세요.',
@@ -8561,8 +8582,10 @@ const _zhHansSources = <String, String>{
   'mobile.announcements.unread': '未读',
   'mobile.announcements.unread_shown': '已显示的公告中有{\$count}条未读',
   'mobile.auth.check_spam': '如果没有收到邮件，请查看垃圾邮件文件夹。',
+  'mobile.auth.email_disposable_domain': '本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。',
   'mobile.auth.email_invalid': '请输入有效的邮箱地址。',
   'mobile.auth.email_label': '邮箱地址',
+  'mobile.auth.email_refused': '本站不接受此电子邮件地址。请使用其他电子邮件地址。',
   'mobile.auth.email_required': '请输入邮箱地址。',
   'mobile.auth.name_required': '请输入显示名称。',
   'mobile.auth.name_too_long': '显示名称请控制在100个字符以内。',
@@ -9542,8 +9565,10 @@ const _zhHantSources = <String, String>{
   'mobile.announcements.unread': '未讀',
   'mobile.announcements.unread_shown': '已顯示的公告中有{\$count}則未讀',
   'mobile.auth.check_spam': '如果沒有收到郵件，請查看垃圾郵件資料夾。',
+  'mobile.auth.email_disposable_domain': '本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。',
   'mobile.auth.email_invalid': '請輸入有效的電子郵件地址。',
   'mobile.auth.email_label': '電子郵件地址',
+  'mobile.auth.email_refused': '本站不接受此電子郵件地址。請使用其他電子郵件地址。',
   'mobile.auth.email_required': '請輸入電子郵件地址。',
   'mobile.auth.name_required': '請輸入顯示名稱。',
   'mobile.auth.name_too_long': '顯示名稱請控制在100個字元以內。',

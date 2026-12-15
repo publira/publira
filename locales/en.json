@@ -7948,8 +7948,10 @@
     },
     "auth": {
       "check_spam": "If the email does not arrive, check your spam folder.",
+      "email_disposable_domain": "This site does not accept addresses from disposable email services. Use another email address.",
       "email_invalid": "Enter a valid email address.",
       "email_label": "Email address",
+      "email_refused": "This site does not accept this email address. Use another email address.",
       "email_required": "Enter your email address.",
       "name_required": "Enter a display name.",
       "name_too_long": "Use 100 characters or fewer for the display name.",

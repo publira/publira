@@ -271,6 +271,21 @@ void main() {
 
       expect(server.requestedEmailChanges, isEmpty);
     });
+
+    test('tells an address the tenant does not accept apart from an '
+        'assertion the API does not take', () async {
+      await expectLater(
+        auth.requestEmailChangeWithPasskey(
+          member,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: ConnectFixtureServer.refusedEmail,
+          credentialJson: '{"id":"member-passkey"}',
+        ),
+        failsWith(AuthFailureKind.emailRefused),
+      );
+
+      expect(server.requestedEmailChanges, isEmpty);
+    });
   });
 
   test('readLinkedIdentities reads whether the reader holds a passkey, which '

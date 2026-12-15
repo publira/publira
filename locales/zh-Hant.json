@@ -7948,8 +7948,10 @@
     },
     "auth": {
       "check_spam": "如果沒有收到郵件，請查看垃圾郵件資料夾。",
+      "email_disposable_domain": "本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。",
       "email_invalid": "請輸入有效的電子郵件地址。",
       "email_label": "電子郵件地址",
+      "email_refused": "本站不接受此電子郵件地址。請使用其他電子郵件地址。",
       "email_required": "請輸入電子郵件地址。",
       "name_required": "請輸入顯示名稱。",
       "name_too_long": "顯示名稱請控制在100個字元以內。",

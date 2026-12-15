@@ -278,6 +278,8 @@ class _SignInScreenState extends State<SignInScreen> {
       AuthFailureKind.invalidInput ||
       AuthFailureKind.passwordTooShort ||
       AuthFailureKind.passwordTooLong ||
+      AuthFailureKind.emailRefused ||
+      AuthFailureKind.emailDisposableDomain ||
       AuthFailureKind.birthDateInvalid ||
       AuthFailureKind.birthDateAlreadySet ||
       AuthFailureKind.linkInvalid ||

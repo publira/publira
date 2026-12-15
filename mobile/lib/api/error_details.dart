@@ -121,6 +121,13 @@ const promotionCodeNoStoreProductReason = 'PROMOTION_CODE_NO_STORE_PRODUCT';
 const passwordTooShortReason = 'PASSWORD_TOO_SHORT';
 const passwordTooLongReason = 'PASSWORD_TOO_LONG';
 
+/// The field-violation reasons the API refuses an address with, on the
+/// request field that carried it, when the tenant's email rejection settings
+/// catch it: an address or a domain the tenant lists, or a domain of a
+/// disposable email service. Another address is the only way past either.
+const emailRefusedReason = 'EMAIL_REFUSED';
+const emailDisposableDomainReason = 'EMAIL_DISPOSABLE_DOMAIN';
+
 /// One violation of a `google.rpc.BadRequest` detail: the request field it
 /// names, spelled as the proto spells it, and the reason it carries, empty
 /// for a violation that carries none.

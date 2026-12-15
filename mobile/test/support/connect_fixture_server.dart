@@ -252,6 +252,12 @@ class ConnectFixtureServer {
   /// move the member to.
   static const takenEmail = 'taken@example.com';
 
+  /// Addresses the tenant's email rejection settings catch, which
+  /// `CreateUser` and `RequestEmailChange` refuse as the API refuses them: one
+  /// the tenant lists, and one of a disposable email service.
+  static const refusedEmail = 'reader@blocked.example';
+  static const disposableEmail = 'reader@disposable.example';
+
   /// The tokens an email change's two links carry. `ConfirmEmailChange`
   /// answers the first as the link that completes the change, the second as
   /// one opened while the link to the current address is still waited on,
@@ -4643,6 +4649,9 @@ class ConnectFixtureServer {
     )) {
       return;
     }
+    if (!await _writeUnlessEmailAccepted(request, body.email, 'email')) {
+      return;
+    }
     signups.putIfAbsent(
       body.email.trim(),
       () => FixtureSignup(
@@ -5052,6 +5061,10 @@ class ConnectFixtureServer {
       await _writeInvalidArgument(request, 'invalid email change');
       return;
     }
+    // Ahead of the confirmation, as the API checks it.
+    if (!await _writeUnlessEmailAccepted(request, next, 'new_email')) {
+      return;
+    }
     if (body.hasProvider()) {
       final confirmed = await _writeUnlessConfirmedWithIdentity(
         request,
@@ -5403,6 +5416,32 @@ class ConnectFixtureServer {
       HttpStatus.badRequest,
       'invalid_argument',
       'password refused for its length',
+      details: [badRequestDetail(field, reason: reason)],
+    );
+    return false;
+  }
+
+  /// Refuses [email] on [field] when the tenant's email rejection settings
+  /// catch it, with the reason the API names, and answers whether it was
+  /// accepted.
+  Future<bool> _writeUnlessEmailAccepted(
+    HttpRequest request,
+    String email,
+    String field,
+  ) async {
+    final reason = switch (email.trim()) {
+      refusedEmail => 'EMAIL_REFUSED',
+      disposableEmail => 'EMAIL_DISPOSABLE_DOMAIN',
+      _ => null,
+    };
+    if (reason == null) {
+      return true;
+    }
+    await _writeError(
+      request,
+      HttpStatus.badRequest,
+      'invalid_argument',
+      'email address refused',
       details: [badRequestDetail(field, reason: reason)],
     );
     return false;
