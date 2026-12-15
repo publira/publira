@@ -41,9 +41,9 @@ var dbGroup = commandGroup{
 // migrationSetup is the setup of a db command that works on the migrations,
 // logging to stdout. run logs its own failure, so the returned error only
 // decides the exit status.
-func migrationSetup(run func(logger *slog.Logger, stdout io.Writer, m *migrate.Migrate) error) func(*commandFlags) func(context.Context, *commandEnv) error {
+func migrationSetup(run func(ctx context.Context, logger *slog.Logger, stdout io.Writer, m *migrate.Migrate) error) func(*commandFlags) func(context.Context, *commandEnv) error {
 	return func(*commandFlags) func(context.Context, *commandEnv) error {
-		return func(_ context.Context, env *commandEnv) error {
+		return func(ctx context.Context, env *commandEnv) error {
 			logger, err := logging.New(env.stdout, slog.LevelInfo)
 			if err != nil {
 				return err
@@ -68,7 +68,7 @@ func migrationSetup(run func(logger *slog.Logger, stdout io.Writer, m *migrate.M
 			}
 			defer closeMigrations(logger, m)
 
-			if err := run(logger, env.stdout, m); err != nil {
+			if err := run(ctx, logger, env.stdout, m); err != nil {
 				return errLogged
 			}
 			return nil
@@ -92,10 +92,10 @@ func closeMigrations(logger *slog.Logger, m *migrate.Migrate) {
 	}
 }
 
-func runDBMigrate(logger *slog.Logger, _ io.Writer, m *migrate.Migrate) error {
-	from, to, err := migrateUp(m, func(from version) { logger.Info("migrating", "from_version", from.version) })
+func runDBMigrate(ctx context.Context, logger *slog.Logger, _ io.Writer, m *migrate.Migrate) error {
+	from, to, err := migrateUp(ctx, m, func(from version) { logger.Info("migrating", "from_version", from.version) })
 	if err != nil {
-		logger.Error("failed to migrate", "from_version", from.version, "error", err)
+		logger.Error("failed to migrate", "from_version", from.version, "to_version", to.version, "error", err)
 		return err
 	}
 	logger.Info("migrated", "from_version", from.version, "to_version", to.version)
@@ -104,8 +104,10 @@ func runDBMigrate(logger *slog.Logger, _ io.Writer, m *migrate.Migrate) error {
 
 // migrateUp applies every pending migration, calling started once it has read
 // the version it starts from, and reports that version and the one it ended
-// at. A dirty database is refused before anything runs.
-func migrateUp(m *migrate.Migrate, started func(from version)) (from, to version, err error) {
+// at. A dirty database is refused before anything runs. ctx being done stops
+// it between two migrations, never inside one, and fails it with ctx's cause
+// and the version it stopped at.
+func migrateUp(ctx context.Context, m *migrate.Migrate, started func(from version)) (from, to version, err error) {
 	if from, err = schemaVersion(m); err != nil {
 		return from, from, fmt.Errorf("read the schema version: %w", err)
 	}
@@ -113,16 +115,22 @@ func migrateUp(m *migrate.Migrate, started func(from version)) (from, to version
 		return from, from, fmt.Errorf("refusing to migrate: the database is dirty at version %d", from.version)
 	}
 	started(from)
+	stopping := context.AfterFunc(ctx, func() { m.GracefulStop <- true })
+	defer stopping()
 	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return from, from, err
 	}
 	if to, err = schemaVersion(m); err != nil {
 		return from, to, fmt.Errorf("read the schema version: %w", err)
 	}
+	// A graceful stop ends Up without an error, as if nothing were pending.
+	if err := context.Cause(ctx); err != nil {
+		return from, to, err
+	}
 	return from, to, nil
 }
 
-func runDBVersion(logger *slog.Logger, stdout io.Writer, m *migrate.Migrate) error {
+func runDBVersion(_ context.Context, logger *slog.Logger, stdout io.Writer, m *migrate.Migrate) error {
 	v, err := schemaVersion(m)
 	if err != nil {
 		logger.Error("failed to read the schema version", "error", err)

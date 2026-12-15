@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"os"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/publira/publira/server/internal/dbmigrate"
@@ -94,6 +97,27 @@ func TestDBMigrateTakesAnEmptyDatabaseToTheHead(t *testing.T) {
 	}
 	if !strings.Contains(output, "from_version="+head) || !strings.Contains(output, "to_version="+head) {
 		t.Fatalf("second run did not start and end at version %s:\n%s", head, output)
+	}
+}
+
+// An interrupt stops db migrate between two migrations rather than letting it
+// run to the head, and leaves the database clean at the version it reached.
+func TestDBMigrateStopsBetweenMigrationsWhenInterrupted(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	m, err := openMigrations(pg.CreateEmptyDatabase(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = m.Close() })
+	ctx, cancel := context.WithCancelCause(t.Context())
+
+	_, to, err := migrateUp(ctx, m, func(version) { cancel(&interruptedError{signal: syscall.SIGTERM}) })
+	var interrupted *interruptedError
+	if !errors.As(err, &interrupted) {
+		t.Fatalf("migrateUp = %v, want the interrupt", err)
+	}
+	if head := headVersion(t); to.version >= head || to.dirty {
+		t.Fatalf("stopped at version %d (dirty %t), want a clean version short of the head %d", to.version, to.dirty, head)
 	}
 }
 

@@ -261,7 +261,7 @@ func (r *setupRun) databaseSteps(ctx context.Context) error {
 		return err
 	}
 	defer closeMigrations(r.env.logger, m)
-	from, to, err := migrateUp(m, func(version) {})
+	from, to, err := migrateUp(ctx, m, func(version) {})
 	if err != nil {
 		return fmt.Errorf("db migrate: %w", err)
 	}
