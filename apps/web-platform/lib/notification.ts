@@ -59,9 +59,6 @@ const throwIfUnexpected = (unexpected: boolean, message: string): void => {
 
 /**
  * The generated `PlatformNotification` fields {@link mapNotification} reads.
- * Naming them against the message type is what makes a proto rename fail here —
- * a restated structural type is a second copy of the message that goes on
- * compiling once the two drift.
  */
 type RawPlatformNotification = Pick<
   PlatformNotification,

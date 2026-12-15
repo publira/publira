@@ -40,10 +40,7 @@ const optionalLabel = z.preprocess((value) => {
   return parsed.success ? parsed.data : undefined;
 }, labelSchema.optional());
 
-/**
- * Known inbox fields only. `z.object` strips unknown keys. A bad value on one
- * field becomes `undefined` so the rest of the payload can still be used.
- */
+/** Known inbox fields only. */
 const payloadSchema = z.object({
   episode_id: optionalResourceId,
   episode_title: optionalLabel,

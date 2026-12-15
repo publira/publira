@@ -41,10 +41,8 @@ const isMatchingReferer = (value: string, host: string): boolean => {
 /**
  * Reject a mutation unless the browser sent it from this Platform host.
  *
- * This app deliberately uses Origin/Referer validation instead of a
- * double-submit token. This compares the request's advertised origin with
- * the host the request was sent to, as `getRequestHost` reads it, rather
- * than a fixed deployment allowlist.
+ * Compares the request's advertised origin with the host the request was sent
+ * to, as `getRequestHost` reads it, rather than a fixed deployment allowlist.
  * Route Handlers are outside this guard because web-platform only exposes
  * GET-only health checks.
  */

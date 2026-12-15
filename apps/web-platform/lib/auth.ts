@@ -39,8 +39,8 @@ export interface PlatformCurrentOperator {
  * The signed-in operator, or why they could not be read.
  *
  * `requiresSignIn` separates a session the API rejected from a `GetMe` that
- * answered nothing useful. Both used to arrive as `null`, and only the first is
- * a reason to send the operator through login again.
+ * answered nothing useful. Only the first is a reason to send the operator
+ * through login again.
  */
 export type GetPlatformCurrentOperatorResult =
   | { ok: true; operator: PlatformCurrentOperator }

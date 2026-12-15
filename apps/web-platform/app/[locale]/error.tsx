@@ -23,9 +23,7 @@ import * as ErrorScreen from "#components/error-screen";
  * A failure in `app/[locale]/layout.tsx` itself is above this boundary;
  * catching it would need a `global-error.tsx`, which this app does not have.
  * That layout places `<PlatformMessagesProvider>`, so the copy here comes from
- * the same catalog as every other screen. The read depends only on the
- * `[locale]` root parameter, which is why the strings need no `<Suspense>` and
- * the browser loads no catalog of its own.
+ * the same catalog as every other screen.
  */
 const RootError = ({
   error,

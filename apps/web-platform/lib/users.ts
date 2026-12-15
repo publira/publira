@@ -73,12 +73,7 @@ export type ListPlatformEndUsersResult =
 
 const normalizePublicId = (publicId: string): string => publicId.trim();
 
-/**
- * The generated `EndUser` fields {@link mapEndUser} reads. Naming them against
- * the message type is what makes a proto rename fail here — a restated
- * structural type keeps compiling, and the user row then shows no tenant at all
- * with nothing pointing at the cause.
- */
+/** The generated `EndUser` fields {@link mapEndUser} reads. */
 type RawEndUser = Pick<
   EndUser,
   | "createdAt"

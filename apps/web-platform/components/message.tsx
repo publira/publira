@@ -23,10 +23,7 @@ export interface MessageProps {
  * </Suspense>
  * ```
  *
- * The alternative — an async section that awaits the catalog and then renders a
- * whole screen — takes the surrounding structure down with it: the inputs, the
- * card, and the buttons all wait on a message they do not depend on. Every
- * boundary reads the same `[locale]` root parameter and the same cached
+ * Every boundary reads the same `[locale]` root parameter and the same cached
  * module, so the count of them costs a page nothing.
  */
 export const Message = createMessage<PlatformMessageKey>(getMessages);
