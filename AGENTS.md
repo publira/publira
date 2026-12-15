@@ -52,18 +52,7 @@ No lint covers this — no tool can tell reference from reasoning. A README sect
 
 ## What a code comment holds
 
-A comment gives this repository's reason for the code beside it: why a value is what it is, what a naive alternative would break, in a sentence, and what was measured. That is the reasoning **What a README holds** sends to the code site, and it is all a comment is for: every line of one is read by whoever opens the file, every agent session included, and a comment that carries no reason buries the ones that do.
-
-A comment leaves out:
-
-- what the code, an identifier, or the official documentation or JSDoc of the API it calls already says. The reader can get that from the source itself, and a second copy drifts from it.
-- the alternatives weighed and rejected, and the history of the change. Those belong in the pull request body, which records its moment and is never rewritten. Saying what a naive alternative would break, and stopping there, is the reason itself.
-
-A comment is as long as the comments around it. A comment that is shortened keeps its reason: what goes is the restatement and the narration around it, not the sentence that says why.
-
-A line a tool or a test reads, such as a `Minimum role:` line in `proto/`, a `# renovate:` mark, or the reason a `//nolint` or `oxlint-disable` directive carries, is held to what that tool expects rather than to this.
-
-No lint covers this; it is a review judgement, because no tool can tell a reason from a restatement. A comment that predates the rule is a leftover, not a precedent: cut it down to its reason rather than writing a neighbour in its style.
+A comment gives this repository's reason for the code beside it — why a value is what it is, what a naive alternative would break, what was measured — and leaves out what the code, an identifier, or the documentation of the API it calls already says, and the alternatives rejected and the history of the change, which belong in the pull request body. No lint covers this; it is a review judgement, and the full rule is in the `coding-standards` skill.
 
 ## User documentation: `docs/`
 
@@ -189,7 +178,7 @@ Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.
 
 | Skill | Purpose |
 | --- | --- |
-| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog) |
+| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog, code comments) |
 | `skills/dev-env-profile` | Prepare or verify the isolated local development profile before worktree development |
 | `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
 | `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
