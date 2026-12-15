@@ -1,11 +1,11 @@
 ---
 name: writing-standards
-description: Full text of the publira writing standards that the always-loaded root AGENTS.md only summarizes. Use when writing, translating, or reviewing a user documentation page under `docs/<locale>/` (its `updated` date, a translation of a `docs/en/` page, a bold label beside CJK text, the tenant console host `admin.<domain>`, a release image name, a run-in label, or the register, spacing, and punctuation of a translated tree's language), and when writing a page, screen copy in `locales/*.json`, or a code comment that would say something is not shown yet, has no field yet, or comes later. Read the reference for the standard you are touching before writing the text.
+description: The publira writing standards, in full. Use when writing, translating, or reviewing a user documentation page under `docs/<locale>/` (its `updated` date, a translation of a `docs/en/` page, a bold label beside CJK text, the tenant console host `admin.<domain>`, a release image name, a run-in label, or the register, spacing, and punctuation of a translated tree's language), and when writing a page, screen copy in `locales/*.json`, or a code comment that would say something is not shown yet, has no field yet, or comes later. Read the reference for the standard you are touching before writing the text.
 ---
 
 # Writing Standards
 
-The root `AGENTS.md` carries every standard's norm and its enforcement; this file carries the full text, which would otherwise cost context in every session. Where this skill and an `AGENTS.md` disagree, `AGENTS.md` wins. Which text belongs on a documentation page at all, as opposed to a `README.md`, a doc comment, or a test, is the root `AGENTS.md`'s own, and the contract the website reads the pages by is [`docs/README.md`](../../docs/README.md).
+This file carries each standard in full, so that none of it costs context in every session through the root `AGENTS.md`. Where this skill and an `AGENTS.md` disagree, `AGENTS.md` wins. Which text belongs on a documentation page at all, as opposed to a `README.md`, a doc comment, or a test, is the root `AGENTS.md`'s own, and the contract the website reads the pages by is [`docs/README.md`](../../docs/README.md).
 
 ## Standards
 
@@ -19,4 +19,4 @@ The root `AGENTS.md` carries every standard's norm and its enforcement; this fil
 
 This skill is owned by this repository. `skills/writing-standards` is the canonical copy; `.agents/skills/writing-standards` and `.claude/skills/writing-standards` are relative symlinks to it. Edit the canonical copy, never a path under `.agents/skills/*`.
 
-When a standard moves here, `AGENTS.md` keeps its norm in one or two sentences and names its enforcement, including "none" — but no link, for the reason the root `AGENTS.md` gives under **Skill packages**. A tree added under `docs/` brings its language's reference here in the same pull request, named after its locale.
+When a standard moves here, it leaves `AGENTS.md` altogether, its norm and any link included, for the reason the root `AGENTS.md` gives under **Skill packages**, and the `description` above names it. A tree added under `docs/` brings its language's reference here in the same pull request, named after its locale.
