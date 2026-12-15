@@ -1,4 +1,8 @@
 import { InAppPurchaseStore } from "@publira/api-client/admin/types";
+import type {
+  AdminPurchase,
+  PaymentReconciliation,
+} from "@publira/api-client/admin/types";
 
 const storeNames: Partial<Record<InAppPurchaseStore, string>> = {
   [InAppPurchaseStore.APP_STORE]: "app_store",
@@ -15,7 +19,7 @@ const storeNames: Partial<Record<InAppPurchaseStore, string>> = {
 export const inAppPurchaseStoreName = ({
   inAppPurchaseStore,
   store,
-}: {
-  inAppPurchaseStore: InAppPurchaseStore;
-  store: string;
-}): string => storeNames[inAppPurchaseStore] ?? store;
+}: Pick<
+  AdminPurchase | PaymentReconciliation,
+  "inAppPurchaseStore" | "store"
+>): string => storeNames[inAppPurchaseStore] ?? store;
