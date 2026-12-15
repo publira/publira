@@ -6,9 +6,7 @@ set -euo pipefail
 # shellcheck source=lib.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
-# Matches the previous grep for `"status": "ok"` (optional spaces around `:`).
 JSON_OK_REGEX='"status"[[:space:]]*:[[:space:]]*"ok"'
-# Whole-body `ok`, matching the previous check_http_text_ok (exact line).
 LIVEZ_REGEX='^[[:space:]]*ok[[:space:]]*$'
 
 if ! command -v wait4x > /dev/null 2>&1; then
@@ -23,7 +21,7 @@ dev_is_running() {
 
 # wait4x cannot abort when `task dev` dies mid-wait (that would need a second
 # poll loop). After it returns, distinguish "process gone" from "probe still
-# failing" so the error matches the previous wait_for_probe messages.
+# failing".
 fail_probe() {
   local name="$1" url="$2"
   if ! dev_is_running; then
@@ -37,8 +35,8 @@ wait_http_probe() {
   local remaining=$((PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC - SECONDS))
   local body_regex="${JSON_OK_REGEX}"
 
-  # Shared budget across probes, same as the previous deadline. wait4x --timeout
-  # 0 is unlimited, so treat a spent budget as a failure before invoking it.
+  # Shared budget across probes. wait4x --timeout 0 is unlimited, so treat a
+  # spent budget as a failure before invoking it.
   if ((remaining <= 0)); then
     fail_probe "${name}" "${url}"
   fi

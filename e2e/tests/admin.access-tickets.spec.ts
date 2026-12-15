@@ -53,9 +53,7 @@ const issueTicketForMember = async (
 };
 
 /**
- * Admin access-ticket issue / list / revoke.
- *
- * The server APIs already exist. This covers the console: pick a series
+ * Admin access-ticket issue / list / revoke from the console: pick a series
  * and episode, issue a grant, see status on the list, and revoke it.
  */
 test.describe("web-admin access tickets", () => {

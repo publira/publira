@@ -53,14 +53,9 @@ const adminUrl = (pathname: string): string =>
 
 /**
  * Read a web-storefront page again and again until it reports what the console
- * just saved.
- *
- * An admin write revalidates the tags web-storefront holds its cached reads
- * under, and revalidation marks those entries stale rather than dropping them:
- * the request right after the write is still answered from the stale entry
- * while the refresh runs behind it, and the request after that carries the new
- * value. Waiting on a single navigation would be waiting on a copy that can
- * never change, so these assertions navigate again instead.
+ * just saved. Revalidation marks a cached entry stale rather than dropping it,
+ * so the request right after the write is still answered from the stale copy,
+ * and a single navigation would wait on a copy that never changes.
  */
 const pollStorefrontPage = <T>(
   page: Page,

@@ -109,8 +109,7 @@ const confirmFromLink = async (page: Page, token: string): Promise<void> => {
  *
  * The tokens are stored as hashes, so the only readable form of one is the
  * link the API mailed: every confirmation below opens a token this suite read
- * out of Mailpit (`e2e/compose.yaml`), the same sink the Dev Container has and
- * the CI runner now does too.
+ * out of Mailpit (`e2e/compose.yaml`).
  *
  * The suite owns the account it moves — `090_email_change.sql` — and re-applies
  * that scenario afterwards to put the original address back. `mode: "serial"`

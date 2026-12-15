@@ -39,10 +39,6 @@ const setupApiUnavailableMessage =
  * language it confirmed, which is the language the screen renders in.
  */
 test.describe("web-platform console error boundary", () => {
-  // Isolated project `platform-error-boundary` (see playwright.config.ts).
-  // Filename `.error-boundary.` is what keeps this file off the parallel
-  // web-platform project, and the project chain keeps it off the other specs
-  // that stop the API: one process serves all three namespaces.
   test.describe.configure({ mode: "serial" });
 
   test.afterAll(() => {
@@ -105,7 +101,7 @@ test.describe("web-platform console error boundary", () => {
       const response = await page.goto(`${WEB_PLATFORM_BASE_URL}/login`);
 
       // The proxy decides between /login and /setup on the setup state, so an
-      // outage used to answer 500 here as well.
+      // outage reaches this screen's routing too.
       expect(response?.status(), await page.content()).toBe(200);
       await expect(page.getByLabel(/Email address/u)).toBeVisible();
     } finally {

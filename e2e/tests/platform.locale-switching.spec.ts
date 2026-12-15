@@ -51,10 +51,7 @@ const expectConsoleName = async (page: Page, name: string): Promise<void> => {
 /**
  * The platform console resolves its language from the `publira_locale` cookie
  * and, without one, from the row the General settings screen writes. Both ends
- * of that are here, and the second one is why this file is a project of its
- * own: `platform_config` is one row for the whole deployment, so the test that
- * changes it cannot share a runner with the specs that read the console in the
- * language it currently names.
+ * of that are here.
  *
  * Serial, and the change is last, so a failure leaves the fewest tests behind
  * an unrestored setting; `afterAll` puts the row back either way.

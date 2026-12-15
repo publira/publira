@@ -9,7 +9,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 TIMEOUT_SEC="${PUBLIRA_E2E_READY_TIMEOUT_SEC:-90}"
 INTERVAL_SEC="${PUBLIRA_E2E_READY_INTERVAL_SEC:-1}"
 
-# Matches the previous grep for `"status": "ok"` (optional spaces around `:`).
 JSON_OK_REGEX='"status"[[:space:]]*:[[:space:]]*"ok"'
 
 fail_readiness() {
@@ -35,8 +34,6 @@ require_wait4x() {
   exit 1
 }
 
-# wait4x owns the poll, interval, and deadline. This only names the probe so
-# fail_readiness can keep the previous diagnostics.
 wait_http() {
   local name="$1"
   local url="$2"
@@ -110,7 +107,6 @@ wait_http "worker/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"
 
 # Use localhost (not 127.0.0.1) to match browser Host / server bind hostname.
-# Substring `ok`, matching the previous check_http_body.
 wait_http "web-storefront/livez" \
   "http://localhost:${PUBLIRA_E2E_WEB_STOREFRONT_PORT}/livez" \
   --expect-body-regex "ok"

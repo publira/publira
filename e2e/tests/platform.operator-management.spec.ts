@@ -190,13 +190,6 @@ const changeRoleTo = async (page: Page, roleLabel: string): Promise<void> => {
  * Platform Console → platform API: operator management, the cross-tenant user
  * screens, and one tenant's member list.
  *
- * Isolated project `platform-operator-management` (see playwright.config.ts).
- * This suite rewrites the role and the status of two accounts seeded by
- * `030_platform_operators.sql`, and `platform.tenant-ops.spec.ts` re-applies
- * that same file from inside its own tests — which would put a deactivated
- * operator back to `active` half-way through an assertion here. Running after
- * the parallel web-platform project is what keeps the two apart.
- *
  * Operators invited during the suite are deleted in `afterEach`, and the
  * scenario accounts it mutates are restored by re-applying the file that seeds
  * them, so `task e2e:test` against a long-lived stack starts from the same state

@@ -30,18 +30,7 @@ import {
 } from "../src/urls";
 
 /**
- * A tenant that offers Apple and Google puts a button for each on its sign-in
- * screen, and a reader who picks Google comes back signed in: to a new account
- * on a first sign-in, to the same one on the next, and to the account already
- * holding the address Google vouches for. A tenant that asks for consent asks
- * before the account is created. A linked account is listed in the security
- * settings and can be unlinked, and a reader who signs in with a password links
- * a Google account under another address there and then signs in to the same
- * account with it. A token the site must not accept signs nobody in: one
- * that does not vouch for the address, one issued to another client, and one
- * carrying another request's nonce. An account without a password confirms an
- * email change and its deletion by signing in again, and sets a first password
- * through the reset flow.
+ * Signing in to a tenant site with Apple and Google.
  *
  * Google is played by a route that answers its authorization endpoint the way
  * `response_mode=form_post` does, with an ID token the stack's sign-in-provider

@@ -39,13 +39,10 @@ const savedDefaultTimezone = (): string =>
 /**
  * Platform Console initial setup: `/setup` → `CreateInitialUser` → the console.
  *
- * Isolated project `platform-setup` (see playwright.config.ts), chained after
- * every other project. The screen renders only while the platform has no
- * operator at all — `CheckSetupStatus` reports setup as complete as soon as one
- * `platform_users` row exists — so this suite is the only one that may empty
- * that table, and it can only do so once nothing else needs an operator to sign
- * in as. `afterAll` re-applies the development seed's platform rows whether the
- * suite passed or failed.
+ * The screen renders only while the platform has no operator at all —
+ * `CheckSetupStatus` reports setup as complete as soon as one `platform_users`
+ * row exists. `afterAll` re-applies the development seed's platform rows
+ * whether the suite passed or failed.
  *
  * The browser asks for English throughout, and the setup screen answers in it
  * because a platform that has saved nothing has only `Accept-Language` to go on.

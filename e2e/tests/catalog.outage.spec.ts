@@ -22,8 +22,6 @@ const uncachedSeriesId = `OUTAGE${randomUUID().replaceAll("-", "").slice(0, 10)}
  * web-storefront's in-process tenant cache cannot answer it.
  */
 test.describe("web-storefront public API outage", () => {
-  // Isolated project `catalog-outage` (see playwright.config.ts). Filename
-  // `.outage.` is what keeps this file off the parallel web-storefront project.
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(() => {
@@ -46,15 +44,11 @@ test.describe("web-storefront public API outage", () => {
   });
 
   /**
-   * Data fetches used to degrade far worse than tenant resolution: the helpers
-   * run inside a `"use cache"` scope, and a cache fill that throws fails the
-   * whole request — the awaiting `try` / `catch` never ran, and the route
-   * answered a bare `500 Internal Server Error` body instead of any fallback.
-   *
-   * No cached read throws any more: each one reports failure as a value and
-   * drops its own cache entry, so the page renders `SectionError` (a section
-   * inside `<Suspense>`) or `PageLoadError` (a detail route, where that read is
-   * the whole page). A missing record renders the not-found UI with the status
+   * A cached read reports failure as a value and drops its own cache entry,
+   * because a `"use cache"` fill that throws fails the whole request with a
+   * bare 500. The page renders `SectionError` (a section inside `<Suspense>`)
+   * or `PageLoadError` (a detail route, where that read is the whole page). A
+   * missing record renders the not-found UI with the status
    * `catalog.not-found.spec.ts` asserts.
    *
    * Outage **and** recovery live in one test on purpose: "the failure was not

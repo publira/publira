@@ -130,7 +130,6 @@ test.describe("web-storefront age rating confirmation", () => {
   test("confirming R15 opens R15 series but leaves R18 series behind the R18 gate", async ({
     page,
   }) => {
-    // Confirm R15 first.
     await page.goto(
       storefrontPath(`/series/${SEED_TENANT.r15Series.publicId}`)
     );
@@ -190,7 +189,6 @@ test.describe("web-storefront age rating confirmation", () => {
       })
     ).toBeVisible();
 
-    // R18 episode is open.
     await page.goto(
       storefrontPath(
         `/series/${SEED_TENANT.r18Series.publicId}/episodes/${SEED_TENANT.r18Series.freeEpisodeId}`

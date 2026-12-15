@@ -38,12 +38,11 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  *
  * Three states these pages explain are not the stack's own: an access key and
  * an SMTP password that are saved, and a search engine whose index failed to
- * build. A test that needs one saves it, takes its shots, and puts the row
- * `task e2e:db` saved back however it ended. The key it saves is the one the
- * stack already signs with, so the images keep loading meanwhile. Each of the
- * three is on a screen of its own, and every test of that screen, in every
- * locale, is in one group that runs in order on one worker, so no other shot
- * photographs the screen while a test has changed it.
+ * build. The key a test saves is the one the stack already signs with, so the
+ * images keep loading meanwhile. Each of the three is on a screen of its own,
+ * and every test of that screen, in every locale, is in one group that runs in
+ * order on one worker, so no other shot photographs the screen while a test
+ * has changed it.
  */
 test.use({ baseURL: WEB_PLATFORM_BASE_URL });
 

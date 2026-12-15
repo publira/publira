@@ -20,10 +20,9 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  * code from the authenticator, then one with a recovery code that enrollment
  * issued.
  *
- * Requiring two-step verification of operators holds every Platform Console
- * sign-in, which is why this suite has a project of its own. Once it is on,
- * no operator can sign in to switch it off without enrolling first, so the
- * scenario file switches it off on teardown instead of the console.
+ * Once the requirement is on, no operator can sign in to switch it off
+ * without enrolling first, so the scenario file switches it off on teardown
+ * instead of the console.
  */
 
 const NEXT_PATH = "/tenants";

@@ -6,19 +6,9 @@
 # the browser the screenshot projects render in.
 #
 # Host ports are offset from each service's default (5432 / 6379 / 9000 / 1025
-# / 8025 / 9200) so they clear other local stacks. Override the variable a
-# line below names (and set a distinct COMPOSE_PROJECT_NAME) so a second stack
-# can run from the same checkout:
-#   postgres   → localhost:${PUBLIRA_E2E_POSTGRES_PORT:-5433}
-#   redis      → localhost:${PUBLIRA_E2E_REDIS_PORT:-6380}
-#   rustfs     → localhost:${PUBLIRA_E2E_RUSTFS_PORT:-9003}
-#   mailpit    → localhost:${PUBLIRA_E2E_MAILPIT_SMTP_PORT:-1026} (SMTP),
-#                localhost:${PUBLIRA_E2E_MAILPIT_HTTP_PORT:-8026} (API)
-#   traefik    → localhost:${PUBLIRA_E2E_EDGE_PORT:-3080}
-#   browser    → localhost:${PUBLIRA_E2E_BROWSER_PORT:-3090}
-#   opensearch → localhost:${PUBLIRA_E2E_OPENSEARCH_PORT:-9201}
-#   jaeger     → localhost:${PUBLIRA_E2E_JAEGER_OTLP_PORT:-4319} (OTLP),
-#                localhost:${PUBLIRA_E2E_JAEGER_QUERY_PORT:-16687} (query API)
+# / 8025 / 9200) so they clear other local stacks. Override the variables the
+# published ports name (and set a distinct COMPOSE_PROJECT_NAME) so a second
+# stack can run from the same checkout.
 #
 # opensearch is in the `search` profile, which scripts/lib.sh turns on when a
 # run selects that search backend (`task e2e:search`); every other run leaves
@@ -48,7 +38,6 @@ services:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     labels: *run-dir-label
     ports:
-      # SMTP intake and the web UI / API.
       - "127.0.0.1:${PUBLIRA_E2E_MAILPIT_SMTP_PORT:-1026}:1025"
       - "127.0.0.1:${PUBLIRA_E2E_MAILPIT_HTTP_PORT:-8026}:8025"
     healthcheck:

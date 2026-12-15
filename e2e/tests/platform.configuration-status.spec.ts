@@ -35,9 +35,8 @@ const areaRow = (page: Page, name: string) =>
  * installation are ready, which the platform cannot work without, and which
  * are optional integrations it can run without indefinitely.
  *
- * It empties the storage row and the Web Push subject, both one for the whole
- * installation, which is why this suite has a project of its own after the
- * parallel ones. Both rows are put back afterwards.
+ * It empties the storage row and the Web Push subject, and puts both back
+ * afterwards.
  */
 test.describe("web-platform setup status", () => {
   test.describe.configure({ mode: "serial" });

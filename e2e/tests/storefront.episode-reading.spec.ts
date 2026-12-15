@@ -337,21 +337,16 @@ const isStrictlyAscending = (values: readonly number[]): boolean =>
  * Reading one episode from its first page to its last, on the origin that
  * serves the reader and its body images alike.
  *
- * What a finished read leaves behind is asserted through the reader's own
- * screens: `/my` lists it in the reading history, and the series page marks
- * the episode as finished. The reader's saved position is asserted the same
- * way — what they can see of it is the page the episode opens at, which is
- * what the resume test reads back.
+ * Two things are read from the database rather than from the reader's
+ * screens, because no screen reports them: the stored `read_at` a repeated
+ * read must not move, and the `episode_complete` events the engagement report
+ * counts.
  *
- * Two things are still read from the database, because they are not the
- * reader's to see: the stored `read_at` a repeated read must not move, and the
- * `episode_complete` events the engagement report counts. Those are storage and
- * analytics invariants of one reading, not state any screen reports.
- *
- * That read state and that position are the only things this suite writes, and
- * no other suite touches them, so the tests stay independent of one another
- * rather than running serially. Each test that writes one arranges it for
- * itself, which is also what makes a retry start from an unopened episode.
+ * The read state and the saved position are the only things this suite
+ * writes, and no other suite touches them, so the tests stay independent of
+ * one another rather than running serially. Each test that writes one
+ * arranges it for itself, which is also what makes a retry start from an
+ * unopened episode.
  */
 test.describe("web-storefront episode reading", () => {
   test.afterAll(async () => {

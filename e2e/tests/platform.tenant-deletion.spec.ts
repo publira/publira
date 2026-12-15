@@ -48,10 +48,7 @@ const tenantRow = (page: Page) =>
  * worker's erasure of the tenant.
  *
  * The tenant is one of its own (`810_tenant_deletion.sql`), suspended from the
- * start. The project runs after the web-platform one rather than beside it:
- * the erasure files a notification for every operator, and
- * `platform.notifications.spec.ts` expects the seeded Super admin's inbox to
- * be empty.
+ * start.
  */
 test.describe("deleting a tenant", () => {
   test.describe.configure({ mode: "serial" });

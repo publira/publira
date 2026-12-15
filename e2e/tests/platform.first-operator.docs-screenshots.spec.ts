@@ -22,14 +22,10 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  * The Platform Console's **Initial setup** screen, for **The first operator**
  * on `docs/<locale>/3-operations/1-platform-console.md`.
  *
- * The screen renders only while the platform has no operator at all, and every
- * other console screen in the suite needs one to sign in as, so this file runs
- * in a project of its own, `docs-screenshots-first-operator`, right before
- * `platform-setup` at the end of the exclusive chain, rather than beside the
- * other documentation screenshots. It empties the operators the way
- * `platform.setup.spec.ts` does, photographs the form without submitting it,
- * and puts back the development seed's platform rows and the documentation's
- * own operators however it ended.
+ * The screen renders only while the platform has no operator at all, so this
+ * file empties the operators the way `platform.setup.spec.ts` does,
+ * photographs the form without submitting it, and puts back the development
+ * seed's platform rows and the documentation's own operators however it ended.
  */
 /**
  * The time zone field opens on the browser's own zone, so the browser is given
