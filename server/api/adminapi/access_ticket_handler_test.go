@@ -751,12 +751,21 @@ func TestListAccessTicketsPrefersThePrimaryKeyToItsTwin(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
+// A key that does not parse, or the nil UUID, names no record: the list is
+// refused rather than answered unfiltered or by the twin beside it.
 func TestListAccessTicketsRefusesAFilterThatIsNotAnIdentifier(t *testing.T) {
-	for field, set := range map[string]func(*publiraadminv1.ListAccessTicketsRequest){
-		"user_id":    func(req *publiraadminv1.ListAccessTicketsRequest) { req.UserId = "USER000001" },
-		"episode_id": func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = "EPISODE001" },
+	nilID := uuid.Nil.String()
+	for name, set := range map[string]func(*publiraadminv1.ListAccessTicketsRequest){
+		"user_id":          func(req *publiraadminv1.ListAccessTicketsRequest) { req.UserId = "USER000001" },
+		"episode_id":       func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = "EPISODE001" },
+		"a nil user_id":    func(req *publiraadminv1.ListAccessTicketsRequest) { req.UserId = nilID },
+		"a nil episode_id": func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = nilID },
+		"a nil key and twins": func(req *publiraadminv1.ListAccessTicketsRequest) {
+			req.UserId = nilID
+			req.UserPublicId = "USER000001" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		},
 	} {
-		t.Run(field, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
 			client, mock, sessionToken := newAccessTicketClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC())
 

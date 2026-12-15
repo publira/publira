@@ -317,6 +317,13 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 			SeriesId: f.seriesA.PublicID,
 		})
 		assertConnectCode(t, "a series_id that is a public ID", err, connect.CodeInvalidArgument)
+
+		_, err = f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
+			Tenant:          f.admin.tenantContext(),
+			EpisodeId:       uuid.Nil.String(),
+			EpisodePublicId: f.episodeA.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		})
+		assertConnectCode(t, "a nil episode_id beside its twin", err, connect.CodeInvalidArgument)
 	})
 
 	t.Run("a purchase says where it was paid and whether it can be refunded here", func(t *testing.T) {
