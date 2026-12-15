@@ -637,7 +637,7 @@ Icons come from `@publira/icons`, a thin wrapper around `lucide-react`. App and 
 
 The reason is not line count. A hand-written icon is drawn in its own coordinate system and stroke width, so it never matches the lucide icons standing next to it. And a path written into JSX gets copy-pasted instead of imported, so the same glyph drifts between files while the shared component that already covers it goes unused. Neither shows up in review — the markup looks fine on its own.
 
-`@publira/icons` carries no third-party brand mark: those are uploaded by the tenant, under **Third-party marks** in the [root `AGENTS.md`](../AGENTS.md#third-party-marks-uploaded-by-the-tenant-never-committed).
+`@publira/icons` carries no third-party brand mark: those are uploaded by the tenant, under **Third-party marks** in the `coding-standards` skill.
 
 ### NG (do not)
 

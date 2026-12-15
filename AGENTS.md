@@ -172,24 +172,6 @@ Claude Code loads this file at the start of every session, and a nested `AGENTS.
 
 No `CLAUDE.md` is kept anywhere in the repository: while one sits in the working directory or above it, Claude Code reads the `CLAUDE.md` files alone, so a single shim hides every `AGENTS.md` it does not import.
 
-## A credited creator: `creator` in code, "Author" on screen
-
-The person credited on a work is a `creator` in every identifier: proto messages, RPCs and enum values, Go files and query names, route segments, module names, catalog key namespaces, and test fixtures. The tables are already named that way, and the identifier stays `creator` whichever word the screen ends up showing.
-
-The word on screen is one per locale — 著者 (`ja`), Author (`en`), 작가 (`ko`), 作者 (`zh-Hans` and `zh-Hant`) — and it is the same word on the storefront and in both consoles. クリエイター, 크리에이터, and 创作者 / 創作者 name the same concept a second time, so they are not used.
-
-The writer of a comment is a reader, not one of these, and every locale gives them a word of their own: 投稿者, Commenter, 작성자, 评论者, 留言者. That concept keeps `author` in its identifiers (`Comment.author_public_id`), which is why the two must stay apart in the copy.
-
-No lint covers this. `git grep` cannot tell which of the two senses an `author` belongs to, and the displayed word is a translation judgement in five catalogs.
-
-## Third-party marks: uploaded by the tenant, never committed
-
-No third-party logo or mark — a service's logo, a store badge, a sign-in or payment provider's mark — is committed anywhere in this repository: not in code, not as a static file, and not in a fixture, a seed row, or a test asset, whichever directory it would sit in. Everything here is redistributed under the repository's license, and a mark is not ours to license: each owner hands its mark out under its own guidelines to the party that displays it, which is the tenant. A tenant administrator who has agreed to the owner's terms uploads the mark on the branding screen, and a screen draws the upload when there is one and the service's name as text when there is not.
-
-A third-party SDK that renders the owner's official button is not used to show the mark either. It brings the mark in at runtime rather than from the repository, which takes the choice away from the tenant all the same, and it loads the owner's script and sends the reader's browser to the owner before the reader has chosen that provider. The button is one of ours, drawn with the tenant's upload or with the service's name as text, and a flow that needs the owner's SDK starts it from that button's handler.
-
-No lint covers this: an image or a path in an SVG does not say whose mark it is.
-
 ## Package scripts: always through Turborepo
 
 A package script `turbo.jsonc` defines a task for — `build`, `dev`, `test`, `typecheck`, `typegen` — is run through the repository root's script of the same name, as `pnpm <script> --filter <package>` — except `test`, which is spelled `pnpm run test --filter <package>`: `pnpm test` is one of pnpm's own commands, so it parses `--filter` itself and starts the package's script directly instead of handing the flag to the root script. `pnpm --dir <path> <script>` and `pnpm --filter <package> <script>` start that package's script directly, with the task graph switched off, so nothing the task depends on runs first. `build`, `dev`, `test`, `typecheck`, and `typegen` all declare `dependsOn: ["^build"]`, and that dependency is the only thing that builds the `dist/` of the workspace packages an app imports: `pnpm install` does not, and `dist/` is gitignored. Bypassing turbo in a worktree that has never built them therefore starts an app that exits on `Cannot find module '@publira/…/dist/…'`.
@@ -197,26 +179,6 @@ A package script `turbo.jsonc` defines a task for — `build`, `dev`, `test`, `t
 Bypassing turbo is for the case where turbo itself is the problem, a local cache that has gone inconsistent, and even then `--force` or discarding `.turbo/cache` comes first and the direct invocation is the last resort. A script turbo defines no task for is outside the rule altogether: `@publira/email-renderer`'s `start`, and `pnpm --dir e2e exec …`, which runs a binary rather than a package script.
 
 Nothing rejects the bypassing spelling. The failure it causes is not a failure of the command that used it either — the package script runs, and only the process it started reports the missing `dist/`, in a log someone has to go and read.
-
-## Framework internals: the public API only
-
-Code depends on a framework or library only through its public, documented API. A module the package does not document — `next/dist/server/app-render/work-unit-async-storage.external`, or any other path under a package's `dist/` — can change shape or disappear in a minor release without notice, so isolating the import in one place and watching it with a test still brings a break into every upgrade. When the public API cannot do what a design needs, the design changes to what the public API allows, and the limit is stated in the pull request; an internal module is not offered as an option.
-
-No lint covers this: `no-restricted-imports` in `oxlint.config.ts` restricts only the deep imports listed there.
-
-## Type aliases: only when they add meaning
-
-A type alias, or a renaming `import { X as Y }`, exists only when it says something the original name does not: a narrowed or composed type, or a name from this repository's domain. One made only to shorten a library's type name (`type Project = PlaywrightTestProject`) drops which library and which kind of thing the type is, for a few characters of line length; use the original name.
-
-No lint covers this — no tool can tell an alias that adds meaning from one that only shortens.
-
-## Renovate annotations: on every pin written for Renovate
-
-Every pin written for Renovate to move, beyond what its built-in managers read from a `package.json`, a `go.mod`, or an image reference, carries a `# renovate: datasource=… depName=…` comment on the line above it, in the format the existing pins use: a Dockerfile `ARG`, a workflow's `<TOOL>_VERSION`, and the content pin recorded beside one (`SQLC_LINUX_AMD64`, `FLUTTER_COMMIT`), whichever manager moves it — the organization preset or one in `.github/renovate.json5`. The mark is what tells a reader, without opening the Renovate configuration, that a value updates itself. When a manager of the organization preset would also match the line and move only part of it, the line is reshaped so that it no longer matches — one `<version>@<digest>` value under a name that does not end in `_VERSION` — and the mark stays. The one value matched without a mark is a version stamp a generator writes into its output, where a mark would not survive the next run.
-
-A tool that needs no Node.js is not installed through npm, which would bring Node.js and a wrapper package into a step that needs neither: it is fetched as its own release and pinned to its content, as `infra/docker/AGENTS.md` describes for a Dockerfile.
-
-No lint covers this. A pin without its mark is matched by no manager, and Renovate reports nothing about a value it does not match, so the pin goes stale without a sign.
 
 ## Compatibility between adjacent releases
 
