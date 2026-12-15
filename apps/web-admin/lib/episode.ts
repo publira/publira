@@ -2453,11 +2453,6 @@ const toBulkCreditOperation = (operation: BulkEpisodeCreditOperation) => {
 };
 
 /**
- * A set-share refused as invalid is one that would take an episode of the
- * range over 100%, which the console can only find out from the server: the
- * other credits on those episodes are not on screen.
- */
-/**
  * Why an operation over a range was refused to its caller. Only a tenant admin
  * changes what a credit is paid: Set share is theirs alone, and a replace or a
  * remove is theirs where the credit is paid on an episode of the range, since
@@ -2486,6 +2481,12 @@ const bulkCreditRefusalMessage = async (
   }
 };
 
+/**
+ * The message for an operation over a range the API refused. A set-share
+ * refused as invalid is one that would take an episode of the range over 100%,
+ * which the console can only find out from the server: the other credits on
+ * those episodes are not on screen.
+ */
 const mapBulkCreditErrorToMessage = async (
   cause: unknown,
   operation: BulkEpisodeCreditOperation,

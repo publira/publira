@@ -724,9 +724,9 @@ describe("updateTenantLegalPagesAction", () => {
   });
 });
 
-/** The card's form: the switch while it is on, and one `entries` field per input. */
 const EMAIL_REJECTION_TENANT_ID = "018f1060-0001-7000-8000-000000000001";
 
+/** The card's form: the switch while it is on, and one `entries` field per input. */
 const emailRejectionFormData = (
   entries: string[],
   rejectDisposableDomains?: string,
@@ -912,9 +912,9 @@ describe("updateTenantEmailRejectionAction", () => {
   });
 });
 
-/** The card's form: one box per ticked crawler, and one field per path input. */
 const CRAWLER_TENANT_ID = "018f1070-0001-7000-8000-000000000001";
 
+/** The card's form: one box per ticked crawler, and one field per path input. */
 const crawlerFormData = (
   userAgents: string[],
   paths: string[],

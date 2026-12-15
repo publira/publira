@@ -5,6 +5,8 @@ import {
 } from "@publira/api-client/errors";
 
 /**
+ * Whether an `invalid_argument` rejection is about the eye-catch image.
+ *
  * Series and label forms both submit metadata and an eye-catch image in one
  * request, and the server answers either kind of problem with
  * `invalid_argument`. The server identifies image failures with a
@@ -13,7 +15,6 @@ import {
  *
  * The message itself stays per-form: the size requirements differ.
  */
-/** Whether an `invalid_argument` rejection is about the eye-catch image. */
 export const mentionsImageRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_data") ||
   rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type");
