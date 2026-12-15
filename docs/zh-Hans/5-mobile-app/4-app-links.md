@@ -2,7 +2,8 @@
 title: 应用链接
 description: 在租户控制台中指定已发布的应用，让指向租户网站的链接在其应用中打开。
 published: 2026-11-03
-source_updated: 2026-10-17
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 指向租户网站的链接（系列、章节、公告，或网站邮件中的确认链接和密码重置链接），在安装了应用时会在应用中打开，而不是在浏览器中打开。只有在Android和iOS确认网站为该应用作了担保之后，才允许这样做。它们会向网站请求两个文件：
@@ -51,6 +52,8 @@ keytool -list -v -keystore ~/example-reader/upload.jks -alias upload
 | **Bundle ID** | 清单中的`ios.bundleIdentifier`。App Store Connect会在**App Information**下以Bundle ID显示相同的值 |
 
 选择**保存应用链接**。未勾选的平台会得到`404`响应，这会告诉该平台没有应用；没有应用的租户两者都不勾选。
+
+只要App Store或Google Play售出的订阅仍在扣费，商店就会按售出时的应用通知其续订、取消和退款，因此该应用必须保留。如果保存会取消勾选该平台，或更改App Store对应的**Bundle ID**、Google Play对应的**应用ID**，保存将被拒绝，表单会显示该商店仍在扣费的订阅数量。**Apple Team ID**和**SHA-256签名证书指纹**仍可更改。在**支付** › **支付方式**中关闭该商店会停止通过它的新销售，待其订阅全部结束后即可更改应用。
 
 清单中的`tenant.host`在这里没有对应的字段，因为它已经确定了：Android和iOS会询问链接所指向的主机，而应用只声明该主机。因此，它必须是提供租户网站的主机。
 

@@ -4501,7 +4501,9 @@
           "fingerprint_duplicate": "같은 인증서 지문이 두 번 입력되었습니다: {$fingerprint}",
           "fingerprint_refused": "인증서 지문이 거부되었습니다: {$fingerprint}. 각 지문을 한 번씩, 콜론으로 구분한 16진수 32바이트로 입력하세요.",
           "team_id_invalid": "Team ID는 ABCDE12345처럼 영문자와 숫자 10자로 입력하세요.",
-          "bundle_identifier_invalid": "번들 ID는 com.example.reader처럼 영문자, 숫자, 하이픈으로 된 부분을 점으로 구분해 두 개 이상 입력하세요."
+          "bundle_identifier_invalid": "번들 ID는 com.example.reader처럼 영문자, 숫자, 하이픈으로 된 부분을 점으로 구분해 두 개 이상 입력하세요.",
+          "app_store_subscriptions_outstanding": "App Store에서 판매한 구독 {$count :integer}건이 아직 청구 중이며, 그 갱신·해지·환불을 이 iOS 앱 기준으로 읽으므로 그 구독이 끝날 때까지 앱을 제거하거나 번들 ID를 변경할 수 없습니다. App Store 판매를 멈추려면 '결제 방법'에서 'App Store 사용'을 끄세요.",
+          "google_play_subscriptions_outstanding": "Google Play에서 판매한 구독 {$count :integer}건이 아직 청구 중이며, 그 갱신·해지·환불을 이 Android 앱 기준으로 읽으므로 그 구독이 끝날 때까지 앱을 제거하거나 애플리케이션 ID를 변경할 수 없습니다. Google Play 판매를 멈추려면 '결제 방법'에서 'Google Play 사용'을 끄세요."
         }
       },
       "sign_in": {

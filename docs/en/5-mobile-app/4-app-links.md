@@ -2,7 +2,7 @@
 title: App links
 description: Make links to a tenant's site open in its app, by naming the published app in the tenant console.
 published: 2026-10-06
-updated: 2026-10-17
+updated: 2026-12-15
 ---
 
 A link to the tenant's site — a series, an episode, the announcements, or the confirmation and password reset links in the site's mail — opens in the app when it is installed, rather than in the browser. Android and iOS allow that only once they have checked that the site vouches for the app. They ask the site for two files:
@@ -51,6 +51,8 @@ Tick **Links open in the tenant's iOS app**, and fill in:
 | **Bundle identifier** | `ios.bundleIdentifier` in the manifest. App Store Connect shows the same value as the Bundle ID under **App Information** |
 
 Choose **Save the app links**. A platform left unticked is answered with `404`, which tells that platform there is no app; a tenant without apps ticks neither.
+
+While the App Store or Google Play still bills a subscription it sold, it reports that subscription's renewals, cancellations, and refunds for the app it was sold in, so that app has to stay. Saving is refused if it would untick that platform or change its **Bundle identifier**, for the App Store, or its **Application ID**, for Google Play, and the form says how many subscriptions the store still bills. The **Apple Team ID** and the **SHA-256 signing certificate fingerprints** can still be changed. Turning the store off under **Payments** › **Payment methods** stops new sales through it, and the app can be changed once its subscriptions have all ended.
 
 The manifest's `tenant.host` has no field here, because it is already decided: Android and iOS ask the host the link points at, and the app claims only that host. It therefore has to be a host the tenant's site is served on.
 

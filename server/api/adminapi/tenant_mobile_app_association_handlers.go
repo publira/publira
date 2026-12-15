@@ -16,6 +16,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/storepurchase"
 )
 
 // The identifier patterns are the app manifest's (mobile/config/app.schema.v1.json),
@@ -176,7 +177,8 @@ func (s *adminServer) UpdateTenantMobileAppAssociation(
 	}
 
 	// The app a store sells in is the one named here, so a tenant selling
-	// through the store may not take away the last app a store can sell in.
+	// through the store may not take away the last app a store can sell in,
+	// and a store that bills subscriptions keeps its app.
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to begin tenant mobile app association transaction", err, "tenant_id", tenant.ID.String())
@@ -197,6 +199,28 @@ func (s *adminServer) UpdateTenantMobileAppAssociation(
 			Association: tenantMobileAppAssociationFromConfig(current),
 		}, nil
 	}
+	// A store's subscriptions are followed only for the app it sold them in,
+	// so while it bills any, that app stays. Naming an app where none is
+	// named is what puts following back, so only a named app is held.
+	stores := paymentsettings.NewAppStores(qtx, s.encryptor)
+	for _, held := range []struct {
+		store     string
+		current   sql.NullString
+		requested sql.NullString
+	}{
+		{storepurchase.StoreAppStore, current.IosBundleIdentifier, bundleIdentifier},
+		{storepurchase.StoreGooglePlay, current.AndroidApplicationID, android.applicationID},
+	} {
+		if !held.current.Valid || held.current == held.requested {
+			continue
+		}
+		if err := stores.RequireNoBilledSubscriptions(ctx, tenant.ID, held.store); err != nil {
+			if refusal := storeSubscriptionsOutstandingRPCError(err); refusal != nil {
+				return nil, refusal
+			}
+			return nil, s.internalDBError(ctx, "failed to count the subscriptions a store bills", err, "tenant_id", tenant.ID.String(), "store", held.store)
+		}
+	}
 	updated, err := qtx.UpsertTenantMobileAppAssociation(ctx, dbmodels.UpsertTenantMobileAppAssociationParams{
 		TenantID:                      tenant.ID,
 		AndroidApplicationID:          android.applicationID,
@@ -207,7 +231,7 @@ func (s *adminServer) UpdateTenantMobileAppAssociation(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update tenant mobile app association", err, "tenant_id", tenant.ID.String())
 	}
-	if err := paymentsettings.NewAppStores(qtx, s.encryptor).RequireReadyStoreForRoute(ctx, tenant.ID); err != nil {
+	if err := stores.RequireReadyStoreForRoute(ctx, tenant.ID); err != nil {
 		if errors.Is(err, paymentsettings.ErrStoreRouteRequiresReadyStore) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition,
 				"the app sells through the store, so a store has to keep an app it can sell in")

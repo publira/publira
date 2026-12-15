@@ -34,9 +34,10 @@ const (
 	// EPISODE_ACCESS_AGE_RESTRICTED, under the same name.
 	ReasonAgeRestricted = "AGE_RESTRICTED"
 
-	// The refusals of removing the key of the App Store or of Google Play
-	// while that store goes on billing any of the tenant's subscriptions,
-	// which are followed through it.
+	// The refusals of removing the key of the App Store or of Google Play, or
+	// of clearing or replacing the app it sells in, while that store goes on
+	// billing any of the tenant's subscriptions, which are followed through
+	// its key and for that app.
 	ReasonAppStoreSubscriptionsOutstanding   = "APP_STORE_SUBSCRIPTIONS_OUTSTANDING"
 	ReasonGooglePlaySubscriptionsOutstanding = "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING"
 

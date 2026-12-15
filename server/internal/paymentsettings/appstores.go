@@ -45,11 +45,12 @@ var (
 	ErrStoreNotConfigured = errors.New("the store has no key or no app")
 )
 
-// StoreSubscriptionsOutstandingError refuses removing the key of a store
-// while it goes on billing subscriptions: their renewals, cancellations, and
-// refunds are read with that key.
+// StoreSubscriptionsOutstandingError refuses removing the key of a store, or
+// clearing or replacing the app it sells in, while it goes on billing
+// subscriptions: their renewals, cancellations, and refunds are read with that
+// key, and only for that app.
 type StoreSubscriptionsOutstandingError struct {
-	// Store is the store whose key was to be removed: [storepurchase.StoreAppStore]
+	// Store is the store whose key or app was to change: [storepurchase.StoreAppStore]
 	// or [storepurchase.StoreGooglePlay].
 	Store string
 	// Subscriptions is how many subscriptions it goes on billing.
@@ -57,7 +58,7 @@ type StoreSubscriptionsOutstandingError struct {
 }
 
 func (e *StoreSubscriptionsOutstandingError) Error() string {
-	return fmt.Sprintf("the %s key cannot be removed while it bills %d subscriptions", e.Store, e.Subscriptions)
+	return fmt.Sprintf("the %s store goes on billing %d subscriptions, which are followed through its key and its app", e.Store, e.Subscriptions)
 }
 
 var keyIDPattern = regexp.MustCompile(`^[A-Z0-9]{10}$`)
@@ -194,12 +195,12 @@ func (a *AppStores) Update(ctx context.Context, tenantID uuid.UUID, input StoreU
 
 	if appStoreKeyed(current.appStore.IssuerID, current.appStore.KeyID, current.appStore.PrivateKeyEncrypted) &&
 		!appStoreKeyed(appStoreParams.IssuerID, appStoreParams.KeyID, appStoreParams.PrivateKeyEncrypted) {
-		if err := a.requireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreAppStore); err != nil {
+		if err := a.RequireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreAppStore); err != nil {
 			return StoreConfig{}, err
 		}
 	}
 	if googlePlayKeyed(current.googlePlay.ServiceAccountKeyEncrypted) && !googlePlayKeyed(googlePlayParams.ServiceAccountKeyEncrypted) {
-		if err := a.requireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreGooglePlay); err != nil {
+		if err := a.RequireNoBilledSubscriptions(ctx, tenantID, storepurchase.StoreGooglePlay); err != nil {
 			return StoreConfig{}, err
 		}
 	}
@@ -235,9 +236,10 @@ func (a *AppStores) Update(ctx context.Context, tenantID uuid.UUID, input StoreU
 	}, nil
 }
 
-// requireNoBilledSubscriptions answers [*StoreSubscriptionsOutstandingError]
-// while store goes on billing any of the tenant's subscriptions.
-func (a *AppStores) requireNoBilledSubscriptions(ctx context.Context, tenantID uuid.UUID, store string) error {
+// RequireNoBilledSubscriptions answers [*StoreSubscriptionsOutstandingError]
+// while store goes on billing any of the tenant's subscriptions. A write that
+// takes away the store's key or the app it sells in calls it first.
+func (a *AppStores) RequireNoBilledSubscriptions(ctx context.Context, tenantID uuid.UUID, store string) error {
 	billed, err := a.queries.CountBilledStoreSubscriptions(ctx, dbmodels.CountBilledStoreSubscriptionsParams{
 		TenantID: tenantID,
 		Provider: store,

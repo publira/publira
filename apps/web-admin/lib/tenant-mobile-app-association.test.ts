@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -243,6 +244,52 @@ describe("tenant-mobile-app-association", () => {
 
     expect(result).toEqual({ message, ok: false });
   });
+
+  it.each([
+    {
+      count: "1",
+      message:
+        "1 subscription sold through the App Store is still billed, and its renewals, cancellations, and refunds are read for this iOS app, so the app cannot be removed and its bundle identifier cannot be changed until that subscription has ended. Turn off Use the App Store under Payment methods to stop selling through it.",
+      reason: "APP_STORE_SUBSCRIPTIONS_OUTSTANDING",
+    },
+    {
+      count: "3",
+      message:
+        "3 subscriptions sold through Google Play are still billed, and their renewals, cancellations, and refunds are read for this Android app, so the app cannot be removed and its application ID cannot be changed until those subscriptions have ended. Turn off Use Google Play under Payment methods to stop selling through it.",
+      reason: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
+    },
+  ])(
+    "says which store keeps its app and how many subscriptions it bills ($reason)",
+    async ({ count, message, reason }) => {
+      mockUpdateTenantMobileAppAssociationApi.mockRejectedValueOnce(
+        new ConnectError(
+          "the store goes on billing subscriptions",
+          Code.FailedPrecondition,
+          undefined,
+          [
+            {
+              desc: ErrorInfoSchema,
+              value: {
+                domain: "publira",
+                metadata: { subscription_count: count },
+                reason,
+              },
+            },
+          ]
+        )
+      );
+
+      const { updateTenantMobileAppAssociation } =
+        await import("./tenant-mobile-app-association");
+
+      const result = await updateTenantMobileAppAssociation(
+        { association: {}, tenantId: "TENANT001" },
+        "en"
+      );
+
+      expect(result).toEqual({ message, ok: false });
+    }
+  );
 
   it("tells an operator who is not a tenant admin that the save was refused", async () => {
     mockUpdateTenantMobileAppAssociationApi.mockRejectedValueOnce(
