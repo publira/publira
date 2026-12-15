@@ -84,7 +84,6 @@ export const ConsoleMobileNavigationTitle = ({
 export const ConsoleMobileNavigationCloseButton = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the button that closes the mobile navigation drawer. */
   "aria-label": string;
 }): JSX.Element => (
   <BaseDrawer.Close
@@ -98,7 +97,6 @@ export const ConsoleMobileNavigationCloseButton = ({
 export const ConsoleMobileNavigationOpenButton = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the button that opens the mobile navigation drawer. */
   "aria-label": string;
 }): JSX.Element => (
   <BaseDrawer.Trigger

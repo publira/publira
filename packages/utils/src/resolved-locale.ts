@@ -1,15 +1,6 @@
 /**
- * Handing the browser the display locale a console's proxy resolved.
- *
- * A cookie console keeps the operator's own choice in `publira_locale`, and the
- * server resolves everything else from the stored default — the platform's in
- * `web-platform`, the tenant's in `web-admin` and `web-storefront`. Two places
- * in the browser cannot reach that default: `<html lang>`, which a root layout
- * cannot read without settling the whole tree before anything below it can
- * flush, and the client error boundary, which renders exactly when the API
- * holding the value is unreachable. Both would otherwise fall back to
- * `Accept-Language` and answer an outage in the visitor's language rather than
- * the site's.
+ * Handing the browser the display locale a console's proxy resolved, for the
+ * reason {@link RESOLVED_LOCALE_COOKIE_NAME} gives.
  *
  * Each proxy already reads that default to route the request — the setup status
  * in `web-platform`, the Host-to-tenant resolution in `web-admin` and

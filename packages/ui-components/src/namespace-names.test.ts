@@ -53,9 +53,6 @@ const isFunction = (part: unknown): part is (...args: never[]) => void =>
   typeof part === "function";
 
 describe("compound component namespaces", () => {
-  // A part is renamed only where its subpath exports it, so React DevTools,
-  // error overlays, and stack traces keep naming the component a tree holds
-  // instead of showing `Root` and `Trigger` for every tree in the package.
   it.each(Object.entries(namespaces))(
     "%s keeps each part's declared name",
     (namespace, parts) => {

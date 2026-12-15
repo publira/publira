@@ -7,13 +7,6 @@ type DivProps = ComponentPropsWithoutRef<"div">;
  * The failure state of one section of a page: the section is gone, the rest of
  * the page is not.
  *
- * It is the shared body of both halves of that story. The `catchError`
- * boundary each app wires up renders it with a `retry()` button when a Server
- * Component throws, and a screen that already holds a classified `ok: false`
- * result renders it directly with that result's message. Before this existed,
- * every such screen hand-rolled its own destructive-toned block and its own
- * wording.
- *
  * Composed rather than prop-driven, so every piece of copy is written on the
  * element that carries it and can stream from the caller's catalog behind its
  * own `<Suspense>`.
@@ -30,11 +23,6 @@ type DivProps = ComponentPropsWithoutRef<"div">;
  *   <SectionErrorCatch.Digest>Error ID:</SectionErrorCatch.Digest>
  * </SectionError.Root>
  * ```
- *
- * Sibling components, so a screen picks the one that matches what happened:
- * `EmptyState` for "nothing to show yet", `FormMessage` for a submission the
- * server rejected, and the per-app `ErrorScreen` for a failure that takes the
- * whole route down.
  */
 export const SectionError = ({
   className,
@@ -50,7 +38,6 @@ export const SectionError = ({
   />
 );
 
-/** Title and description stack. */
 export const SectionErrorHeading = ({
   children,
 }: {

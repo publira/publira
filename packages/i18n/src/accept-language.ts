@@ -14,9 +14,6 @@
  * has identified themselves, so there is no stored preference to lose. A path
  * that *does* have one and could not read it has to say so instead: renegotiating
  * would replace the operator's saved language with their browser's.
- *
- * The caller passes the header value (`(await headers()).get("accept-language")`),
- * so this module reads no request state and stays testable as a pure function.
  */
 
 import { getLocales } from "./__generated__/locale-registry";

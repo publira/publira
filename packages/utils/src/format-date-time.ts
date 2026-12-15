@@ -1,9 +1,4 @@
 /**
- * Tenant-timezone-aware date/time helpers.
- *
- * Requires `Temporal` at runtime: Node.js provides it, and the Next.js apps
- * load `temporal-polyfill/global` in the browser.
- *
  * Absolute timestamps are RFC3339 / ISO-8601 instants with an explicit offset or
  * `Z` (parsed only via `Temporal.Instant.from` — no host-local `Date` parsing).
  * Wall-clock strings use the HTML `datetime-local` shape
@@ -103,9 +98,6 @@ const getDateFormatter = (
  * Only RFC3339 / ISO-8601 forms accepted by `Temporal.Instant.from`
  * (must include `Z` or a numeric offset). Zone-less strings are rejected so
  * results never depend on the host local time zone.
- *
- * Use this instead of `new Date(value)` whenever an API timestamp has to be
- * compared, sorted, or validated.
  */
 export const parseInstant = (value: string): Temporal.Instant | null => {
   const trimmed = value.trim();
@@ -272,9 +264,8 @@ export const fromDateTimeLocalValue = (
  * (`Z` or numeric offset — passed through) **or** a `datetime-local` wall clock
  * (interpreted in `timeZone`) into an absolute ISO-8601 instant (`…Z`).
  *
- * This is the replacement for `new Date(value).toISOString()` in server
- * actions: `Date` would silently read a zone-less value in the *server's* local
- * zone, so the same submission meant something different per deployment.
+ * A zone-less value is never read in the server's local zone, which would make
+ * the same submission mean a different instant per deployment.
  * Returns `""` when the value is empty or in neither shape.
  */
 export const toInstantIsoString = (value: string, timeZone: string): string => {
@@ -691,9 +682,7 @@ export interface CurrentWeekdayOptions {
  * `Temporal.Now` with no zone — would make the answer a property of wherever
  * the process happens to run.
  *
- * `Temporal` counts ISO weekdays, 1 for Monday through 7 for Sunday, so
- * Sunday's 7 is the one number the remainder moves: every other day already
- * sits one below the ISO number it shares a name with.
+ * `Temporal` numbers Sunday 7 (ISO), which the remainder turns into 0.
  */
 export const currentWeekday = (
   timeZone: string,

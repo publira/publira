@@ -62,9 +62,8 @@ const defaultSampler = (env: TracingEnv): Sampler | undefined => {
  * itself.
  *
  * `@vercel/otel` also stamps `cloud.provider=vercel` and `vercel.runtime` on
- * every span, off Vercel as much as on it. Both are meaningless in a
- * self-hosted deploy and neither is worth stripping: doing so would mean
- * wrapping the exporter for two attributes nothing reads.
+ * every span, off Vercel too; stripping them would mean wrapping the exporter
+ * for two attributes nothing reads.
  */
 export const registerTracing = (serviceName: string): void => {
   const { env } = process;

@@ -256,7 +256,6 @@ export const SiteLayoutFooterLinks = ({
   "aria-label": ariaLabel,
   children,
 }: {
-  /** Names the footer link list for a screen reader. */
   "aria-label": string;
   children: ReactNode;
 }): JSX.Element => (

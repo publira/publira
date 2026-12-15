@@ -48,7 +48,6 @@ export const EmptyStateIcon = ({
   <div className="mx-auto text-muted-foreground">{children}</div>
 );
 
-/** Title and description stack. */
 export const EmptyStateHeading = ({
   children,
 }: {

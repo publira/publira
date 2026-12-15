@@ -46,13 +46,10 @@ const HOST_COOKIE_PREFIX = "__Host-";
  *
  * An install runs two releases side by side while it replaces its processes
  * one at a time or rolls one back, and a browser then carries what either
- * release wrote. A release that read or wrote the plain name alone would
- * leave the other's name as it was, so the prefix comes in over three
- * releases: the first wrote and deleted both names and read the plain one;
- * this one reads the prefixed one ({@link readHostCookie}) and still writes
- * and deletes both ({@link hostCookieWrites}, {@link hostCookieDeletions}),
- * so a copy of the release before, which reads the plain one, keeps working
- * beside it; the one after writes the prefixed one alone.
+ * release wrote. This release reads the prefixed name ({@link readHostCookie})
+ * and still writes and deletes both ({@link hostCookieWrites},
+ * {@link hostCookieDeletions}), so a copy of the release before, which reads
+ * the plain one, keeps working beside it.
  */
 export const hostCookieName = (baseName: string): string => {
   const name = profileCookieName(baseName);

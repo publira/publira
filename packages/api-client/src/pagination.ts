@@ -8,7 +8,7 @@ export interface CursorPageOptions {
   pageSize?: number;
 }
 
-/** Options for {@link findByPublicIdWithToken}. Same shape as {@link CursorPageOptions}. */
+/** Options for {@link findByPublicIdWithToken}. */
 export type PublicIdLookupOptions = CursorPageOptions;
 
 export type FetchCursorPage<T> = (
@@ -37,17 +37,9 @@ export type CursorWalkStop =
 /**
  * Visit each page of a cursor-paginated list RPC in order.
  *
- * Pages are sequential because each request depends on the token from the
- * previous response. Repeated tokens plus page and row bounds stop a
- * malformed server response from looping forever.
- *
- * Return `false` from `onPage` to stop early (for example after finding a
- * match or after collecting enough rows for the caller). Any other return
- * value continues to the next page while budget remains.
- *
- * The resolved {@link CursorWalkStop} tells the caller whether the walk
- * finished the list or hit a bound. Budget stops (`max-pages`, `max-rows`)
- * and `repeated-token` mean more rows may exist beyond what was visited.
+ * Repeated tokens plus page and row bounds stop a malformed server response
+ * from looping forever. The resolved {@link CursorWalkStop} tells the caller
+ * whether the walk finished the list or hit a bound.
  */
 export const forEachPageWithToken = async <T>(
   fetchPage: FetchCursorPage<T>,

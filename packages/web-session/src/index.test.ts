@@ -34,8 +34,7 @@ const AT_NOW = "2027-01-15T08:00:00.000Z";
 const PAST = "2027-01-15T07:59:59.000Z";
 const FUTURE = "2027-01-15T08:01:00.000Z";
 
-// No argument means "not set at all", which is the case the removed hardcoded
-// fallback used to swallow.
+// No argument means "not set at all", which has no fallback to land on.
 const setSecret = (value?: string) => {
   if (value === undefined) {
     delete process.env.PUBLIRA_AUTH_SECRET;

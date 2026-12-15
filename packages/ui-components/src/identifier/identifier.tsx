@@ -15,13 +15,6 @@ const COPIED_FEEDBACK_MS = 1500;
  * A public id, a ticket code, or any other value an operator reads off a
  * detail screen and pastes somewhere else.
  *
- * Set in the sans face with tabular figures rather than in a monospace one: a
- * console has one typeface for its data, and a second face for a handful of
- * identifiers reads as a different kind of value rather than as a precise one.
- * What the monospace face was buying — digits that line up — is what
- * `tabular-nums` gives, and the exactness an operator actually needs comes
- * from {@link IdentifierCopy} instead of from the shape of the glyphs.
- *
  * ```tsx
  * <Identifier.Root>
  *   <Identifier.Value>{user.publicId}</Identifier.Value>

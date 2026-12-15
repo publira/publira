@@ -3,7 +3,6 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentPropsWithoutRef, JSX, ReactNode } from "react";
 
-/** The variants {@link formMessageVariants} chooses between. */
 interface FormMessageVariants {
   variant?: "destructive" | "info" | "success" | "warning" | null;
 }
@@ -61,11 +60,9 @@ const FormMessageBox = ({
   );
 };
 
-// The live regions are a <p> or a <div> with role="status", not an <output>.
-// React resets a form once its Action settles, and resetting an <output>
-// replaces its children with a single text node holding the default value.
-// React's fiber keeps pointing at the detached nodes, so every later message is
-// written to a <span> the document no longer contains.
+// The live regions are a <p> or a <div> with role="status", not an <output>:
+// React resets a form once its Action settles, which detaches an <output>'s
+// children, so every later message is written to nodes off the document.
 
 export const FormMessage = (props: FormMessageProps): JSX.Element => (
   <FormMessageBox {...props} role="status" />

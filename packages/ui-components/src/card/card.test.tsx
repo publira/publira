@@ -8,8 +8,6 @@ import * as Card from ".";
 afterEach(cleanup);
 
 describe("Card", () => {
-  // An in-flow surface is separated from the page by the step to `card` and by
-  // a hairline. A shadow belongs to a layer that floats above the page.
   it("is a hairline and a fill, with no radius and no shadow", () => {
     render(<Card.Root data-testid="card" />);
 

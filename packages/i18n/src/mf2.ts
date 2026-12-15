@@ -1,13 +1,8 @@
 /**
  * MessageFormat 2 formatting for the leaves of `locales/*.json`.
  *
- * The syntax is a Unicode standard, so the implementation is not ours: parsing
- * and formatting are `messageformat` v4, written by a member of the
- * MessageFormat Working Group, current as of LDML 48 and usable as the polyfill
- * for the TC39 `Intl.MessageFormat` proposal. Nothing here re-implements the
- * grammar.
- *
- * What this module adds is the catalog's own policy on top of it:
+ * Parsing and formatting are `messageformat` v4. What this module adds is the
+ * catalog's own policy on top of it:
  *
  * - A message may use any of MF2 — declarations, selection, markup — with the
  *   functions every reader of the catalog implements by default.
@@ -94,10 +89,9 @@ const CATALOG_FUNCTION_LIST = [...CATALOG_FUNCTIONS]
  * is: an MF2 syntax or data model error from `messageformat`, a function
  * outside {@link CATALOG_FUNCTIONS}, or a placeholder that is a bare literal.
  *
- * `{name}` is how a placeholder was written before the catalog moved to MF2.
- * In MF2 it is a literal expression that formats to the word `name` without
- * any error, so it is rejected as the likely mistake it is; a literal brace is
- * written `\{` / `\}`.
+ * In MF2 `{name}` is a literal expression that formats to the word `name`
+ * without any error, so it is rejected as the likely mistake for `{$name}`; a
+ * literal brace is written `\{` / `\}`.
  */
 export const catalogMessageError = (source: string): string | undefined => {
   let message: Model.Message;

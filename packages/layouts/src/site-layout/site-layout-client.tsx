@@ -83,7 +83,6 @@ export const SiteLayoutClient = ({
 export const SiteLayoutMobileNavigationOpenButton = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the button that opens the navigation drawer. */
   "aria-label": string;
 }): JSX.Element => (
   <BaseDrawer.Trigger
@@ -134,7 +133,6 @@ export const SiteLayoutMobileNavigationTitle = ({
 export const SiteLayoutMobileNavigationCloseButton = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the button that closes the navigation drawer. */
   "aria-label": string;
 }): JSX.Element => (
   <BaseDrawer.Close

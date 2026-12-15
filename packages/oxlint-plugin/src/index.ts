@@ -141,22 +141,15 @@ const inspect = (context: Context, node: ESTree.Node): void => {
 };
 
 /**
- * Fail on the utility classes the design brief replaced.
+ * Fail on the utility classes the design brief replaced: it pins two radii
+ * (`rounded-control`, `rounded-surface`) and one shadow (`shadow-floating`),
+ * and rejects the tracked-out all-caps eyebrow and the monospace face for small
+ * data. Each is a one-line reach a reviewer does not reliably catch, since the
+ * markup looks fine on its own, so every string and template literal is
+ * checked.
  *
- * The brief pins two radii (`rounded-control`, `rounded-surface`) and one
- * shadow (`shadow-floating`), and it rejects the tracked-out all-caps eyebrow
- * and the monospace face for small data outright. Every one of those is a class
- * a screen can reach for again in a single line, and none of them is a mistake
- * a reviewer reliably catches: the markup looks fine on its own, and only the
- * screen standing next to it says otherwise. So the classes themselves are what
- * this checks, in every string and template literal.
- *
- * `font-mono` is the one with an allowance rather than a ban. A console has one
- * typeface for its data — an identifier is set in the sans face with tabular
- * figures, and a copy control is what gives an operator the exact value — but
- * source code is genuinely a different kind of text, and the face is what makes
- * it readable. So the face is allowed where the element says it is code, and
- * refused everywhere else.
+ * `font-mono` is allowed where the element says the text is code, because the
+ * face is what makes source readable.
  */
 export const designTokens = defineRule({
   create: (context) => ({

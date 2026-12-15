@@ -167,7 +167,6 @@ export const createReadyzHandler = (
     const releaseLater = async () => {
       // runChecks never rejects.
       await started;
-      // unref keeps the timer from holding the process open.
       setTimeout(() => {
         if (round === started) {
           round = undefined;

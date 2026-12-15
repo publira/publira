@@ -22,8 +22,6 @@ const renderIdentifier = (writeText: () => Promise<void>) => {
 };
 
 describe("Identifier", () => {
-  // The console has one typeface for its data; a monospace face for a handful
-  // of identifiers reads as a different kind of value rather than a precise one.
   it("sets the value in the sans face with tabular figures", () => {
     renderIdentifier(() => Promise.resolve());
 

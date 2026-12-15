@@ -25,10 +25,6 @@ export {
  * A confirmation flow: a trigger, and a modal that asks before the destructive
  * thing happens.
  *
- * Composed rather than prop-driven, so the wording of the two footer buttons is
- * written on the buttons themselves instead of arriving through props named
- * after them.
- *
  * ```tsx
  * <ConfirmDialog.Root>
  *   <ConfirmDialog.Trigger

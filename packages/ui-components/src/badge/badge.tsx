@@ -3,7 +3,6 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentPropsWithoutRef, JSX } from "react";
 
-/** The variants {@link badgeVariants} chooses between. */
 interface BadgeVariants {
   tone?: "destructive" | "info" | "muted" | "success" | "warning" | null;
   variant?: "outline" | "soft" | "solid" | null;

@@ -6,9 +6,6 @@
  * tzdata. These helpers exist so a form can offer the runtime's zone list and
  * reject an obviously wrong value before the round trip — they never widen what
  * the server accepts, and a value that passes here can still be refused there.
- *
- * Requires `Temporal` at runtime, like the rest of this package's date/time
- * helpers (see `format-date-time.ts`).
  */
 
 /**
@@ -56,9 +53,7 @@ let cachedTimeZones: readonly string[] | undefined;
  * rather than as the definition of a valid value — that is
  * {@link isValidTimeZone}.
  *
- * The result is memoized: the list is fixed for the life of the process (it
- * changes only with the runtime's tzdata), and building it per render for a
- * picker with a few hundred entries is pure waste.
+ * Memoized: the list changes only with the runtime's tzdata.
  */
 export const listSupportedTimeZones = (): readonly string[] => {
   if (cachedTimeZones) {

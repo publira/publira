@@ -6,12 +6,9 @@ import type { JSX, ReactNode } from "react";
  * screens.
  *
  * Two halves from `lg` up: the form in one, whatever the app puts in
- * `AuthScreen.Panel` in the other. A screen that supplies no panel is the
- * single centred column this was before it had halves, because the form
- * column takes whatever width the panel leaves.
- *
- * The form sits directly on the page: no surface of its own, no shadow, and no
- * label above the heading.
+ * `AuthScreen.Panel` in the other. A screen that supplies no panel is a single
+ * centred column, because the form column takes whatever width the panel
+ * leaves.
  *
  * Composed rather than prop-driven so any slot can hold a `<Suspense>`
  * boundary: a heading that names the tenant streams on its own while the form
@@ -40,9 +37,7 @@ export const AuthScreen = ({
 }): JSX.Element => <div className="flex min-h-full">{children}</div>;
 
 /**
- * The half the form is read in, capped at the reading measure and left-aligned
- * inside it — the same page the rest of the design is, rather than a centred
- * card floating on the paper.
+ * The half the form is read in.
  *
  * `items-center` is what settles the form against the panel beside it: the
  * panel is a window tall, so the column is too, and a form left at the top of
@@ -67,8 +62,7 @@ export const AuthScreenMain = ({
  * {@link AuthScreenPattern} in a console.
  *
  * It gives way below `lg`, where half a phone screen is neither a picture nor
- * room to type in, and the form keeps the width. Where it does appear it is as
- * tall as the window and stays there while a long form scrolls past it.
+ * room to type in, and the form keeps the width.
  */
 export const AuthScreenPanel = ({
   children,
@@ -84,12 +78,8 @@ export const AuthScreenPanel = ({
  * Paper ruled into even squares, in a hairline mixed down from the one the
  * rest of the design separates sections with.
  *
- * What the consoles fill their panel with. They are staff screens, so there is
- * no tenant behind them whose image this could be, and geometry that is the
- * same on every visit is the honest answer to that rather than a picture
- * chosen to stand in for one.
- *
- * Decoration with nothing to read, so it is hidden from assistive technology.
+ * What the consoles fill their panel with: they are staff screens, so there is
+ * no tenant behind them whose image this could be.
  */
 export const AuthScreenPattern = (): JSX.Element => (
   <div aria-hidden="true" className="size-full auth-screen-pattern" />

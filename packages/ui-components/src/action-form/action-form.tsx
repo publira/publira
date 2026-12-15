@@ -29,14 +29,6 @@ import { FormMessage, FormMessageRegion } from "../form-message";
  * - `null` — the initial state, before the form is submitted
  * - `{ ok: true, message }` — success
  * - `{ ok: false, message }` — failure
- *
- * The Server Action can import the type too.
- *
- * ```ts
- * // _lib/actions.ts
- * "use server";
- * import type * as ActionForm from "@publira/ui-components/action-form";
- * ```
  */
 export type FormActionState = ActionFormResult | null;
 

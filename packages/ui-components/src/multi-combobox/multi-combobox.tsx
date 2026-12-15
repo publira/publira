@@ -27,11 +27,8 @@ export interface MultiComboboxProps {
  * implemented on top of
  * [Base UI Combobox](https://base-ui.com/react/components/combobox).
  *
- * Composed rather than prop-driven: a chip's remove button is an element the
- * caller writes, so its accessible name is an ordinary `aria-label` on that
- * button instead of a `removeLabel` prop naming an element the call site never
- * sees. The chips are a render function because each one is built from a
- * selected item.
+ * The chips are a render function because each one is built from a selected
+ * item.
  *
  * ```tsx
  * <MultiCombobox.Root items={items} onValueChange={setCreators} value={creators}>
@@ -168,7 +165,6 @@ export const MultiComboboxChip = ({
 export const MultiComboboxChipRemove = ({
   "aria-label": ariaLabel,
 }: {
-  /** Names the button that drops one selected chip. */
   "aria-label": string;
 }): JSX.Element => (
   <BaseCombobox.ChipRemove
