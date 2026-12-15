@@ -2,7 +2,7 @@
 title: Releases
 description: What a version number tells you, what each kind of release may change, how 0.x differs, which releases run side by side, which releases receive fixes, and how to verify what a release publishes.
 published: 2026-10-11
-updated: 2026-11-08
+updated: 2026-12-15
 ---
 
 Publira is released as tags of the repository named `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Each one is published with its release notes on the repository's [Releases](https://github.com/publira/publira/releases) page, and its images are pushed under the release's version, the tag without its `v`, and no other tag: `v0.1.0` is pulled as `ghcr.io/publira/<name>:0.1.0`. There is no `latest` and no `0.1`, so an install moves to a new release only when you change the version it runs. The release also carries the [Docker Compose](./3-docker-compose.md) install as `publira-deploy-<version>.tar.gz`: the Compose file, its `.env.example` naming the release's images, and the proxy's `Caddyfile`, as they are in the repository at the tag. The images and the archive are signed by the workflow that publishes them, as [Verify a release](#verify-a-release) describes. This page says what the number of a release tells you before you upgrade to it, which releases run side by side, which releases receive fixes, and how to verify what you pull.
@@ -18,18 +18,25 @@ Releases before `1.0.0` number these differently, as [Before 1.0.0](#before-100)
 
 ## Changes that break an install
 
-A change that takes more from you than the steps every upgrade runs lands in a major release:
+A change breaks an install when an install that works stops working once it is upgraded to the release the way [Upgrading](./8-upgrading.md) describes: a process no longer starts, something it served no longer works, or a table it writes is held while a migration runs. Such a change lands in a major release. These do:
 
-- the environment variables: one added that a process requires, one renamed, or one no longer read;
-- the database roles: a role added, or what a role may reach;
-- [what the edge has to do](./4-edge/index.md#what-the-edge-has-to-do);
-- a process or a service the install did not run before;
-- a migration that runs long or locks a busy table;
-- the search index, which then has to be rebuilt.
+- an environment variable a process now requires, one renamed, or one no longer read;
+- a database role added, which `db roles` creates only once you pass it a password;
+- a change to [what the edge has to do](./4-edge/index.md#what-the-edge-has-to-do) that something the install already serves depends on;
+- a process or a service the install did not run before, when something it already serves depends on it;
+- a migration that keeps a busy table from being written while it runs, such as an index built without `CONCURRENTLY`;
+- a change to the search index, which then has to be rebuilt.
+
+What the upgrade itself takes care of, and what only a new capability needs, breaks nothing:
+
+- a change to what a database role may reach: every upgrade runs `db roles`, which brings the grants to what the new release defines;
+- an index built `CONCURRENTLY`, and a constraint added `NOT VALID` and validated afterwards: neither keeps the table from being written while it is built or checked;
+- a worker queue that only a new capability uses: the worker applies the migrations of its own job queue when it starts;
+- an edge requirement that only a new capability has, while everything the install already serves keeps working without it: the capability works once your edge meets it.
 
 A change to the [sample configurations](./4-edge/1-sample-configurations.md) of a proxy is not one of them on its own: they are a starting point you rewrite for your own edge, and the Docker Compose install receives its `Caddyfile` with the release.
 
-Every such change is named in the **Upgrade notes** that open the release notes, and the notes say so when there is none; [Read the release notes](./8-upgrading.md#read-the-release-notes) says what to do about each.
+Every change that breaks an install is named in the **Upgrade notes** that open the release notes, and the notes say so when there is none. They also name what a new capability asks of you before you can use it, such as an edge requirement of its own, in whichever release brings it. [Read the release notes](./8-upgrading.md#read-the-release-notes) says what to do about each.
 
 Upgrade to such a release the way [Upgrading](./8-upgrading.md) describes, whatever its notes say: the migrations and the roles first, and then the processes.
 
@@ -64,7 +71,7 @@ Report a vulnerability privately, from [Report a vulnerability](https://github.c
 
 You can upgrade from any release to any later one in a single step. `db migrate` applies the migrations of every release in between in one run, so the schema needs nothing from you.
 
-What it does not apply is what the release notes ask of you, so read the notes of every release after the one you run, up to and including the one you upgrade to. Only the major releases among them name anything, and before `1.0.0` the minor releases. Their Upgrade notes add up: set every variable they add, pass `db roles` a password for every role added in between, and carry every change to what the edge has to do into your edge. A release in between may also have retired something the release you run still reads, so [stop the processes](./8-upgrading.md#decide-whether-to-stop-the-processes-first) before you skip one.
+What it does not apply is what the release notes ask of you, so read the notes of every release after the one you run, up to and including the one you upgrade to. Only the major releases among them name a change that breaks an install, and before `1.0.0` the minor releases, while any of them that adds a capability may name what it asks of you. Their Upgrade notes add up: set every variable they add, pass `db roles` a password for every role added in between, and carry every change to what the edge has to do into your edge. A release in between may also have retired something the release you run still reads, so [stop the processes](./8-upgrading.md#decide-whether-to-stop-the-processes-first) before you skip one.
 
 ## Verify a release
 
