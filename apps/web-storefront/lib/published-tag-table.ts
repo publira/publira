@@ -16,7 +16,6 @@ export interface PublishedTagItem {
   publishedSeriesCount: number;
 }
 
-/** The generated `PublishedTag` fields {@link toPublishedTagItem} reads. */
 type RawPublishedTag = Pick<
   PublishedTag,
   "name" | "publishedSeriesCount" | "slug"

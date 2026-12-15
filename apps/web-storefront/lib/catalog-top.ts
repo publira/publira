@@ -417,8 +417,8 @@ export const getCatalogTopWeeklySchedule = async (
  * union the section reads once instead of two lists it would have to compare.
  *
  * A tenant with no snapshot is the cold start every tenant begins in: the
- * batch runs daily, and until it has, `ListRecommendedSeries` is the same
- * newest-first shelf the page showed before rankings existed.
+ * batch runs daily, and until it has, `ListRecommendedSeries` answers the
+ * newest published series first.
  *
  * The recommendation order is the reader's own, so this is not one cache
  * entry: the chart is the same for everyone and stays a shared read, and only

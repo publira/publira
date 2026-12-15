@@ -23,10 +23,7 @@ import { getMessagesFor } from "./messages";
 
 const defaultFollowPageSize = 20;
 
-/**
- * The generated `MyFollow` fields {@link mapMyFollow} reads. Naming them
- * against the message type is what makes a proto rename fail here.
- */
+/** The generated `MyFollow` fields {@link mapMyFollow} reads. */
 type RawMyFollow = Pick<
   MyFollow,
   "followedAt" | "targetId" | "targetPublicId" | "targetType"

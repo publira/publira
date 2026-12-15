@@ -57,10 +57,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
 /*
  * The session id is left to `resolveAccessToken()` inside `#lib/announcements`.
  * The `publira_web_storefront_auth` cookie holds an *encrypted* session
- * payload, not a bearer token, so reading it here and passing the raw value on
- * made every call fail `unauthenticated`; only the library's own cookie path
- * decrypts it. Its presence is still read here, for a different question: read
- * state is the one part of this page a visitor with no session has none of.
+ * payload, not a bearer token, so its raw value fails every call
+ * `unauthenticated`; only the library's own cookie path decrypts it. Its
+ * presence is still read here, for a different question: read state is the
+ * one part of this page a visitor with no session has none of.
  */
 
 /**

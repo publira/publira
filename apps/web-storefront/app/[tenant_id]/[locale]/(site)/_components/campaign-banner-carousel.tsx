@@ -123,7 +123,6 @@ const NextCampaignButton = ({ onClick }: { onClick: () => void }) => {
   );
 };
 
-/** One banner of the strip. */
 const CampaignBannerCarouselSlide = ({ children }: { children: ReactNode }) => (
   <li className={SLIDE}>{children}</li>
 );

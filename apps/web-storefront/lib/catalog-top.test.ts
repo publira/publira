@@ -364,9 +364,8 @@ describe("catalog-top section loaders", () => {
   });
 
   it("getCatalogTopRecommendedSeries keeps the order the ranking decided", async () => {
-    // Newest first is what the slot used to show. The server answers with the
-    // ranking instead, so a loader that re-sorted or re-sliced here would throw
-    // the behavioural signal away.
+    // The server answers with the ranking, so a loader that re-sorted or
+    // re-sliced here would throw the behavioural signal away.
     mockListRecommendedSeries.mockResolvedValue({
       ok: true,
       value: {

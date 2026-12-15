@@ -102,15 +102,11 @@ export const generateMetadata = async (): Promise<Metadata> => {
  * The React context both locales travel in is seeded one level down, by the
  * `(site)` and `(auth)` layouts. That is also what puts the tenant read behind
  * `app/[tenant_id]/[locale]/error.tsx`: a tenant whose stored default cannot be
- * read now brings up that boundary instead of a bare 500 no boundary catches.
+ * read brings up that boundary instead of a bare 500 no boundary catches.
  *
  * `<StorefrontMessagesProvider>` is the exception, because it reads nothing
  * here: it hands the catalog read down unresolved, so the error boundary sits
  * below it too and the provider is not remounted between `(site)` and `(auth)`.
- *
- * The tenant's Google tag is read below this layout as well, inside a
- * `<Suspense>` with no fallback: it renders nothing until it answers, and
- * nothing at all for a tenant that has set no ID.
  *
  * `group/document` never changes. Chrome that answers something deeper in the
  * page — the site header giving way to a wide episode viewer — matches that
@@ -121,7 +117,6 @@ const RootLayout = ({ children }: LayoutProps<"/[tenant_id]/[locale]">) => (
     <head>
       <script dangerouslySetInnerHTML={{ __html: PATH_LOCALE_LANG_SCRIPT }} />
       <script dangerouslySetInnerHTML={{ __html: THEME_PREFERENCE_SCRIPT }} />
-      {/* Dynamic per-tenant overrides from GET /theme.css (short Cache-Control). */}
       {/* oxlint-disable-next-line next/no-css-tags, react-doctor/nextjs-no-css-link -- runtime tenant theme route */}
       <link href="/theme.css" rel="stylesheet" />
     </head>

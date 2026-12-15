@@ -2,9 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  // Singular: ISR / Route Handler / fetch / unstable_cache.
   cacheHandler: import.meta.resolve("@publira/next-cache-handlers/incremental"),
-  // Plural: "use cache" / "use cache: remote" → same Redis store.
   cacheHandlers: {
     default: import.meta.resolve("@publira/next-cache-handlers/use-cache"),
     remote: import.meta.resolve("@publira/next-cache-handlers/use-cache"),
@@ -29,7 +27,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "11mb",
     },
     turbopackRustReactCompiler: true,
-    // Retries Next-managed navigation, prefetch, and Server Actions; not direct client requests.
     useOffline: true,
   },
   headers: () => [

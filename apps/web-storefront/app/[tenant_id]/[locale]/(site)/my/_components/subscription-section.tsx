@@ -68,7 +68,7 @@ const SeePlansLink = () => (
 /**
  * Where the subscription stands, in the states a reader can do something
  * about: paid up and renewing, canceled and running out, a payment to fix, or
- * over. Each branch writes its own key out.
+ * over.
  */
 const PlanState = ({
   locale,

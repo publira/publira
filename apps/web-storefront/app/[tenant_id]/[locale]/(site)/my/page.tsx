@@ -44,9 +44,6 @@ const CREATORS_HEADING_ID = "creators-heading";
  * the account is on `/settings`, which the header links to — a summary of both
  * would fill the top of the screen with what the reader came here already
  * knowing.
- *
- * Every section reads inside its own `<Suspense>`, so one slow or failing read
- * costs the page that section and nothing more.
  */
 const MyPage = ({ searchParams }: MyPageProps) => (
   <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">

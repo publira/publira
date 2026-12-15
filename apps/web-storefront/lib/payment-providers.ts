@@ -38,8 +38,7 @@ export const toPaymentProviderOptions = (
 /**
  * Whether the site can sell a subscription plan: through the provider the
  * plans are sold through. A server of the previous release lists no provider
- * while it takes payments, and sells plans whenever it takes payments, as the
- * site did before it could list them.
+ * while it takes payments, and sells plans whenever it takes payments.
  */
 export const sellsSubscriptions = ({
   acceptsPayments,

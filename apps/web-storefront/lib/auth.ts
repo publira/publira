@@ -1750,7 +1750,6 @@ export const deleteMyIcon = async (
  */
 export type DeleteMeOutcome = "deleted" | "failed" | "last_tenant_admin";
 
-/** Delete the signed-in reader's account. */
 export const deleteMe = async (
   tenantId: string,
   confirmation: AccountConfirmation,

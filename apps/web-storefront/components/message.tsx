@@ -21,9 +21,5 @@ export interface MessageProps {
  *   <Message message="storefront.top.view_all" />
  * </Suspense>
  * ```
- *
- * The alternative — an async section that awaits the catalog and then renders a
- * whole screen — takes the surrounding structure down with it: the cards, the
- * headings, and the links all wait on a message they do not depend on.
  */
 export const Message = createMessage<StorefrontMessageKey>(getMessages);

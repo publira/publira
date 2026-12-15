@@ -23,6 +23,5 @@ export const formatShareBps = (bps: number, locale: Locale): string =>
     style: "percent",
   }).format(bps / 10_000);
 
-/** A count for display, grouped as the reader's locale groups digits. */
 export const formatCount = (count: bigint | number, locale: Locale): string =>
   new Intl.NumberFormat(toIntlLocale(locale)).format(count);

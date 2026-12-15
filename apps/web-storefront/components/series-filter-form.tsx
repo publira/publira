@@ -45,10 +45,6 @@ export const SeriesFilterFormSkeleton = () => (
  * No `token` field, which is what makes changing a filter start at page one:
  * a cursor names a row in the list it was built for, and the server rejects one
  * sent with a different order or filter (`proto/README.md`).
- *
- * Reset is a link rather than a submit button, because a `GET` form appends its
- * own fields to whatever path it submits to and would hand back the filters it
- * was meant to drop.
  */
 export const SeriesFilterForm = async ({
   basePath,

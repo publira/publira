@@ -48,7 +48,6 @@ export const EyeCatchPicture = ({
     return null;
   }
 
-  // Pick the variants of the highest-priority content type.
   const [bestType] = [...new Set(pool.map((v) => v.contentType))].toSorted(
     (a, b) => (CT_PRIORITY.get(a) ?? 99) - (CT_PRIORITY.get(b) ?? 99)
   );

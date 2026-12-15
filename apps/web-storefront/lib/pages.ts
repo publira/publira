@@ -27,13 +27,8 @@ export interface PublishedPage {
   publishedLocales: readonly Locale[];
 }
 
-/**
- * The generated `Page` fields a public read keeps. Naming them against the
- * message is what makes a proto rename fail here.
- */
 type PublishedPageFields = Pick<Page, "id" | "locale" | "slug" | "title">;
 
-/** The generated `PageVersion` fields a public read keeps. */
 type PublishedPageVersionFields = Pick<
   PageVersion,
   "contentMarkdown" | "id" | "publishedAt" | "versionNumber"
@@ -116,8 +111,6 @@ export const publishedPageHrefFromSlug = (slug: string): string => {
 };
 
 /**
- * Cached fetch of footer page links.
- *
  * A failure resolves to `[]` — the footer is non-critical chrome and is
  * resolved in the site layout, where a throw would take every route down with
  * a bare 500 — and drops the entry, so the links come back as soon as

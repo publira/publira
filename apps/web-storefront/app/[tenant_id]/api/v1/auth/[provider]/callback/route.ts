@@ -415,7 +415,6 @@ const finishPasskeyAdd = async (
   );
 };
 
-/** Remove the passkey the sign-in was asked to confirm the removal of. */
 const finishPasskeyRemove = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn

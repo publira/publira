@@ -43,9 +43,6 @@ export const EpisodeAgeGate = ({
   signedIn: boolean;
   timeZone: string;
 }) => {
-  // Each branch writes its own key out, the way the access gate beside it does:
-  // a key chosen elsewhere and handed over as a value is one that nothing
-  // reading this file can account for.
   let closedBecause: ReactNode;
   let ageAction: ReactNode = null;
 

@@ -1,11 +1,3 @@
-/**
- * The signed-in member's notification inbox.
- *
- * `locale` reaches every read here as an argument rather than being resolved
- * inside the cached scope, so both the row copy and the failure wording belong
- * to the cache key instead of to whichever request filled the entry.
- */
-
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
@@ -74,13 +66,6 @@ const throwIfUnexpected = (unexpected: boolean, message: string): void => {
   }
 };
 
-/**
- * The generated `NotificationItem` fields {@link mapNotification} reads. Naming
- * them against the message type is what makes a proto rename fail here — a
- * restated structural type keeps compiling, and the inbox then renders rows
- * whose copy falls back to the unknown-type wording with nothing pointing at
- * the cause.
- */
 type RawNotification = Pick<
   NotificationItemMessage,
   "createdAt" | "id" | "isRead" | "notificationType" | "payload"

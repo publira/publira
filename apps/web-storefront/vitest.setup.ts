@@ -1,8 +1,3 @@
-/**
- * Vitest setup for web-storefront.
- * Add shared test-only side effects here (polyfills, matchers, etc.).
- */
-
 const observeNothing = () => {
   // Nothing in jsdom has a size to report.
 };

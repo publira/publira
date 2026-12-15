@@ -132,10 +132,7 @@ export type MyCoinsResult<TValue> =
   | { ok: true; value: TValue | null }
   | { message: string; ok: false; requiresSignIn: boolean };
 
-/**
- * The generated `CoinPack` fields {@link toCoinPackItem} reads. Naming them
- * against the message type is what makes a proto rename fail here.
- */
+/** The generated `CoinPack` fields {@link toCoinPackItem} reads. */
 type RawCoinPack = Pick<
   CoinPack,
   "bonusCoins" | "coins" | "currency" | "id" | "price" | "publicId"

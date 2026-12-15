@@ -62,7 +62,6 @@ interface ParseSearchPageSearchParamsInput {
 export interface SearchPageSearchParams {
   /** The sort and the filters of the series group. */
   filters: SeriesSearchFilters;
-  /** Which result group is on screen. */
   kind: SearchKind;
   /** Trimmed keyword. Empty when the page is showing the prompt. */
   query: string;

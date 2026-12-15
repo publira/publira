@@ -11,9 +11,7 @@ import type { StorefrontMessageKey } from "./messages";
  *
  * `key` names the operation-specific sentence — the fallback for the categories
  * `rpcErrorMessage` has no shared copy for — and `locale` is what the reader is
- * on. Every read that calls this takes the locale as an argument rather than
- * resolving it inside the `"use cache"` scope, so the language is part of the
- * cache key instead of being baked into whichever request filled the entry.
+ * on.
  */
 export const localizedReadFailure = async <TValue = never>(
   cause: unknown,

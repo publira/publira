@@ -46,7 +46,6 @@ export type SeriesPurchaseStateResult =
     }
   | { message: string; ok: false };
 
-/** The generated `SeriesRemainderOffer` fields {@link toRemainderQuote} reads. */
 type RawRemainderOffer = Pick<
   SeriesRemainderOffer,
   "discountPercent" | "episodeCount" | "listPrice" | "price"

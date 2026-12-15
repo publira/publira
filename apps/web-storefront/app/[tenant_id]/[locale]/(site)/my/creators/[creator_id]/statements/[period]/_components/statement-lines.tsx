@@ -149,7 +149,6 @@ export const StatementLines = ({
   </Table.Root>
 );
 
-/** What stands in for {@link StatementLines} while the statement reads. */
 export const StatementLinesSkeleton = () => (
   <Table.Root>
     <StatementLinesHeader />

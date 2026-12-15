@@ -439,9 +439,9 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
     return withResolvedLocale(redirectToPathname(request, publicPath));
   }
 
-  // A prefix-less public path is served as the tenant's default locale. Unlike
-  // the old compatibility redirect, this keeps the reader on the canonical
-  // URL while the App Router receives its required `[locale]` segment.
+  // A prefix-less public path is served as the tenant's default locale, which
+  // keeps the reader on the canonical URL while the App Router receives its
+  // required `[locale]` segment.
   const locale = requestedLocale ?? tenant.defaultLocale;
 
   const rewritePathname = buildTenantRewritePathname(

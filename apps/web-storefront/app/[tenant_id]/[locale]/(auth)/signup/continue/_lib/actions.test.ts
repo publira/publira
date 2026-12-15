@@ -99,7 +99,6 @@ const submit = async (data: FormData) => {
   return continueSignUpAction(null, data);
 };
 
-/** Where the Action sent the reader, as a URL. */
 const redirectedTo = async (data: FormData): Promise<URL> => {
   try {
     await submit(data);

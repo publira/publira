@@ -40,7 +40,6 @@ export interface CheckoutLaunch {
 
 /** A provider's script, as the page loads and launches it. */
 export interface CheckoutScript {
-  /** Where the page loads the script from. */
   src: string;
   /**
    * Opens the provider's checkout and settles once the reader leaves it. It

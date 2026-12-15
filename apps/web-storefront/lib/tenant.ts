@@ -271,7 +271,6 @@ export interface TenantSiteInfo {
    * it is open, and where the tenant wrote none and the site shows its own.
    */
   signUpClosedMessage?: string;
-  /** Whether the tenant accepts new reader accounts. */
   signUpOpen: boolean;
   /**
    * UI locales the site offers its readers, in registry order and always
@@ -316,10 +315,6 @@ const toTenantInvoice = (
   taxRateBps: invoice?.taxRateBps ?? null,
 });
 
-/**
- * The generated `TenantImageVariant` fields {@link toTenantImageVariants} reads
- * (see `catalog.ts`).
- */
 type RawTenantImageVariant = Pick<
   TenantImageVariantMessage,
   | "contentType"
@@ -633,7 +628,6 @@ export const getTenantTheme = async (
   }
 };
 
-/** Whether the tenant has a dark palette for a reader to choose. */
 export const hasTenantDarkTheme = async (
   tenantId: string
 ): Promise<boolean> => {

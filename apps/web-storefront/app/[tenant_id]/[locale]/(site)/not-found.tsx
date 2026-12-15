@@ -20,13 +20,11 @@ import { Message } from "#components/message";
  *
  * No `<main>` here: `SiteLayout.Main` already provides one.
  *
- * Known limitation, pre-existing and not introduced by this file: because the
- * root layout sits under a top-level dynamic segment, Next.js answers a
- * `notFound()` with its `__next_error__` document — status 404 and the right
- * flight payload, but an empty SSR `<body>`, so this UI paints only after
- * hydration. `/creators/[creator_id]` already behaved this way before there was
- * any `not-found.tsx`. Truly unmatched URLs use `global-not-found` instead and
- * render a full HTML document without this shell.
+ * Known limitation: because the root layout sits under a top-level dynamic
+ * segment, Next.js answers a `notFound()` with its `__next_error__` document —
+ * status 404 and the right flight payload, but an empty SSR `<body>`, so this
+ * UI paints only after hydration. Truly unmatched URLs use `global-not-found`
+ * instead and render a full HTML document without this shell.
  */
 const NotFound = () => (
   <div className="mx-auto grid max-w-measure-prose gap-4 px-6 py-16">
