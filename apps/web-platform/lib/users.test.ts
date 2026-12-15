@@ -314,6 +314,28 @@ describe("getPlatformEndUser", () => {
       ok: false,
     });
   });
+
+  it("answers no user when the end user does not exist", async () => {
+    mockGetEndUser.mockRejectedValueOnce(
+      new ConnectError("user not found", Code.NotFound)
+    );
+
+    await expect(getPlatformEndUser("UNKNOWN")).resolves.toEqual({
+      ok: true,
+      user: null,
+    });
+  });
+
+  it("reports a failed read instead of a missing user when the API is unreachable", async () => {
+    mockGetEndUser.mockRejectedValueOnce(
+      new ConnectError("upstream down", Code.Unavailable)
+    );
+
+    await expect(getPlatformEndUser("USER000001")).resolves.toEqual({
+      message: expect.any(String),
+      ok: false,
+    });
+  });
 });
 
 describe("searchPlatformTenantFilterOptions", () => {
