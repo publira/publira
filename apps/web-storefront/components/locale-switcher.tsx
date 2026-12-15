@@ -21,6 +21,28 @@ import {
 } from "./locale-context";
 
 /**
+ * Same footprint as the rendered control, so the header does not shift. The
+ * shell is shared by every tenant, so a tenant that offers one locale sees this
+ * give way to nothing.
+ */
+const LocaleSwitcherSkeleton = () => (
+  <Skeleton className="size-9 pointer-coarse:size-11" />
+);
+
+/**
+ * The locales the switcher lists. While the tenant read is unavailable it is
+ * the one being read: `proxy.ts` served it, so the tenant offers it, and no
+ * other locale is known to be one the tenant has not switched off. That one
+ * entry hides the switcher too, and the proxy keeps serving whichever locale
+ * the URL names.
+ */
+const useSwitchableLocales = (currentLocale: Locale): readonly Locale[] =>
+  useTenantSupportedLocales() ?? [currentLocale];
+
+/** Whether the locales leave a reader anything to switch to. */
+const offersChoice = (locales: readonly Locale[]) => locales.length > 1;
+
+/**
  * Header control that swaps the locale segment and keeps the rest of the path.
  *
  * Each locale is a real link, so the choice is shareable and works without
@@ -47,28 +69,6 @@ import {
  * in both directions and belong to the registry rather than to a per-locale
  * catalog.
  */
-/**
- * Same footprint as the rendered control, so the header does not shift. The
- * shell is shared by every tenant, so a tenant that offers one locale sees this
- * give way to nothing.
- */
-const LocaleSwitcherSkeleton = () => (
-  <Skeleton className="size-9 pointer-coarse:size-11" />
-);
-
-/**
- * The locales the switcher lists. While the tenant read is unavailable it is
- * the one being read: `proxy.ts` served it, so the tenant offers it, and no
- * other locale is known to be one the tenant has not switched off. That one
- * entry hides the switcher too, and the proxy keeps serving whichever locale
- * the URL names.
- */
-const useSwitchableLocales = (currentLocale: Locale): readonly Locale[] =>
-  useTenantSupportedLocales() ?? [currentLocale];
-
-/** Whether the locales leave a reader anything to switch to. */
-const offersChoice = (locales: readonly Locale[]) => locales.length > 1;
-
 const LocaleSwitcher = () => {
   const currentLocale = useLocale();
   const defaultLocale = useTenantDefaultLocale();

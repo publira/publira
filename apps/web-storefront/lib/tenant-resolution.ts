@@ -138,8 +138,8 @@ export const createTenantResolver = (
 
       // The API documents `default_locale` as never empty, and falls back to
       // the platform setting itself, so a value that fails to parse is one this
-      // build does not serve. The proxy redirects a locale-less URL to this
-      // code, and there is no second choice worth sending a reader to.
+      // build does not serve. The proxy serves a path without a locale prefix
+      // in this locale, and there is no second choice worth serving it in.
       const tenant = tenantId
         ? toResolvedTenant(
             response.defaultLocale,

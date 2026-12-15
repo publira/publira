@@ -43,11 +43,6 @@ export const toFollowTargetKind = (
 ): FollowTargetKind | null => followTargetKindByType[type] ?? null;
 
 /**
- * `locale` reaches every read below as an argument rather than being resolved
- * inside the cached scope, so the wording a failure is stored with belongs to
- * the cache key instead of to whichever request filled the entry.
- */
-/**
  * Tag the private follow-status and follow-list reads carry, so `updateTag`
  * in the Server Action refreshes only this member's follow island and list —
  * not the public series or creator catalog cache.
@@ -76,6 +71,11 @@ const followTargetMessage = (kind: FollowTargetKind, targetId: string) => ({
   type: toFollowTargetType(kind),
 });
 
+/**
+ * `locale` reaches this read as an argument rather than being resolved inside
+ * the cached scope, so the wording a failure is stored with belongs to the
+ * cache key instead of to whichever request filled the entry.
+ */
 const readFollowStatus = async (
   tenantId: string,
   targetKind: FollowTargetKind,
