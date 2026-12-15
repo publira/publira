@@ -359,6 +359,12 @@ const getPlatformEndUserForLocale = async (
       user: response.user ? mapEndUser(response.user) : null,
     };
   } catch (error) {
+    // The caller turns `user: null` into `notFound()`. Anything else is not a
+    // missing user, so it stays a failure instead of showing a 404.
+    if (isMissingResourceRpcError(error)) {
+      return { ok: true, user: null };
+    }
+
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the user comes back as soon
     // as the API does.

@@ -542,6 +542,17 @@ test.describe("platform operator management", () => {
     ).toHaveAttribute("href", `/tenants/${SEED_TENANT.publicId}`);
   });
 
+  test("an end user that does not exist opens the console's not-found screen", async ({
+    page,
+  }) => {
+    await page.goto(platformUrl("/users/does-not-exist"));
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Page not found" })
+    ).toBeVisible();
+    await expect(page.getByText("Could not display this user")).toHaveCount(0);
+  });
+
   test("finds a reader by email address however it is spelled, and combines it with the status filter", async ({
     page,
   }) => {
