@@ -427,6 +427,7 @@ describe("episode create actions", () => {
 const fortyEpisodes = Array.from({ length: 40 }, (_, index) => ({
   id: `018f0e6a-4000-7000-8000-0000000000${String(index + 1).padStart(2, "0")}`,
   publicId: `EP${String(index + 1).padStart(2, "0")}`,
+  status: index === 0 ? "published" : "scheduled",
   title: `Episode ${index + 1}`,
 }));
 
@@ -698,7 +699,20 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     expect(result.creators).toEqual([
       { id: "CREATOR001", name: "Example Author" },
     ]);
-    expect(result.episodes).toHaveLength(2);
+    expect(result.episodes).toEqual([
+      {
+        id: fortyEpisodes[0]?.id,
+        published: true,
+        publicId: "EP01",
+        title: "Episode 1",
+      },
+      {
+        id: fortyEpisodes[1]?.id,
+        published: false,
+        publicId: "EP02",
+        title: "Episode 2",
+      },
+    ]);
     expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
     expect(mockListAllEpisodes).toHaveBeenCalledWith(
       {

@@ -2,7 +2,7 @@
 title: API keys and webhooks
 description: Give the tenant's own systems a key that reads the admin API or puts series and episodes in through it, send them signed events for sales, refunds, sign-ups, subscriptions, episodes published or taken off the site, readers' comments, and contact messages, verify the signature, and resend a delivery that was given up.
 published: 2026-11-04
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 **Integrations** › **API keys and webhooks** connects the tenant to systems the publisher runs itself, such as a CRM, a data warehouse, or an accounting system. A system reads the tenant's catalog and purchases, or puts series and episodes into the catalog, with an **API key**, and learns of a sale, a refund, a new reader, a subscription, an episode published or taken off the site, a reader's comment, or a reader's contact message as it happens from a **webhook endpoint**, a URL of its own that each event is sent to. **Deliveries** lists what was sent to each endpoint and what was given up.
@@ -63,7 +63,7 @@ Without `update_mask`, `UpdateSeries` writes the series' publication, tags, genr
 
 Each change is recorded in [Audit logs](./3-setup/8-audit-log.md) as the console's are, with the key as its **Actor**: the key's name, its prefix, and **API key** in place of a role. Each counts towards the key's limit on requests like any other.
 
-While **Require review before publishing** is on, a time a key saves submits the episode for review, as one an Editor saves does, and the episode is published only once a Tenant admin approves it.
+While **Require review before publishing** is on, a time a key saves submits the episode for review, as one an Editor saves does, and the episode is published only once a Tenant admin approves it. While it is on, a key cannot change a published episode's pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on** either: a published episode is not reviewed again, so those changes are a Tenant admin's alone.
 
 ### Revoking a key
 

@@ -561,6 +561,7 @@ export const listEpisodeCreditRangeOptionsAction = async (
     episodes: episodesResult.ok
       ? episodesResult.episodes.map((episode) => ({
           id: episode.id,
+          published: episode.status === "published",
           publicId: episode.publicId,
           title: episode.title,
         }))

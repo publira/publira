@@ -106,25 +106,47 @@ const SeriesEpisodesListSkeleton = () => (
 const SeriesEpisodeBulkActions = async ({
   params,
 }: Pick<SeriesEpisodesPageProps, "params">) => {
-  const [{ series_id }, tenantId] = await Promise.all([params, getTenantId()]);
+  const [{ series_id }, tenantId, locale] = await Promise.all([
+    params,
+    getTenantId(),
+    getLocale(),
+  ]);
+
   guardPlaceholder(series_id);
 
-  const [seriesResult, timeZone, currency, isTenantAdmin] = await Promise.all([
+  const [
+    seriesResult,
+    timeZone,
+    currency,
+    isTenantAdmin,
+    episodeReviewSettingsResult,
+  ] = await Promise.all([
     getSeries({ publicId: series_id }),
     readTenantTimeZone(tenantId),
     getTenantCurrency(tenantId),
     isSignedInTenantAdmin(tenantId),
+    getTenantEpisodeReviewSettings(tenantId, locale),
   ]);
+
+  await redirectToLoginIfSessionRejected(episodeReviewSettingsResult);
 
   if (!seriesResult.ok) {
     return null;
   }
+
+  // A published episode is not reviewed again, so while the tenant requires
+  // review the API leaves its credits to a Tenant admin. A setting that could
+  // not be read is taken as off, and the API refuses what that offers.
+  const reviewRequired =
+    episodeReviewSettingsResult.ok &&
+    episodeReviewSettingsResult.episodeReviewRequired;
 
   // A price entered in no currency is a number nobody can read, so the actions
   // that take one stay out while the currency cannot be read.
   return (
     <>
       <EpisodeCreditsRangeDialog
+        canChangePublished={isTenantAdmin || !reviewRequired}
         canSetShare={isTenantAdmin}
         seriesId={seriesResult.series.id}
       />

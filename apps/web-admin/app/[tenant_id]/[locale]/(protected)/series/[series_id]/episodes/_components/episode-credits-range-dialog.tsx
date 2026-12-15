@@ -16,6 +16,11 @@ import type { ListEpisodeCreditRangeCatalogResult } from "../episode-types";
 import { EpisodeCreditsRangeForm } from "./episode-credits-range-form";
 
 interface EpisodeCreditsRangeDialogProps {
+  /**
+   * Whether the credits of a published episode may be changed: not by an
+   * Editor while the tenant requires review.
+   */
+  canChangePublished: boolean;
   /** Whether Set share is offered: to a tenant admin alone. */
   canSetShare: boolean;
   seriesId: string;
@@ -40,6 +45,7 @@ const emptyCatalog: ListEpisodeCreditRangeCatalogResult = {
  * episodes; this writes on the ones that already exist.
  */
 export const EpisodeCreditsRangeDialog = ({
+  canChangePublished,
   canSetShare,
   seriesId,
 }: EpisodeCreditsRangeDialogProps) => {
@@ -126,6 +132,7 @@ export const EpisodeCreditsRangeDialog = ({
             {hasLoaded ? (
               <EpisodeCreditsRangeForm
                 action={bulkEditEpisodeCreditsAction}
+                canChangePublished={canChangePublished}
                 canSetShare={canSetShare}
                 creatorRoles={catalog.creatorRoles}
                 creatorRolesErrorMessage={catalog.creatorRolesErrorMessage}

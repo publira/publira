@@ -9,6 +9,7 @@ import { EpisodeCreditsRangeResult } from "./episode-credits-range-result";
 
 const episodes = Array.from({ length: 40 }, (_, index) => ({
   id: `EP${String(index + 1).padStart(2, "0")}-ID`,
+  published: false,
   publicId: `EP${String(index + 1).padStart(2, "0")}`,
   title: `Episode ${index + 1}`,
 }));

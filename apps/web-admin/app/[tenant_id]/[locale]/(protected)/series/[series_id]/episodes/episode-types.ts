@@ -18,6 +18,8 @@ export type EpisodeActionState =
 
 export interface EpisodeCreditRangeOption {
   id: string;
+  /** Whether the episode is published, as opposed to a draft or scheduled. */
+  published: boolean;
   publicId: string;
   title: string;
 }

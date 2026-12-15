@@ -91,11 +91,17 @@ const canApplyCreditSelection = (input: {
   hasRoles: boolean;
   isEpisodePending: boolean;
   isPending: boolean;
+  publishedHeld: boolean;
   replaceSame: boolean;
   selectedCount: number;
   selectionTooMany: boolean;
 }): boolean => {
-  if (input.isPending || input.isEpisodePending || input.replaceSame) {
+  if (
+    input.isPending ||
+    input.isEpisodePending ||
+    input.replaceSame ||
+    input.publishedHeld
+  ) {
     return false;
   }
 
@@ -114,6 +120,7 @@ const creditSelectionPreview = (input: {
   from: CreditPair;
   intlLocale: string;
   operation: CreditOperation;
+  publishedHeld: boolean;
   replaceSame: boolean;
   selectedCount: number;
   selectionTooMany: boolean;
@@ -124,7 +131,8 @@ const creditSelectionPreview = (input: {
   if (
     !(input.creditComplete && input.selectedCount > 0) ||
     input.selectionTooMany ||
-    input.replaceSame
+    input.replaceSame ||
+    input.publishedHeld
   ) {
     return "";
   }
@@ -169,6 +177,11 @@ export interface EpisodeCreditsRangeFormProps {
     prevState: BulkEditEpisodeCreditsActionState,
     formData: FormData
   ) => Promise<BulkEditEpisodeCreditsActionState>;
+  /**
+   * Whether the credits of a published episode may be changed: not by an
+   * Editor while the tenant requires review.
+   */
+  canChangePublished: boolean;
   /** Whether Set share is offered: to a tenant admin alone. */
   canSetShare: boolean;
   creatorRoles: CreditPickerOption[];
@@ -184,6 +197,7 @@ export interface EpisodeCreditsRangeFormProps {
 
 export const EpisodeCreditsRangeForm = ({
   action,
+  canChangePublished,
   canSetShare,
   creatorRoles,
   creatorRolesErrorMessage,
@@ -246,6 +260,11 @@ export const EpisodeCreditsRangeForm = ({
   const selectionTooMany = selected.length > MAX_BULK_EPISODE_CREDIT_EPISODES;
   const replaceSame = isReplaceSame(operation, from, to);
 
+  // The API refuses the whole operation when one episode of it is held, so
+  // the selection is what has to change.
+  const publishedHeld =
+    !canChangePublished && selected.some((episode) => episode.published);
+
   const creditComplete = isCreditComplete(
     operation,
     credit,
@@ -258,6 +277,7 @@ export const EpisodeCreditsRangeForm = ({
     creditComplete,
     isEpisodePending,
     isPending,
+    publishedHeld,
     replaceSame,
     selectionTooMany,
     hasCreators: creatorItems.length > 0,
@@ -272,6 +292,7 @@ export const EpisodeCreditsRangeForm = ({
     creditComplete,
     from,
     operation,
+    publishedHeld,
     replaceSame,
     selectionTooMany,
     shareText,
@@ -336,6 +357,7 @@ export const EpisodeCreditsRangeForm = ({
       }}
       isEpisodePending={isEpisodePending}
       isPending={isPending}
+      markPublished={!canChangePublished}
       onClearSelection={clear}
       onCreditChange={setCredit}
       onFromChange={setFrom}
@@ -347,6 +369,7 @@ export const EpisodeCreditsRangeForm = ({
       onToggle={toggle}
       operation={operation}
       preview={preview}
+      publishedHeld={publishedHeld}
       replaceSame={replaceSame}
       roleItems={roleItems}
       selectedIds={selectedIds}

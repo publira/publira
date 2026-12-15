@@ -235,6 +235,7 @@ const EpisodeSelectionFields = ({
   episodesEmpty,
   episodesErrorMessage,
   isEpisodePending,
+  markPublished,
   onClearSelection,
   onRetryEpisodes,
   onSelectMany,
@@ -247,6 +248,8 @@ const EpisodeSelectionFields = ({
   episodesEmpty: boolean;
   episodesErrorMessage?: string;
   isEpisodePending: boolean;
+  /** Whether a published episode is marked as such, to find one to leave out. */
+  markPublished: boolean;
   onClearSelection: () => void;
   onRetryEpisodes: () => void;
   onSelectMany: (ids: readonly string[], selected: boolean) => void;
@@ -375,6 +378,16 @@ const EpisodeSelectionFields = ({
                       title: episode.title,
                     })}
                   </span>
+                  {/* The space keeps the mark a word of its own in the
+                      checkbox's name; the flex row does not lay it out. */}
+                  {markPublished && episode.published ? (
+                    <>
+                      {" "}
+                      <span className="text-xs text-muted-foreground">
+                        <ClientMessage message="admin.series.episodes.status_published" />
+                      </span>
+                    </>
+                  ) : null}
                 </label>
               );
             })}
@@ -457,6 +470,8 @@ export interface EpisodeCreditsRangeEditorProps {
   };
   isEpisodePending: boolean;
   isPending: boolean;
+  /** Whether a published episode is marked as such in the selection list. */
+  markPublished: boolean;
   onClearSelection: () => void;
   onCreditChange: (next: CreditPair) => void;
   onFromChange: (next: CreditPair) => void;
@@ -468,6 +483,11 @@ export interface EpisodeCreditsRangeEditorProps {
   onToggle: (id: string, selected: boolean) => void;
   operation: CreditOperation;
   preview?: string;
+  /**
+   * Whether the selection holds a published episode whose credits the operator
+   * may not change, which leaves the operation unapplied.
+   */
+  publishedHeld: boolean;
   replaceSame: boolean;
   roleItems: Combobox.Item[];
   selectedCount: number;
@@ -495,6 +515,7 @@ export const EpisodeCreditsRangeEditor = ({
   hidden,
   isEpisodePending,
   isPending,
+  markPublished,
   onClearSelection,
   onCreditChange,
   onFromChange,
@@ -506,6 +527,7 @@ export const EpisodeCreditsRangeEditor = ({
   onToggle,
   operation,
   preview,
+  publishedHeld,
   replaceSame,
   roleItems,
   selectedCount,
@@ -603,6 +625,7 @@ export const EpisodeCreditsRangeEditor = ({
             episodesEmpty={episodesEmpty}
             episodesErrorMessage={episodesErrorMessage}
             isEpisodePending={isEpisodePending}
+            markPublished={markPublished}
             onClearSelection={onClearSelection}
             onRetryEpisodes={onRetryEpisodes}
             onSelectMany={onSelectMany}
@@ -636,6 +659,11 @@ export const EpisodeCreditsRangeEditor = ({
         {replaceSame ? (
           <FormMessage variant="destructive">
             {t("admin.series.episodes.credits.validation.replace_same")}
+          </FormMessage>
+        ) : null}
+        {publishedHeld ? (
+          <FormMessage variant="destructive">
+            <ClientMessage message="admin.series.episodes.credits.published_admin_only" />
           </FormMessage>
         ) : null}
         {preview ? <p className="text-sm text-foreground">{preview}</p> : null}

@@ -4,6 +4,8 @@ import type { Locale } from "@publira/i18n";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
+import { Fieldset } from "@publira/ui-components/fieldset";
+import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -443,6 +445,76 @@ const readReviewRequired = async ({
   return result.ok && result.episodeReviewRequired;
 };
 
+/**
+ * Whether the signed-in member is held off the changes that would send an
+ * approved episode back to review: an Editor, on a published episode, while
+ * the tenant requires review. A published episode is not reviewed again, so
+ * the API leaves those changes to a Tenant admin, and refuses them to an
+ * Editor only once the form is sent.
+ */
+const readPublishedEpisodeHeld = async (
+  context: EditEpisodeContext
+): Promise<boolean> => {
+  const [episodeResult, reviewRequired, editorButNotAdmin] = await Promise.all([
+    loadEpisode(context),
+    readReviewRequired(context),
+    isSignedInTenantEditorButNotAdmin(context.tenantId),
+  ]);
+
+  return (
+    editorButNotAdmin &&
+    reviewRequired &&
+    episodeResult.ok &&
+    episodeResult.episode.status === "published"
+  );
+};
+
+/**
+ * The note over a tab whose controls {@link PublishedEpisodeFieldset}
+ * disables, saying who makes those changes and how an Editor gets them back.
+ */
+const PublishedEpisodeNotice = async ({ params }: EditEpisodeSectionProps) => {
+  const held = await readPublishedEpisodeHeld(
+    await resolveEditEpisodeContext(params)
+  );
+
+  if (!held) {
+    return null;
+  }
+
+  return (
+    <FormMessage>
+      <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+        <Message message="admin.series.episodes.published_admin_only" />
+      </Suspense>
+    </FormMessage>
+  );
+};
+
+/**
+ * A section whose change would send an approved episode back to review,
+ * disabled for a member {@link readPublishedEpisodeHeld} holds off and left
+ * as it is for everyone else. The fieldset lays out as its children would.
+ */
+const PublishedEpisodeFieldset = async ({
+  children,
+  params,
+}: EditEpisodeSectionProps & { children: ReactNode }) => {
+  const held = await readPublishedEpisodeHeld(
+    await resolveEditEpisodeContext(params)
+  );
+
+  if (!held) {
+    return children;
+  }
+
+  return (
+    <Fieldset className="contents" disabled>
+      {children}
+    </Fieldset>
+  );
+};
+
 const EpisodeScheduleSection = async ({ params }: EditEpisodeSectionProps) => {
   const context = await resolveEditEpisodeContext(params);
 
@@ -870,6 +942,42 @@ const EpisodePagesSection = async ({ params }: EditEpisodeSectionProps) => {
   );
 };
 
+/**
+ * Whether the member may reorder, replace, and delete the pages: an Editor or
+ * a Tenant admin, unless {@link readPublishedEpisodeHeld} holds them off.
+ */
+const canEditEpisodePages = async (
+  context: EditEpisodeContext
+): Promise<boolean> => {
+  const [editor, held] = await Promise.all([
+    isSignedInTenantEditor(context.tenantId),
+    readPublishedEpisodeHeld(context),
+  ]);
+
+  return editor && !held;
+};
+
+/** How to reorder, replace, and delete the pages, to a member who may. */
+const EpisodeImageListDescription = async ({
+  params,
+}: EditEpisodeSectionProps) => {
+  const canEdit = await canEditEpisodePages(
+    await resolveEditEpisodeContext(params)
+  );
+
+  if (!canEdit) {
+    return null;
+  }
+
+  return (
+    <p className="text-xs text-muted-foreground">
+      <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+        <Message message="admin.series.episodes.image_list_description" />
+      </Suspense>
+    </p>
+  );
+};
+
 const EpisodeImageList = async ({ params }: EditEpisodeSectionProps) => {
   const context = await resolveEditEpisodeContext(params);
   const episodeResult = await loadEpisode(context);
@@ -888,7 +996,7 @@ const EpisodeImageList = async ({ params }: EditEpisodeSectionProps) => {
       { episodeId: episodeResult.episode.id, tenantId: context.tenantId },
       context.locale
     ),
-    isSignedInTenantEditor(context.tenantId),
+    canEditEpisodePages(context),
   ]);
 
   await redirectToLoginIfSessionRejected(imagesResult);
@@ -1177,9 +1285,16 @@ const EditEpisodeTabContent = async ({
   if (activeTab === "eye-catch") {
     return (
       <TenantEditorFieldset>
-        <Suspense fallback={<Skeleton className="h-96" />}>
-          <EpisodeEyeCatchSection params={params} />
-        </Suspense>
+        <div className="grid gap-6">
+          <Suspense fallback={null}>
+            <PublishedEpisodeNotice params={params} />
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-96" />}>
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodeEyeCatchSection params={params} />
+            </PublishedEpisodeFieldset>
+          </Suspense>
+        </div>
       </TenantEditorFieldset>
     );
   }
@@ -1188,11 +1303,21 @@ const EditEpisodeTabContent = async ({
     <>
       <TenantEditorFieldset>
         <div className="grid gap-6">
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeTitleSection params={params} searchParams={searchParams} />
+          <Suspense fallback={null}>
+            <PublishedEpisodeNotice params={params} />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodePricingSection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodeTitleSection
+                params={params}
+                searchParams={searchParams}
+              />
+            </PublishedEpisodeFieldset>
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-40" />}>
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodePricingSection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
             <EpisodeScheduleSection params={params} />
@@ -1201,10 +1326,14 @@ const EditEpisodeTabContent = async ({
             <EpisodeReviewSectionData params={params} />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeAvailabilitySection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodeAvailabilitySection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodePurchaseAvailabilitySection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodePurchaseAvailabilitySection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
             <EpisodeFreeWindowsSectionData params={params} />
@@ -1213,10 +1342,14 @@ const EditEpisodeTabContent = async ({
             <EpisodeCampaignPricesSectionData params={params} />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-48" />}>
-            <EpisodeCreditsSection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodeCreditsSection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodePagesSection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodePagesSection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
 
           <section className="grid gap-3 border border-border p-4">
@@ -1225,20 +1358,18 @@ const EditEpisodeTabContent = async ({
                 <Message message="admin.series.episodes.image_list_title" />
               </Suspense>
             </h2>
-            <TenantEditorOnly>
-              <p className="text-xs text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                  <Message message="admin.series.episodes.image_list_description" />
-                </Suspense>
-              </p>
-            </TenantEditorOnly>
+            <Suspense fallback={null}>
+              <EpisodeImageListDescription params={params} />
+            </Suspense>
             <Suspense fallback={<Skeleton className="h-32" />}>
               <EpisodeImageList params={params} />
             </Suspense>
           </section>
 
           <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeReadingLayoutSection params={params} />
+            <PublishedEpisodeFieldset params={params}>
+              <EpisodeReadingLayoutSection params={params} />
+            </PublishedEpisodeFieldset>
           </Suspense>
         </div>
       </TenantEditorFieldset>

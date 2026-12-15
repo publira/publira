@@ -27,9 +27,11 @@ export const EPISODE_REVIEW_AUDITOR = {
   password: "adminpass",
 } as const;
 
-/** The published series and its one draft episode. */
+/** The published series, its draft episode, and its published one. */
 export const EPISODE_REVIEW_CATALOG = {
   episodePublicId: "RvewEPSDAAA1",
   episodeTitle: "Review Episode 001-01",
+  publishedEpisodePublicId: "RvewEPSDAAA2",
+  publishedEpisodeTitle: "Review Episode 001-02",
   seriesPublicId: "RvewSERSAAA1",
 } as const;
