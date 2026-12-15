@@ -8,14 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// finder skips what a viewport does not paint, but a row the viewport cuts in
 /// half is painted and so is matched, while [WidgetTester.tap] aims at the
 /// row's own centre — a point below the fold, where the hit test finds whatever
-/// is drawn there instead. The tap is then delivered to something else, the
-/// screen it was meant to open never arrives, and the run fails on whatever the
-/// next step waited for rather than on the tap.
+/// is drawn there instead, so the run fails on a later step rather than on the
+/// tap.
 ///
-/// [Scrollable.ensureVisible] scrolls the row fully in, and a row already
-/// whole on screen does not move. Use this wherever the target is a row of a
-/// list; a control that belongs to the screen itself goes through
-/// [tapReachable], whose wait this also makes before tapping.
+/// Use this wherever the target is a row of a list; a control that belongs to
+/// the screen itself goes through [tapReachable], whose wait this also makes
+/// before tapping.
 ///
 /// The frame pumped after scrolling can push the row off screen again, as a
 /// late soft keyboard or a row above it growing does, so the row is held by

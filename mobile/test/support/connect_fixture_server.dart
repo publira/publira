@@ -5708,7 +5708,6 @@ class FixtureSignup {
   /// `YYYY-MM-DD`, empty from a form that did not ask for one.
   final String birthDate;
 
-  /// The page versions the sign-up agreed to.
   final List<String> agreedPageVersionIds;
 
   /// Whether a confirmation link has been opened for this address, which is
@@ -5725,7 +5724,6 @@ class FixtureIdToken {
     required this.nonce,
   });
 
-  /// The provider that issued the token.
   final pb.IdentityProvider provider;
 
   /// The provider's stable id for the account, which a link is keyed on.

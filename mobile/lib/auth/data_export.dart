@@ -30,5 +30,4 @@ class DataExport {
 /// site's download saves it as.
 const dataExportFileName = 'data-export.zip';
 
-/// The media type of the archive.
 const dataExportMimeType = 'application/zip';

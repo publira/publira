@@ -602,8 +602,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   /// Where the reader stopped, or `null` when nothing says.
   ///
   /// A position that could not be read is not what makes an episode
-  /// unreadable: the reader opens at the first page, which is where they
-  /// opened before there were positions at all.
+  /// unreadable: the reader opens at the first page.
   Future<int?> _savedPageIndex(CatalogRepository catalog) async {
     try {
       return await catalog.getReadingPosition(

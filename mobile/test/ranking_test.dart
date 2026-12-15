@@ -116,7 +116,6 @@ void main() {
       if (request.limit == rankingPageLimit) catalog.rankedSeriesGenres[index],
   ];
 
-  /// The tokens of [chartReads], in order.
   List<String> chartTokens() => [for (final read in chartReads()) read.token];
 
   Finder rowOf(String id) => find.byKey(ValueKey('ranking-tile-$id'));

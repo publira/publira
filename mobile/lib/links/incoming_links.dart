@@ -3,16 +3,13 @@ import 'package:app_links/app_links.dart';
 /// Tenant-site URLs the OS hands the app, from a cold start or a tap while
 /// it is already running.
 ///
-/// A link to a series, an episode, the announcements, a checkout return, an
-/// email confirmation, a password reset, or an email change on the tenant
-/// host opens the app when it is installed, rather than the browser. iOS
-/// claims the manifest's `tenant.host` through
+/// A link on the tenant host to a path `openablePaths` claims as an App Link
+/// opens the app when it is installed, rather than the browser. iOS claims
+/// the manifest's `tenant.host` through
 /// `com.apple.developer.associated-domains`, from the generated
 /// `PUBLIRA_ASSOCIATED_DOMAIN` build setting, as `applinks:` for the links and
 /// `webcredentials:` for the site's passkeys (`PasskeyAuthenticator`).
-/// Android claims the same host as an App Link (`autoVerify`) for
-/// `/series/…`, `/announcements`, `/checkout/return`, `/verify`,
-/// `/reset-password`, `/confirm-password`, and `/confirm-email`, including a
+/// Android claims the same host as an App Link (`autoVerify`), including a
 /// locale prefix. `assetlinks.json` and `apple-app-site-association` are
 /// served by the public site from tenant configuration, not by this app.
 ///

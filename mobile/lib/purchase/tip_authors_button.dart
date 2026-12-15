@@ -58,9 +58,6 @@ class TipAuthorsButton extends StatefulWidget {
 class _TipAuthorsButtonState extends State<TipAuthorsButton> {
   var _tipping = false;
 
-  /// Asks the tenant's purchase route, reads what the store charges for each
-  /// amount where the app sells through it, opens the sheet, and gives the
-  /// amount the reader picks.
   Future<void> _open() async {
     final purchase = PurchaseScope.maybeOf(context);
     if (purchase == null || _tipping) {

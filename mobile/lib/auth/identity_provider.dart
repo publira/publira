@@ -143,7 +143,6 @@ class LinkedIdentities {
   /// passkey the tenant's site and this app sign them in with.
   final bool hasPasskey;
 
-  /// Whether [provider] is linked.
   bool links(IdentityProvider provider) =>
       identities.any((identity) => identity.provider == provider);
 

@@ -85,10 +85,7 @@ class _Section {
 /// moderator has approved it.
 ///
 /// A signed-in reader writes one in the box above the list, and a reader who
-/// is signed out is offered the way to sign in instead of the box. The body is
-/// measured against the API's limit — 1000 Unicode code points rather than
-/// UTF-16 units — before the request, so an emoji-heavy comment is measured
-/// the way the server measures it.
+/// is signed out is offered the way to sign in instead of the box.
 ///
 /// A reader takes their own comment down, and reports somebody else's.
 /// Reporting asks for one of the [CommentReportReason]s and an optional

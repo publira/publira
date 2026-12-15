@@ -332,7 +332,6 @@ void main() {
       );
       expect(purchases.confirmed, ['jws-2000000000000001']);
       expect(platform.finished.single.purchaseID, '2000000000000001');
-      // Nothing is sent to the web checkout, and the episode stays as it was.
       expect(purchases.tipCheckouts, isEmpty);
       expect(launcher.opened, isEmpty);
       expect(endPanel, findsOne);

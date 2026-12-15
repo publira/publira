@@ -21,11 +21,9 @@ typedef OfflineRootResolver = Future<Directory> Function();
 ///
 /// Metadata lives in an authenticated `index.json`, reading positions in a
 /// separate authenticated `positions.json`, and each body page in its own
-/// authenticated file under `pages/`. The index is one document because the
-/// byte limit keeps a device to a few dozen episodes, and because eviction has
-/// to see all of them at once to decide which to drop. Files are written
-/// through a temporary neighbour and a rename, so an interrupted write cannot
-/// leave a half-file the library can only answer by wiping itself.
+/// authenticated file under `pages/`. Files are written through a temporary
+/// neighbour and a rename, so an interrupted write cannot leave a half-file
+/// the library can only answer by wiping itself.
 ///
 /// Everything is encrypted with [sealOfflineBytes] under the key
 /// [SecureDeviceKeyStore] keeps. A page is kept as the bytes the viewer

@@ -659,7 +659,6 @@ void main() {
 
       expect(platform.bought.single.applicationUserName, intentId);
       expect(purchases.subscriptionsConfirmed, ['jws-3000000000000001']);
-      // Nothing is sent to the site.
       expect(launcher.opened, isEmpty);
     });
 

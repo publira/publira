@@ -36,9 +36,7 @@ SessionStore sessionStoreFor(AppConfig config) {
 ///
 /// A session carries a bearer token, so it goes to the platform's own
 /// credential store rather than to `shared_preferences`, which keeps what it
-/// holds in plain text. `web-storefront` holds its own session in the
-/// `@publira/web-session` JWE cookie; the app has no cookie jar, which is why
-/// the token lives in the platform credential store instead.
+/// holds in plain text.
 class SecureSessionStore implements SessionStore {
   const SecureSessionStore({this.storage = credentialStorage});
 

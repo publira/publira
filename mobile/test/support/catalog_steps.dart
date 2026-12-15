@@ -16,13 +16,10 @@ Finder catalogList() => find
 /// Taps [viewAll], the "View all" of a catalog shelf, once the shelf has read
 /// its cards.
 ///
-/// The shelf shows its action only once it has cards, and by then it can be
-/// anywhere on the catalog: the sections above it change height as they finish
-/// loading — the campaign banners arrive, a shelf's heading gains its own View
-/// all — and push it below the fold, where a finder no longer matches what it
-/// holds. Seeing the shelf on screen while it was still read therefore says
-/// nothing about where its action will be, so the wait does not ask for the
-/// action to be on screen, and the tap scrolls the catalog to it.
+/// The shelf shows its action only once it has cards, and by then the sections
+/// above it may have grown as they finished loading and pushed it below the
+/// fold, so the wait does not ask for the action to be on screen and the tap
+/// scrolls the catalog to it.
 Future<void> openShelfList(
   WidgetTester tester,
   Key viewAll, {

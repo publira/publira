@@ -52,14 +52,10 @@ Future<void> pumpUntilTrue(
 /// Pumps until [finder] matches and the route holding it has stopped moving,
 /// for a step that is about to tap or type on that screen.
 ///
-/// [pumpUntilFound] returns on the first frame the widget exists, and that is
-/// already true while the route carrying it animates in. A route ignores
-/// pointer events and the navigator absorbs them for as long as a transition
-/// runs, so a tap sent then is dropped and the screen it was meant to open
-/// never arrives. A route's own animations are the wait that cannot return
-/// mid-transition: [ModalRoute.animation] is completed only once the route is
-/// fully in, and [ModalRoute.secondaryAnimation] is dismissed only once
-/// whatever covered it has finished leaving.
+/// [pumpUntilFound] returns on the first frame the widget exists, while the
+/// route carrying it may still be animating in, and a tap sent during a
+/// transition is dropped. A route's own animations are the wait that cannot
+/// return mid-transition.
 ///
 /// Those animations have to be read together with [ModalRoute.offstage]. On
 /// the first frame of a push the [HeroController] builds the incoming route

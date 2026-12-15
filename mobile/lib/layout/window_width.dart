@@ -56,8 +56,8 @@ int rowCount(int itemCount, int columns) =>
 /// Row [row] of a list laid out [columns] items to a row, each item an even
 /// share of the row's width and [gap] apart.
 ///
-/// A single column is the item itself, so a phone draws exactly the list it
-/// drew before there were columns.
+/// A single column is the item itself, so a phone draws a plain list with no
+/// row around each item.
 class ColumnRow extends StatelessWidget {
   const ColumnRow({
     super.key,
