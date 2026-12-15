@@ -131,6 +131,17 @@ func (env seriesRemainderEnv) startRemainderCheckout(ctx context.Context, series
 	return err
 }
 
+// bundles counts the series_bundles rows of every tenant, so a start that
+// writes one under another tenant's ID shows up as well.
+func (env seriesRemainderEnv) bundles(t *testing.T, ctx context.Context) int {
+	t.Helper()
+	var n int
+	if err := env.pg.DB.QueryRowContext(ctx, `SELECT count(*) FROM series_bundles`).Scan(&n); err != nil {
+		t.Fatalf("count series bundles: %v", err)
+	}
+	return n
+}
+
 // pay completes the checkout last started as Stripe reports a session of
 // several line items with a coupon on it.
 func (env seriesRemainderEnv) pay(t *testing.T, ctx context.Context, checkoutID string) {
@@ -515,8 +526,9 @@ func TestDBTheRestOfASeriesSellsAnEpisodeAtItsOpenCampaignPrice(t *testing.T) {
 	}
 }
 
-// The rest of a series is no sale when nothing is left to sell, when more is
-// left than one checkout lists, or when the reader is credited on part of it.
+// The rest of a series is no sale when the reader cannot see the series, when
+// nothing is left to sell, when more is left than one checkout lists, or when
+// the reader is credited on part of it.
 func TestDBStartSeriesRemainderCheckoutRefusesWhatItCannotSell(t *testing.T) {
 	t.Parallel()
 
@@ -524,8 +536,43 @@ func TestDBStartSeriesRemainderCheckoutRefusesWhatItCannotSell(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	if err := env.startRemainderCheckout(ctx, uuid.Must(uuid.NewV7())); connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("a series of no tenant of ours = %v, want not_found", err)
+	// Each series the reader cannot see has a priced episode left to sell, so
+	// only the series' own visibility stands between it and a bundle.
+	other := env.pg.SeedTenant(t, "REMAINOTHER", "remainder-other.example.com", "Other tenant")
+	otherSeries := env.pg.SeedSeries(t, other.ID, testutil.SeriesSeed{PublicID: "REMAINOTHRSR", Published: true})
+	env.pg.SeedEpisode(t, other.ID, otherSeries.ID, testutil.EpisodeSeed{
+		PublicID:    "REMAINOTHR01",
+		Title:       "Another tenant's",
+		Price:       300,
+		Status:      testutil.EpisodeStatusPublished,
+		PublishedAt: time.Now().Add(-time.Hour),
+	})
+	hidden := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "REMAINHIDESR"})
+	env.pg.SeedEpisode(t, env.tenant.ID, hidden.ID, testutil.EpisodeSeed{
+		PublicID:    "REMAINHIDE01",
+		Title:       "Hidden",
+		Price:       300,
+		Status:      testutil.EpisodeStatusPublished,
+		PublishedAt: time.Now().Add(-time.Hour),
+	})
+	for _, unseen := range []struct {
+		name string
+		id   uuid.UUID
+	}{
+		{"a series no tenant holds", uuid.Must(uuid.NewV7())},
+		{"another tenant's published series", otherSeries.ID},
+		{"an unpublished series of the reader's tenant", hidden.ID},
+	} {
+		before := env.bundles(t, ctx)
+		if err := env.startRemainderCheckout(ctx, unseen.id); connect.CodeOf(err) != connect.CodeNotFound {
+			t.Fatalf("%s = %v, want not_found", unseen.name, err)
+		}
+		if after := env.bundles(t, ctx); after != before {
+			t.Fatalf("%s left %d series bundles, want %d", unseen.name, after, before)
+		}
+	}
+	if env.checkout.input.IdempotencyKey != "" {
+		t.Fatalf("a series the reader cannot see asked the provider for %q", env.checkout.input.IdempotencyKey)
 	}
 
 	freeSeries := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "REMAINFREESR", Published: true})
@@ -689,8 +736,12 @@ func TestDBStartSeriesRemainderCheckoutSpendsTheReadersAllowance(t *testing.T) {
 	}
 	started := env.checkout.input
 	env.checkout.input = paymentprovider.CheckoutRequest{}
+	before := env.bundles(t, ctx)
 	if err := env.startRemainderCheckout(ctx, env.series.ID); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("a second start over the limit = %v, want resource_exhausted", err)
+	}
+	if after := env.bundles(t, ctx); after != before {
+		t.Fatalf("the refused start left %d series bundles, want %d", after, before)
 	}
 	if env.checkout.input.IdempotencyKey != "" {
 		t.Fatalf("the refused start asked the provider for %q", env.checkout.input.IdempotencyKey)
