@@ -23,11 +23,11 @@ var royaltyStatementTables = []string{
 	"royalty_statement_creator_subtotals",
 }
 
-// No app role may rewrite what a closed royalty statement holds, and none but
-// the maintenance role may remove one: the worker of the release before
-// erases a marked tenant's statements with that role's DELETE. The statements
-// name no row a policy could hide, so a role holding the privilege would
-// succeed on zero rows, which assertRefused fails on.
+// No app role may rewrite or remove what a closed royalty statement holds: the
+// worker erases a marked tenant's statements through
+// erase_tenant_royalty_statements, which runs as the tables' owner. The
+// statements name no row a policy could hide, so a role holding the privilege
+// would succeed on zero rows, which assertRefused fails on.
 func TestRoyaltyStatementsRefuseEveryAppRoleAChange(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -36,14 +36,13 @@ func TestRoyaltyStatementsRefuseEveryAppRoleAChange(t *testing.T) {
 	defer cancel()
 
 	for _, role := range []struct {
-		name      string
-		open      func(*testing.T) *sql.DB
-		mayDelete bool
+		name string
+		open func(*testing.T) *sql.DB
 	}{
 		{name: "publira_platform", open: pg.OpenPlatformDB},
 		{name: "publira_admin", open: pg.OpenAdminDB},
 		{name: "publira_public", open: pg.OpenPublicDB},
-		{name: "publira_content_stats", open: pg.OpenContentStatsDB, mayDelete: true},
+		{name: "publira_content_stats", open: pg.OpenContentStatsDB},
 		{name: "publira_outbox", open: pg.OpenOutboxDB},
 		{name: "publira_ticker", open: pg.OpenTickerDB},
 	} {
@@ -51,18 +50,19 @@ func TestRoyaltyStatementsRefuseEveryAppRoleAChange(t *testing.T) {
 			conn := role.open(t)
 			for _, table := range royaltyStatementTables {
 				assertRefused(t, ctx, conn, role.name, "UPDATE "+table+" SET tenant_id = tenant_id")
-				if !role.mayDelete {
-					assertRefused(t, ctx, conn, role.name, "DELETE FROM "+table)
-				}
+				assertRefused(t, ctx, conn, role.name, "DELETE FROM "+table)
 			}
 		})
 	}
 }
 
-// The guard on a closed statement lets a change through when a foreign key's
-// own action makes it, which runs as the table's owner, and refuses one made
-// from inside any other trigger as it refuses one made directly.
-func TestRoyaltyStatementGuardLetsOnlyReferentialActionsThrough(t *testing.T) {
+// The guard on a closed statement lets a change through only as the table's
+// owner, which a foreign key's own action runs as, and refuses a role that
+// holds DELETE, even on a statement of a tenant marked for deletion, whether
+// the delete is made directly or from inside another trigger. The privilege is
+// given back to the maintenance role in this test's own database, since the
+// seed's refusal would otherwise come first.
+func TestRoyaltyStatementGuardLetsOnlyTheOwnerThrough(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 
@@ -71,12 +71,17 @@ func TestRoyaltyStatementGuardLetsOnlyReferentialActionsThrough(t *testing.T) {
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "RSGTENANT001", "statement-guard.example.com", "admin-statement-guard.example.com", "Statement Guard")
 	mustInsertRoyaltyStatement(t, ctx, pg, tenantID)
+	mustExec(t, ctx, pg.DB, "UPDATE tenants SET status = 'suspended', deletion_requested_at = now() WHERE id = $1", tenantID)
+	mustExec(t, ctx, pg.DB, "GRANT DELETE ON royalty_statements TO publira_content_stats")
 
 	conn, err := pg.OpenContentStatsDB(t).Conn(ctx)
 	if err != nil {
 		t.Fatalf("open content stats connection: %v", err)
 	}
 	defer conn.Close() //nolint:errcheck
+	if _, err := conn.ExecContext(ctx, "DELETE FROM royalty_statements"); !isRestrictViolation(err) {
+		t.Fatalf("delete a marked tenant's statement as publira_content_stats: error = %v, want restrict_violation", err)
+	}
 	for _, statement := range []string{
 		"CREATE TEMP TABLE statement_guard_probe (n integer)",
 		`CREATE FUNCTION pg_temp.statement_guard_probe_delete() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -95,7 +100,7 @@ func TestRoyaltyStatementGuardLetsOnlyReferentialActionsThrough(t *testing.T) {
 		t.Fatalf("delete a statement from inside another trigger: error = %v, want restrict_violation", err)
 	}
 	if got := countRoyaltyStatements(t, ctx, pg.DB, tenantID); got != 1 {
-		t.Fatalf("statements after the refused delete = %d, want 1", got)
+		t.Fatalf("statements after the refused deletes = %d, want 1", got)
 	}
 
 	mustExec(t, ctx, pg.DB, "DELETE FROM tenants WHERE id = $1", tenantID)
