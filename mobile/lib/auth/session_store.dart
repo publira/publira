@@ -36,7 +36,8 @@ SessionStore sessionStoreFor(AppConfig config) {
 ///
 /// A session carries a bearer token, so it goes to the platform's own
 /// credential store rather than to `shared_preferences`, which keeps what it
-/// holds in plain text.
+/// holds in plain text. The app has no cookie jar to hold it the way
+/// `web-storefront` holds its session.
 class SecureSessionStore implements SessionStore {
   const SecureSessionStore({this.storage = credentialStorage});
 
