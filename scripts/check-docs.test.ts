@@ -275,6 +275,38 @@ describe("checkPage", () => {
     );
   });
 
+  it("reports a paragraph that opens with a bold label closed by `。` or a colon", () => {
+    assert.deepEqual(
+      linesOf(
+        VALID,
+        [
+          "- **税率ごとの行。** 1つの行には、同じ税率の販売だけを数えます。",
+          "- **有効**: 読者が使えます。",
+          "- **有効**：読者が使えます。",
+          "- **有効:** 読者が使えます。",
+          "",
+          "**保存**を選びます。",
+          "",
+          "- **有効** になると、読者が使えます。",
+          "",
+          "「**保存しました。**」と表示されます。",
+          "",
+          "| 状態 | 意味 |",
+          "| --- | --- |",
+          "| **有効** | 読者が使えます |",
+        ],
+        /bold label/u
+      ),
+      [8, 9, 10, 11]
+    );
+  });
+
+  it("leaves the run-in labels of a tree that does not set them apart", () => {
+    const source = page(VALID, ["- **Active**: readers can use it."]);
+
+    assert.deepEqual(checkPage("docs/en/1-page.md", source).findings, []);
+  });
+
   it("leaves the parentheses of a tree that does not space them", () => {
     const source = page(
       [...VALID, "source_updated: 2026-10-04"],
@@ -577,12 +609,15 @@ describe("scan", () => {
     assert.deepEqual(await findings(), []);
   });
 
-  it("passes the writing guide at a tree's root, and reports one deeper", async () => {
+  it("reports an AGENTS.md in a tree, at its root as deeper", async () => {
     await translate();
     await write("docs/ja/AGENTS.md", "# Japanese pages\n");
     await write("docs/ja/2-deployments/AGENTS.md", "# Deployments\n");
 
-    assert.deepEqual(await findings(), ["docs/ja/2-deployments/AGENTS.md"]);
+    assert.deepEqual(await findings(), [
+      "docs/ja/2-deployments/AGENTS.md",
+      "docs/ja/AGENTS.md",
+    ]);
   });
 
   it("reports a tree named after no locale the UI ships", async () => {

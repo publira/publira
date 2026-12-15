@@ -1,6 +1,6 @@
 # Writing Traditional Chinese pages
 
-How a page under `docs/zh-Hant/` is written. What every translated page keeps from its English page, and how it is kept in step, is in [`docs/AGENTS.md`](../AGENTS.md#translating-a-page).
+How a page under `docs/zh-Hant/` is written. What every translated page keeps from its English page, and how it is kept in step, is in [Translating a page](doc-pages.md#translating-a-page).
 
 Pages use the terms of Taiwan, such as 伺服器, 資料庫, 檔案, and 預設, and address the reader as 您, as `locales/zh-Hant.json` does. There is no space between Chinese and Latin letters, digits, or inline code. Punctuation in prose is full-width, parentheses and colons included, and a quotation is set in 「」, with 『』 inside it. Screen text quoted from `locales/zh-Hant.json` keeps the catalog's own characters.
 

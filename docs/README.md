@@ -10,7 +10,7 @@ The pages live here, beside the code they describe, so that a change to a behavi
 
 A translated tree mirrors `docs/en/` entry for entry: the same directories, pages, and images under the same `<n>-<slug>` names, so every locale publishes the same pages at the same URLs. A translated page translates the prose, the `title`, the `description`, and the alt text of its images, and keeps everything else as it is: the code blocks, the inline code, the URLs, the image references, and `redirect_from`. A link to a heading names the anchor of the translated heading, which differs from the English one.
 
-Each translated page records which English text it carries in `source_updated`: the `updated` date of the English page it was brought in line with, or that page's `published` date while it has none. The English page's date moves with every change a reader should notice, as [`AGENTS.md`](AGENTS.md#updated-bumped-by-the-pull-request-that-changes-the-page) states, so a translation whose `source_updated` is earlier than it is behind, and nothing has to be compared by eye.
+Each translated page records which English text it carries in `source_updated`: the `updated` date of the English page it was brought in line with, or that page's `published` date while it has none. The English page's date moves with every change a reader should notice, as the `writing-standards` skill [states](../skills/writing-standards/references/doc-pages.md#updated-the-day-the-pull-request-is-merged), so a translation whose `source_updated` is earlier than it is behind, and nothing has to be compared by eye.
 
 A pull request that changes an English page in a way that moves its `updated` brings every translation of that page in line in the same pull request, and sets each one's `source_updated` to the new date. One that adds, removes, renames, or moves a page or an image under `docs/en/` does the same in every tree, and regenerates that tree's screenshots. The behaviour change and its documentation land together in every language: a translation left to catch up later is one that tells its reader something the release no longer does, with nothing on the page to say so, and a release tag cannot be fixed afterwards. A change that leaves `updated` alone, such as a typo or a broken link, owes the translation nothing, though a fix to something the translation carries too is made there as well.
 
@@ -33,7 +33,7 @@ docs/
       1-overview.md
 ```
 
-- Every file and directory under a locale's tree is named `<n>-<slug>` (a page adds `.md`), except `index.md`, images, and the `AGENTS.md` at the tree's root, which says how pages are written in that tree's language and is not published.
+- Every file and directory under a locale's tree is named `<n>-<slug>` (a page adds `.md`), except `index.md` and images.
   - `<n>` is a positive integer without a leading zero. It orders the entry among its siblings and is left out of the URL. Numbers are unique among siblings, and gaps are allowed, so an entry can be inserted without renaming its neighbours.
   - `<slug>` is lowercase ASCII letters and digits, in words joined by `-`. It is the entry's URL segment, so it is unique among siblings too.
 - `index.md` is the page of its directory. Every directory under a locale's tree has one, so every URL prefix resolves to a page and the directory has a title in the navigation.

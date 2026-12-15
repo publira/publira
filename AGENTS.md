@@ -58,7 +58,9 @@ A page there is written for a reader with a task — an operator deploying an in
 
 Enforced by `pnpm docs:check`, which `pnpm preflight` and the `Check` job run, for everything but the choice of where a text belongs and which pull request carries it, which are review judgements.
 
-Authoring rules for the pages themselves, including when a change bumps a page's `updated` date: see [`docs/AGENTS.md`](docs/AGENTS.md).
+A page is written to the `writing-standards` skill: a change a reader should notice sets the page's `updated` to the day the pull request is merged, on every page the branch changes; a translation says what its English page says, in the register and punctuation of its tree's language; and the tenant console host is never named `admin.<domain>` alone. `pnpm docs:check` enforces the format of `updated`, a translation's shape, and part of each language's punctuation; the rest is review. Read the skill before writing, translating, or reviewing a page.
+
+A page, a screen's copy, and a code comment never say that something is not shown yet or has no field yet: such a sentence marks a missing feature, and an Issue to implement it is filed instead. No lint covers this; the full rule is in the `writing-standards` skill.
 
 ## Working on an Issue: assigned and In progress
 
@@ -174,6 +176,7 @@ Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.
 | `skills/dev-env-profile` | Prepare or verify the isolated local development profile before worktree development |
 | `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
 | `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
+| `skills/writing-standards` | Full text of the writing standards this file only states as norms (documentation pages and their translations, each translated tree's language, copy that announces a missing feature) |
 
 Claude Code loads this file at the start of every session, and a nested `AGENTS.md` once it reads a file in that directory, so every line here is loaded in every session. A coding standard therefore keeps only its norm and its enforcement here; its decision flow, tables, and NG/OK examples belong to the `coding-standards` skill. Do not link to a skill's files from here — a skill reaches the agent through its own `name` and `description`, and a path in this file only makes the same content get read twice.
 

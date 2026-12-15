@@ -40,7 +40,6 @@
  */
 
 import { execFile } from "node:child_process";
-import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -82,20 +81,6 @@ const SUBJECT = /^[a-z\d]+(?:-[a-z\d]+)*$/u;
 const PAGE_EXTENSION = ".md";
 
 const INDEX = "index.md";
-
-/**
- * The guide to writing in a tree's language, which a tree may keep at its
- * root. The website publishes only the `<n>-<slug>` pages, `index.md`, and
- * images, so it is not a page, and a translation owes `docs/en/` no
- * counterpart of it.
- */
-const AGENT_GUIDE = "AGENTS.md";
-
-/** The entries of a directory that are part of its tree: all but a root's guide. */
-const treeEntries = (entries: Dirent[], root: boolean): Dirent[] =>
-  root
-    ? entries.filter((entry) => !(entry.isFile() && entry.name === AGENT_GUIDE))
-    : entries;
 
 const IMAGE_EXTENSIONS = new Set([
   ".avif",
@@ -259,8 +244,8 @@ const checkKeys = (record: JsonObject, translated: boolean): string[] => {
 
 /**
  * The trees whose prose sets a half-width parenthesis off with a space, as the
- * `AGENTS.md` at each one's root says. Korean attaches a particle straight to
- * one, and Chinese uses full-width parentheses.
+ * `writing-standards` skill's reference for each one's language says. Korean
+ * attaches a particle straight to one, and Chinese uses full-width parentheses.
  */
 const SPACED_PARENTHESES = new Set([`${DOCS}/ja`]);
 
@@ -627,6 +612,41 @@ const checkParentheses = (
 };
 
 /**
+ * The trees that set an English run-in label as a heading or a table, as the
+ * `writing-standards` skill's reference for each one's language says.
+ */
+const NO_RUN_IN_LABELS = new Set([`${DOCS}/ja`]);
+
+const RUN_IN_LABEL =
+  "A paragraph opens with a bold label closed by `。` or a colon. Set the labels as headings or as the first column of a table.";
+
+/**
+ * Whether a paragraph opens with a bold label that ends in `。` or a colon, or
+ * that a colon follows: `**語。** 本文` or `**語**: 本文`.
+ */
+const isRunInLabel = (node: Nodes): boolean => {
+  if (node.type !== "paragraph") {
+    return false;
+  }
+
+  const [label, next] = node.children;
+
+  if (label?.type !== "strong") {
+    return false;
+  }
+
+  const text = glyphsOf(label)
+    .map(({ char }) => char)
+    .join("")
+    .trimEnd();
+
+  return (
+    /[。:：]$/u.test(text) ||
+    (next?.type === "text" && /^\s*[:：]/u.test(next.value))
+  );
+};
+
+/**
  * An image named `publira/<name>:<tag>` with no registry in front of it.
  * Docker looks such a name up on Docker Hub, where no release is published, so
  * the command fails or pulls whatever someone else publishes under the name;
@@ -697,6 +717,7 @@ export const checkPage = (file: string, source: string): CheckedPage => {
 
   const tree = parseMarkdown(source);
   const spaced = spacesParentheses(file);
+  const runInLabels = NO_RUN_IN_LABELS.has(treeOf(file));
   visit(tree, (node) => {
     const line = node.position?.start.line ?? 1;
 
@@ -738,6 +759,10 @@ export const checkPage = (file: string, source: string): CheckedPage => {
 
     if (spaced) {
       findings.push(...checkParentheses(file, node, line));
+    }
+
+    if (runInLabels && isRunInLabel(node)) {
+      findings.push({ file, line, message: RUN_IN_LABEL });
     }
   });
 
@@ -1014,10 +1039,9 @@ const checkDirectory = async (
   directory: string,
   root = false
 ): Promise<{ findings: Finding[]; images: string[]; pages: string[] }> => {
-  const entries = treeEntries(
-    await readdir(path.join(repository, directory), { withFileTypes: true }),
-    root
-  );
+  const entries = await readdir(path.join(repository, directory), {
+    withFileTypes: true,
+  });
 
   const findings: Finding[] = [];
   const pages: string[] = [];
