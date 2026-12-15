@@ -351,7 +351,7 @@ describe("startTipCheckoutAction", () => {
     ["a tenant that stopped taking tips", Code.FailedPrecondition],
     ["an episode no longer published", Code.NotFound],
   ])(
-    "Say the tip did not start, and drop the shared read outdated by %s",
+    "Say the tip did not start, and drop the series' read outdated by %s",
     async (_, code) => {
       mockStartTipCheckout.mockRejectedValueOnce(new ConnectError("no", code));
 
@@ -361,6 +361,9 @@ describe("startTipCheckoutAction", () => {
         "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${tenantId}:series:SERIES_001`
+      );
+      expect(mockUpdateTag).not.toHaveBeenCalledWith(
         `tenant:${tenantId}:series:detail`
       );
     }
@@ -566,7 +569,7 @@ describe("payEpisodeWithCoinsAction", () => {
     expect(mockPayEpisodeWithCoins).not.toHaveBeenCalled();
   });
 
-  it("Say so when the price changed after the gate showed it", async () => {
+  it("Say so when the price changed after the gate showed it, and drop only that series' read", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(coinPriceChanged());
 
     const { payEpisodeWithCoinsAction } = await import("./actions");
@@ -575,6 +578,9 @@ describe("payEpisodeWithCoinsAction", () => {
       "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?coins=price_changed"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${tenantId}:series:SERIES_001`
+    );
+    expect(mockUpdateTag).not.toHaveBeenCalledWith(
       `tenant:${tenantId}:series:detail`
     );
   });

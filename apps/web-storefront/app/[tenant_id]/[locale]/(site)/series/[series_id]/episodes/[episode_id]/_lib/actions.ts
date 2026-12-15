@@ -21,7 +21,7 @@ import { isUnauthenticatedError } from "#lib/auth-shared";
 import {
   tenantPurchasesTag,
   tenantReaderAccessTag,
-  tenantSeriesDetailTag,
+  tenantSeriesTag,
 } from "#lib/cache-tags";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
@@ -360,7 +360,7 @@ export const startTipCheckoutAction = async (
       isRpcError(error, Code.FailedPrecondition) ||
       isRpcError(error, Code.NotFound)
     ) {
-      updateTag(tenantSeriesDetailTag(tenantId));
+      updateTag(tenantSeriesTag(tenantId, seriesPublicId));
     }
   }
 
@@ -532,9 +532,9 @@ export const payEpisodeWithCoinsAction = async (
 
     if (rpcErrorHasReason(error, RPC_ERROR_REASON.coinPriceChanged)) {
       outcome = "price_changed";
-      // The price the gate showed came from the shared episode read, which
-      // still holds it for every reader.
-      updateTag(tenantSeriesDetailTag(tenantId));
+      // The price the gate showed came from this series' shared episode read,
+      // which still holds it for every reader.
+      updateTag(tenantSeriesTag(tenantId, seriesPublicId));
     } else if (
       !isRpcError(
         error,
