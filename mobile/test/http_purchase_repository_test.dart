@@ -200,6 +200,7 @@ void main() {
     expect(request.amount, 1000);
     expect(request.locale, 'ja');
     expect(request.client, pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE);
+    expect(request.surface, appClientSurface);
   });
 
   group('a tip refused', () {
@@ -792,6 +793,7 @@ void main() {
     final call = server.requestsTo('StartVolumeCheckout').single;
     final request = call.decode(pb.StartVolumeCheckoutRequest());
     expect(request.client, pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE);
+    expect(request.surface, appClientSurface);
     expect(request.volumeId, 'volume-1');
     expect(call.headers['authorization'], 'Bearer $accessToken');
   });
@@ -815,6 +817,7 @@ void main() {
         request.client,
         pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE,
       );
+      expect(request.surface, appClientSurface);
       expect(request.seriesId, internalId);
       expect(request.locale, 'ko');
       expect(call.headers['authorization'], 'Bearer $accessToken');
@@ -871,6 +874,7 @@ void main() {
     final call = server.requestsTo('StartEpisodeCheckout').single;
     final request = call.decode(pb.StartEpisodeCheckoutRequest());
     expect(request.client, pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE);
+    expect(request.surface, appClientSurface);
     expect(request.episodeId, ConnectFixtureServer.internalIdOf(paidEpisodeId));
     expect(call.headers['authorization'], 'Bearer $accessToken');
   });
@@ -1025,6 +1029,7 @@ void main() {
         request.client,
         pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE,
       );
+      expect(request.surface, appClientSurface);
       expect(request.store, isFalse);
       expect(request.sales.map((sale) => sale.episodeId), [
         episodeId,

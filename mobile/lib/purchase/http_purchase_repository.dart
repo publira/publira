@@ -109,6 +109,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           code: code,
           sales: [for (final sale in sales) _promotionCodeSale(sale)],
           store: store,
+          surface: appClientSurface,
           tenant: pb.TenantContext(tenantId: tenantId),
         ),
       );
@@ -425,6 +426,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           locale: locale,
           promotionCode: promotionCode,
           provider: provider,
+          surface: appClientSurface,
           tenant: pb.TenantContext(tenantId: tenantId),
         ),
       );
@@ -451,6 +453,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           client: pb.StartEpisodeCheckoutRequest_Client.CLIENT_MOBILE,
           promotionCode: promotionCode,
           provider: provider,
+          surface: appClientSurface,
           tenant: pb.TenantContext(tenantId: tenantId),
           volumeId: volumeInternalId,
         ),
@@ -478,6 +481,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
               locale: locale,
               provider: provider,
               seriesId: seriesInternalId,
+              surface: appClientSurface,
               tenant: pb.TenantContext(tenantId: tenantId),
             ),
           );
@@ -505,6 +509,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           episodeId: episodeInternalId,
           locale: locale,
           provider: provider,
+          surface: appClientSurface,
           tenant: pb.TenantContext(tenantId: tenantId),
         ),
       );
