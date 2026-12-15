@@ -71,6 +71,7 @@ import * as MultiCombobox from "@publira/ui-components/multi-combobox";
 | `items` | `{ label: string; value: string }[]` | Required | The available options |
 | `value` | `string[]` | Required | The selected values |
 | `onValueChange` | `(next) => void` | Required | Called when the selection changes |
+| `onSearch` | `(query) => void` | — | Called with the typed text, for a caller that fetches the `items` matching it. Those items are shown as given, not narrowed to the text again, and a selected value stays a chip only while its item is among them |
 | `id` | `string` | Generated | The id of the input. When omitted, it is associated with `Field.Label` automatically |
 | `disabled` | `boolean` | — | Disable the control |
 

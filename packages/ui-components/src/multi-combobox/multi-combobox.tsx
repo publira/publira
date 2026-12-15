@@ -18,6 +18,13 @@ export interface MultiComboboxProps {
   disabled?: boolean;
   id?: string;
   items: readonly MultiComboboxItem[];
+  /**
+   * Called with the text the user types, for a caller that fetches `items`
+   * matching it; selecting an item does not call it. The caller's items are
+   * then shown as they are rather than narrowed to the typed text again,
+   * because what the caller's search matches need not be in a label.
+   */
+  onSearch?: (query: string) => void;
   onValueChange: (nextValue: string[]) => void;
   value: readonly string[];
 }
@@ -61,6 +68,7 @@ export const MultiCombobox = ({
   disabled,
   id,
   items,
+  onSearch,
   onValueChange,
   value,
 }: MultiComboboxProps): JSX.Element => {
@@ -99,13 +107,30 @@ export const MultiCombobox = ({
     [onValueChange]
   );
 
+  const handleInputValueChange = useCallback(
+    (
+      inputValue: string,
+      eventDetails: BaseCombobox.Root.ChangeEventDetails
+    ) => {
+      if (
+        eventDetails.reason === "input-change" ||
+        eventDetails.reason === "input-clear"
+      ) {
+        onSearch?.(inputValue);
+      }
+    },
+    [onSearch]
+  );
+
   return (
     <BaseCombobox.Root
       disabled={disabled}
+      filter={onSearch ? null : undefined}
       id={id}
       items={items}
       itemToStringLabel={itemToStringLabel}
       multiple
+      onInputValueChange={onSearch ? handleInputValueChange : undefined}
       onValueChange={handleValueChange}
       value={selectedItems}
     >

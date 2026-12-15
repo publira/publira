@@ -139,7 +139,10 @@ const optionInListOf = async (
 };
 
 /**
- * Select a Combobox or MultiCombobox option by label.
+ * Select a Combobox or MultiCombobox option by label, typing `query` to find
+ * it. A picker that searches the server as it is typed into matches what the
+ * server matches, which need not be the label, so it is given the text the
+ * server finds the option by; every other picker narrows its list by label.
  *
  * The list renders again while it filters what was typed — and again when a
  * picker that searches as it is typed into receives its results — so the
@@ -152,11 +155,12 @@ const optionInListOf = async (
 export const selectComboboxOption = async (
   page: Page,
   combobox: Locator,
-  optionLabel: string
+  optionLabel: string,
+  query: string = optionLabel
 ): Promise<void> => {
   await expect(async () => {
     await combobox.click();
-    await combobox.fill(optionLabel);
+    await combobox.fill(query);
     await expect(combobox).toHaveAttribute("aria-expanded", "true", {
       timeout: 2000,
     });

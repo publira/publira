@@ -507,6 +507,7 @@
       },
       "list_failed": "無法載入稽核記錄。請稍後再試。",
       "filter_invalid": "某個篩選條件無效。請檢查您輸入的內容。",
+      "actor_list_failed": "無法載入可選擇的操作者。請稍後再試。",
       "columns": {
         "created_at": "日期與時間",
         "actor": "操作者",
@@ -521,9 +522,14 @@
         "actor": "操作者",
         "actor_placeholder": "搜尋操作者",
         "actor_empty": "沒有相符的操作者。",
+        "actor_searching": "正在搜尋…",
         "apply": "套用",
         "reset": "重設",
-        "actor_remove": "移除操作者"
+        "actor_remove": "移除操作者",
+        "validation": {
+          "actor_query_too_long": "搜尋內容請控制在{$count}個字元以內。",
+          "tenant_missing": "缺少租戶ID。"
+        }
       },
       "export": {
         "button": "下載CSV",

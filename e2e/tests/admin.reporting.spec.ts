@@ -21,6 +21,8 @@ import {
   REPORTING_READ_THROUGH,
 } from "../src/scenarios/admin-reporting";
 import {
+  AUTH_E2E_SCENARIO,
+  SCENARIO_AUTH_EDITOR,
   SEED_ADMIN_PUBLIC_ID,
   SEED_MEMBER_PUBLIC_ID,
   SEED_TENANT_TIME_ZONE,
@@ -236,6 +238,9 @@ test.describe("admin reporting screens", () => {
   test.beforeAll(() => {
     applyScenarioSql(MULTI_TENANT_SCENARIO);
     applyScenarioSql(ADMIN_REPORTING_SCENARIO);
+    // A second member of the seed tenant's staff, for the actor filter to
+    // offer beside the one it is narrowed to.
+    applyScenarioSql(AUTH_E2E_SCENARIO);
   });
 
   test.beforeEach(() => {
@@ -338,7 +343,8 @@ test.describe("admin reporting screens", () => {
     await selectComboboxOption(
       page,
       form.actor,
-      `${SEED_ADMIN.name} (${SEED_ADMIN_PUBLIC_ID})`
+      `${SEED_ADMIN.name} (${SEED_ADMIN_PUBLIC_ID})`,
+      SEED_ADMIN_PUBLIC_ID
     );
     await form.apply.click();
     await page.waitForURL(/[?&]actor=SeedADMNAAA1/u);
@@ -349,6 +355,22 @@ test.describe("admin reporting screens", () => {
     await expect(auditTargetIds(page)).resolves.toEqual([
       ...REPORTING_AUDIT.singleDayAdminTargetIds,
     ]);
+
+    // With an actor applied, the combobox still finds the other members, and
+    // picking one replaces the applied actor rather than needing a reset.
+    await selectComboboxOption(
+      page,
+      form.actor,
+      `Auth E2E Editor (${SCENARIO_AUTH_EDITOR.publicId})`,
+      SCENARIO_AUTH_EDITOR.email
+    );
+    await form.apply.click();
+    await page.waitForURL(/[?&]actor=ScenEDTRAAA1/u);
+    await expect(
+      page.getByText(`Auth E2E Editor (${SCENARIO_AUTH_EDITOR.publicId})`, {
+        exact: true,
+      })
+    ).toBeVisible();
 
     // The combobox offers the tenant's staff, and the member who made the
     // failed entries holds no tenant role. Their public_id still filters

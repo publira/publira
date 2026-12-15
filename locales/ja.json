@@ -507,6 +507,7 @@
       },
       "list_failed": "監査ログの取得に失敗しました。時間をおいて再試行してください。",
       "filter_invalid": "フィルタ条件に誤りがあります。入力内容を確認してください。",
+      "actor_list_failed": "選択できる操作者の取得に失敗しました。時間をおいて再試行してください。",
       "columns": {
         "created_at": "日時",
         "actor": "操作者",
@@ -521,9 +522,14 @@
         "actor": "操作者",
         "actor_placeholder": "操作者を検索",
         "actor_empty": "一致する操作者が見つかりません。",
+        "actor_searching": "検索中…",
         "apply": "適用",
         "reset": "リセット",
-        "actor_remove": "実行者の選択を解除"
+        "actor_remove": "実行者の選択を解除",
+        "validation": {
+          "actor_query_too_long": "検索語は{$count}文字以内で入力してください。",
+          "tenant_missing": "テナントIDが見つかりません。"
+        }
       },
       "export": {
         "button": "CSVをダウンロード",
