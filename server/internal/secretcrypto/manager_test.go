@@ -180,9 +180,9 @@ func TestNewManagerValidation(t *testing.T) {
 	}
 }
 
-// Only an envelope sealed with the primary key is left alone by a rotation;
-// one sealed with an older key and a value stored in the clear still need
-// re-encrypting.
+// Only a v2 envelope sealed with the primary key is left alone by a rotation;
+// one sealed with an older key, a v1 envelope sealed with the primary key, and
+// a value stored in the clear still need re-encrypting.
 func TestManagerEncryptedWithPrimary(t *testing.T) {
 	old, err := NewManager(map[string][]byte{"k1": fixedKey(1)}, "k1")
 	if err != nil {
@@ -208,6 +208,7 @@ func TestManagerEncryptedWithPrimary(t *testing.T) {
 	}{
 		{name: "primary key", value: sealedWithPrimary, want: true},
 		{name: "retired key", value: sealedWithOld, want: false},
+		{name: "v1 under the primary key", value: sealV1(rotated, "secret"), want: false},
 		{name: "plaintext", value: "secret", want: false},
 	} {
 		if got := rotated.EncryptedWithPrimary(tc.value); got != tc.want {

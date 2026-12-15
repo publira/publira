@@ -14,41 +14,24 @@ var (
 	tenantB = uuid.MustParse("01930000-0000-7000-8000-00000000000b")
 )
 
-func boundManager(t *testing.T) *Manager {
+func newManager(t *testing.T) *Manager {
 	t.Helper()
 	mgr, err := NewManager(map[string][]byte{"k1": fixedKey(1), "k2": fixedKey(2)}, "k1")
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	return mgr.SealingBound()
+	return mgr
 }
 
-// Until the release after this one, a value is sealed so that the release
-// before, which opens v1 envelopes alone, can open it.
-func TestEncryptStringSealsV1(t *testing.T) {
-	mgr, err := NewManager(map[string][]byte{"k1": fixedKey(1)}, "k1")
-	if err != nil {
-		t.Fatalf("NewManager: %v", err)
-	}
-	sealed, err := mgr.EncryptString(ForTenant(tenantA, PurposeWebhookSecret), "secret")
-	if err != nil {
-		t.Fatalf("EncryptString: %v", err)
-	}
-	if !strings.HasPrefix(sealed, EnvelopeV1Prefix) {
-		t.Fatalf("EncryptString = %q, want a v1 envelope", sealed)
-	}
+// sealV1 seals plaintext the way releases before bound envelopes did.
+func sealV1(mgr *Manager, plaintext string) string {
+	return mgr.seal(envelopeV1, Binding{}, bytes.Repeat([]byte{3}, 12), plaintext)
 }
 
 // A v1 envelope is bound to nothing, so it opens whatever it is opened for.
 func TestDecryptStringOpensV1ForAnyBinding(t *testing.T) {
-	mgr, err := NewManager(map[string][]byte{"k1": fixedKey(1)}, "k1")
-	if err != nil {
-		t.Fatalf("NewManager: %v", err)
-	}
-	sealed, err := mgr.EncryptString(ForTenant(tenantA, PurposeWebhookSecret), "secret")
-	if err != nil {
-		t.Fatalf("EncryptString: %v", err)
-	}
+	mgr := newManager(t)
+	sealed := sealV1(mgr, "secret")
 	for _, b := range []Binding{ForTenant(tenantA, PurposeWebhookSecret), ForTenant(tenantB, PurposeTOTP), ForPlatform(PurposePlatformSMTPPassword)} {
 		if got, err := mgr.DecryptString(b, sealed); err != nil || got != "secret" {
 			t.Fatalf("DecryptString(%+v) = %q, %v; want the secret", b, got, err)
@@ -57,7 +40,7 @@ func TestDecryptStringOpensV1ForAnyBinding(t *testing.T) {
 }
 
 func TestBoundEnvelopeOpensForItsBinding(t *testing.T) {
-	mgr := boundManager(t)
+	mgr := newManager(t)
 	b := ForTenant(tenantA, PurposePaymentCredentials.Field("stripe", "secret_key"))
 	sealed, err := mgr.EncryptString(b, "sk_live_secret")
 	if err != nil {
@@ -83,7 +66,7 @@ func TestBoundEnvelopeOpensForItsBinding(t *testing.T) {
 // A value copied into another tenant's row, another column, or another field
 // does not open there.
 func TestBoundEnvelopeDoesNotOpenForAnotherBinding(t *testing.T) {
-	mgr := boundManager(t)
+	mgr := newManager(t)
 	b := ForTenant(tenantA, PurposePaymentCredentials.Field("stripe", "secret_key"))
 	sealed, err := mgr.EncryptString(b, "sk_live_secret")
 	if err != nil {
@@ -105,7 +88,7 @@ func TestBoundEnvelopeDoesNotOpenForAnotherBinding(t *testing.T) {
 // Naming another configured key in the envelope does not open it either: the
 // key ID is authenticated with the binding.
 func TestBoundEnvelopeDoesNotOpenUnderAnotherKeyID(t *testing.T) {
-	mgr := boundManager(t)
+	mgr := newManager(t)
 	b := ForTenant(tenantA, PurposeTOTP)
 	sealed, err := mgr.EncryptString(b, "TOTPSECRET")
 	if err != nil {
@@ -122,7 +105,7 @@ func TestBoundEnvelopeDoesNotOpenUnderAnotherKeyID(t *testing.T) {
 }
 
 func TestBindingNamesAPurpose(t *testing.T) {
-	mgr := boundManager(t)
+	mgr := newManager(t)
 	if _, err := mgr.EncryptString(Binding{Tenant: tenantA}, "secret"); !errors.Is(err, ErrNoPurpose) {
 		t.Fatalf("EncryptString = %v, want ErrNoPurpose", err)
 	}
@@ -139,7 +122,7 @@ func TestBindingNamesAPurpose(t *testing.T) {
 // the one before, so what the additional data encodes must not change: this
 // envelope, sealed once with a fixed key and nonce, has to keep opening.
 func TestBoundEnvelopeFormatIsStable(t *testing.T) {
-	mgr := boundManager(t)
+	mgr := newManager(t)
 	b := ForTenant(tenantA, PurposePaymentCredentials.Field("stripe", "secret_key"))
 	const want = "enc:v2:k1:CQkJCQkJCQkJCQkJ:t2R4oqdGY54MMSk9y6lWZ4yor9wwgH-JEKFfV7oi"
 	if got := mgr.seal(envelopeV2, b, bytes.Repeat([]byte{9}, 12), "sk_live_secret"); got != want {

@@ -59,8 +59,8 @@ type Decrypter interface {
 
 // KeepIfSame is Unchanged for a Replace whose replacement is the secret already
 // stored under the primary key, so a save that repeats it leaves the stored
-// ciphertext alone. A secret stored under an older key or in the clear is still
-// replaced, which is how a rotation re-encrypts it. Every other mode, and a
+// ciphertext alone. A secret stored under an older key, in a v1 envelope, or in
+// the clear is still replaced, which is how a rotation re-encrypts it. Every other mode, and a
 // stored secret that cannot be opened for b, is returned as it is.
 func KeepIfSame(mode Mode, replacement, storedEncrypted string, d Decrypter, b secretcrypto.Binding) Mode {
 	if mode != Replace || storedEncrypted == "" || d == nil || !d.EncryptedWithPrimary(storedEncrypted) {

@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"testing"
 
+	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/secretcrypto/secretcryptotest"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -92,8 +95,37 @@ func TestRepeatingASecretAfterAKeyRotationReEncryptsIt(t *testing.T) {
 	if got := countPlatformRows(t, pg, `SELECT revision FROM platform_smtp_config`); got != 2 {
 		t.Fatalf("revision after re-storing under the new key = %d, want 2", got)
 	}
-	if got := countPlatformRows(t, pg, `SELECT count(*) FROM platform_smtp_config WHERE password_encrypted LIKE 'enc:v1:k2:%'`); got != 1 {
+	if got := countPlatformRows(t, pg, `SELECT count(*) FROM platform_smtp_config WHERE password_encrypted LIKE 'enc:v2:k2:%'`); got != 1 {
 		t.Fatal("the password is not sealed with the new primary key")
+	}
+	if got := storedSMTPPassword(t, pg); got != testSecretValue {
+		t.Fatalf("stored password = %q", got)
+	}
+}
+
+// A password the previous release stored, sealed with the primary key but
+// bound to nothing, is bound to what it is stored for by saving it again, so
+// that save still writes.
+func TestRepeatingASecretThePreviousReleaseStoredBindsIt(t *testing.T) {
+	pg := startPlatformDB(t)
+	setEncryptionKeys(t)
+	smtp := smtpSetArgs(&testutil.SMTPServer{Host: "smtp.example.com", Port: 587}, "--password-stdin")
+	mustSMTPCommand(t, testSecretValue, smtp...)
+
+	unbound, err := secretcryptotest.V1Sealer{KeyID: "k1", Key: bytes.Repeat([]byte{7}, 32)}.EncryptString(secretcrypto.Binding{}, testSecretValue)
+	if err != nil {
+		t.Fatalf("seal as the previous release: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(context.Background(), `UPDATE platform_smtp_config SET password_encrypted = $1`, unbound); err != nil {
+		t.Fatalf("store the previous release's password: %v", err)
+	}
+	mustSMTPCommand(t, testSecretValue, smtp...)
+
+	if got := countPlatformRows(t, pg, `SELECT revision FROM platform_smtp_config`); got != 2 {
+		t.Fatalf("revision after re-storing the previous release's password = %d, want 2", got)
+	}
+	if got := countPlatformRows(t, pg, `SELECT count(*) FROM platform_smtp_config WHERE password_encrypted LIKE 'enc:v2:k1:%'`); got != 1 {
+		t.Fatal("the password is not bound to what it is stored for")
 	}
 	if got := storedSMTPPassword(t, pg); got != testSecretValue {
 		t.Fatalf("stored password = %q", got)

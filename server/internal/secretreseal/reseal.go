@@ -154,10 +154,11 @@ func (c Column) sealsEveryString() bool {
 // Counts is what a run did with the values one key sealed.
 type Counts struct {
 	// Resealed is the values sealed with this key that a run sealed again with
-	// the primary key, or that a dry run would have.
+	// the primary key in a v2 envelope, or that a dry run would have: under the
+	// primary key, the v1 envelopes it had sealed.
 	Resealed int
-	// Current is the values sealed with the primary key already, which a run
-	// opens to prove it can and otherwise leaves alone.
+	// Current is the values sealed with the primary key in a v2 envelope
+	// already, which a run opens to prove it can and otherwise leaves alone.
 	Current int
 	// Unreadable is the values no configured key opens, or whose binding is
 	// not known, which a run leaves as they are.
