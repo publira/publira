@@ -170,7 +170,7 @@ Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.
 
 | Skill | Purpose |
 | --- | --- |
-| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache) |
+| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog) |
 | `skills/dev-env-profile` | Prepare or verify the isolated local development profile before worktree development |
 | `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
 | `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
@@ -228,6 +228,32 @@ Enforced by oxlint `no-restricted-globals` (`Date`) in `oxlint.config.ts`; `pnpm
 Wire **both**, backed by Redis (`@publira/next-cache-handlers`): `cacheHandlers` (plural) is the backend for `"use cache"`, and `cacheHandler` (singular) covers ISR, Route Handlers, `fetch` / `unstable_cache`, and `next/image`. With only one, the other path stays local in multi-instance deploys.
 
 No lint covers this — it is per-app configuration in `next.config.ts`.
+
+## Framework internals: the public API only
+
+Code depends on a framework or library only through its public, documented API. A module the package does not document — `next/dist/server/app-render/work-unit-async-storage.external`, or any other path under a package's `dist/` — can change shape or disappear in a minor release without notice, so isolating the import in one place and watching it with a test still brings a break into every upgrade. When the public API cannot do what a design needs, the design changes to what the public API allows, and the limit is stated in the pull request; an internal module is not offered as an option.
+
+No lint covers this: `no-restricted-imports` in `oxlint.config.ts` restricts only the deep imports listed there.
+
+## Type aliases: only when they add meaning
+
+A type alias, or a renaming `import { X as Y }`, exists only when it says something the original name does not: a narrowed or composed type, or a name from this repository's domain. One made only to shorten a library's type name (`type Project = PlaywrightTestProject`) drops which library and which kind of thing the type is, for a few characters of line length; use the original name.
+
+No lint covers this — no tool can tell an alias that adds meaning from one that only shortens.
+
+## The pnpm catalog: versions more than one package shares
+
+A dependency one package uses is pinned to an exact version in that package's `package.json`; the catalog in `pnpm-workspace.yaml` holds a version several packages share, so that they move together. A single-consumer entry keeps nothing in step and only makes pull requests conflict on that file. The exception is a package released together with a catalog entry, such as `@next/playwright` and `@next/third-parties` beside `next`: it has to carry that entry's version, so it stays beside it however few packages use it.
+
+No lint covers this — counting a dependency's consumers is a review judgement. A single-consumer entry still in the catalog is a leftover, not a precedent. Read the `coding-standards` skill before adding, moving, or removing a dependency.
+
+## Renovate annotations: on every pin written for Renovate
+
+Every pin written for Renovate to move, beyond what its built-in managers read from a `package.json`, a `go.mod`, or an image reference, carries a `# renovate: datasource=… depName=…` comment on the line above it, in the format the existing pins use: a Dockerfile `ARG`, a workflow's `<TOOL>_VERSION`, and the content pin recorded beside one (`SQLC_LINUX_AMD64`, `FLUTTER_COMMIT`), whichever manager moves it — the organization preset or one in `.github/renovate.json5`. The mark is what tells a reader, without opening the Renovate configuration, that a value updates itself. When a manager of the organization preset would also match the line and move only part of it, the line is reshaped so that it no longer matches — one `<version>@<digest>` value under a name that does not end in `_VERSION` — and the mark stays. The one value matched without a mark is a version stamp a generator writes into its output, where a mark would not survive the next run.
+
+A tool that needs no Node.js is not installed through npm, which would bring Node.js and a wrapper package into a step that needs neither: it is fetched as its own release and pinned to its content, as `infra/docker/AGENTS.md` describes for a Dockerfile.
+
+No lint covers this. A pin without its mark is matched by no manager, and Renovate reports nothing about a value it does not match, so the pin goes stale without a sign.
 
 ## Compatibility between adjacent releases
 

@@ -150,6 +150,14 @@ Adding a role means adding it to `db/seeds/baseline/000_rls_bypass_role.sql` wit
 
 No lint covers this — the variable names are strings in each `cmd/` entrypoint.
 
+## A secret is handed over as a file
+
+A secret — a password, a key, a token, a connection URL that carries a password — reaches a process as a file by default: the file a variable's `_FILE` form names (`PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`), read through `internal/secretenv`, or the file a `publiractl` command's `--<name>-file` flag names, declared through `commandFlags.Secret`. An environment variable is inherited by every process started from the one that holds it, and is read back from `/proc/<pid>/environ`, from `docker inspect` or the orchestrator's description of the task, and from a crash report or a diagnostic dump that records the environment; a file can be made readable by the one user the process runs as, and kept on a tmpfs.
+
+The variable itself, and `--<name>-env`, stay as the fallback for a platform that can pass a secret no other way, such as Amazon ECS, and everything that names the choices presents them in that order: a README and a `docs/` page give the file first and the variable as that fallback, a usage text lists `--<name>-file` before `--<name>-env`, and an error that asks for a missing secret names the file form first. None of them presents the two as equal options, or lists only what the variable makes easier. A new secret gets both forms, and no command-line flag that takes the value itself, which `ps` and the shell history would show.
+
+Enforced in part: `TestRunGroupHelpNamesTheVariableLastAsTheFallback` holds `publiractl`'s usage to that order, and `commandFlags.Secret` declares no flag that takes the value. Whether a variable is read through `secretenv.Lookup` at all, and how prose or an error message orders the choices, no lint covers.
+
 ## A storefront read reaches the replica only where it is listed
 
 `PUBLIRA_PUBLIC_DB_REPLICA_URL` gives the storefront a second pool on a hot standby, as the same `publira_public` login, and nothing is answered there by default. A `publira.v1` procedure is answered on it only when `replicaProcedures` (`api/publicapi/replica_reads.go`) lists it, and only for a request that carries no credential. List a procedure by asking, in order: does it write anything? Then never. Does its answer depend on who is asking — a `ListMy*` or `GetMy*` read, or an access state such as `GetSeriesEpisodeAccess`? Then never. Is it a sign-in path? Then never. Otherwise it is a read of the published catalog, and it may be listed. An image route reaches the replica through `SiteDB.Reads` on the same terms: a route that reads a credential, as the episode body does, opens `SiteDB.Tenants`.
