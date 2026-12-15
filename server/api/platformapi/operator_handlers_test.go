@@ -384,6 +384,69 @@ func TestCreateOperatorRequiresSuperAdmin(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// TestCreateOperatorRejectsInvalidInput holds the checks that run before the
+// transaction: platform_user_roles takes whatever role reaches the insert, so a
+// value outside the operator roles has to be refused before Begin.
+func TestCreateOperatorRejectsInvalidInput(t *testing.T) {
+	tests := []struct {
+		name    string
+		req     *publirasplatformv1.CreateOperatorRequest
+		message string
+	}{
+		{
+			name:    "tenant role",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "new-operator@example.com", Role: "tenant_admin"},
+			message: "invalid role",
+		},
+		{
+			name:    "empty role",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "new-operator@example.com", Role: ""},
+			message: "invalid role",
+		},
+		{
+			name:    "role in another letter case",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "new-operator@example.com", Role: "Platform_Operator"},
+			message: "invalid role",
+		},
+		{
+			name:    "empty name",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "", Email: "new-operator@example.com", Role: "platform_operator"},
+			message: "name is required",
+		},
+		{
+			name:    "blank name",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "   ", Email: "new-operator@example.com", Role: "platform_operator"},
+			message: "name is required",
+		},
+		{
+			name:    "empty email",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "", Role: "platform_operator"},
+			message: "email is required",
+		},
+		{
+			name:    "unparsable email",
+			req:     &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "not-an-address", Role: "platform_operator"},
+			message: "invalid email address",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, mock := newOperatorHandlerTestServer(t)
+			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+
+			_, err := server.CreateOperator(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), tt.req)
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("CreateOperator code = %v, want invalid_argument", connect.CodeOf(err))
+			}
+			var connectErr *connect.Error
+			if !errors.As(err, &connectErr) || connectErr.Message() != tt.message {
+				t.Fatalf("CreateOperator message = %v, want %q", err, tt.message)
+			}
+			assertOperatorHandlerExpectations(t, mock)
+		})
+	}
+}
+
 func TestUpdateOperatorRoleSuccess(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -421,6 +484,36 @@ func TestUpdateOperatorRoleSuccess(t *testing.T) {
 		t.Fatalf("operator.role = %v, want platform_auditor", resp.Operator)
 	}
 	assertOperatorHandlerExpectations(t, mock)
+}
+
+func TestUpdateOperatorRoleRejectsRoleOutsideOperatorRoles(t *testing.T) {
+	tests := []struct {
+		name string
+		role string
+	}{
+		{name: "tenant role", role: "tenant_admin"},
+		{name: "empty role", role: ""},
+		{name: "role in another letter case", role: "Platform_Operator"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, mock := newOperatorHandlerTestServer(t)
+			expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), "platform_super_admin", time.Now())
+
+			_, err := server.UpdateOperatorRole(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", "platform_operator")), &publirasplatformv1.UpdateOperatorRoleRequest{
+				OperatorId: uuid.Must(uuid.NewV7()).String(),
+				Role:       tt.role,
+			})
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("UpdateOperatorRole code = %v, want invalid_argument", connect.CodeOf(err))
+			}
+			var connectErr *connect.Error
+			if !errors.As(err, &connectErr) || connectErr.Message() != "invalid role" {
+				t.Fatalf("UpdateOperatorRole message = %v, want %q", err, "invalid role")
+			}
+			assertOperatorHandlerExpectations(t, mock)
+		})
+	}
 }
 
 func TestSuspendOperatorSuccess(t *testing.T) {
