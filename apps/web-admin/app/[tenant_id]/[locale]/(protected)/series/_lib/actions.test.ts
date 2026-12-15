@@ -110,6 +110,24 @@ vi.mock("#lib/tenant-timezone", () => ({
   readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
+const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+  formData.set("title", "Series title");
+  formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+  formData.set("clear_eye_catch_image", "0");
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
+
+  return formData;
+};
+
+const imageFile = () =>
+  new File([new Uint8Array([1, 2, 3])], "cover.png", { type: "image/png" });
+
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
@@ -676,6 +694,63 @@ describe("series actions", () => {
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
+  });
+
+  it("updating the cover image clears the series' reads when the upload came back without generated images", async () => {
+    mockUpdateSeries.mockResolvedValueOnce({
+      ok: true,
+      series: {
+        eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+        eyeCatchImageVariants: [],
+        publicId: "SERIES001",
+      },
+    });
+
+    const { updateSeriesEyeCatchAction } = await import("./actions");
+
+    const result = await updateSeriesEyeCatchAction(
+      null,
+      eyeCatchFormData({ eye_catch_image: imageFile() })
+    );
+
+    expect(result).toEqual({
+      message:
+        "The upload was accepted, but generated images could not be confirmed. Please try again.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+  });
+
+  it("updating the cover image clears the series' reads when the upload left the saved timestamp where it was", async () => {
+    mockUpdateSeries.mockResolvedValueOnce({
+      ok: true,
+      series: {
+        eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
+        eyeCatchImageVariants: [{ url: "https://cdn.example.com/square.webp" }],
+        publicId: "SERIES001",
+      },
+    });
+
+    const { updateSeriesEyeCatchAction } = await import("./actions");
+
+    const result = await updateSeriesEyeCatchAction(
+      null,
+      eyeCatchFormData({
+        current_eye_catch_image_updated_at: "2026-09-23T00:00:00Z",
+        eye_catch_image: imageFile(),
+      })
+    );
+
+    expect(result).toEqual({
+      message:
+        "The upload has not been applied. Select the image again and try again.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
   // The cover image tab offers neither the listing fields nor the surfaces, so

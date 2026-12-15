@@ -200,6 +200,14 @@ const saveLabel = async (
     return toFailure(result.message, "update");
   }
 
+  // The label, its name included, is saved whatever the checks below say about
+  // its image, so every read that shows it drops what it holds before either of
+  // them can return.
+  updateTag(`labels-${tenantId}`);
+  updateTag(`label-${tenantId}-${result.label.publicId}`);
+  // `/series` names each row's label, so a rename has to reach that list too.
+  updateTag(seriesListCacheTag(tenantId));
+
   if (
     eyeCatchImageData &&
     !clearEyeCatchImage &&
@@ -219,11 +227,6 @@ const saveLabel = async (
       "update"
     );
   }
-
-  updateTag(`labels-${tenantId}`);
-  updateTag(`label-${tenantId}-${result.label.publicId}`);
-  // `/series` names each row's label, so a rename has to reach that list too.
-  updateTag(seriesListCacheTag(tenantId));
 
   return { label: result.label, ok: true, t };
 };

@@ -359,7 +359,7 @@ describe("updateGenreEyeCatchAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
   });
 
-  it("reports an upload that came back without generated images", async () => {
+  it("reports an upload that came back without generated images, and clears the list the save changed", async () => {
     mockUpdateGenre.mockResolvedValueOnce({
       genre: savedGenre({ eyeCatchImageVariants: [] }),
       ok: true,
@@ -377,10 +377,10 @@ describe("updateGenreEyeCatchAction", () => {
         "The upload was accepted, but generated images could not be confirmed. Please try again.",
       ok: false,
     });
-    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
   });
 
-  it("reports an upload that left the saved timestamp where it was", async () => {
+  it("reports an upload that left the saved timestamp where it was, and clears the list the save changed", async () => {
     mockUpdateGenre.mockResolvedValueOnce({ genre: savedGenre(), ok: true });
 
     const { updateGenreEyeCatchAction } = await import("./actions");
@@ -397,6 +397,7 @@ describe("updateGenreEyeCatchAction", () => {
     expect(result?.message).toBe(
       "The upload has not been applied. Select the image again and try again."
     );
+    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
   });
 
   it("clears no cache when the API refuses the save", async () => {

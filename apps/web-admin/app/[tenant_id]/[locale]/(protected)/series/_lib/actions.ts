@@ -573,6 +573,11 @@ export const updateSeriesEyeCatchAction = async (
     return toFailure(result.message, "update");
   }
 
+  // The series is saved whatever the checks below say about its image, so its
+  // reads drop what they hold before either of them can return.
+  updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
+  updateTag(seriesListCacheTag(parsed.data.tenantId));
+
   if (
     eyeCatchImageData &&
     !parsed.data.clearEyeCatchImage &&
@@ -593,9 +598,6 @@ export const updateSeriesEyeCatchAction = async (
       "update"
     );
   }
-
-  updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
-  updateTag(seriesListCacheTag(parsed.data.tenantId));
 
   return {
     message: t("admin.series.eye_catch_updated"),
