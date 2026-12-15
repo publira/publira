@@ -17,8 +17,9 @@
 //     WriteTimeout similarly covers handler work plus the response: image
 //     processing can run 15s per image, and the image routes stream
 //     object bytes to the client. An RPC is bounded instead by the
-//     deadline rpcmiddleware.NewDeadlineInterceptor gives its procedure,
-//     which knows the uploads from the rest.
+//     deadline rpcmiddleware.Deadlines gives its procedure, which knows the
+//     uploads from the rest, and which also ends the read of a request body
+//     that stalls.
 package httpserver
 
 import (

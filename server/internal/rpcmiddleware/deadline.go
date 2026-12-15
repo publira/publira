@@ -3,9 +3,11 @@ package rpcmiddleware
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 )
 
 // DefaultDeadline is how long a procedure of any namespace may run unless it
@@ -21,10 +23,24 @@ const DefaultDeadline = time.Minute
 // deadline's doing and not something the caller can act on.
 var errDeadlineExceeded = errors.New("the request did not finish within its deadline")
 
-// NewDeadlineInterceptor ends every procedure of a namespace by its deadline:
-// longer names the procedures that legitimately run longer, keyed by procedure
-// path, and every other procedure gets fallback. A deadline the client sent
-// that is sooner still wins.
+// Deadlines are how long each procedure of a namespace may run: Longer names
+// the procedures that legitimately run longer, keyed by procedure path, and
+// every other procedure gets Fallback.
+type Deadlines struct {
+	Fallback time.Duration
+	Longer   map[string]time.Duration
+}
+
+// For is the deadline of procedure.
+func (d Deadlines) For(procedure string) time.Duration {
+	if deadline, ok := d.Longer[procedure]; ok {
+		return deadline
+	}
+	return d.Fallback
+}
+
+// Interceptor ends every procedure by its deadline. A deadline the client
+// sent that is sooner still wins.
 //
 // The handler's context carries the deadline, so the query or the call it is
 // waiting on stops when it passes, and the handler answers with whatever error
@@ -35,15 +51,13 @@ var errDeadlineExceeded = errors.New("the request did not finish within its dead
 //
 // It goes right after the tracing interceptors, ahead of anything that reads
 // the request or takes a connection, so those count against the deadline too
-// and the span records the code the caller is answered with.
-func NewDeadlineInterceptor(fallback time.Duration, longer map[string]time.Duration) connect.ServerInterceptor {
+// and the span records the code the caller is answered with. A context does
+// not interrupt a read from the connection, so a client that stops sending
+// halfway through its request is held to the deadline by Mux instead.
+func (d Deadlines) Interceptor() connect.ServerInterceptor {
 	return func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
-			deadline := fallback
-			if d, ok := longer[spec.Procedure]; ok {
-				deadline = d
-			}
-			ctx, cancel := context.WithTimeoutCause(ctx, deadline, errDeadlineExceeded)
+			ctx, cancel := context.WithTimeoutCause(ctx, d.For(spec.Procedure), errDeadlineExceeded)
 			defer cancel()
 			err := next(ctx, spec, stream)
 			if err != nil && errors.Is(context.Cause(ctx), errDeadlineExceeded) {
@@ -52,4 +66,40 @@ func NewDeadlineInterceptor(fallback time.Duration, longer map[string]time.Durat
 			return err
 		}
 	}
+}
+
+// readGrace is how long after its procedure's deadline a connection stops
+// being read. A read that times out also ends the request's own context, with
+// no cause, once net/http's background read of an HTTP/1.1 connection meets
+// it; landing after the deadline instead of on it leaves the deadline the
+// first thing to end the handler, so it is still answered deadline_exceeded.
+const readGrace = time.Second
+
+// Mux is mux with a read deadline on the connection of every procedure
+// connecthttp.Mount registers on it, readGrace after the procedure's own
+// deadline: the httpserver leaves ReadTimeout at zero for the uploads' sake,
+// so without it a client that sends its headers and then stalls partway
+// through the body would hold the connection and the goroutine reading it
+// for as long as it liked. The read that passes the deadline fails, and the
+// procedure fails with it.
+func (d Deadlines) Mux(mux connecthttp.ServeMux) connecthttp.ServeMux {
+	return deadlineMux{mux: mux, deadlines: d}
+}
+
+type deadlineMux struct {
+	mux       connecthttp.ServeMux
+	deadlines Deadlines
+}
+
+func (m deadlineMux) Handle(pattern string, handler http.Handler) {
+	// Mount registers each procedure under its own path, and each service
+	// under a catch-all for the methods it does not know; the latter answers
+	// without reading a body worth bounding, and gets the fallback.
+	deadline := m.deadlines.For(pattern)
+	m.mux.Handle(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A writer that cannot take a deadline is one only a test hands in;
+		// the server's own connections all can.
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(deadline + readGrace))
+		handler.ServeHTTP(w, r)
+	}))
 }

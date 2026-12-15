@@ -206,11 +206,11 @@ func handlerFromServer(server *platformServer) http.Handler {
 // csvexport.MaxRows entries, which one statement returns well within it.
 const exportDeadline = 2 * time.Minute
 
-// deadlines are the procedures of this namespace that may run longer than
-// rpcmiddleware.DefaultDeadline.
-var deadlines = map[string]time.Duration{
+// deadlines are how long each procedure of this namespace may run:
+// rpcmiddleware.DefaultDeadline, or longer for the ones Longer names.
+var deadlines = rpcmiddleware.Deadlines{Fallback: rpcmiddleware.DefaultDeadline, Longer: map[string]time.Duration{
 	publirasplatformv1connect.PlatformAuditLogServiceExportAuditLogsProcedure: exportDeadline,
-}
+}}
 
 func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	authInterceptor := func(next connect.ServerFunc) connect.ServerFunc {
@@ -244,7 +244,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	}
 
 	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
-		rpcmiddleware.NewDeadlineInterceptor(rpcmiddleware.DefaultDeadline, deadlines),
+		deadlines.Interceptor(),
 	})
 	// Nothing in this namespace carries an upload or a webhook body, so every
 	// procedure reads at most rpcmiddleware.DefaultReadMaxBytes.
@@ -263,7 +263,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	publirasplatformv1connect.RegisterPlatformUserServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformDashboardServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformAuditLogServiceHandler(services, server)
-	connecthttp.Mount(mux, services, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
 	// Signing in and the first-run setup are served without a session, and
 	// the RPCs beside them that act on the signed-in operator's own account
@@ -286,5 +286,5 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	open := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{openInterceptor, server.requireServiceTokenForInitialSetup})...)
 	publirasplatformv1connect.RegisterPlatformAuthServiceHandler(open, server)
 	publirasplatformv1connect.RegisterPlatformSetupServiceHandler(open, server)
-	connecthttp.Mount(mux, open, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), open, limits...)
 }

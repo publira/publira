@@ -490,11 +490,11 @@ const (
 	exportDeadline = 2 * time.Minute
 )
 
-// deadlines are the procedures of this namespace that may run longer than
-// rpcmiddleware.DefaultDeadline: the ones whose request carries an upload,
-// which readLimits names, and the exports.
-var deadlines = func() map[string]time.Duration {
-	deadlines := map[string]time.Duration{
+// deadlines are how long each procedure of this namespace may run:
+// rpcmiddleware.DefaultDeadline, or longer for the ones whose request carries
+// an upload, which readLimits names, and for the exports.
+var deadlines = func() rpcmiddleware.Deadlines {
+	longer := map[string]time.Duration{
 		publiraadminv1connect.AdminAuditLogServiceExportAuditLogsProcedure:              exportDeadline,
 		publiraadminv1connect.AdminEngagementServiceExportStatsProcedure:                exportDeadline,
 		publiraadminv1connect.AdminPaymentReconciliationServiceExportPurchasesProcedure: exportDeadline,
@@ -502,16 +502,16 @@ var deadlines = func() map[string]time.Duration {
 		publiraadminv1connect.AdminSeriesServiceUploadEpisodeImagesProcedure:            episodeUploadDeadline,
 	}
 	for procedure := range readLimits {
-		if _, ok := deadlines[procedure]; !ok {
-			deadlines[procedure] = imageUploadDeadline
+		if _, ok := longer[procedure]; !ok {
+			longer[procedure] = imageUploadDeadline
 		}
 	}
-	return deadlines
+	return rpcmiddleware.Deadlines{Fallback: rpcmiddleware.DefaultDeadline, Longer: longer}
 }()
 
 func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
-		rpcmiddleware.NewDeadlineInterceptor(rpcmiddleware.DefaultDeadline, deadlines),
+		deadlines.Interceptor(),
 	})
 	limits := rpcmiddleware.ReadLimits(readLimits)
 
@@ -552,7 +552,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 	publiraadminv1connect.RegisterAdminTenantMemberServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminApiKeyServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminWebhookServiceHandler(services, server)
-	connecthttp.Mount(mux, services, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
 	// AdminAuthService signs a session in, so it runs before there is one to
 	// build a context from.
@@ -560,7 +560,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 		server.tenantScopedQuerierInterceptor(),
 	})...)
 	publiraadminv1connect.RegisterAdminAuthServiceHandler(auth, server)
-	connecthttp.Mount(mux, auth, limits...)
+	connecthttp.Mount(deadlines.Mux(mux), auth, limits...)
 }
 
 func (s *adminServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
