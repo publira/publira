@@ -261,6 +261,79 @@ func TestReleaseDiscardsConnectionWhenClearTimesOut(t *testing.T) {
 	}
 }
 
+// The user is cleared before the tenant, so a failure there has to discard
+// the connection on its own: one that went back to the pool would still name
+// the previous member to every pool-level query on a per-user RLS table.
+func TestReleaseDiscardsConnectionWhenUserClearFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		clearUser func(execCall) error
+	}{
+		{
+			name:      "refused",
+			clearUser: func(execCall) error { return errors.New("reset refused") },
+		},
+		{
+			name: "times out",
+			clearUser: func(call execCall) error {
+				<-call.ctx.Done()
+				return call.ctx.Err()
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			drv := newFakeDriver(func(call execCall) error {
+				if call.query == clearUserSQL {
+					return tt.clearUser(call)
+				}
+				return nil
+			})
+			db := openFakeDB(t, drv)
+			var logs bytes.Buffer
+			logger := slog.New(slog.NewTextHandler(&logs, nil))
+
+			conn, err := db.Conn(context.Background())
+			if err != nil {
+				t.Fatalf("Conn: %v", err)
+			}
+			if _, err := conn.ExecContext(context.Background(), setTenantSQL, uuid.Must(uuid.NewV7()).String()); err != nil {
+				t.Fatalf("set tenant: %v", err)
+			}
+			if err := SetUser(context.Background(), conn, uuid.Must(uuid.NewV7())); err != nil {
+				t.Fatalf("SetUser: %v", err)
+			}
+			first := drv.lastConn()
+
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				release(conn, logger, 40*time.Millisecond)
+			}()
+			select {
+			case <-done:
+			case <-time.After(time.Second):
+				t.Fatal("release did not return after the user clear failed")
+			}
+
+			if got := drv.countQueries(func(query string) bool { return query == clearUserSQL }); got != 1 {
+				t.Fatalf("clear_config(user) calls = %d, want 1", got)
+			}
+			if got := drv.clearCalls(); got != 0 {
+				t.Fatalf("clear_config(tenant) calls = %d, want 0 after the user clear failed", got)
+			}
+			if !bytes.Contains(logs.Bytes(), []byte("failed to clear app.current_user_id; discarding connection")) {
+				t.Fatalf("user clear failure was not logged:\n%s", logs.String())
+			}
+			assertConnDiscarded(t, db, drv, first)
+		})
+	}
+}
+
 func TestAcquireDiscardsConnectionWhenSetFails(t *testing.T) {
 	t.Parallel()
 
