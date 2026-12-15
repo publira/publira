@@ -73,10 +73,10 @@ func (s *apiServer) SaveReadingPosition(
 
 	return noStorePrivateResponse(ctx, &publirav1.SaveReadingPositionResponse{
 		Position: &publirav1.ReadingPosition{
-			EpisodePublicId: row.EpisodePublicID,
-			PageIndex:       row.PageIndex.Int32,
-			PageCount:       row.PageCount.Int32,
-			UpdatedAt:       row.UpdatedAt.Time.UTC().Format(time.RFC3339Nano),
+			EpisodeId: row.EpisodeID.String(),
+			PageIndex: row.PageIndex.Int32,
+			PageCount: row.PageCount.Int32,
+			UpdatedAt: row.UpdatedAt.Time.UTC().Format(time.RFC3339Nano),
 		},
 	}), nil
 }
@@ -120,10 +120,10 @@ func (s *apiServer) GetMyReadingPosition(
 
 	return noStorePrivateResponse(ctx, &publirav1.GetMyReadingPositionResponse{
 		Position: &publirav1.ReadingPosition{
-			EpisodePublicId: row.EpisodePublicID,
-			PageIndex:       row.PageIndex,
-			PageCount:       row.PageCount,
-			UpdatedAt:       row.UpdatedAt.UTC().Format(time.RFC3339Nano),
+			EpisodeId: row.EpisodeID.String(),
+			PageIndex: row.PageIndex,
+			PageCount: row.PageCount,
+			UpdatedAt: row.UpdatedAt.UTC().Format(time.RFC3339Nano),
 		},
 	}), nil
 }
@@ -190,10 +190,10 @@ func (s *apiServer) GetMySeriesProgress(
 	res.Progress = &publirav1.SeriesProgress{
 		Episode: protomapper.EpisodeFromGetMySeriesReadingProgressRow(row),
 		Position: &publirav1.ReadingPosition{
-			EpisodePublicId: row.EpisodePublicID,
-			PageIndex:       row.PageIndex,
-			PageCount:       row.PageCount,
-			UpdatedAt:       row.UpdatedAt.UTC().Format(time.RFC3339Nano),
+			EpisodeId: row.EpisodeID.String(),
+			PageIndex: row.PageIndex,
+			PageCount: row.PageCount,
+			UpdatedAt: row.UpdatedAt.UTC().Format(time.RFC3339Nano),
 		},
 		IsFinished: row.IsFinished,
 	}
@@ -347,10 +347,10 @@ func recentSeriesFromRow(series *publirattypesv1.Series, row dbmodels.ListMyRece
 	// an episode they have yet to buy is offered without one.
 	if row.PositionUpdatedAt.Valid {
 		item.Position = &publirav1.ReadingPosition{
-			EpisodePublicId: row.EpisodePublicID,
-			PageIndex:       row.PageIndex.Int32,
-			PageCount:       row.PageCount.Int32,
-			UpdatedAt:       row.PositionUpdatedAt.Time.UTC().Format(time.RFC3339Nano),
+			EpisodeId: row.EpisodeID.String(),
+			PageIndex: row.PageIndex.Int32,
+			PageCount: row.PageCount.Int32,
+			UpdatedAt: row.PositionUpdatedAt.Time.UTC().Format(time.RFC3339Nano),
 		}
 	}
 	return item

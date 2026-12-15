@@ -545,14 +545,28 @@ func (s *adminServer) ListComments(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	seriesPublicID := strings.TrimSpace(req.SeriesPublicId)
-	episodePublicID := strings.TrimSpace(req.EpisodePublicId)
-	authorPublicID := strings.TrimSpace(req.AuthorPublicId)
+	seriesID, seriesPublicID, err := listFilterID(req.SeriesId, req.SeriesPublicId, "series_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	authorID, authorPublicID, err := listFilterID(req.AuthorId, req.AuthorPublicId, "author_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	// Each filter is keyed the way the request named it, so a token the
+	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("status", status.String).
 		Value("series_public_id", seriesPublicID).
 		Value("episode_public_id", episodePublicID).
-		Value("author_public_id", authorPublicID)
+		Value("author_public_id", authorPublicID).
+		Value("series_id", nonNilID(seriesID)).
+		Value("episode_id", nonNilID(episodeID)).
+		Value("author_id", nonNilID(authorID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)
@@ -561,11 +575,19 @@ func (s *adminServer) ListComments(
 		}
 	}
 
-	filter := commentPageFilter{tenantID: tenant.ID, status: status}
-
 	// A filter naming nothing this tenant has is an empty list rather than an
 	// error: the console reaches these RPCs with identifiers it read from its
-	// own screens, and a series deleted since then is no reason to refuse.
+	// own screens, and a series deleted since then is no reason to refuse. The
+	// list query is scoped to the tenant, so a primary key naming another
+	// tenant's record is an empty list the same way.
+	filter := commentPageFilter{
+		tenantID:  tenant.ID,
+		status:    status,
+		seriesID:  uuid.NullUUID{UUID: seriesID, Valid: seriesID != uuid.Nil},
+		episodeID: uuid.NullUUID{UUID: episodeID, Valid: episodeID != uuid.Nil},
+		authorID:  uuid.NullUUID{UUID: authorID, Valid: authorID != uuid.Nil},
+	}
+
 	if seriesPublicID != "" {
 		series, seriesErr := s.queriesFor(ctx).GetSeriesByPublicIDForTenant(ctx, dbmodels.GetSeriesByPublicIDForTenantParams{
 			TenantID: tenant.ID,

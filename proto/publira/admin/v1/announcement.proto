@@ -47,21 +47,33 @@ message AnnouncementAudience {
 message AnnouncementAudienceCondition {
   // The reader follows the series.
   message FollowsSeries {
-    string series_public_id = 1;
+    // Replaced by series_id, which wins over it when set. The server answers
+    // both.
+    string series_public_id = 1 [deprecated = true];
+    // The series, by primary key.
+    string series_id = 2;
   }
 
   // The reader holds a purchase of an episode of the series, bought alone, in
   // a volume, or in a bundle, that has not been revoked.
   message BoughtSeriesEpisode {
-    string series_public_id = 1;
+    // Replaced by series_id, which wins over it when set. The server answers
+    // both.
+    string series_public_id = 1 [deprecated = true];
+    // The series, by primary key.
+    string series_id = 2;
   }
 
   // The reader's subscription is in the state asked for.
   message Subscription {
-    // The plan the subscription is to. Empty means any plan.
-    string plan_public_id = 1;
+    // Replaced by plan_id, which wins over it when set. The server answers
+    // both.
+    string plan_public_id = 1 [deprecated = true];
     // Required.
     SubscriptionState state = 2;
+    // The plan the subscription is to, by primary key. Empty, with
+    // plan_public_id empty too, means any plan.
+    string plan_id = 3;
   }
 
   // The reader has never bought anything from the tenant.

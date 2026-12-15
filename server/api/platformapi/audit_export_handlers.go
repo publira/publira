@@ -30,7 +30,7 @@ func (s *platformServer) ExportAuditLogs(
 	if err := actor.requirePerson(); err != nil {
 		return nil, err
 	}
-	tenantID, err := auditTenantFilter(req.TenantId)
+	tenantID, err := tenantIDFilter(req.TenantId)
 	if err != nil {
 		return nil, err
 	}

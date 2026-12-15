@@ -120,19 +120,25 @@ message ListCommentsRequest {
   // which is the only way to read one episode's whole comment history at once.
   // Anything else is invalid_argument.
   string status = 2;
-  // Narrow the list to one series or one episode. Empty means the tenant's
-  // comments on everything, which is what makes the approval queue a single
-  // list rather than one per episode.
-  string series_public_id = 3;
-  string episode_public_id = 4;
+  // Replaced by series_id and episode_id, each of which wins over its twin
+  // when set.
+  string series_public_id = 3 [deprecated = true];
+  string episode_public_id = 4 [deprecated = true];
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 5;
   // Opaque token from a previous response. Empty for the first page.
   string token = 6;
-  // Narrow the list to the comments one reader wrote. Composes with the other
-  // filters, and like them an identifier naming no user of this tenant is an
-  // empty list.
-  string author_public_id = 7;
+  // Replaced by author_id, which wins over it when set.
+  string author_public_id = 7 [deprecated = true];
+  // Narrow the list to one series or one episode, by primary key. Empty means
+  // the tenant's comments on everything, which is what makes the approval
+  // queue a single list rather than one per episode.
+  string series_id = 8;
+  string episode_id = 9;
+  // Narrow the list to the comments one reader wrote, by primary key.
+  // Composes with the other filters, and like them an identifier naming no
+  // user of this tenant is an empty list.
+  string author_id = 10;
 }
 
 message ListCommentsResponse {

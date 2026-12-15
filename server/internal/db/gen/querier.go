@@ -3837,7 +3837,7 @@ type Querier interface {
 	// the tenant's list, but only of the sort keys, and nothing between two
 	// boundaries leaves the database.
 	ListSitemapFileBoundaries(ctx context.Context, arg ListSitemapFileBoundariesParams) ([]ListSitemapFileBoundariesRow, error)
-	// Every plan of the tenant by its public id and name alone, in the order
+	// Every plan of the tenant by its ids and name alone, in the order
 	// ListSubscriptionPlansForTenant reads them.
 	ListSubscriptionPlanNamesForTenant(ctx context.Context, tenantID uuid.UUID) ([]ListSubscriptionPlanNamesForTenantRow, error)
 	// The labels and series the plans name, each row one of the two.

@@ -4193,7 +4193,7 @@ class ConnectFixtureServer {
 
   pb.ReadingPosition _readingPosition(String episodeId, int pageIndex) {
     return pb.ReadingPosition(
-      episodePublicId: episodeId,
+      episodeId: internalIdOf(episodeId),
       pageIndex: pageIndex,
       pageCount: seedEpisodePageCount,
       updatedAt: DateTime.now().toUtc().toIso8601String(),

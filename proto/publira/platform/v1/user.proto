@@ -37,8 +37,8 @@ message ListEndUsersRequest {
   // One of the statuses EndUser.status lists.
   string status = 4;
   string created_before = 5; // RFC 3339
-  // Tenant public_id. Empty means every tenant.
-  string tenant_public_id = 7;
+  // Replaced by tenant_id, which wins over it when set.
+  string tenant_public_id = 7 [deprecated = true];
   // Opaque token from a previous response. Empty for the first page.
   string token = 8;
   // Restricts the list to these users, by primary key (EndUser.id).
@@ -48,6 +48,9 @@ message ListEndUsersRequest {
   // so john+news@Example.com finds john@example.com. Empty means every
   // address.
   string email = 10;
+  // Restricts the list to one tenant's users, by primary key. Empty means
+  // every tenant.
+  string tenant_id = 11;
 }
 
 message ListEndUsersResponse {

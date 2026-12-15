@@ -62,7 +62,7 @@ func TestDBListPurchasesNamesThePackAPurchaseBought(t *testing.T) {
 	if got := all.Purchases[1]; got.GetCoinPack() != nil || got.GetCoinName() != "" {
 		t.Fatalf("episode purchase = %+v, want no pack and no coin name", got)
 	}
-	inSeries := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID})
+	inSeries := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String()})
 	assertPurchaseIDs(t, "purchases in series A", inSeries.Purchases, episodePurchase)
 
 	refunded, err := f.refund(packPurchase)

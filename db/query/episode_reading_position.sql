@@ -17,7 +17,6 @@
 -- recent activity without the reader having moved.
 WITH readable AS (
     SELECT e.id,
-        e.public_id,
         (
             SELECT COUNT(*)
             FROM episode_images ei
@@ -52,7 +51,7 @@ saved AS (
         END
     RETURNING page_index, page_count, updated_at
 )
-SELECT r.public_id AS episode_public_id,
+SELECT r.id AS episode_id,
     r.page_count AS episode_page_count,
     s.page_index,
     s.page_count,
@@ -64,7 +63,7 @@ FROM readable r
 -- The reader's position in one episode, gated on the same publication and body
 -- access the save is: an episode they may no longer open has no position to
 -- resume, and answering with one would tell them the row is still there.
-SELECT e.public_id AS episode_public_id,
+SELECT e.id AS episode_id,
     rp.page_index,
     rp.page_count,
     rp.updated_at

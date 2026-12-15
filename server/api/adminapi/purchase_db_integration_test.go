@@ -235,11 +235,11 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 	})
 
 	t.Run("one series", func(t *testing.T) {
-		assertPurchaseIDs(t, "purchases of series A", f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID}).Purchases, fourth, second, first)
+		assertPurchaseIDs(t, "purchases of series A", f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String()}).Purchases, fourth, second, first)
 	})
 
 	t.Run("one episode", func(t *testing.T) {
-		assertPurchaseIDs(t, "purchases of episode A1", f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodePublicId: f.episodeA.PublicID}).Purchases, fourth, first)
+		assertPurchaseIDs(t, "purchases of episode A1", f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodeId: f.episodeA.ID.String()}).Purchases, fourth, first)
 	})
 
 	t.Run("one reader's address in any case", func(t *testing.T) {
@@ -255,26 +255,26 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 	})
 
 	t.Run("a series or an episode the tenant does not have lists nothing", func(t *testing.T) {
-		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: "NOSUCHSR"}).Purchases; len(got) != 0 {
+		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: uuid.NewString()}).Purchases; len(got) != 0 {
 			t.Fatalf("purchases of an unknown series = %v, want none", purchaseIDs(got))
 		}
-		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodePublicId: "NOSUCHEP"}).Purchases; len(got) != 0 {
+		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodeId: uuid.NewString()}).Purchases; len(got) != 0 {
 			t.Fatalf("purchases of an unknown episode = %v, want none", purchaseIDs(got))
 		}
 	})
 
 	t.Run("pages keep to the filter in both directions", func(t *testing.T) {
-		page1 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2})
+		page1 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String(), Limit: 2})
 		assertPurchaseIDs(t, "page 1", page1.Purchases, fourth, second)
 		if page1.PreviousToken != "" || page1.NextToken == "" {
 			t.Fatalf("page 1 tokens = (%q, %q), want only a next one", page1.PreviousToken, page1.NextToken)
 		}
-		page2 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2, Token: page1.NextToken})
+		page2 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String(), Limit: 2, Token: page1.NextToken})
 		assertPurchaseIDs(t, "page 2", page2.Purchases, first)
 		if page2.PreviousToken == "" || page2.NextToken != "" {
 			t.Fatalf("page 2 tokens = (%q, %q), want only a previous one", page2.PreviousToken, page2.NextToken)
 		}
-		back := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2, Token: page2.PreviousToken})
+		back := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesId: f.seriesA.ID.String(), Limit: 2, Token: page2.PreviousToken})
 		assertPurchaseIDs(t, "back to page 1", back.Purchases, fourth, second)
 
 		_, err := f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
@@ -283,6 +283,40 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 			Token:  page1.NextToken,
 		})
 		assertConnectCode(t, "a token used without its filter", err, connect.CodeInvalidArgument)
+	})
+
+	// The console of the previous release names the series and the episode by
+	// public ID alone; a primary key sent beside its twin wins, and a token
+	// pages only the list named the way it was issued for.
+	t.Run("the previous release's public ID filters", func(t *testing.T) {
+		bySeries := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		assertPurchaseIDs(t, "purchases of series A by public ID", bySeries.Purchases, fourth, second, first)
+		byEpisode := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodePublicId: f.episodeA.PublicID}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		assertPurchaseIDs(t, "purchases of episode A1 by public ID", byEpisode.Purchases, fourth, first)
+		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: "NOSUCHSR"}).Purchases; len(got) != 0 { //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+			t.Fatalf("purchases of an unknown series public ID = %v, want none", purchaseIDs(got))
+		}
+		both := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodeId: f.episodeA.ID.String(), EpisodePublicId: "NOSUCHEP"}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		assertPurchaseIDs(t, "purchases of episode A1 named both ways", both.Purchases, fourth, first)
+
+		page1 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2})                         //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		page2 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2, Token: page1.NextToken}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		assertPurchaseIDs(t, "page 2 by public ID", page2.Purchases, first)
+		_, err := f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
+			Tenant:   f.admin.tenantContext(),
+			SeriesId: f.seriesA.ID.String(),
+			Limit:    2,
+			Token:    page1.NextToken,
+		})
+		assertConnectCode(t, "a public ID list's token used for the same series by primary key", err, connect.CodeInvalidArgument)
+	})
+
+	t.Run("a filter that is not an identifier", func(t *testing.T) {
+		_, err := f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
+			Tenant:   f.admin.tenantContext(),
+			SeriesId: f.seriesA.PublicID,
+		})
+		assertConnectCode(t, "a series_id that is a public ID", err, connect.CodeInvalidArgument)
 	})
 
 	t.Run("a purchase says where it was paid and whether it can be refunded here", func(t *testing.T) {

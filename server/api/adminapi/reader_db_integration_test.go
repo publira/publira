@@ -611,15 +611,15 @@ func TestDBAdminListCommentsFiltersByAuthor(t *testing.T) {
 		t.Fatalf("create another reader's comment: %v", err)
 	}
 
-	byMine := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorPublicId: fixture.readerPublicID})
+	byMine := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorId: fixture.reader.String()})
 	if got := adminCommentPublicIDs(byMine.Comments); !slices.Equal(got, []string{mine.PublicID}) {
 		t.Fatalf("author list = %v, want %s", got, mine.PublicID)
 	}
-	byTheirs := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorPublicId: another.PublicID, Status: "pending"})
+	byTheirs := fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorId: another.ID.String(), Status: "pending"})
 	if got := adminCommentPublicIDs(byTheirs.Comments); !slices.Equal(got, []string{theirs.PublicID}) {
 		t.Fatalf("author and status list = %v, want %s", got, theirs.PublicID)
 	}
-	if got := adminCommentPublicIDs(fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorPublicId: "NOSUCHREADER"}).Comments); len(got) != 0 {
+	if got := adminCommentPublicIDs(fixture.list(t, &publiraadminv1.ListCommentsRequest{AuthorId: uuid.NewString()}).Comments); len(got) != 0 {
 		t.Fatalf("unknown author list = %v, want an empty page", got)
 	}
 }

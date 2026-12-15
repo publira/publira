@@ -50,11 +50,24 @@ var (
 	}
 )
 
-func everyCondition() *publiraadminv1.AnnouncementAudience {
+// reference is how a test names the series and the plan: by id, by public id,
+// or by both, as ToProto answers them.
+type reference struct {
+	seriesID, seriesPublicID string
+	planID, planPublicID     string
+}
+
+var (
+	byID       = reference{seriesID: seriesID.String(), planID: planID.String()}
+	byPublicID = reference{seriesPublicID: "SERIES000001", planPublicID: "PLAN00000001"}
+	byBoth     = reference{seriesID: seriesID.String(), seriesPublicID: "SERIES000001", planID: planID.String(), planPublicID: "PLAN00000001"}
+)
+
+func everyCondition(ref reference) *publiraadminv1.AnnouncementAudience {
 	return &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
-		{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesPublicId: "SERIES000001"}}},
-		{Condition: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{SeriesPublicId: "SERIES000001"}}},
-		{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanPublicId: "PLAN00000001", State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ENDED}}},
+		{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: ref.seriesID, SeriesPublicId: ref.seriesPublicID}}},                                                        //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		{Condition: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{SeriesId: ref.seriesID, SeriesPublicId: ref.seriesPublicID}}},                                      //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanId: ref.planID, PlanPublicId: ref.planPublicID, State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ENDED}}}, //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased_{NeverPurchased: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased{}}},
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_LastReadDaysAgo_{LastReadDaysAgo: &publiraadminv1.AnnouncementAudienceCondition_LastReadDaysAgo{Days: 30}}},
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_SignedUpWithinDays_{SignedUpWithinDays: &publiraadminv1.AnnouncementAudienceCondition_SignedUpWithinDays{Days: MaxDays}}},
@@ -64,10 +77,10 @@ func everyCondition() *publiraadminv1.AnnouncementAudience {
 }
 
 // Every condition survives the trip from the request to the stored JSON and
-// back to the answer, and the JSON names series and plans by id.
+// back to the answer, and the JSON names series and plans by id. The answer
+// names them by public id too, for the console of the previous release.
 func TestEveryConditionRoundTripsThroughTheStoredForm(t *testing.T) {
-	sent := everyCondition()
-	audience, err := FromProto(context.Background(), catalog, tenant, sent)
+	audience, err := FromProto(context.Background(), catalog, tenant, everyCondition(byID))
 	if err != nil {
 		t.Fatalf("FromProto: %v", err)
 	}
@@ -96,8 +109,61 @@ func TestEveryConditionRoundTripsThroughTheStoredForm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LookUpPublicIDs: %v", err)
 	}
-	if answered := ToProto(decoded, names); !proto.Equal(answered, sent) {
-		t.Fatalf("answered = %v, want %v", answered, sent)
+	if answered, want := ToProto(decoded, names), everyCondition(byBoth); !proto.Equal(answered, want) {
+		t.Fatalf("answered = %v, want %v", answered, want)
+	}
+}
+
+// The console of the previous release names series and plans by public id
+// alone, and is stored the same audience; an id sent beside a public id wins.
+func TestAConditionByPublicIDStoresTheSameAudience(t *testing.T) {
+	want, err := FromProto(context.Background(), catalog, tenant, everyCondition(byID))
+	if err != nil {
+		t.Fatalf("FromProto by id: %v", err)
+	}
+	for name, sent := range map[string]*publiraadminv1.AnnouncementAudience{
+		"by public id": everyCondition(byPublicID),
+		"by both":      everyCondition(byBoth),
+		"by an id and another public id": everyCondition(reference{
+			seriesID: seriesID.String(), seriesPublicID: "ELSEWHERE001",
+			planID: planID.String(), planPublicID: "ELSEWHERE001",
+		}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := FromProto(context.Background(), catalog, tenant, sent)
+			if err != nil {
+				t.Fatalf("FromProto: %v", err)
+			}
+			if !slices.EqualFunc(got.Conditions, want.Conditions, sameCondition) {
+				t.Fatalf("stored = %+v, want %+v", got.Conditions, want.Conditions)
+			}
+		})
+	}
+}
+
+func sameCondition(a, b Condition) bool {
+	samePlan := (a.PlanID == nil) == (b.PlanID == nil) && (a.PlanID == nil || *a.PlanID == *b.PlanID)
+	a.PlanID, b.PlanID = nil, nil
+	return samePlan && a == b
+}
+
+// A series or plan deleted since the announcement was posted is answered with
+// neither identifier, so the console tells it apart from one it can show.
+func TestToProtoAnswersAGoneSeriesWithNoIdentifier(t *testing.T) {
+	audience, err := FromProto(context.Background(), catalog, tenant, everyCondition(byID))
+	if err != nil {
+		t.Fatalf("FromProto: %v", err)
+	}
+	names, err := LookUpPublicIDs(context.Background(), stubQuerier{}, tenant.ID, audience)
+	if err != nil {
+		t.Fatalf("LookUpPublicIDs: %v", err)
+	}
+	answered := ToProto(audience, names)
+	if got := answered.GetConditions()[0].GetFollowsSeries(); got.GetSeriesId() != "" || got.GetSeriesPublicId() != "" { //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		t.Fatalf("follows_series = %v, want no identifier", got)
+	}
+	if got := answered.GetConditions()[2].GetSubscription(); got.GetPlanId() != "" || got.GetPlanPublicId() != "" { //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		t.Fatalf("subscription = %v, want no identifier", got)
 	}
 }
 
@@ -134,12 +200,17 @@ func TestFromProtoRefusesWhatTheTenantCannotAddress(t *testing.T) {
 	}{
 		{"no conditions", &publiraadminv1.AnnouncementAudience{}, "audience.conditions"},
 		{"an unset condition", condition(&publiraadminv1.AnnouncementAudienceCondition{}), "audience.conditions[0]"},
-		{"another tenant's series", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{SeriesPublicId: "ELSEWHERE001"}}}), "audience.conditions[0].bought_series_episode.series_public_id"},
-		{"another tenant's plan", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanPublicId: "ELSEWHERE001", State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE}}}), "audience.conditions[0].subscription.plan_public_id"},
+		{"another tenant's series", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{SeriesId: uuid.NewString()}}}), "audience.conditions[0].bought_series_episode.series_id"},
+		{"another tenant's series by public id", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{SeriesPublicId: "ELSEWHERE001"}}}), "audience.conditions[0].bought_series_episode.series_public_id"}, //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		{"no series", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{}}}), "audience.conditions[0].follows_series.series_id"},
+		{"a series id that is not an identifier", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: "SERIES000001"}}}), "audience.conditions[0].follows_series.series_id"},
+		{"another tenant's plan", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanId: uuid.NewString(), State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE}}}), "audience.conditions[0].subscription.plan_id"},
+		{"another tenant's plan by public id", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanPublicId: "ELSEWHERE001", State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE}}}), "audience.conditions[0].subscription.plan_public_id"}, //nolint:staticcheck // exercise the deprecated field while the previous release still uses it
+		{"a plan id that is not an identifier", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{PlanId: "PLAN00000001", State: publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE}}}), "audience.conditions[0].subscription.plan_id"},
 		{"no subscription state", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{}}}), "audience.conditions[0].subscription.state"},
 		{"no days", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_LastReadDaysAgo_{LastReadDaysAgo: &publiraadminv1.AnnouncementAudienceCondition_LastReadDaysAgo{}}}), "audience.conditions[0].last_read_days_ago.days"},
 		{"a locale the tenant does not offer", condition(&publiraadminv1.AnnouncementAudienceCondition{Condition: &publiraadminv1.AnnouncementAudienceCondition_Locale_{Locale: &publiraadminv1.AnnouncementAudienceCondition_Locale{Locale: "ko"}}}), "audience.conditions[0].locale.locale"},
-		{"a type twice", &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{everyCondition().Conditions[3], everyCondition().Conditions[3]}}, "audience.conditions[1]"},
+		{"a type twice", &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{everyCondition(byID).Conditions[3], everyCondition(byID).Conditions[3]}}, "audience.conditions[1]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := FromProto(context.Background(), catalog, tenant, tc.audience)

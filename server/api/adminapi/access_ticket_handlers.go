@@ -272,12 +272,22 @@ func (s *adminServer) ListAccessTickets(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	userPublicID := strings.TrimSpace(req.UserPublicId)
-	episodePublicID := strings.TrimSpace(req.EpisodePublicId)
+	userID, userPublicID, err := listFilterID(req.UserId, req.UserPublicId, "user_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	// Each filter is keyed the way the request named it, so a token the
+	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("user_public_id", userPublicID).
 		Value("episode_public_id", episodePublicID).
-		Flag("active_only", req.ActiveOnly)
+		Flag("active_only", req.ActiveOnly).
+		Value("user_id", nonNilID(userID)).
+		Value("episode_id", nonNilID(episodeID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)
@@ -286,9 +296,13 @@ func (s *adminServer) ListAccessTickets(
 		}
 	}
 
+	// The list query is scoped to the tenant, so a primary key naming another
+	// tenant's user or episode is an empty list like one naming nothing.
 	filter := accessTicketPageFilter{
 		tenantID:   tenant.ID,
 		activeOnly: req.ActiveOnly,
+		userID:     uuid.NullUUID{UUID: userID, Valid: userID != uuid.Nil},
+		episodeID:  uuid.NullUUID{UUID: episodeID, Valid: episodeID != uuid.Nil},
 	}
 
 	if userPublicID != "" {

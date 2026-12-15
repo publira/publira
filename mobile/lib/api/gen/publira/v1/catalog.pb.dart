@@ -6172,16 +6172,16 @@ class MarkEpisodeAsReadResponse extends $pb.GeneratedMessage {
 /// reading the episode itself.
 class ReadingPosition extends $pb.GeneratedMessage {
   factory ReadingPosition({
-    $core.String? episodePublicId,
     $core.int? pageIndex,
     $core.int? pageCount,
     $core.String? updatedAt,
+    $core.String? episodeId,
   }) {
     final result = ReadingPosition._();
-    if (episodePublicId != null) result.episodePublicId = episodePublicId;
     if (pageIndex != null) result.pageIndex = pageIndex;
     if (pageCount != null) result.pageCount = pageCount;
     if (updatedAt != null) result.updatedAt = updatedAt;
+    if (episodeId != null) result.episodeId = episodeId;
     return result;
   }
 
@@ -6198,10 +6198,10 @@ class ReadingPosition extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ReadingPosition',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
       createEmptyInstance: ReadingPosition.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'episodePublicId')
     ..aI(2, _omitFieldNames ? '' : 'pageIndex')
     ..aI(3, _omitFieldNames ? '' : 'pageCount')
     ..aOS(4, _omitFieldNames ? '' : 'updatedAt')
+    ..aOS(5, _omitFieldNames ? '' : 'episodeId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6226,41 +6226,42 @@ class ReadingPosition extends $pb.GeneratedMessage {
           ReadingPosition.$_createMessage);
   static ReadingPosition? _defaultInstance;
 
-  @$pb.TagNumber(1)
-  $core.String get episodePublicId => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set episodePublicId($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasEpisodePublicId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearEpisodePublicId() => $_clearField(1);
-
   @$pb.TagNumber(2)
-  $core.int get pageIndex => $_getIZ(1);
+  $core.int get pageIndex => $_getIZ(0);
   @$pb.TagNumber(2)
-  set pageIndex($core.int value) => $_setSignedInt32(1, value);
+  set pageIndex($core.int value) => $_setSignedInt32(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasPageIndex() => $_has(1);
+  $core.bool hasPageIndex() => $_has(0);
   @$pb.TagNumber(2)
   void clearPageIndex() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $core.int get pageCount => $_getIZ(2);
+  $core.int get pageCount => $_getIZ(1);
   @$pb.TagNumber(3)
-  set pageCount($core.int value) => $_setSignedInt32(2, value);
+  set pageCount($core.int value) => $_setSignedInt32(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasPageCount() => $_has(2);
+  $core.bool hasPageCount() => $_has(1);
   @$pb.TagNumber(3)
   void clearPageCount() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.String get updatedAt => $_getSZ(3);
+  $core.String get updatedAt => $_getSZ(2);
   @$pb.TagNumber(4)
-  set updatedAt($core.String value) => $_setString(3, value);
+  set updatedAt($core.String value) => $_setString(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasUpdatedAt() => $_has(3);
+  $core.bool hasUpdatedAt() => $_has(2);
   @$pb.TagNumber(4)
   void clearUpdatedAt() => $_clearField(4);
+
+  /// The episode the position is in, by primary key.
+  @$pb.TagNumber(5)
+  $core.String get episodeId => $_getSZ(3);
+  @$pb.TagNumber(5)
+  set episodeId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(5)
+  $core.bool hasEpisodeId() => $_has(3);
+  @$pb.TagNumber(5)
+  void clearEpisodeId() => $_clearField(5);
 }
 
 class SaveReadingPositionRequest extends $pb.GeneratedMessage {

@@ -47,7 +47,10 @@ func TestDBListEndUsersExcludesTenantMembers(t *testing.T) {
 	}
 }
 
-func TestDBListEndUsersFiltersByTenantPublicID(t *testing.T) {
+// The tenant filter names the tenant by primary key; the console of the
+// previous release names it by public ID alone, and the key wins over its twin
+// when a request carries both.
+func TestDBListEndUsersFiltersByTenant(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newDBIntegrationEnv(t)
@@ -55,20 +58,33 @@ func TestDBListEndUsersFiltersByTenantPublicID(t *testing.T) {
 	readersID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	writersID := seedTenant(t, pg, "TENANT000002", "writers.example.com", "Writers")
 	reader := seedEndUser(t, pg, readersID, "ENDUSER00001", "reader@example.com", "Reader One")
-	_ = seedEndUser(t, pg, writersID, "ENDUSER00002", "writer@example.com", "Writer One")
+	writer := seedEndUser(t, pg, writersID, "ENDUSER00002", "writer@example.com", "Writer One")
 
 	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	listResp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{
-		TenantPublicId: "TENANT000001",
-	})
-	if err != nil {
-		t.Fatalf("ListEndUsers: %v", err)
+	for _, tc := range []struct {
+		name string
+		req  *publirasplatformv1.ListEndUsersRequest
+		want []string
+	}{
+		{"by primary key", &publirasplatformv1.ListEndUsersRequest{TenantId: readersID.String()}, []string{reader.PublicID}},
+		{"by public ID", &publirasplatformv1.ListEndUsersRequest{TenantPublicId: "TENANT000001"}, []string{reader.PublicID}},                                              //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"by both, naming two tenants", &publirasplatformv1.ListEndUsersRequest{TenantId: writersID.String(), TenantPublicId: "TENANT000001"}, []string{writer.PublicID}}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"by a key no tenant has", &publirasplatformv1.ListEndUsersRequest{TenantId: uuid.NewString()}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			listResp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), tc.req)
+			if err != nil {
+				t.Fatalf("ListEndUsers: %v", err)
+			}
+			if got := endUserPublicIDs(listResp.Users); !slices.Equal(got, tc.want) {
+				t.Fatalf("tenant filter public IDs = %v, want %v", got, tc.want)
+			}
+		})
 	}
-	if got := endUserPublicIDs(listResp.Users); !slices.Equal(got, []string{reader.PublicID}) {
-		t.Fatalf("tenant filter public IDs = %v, want only %q", got, reader.PublicID)
-	}
-	if got := listResp.Users[0].TenantName; got != "Readers" {
-		t.Fatalf("tenant_name = %q, want Readers", got)
+
+	_, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{TenantId: "TENANT000001"})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListEndUsers with a tenant_id that is not an identifier: %v, want invalid_argument", err)
 	}
 }
 
@@ -107,7 +123,7 @@ func TestDBListEndUsersFiltersByEmailAcrossTenants(t *testing.T) {
 	})
 
 	t.Run("combines with the tenant filter", func(t *testing.T) {
-		got := list(t, &publirasplatformv1.ListEndUsersRequest{Email: "reader@example.com", TenantPublicId: "TENANT000002"})
+		got := list(t, &publirasplatformv1.ListEndUsersRequest{Email: "reader@example.com", TenantId: writersID.String()})
 		if want := []string{onWriters.PublicID}; !slices.Equal(got, want) {
 			t.Fatalf("email and tenant filter public IDs = %v, want %v", got, want)
 		}

@@ -882,23 +882,24 @@ WHERE NOT EXISTS (
         OR $5::text = ''
         OR t.public_id = $5::text
     )
+    AND ($6::uuid IS NULL OR u.tenant_id = $6::uuid)
     AND (
-        $6::text IS NULL
-        OR canonical_email(u.email) = canonical_email($6::text)
+        $7::text IS NULL
+        OR canonical_email(u.email) = canonical_email($7::text)
     )
     AND (
-        $7::uuid IS NULL
+        $8::uuid IS NULL
         OR (
-            $8::boolean
-            AND (u.created_at, u.id) >= ($9::timestamptz, $7::uuid)
+            $9::boolean
+            AND (u.created_at, u.id) >= ($10::timestamptz, $8::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (u.created_at, u.id) > ($9::timestamptz, $7::uuid)
+            NOT $9::boolean
+            AND (u.created_at, u.id) > ($10::timestamptz, $8::uuid)
         )
     )
 ORDER BY u.created_at ASC, u.id ASC
-LIMIT $10
+LIMIT $11
 `
 
 type ListEndUsersAscAcrossTenantsParams struct {
@@ -907,6 +908,7 @@ type ListEndUsersAscAcrossTenantsParams struct {
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
 	TenantPublicID  sql.NullString `json:"tenant_public_id"`
+	TenantID        uuid.NullUUID  `json:"tenant_id"`
 	Email           sql.NullString `json:"email"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
@@ -932,6 +934,7 @@ func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndU
 		arg.Status,
 		pq.Array(arg.Ids),
 		arg.TenantPublicID,
+		arg.TenantID,
 		arg.Email,
 		arg.CursorID,
 		arg.CursorInclusive,
@@ -997,23 +1000,24 @@ WHERE NOT EXISTS (
         OR $5::text = ''
         OR t.public_id = $5::text
     )
+    AND ($6::uuid IS NULL OR u.tenant_id = $6::uuid)
     AND (
-        $6::text IS NULL
-        OR canonical_email(u.email) = canonical_email($6::text)
+        $7::text IS NULL
+        OR canonical_email(u.email) = canonical_email($7::text)
     )
     AND (
-        $7::uuid IS NULL
+        $8::uuid IS NULL
         OR (
-            $8::boolean
-            AND (u.created_at, u.id) <= ($9::timestamptz, $7::uuid)
+            $9::boolean
+            AND (u.created_at, u.id) <= ($10::timestamptz, $8::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (u.created_at, u.id) < ($9::timestamptz, $7::uuid)
+            NOT $9::boolean
+            AND (u.created_at, u.id) < ($10::timestamptz, $8::uuid)
         )
     )
 ORDER BY u.created_at DESC, u.id DESC
-LIMIT $10
+LIMIT $11
 `
 
 type ListEndUsersDescAcrossTenantsParams struct {
@@ -1022,6 +1026,7 @@ type ListEndUsersDescAcrossTenantsParams struct {
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
 	TenantPublicID  sql.NullString `json:"tenant_public_id"`
+	TenantID        uuid.NullUUID  `json:"tenant_id"`
 	Email           sql.NullString `json:"email"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
@@ -1054,6 +1059,7 @@ func (q *Queries) ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEnd
 		arg.Status,
 		pq.Array(arg.Ids),
 		arg.TenantPublicID,
+		arg.TenantID,
 		arg.Email,
 		arg.CursorID,
 		arg.CursorInclusive,

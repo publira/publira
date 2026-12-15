@@ -1195,10 +1195,15 @@ message MarkEpisodeAsReadResponse {
 // position was saved, which is what lets a client show progress without
 // reading the episode itself.
 message ReadingPosition {
-  string episode_public_id = 1;
+  // 1 held `episode_public_id`, which no client read; replaced by
+  // `episode_id`, the key the requests name the episode by.
+  reserved 1;
+  reserved "episode_public_id";
   int32 page_index = 2;
   int32 page_count = 3;
   string updated_at = 4;
+  // The episode the position is in, by primary key.
+  string episode_id = 5;
 }
 
 message SaveReadingPositionRequest {

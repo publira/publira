@@ -156,6 +156,7 @@ WHERE NOT EXISTS (
         OR sqlc.narg('tenant_public_id')::text = ''
         OR t.public_id = sqlc.narg('tenant_public_id')::text
     )
+    AND (sqlc.narg('tenant_id')::uuid IS NULL OR u.tenant_id = sqlc.narg('tenant_id')::uuid)
     AND (
         sqlc.narg('email')::text IS NULL
         OR canonical_email(u.email) = canonical_email(sqlc.narg('email')::text)
@@ -203,6 +204,7 @@ WHERE NOT EXISTS (
         OR sqlc.narg('tenant_public_id')::text = ''
         OR t.public_id = sqlc.narg('tenant_public_id')::text
     )
+    AND (sqlc.narg('tenant_id')::uuid IS NULL OR u.tenant_id = sqlc.narg('tenant_id')::uuid)
     AND (
         sqlc.narg('email')::text IS NULL
         OR canonical_email(u.email) = canonical_email(sqlc.narg('email')::text)

@@ -49,7 +49,7 @@ func TestDBTargetedAnnouncementReachesTheReadersItsAudienceSelectsAtDelivery(t *
 		Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Volume 2 is out", Body: "Read it now."}},
 		Audience: &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
 			{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{
-				FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesPublicId: series.PublicID},
+				FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: series.ID.String()},
 			}},
 			{Condition: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased_{
 				NeverPurchased: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased{},
@@ -60,7 +60,9 @@ func TestDBTargetedAnnouncementReachesTheReadersItsAudienceSelectsAtDelivery(t *
 		t.Fatalf("CreateAnnouncement: %v", err)
 	}
 	announcementID := uuid.MustParse(res.Announcement.Id)
-	if got := res.Announcement.GetAudience().GetConditions(); len(got) != 2 || got[0].GetFollowsSeries().GetSeriesPublicId() != series.PublicID || got[1].GetNeverPurchased() == nil {
+	// The answer names the series by its public ID too, which is all the
+	// console of the previous release reads.
+	if got := res.Announcement.GetAudience().GetConditions(); len(got) != 2 || got[0].GetFollowsSeries().GetSeriesId() != series.ID.String() || got[0].GetFollowsSeries().GetSeriesPublicId() != series.PublicID || got[1].GetNeverPurchased() == nil { //nolint:staticcheck // the previous release still reads the deprecated field
 		t.Fatalf("answered audience = %v, want the two conditions sent", res.Announcement.GetAudience())
 	}
 
@@ -118,7 +120,7 @@ func TestDBTargetedAnnouncementReachesTheReadersItsAudienceSelectsAtDelivery(t *
 	if err != nil {
 		t.Fatalf("ListAnnouncements: %v", err)
 	}
-	if len(listed.Announcements) != 1 || listed.Announcements[0].GetAudience().GetConditions()[0].GetFollowsSeries().GetSeriesPublicId() != series.PublicID {
+	if len(listed.Announcements) != 1 || listed.Announcements[0].GetAudience().GetConditions()[0].GetFollowsSeries().GetSeriesId() != series.ID.String() {
 		t.Fatalf("listed = %v, want the announcement with its audience", listed.Announcements)
 	}
 }
@@ -153,7 +155,7 @@ func TestDBCreateAnnouncementRefusesAnAudienceItCannotDeliver(t *testing.T) {
 		{"another tenant's series", func(req *publiraadminv1.CreateAnnouncementRequest) {
 			req.Audience = &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
 				{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{
-					FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesPublicId: foreignSeries.PublicID},
+					FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: foreignSeries.ID.String()},
 				}},
 			}}
 		}},
@@ -216,7 +218,7 @@ func TestDBCountAnnouncementAudienceAnswersTheReadersDeliveryReaches(t *testing.
 
 	audience := &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{
-			FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesPublicId: series.PublicID},
+			FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: series.ID.String()},
 		}},
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased_{
 			NeverPurchased: &publiraadminv1.AnnouncementAudienceCondition_NeverPurchased{},
@@ -281,8 +283,8 @@ func TestDBAnEditorAddressesAnAnnouncementToAPlanItPicksByName(t *testing.T) {
 	audience := &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_Subscription_{
 			Subscription: &publiraadminv1.AnnouncementAudienceCondition_Subscription{
-				PlanPublicId: named.Plans[picked].PublicId,
-				State:        publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE,
+				PlanId: named.Plans[picked].Id,
+				State:  publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE,
 			},
 		}},
 	}}

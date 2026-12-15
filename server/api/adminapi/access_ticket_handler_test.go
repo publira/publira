@@ -695,6 +695,84 @@ func TestListAccessTicketsFallsBackForOversizedLimit(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
+// The filters name the user and the episode by primary key, which the list
+// query takes as it is: it is scoped to the tenant, so a key naming another
+// tenant's record finds no ticket either.
+func TestListAccessTicketsFiltersByPrimaryKey(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	actorID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	episodeID := uuid.Must(uuid.NewV7())
+	ticketID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newAccessTicketClient(t, tenantID, actorID, now)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAccessTicketsForTenantDesc)).
+		WithArgs(tenantID, uuid.NullUUID{UUID: userID, Valid: true}, uuid.NullUUID{UUID: episodeID, Valid: true}, false, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WillReturnRows(addTicketRow(
+			sqlmock.NewRows(ticketDetailColumns()),
+			ticketID, "TICKET000001", "", now,
+		))
+
+	req := newListAccessTicketsRequest(tenantID)
+	req.UserId = userID.String()
+	req.EpisodeId = episodeID.String()
+	resp, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
+	if err != nil {
+		t.Fatalf("ListAccessTickets: %v", err)
+	}
+	if len(resp.Tickets) != 1 {
+		t.Fatalf("tickets count = %d, want 1", len(resp.Tickets))
+	}
+
+	assertExpectations(t, mock)
+}
+
+// A primary key wins over the public ID twin the console of the previous
+// release sends, which is not looked up at all.
+func TestListAccessTicketsPrefersThePrimaryKeyToItsTwin(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	actorID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newAccessTicketClient(t, tenantID, actorID, now)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAccessTicketsForTenantDesc)).
+		WithArgs(tenantID, uuid.NullUUID{UUID: userID, Valid: true}, uuid.NullUUID{}, false, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WillReturnRows(sqlmock.NewRows(ticketDetailColumns()))
+
+	req := newListAccessTicketsRequest(tenantID)
+	req.UserId = userID.String()
+	req.UserPublicId = "ANOTHER001" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+	if _, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req); err != nil {
+		t.Fatalf("ListAccessTickets: %v", err)
+	}
+
+	assertExpectations(t, mock)
+}
+
+func TestListAccessTicketsRefusesAFilterThatIsNotAnIdentifier(t *testing.T) {
+	for field, set := range map[string]func(*publiraadminv1.ListAccessTicketsRequest){
+		"user_id":    func(req *publiraadminv1.ListAccessTicketsRequest) { req.UserId = "USER000001" },
+		"episode_id": func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = "EPISODE001" },
+	} {
+		t.Run(field, func(t *testing.T) {
+			tenantID := uuid.Must(uuid.NewV7())
+			client, mock, sessionToken := newAccessTicketClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC())
+
+			req := newListAccessTicketsRequest(tenantID)
+			set(req)
+			_, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("ListAccessTickets code = %v, want invalid_argument", connect.CodeOf(err))
+			}
+			assertExpectations(t, mock)
+		})
+	}
+}
+
+// The previous release's console names the user by public ID, which is looked
+// up, and one naming nobody is an empty list.
 func TestListAccessTicketsUserFilterMissingUser(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	actorID := uuid.Must(uuid.NewV7())
@@ -706,7 +784,7 @@ func TestListAccessTicketsUserFilterMissingUser(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	req := newListAccessTicketsRequest(tenantID)
-	req.UserPublicId = "MISSING"
+	req.UserPublicId = "MISSING" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 	resp, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
 		t.Fatalf("ListAccessTickets: %v", err)
@@ -729,7 +807,7 @@ func TestListAccessTicketsEpisodeFilterMissingEpisode(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	req := newListAccessTicketsRequest(tenantID)
-	req.EpisodePublicId = "MISSING_EP"
+	req.EpisodePublicId = "MISSING_EP" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 	resp, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
 		t.Fatalf("ListAccessTickets: %v", err)
@@ -1046,20 +1124,23 @@ func TestListAccessTicketsInvalidToken(t *testing.T) {
 func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 	boundaryAt := time.Now().UTC().Truncate(time.Microsecond)
 	boundaryID := uuid.Must(uuid.NewV7())
-	activeForUser := pagination.NewListKey("created_at_desc").Value("user_public_id", "USER000001").Flag("active_only", true)
+	user := uuid.Must(uuid.NewV7()).String()
+	activeForUser := pagination.NewListKey("created_at_desc").Flag("active_only", true).Value("user_id", user)
 	boundary := activeForUser.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID)
 
 	tests := map[string]struct {
 		token      string
 		user       string
+		userPublic string
 		episode    string
 		activeOnly bool
 	}{
-		"another user":           {token: boundary, user: "USER000002", activeOnly: true},
-		"an episode added":       {token: boundary, user: "USER000001", episode: "EP001", activeOnly: true},
-		"active_only turned off": {token: boundary, user: "USER000001"},
+		"another user":           {token: boundary, user: uuid.Must(uuid.NewV7()).String(), activeOnly: true},
+		"an episode added":       {token: boundary, user: user, episode: uuid.Must(uuid.NewV7()).String(), activeOnly: true},
+		"active_only turned off": {token: boundary, user: user},
 		"no filter":              {token: boundary},
-		"a recovery token":       {token: activeForUser.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID), user: "USER000002", activeOnly: true},
+		"the user by public ID":  {token: boundary, userPublic: "USER000001", activeOnly: true},
+		"a recovery token":       {token: activeForUser.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID), user: uuid.Must(uuid.NewV7()).String(), activeOnly: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -1067,8 +1148,9 @@ func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 			client, mock, sessionToken := newAccessTicketClient(t, tenantID, uuid.Must(uuid.NewV7()), boundaryAt)
 
 			req := newListAccessTicketsRequest(tenantID)
-			req.UserPublicId = tt.user
-			req.EpisodePublicId = tt.episode
+			req.UserId = tt.user
+			req.UserPublicId = tt.userPublic //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+			req.EpisodeId = tt.episode
 			req.ActiveOnly = tt.activeOnly
 			req.Token = tt.token
 			_, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)

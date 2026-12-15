@@ -978,19 +978,26 @@ enum EpisodeCreditUnchangedReason {
 }
 
 message UnchangedEpisodeCredit {
-  string episode_public_id = 1;
+  // 1 held `episode_public_id`, the episode by public ID, which no client
+  // read.
+  reserved 1;
+  reserved "episode_public_id";
   EpisodeCreditUnchangedReason reason = 2;
+  // The episode, by primary key.
   string episode_id = 3;
 }
 
 message BulkEditEpisodeCreditsResponse {
-  // The episodes the operation wrote on, in the order the request listed them.
-  repeated string changed_episode_public_ids = 1;
+  // 1 held `changed_episode_public_ids`, the same list as
+  // `changed_episode_ids` by public ID, which no client read.
+  reserved 1;
+  reserved "changed_episode_public_ids";
   // The episodes it left as they were, in the same order, each with the reason
   // it did. A deliberate deviation is a visible skip here rather than a silent
   // one, which is the point of reporting them at all.
   repeated UnchangedEpisodeCredit unchanged_episodes = 2;
-  // changed_episode_public_ids by id, in the same order.
+  // The episodes the operation wrote on, by primary key, in the order the
+  // request listed them.
   repeated string changed_episode_ids = 3;
 }
 

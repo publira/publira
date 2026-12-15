@@ -124,9 +124,18 @@ func nullStringFilter(value string) sql.NullString {
 	return sql.NullString{String: trimmed, Valid: true}
 }
 
-// auditTenantFilter reads the tenant a request narrows the log to, answering
-// NULL for an empty one.
-func auditTenantFilter(raw string) (uuid.NullUUID, error) {
+// tenantIDKey is a tenant filter as a list key's value: empty while the filter
+// is off.
+func tenantIDKey(id uuid.NullUUID) string {
+	if !id.Valid {
+		return ""
+	}
+	return id.UUID.String()
+}
+
+// tenantIDFilter reads the tenant a request narrows a list to by primary key,
+// answering NULL for an empty one.
+func tenantIDFilter(raw string) (uuid.NullUUID, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return uuid.NullUUID{}, nil
@@ -222,7 +231,7 @@ func (s *platformServer) ListAuditLogs(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	tenantID, err := auditTenantFilter(req.TenantId)
+	tenantID, err := tenantIDFilter(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -237,10 +246,6 @@ func (s *platformServer) ListAuditLogs(
 	if createdFrom.Valid && createdTo.Valid && !createdFrom.Time.Before(createdTo.Time) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "created_from must be before created_to")
 	}
-	tenantIDKey := ""
-	if tenantID.Valid {
-		tenantIDKey = tenantID.UUID.String()
-	}
 	filters := platformAuditLogQueryFilters{
 		tenantID:          tenantID,
 		actorUserPublicID: nullStringFilter(req.ActorUserPublicId),
@@ -249,7 +254,7 @@ func (s *platformServer) ListAuditLogs(
 		createdTo:         createdTo,
 	}
 	listKey := pagination.NewListKey("created_at_desc").
-		Value("tenant_id", tenantIDKey).
+		Value("tenant_id", tenantIDKey(tenantID)).
 		Value("actor_user_public_id", filters.actorUserPublicID.String).
 		Value("action", filters.action.String).
 		Time("created_from", createdFrom.Time, createdFrom.Valid).

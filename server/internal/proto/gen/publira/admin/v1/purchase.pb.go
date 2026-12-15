@@ -469,9 +469,12 @@ type ListPurchasesRequest struct {
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
 	Token string `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
-	// Only purchases of an episode, a volume, or the rest of this series.
+	// Replaced by series_id and episode_id, each of which wins over its twin
+	// when set.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 	SeriesPublicId string `protobuf:"bytes,4,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
-	// Only purchases of this episode.
+	// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 	EpisodePublicId string `protobuf:"bytes,5,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	// Only purchases by the reader whose account holds this address, matched
 	// whole but regardless of case.
@@ -479,7 +482,12 @@ type ListPurchasesRequest struct {
 	// RFC3339. Only purchases made at or after this instant.
 	PurchasedFrom string `protobuf:"bytes,7,opt,name=purchased_from,json=purchasedFrom,proto3" json:"purchased_from,omitempty"`
 	// RFC3339. Only purchases made before this instant.
-	PurchasedTo   string `protobuf:"bytes,8,opt,name=purchased_to,json=purchasedTo,proto3" json:"purchased_to,omitempty"`
+	PurchasedTo string `protobuf:"bytes,8,opt,name=purchased_to,json=purchasedTo,proto3" json:"purchased_to,omitempty"`
+	// Only purchases of an episode, a volume, or the rest of this series, by
+	// primary key.
+	SeriesId string `protobuf:"bytes,9,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	// Only purchases of this episode, by primary key.
+	EpisodeId     string `protobuf:"bytes,10,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -535,6 +543,7 @@ func (x *ListPurchasesRequest) GetToken() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 func (x *ListPurchasesRequest) GetSeriesPublicId() string {
 	if x != nil {
 		return x.SeriesPublicId
@@ -542,6 +551,7 @@ func (x *ListPurchasesRequest) GetSeriesPublicId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/purchase.proto.
 func (x *ListPurchasesRequest) GetEpisodePublicId() string {
 	if x != nil {
 		return x.EpisodePublicId
@@ -566,6 +576,20 @@ func (x *ListPurchasesRequest) GetPurchasedFrom() string {
 func (x *ListPurchasesRequest) GetPurchasedTo() string {
 	if x != nil {
 		return x.PurchasedTo
+	}
+	return ""
+}
+
+func (x *ListPurchasesRequest) GetSeriesId() string {
+	if x != nil {
+		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *ListPurchasesRequest) GetEpisodeId() string {
+	if x != nil {
+		return x.EpisodeId
 	}
 	return ""
 }
@@ -1140,16 +1164,20 @@ const file_publira_admin_v1_purchase_proto_rawDesc = "" +
 	"list_price\x18  \x01(\x03R\tlistPrice\x12%\n" +
 	"\x0epromotion_code\x18! \x01(\tR\rpromotionCodeB\x0f\n" +
 	"\r_tax_rate_bpsB\r\n" +
-	"\v_tax_amount\"\xbe\x02\n" +
+	"\v_tax_amount\"\x82\x03\n" +
 	"\x14ListPurchasesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
-	"\x05token\x18\x03 \x01(\tR\x05token\x12(\n" +
-	"\x10series_public_id\x18\x04 \x01(\tR\x0eseriesPublicId\x12*\n" +
-	"\x11episode_public_id\x18\x05 \x01(\tR\x0fepisodePublicId\x12!\n" +
+	"\x05token\x18\x03 \x01(\tR\x05token\x12,\n" +
+	"\x10series_public_id\x18\x04 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12.\n" +
+	"\x11episode_public_id\x18\x05 \x01(\tB\x02\x18\x01R\x0fepisodePublicId\x12!\n" +
 	"\freader_email\x18\x06 \x01(\tR\vreaderEmail\x12%\n" +
 	"\x0epurchased_from\x18\a \x01(\tR\rpurchasedFrom\x12!\n" +
-	"\fpurchased_to\x18\b \x01(\tR\vpurchasedTo\"\x9c\x01\n" +
+	"\fpurchased_to\x18\b \x01(\tR\vpurchasedTo\x12\x1b\n" +
+	"\tseries_id\x18\t \x01(\tR\bseriesId\x12\x1d\n" +
+	"\n" +
+	"episode_id\x18\n" +
+	" \x01(\tR\tepisodeId\"\x9c\x01\n" +
 	"\x15ListPurchasesResponse\x12=\n" +
 	"\tpurchases\x18\x01 \x03(\v2\x1f.publira.admin.v1.AdminPurchaseR\tpurchases\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

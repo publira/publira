@@ -2963,7 +2963,9 @@ void main() {
                 orderIndex: 1,
               ),
               position: pb.ReadingPosition(
-                episodePublicId: ConnectFixtureServer.seedEpisodeId,
+                episodeId: ConnectFixtureServer.internalIdOf(
+                  ConnectFixtureServer.seedEpisodeId,
+                ),
                 pageIndex: 1,
               ),
             ),

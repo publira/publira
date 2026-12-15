@@ -58,7 +58,7 @@ func TestDBListAnnouncementsCountsTheReadersDeliveredToAndThoseWhoOpenedIt(t *te
 	}
 	targeted := post("For followers", &publiraadminv1.AnnouncementAudience{Conditions: []*publiraadminv1.AnnouncementAudienceCondition{
 		{Condition: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{
-			FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesPublicId: series.PublicID},
+			FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{SeriesId: series.ID.String()},
 		}},
 	}}, "")
 	everyone := post("For everyone", nil, "")

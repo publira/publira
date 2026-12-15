@@ -100,11 +100,11 @@ func (f *readingPositionFixture) expectFinishedEpisodes(seriesID uuid.UUID, publ
 // writes the position. A rejected page is the same row with the saved columns
 // empty, which is what savedPageIndex nil produces.
 func (f *readingPositionFixture) expectSave(episodeID uuid.UUID, pageIndex, episodePageCount int32, savedPageIndex any) {
-	rows := sqlmock.NewRows([]string{"episode_public_id", "episode_page_count", "page_index", "page_count", "updated_at"})
+	rows := sqlmock.NewRows([]string{"episode_id", "episode_page_count", "page_index", "page_count", "updated_at"})
 	if savedPageIndex == nil {
-		rows.AddRow("EPISODE001", episodePageCount, nil, nil, nil)
+		rows.AddRow(episodeID, episodePageCount, nil, nil, nil)
 	} else {
-		rows.AddRow("EPISODE001", episodePageCount, savedPageIndex, episodePageCount, f.now)
+		rows.AddRow(episodeID, episodePageCount, savedPageIndex, episodePageCount, f.now)
 	}
 	f.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SaveEpisodeReadingPosition)).
 		WithArgs(f.tenantID, episodeID, "web", f.userID, pageIndex).
@@ -124,8 +124,8 @@ func TestSaveReadingPositionStoresThePageAndReturnsPrivateResponse(t *testing.T)
 	if position == nil {
 		t.Fatal("SaveReadingPosition returned no position")
 	}
-	if position.EpisodePublicId != "EPISODE001" || position.PageIndex != 11 || position.PageCount != 40 {
-		t.Fatalf("position = %+v, want EPISODE001 at 11 of 40", position)
+	if position.EpisodeId != episode001ID.String() || position.PageIndex != 11 || position.PageCount != 40 {
+		t.Fatalf("position = %+v, want episode %s at 11 of 40", position, episode001ID)
 	}
 	if got, want := position.UpdatedAt, fixture.now.Format(time.RFC3339Nano); got != want {
 		t.Fatalf("updated_at = %q, want %q", got, want)
@@ -207,8 +207,8 @@ func TestGetMyReadingPositionReturnsTheStoredPage(t *testing.T) {
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMyEpisodeReadingPosition)).
 		WithArgs(fixture.tenantID, fixture.userID, episode001ID, "web").
-		WillReturnRows(sqlmock.NewRows([]string{"episode_public_id", "page_index", "page_count", "updated_at"}).
-			AddRow("EPISODE001", int32(11), int32(40), fixture.now))
+		WillReturnRows(sqlmock.NewRows([]string{"episode_id", "page_index", "page_count", "updated_at"}).
+			AddRow(episode001ID, int32(11), int32(40), fixture.now))
 
 	response, err := fixture.get(episode001ID.String())
 	if err != nil {
@@ -218,8 +218,8 @@ func TestGetMyReadingPositionReturnsTheStoredPage(t *testing.T) {
 	if position == nil {
 		t.Fatal("GetMyReadingPosition returned no position")
 	}
-	if position.EpisodePublicId != "EPISODE001" || position.PageIndex != 11 || position.PageCount != 40 {
-		t.Fatalf("position = %+v, want EPISODE001 at 11 of 40", position)
+	if position.EpisodeId != episode001ID.String() || position.PageIndex != 11 || position.PageCount != 40 {
+		t.Fatalf("position = %+v, want episode %s at 11 of 40", position, episode001ID)
 	}
 	if got := fixture.call.ResponseHeader().Get("Cache-Control"); got != "private, no-store" {
 		t.Fatalf("Cache-Control = %q, want private, no-store", got)
@@ -248,12 +248,13 @@ func TestGetMySeriesProgressReturnsTheLastOpenedEpisode(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectFinishedEpisodes(series001ID, "EPISODE001", "EPISODE002")
+	episode003ID := uuid.Must(uuid.NewV7())
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMySeriesReadingProgress)).
 		WithArgs("ja", fixture.tenantID, fixture.userID, series001ID, "web").
 		WillReturnRows(sqlmock.NewRows([]string{
 			"episode_id", "episode_public_id", "episode_title", "episode_title_locale", "order_index", "price", "reading_period_hours",
 			"status", "scheduled_at", "published_at", "free_until", "page_index", "page_count", "updated_at", "is_finished",
-		}).AddRow(uuid.Must(uuid.NewV7()), "EPISODE003", "Episode 3", "ja", int32(3), int32(0), nil, "published", nil, fixture.now, nil, int32(11), int32(40), fixture.now, false))
+		}).AddRow(episode003ID, "EPISODE003", "Episode 3", "ja", int32(3), int32(0), nil, "published", nil, fixture.now, nil, int32(11), int32(40), fixture.now, false))
 
 	response, err := fixture.progress(series001ID.String())
 	if err != nil {
@@ -266,8 +267,8 @@ func TestGetMySeriesProgressReturnsTheLastOpenedEpisode(t *testing.T) {
 	if progress.Episode.GetPublicId() != "EPISODE003" || progress.Episode.GetTitle() != "Episode 3" {
 		t.Fatalf("episode = %+v, want EPISODE003", progress.Episode)
 	}
-	if progress.Position.GetEpisodePublicId() != "EPISODE003" || progress.Position.GetPageIndex() != 11 {
-		t.Fatalf("position = %+v, want EPISODE003 at 11", progress.Position)
+	if progress.Position.GetEpisodeId() != episode003ID.String() || progress.Position.GetPageIndex() != 11 {
+		t.Fatalf("position = %+v, want episode %s at 11", progress.Position, episode003ID)
 	}
 	if progress.IsFinished {
 		t.Fatal("is_finished = true, want false")

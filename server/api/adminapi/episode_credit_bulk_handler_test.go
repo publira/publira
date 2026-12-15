@@ -97,8 +97,8 @@ func TestBulkEditEpisodeCreditsWritesTheWholeRangeInOneStatement(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BulkEditEpisodeCredits: %v", err)
 	}
-	if len(resp.ChangedEpisodePublicIds) != episodeCount {
-		t.Fatalf("changed = %d episodes, want all %d", len(resp.ChangedEpisodePublicIds), episodeCount)
+	if len(resp.ChangedEpisodeIds) != episodeCount {
+		t.Fatalf("changed = %d episodes, want all %d", len(resp.ChangedEpisodeIds), episodeCount)
 	}
 	if len(resp.UnchangedEpisodes) != 0 {
 		t.Fatalf("unchanged = %v, want none", resp.UnchangedEpisodes)

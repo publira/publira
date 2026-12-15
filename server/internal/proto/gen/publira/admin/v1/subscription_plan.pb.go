@@ -312,13 +312,16 @@ func (x *ListSubscriptionPlansResponse) GetPlans() []*AdminSubscriptionPlan {
 	return nil
 }
 
-// A plan as an announcement's audience names it: by its public id, and by
+// A plan as an announcement's audience names it: by its primary key, and by
 // the name the console shows for it. Nothing about what the plan costs or who
 // holds it is in it, which is what lets every member of staff read it.
 type SubscriptionPlanName struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PublicId      string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
+	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The plan's primary key, which AnnouncementAudienceCondition.Subscription
+	// takes as plan_id.
+	Id            string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -363,6 +366,13 @@ func (x *SubscriptionPlanName) GetPublicId() string {
 func (x *SubscriptionPlanName) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *SubscriptionPlanName) GetId() string {
+	if x != nil {
+		return x.Id
 	}
 	return ""
 }
@@ -1023,10 +1033,11 @@ const file_publira_admin_v1_subscription_plan_proto_rawDesc = "" +
 	"\x1cListSubscriptionPlansRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"^\n" +
 	"\x1dListSubscriptionPlansResponse\x12=\n" +
-	"\x05plans\x18\x01 \x03(\v2'.publira.admin.v1.AdminSubscriptionPlanR\x05plans\"G\n" +
+	"\x05plans\x18\x01 \x03(\v2'.publira.admin.v1.AdminSubscriptionPlanR\x05plans\"W\n" +
 	"\x14SubscriptionPlanName\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"[\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"[\n" +
 	" ListSubscriptionPlanNamesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"a\n" +
 	"!ListSubscriptionPlanNamesResponse\x12<\n" +
