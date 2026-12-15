@@ -5,8 +5,10 @@
 -- Settings, the editor schedule a draft, which submits it, the admin return
 -- it with a comment, the editor read the comment and submit it again, and the
 -- admin approve it, while the auditor reads every round and is offered no
--- control. Review is one setting for a whole tenant, and it holds back every
--- scheduled episode, so no tenant another suite schedules on can absorb it.
+-- control. It also has the editor find a published episode's changes left to
+-- the admin, on its edit screen and in the series' bulk credit edit. Review
+-- is one setting for a whole tenant, and it holds back every scheduled
+-- episode, so no tenant another suite schedules on can absorb it.
 --
 -- Applying it is also how the suite starts over: the tenant is deleted and
 -- written again with review off, which takes the rounds of review with it.
@@ -21,6 +23,7 @@
 --   label    RvewLABLAAA1
 --   series   RvewSERSAAA1 (Review Series 001), published
 --   episode  RvewEPSDAAA1 (Review Episode 001-01), a draft
+--   episode  RvewEPSDAAA2 (Review Episode 001-02), published
 
 DELETE FROM content_events
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RvewTNNTAAA1');
@@ -164,26 +167,40 @@ WHERE s.public_id = 'RvewSERSAAA1';
 
 INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
 SELECT
-    '018f1750-0007-7000-8000-000000000001'::uuid,
+    ep.id,
     s.id,
-    'RvewEPSDAAA1',
-    1,
+    ep.public_id,
+    ep.order_index,
     s.tenant_id
-FROM series s
+FROM (
+    VALUES
+        ('018f1750-0007-7000-8000-000000000001'::uuid, 'RvewEPSDAAA1', 1),
+        ('018f1750-0007-7000-8000-000000000002'::uuid, 'RvewEPSDAAA2', 2)
+) AS ep(id, public_id, order_index)
+CROSS JOIN series s
 WHERE s.public_id = 'RvewSERSAAA1';
 
 INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title)
 SELECT
-    '018f1750-0008-7000-8000-000000000001'::uuid,
+    tr.id,
     e.id,
     e.tenant_id,
     t.default_locale,
-    'Review Episode 001-01'
-FROM episodes e
-JOIN tenants t ON t.id = e.tenant_id
-WHERE e.public_id = 'RvewEPSDAAA1';
+    tr.title
+FROM (
+    VALUES
+        ('018f1750-0008-7000-8000-000000000001'::uuid, 'RvewEPSDAAA1', 'Review Episode 001-01'),
+        ('018f1750-0008-7000-8000-000000000002'::uuid, 'RvewEPSDAAA2', 'Review Episode 001-02')
+) AS tr(id, episode_public_id, title)
+JOIN episodes e ON e.public_id = tr.episode_public_id
+JOIN tenants t ON t.id = e.tenant_id;
 
 INSERT INTO episode_listings (episode_id, price, status, tenant_id)
 SELECT e.id, 0, 'draft', e.tenant_id
 FROM episodes e
 WHERE e.public_id = 'RvewEPSDAAA1';
+
+INSERT INTO episode_listings (episode_id, price, status, published_at, tenant_id)
+SELECT e.id, 0, 'published', '2026-01-01T00:00:00Z'::timestamptz, e.tenant_id
+FROM episodes e
+WHERE e.public_id = 'RvewEPSDAAA2';

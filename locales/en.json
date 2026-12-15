@@ -2483,6 +2483,7 @@
         "schedule_description": "A time that has passed publishes the episode now, a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then.",
         "schedule_publish_at_description": "The date and time are interpreted as wall-clock time in the tenant time zone ({$time_zone}).",
         "schedule_update": "Update publication date and time",
+        "published_admin_only": "This episode is published and the tenant requires review, so only a Tenant admin can change its pages, title, price, layout, cover image, credits, or where it is shown and sold. To change them yourself, take it off the site by leaving its time blank under Publishing settings, or give it a time still ahead, which puts it back in review.",
         "updating": "Updating...",
         "credits_updated": "Episode credits updated.",
         "credits_list_failed": "Could not load the episode credits. Please try again later.",
@@ -2669,6 +2670,7 @@
           "share_over_limit": "The new share would take some of the selected episodes over 100% in total. Lower the share or change the selection.",
           "set_share_admin_only": "Only a tenant admin can change a share.",
           "paid_credit_admin_only": "This author is paid a share on at least one of the selected episodes, and only a tenant admin can replace or remove a paid credit. Leave those episodes out of the selection, or ask a tenant admin.",
+          "published_admin_only": "The selection includes a published episode, and while the tenant requires review only a Tenant admin can change the credits of a published episode. Leave published episodes out of the selection, or ask a Tenant admin.",
           "validation": {
             "operation_required": "Choose an operation.",
             "credit_required": "Choose an author and a role.",
@@ -3478,7 +3480,7 @@
         "title": "Review before publishing",
         "description": "Whether a Tenant admin has to approve each episode before it is published.",
         "required_label": "Require review before publishing",
-        "required_description": "Saving an episode's publication time submits it for review, and it is published at that time only once a Tenant admin approves it. Turning this on submits every scheduled episode for review; turning it off lets every scheduled episode be published at its time.",
+        "required_description": "Saving an episode's publication time submits it for review, and it is published at that time only once a Tenant admin approves it. Turning this on submits every scheduled episode for review; turning it off lets every scheduled episode be published at its time. While it is on, only a Tenant admin can change a published episode's pages, title, price, layout, cover image, credits, or where it is shown and sold.",
         "load_error_hint": "Saving now would overwrite the stored setting, so reload the page before changing it.",
         "submit": "Save the review setting",
         "saved": "The review setting was saved.",
@@ -4321,7 +4323,7 @@
           "purchases_label": "Purchases",
           "purchases_description": "Purchases, with the email address of each buyer.",
           "catalog_write_label": "Catalog changes",
-          "catalog_write_description": "Creates and updates series and episodes with their pages, cover images, and Authors, and schedules episodes. While review before publishing is required, a scheduled episode waits for a Tenant admin's approval.",
+          "catalog_write_description": "Creates and updates series and episodes with their pages, cover images, and Authors, and schedules episodes. While review before publishing is required, a scheduled episode waits for a Tenant admin's approval, and a key cannot change a published episode's pages, title, price, layout, cover image, credits, or where it is shown and sold.",
           "unknown_label": "Unknown scope ({$number})"
         },
         "create_title": "Create API key",

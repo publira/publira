@@ -52,6 +52,20 @@ const openEpisode = async (page: Page): Promise<void> => {
   ).toBeVisible();
 };
 
+/** The tenant admin turns on Require review before publishing under Settings. */
+const turnReviewOn = async (admin: Page): Promise<void> => {
+  await admin.goto(adminUrl("/settings"));
+
+  const required = admin.getByRole("checkbox", {
+    name: "Require review before publishing",
+  });
+
+  await expect(required).toHaveAttribute("aria-checked", "false");
+  await required.click();
+  await admin.getByRole("button", { name: "Save the review setting" }).click();
+  await expect(admin.getByText("The review setting was saved.")).toBeVisible();
+};
+
 /**
  * A tenant that requires review, from the setting to an approval: the editor
  * schedules a draft, which submits it, the tenant admin returns it with a
@@ -82,20 +96,7 @@ test.describe("episode review in the console", () => {
     ).toHaveCount(0);
 
     // The tenant admin turns review on.
-    await admin.goto(adminUrl("/settings"));
-
-    const required = admin.getByRole("checkbox", {
-      name: "Require review before publishing",
-    });
-
-    await expect(required).toHaveAttribute("aria-checked", "false");
-    await required.click();
-    await admin
-      .getByRole("button", { name: "Save the review setting" })
-      .click();
-    await expect(
-      admin.getByText("The review setting was saved.")
-    ).toBeVisible();
+    await turnReviewOn(admin);
 
     // The editor saves a time, which submits the draft rather than
     // scheduling it on its own.
@@ -200,5 +201,83 @@ test.describe("episode review in the console", () => {
     await Promise.all(
       [admin, editor, auditor].map((page) => page.context().close())
     );
+  });
+});
+
+/**
+ * A published episode is not reviewed again, so while the tenant requires
+ * review the changes that would send an approved one back to review are a
+ * Tenant admin's. The editor is told so on the episode's edit screen and in
+ * the series' bulk credit edit before sending anything, and the tenant admin,
+ * like the editor on a draft, sees the screen as it always was.
+ */
+test.describe("a published episode while review is required", () => {
+  test.beforeAll(() => {
+    applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+  });
+
+  test("leaves its changes to the tenant admin and tells the editor so", async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+
+    const admin = await signedInPage(browser, EPISODE_REVIEW_ADMIN);
+    const editor = await signedInPage(browser, EPISODE_REVIEW_EDITOR);
+    const publishedPath = `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes/${EPISODE_REVIEW_CATALOG.publishedEpisodePublicId}`;
+    const notice = /only a Tenant admin can change its pages, title, price/u;
+
+    await turnReviewOn(admin);
+
+    // The editor finds the changes disabled under a note saying who makes
+    // them and how to get them back, and Publishing settings left open.
+    await editor.goto(adminUrl(publishedPath));
+    await expect(editor.getByText(notice)).toBeVisible();
+    await expect(editor.getByRole("textbox", { name: "Title" })).toBeDisabled();
+    await expect(
+      editor.getByRole("button", { name: "Update price and reading period" })
+    ).toBeDisabled();
+    await expect(
+      editor.getByRole("button", { name: "Update publication date and time" })
+    ).toBeEnabled();
+
+    // The tenant admin changes them as before.
+    await admin.goto(adminUrl(publishedPath));
+    await expect(admin.getByRole("textbox", { name: "Title" })).toBeEnabled();
+    await expect(
+      admin.getByRole("button", { name: "Update price and reading period" })
+    ).toBeEnabled();
+    await expect(admin.getByText(notice)).toHaveCount(0);
+
+    // A draft is the editor's to change.
+    await openEpisode(editor);
+    await expect(editor.getByRole("textbox", { name: "Title" })).toBeEnabled();
+    await expect(editor.getByText(notice)).toHaveCount(0);
+
+    // The bulk credit edit marks the published episode, and holds back a
+    // selection that holds it.
+    await editor.goto(
+      adminUrl(`/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes`)
+    );
+    await editor.getByRole("button", { exact: true, name: "Credits" }).click();
+
+    const dialog = editor.getByRole("dialog", {
+      name: "Edit credits on selected episodes",
+    });
+
+    await dialog
+      .getByRole("checkbox", {
+        name: `${EPISODE_REVIEW_CATALOG.publishedEpisodeTitle} (${EPISODE_REVIEW_CATALOG.publishedEpisodePublicId}) Published`,
+      })
+      .click();
+    await expect(
+      dialog.getByText(
+        "The selection includes a published episode, and while the tenant requires review only a Tenant admin can change the credits of a published episode. Leave published episodes out of the selection, or ask a Tenant admin."
+      )
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { exact: true, name: "Apply" })
+    ).toBeDisabled();
+
+    await Promise.all([admin, editor].map((page) => page.context().close()));
   });
 });

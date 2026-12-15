@@ -92,6 +92,7 @@ const t = bindMessages(sharedCatalog("en"), "en");
 
 const episodes = Array.from({ length: 40 }, (_, index) => ({
   id: `EP${String(index + 1).padStart(2, "0")}-ID`,
+  published: index === 1,
   publicId: `EP${String(index + 1).padStart(2, "0")}`,
   title: `Episode ${index + 1}`,
 }));
@@ -105,6 +106,7 @@ const creatorRoles = [{ id: "ROLE_ARTIST", name: "Artist" }];
 
 const render = ({
   action = () => Promise.resolve(null),
+  canChangePublished = true,
   canSetShare = true,
   formEpisodes = episodes,
   initialSelectedIds = [],
@@ -113,6 +115,7 @@ const render = ({
     prevState: BulkEditEpisodeCreditsActionState,
     formData: FormData
   ) => Promise<BulkEditEpisodeCreditsActionState>;
+  canChangePublished?: boolean;
   canSetShare?: boolean;
   formEpisodes?: typeof episodes;
   initialSelectedIds?: readonly string[];
@@ -120,6 +123,7 @@ const render = ({
   renderBase(
     <EpisodeCreditsRangeForm
       action={action}
+      canChangePublished={canChangePublished}
       canSetShare={canSetShare}
       creatorRoles={creatorRoles}
       creators={creators}
@@ -360,6 +364,57 @@ describe("EpisodeCreditsRangeForm", () => {
     expect(screen.queryByRole("radio", { name: /Set share/u })).toBeNull();
     expect(screen.getByRole("radio", { name: /Replace/u })).toBeDefined();
     expect(screen.getByRole("radio", { name: /Remove/u })).toBeDefined();
+  });
+
+  // A published episode is not reviewed again, so while the tenant requires
+  // review the API refuses an editor's operation that reaches one.
+  it("holds an editor's operation on a selection with a published episode back until it is left out", () => {
+    render({
+      canChangePublished: false,
+      initialSelectedIds: ["EP01-ID", "EP02-ID"],
+    });
+
+    const [author] = authorPickers();
+
+    if (!author) {
+      throw new Error("add offers an author picker");
+    }
+
+    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+
+    const held = t("admin.series.episodes.credits.published_admin_only");
+
+    expect(screen.getByText(held)).toBeDefined();
+    expect(screen.getAllByText("Published")).toHaveLength(1);
+    expect(applyButton().hasAttribute("disabled")).toBe(true);
+
+    // The mark is read out with the episode it belongs to.
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Episode 2 (EP02) Published" })
+    );
+
+    expect(screen.queryByText(held)).toBeNull();
+    expect(applyButton().hasAttribute("disabled")).toBe(false);
+  });
+
+  it("applies to a published episode for a member who may change it", () => {
+    render({ initialSelectedIds: ["EP02-ID"] });
+
+    const [author] = authorPickers();
+
+    if (!author) {
+      throw new Error("add offers an author picker");
+    }
+
+    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+
+    expect(
+      screen.queryByText(
+        t("admin.series.episodes.credits.published_admin_only")
+      )
+    ).toBeNull();
+    expect(screen.queryByText("Published")).toBeNull();
+    expect(applyButton().hasAttribute("disabled")).toBe(false);
   });
 
   it("keeps apply disabled and says why while the share is not one", () => {
