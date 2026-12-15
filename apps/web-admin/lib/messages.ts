@@ -56,10 +56,6 @@ export const loadAdminClientMessages = async (
  * where `next/root-params` is unavailable and the tenant id travels in the form
  * (`getActionMessages`). A Server Component uses `getMessages()` from
  * `lib/get-messages.ts`, which resolves the locale for it.
- *
- * What comes back resolves a string. Copy that is rendered as a node is a
- * `<Message>` behind its own `<Suspense>` instead, which is what keeps one
- * string's wait off the rest of the screen.
  */
 export const getMessagesFor = async (
   locale: Locale

@@ -46,17 +46,13 @@ export {
  * console cannot read, throws: rendering the operator a console in a language
  * nobody chose would hide the failure behind chrome that looks like it worked.
  *
- * It is the same answer `proxy.ts` rewrote the request onto, so a page reads
- * {@link getLocale} instead. `tenantId` is the caller's to supply: a Server
- * Action takes it from the form (`getActionLocale`), and a Route Handler from
- * the request it is serving.
+ * `tenantId` is the caller's to supply: a Server Action takes it from the form
+ * (`getActionLocale`), and a Route Handler from the request it is serving.
  *
- * **Server Actions and Route Handlers only.** A page, a layout, and
- * `generateMetadata` read {@link getLocale}. `cookies()` here is a
- * request-time read, so calling this while rendering a page costs that route
- * its static shell. Never call this from a `"use cache"` scope either — pass
- * the resolved locale in as an argument instead, so it becomes part of the
- * cache key.
+ * **Server Actions and Route Handlers only**: `cookies()` here makes a page
+ * that calls it request-time. Never call this from a `"use cache"` scope
+ * either — pass the resolved locale in as an argument instead, so it becomes
+ * part of the cache key.
  */
 export const getAdminLocale = async (tenantId: string): Promise<Locale> => {
   const cookieStore = await cookies();

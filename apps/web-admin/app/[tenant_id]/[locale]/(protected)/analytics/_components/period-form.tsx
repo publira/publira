@@ -17,7 +17,7 @@ interface PeriodFormProps {
    */
   children?: ReactNode;
   period: AnalyticsPeriod;
-  /** The screen's own path: Reset is a link to it, never a submit button. */
+  /** The screen's own path, which Reset links to. */
   resetHref: string;
   /** The IANA zone the tenant's days are counted in. */
   timeZone: string;

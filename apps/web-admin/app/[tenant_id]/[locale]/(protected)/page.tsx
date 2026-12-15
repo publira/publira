@@ -45,10 +45,7 @@ const getQueueStatusTone = (status: "draft" | "scheduled") => {
   return "muted" as const;
 };
 
-/**
- * What an episode in the queue is waiting for. The branch is written out here
- * so each key stays a literal at the point it is rendered.
- */
+/** What an episode in the queue is waiting for. */
 const QueueStatusMessage = ({ status }: { status: "draft" | "scheduled" }) => {
   if (status === "scheduled") {
     return <Message message="admin.dashboard.status_scheduled" />;

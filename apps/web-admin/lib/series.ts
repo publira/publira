@@ -304,12 +304,7 @@ const mapErrorToMessage = async (
   });
 };
 
-/**
- * The generated `Series` fields {@link mapSeries} reads. Naming them against
- * the message type is what makes a proto rename fail here — a restated
- * structural type keeps compiling, and the mapper silently substitutes an empty
- * string for the field it can no longer find.
- */
+/** The generated `Series` fields {@link mapSeries} reads. */
 type RawSeries = Pick<
   Series,
   | "ageRating"

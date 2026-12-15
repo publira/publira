@@ -13,10 +13,7 @@ const STATUS_TONES: Record<CampaignBannerStatus, BadgeTone> = {
   unpublished: "warning",
 };
 
-/**
- * The name a standing goes by. Each branch names its key inside the
- * `<Message>` it returns, so the key is where a translation extractor sees it.
- */
+/** The name a standing goes by. */
 const CampaignBannerStatusMessage = ({
   status,
 }: {

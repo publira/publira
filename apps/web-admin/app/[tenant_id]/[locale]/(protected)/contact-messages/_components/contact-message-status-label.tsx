@@ -6,7 +6,7 @@ import { getMessagesFor } from "#lib/messages";
 
 import type { ContactMessageStatus } from "../contact-message-types";
 
-/** The name one state goes by, with the key spelled out per branch. */
+/** The name one state goes by. */
 export const ContactMessageStatusMessage = ({
   status,
 }: {

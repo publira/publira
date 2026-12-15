@@ -354,7 +354,7 @@ const mapReorderErrorToMessage = async (
   });
 };
 
-/** The generated `Episode` fields {@link mapEpisode} reads (see `series.ts`). */
+/** The generated `Episode` fields {@link mapEpisode} reads. */
 type RawEpisode = Pick<
   Episode,
   | "availability"
@@ -463,7 +463,7 @@ const toEpisodeLayoutOverrides = (
   };
 };
 
-/** The generated `EpisodeImage` fields {@link mapEpisodeImage} reads (see `series.ts`). */
+/** The generated `EpisodeImage` fields {@link mapEpisodeImage} reads. */
 type RawEpisodeImage = Pick<
   EpisodeImage,
   | "contentType"

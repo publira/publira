@@ -238,7 +238,7 @@ const AnnouncementAudienceMode = () => {
   );
 };
 
-/** The name of one condition type. Each branch spells its key out. */
+/** The name of one condition type. */
 const ConditionLabel = ({ type }: { type: AnnouncementConditionType }) => {
   switch (type) {
     case "follows_series": {

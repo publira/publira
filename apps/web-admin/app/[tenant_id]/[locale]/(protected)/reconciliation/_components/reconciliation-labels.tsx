@@ -85,10 +85,6 @@ const statusTone: Record<PaymentReconciliationStatusValue, BadgeTone> = {
   succeeded: "success",
 };
 
-/**
- * The status, worded one branch at a time so each key stays where anything
- * reading this file for the screen's strings can see it.
- */
 const StatusLabel = ({
   status,
 }: {

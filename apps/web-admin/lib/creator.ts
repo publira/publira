@@ -134,7 +134,7 @@ const mapErrorToMessage = async (
   });
 };
 
-/** The generated `Creator` fields {@link mapCreator} reads (see `series.ts`). */
+/** The generated `Creator` fields {@link mapCreator} reads. */
 type RawCreator = Pick<
   Creator,
   | "iconImageFileSizeBytes"

@@ -129,7 +129,7 @@ const mapErrorToMessage = async (
   });
 };
 
-/** The generated `Label` fields {@link mapLabel} reads (see `series.ts`). */
+/** The generated `Label` fields {@link mapLabel} reads. */
 type RawLabel = Pick<
   Label,
   | "eyeCatchImageUpdatedAt"

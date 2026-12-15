@@ -105,13 +105,12 @@ const normalizeDateStart = (
   timeZone: string
 ): string => startOfDayIsoString(value ?? "", timeZone);
 
-// Inclusive calendar-day end for date-only filters (was identical to start).
 const normalizeDateEnd = (
   value: string | undefined,
   timeZone: string
 ): string => endOfDayIsoString(value ?? "", timeZone);
 
-/** The generated `AdminAuditLog` fields {@link mapAuditLog} reads (see `series.ts`). */
+/** The generated `AdminAuditLog` fields {@link mapAuditLog} reads. */
 type RawAuditLog = Pick<
   AdminAuditLog,
   | "action"
@@ -144,7 +143,7 @@ const mapAuditLog = (item: RawAuditLog): AuditLogItem => ({
   targetType: item.targetType,
 });
 
-/** The generated `AdminTenantUser` fields {@link mapAuditActorCandidate} reads (see `series.ts`). */
+/** The generated `AdminTenantUser` fields {@link mapAuditActorCandidate} reads. */
 type RawAuditActorCandidate = Pick<
   AdminTenantUser,
   "name" | "publicId" | "role"

@@ -154,7 +154,7 @@ const targetKindValues: Partial<
   [PromotionCodeTargetKind.VOLUME]: "volume",
 };
 
-/** The generated `PromotionCode` fields {@link mapPromotionCode} reads (see `series.ts`). */
+/** The generated `PromotionCode` fields {@link mapPromotionCode} reads. */
 type RawPromotionCode = Pick<
   PromotionCode,
   | "code"

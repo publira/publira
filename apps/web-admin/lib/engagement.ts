@@ -58,10 +58,7 @@ export type ListEpisodeReadThroughResult =
       requiresSignIn: boolean;
     };
 
-/**
- * The generated `EpisodeReadThrough` fields {@link mapEpisodeReadThrough} reads
- * (see `series.ts`).
- */
+/** The generated `EpisodeReadThrough` fields {@link mapEpisodeReadThrough} reads. */
 type RawEpisodeReadThrough = Pick<
   EpisodeReadThrough,
   | "completeCount"
@@ -460,10 +457,7 @@ export type GetAudienceStatsResult =
     }
   | StatsReadFailure;
 
-/**
- * The generated `AudienceStatsRow` fields {@link mapAudienceStatsRow} reads
- * (see `series.ts`).
- */
+/** The generated `AudienceStatsRow` fields {@link mapAudienceStatsRow} reads. */
 type RawAudienceStatsRow = Pick<
   AudienceStatsRow,
   | "completeCount"

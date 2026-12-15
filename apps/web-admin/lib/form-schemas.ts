@@ -185,9 +185,9 @@ export const flagOneFormSchema = z.preprocess(
 /**
  * The rectangle a crop control posts beside its image. An absent or empty
  * field is no rectangle at all, which leaves the cut in the centre of the
- * upload — what every upload did before a console could frame one. Anything
- * else has to be a whole rectangle: a half-written one would cut somewhere the
- * editor never framed, and saying so is more use than silently re-centring.
+ * upload. Anything else has to be a whole rectangle: a half-written one would
+ * cut somewhere the editor never framed, and saying so is more use than
+ * silently re-centring.
  */
 export const optionalCropRectFormSchema = (
   message: string

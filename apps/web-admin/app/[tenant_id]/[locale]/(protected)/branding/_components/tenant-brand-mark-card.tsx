@@ -20,7 +20,7 @@ import { updateTenantBrandMarkAction } from "../_lib/actions";
 import { BRAND_MARK_GUIDELINE_URLS } from "../_lib/brand-mark-guidelines";
 import * as BrandMarkConsent from "./brand-mark-consent";
 
-/** The mark's name, each branch spelling out its own key. */
+/** The mark's name. */
 const BrandMarkTitle = ({ kind }: { kind: BrandMarkKind }) => {
   switch (kind) {
     case "x_share": {
@@ -65,7 +65,7 @@ const BrandMarkTitle = ({ kind }: { kind: BrandMarkKind }) => {
   }
 };
 
-/** The name of the owner's guideline page, each branch spelling out its own key. */
+/** The name of the owner's guideline page. */
 const BrandMarkGuideline = ({ kind }: { kind: BrandMarkKind }) => {
   switch (kind) {
     case "x_share": {

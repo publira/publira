@@ -1,10 +1,6 @@
 import { Message } from "#components/message";
 import type { ApiKeyScopeValue } from "#lib/api-keys";
 
-/**
- * A scope's name, worded one branch at a time so each key stays where
- * anything reading this file for the screen's strings can see it.
- */
 export const ApiKeyScopeLabel = ({ scope }: { scope: ApiKeyScopeValue }) => {
   switch (scope) {
     case "catalog": {

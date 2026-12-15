@@ -35,7 +35,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "11mb",
     },
     turbopackRustReactCompiler: true,
-    // Retries Next-managed navigation, prefetch, and Server Actions; not direct client requests.
     useOffline: true,
   },
   // Sent with every response the console gives, the ones `proxy.ts` answers

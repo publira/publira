@@ -107,8 +107,8 @@ export const parsePriceInput = (
 
 /**
  * A price typed in `currency`, read by {@link parsePriceInput} into the
- * integer of its minor unit the API stores. A blank is `0`, the free price, as
- * it has always been, and a price past what an `int32` holds is refused.
+ * integer of its minor unit the API stores. A blank is `0`, the free price,
+ * and a price past what an `int32` holds is refused.
  */
 export const priceFormSchema = (
   currency: string,

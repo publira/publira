@@ -8,11 +8,6 @@ import type { CommentStatus } from "../comment-types";
 
 /**
  * The name one stored state goes by, rendered as its own catalog string.
- *
- * Each branch names its key inside the `<Message>` it returns, so the key is
- * where a translation extractor can see it: a helper that returned only the
- * key would take every one of these strings out of reach of that pass. The
- * `<Suspense>` boundary stays at the call site, where its fallback is sized.
  */
 export const CommentStatusMessage = ({ status }: { status: CommentStatus }) => {
   switch (status) {

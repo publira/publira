@@ -120,7 +120,7 @@ const mapErrorMessage = async (
   });
 };
 
-/** The generated `AdminAccessTicket` fields {@link mapTicket} reads (see `series.ts`). */
+/** The generated `AdminAccessTicket` fields {@link mapTicket} reads. */
 type RawAccessTicket = Pick<
   AdminAccessTicket,
   | "createdAt"

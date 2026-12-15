@@ -242,10 +242,7 @@ export const findLooserCommunityLimit = (
   return undefined;
 };
 
-/**
- * The heading the screen shows a limit under. Each key is spelled out in its
- * own branch so every string the console renders stays findable in the source.
- */
+/** The heading the screen shows a limit under. */
 const communityLimitName = (
   key: CommunityLimitKey,
   t: AdminMessageAccessor

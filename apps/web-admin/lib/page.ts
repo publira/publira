@@ -272,7 +272,7 @@ const mapErrorToMessage = async (
   });
 };
 
-/** The generated `Page` fields {@link mapPage} reads (see `series.ts`). */
+/** The generated `Page` fields {@link mapPage} reads. */
 type RawPage = Pick<
   Page,
   | "createdAt"
@@ -296,7 +296,7 @@ const mapPage = (page: RawPage): PageItem => ({
   updatedAt: page.updatedAt ?? "",
 });
 
-/** The generated `PageTranslation` fields {@link mapPageTranslations} reads (see `series.ts`). */
+/** The generated `PageTranslation` fields {@link mapPageTranslations} reads. */
 type RawPageTranslation = Pick<
   PageTranslation,
   "id" | "locale" | "publishedVersionId" | "title"
@@ -327,7 +327,7 @@ const mapPageTranslations = (
     return item ? [item] : [];
   });
 
-/** The generated `PageVersion` fields {@link mapPageVersion} reads (see `series.ts`). */
+/** The generated `PageVersion` fields {@link mapPageVersion} reads. */
 type RawPageVersion = Pick<
   PageVersion,
   | "agreementRequiredAt"

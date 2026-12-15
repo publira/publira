@@ -93,7 +93,7 @@ const routeRequest = async (request: NextRequest) => {
     return NextResponse.next();
   }
 
-  // Former Route Handler. GET must not clear the session.
+  // GET must not clear the session.
   if (pathname === "/logout") {
     return new NextResponse("Not Found", { status: 404 });
   }

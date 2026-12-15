@@ -17,12 +17,6 @@ interface SectionErrorBoundaryProps {
  * `<Suspense>` with it, so `retry()` puts that section's own skeleton back
  * while the re-run is in flight.
  *
- * `title` is the one node the page passes in, because it names what that
- * section was showing. What the operator can do about it, the retry button, and
- * the digest label say the same thing at every boundary — they belong to the
- * frame, not to the section — so this component resolves them from the catalog
- * itself.
- *
  * This is the component-level counterpart of `(protected)/error.tsx`: a failure
  * that makes the whole page meaningless still belongs to that one. What reaches
  * either is decided by the same rule as everywhere else in the console — a

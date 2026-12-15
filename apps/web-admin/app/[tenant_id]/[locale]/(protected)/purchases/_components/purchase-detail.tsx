@@ -38,9 +38,9 @@ const labelClassName = "text-sm text-muted-foreground";
 const valueClassName = "min-w-0 text-sm";
 
 /**
- * Why a purchase that is not refunded offers no refund, one branch at a time.
- * A purchase refunded already, or being refunded, says so through its status
- * and needs nothing here.
+ * Why a purchase that is not refunded offers no refund. A purchase refunded
+ * already, or being refunded, says so through its status and needs nothing
+ * here.
  */
 const NotRefundableNote = ({ purchase }: { purchase: PurchaseItem }) => {
   if (purchase.refundedAt || purchase.revocationReason === "refund") {
@@ -90,7 +90,7 @@ const refundAmountBounds = (
   };
 };
 
-/** The revocation's reason, one branch at a time. */
+/** The revocation's reason. */
 const RevocationReasonLabel = ({ purchase }: { purchase: PurchaseItem }) => {
   switch (purchase.revocationReason) {
     case "dispute": {

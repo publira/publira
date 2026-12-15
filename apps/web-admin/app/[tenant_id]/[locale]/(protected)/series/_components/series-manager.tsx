@@ -256,8 +256,6 @@ const SeriesStatusBadge = async ({
   const t = await getMessagesFor(locale);
   const state = getPublicationState(series, now);
 
-  // Each branch names its key literally, so the strings the list uses stay
-  // findable in this file.
   let label = t("admin.series.draft");
 
   if (state === "published") {
@@ -273,11 +271,7 @@ const SeriesStatusBadge = async ({
   );
 };
 
-/**
- * The serialization state, worded one branch at a time. Each branch names its
- * key inside the `<Message>` it returns, so the key stays where anything
- * reading this file for the strings the screen uses can see it.
- */
+/** The serialization state. */
 const SeriesSerializationMessage = ({
   status,
 }: {

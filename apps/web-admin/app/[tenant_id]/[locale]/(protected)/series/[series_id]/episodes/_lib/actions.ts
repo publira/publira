@@ -240,8 +240,7 @@ export const createEpisodeAction = async (
     return scheduledAt;
   }
 
-  // `orderIndex` is not sent. `ListEpisodes` returns one page at a time, so
-  // counting the end by reading every episode is no longer possible; the
+  // `orderIndex` is not sent: `ListEpisodes` reads one page at a time, so the
   // server decides where an appended episode lands.
   const result = await withAdminSessionReauth(() =>
     createEpisode(

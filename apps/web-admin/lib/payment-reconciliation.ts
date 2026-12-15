@@ -212,7 +212,7 @@ const modeRequests: Record<
   test: PaymentReconciliationMode.TEST,
 };
 
-/** The generated `PaymentReconciliation` fields {@link mapReconciliation} reads (see `series.ts`). */
+/** The generated `PaymentReconciliation` fields {@link mapReconciliation} reads. */
 type RawReconciliation = Pick<
   PaymentReconciliation,
   | "endDate"

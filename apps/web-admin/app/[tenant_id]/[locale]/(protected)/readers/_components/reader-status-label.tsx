@@ -6,7 +6,7 @@ import { getMessagesFor } from "#lib/messages";
 
 import type { ReaderStatus } from "../reader-types";
 
-/** The name one account state goes by, with the key spelled out per branch. */
+/** The name one account state goes by. */
 export const ReaderStatusMessage = ({ status }: { status: ReaderStatus }) => {
   switch (status) {
     case "active": {

@@ -15,9 +15,8 @@ export type EyeCatchEntity =
 /**
  * What a ratio is called on screen, rendered as its own catalog string.
  *
- * Each branch names its key inside the `<Message>` it returns, so the key is
- * where a translation extractor can see it. `eyeCatchAspectName` is the same
- * name resolved to a string, for the attributes a Client Component sets.
+ * `eyeCatchAspectName` is the same name resolved to a string, for the
+ * attributes a Client Component sets.
  */
 export const EyeCatchAspectNameMessage = ({
   variantType,

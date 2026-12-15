@@ -136,8 +136,7 @@ const ApiKeyTable = ({
 
 /**
  * The pager under the key list. Its accessible name is an attribute rather
- * than a node, so the control resolves the catalog itself, behind a boundary
- * the size of the control.
+ * than a node, so the control resolves the catalog itself.
  */
 const ApiKeyPageControls = async ({
   nextHref,

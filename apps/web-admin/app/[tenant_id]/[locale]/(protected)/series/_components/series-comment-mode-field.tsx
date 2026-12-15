@@ -22,8 +22,6 @@ const TenantDefaultOptionLabel = ({
 }) => {
   const t = useClientMessages();
 
-  // The tenant's own wording is written into another message, so each branch
-  // names its key here rather than behind a helper the accessor cannot reach.
   const tenantModeLabel = (): string => {
     if (tenantCommentMode === "disabled") {
       return t("admin.series.form.comment_mode_options.disabled");
