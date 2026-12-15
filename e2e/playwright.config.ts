@@ -256,9 +256,9 @@ const screenshotDependencies = [
 ];
 
 /**
- * CI is `ubuntu-latest`, which a public repository gets with 4 vCPU. Three
- * workers leave headroom for the Next servers, the Go server, and Chromium. The same
- * count is used locally so isolation assumptions match CI.
+ * CI runs the suite on `ubuntu-26.04`, which a public repository gets with 4
+ * vCPU. Three workers leave headroom for the Next servers, the Go server, and
+ * Chromium. The same count is used locally so isolation assumptions match CI.
  */
 const workers = 3;
 

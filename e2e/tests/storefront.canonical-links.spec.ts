@@ -16,11 +16,11 @@ import {
   WEB_STOREFRONT_JAPANESE_DEFAULT_BASE_URL,
 } from "../src/urls";
 
-/** The development seed tenant's stored domain, which it publishes under. */
 /** The stack's edge serves plain HTTP, which `PUBLIRA_TENANT_URL_SCHEME` names. */
 const publishedOrigin = (hostname: string): string =>
   `http://${tenantHost(hostname)}`;
 
+/** The development seed tenant's stored domain, which it publishes under. */
 const SEED_ORIGIN = publishedOrigin("localhost");
 
 const JAPANESE_DEFAULT_ORIGIN = publishedOrigin(JAPANESE_DEFAULT_TENANT.domain);
