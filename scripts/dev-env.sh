@@ -158,11 +158,8 @@ start_profile() {
     PUBLIRA_WEB_ADMIN_INTERNAL_URL="${PUBLIRA_WEB_ADMIN_INTERNAL_URL}" \
     PUBLIRA_WEB_PLATFORM_INTERNAL_URL="${PUBLIRA_WEB_PLATFORM_INTERNAL_URL}" \
     "${REPO_ROOT}/server/bin/publira" worker
-  # The Node.js services run through the repository root's own scripts, which
-  # are `turbo run`: the task graph is the only thing that builds the `dist/` of
-  # the workspace packages they import, and a worktree that has never built them
-  # has none. The shared dependencies are built once here and each service is
-  # then started with `--only`, because four `dev` runs left to resolve the same
+  # The shared dependencies are built once here and each service is then
+  # started with `--only`, because four `dev` runs left to resolve the same
   # `^build` themselves would each `rm -rf dist && tsdown` the same directories
   # at the same time.
   cd "${REPO_ROOT}"

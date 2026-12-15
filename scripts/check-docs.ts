@@ -1255,12 +1255,6 @@ const checkRedirectTargets = (
  * else notices an image a page stops showing, so this is what catches what
  * either leaves behind. A page in another directory does not count: an image
  * sits beside the page that shows it.
- *
- * The name is `<page slug>-<subject>`, and `index-<subject>` for an
- * `index.md`, after one of the pages that show the image rather than any page
- * in the directory: the number is left out so reordering the pages renames no
- * image, and the slug is what keeps the images of sibling pages apart, which
- * an image named after a sibling it is not on would undo.
  */
 const checkImages = (
   images: readonly string[],
