@@ -11,6 +11,8 @@ import type { TenantEmailRejectionSettings } from "#lib/tenant-email-rejection-s
 import { updateTenantEmailRejectionAction } from "../_lib/actions";
 import { TenantEmailRejectionFields } from "./tenant-email-rejection-fields";
 
+const ZERO = 0n;
+
 interface TenantEmailRejectionFormProps {
   canEdit: boolean;
   /**
@@ -66,7 +68,7 @@ export const TenantEmailRejectionForm = ({
         <input
           name="revision"
           type="hidden"
-          value={String(initialSettings?.revision ?? 0n)}
+          value={String(initialSettings?.revision ?? ZERO)}
         />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
