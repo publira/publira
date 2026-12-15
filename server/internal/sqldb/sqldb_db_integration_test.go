@@ -24,30 +24,8 @@ import (
 // that the database did.
 func TestDBQueriesBecomeChildSpans(t *testing.T) {
 	env := testutil.StartPostgres(t)
-
-	recorder := tracetest.NewSpanRecorder()
-	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
-
-	// The instrumented driver reads the global provider, the same way it
-	// does in a server process where tracing.Setup installed it.
-	previousProvider := otel.GetTracerProvider()
-	t.Cleanup(func() {
-		otel.SetTracerProvider(previousProvider)
-		if err := provider.Shutdown(context.Background()); err != nil {
-			t.Errorf("provider.Shutdown: %v", err)
-		}
-	})
-	otel.SetTracerProvider(provider)
-
-	db, err := Open(env.PublicURL)
-	if err != nil {
-		t.Fatalf("sqldb.Open: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("db.Close: %v", err)
-		}
-	})
+	recorder, provider := recordSpans(t)
+	db := openDB(t, env.PublicURL)
 
 	ctx, parent := provider.Tracer("test").Start(t.Context(), "inbound request")
 
@@ -88,6 +66,68 @@ SELECT count(*) FROM tenants
 	}
 }
 
+// A query's arguments are an email address, a token, a password hash: what a
+// span exporter ships to a tracing backend must never carry them. The statement
+// text with its placeholders is fine, and is asserted so that the test cannot
+// pass on spans that recorded nothing at all.
+func TestDBSpansNeverCarryArgumentValues(t *testing.T) {
+	env := testutil.StartPostgres(t)
+	recorder, _ := recordSpans(t)
+	db := openDB(t, env.PublicURL)
+
+	const marker = "secret-argument@example.com"
+	const query = `-- name: GetArgumentEcho :one
+SELECT $1::text
+`
+	var echoed string
+	if err := db.QueryRowContext(t.Context(), query, marker).Scan(&echoed); err != nil {
+		t.Fatalf("QueryRowContext: %v", err)
+	}
+	// The value has to reach the server for the assertion below to mean
+	// anything.
+	if echoed != marker {
+		t.Fatalf("echoed %q, want %q", echoed, marker)
+	}
+	if _, err := db.ExecContext(t.Context(), query, marker); err != nil {
+		t.Fatalf("ExecContext: %v", err)
+	}
+
+	spans := recorder.Ended()
+	var statements int
+	for _, span := range spans {
+		if strings.Contains(span.Name(), marker) {
+			t.Errorf("span name %q carries the argument", span.Name())
+		}
+		assertNoArgument(t, span.Name(), span.Attributes(), marker)
+		for _, event := range span.Events() {
+			if strings.Contains(event.Name, marker) {
+				t.Errorf("span %q event %q carries the argument", span.Name(), event.Name)
+			}
+			assertNoArgument(t, span.Name()+" event "+event.Name, event.Attributes, marker)
+		}
+		if strings.Contains(span.Status().Description, marker) {
+			t.Errorf("span %q status %q carries the argument", span.Name(), span.Status().Description)
+		}
+		if span.Name() != querySpanName {
+			continue
+		}
+		statements++
+		text := ""
+		for _, kv := range span.Attributes() {
+			if kv.Key == semconv.DBQueryTextKey {
+				text = kv.Value.AsString()
+			}
+		}
+		if !strings.Contains(text, "SELECT $1::text") {
+			t.Errorf("%s = %q, want the statement with its placeholder", semconv.DBQueryTextKey, text)
+		}
+	}
+	if statements < 2 {
+		t.Fatalf("recorded %d %q spans, want one for the query and one for the exec; recorded %d spans",
+			statements, querySpanName, len(spans))
+	}
+}
+
 // The bound is what a burst of requests runs into: past it a caller waits for
 // a connection to be returned instead of opening one more against the
 // database's max_connections.
@@ -97,16 +137,7 @@ func TestDBOpenBoundsThePool(t *testing.T) {
 	t.Setenv(maxOpenConnsEnv, "3")
 	t.Setenv(maxIdleConnsEnv, "")
 	t.Setenv(connMaxIdleTimeEnv, "")
-
-	db, err := Open(env.PublicURL)
-	if err != nil {
-		t.Fatalf("sqldb.Open: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("db.Close: %v", err)
-		}
-	})
+	db := openDB(t, env.PublicURL)
 
 	if got := db.Stats().MaxOpenConnections; got != bound {
 		t.Fatalf("MaxOpenConnections = %d, want %d", got, bound)
@@ -140,10 +171,57 @@ func TestDBOpenBoundsThePool(t *testing.T) {
 	}
 }
 
+// recordSpans installs a tracer provider that keeps every ended span. The
+// instrumented driver reads the global provider, the same way it does in a
+// server process where tracing.Setup installed it.
+func recordSpans(t *testing.T) (*tracetest.SpanRecorder, *sdktrace.TracerProvider) {
+	t.Helper()
+
+	recorder := tracetest.NewSpanRecorder()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
+	previousProvider := otel.GetTracerProvider()
+	t.Cleanup(func() {
+		otel.SetTracerProvider(previousProvider)
+		if err := provider.Shutdown(context.Background()); err != nil {
+			t.Errorf("provider.Shutdown: %v", err)
+		}
+	})
+	otel.SetTracerProvider(provider)
+	return recorder, provider
+}
+
+func openDB(t *testing.T, url string) *sql.DB {
+	t.Helper()
+
+	db, err := Open(url)
+	if err != nil {
+		t.Fatalf("sqldb.Open: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("db.Close: %v", err)
+		}
+	})
+	return db
+}
+
+// assertNoArgument fails on any attribute value of where that contains marker,
+// whatever its key or type, so an attribute added later is covered too.
+func assertNoArgument(t *testing.T, where string, attributes []attribute.KeyValue, marker string) {
+	t.Helper()
+
+	for _, kv := range attributes {
+		if strings.Contains(kv.Value.String(), marker) {
+			t.Errorf("%s: %s = %q carries the argument", where, kv.Key, kv.Value.String())
+		}
+	}
+}
+
 // assertQueryAttributes pins what a statement span is allowed to say: the
 // operation and the sqlc query name identify it at low cardinality, and the
-// statement text is the generated SQL with placeholders, never argument
-// values.
+// statement text is the generated SQL with placeholders. This statement has
+// no arguments, so TestDBSpansNeverCarryArgumentValues pins that their values
+// never appear.
 func assertQueryAttributes(t *testing.T, attributes []attribute.KeyValue) {
 	t.Helper()
 
