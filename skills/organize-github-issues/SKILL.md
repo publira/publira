@@ -81,22 +81,35 @@ The descriptions are the one place the release plan is written down, so nothing 
 
 - When the request names a milestone, use it as named. That is the user's decision, not an inference.
 - Judge each Issue on its own, a parent and each of its Sub-issues included. A parent's milestone says nothing about where each of its deliverables falls, and two Issues that do land together match the same description without a rule tying them.
-- Decide without asking when one description matches the work.
-- When no description matches the work, or two match it equally — for example, whether a piece of work blocks a release or can follow it — ask the user that one question, naming the candidates, and propose the change to the descriptions that would have settled it, so the answer is written where the next choice reads it instead of being left behind as a precedent. Edit a description only when the user accepts the change.
+- A description matches the work it covers by common sense, not only the work it names word for word: the descriptions say what each milestone is for, not every case that falls in it. A defect found before a release in a feature that release ships goes in that release's milestone, whether or not its description mentions defects.
+- Decide without asking when one milestone is the obvious home for the work.
+- Among the milestones that could hold the work, ask only when two are genuinely equal candidates — for example, whether a piece of work blocks a release or can follow it. Ask the user that one question, naming the candidates, and propose the change to the descriptions that would have settled it, so the answer is written where the next choice reads it instead of being left behind as a precedent. Edit a description only when the user accepts the change.
 - Never create, rename, or close a milestone unless the user asks for it. When no existing milestone fits, ask rather than inventing one.
 
 ## Model hierarchy and sequencing
 
 Use these relationships for distinct purposes:
 
-- `epic` label: mark an Issue that represents a multi-Issue outcome.
+- `epic` label: mark an Issue that represents a multi-Issue outcome with a finite completion condition.
 - [Sub-issues](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues): enumerate the deliverables that compose the parent outcome.
 - [`blocked by` / `blocking`](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies): express a real execution prerequisite.
 - Plain references: connect related work that does not impose hierarchy or order.
 
-Keep the parent's Type as Feature or Task. Prefer an existing broad outcome as the parent. Create a new Epic Issue only when existing Issues are leaf deliverables or their titles describe narrower work. Avoid turning a design task into a parent merely because it happens first.
+An epic is one outcome that several Issues share, with a completion condition that can be met: it closes when its Sub-issues have delivered that outcome, such as one feature filed as an Issue per layer. Keep the parent's Type as Feature or Task. Use an existing epic as the parent only when the Issue is one of the deliverables of its outcome, and create a new one only when several Issues compose an outcome no existing Issue states. Avoid turning a design task into a parent merely because it happens first.
+
+Do not group Issues under a parent because they share a theme. Findings such as the separate causes of CI failures, each fixed on its own, are filed as separate Issues with no common parent: a parent like "make CI stable" gains a Sub-issue every time another finding turns up, and never closes. Give the overall picture in the report to the user instead.
 
 An Issue should have only one parent. A parent may still participate in dependency Relationships, but do not duplicate a parent-child relationship as a dependency unless completion order genuinely requires it.
+
+### A prerequisite found for an existing Issue
+
+When an existing Issue turns out to block another one, the prerequisite becomes part of the outcome the blocked Issue belongs to:
+
+1. Link it with `blocked by` on the blocked Issue.
+2. Put it under the blocked Issue's parent, replacing any parent it had before. The parent follows from what it blocks, not from what it is about: a parent whose topic resembles the prerequisite's is not its outcome.
+3. Order it before the blocked Issue among that parent's Sub-issues, with `reprioritizeSubIssue` and the blocked Issue as `beforeId` as [references/github-api.md](references/github-api.md) shows. A Sub-issue added through `--parent` or `--add-sub-issue` lands at the end of the list, after the Issue it blocks.
+
+When the blocked Issue has no parent, the `blocked by` link is the whole of it.
 
 ### Work that spans the backend and the web apps
 
@@ -134,6 +147,13 @@ When a feature is left to one client for any other reason, that client's Issue s
 Do not repeat structured metadata in the title or add hand-maintained `Parent`, `Priority`, or `Blocked by` sections when GitHub's native fields already represent it. Preserve useful historical prose during migrations; do not rewrite bodies solely for cosmetic uniformity.
 
 Leave an Issue you file for later, or for another session, unassigned and in the status GitHub gives it. Assign it and set its status only when the same session goes on to work on it, as described next.
+
+## Flakiness caused by an upstream defect
+
+When a test is flaky because of a known defect in a release of an upstream dependency, allow it for the time being — an expected-error pattern, or a setting that avoids the defective path — and file one Issue for taking the allowance out once a release with the fix is in use. Do not ask upstream for a backport.
+
+- The Issue is a `Task` with the `area/*` label of the code that allows the flakiness, `Low` Priority and `Low` Effort. When it can be done depends on an upstream release rather than on any release of this repository, so it is long-term work, and its milestone is the one whose description takes work tied to no release.
+- The code that allows the flakiness cites that Issue in a comment, so whoever takes the allowance out finds it, and whoever reads the allowance knows it is temporary.
 
 ## [Start and stop work on an Issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/assigning-issues-and-pull-requests-to-other-github-users)
 
@@ -178,6 +198,8 @@ Confirm all applicable invariants:
 - parent Epics have `epic`, valid Sub-issues, and no Effort
 - dependencies represent prerequisites rather than mere association
 - no Issue has multiple parents
+- every epic has a completion condition its Sub-issues can meet; no parent groups Issues that only share a theme
+- every prerequisite found for an Issue that has a parent sits under that parent, before the Issue it blocks
 - every open reader-facing `area/web-storefront` Issue has an `area/mobile` counterpart under the same parent, or states in its body why it does not; the counterpart is in the same milestone, or in a later one with its own body saying why the app waits
 - no open backend Issue asks for a `docs/` page about behaviour that only a later layer exposes; the page is on the frontend Issue that first exposes it
 - counts and sampled read-backs match the migration plan

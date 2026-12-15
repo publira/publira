@@ -48,6 +48,35 @@ The corresponding removal flags include `--remove-type`, `--remove-parent`, `--r
 
 Do not express the same hierarchy twice with both `--parent` and `--add-sub-issue`; either direction creates the same parent-child relationship.
 
+## Use GraphQL to order Sub-issues
+
+A Sub-issue added with `--parent` or `--add-sub-issue` is appended to the end of its parent's list. Neither command moves it, so a prerequisite that has to come before the Issue it blocks is moved with `reprioritizeSubIssue`, which takes node IDs. Read them, and the current order, from the parent:
+
+```bash
+gh api graphql -f owner=OWNER -f repo=REPO -F number=PARENT_NUMBER -f query='
+  query($owner: String!, $repo: String!, $number: Int!) {
+    repository(owner: $owner, name: $repo) {
+      issue(number: $number) {
+        id
+        subIssues(first: 100) { nodes { id number title } }
+      }
+    }
+  }'
+```
+
+Place the prerequisite before the Issue it blocks by passing that Issue as `beforeId` (`afterId` places it after one instead; pass one of the two):
+
+```bash
+gh api graphql -f parent=PARENT_NODE_ID -f sub=PREREQUISITE_NODE_ID -f before=BLOCKED_NODE_ID -f query='
+  mutation($parent: ID!, $sub: ID!, $before: ID!) {
+    reprioritizeSubIssue(input: { issueId: $parent, subIssueId: $sub, beforeId: $before }) {
+      issue { subIssues(first: 100) { nodes { number } } }
+    }
+  }'
+```
+
+Read the returned order back. When the prerequisite already had another parent, remove it with `gh issue edit NUMBER --remove-parent` before setting the new one.
+
 ## [Use the API for Issue fields](https://docs.github.com/en/rest/issues/issue-field-values)
 
 Issue fields are organization-level metadata on the Issue itself, not Projects custom fields. The organization-level definitions live under [REST API endpoints for organization issue fields](https://docs.github.com/en/rest/orgs/issue-fields); per-Issue values live under [REST API endpoints for issue field values](https://docs.github.com/en/rest/issues/issue-field-values).
