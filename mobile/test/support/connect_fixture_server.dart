@@ -4908,9 +4908,6 @@ class ConnectFixtureServer {
     details: [errorInfoDetail('READER_ICON_NOT_ALLOWED')],
   );
 
-  /// `ChangePassword` as the API answers it: the current password has to be
-  /// the member's, the new one has to differ, and the token the request came
-  /// with is replaced by the one handed back.
   /// [stored] with every cell [update] carries written over it.
   static pb.NotificationPreferences _mergeNotificationPreferences(
     pb.NotificationPreferences stored,
@@ -5014,6 +5011,10 @@ class ConnectFixtureServer {
       preferences.commentsEmailEnabled ||
       preferences.announcementsEmailEnabled;
 
+  /// `ChangePassword` as the API answers it: the current password has to be
+  /// the member's, the new one has to differ and be of a length the API
+  /// accepts, and the token the request came with is replaced by the one
+  /// handed back.
   Future<void> _writeChangePassword(
     HttpRequest request,
     pb.ChangePasswordRequest body,
@@ -5147,10 +5148,6 @@ class ConnectFixtureServer {
     }
   }
 
-  /// `DeleteMe` as the API answers it: the password, a fresh sign-in to a
-  /// linked provider, or one of the member's passkeys has to confirm it, the
-  /// tenant's last active tenant admin is refused, and the account is then
-  /// gone along with every token it held.
   /// `RequestMyDataExport` for the member: refused as the API refuses a
   /// second open request while one is pending, and otherwise recorded as a
   /// pending request.
@@ -5235,6 +5232,10 @@ class ConnectFixtureServer {
     return envelope;
   }
 
+  /// `DeleteMe` as the API answers it: the password, a fresh sign-in to a
+  /// linked provider, or one of the member's passkeys has to confirm it, the
+  /// tenant's last active tenant admin is refused, and the account is then
+  /// gone along with every token it held.
   Future<void> _writeDeleteMe(
     HttpRequest request,
     pb.DeleteMeRequest body,

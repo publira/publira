@@ -32,21 +32,26 @@ import 'package:publira/typography/autospaced_tooltip.dart';
 /// Home / catalog screen: shelves of the tenant's catalog above the whole of
 /// it.
 ///
-/// Every section reads its own page of [CatalogRepository] and owns what it
-/// shows while that read is in flight and when it fails, so a section the API
-/// could not answer offers its retry where it stands rather than taking the
-/// screen down with it. A pull to refresh is the one gesture over all of them:
-/// it reads every section again from the top, the catalog list included, which
-/// drops the pages the reader had scrolled into. The app bar carries the way
-/// to the tenant's announcements.
+/// Every section below the pinned announcement reads its own page of
+/// [CatalogRepository] and owns what it shows while that read is in flight
+/// and when it fails, so a section the API could not answer offers its retry
+/// where it stands rather than taking the screen down with it. A pull to
+/// refresh is the one gesture over all of them: it reads every section again
+/// from the top, the catalog list included, which drops the pages the reader
+/// had scrolled into. The app bar carries the way to the tenant's
+/// announcements.
 ///
 /// The sections, in the order they stand, are:
 ///
+/// - The announcement the operator pinned, [PinnedAnnouncementBanner], while
+///   its window is open and this device has not closed it.
 /// - The campaign banners of [CampaignBannerBand], on a tenant with a banner
 ///   scheduled now.
 /// - Continue reading, `ListMyRecentSeries`, for a signed-in reader in the
 ///   middle of something. Each card opens the episode the API names for its
 ///   series.
+/// - Browse by genre, `ListPublishedGenres` in the tenant's genre order, on a
+///   tenant that curates a genre.
 /// - Top 10 this week, `ListRankedSeries` for the weekly period, on a tenant
 ///   the ranking batch has written a snapshot for. Cards carry the snapshot's
 ///   own positions, so a series unpublished since leaves a gap.
@@ -57,6 +62,10 @@ import 'package:publira/typography/autospaced_tooltip.dart';
 ///   ranking, as the storefront's popularity module does.
 /// - New arrivals, `ListPublishedSeries` newest first, on a tenant with a
 ///   published series.
+/// - Featured labels, `ListPublishedLabels` the most recently registered
+///   first, on a tenant with a label.
+/// - Featured authors, `ListPublishedCreators` by name, on a tenant that
+///   credits an author on a published series.
 /// - All series, `ListPublishedSeries` by title: the whole catalog, as the list
 ///   the screen ends in.
 ///
@@ -64,9 +73,9 @@ import 'package:publira/typography/autospaced_tooltip.dart';
 /// with it when it is answered with nothing. Only the whole-catalog list is
 /// kept for reading without a network, as `OfflineCatalogRepository` says of
 /// each read; every shelf above it is another order over the same series, a
-/// chart of a window that has closed, or one reader's own history, none of
-/// which the device can answer on its own, so offline each reports that it
-/// could not reach the API.
+/// chart of a window that has closed, a list the reader browses through, or
+/// one reader's own history, none of which the device can answer on its own,
+/// so offline each reports that it could not reach the API.
 ///
 /// Every section that lists series leaves out a rated one this install has
 /// not confirmed, as the storefront's home does, so a first-time visitor
