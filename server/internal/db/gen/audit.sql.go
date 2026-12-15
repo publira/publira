@@ -93,6 +93,7 @@ SELECT $1,
 FROM (SELECT 1) AS entry
     LEFT JOIN users actor ON actor.tenant_id = $2
     AND actor.id = $4::uuid
+ON CONFLICT DO NOTHING
 `
 
 type InsertAuditLogParams struct {
@@ -116,6 +117,8 @@ type InsertAuditLogParams struct {
 // between. The trigger that keeps a deleted actor only reaches entries already
 // written, so this one files itself the same way, under the public ID and name
 // the caller kept, rather than failing the foreign key and being dropped.
+// A retried write does nothing once its ID is taken, as InsertPlatformAuditLog
+// does.
 func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error {
 	_, err := q.db.ExecContext(ctx, InsertAuditLog,
 		arg.ID,
@@ -152,6 +155,7 @@ INSERT INTO platform_audit_logs (
     tenant_domain,
     tenant_admin_domain
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+ON CONFLICT DO NOTHING
 `
 
 type InsertPlatformAuditLogParams struct {
@@ -171,6 +175,12 @@ type InsertPlatformAuditLogParams struct {
 	TenantAdminDomain   sql.NullString `json:"tenant_admin_domain"`
 }
 
+// A write the async recorder retries carries the ID of the attempt before it,
+// which can have committed after the recorder stopped waiting for it, so an
+// insert that finds its ID already taken has landed and does nothing. The
+// primary key is the table's only constraint of that kind. Naming it as the
+// conflict target would ask for SELECT on id, which a role that only appends
+// entries does not hold.
 func (q *Queries) InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error {
 	_, err := q.db.ExecContext(ctx, InsertPlatformAuditLog,
 		arg.ID,

@@ -528,6 +528,10 @@ func (r *AsyncRecorder) run() {
 	}
 }
 
+// persist writes the entry with the ID it was queued with on every attempt. An
+// attempt that timed out can still have committed, so the insert treats a row
+// already holding that ID as this entry landed, and the next attempt succeeds
+// instead of storing the entry twice or failing on the key.
 func (r *AsyncRecorder) persist(entry queuedEntry) {
 	for attempt := 1; attempt <= r.config.MaxAttempts; attempt++ {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(entry.ctx), r.config.WriteTimeout)

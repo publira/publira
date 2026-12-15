@@ -2005,6 +2005,8 @@ type Querier interface {
 	// between. The trigger that keeps a deleted actor only reaches entries already
 	// written, so this one files itself the same way, under the public ID and name
 	// the caller kept, rather than failing the foreign key and being dropped.
+	// A retried write does nothing once its ID is taken, as InsertPlatformAuditLog
+	// does.
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
 	// Engagement / recommend query skeleton.
 	// Later issues fill handlers and batches; these queries pin the index-backed
@@ -2073,6 +2075,12 @@ type Querier interface {
 	// producing transaction do not create a second row. :one returns no
 	// rows on conflict.
 	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) (OutboxEvent, error)
+	// A write the async recorder retries carries the ID of the attempt before it,
+	// which can have committed after the recorder stopped waiting for it, so an
+	// insert that finds its ID already taken has landed and does nothing. The
+	// primary key is the table's only constraint of that kind. Naming it as the
+	// conflict target would ask for SELECT on id, which a role that only appends
+	// entries does not hold.
 	InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error
 	// No ON CONFLICT clause: an absent row leaves LockPlatformPolicyConfig nothing
 	// to lock, so a losing racer must fail on the primary key rather than overwrite
