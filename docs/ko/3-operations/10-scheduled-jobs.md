@@ -2,8 +2,8 @@
 title: 예약 작업과 유지 관리 작업
 description: publira worker가 자체 일정에 따라 하는 일, 중단 후 밀린 작업을 따라잡는 방식, 보내는 메일·푸시·캐시 재검증을 다시 시도하는 방식, 그리고 publiractl job으로 작업을 직접 실행할 때를 설명합니다.
 published: 2026-11-03
-updated: 2026-12-11
-source_updated: 2026-12-11
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 설치 환경이 요청 없이 하는 일은 모두 `publira worker`가 합니다. 지금 시각으로 예약된 에피소드를 공개하고, 변경으로 오래된 캐시 페이지를 웹 앱에 알리고, 메일과 푸시 알림을 보내고, 통계와 랭킹을 다시 만들고, 보존 기간이 지난 것을 삭제합니다. 그 밖에 타이머로 실행해야 하는 것은 없으며, 호스트의 cron이나 Kubernetes CronJob도 필요 없습니다. 이 페이지에서는 무엇이 언제 실행되는지, 어떤 증상의 원인이 되는 작업이 무엇인지 알아내는 방법, 그리고 `publiractl job`으로 작업을 직접 실행하는 방법을 설명합니다.
@@ -270,6 +270,6 @@ docker run --rm -e PUBLIRA_CONTENT_STATS_DB_URL \
 | `build-data-exports` | 사본을 기다리는 독자가 없으면 아무것도 하지 않습니다. 워커가 준비 중인 사본을 다시 처리하지 않습니다 |
 | `erase-tenants` | 소거를 기다리는 테넌트가 없거나 워커가 소거하는 중이면 아무것도 하지 않습니다 |
 
-단 하나의 예외는 시점입니다. [백업과 복원](../2-deployments/9-backup-and-restore.md#1-워커-멈추기)에서 설명하듯이, 버킷의 백업을 복사하는 동안에는 `purge-orphan-images`나 `purge-data-exports`를 실행하지 마세요.
+단 하나의 예외는 시점입니다. [백업과 복원](../2-deployments/9-backup-and-restore.md#1-워커-멈추기)에서 설명하듯이, 버킷의 백업을 복사하는 동안에는 `purge-orphan-images`, `purge-data-exports`, `erase-tenants`를 실행하지 마세요.
 
 공개, 무료 공개 기간, 날짜 변경, 고정 공지 작업에는 자체 명령이 없습니다. 이 작업들이 동작하게 하려면 워커를 실행하세요.

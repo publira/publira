@@ -2,8 +2,8 @@
 title: 排程工作與維護工作
 description: publira worker依自身排程所做的事、停機後如何補上進度、如何重試外寄的郵件、推播與快取重新驗證，以及何時以publiractl job手動執行工作。
 published: 2026-11-03
-updated: 2026-12-11
-source_updated: 2026-12-11
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 安裝實例在沒有請求的情況下所做的一切，都由`publira worker`完成：它會發布排定在此刻的章節、告訴Web應用程式哪些快取頁面因變更而過時、寄送郵件和推播通知、重新建立統計和排行榜，並刪除超過保留期限的內容。不需要其他任何東西依計時器執行，也不需要主機的cron或Kubernetes CronJob。本頁說明什麼工作在何時執行、如何判斷症狀背後是哪個工作，以及如何以`publiractl job`手動執行工作。
@@ -270,6 +270,6 @@ docker run --rm -e PUBLIRA_CONTENT_STATS_DB_URL \
 | `build-data-exports` | 沒有讀者在等待副本時，什麼都不做。worker正在準備的副本不會被重複接手 |
 | `erase-tenants` | 沒有等待刪除的租戶，或worker正在刪除時，什麼都不做 |
 
-唯一的例外是時機：在複製儲存貯體的備份期間，請勿執行`purge-orphan-images`或`purge-data-exports`，如[備份與還原](../2-deployments/9-backup-and-restore.md#1-停止worker處理程序)所述。
+唯一的例外是時機：在複製儲存貯體的備份期間，請勿執行`purge-orphan-images`、`purge-data-exports`或`erase-tenants`，如[備份與還原](../2-deployments/9-backup-and-restore.md#1-停止worker處理程序)所述。
 
 發布、免費閱讀期間、日期切換和置頂公告這些工作沒有自己的指令。要讓它們動作，請讓worker執行起來。
