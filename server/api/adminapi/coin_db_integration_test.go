@@ -677,3 +677,31 @@ func TestDBCoinPackWritesDropTheCachedCoins(t *testing.T) {
 		t.Fatalf("invalidations recorded by a retire = %v, want %v", got, want)
 	}
 }
+
+// Another tenant's admin naming one of this tenant's packs is answered as if
+// it did not exist, and the pack keeps its terms and stays on sale.
+func TestDBCoinPackWritesRefuseAnotherTenantsPack(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	pack := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, BonusCoins: 10, Price: 100, SortOrder: 1, OnSale: true})
+	other := f.env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBADMIN01", "admin@tenant-b.example.com")
+	ctx := testutil.WithBearer(context.Background(), other.token())
+
+	t.Run("UpdateCoinPack", func(t *testing.T) {
+		f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeNotFound, func() error {
+			_, err := f.env.coinClient().UpdateCoinPack(ctx, &publiraadminv1.UpdateCoinPackRequest{
+				Tenant:     other.tenantContext(),
+				CoinPackId: pack.GetId(),
+				Pack:       &publiraadminv1.CoinPackInput{Coins: 1000, BonusCoins: 500, Price: 1, SortOrder: 9, OnSale: true},
+			})
+			return err
+		})
+	})
+	t.Run("RetireCoinPack", func(t *testing.T) {
+		f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeNotFound, func() error {
+			_, err := f.env.coinClient().RetireCoinPack(ctx, &publiraadminv1.RetireCoinPackRequest{Tenant: other.tenantContext(), CoinPackId: pack.GetId()})
+			return err
+		})
+	})
+}

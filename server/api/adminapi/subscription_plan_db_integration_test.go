@@ -532,3 +532,43 @@ func TestDBListSubscriptionPlanNamesAnswersThePlansByNameAlone(t *testing.T) {
 		}
 	}
 }
+
+// Another tenant's admin naming one of this tenant's plans in an update is
+// answered as if it did not exist, even with a Price its own Stripe account
+// bills, and the plan keeps everything it was saved with.
+func TestDBUpdateSubscriptionPlanRefusesAnotherTenantsPlan(t *testing.T) {
+	t.Parallel()
+
+	f := newSubscriptionPlanFixture(t)
+	plan := f.create(t, f.labelPlan())
+	other := f.env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBADMIN01", "admin@tenant-b.example.com")
+	ctx := testutil.WithBearer(context.Background(), other.token())
+	const theirSecretKey = "sk_test_51SubscriptionPlanBBBB"
+	f.stripe.SetPrice(theirSecretKey, stripetest.Price{ID: "price_monthly", Active: true, Amount: 100, Currency: "JPY", Type: "recurring", Interval: "month", IntervalCount: 1})
+	if _, err := f.env.paymentClient().UpsertTenantPaymentProvider(ctx, &publiraadminv1.UpsertTenantPaymentProviderRequest{
+		Tenant:   other.tenantContext(),
+		Provider: stripe.ID,
+		Enabled:  true,
+		Currency: "JPY",
+		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
+			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: theirSecretKey},
+			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_SubscriptionPlanBBBB"},
+		},
+	}); err != nil {
+		t.Fatalf("save the other tenant's Stripe settings: %v", err)
+	}
+
+	f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeNotFound, func() error {
+		_, err := f.client().UpdateSubscriptionPlan(ctx, &publiraadminv1.UpdateSubscriptionPlanRequest{
+			Tenant:             other.tenantContext(),
+			SubscriptionPlanId: plan.Id,
+			Plan: &publiraadminv1.SubscriptionPlanInput{
+				Name:          "Everything for 100",
+				StripePriceId: "price_monthly",
+				Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL,
+				Published:     true,
+			},
+		})
+		return err
+	})
+}

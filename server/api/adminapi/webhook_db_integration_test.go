@@ -1015,3 +1015,70 @@ func TestDBCommentPostedIsOwedOnceWhenACommentIsApproved(t *testing.T) {
 		t.Fatalf("deliveries after hiding and withdrawing waiting comments = %+v, want the approved comment's alone", got)
 	}
 }
+
+// Another tenant's admin naming one of this tenant's endpoints or deliveries
+// is answered as if it did not exist, and changes nothing: no secret rotated
+// and answered, no endpoint changed or removed, no delivery owed again.
+func TestDBWebhookWritesRefuseAnotherTenantsEndpoint(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	owner := env.seedTenantWithAdmin(t, "HOOKTENANT9", "hooks-owner.example.com", "Hook Owner", "HOOKADMIN09", "admin@hooks-owner.example.com")
+	other := env.seedTenantWithAdmin(t, "HOOKTENANTX", "hooks-other.example.com", "Hook Other", "HOOKADMIN0X", "admin@hooks-other.example.com")
+	client := env.webhookClient()
+	ownerCtx := testutil.WithBearer(context.Background(), owner.token())
+	otherCtx := testutil.WithBearer(context.Background(), other.token())
+
+	created, err := client.CreateWebhookEndpoint(ownerCtx, &publiraadminv1.CreateWebhookEndpointRequest{
+		Tenant:     owner.tenantContext(),
+		Url:        "https://crm.example.com/publira",
+		EventTypes: purchaseEvents,
+		Enabled:    true,
+	})
+	if err != nil {
+		t.Fatalf("CreateWebhookEndpoint: %v", err)
+	}
+	endpointID := created.Endpoint.Id
+	sent, err := client.SendTestWebhook(ownerCtx, &publiraadminv1.SendTestWebhookRequest{Tenant: owner.tenantContext(), EndpointId: endpointID})
+	if err != nil {
+		t.Fatalf("SendTestWebhook: %v", err)
+	}
+	// A dead delivery is the one its tenant could resend.
+	if _, err := env.PG.DB.ExecContext(context.Background(), `UPDATE webhook_deliveries SET status = 'dead', attempts = 20 WHERE id = $1`, sent.Delivery.Id); err != nil {
+		t.Fatalf("give the delivery up: %v", err)
+	}
+
+	t.Run("UpdateWebhookEndpoint", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, owner, connect.CodeNotFound, func() error {
+			_, err := client.UpdateWebhookEndpoint(otherCtx, &publiraadminv1.UpdateWebhookEndpointRequest{
+				Tenant:     other.tenantContext(),
+				EndpointId: endpointID,
+				Url:        "https://attacker.example.com/publira",
+				EventTypes: purchaseEvents,
+				Enabled:    true,
+			})
+			return err
+		})
+	})
+	t.Run("RotateWebhookSecret", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, owner, connect.CodeNotFound, func() error {
+			res, err := client.RotateWebhookSecret(otherCtx, &publiraadminv1.RotateWebhookSecretRequest{Tenant: other.tenantContext(), EndpointId: endpointID})
+			if res.GetSecret() != "" {
+				t.Errorf("answered a secret for another tenant's endpoint")
+			}
+			return err
+		})
+	})
+	t.Run("DeleteWebhookEndpoint", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, owner, connect.CodeNotFound, func() error {
+			_, err := client.DeleteWebhookEndpoint(otherCtx, &publiraadminv1.DeleteWebhookEndpointRequest{Tenant: other.tenantContext(), EndpointId: endpointID})
+			return err
+		})
+	})
+	t.Run("ResendWebhookDelivery", func(t *testing.T) {
+		env.assertRefusedAcrossTenants(t, owner, connect.CodeNotFound, func() error {
+			_, err := client.ResendWebhookDelivery(otherCtx, &publiraadminv1.ResendWebhookDeliveryRequest{Tenant: other.tenantContext(), DeliveryId: sent.Delivery.Id})
+			return err
+		})
+	})
+}
