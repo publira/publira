@@ -9,8 +9,6 @@ import (
 	"mime"
 	"mime/quotedprintable"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"net/mail"
 	"net/netip"
 	"os"
@@ -332,26 +330,94 @@ func TestSendTestEmailReachesATenantsServerOnlyAtAnAllowedAddress(t *testing.T) 
 	}
 }
 
-// Implicit TLS verifies the server's certificate against the settings' host:
-// a server whose certificate no trusted authority issued is refused at the
-// handshake.
-func TestSendTestEmailVerifiesTheCertificateOfAnImplicitTLSServer(t *testing.T) {
-	server := httptest.NewTLSServer(http.NotFoundHandler())
-	t.Cleanup(server.Close)
-	addr, ok := server.Listener.Addr().(*net.TCPAddr)
-	if !ok {
-		t.Fatalf("listener address = %T, want *net.TCPAddr", server.Listener.Addr())
+// Both encrypted paths sign in and deliver to a server whose certificate a
+// trusted authority issued for the settings' host.
+func TestSendTestEmailDeliversOverEitherEncryption(t *testing.T) {
+	for encryption, options := range map[string][]testutil.SMTPServerOption{
+		"tls":      {testutil.SMTPImplicitTLS()},
+		"starttls": nil,
+	} {
+		t.Run(encryption, func(t *testing.T) {
+			server := testutil.StartSMTPServer(t, options...)
+			settings := settingsFor(server, "mailer", "password")
+			settings.Encryption = encryption
+			if err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com"); err != nil {
+				t.Fatalf("SendTestEmail: %v", err)
+			}
+			// The server offers AUTH only over an encrypted connection.
+			want := testutil.SMTPLogin{Username: "mailer", Password: "password"}
+			if logins := server.Logins(); len(logins) != 1 || logins[0] != want {
+				t.Fatalf("logins = %v, want %v", logins, want)
+			}
+			if got := len(server.Messages()); got != 1 {
+				t.Fatalf("messages = %d, want 1", got)
+			}
+		})
 	}
-	settings := emailsettings.SMTPSettings{
-		Host: addr.IP.String(), Port: int32(addr.Port), //nolint:gosec // a TCP port fits
-		Encryption: "tls", FromAddress: "from@example.com", Platform: true,
+}
+
+// Settings that name an encryption are refused by a server that cannot speak
+// it, before the username and password are sent: starttls by a server that does
+// not offer STARTTLS, as a server on the path stripping it from the EHLO reply
+// would not, and tls by a server that answers in clear.
+func TestSendTestEmailRefusesAServerThatDoesNotEncrypt(t *testing.T) {
+	for _, tc := range []struct {
+		encryption string
+		reason     string
+	}{
+		{encryption: "starttls", reason: rpcerrors.ReasonSMTPTestStartTLS},
+		{encryption: "tls", reason: rpcerrors.ReasonSMTPTestTLS},
+	} {
+		t.Run(tc.encryption, func(t *testing.T) {
+			server := testutil.StartSMTPServer(t, testutil.SMTPWithoutSTARTTLS())
+			settings := settingsFor(server, "mailer", "password")
+			settings.Encryption = tc.encryption
+			err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com")
+			if got := TestFailureReason(err); got != tc.reason {
+				t.Fatalf("a test send over %s to a server in clear = %v, read as %q; want %q", tc.encryption, err, got, tc.reason)
+			}
+			if logins, messages := server.Logins(), server.Messages(); len(logins) != 0 || len(messages) != 0 {
+				t.Fatalf("logins = %v, messages = %d; want the credentials and the message never sent", logins, len(messages))
+			}
+		})
 	}
-	err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com")
-	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); !ok {
-		t.Fatalf("a test send over implicit TLS to an untrusted server = %v, want a certificate verification error", err)
+}
+
+// Both encrypted paths verify the server before signing in: its certificate
+// has to be issued by a trusted authority for the settings' host, and the
+// connection has to speak TLS 1.2 or newer.
+func TestSendTestEmailRefusesAServerItCannotVerify(t *testing.T) {
+	servers := []struct {
+		name        string
+		option      testutil.SMTPServerOption
+		certificate bool
+	}{
+		{name: "an untrusted certificate", option: testutil.SMTPUntrustedCertificate(), certificate: true},
+		{name: "a certificate for another host", option: testutil.SMTPMisnamedCertificate(), certificate: true},
+		{name: "TLS 1.1", option: testutil.SMTPMaxTLSVersion(tls.VersionTLS11)},
 	}
-	if got := TestFailureReason(err); got != rpcerrors.ReasonSMTPTestTLS {
-		t.Fatalf("TestFailureReason(%v) = %q, want %q", err, got, rpcerrors.ReasonSMTPTestTLS)
+	for _, encryption := range []string{"tls", "starttls"} {
+		for _, tc := range servers {
+			t.Run(encryption+" with "+tc.name, func(t *testing.T) {
+				options := []testutil.SMTPServerOption{tc.option}
+				if encryption == "tls" {
+					options = append(options, testutil.SMTPImplicitTLS())
+				}
+				server := testutil.StartSMTPServer(t, options...)
+				settings := settingsFor(server, "mailer", "password")
+				settings.Encryption = encryption
+				err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com")
+				if _, ok := errors.AsType[*tls.CertificateVerificationError](err); tc.certificate && !ok {
+					t.Fatalf("a test send over %s to a server with %s = %v, want a certificate verification error", encryption, tc.name, err)
+				}
+				if got := TestFailureReason(err); got != rpcerrors.ReasonSMTPTestTLS {
+					t.Fatalf("a test send over %s to a server with %s = %v, read as %q; want %q", encryption, tc.name, err, got, rpcerrors.ReasonSMTPTestTLS)
+				}
+				if logins, messages := server.Logins(), server.Messages(); len(logins) != 0 || len(messages) != 0 {
+					t.Fatalf("logins = %v, messages = %d; want the credentials and the message never sent", logins, len(messages))
+				}
+			})
+		}
 	}
 }
 

@@ -28,16 +28,21 @@ import (
 // the connection is encrypted, as a provider that keeps passwords off the wire
 // does: no test signs in over a connection in clear, which net/smtp allows only
 // because the server is a loopback one. It takes any credentials, and accepts
-// a message whether or not the client authenticated.
+// a message whether or not the client authenticated. An [SMTPServerOption]
+// changes how it encrypts.
 type SMTPServer struct {
 	Host string
 	Port int32
 
-	offersAuth bool
-	mu         sync.Mutex
-	messages   []string
-	logins     []SMTPLogin
-	refusals   map[string]string
+	offersAuth  bool
+	implicitTLS bool
+	noSTARTTLS  bool
+	certificate func() (tls.Certificate, error)
+	maxVersion  uint16
+	mu          sync.Mutex
+	messages    []string
+	logins      []SMTPLogin
+	refusals    map[string]string
 }
 
 // SMTPLogin is a set of credentials a client authenticated with.
@@ -46,20 +51,56 @@ type SMTPLogin struct {
 	Password string
 }
 
+// SMTPServerOption changes how an [SMTPServer] encrypts its connections.
+type SMTPServerOption func(*SMTPServer)
+
+// SMTPImplicitTLS makes the server speak TLS from the first byte, as a
+// submission server on port 465 does, instead of offering STARTTLS.
+func SMTPImplicitTLS() SMTPServerOption {
+	return func(s *SMTPServer) { s.implicitTLS = true }
+}
+
+// SMTPWithoutSTARTTLS makes the server leave STARTTLS out of its EHLO reply,
+// refuse the command, and offer AUTH over the connection in clear: what a
+// client sees from a server that cannot encrypt, or through someone on the path
+// who strips STARTTLS from the reply.
+func SMTPWithoutSTARTTLS() SMTPServerOption {
+	return func(s *SMTPServer) { s.noSTARTTLS = true }
+}
+
+// SMTPUntrustedCertificate makes the server present a certificate for the
+// loopback addresses that no authority [TrustSMTPServers] trusts issued.
+func SMTPUntrustedCertificate() SMTPServerOption {
+	return func(s *SMTPServer) { s.certificate = untrustedSMTPCertificate }
+}
+
+// SMTPMisnamedCertificate makes the server present a certificate the trusted
+// authority issued for another host, smtp.example.test, and not for the
+// loopback addresses the server listens on.
+func SMTPMisnamedCertificate() SMTPServerOption {
+	return func(s *SMTPServer) { s.certificate = misnamedSMTPCertificate }
+}
+
+// SMTPMaxTLSVersion makes the server speak no TLS version newer than version,
+// such as [tls.VersionTLS11], and any older one.
+func SMTPMaxTLSVersion(version uint16) SMTPServerOption {
+	return func(s *SMTPServer) { s.maxVersion = version }
+}
+
 // StartSMTPServer serves until the test ends.
-func StartSMTPServer(t *testing.T) *SMTPServer {
+func StartSMTPServer(t *testing.T, options ...SMTPServerOption) *SMTPServer {
 	t.Helper()
-	return startSMTPServer(t, true)
+	return startSMTPServer(t, true, options)
 }
 
 // StartSMTPRelay is [StartSMTPServer] without AUTH: a relay that trusts
 // whoever reaches it.
-func StartSMTPRelay(t *testing.T) *SMTPServer {
+func StartSMTPRelay(t *testing.T, options ...SMTPServerOption) *SMTPServer {
 	t.Helper()
-	return startSMTPServer(t, false)
+	return startSMTPServer(t, false, options)
 }
 
-func startSMTPServer(t *testing.T, offersAuth bool) *SMTPServer {
+func startSMTPServer(t *testing.T, offersAuth bool, options []SMTPServerOption) *SMTPServer {
 	t.Helper()
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -68,7 +109,10 @@ func startSMTPServer(t *testing.T, offersAuth bool) *SMTPServer {
 	}
 	t.Cleanup(func() { _ = ln.Close() })
 	addr := ln.Addr().(*net.TCPAddr)
-	s := &SMTPServer{Host: addr.IP.String(), Port: int32(addr.Port), offersAuth: offersAuth} //nolint:gosec // a TCP port fits
+	s := &SMTPServer{Host: addr.IP.String(), Port: int32(addr.Port), offersAuth: offersAuth, certificate: smtpCertificate} //nolint:gosec // a TCP port fits
+	for _, option := range options {
+		option(s)
+	}
 	go func() {
 		for {
 			conn, err := ln.Accept()
@@ -107,11 +151,36 @@ func (s *SMTPServer) Logins() []SMTPLogin {
 	return append([]SMTPLogin(nil), s.logins...)
 }
 
+// tlsConfig is the configuration the server encrypts a connection under.
+func (s *SMTPServer) tlsConfig() (*tls.Config, error) {
+	certificate, err := s.certificate()
+	if err != nil {
+		return nil, err
+	}
+	config := &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12}
+	if s.maxVersion != 0 {
+		config.MinVersion, config.MaxVersion = tls.VersionTLS10, s.maxVersion
+	}
+	return config, nil
+}
+
 func (s *SMTPServer) serve(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
+	encrypted := false
+	if s.implicitTLS {
+		config, err := s.tlsConfig()
+		if err != nil {
+			return
+		}
+		tlsConn := tls.Server(conn, config)
+		if err := tlsConn.Handshake(); err != nil {
+			return
+		}
+		conn, encrypted = tlsConn, true
+	}
 	r := bufio.NewReader(conn)
 	reply := func(line string) { _, _ = fmt.Fprintf(conn, "%s\r\n", line) }
-	encrypted := false
+	offersSTARTTLS := !s.implicitTLS && !s.noSTARTTLS
 
 	reply("220 publira-test ESMTP")
 	for {
@@ -123,10 +192,10 @@ func (s *SMTPServer) serve(conn net.Conn) {
 		switch strings.ToUpper(verb) {
 		case "EHLO":
 			extensions := []string{"publira-test"}
-			if !encrypted {
+			if offersSTARTTLS && !encrypted {
 				extensions = append(extensions, "STARTTLS")
 			}
-			if encrypted && s.offersAuth {
+			if (encrypted || !offersSTARTTLS) && s.offersAuth {
 				extensions = append(extensions, "AUTH PLAIN")
 			}
 			for i, extension := range extensions {
@@ -139,23 +208,27 @@ func (s *SMTPServer) serve(conn net.Conn) {
 		case "HELO":
 			reply("250 publira-test")
 		case "STARTTLS":
+			if !offersSTARTTLS {
+				reply("502 5.5.1 Command not implemented")
+				continue
+			}
 			if encrypted {
 				reply("503 5.5.1 TLS already active")
 				continue
 			}
-			certificate, err := smtpCertificate()
+			config, err := s.tlsConfig()
 			if err != nil {
 				reply("454 4.7.0 TLS not available")
 				continue
 			}
 			reply("220 2.0.0 Ready to start TLS")
-			tlsConn := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12})
+			tlsConn := tls.Server(conn, config)
 			if err := tlsConn.Handshake(); err != nil {
 				return
 			}
 			conn, r, encrypted = tlsConn, bufio.NewReader(tlsConn), true
 		case "AUTH":
-			if !encrypted {
+			if offersSTARTTLS && !encrypted {
 				reply("530 5.7.0 Must issue a STARTTLS command first")
 				continue
 			}
@@ -223,12 +296,42 @@ func (s *SMTPServer) plainLogin(arg string) (SMTPLogin, bool) {
 	return SMTPLogin{Username: string(parts[1]), Password: string(parts[2])}, true
 }
 
-// smtpCertificate is the certificate every [SMTPServer] presents, made once per
-// process. It is its own issuer, so trusting it as a root is all a client
-// needs, and it names the loopback addresses and localhost, where the servers
-// listen. It is valid from 1970 to 2100 so that a test on a fake clock, such as
-// one in a synctest bubble, still verifies it.
+// smtpCertificate is the certificate an [SMTPServer] presents unless an option
+// names another, made once per process. It is its own issuer, so trusting it as
+// a root is all a client needs, and it names the loopback addresses and
+// localhost, where the servers listen.
 var smtpCertificate = sync.OnceValues(func() (tls.Certificate, error) {
+	return newSMTPCertificate(loopbackNames, nil)
+})
+
+// untrustedSMTPCertificate is [smtpCertificate] made a second time: the same
+// names, under a key no client is told to trust.
+var untrustedSMTPCertificate = sync.OnceValues(func() (tls.Certificate, error) {
+	return newSMTPCertificate(loopbackNames, nil)
+})
+
+// misnamedSMTPCertificate is issued by [smtpCertificate] for a host that is
+// not the loopback.
+var misnamedSMTPCertificate = sync.OnceValues(func() (tls.Certificate, error) {
+	issuer, err := smtpCertificate()
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	return newSMTPCertificate(func(template *x509.Certificate) {
+		template.DNSNames = []string{"smtp.example.test"}
+	}, &issuer)
+})
+
+func loopbackNames(template *x509.Certificate) {
+	template.DNSNames = []string{"localhost"}
+	template.IPAddresses = []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback}
+}
+
+// newSMTPCertificate makes a certificate for the hosts that names writes into
+// its template, issued by issuer, or by itself as an authority when issuer is
+// nil. It is valid from 1970 to 2100 so that a test on a fake clock, such as
+// one in a synctest bubble, still verifies it.
+func newSMTPCertificate(names func(*x509.Certificate), issuer *tls.Certificate) (tls.Certificate, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return tls.Certificate{}, err
@@ -238,18 +341,22 @@ var smtpCertificate = sync.OnceValues(func() (tls.Certificate, error) {
 		return tls.Certificate{}, err
 	}
 	template := &x509.Certificate{
-		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "publira-test SMTP"},
-		NotBefore:             time.Unix(0, 0),
-		NotAfter:              time.Date(2100, time.January, 1, 0, 0, 0, 0, time.UTC),
-		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		BasicConstraintsValid: true,
-		IsCA:                  true,
-		DNSNames:              []string{"localhost"},
-		IPAddresses:           []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback},
+		SerialNumber: serial,
+		Subject:      pkix.Name{CommonName: "publira-test SMTP"},
+		NotBefore:    time.Unix(0, 0),
+		NotAfter:     time.Date(2100, time.January, 1, 0, 0, 0, 0, time.UTC),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
-	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	names(template)
+	parent, parentKey := template, any(key)
+	if issuer == nil {
+		template.KeyUsage |= x509.KeyUsageCertSign
+		template.BasicConstraintsValid, template.IsCA = true, true
+	} else {
+		parent, parentKey = issuer.Leaf, issuer.PrivateKey
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, parent, &key.PublicKey, parentKey)
 	if err != nil {
 		return tls.Certificate{}, err
 	}
@@ -258,7 +365,7 @@ var smtpCertificate = sync.OnceValues(func() (tls.Certificate, error) {
 		return tls.Certificate{}, err
 	}
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}, nil
-})
+}
 
 // TrustSMTPServers makes this process, and every child it starts, verify the
 // certificate an [SMTPServer] presents, the way an install verifies its SMTP
