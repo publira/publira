@@ -6,12 +6,15 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 
 message PlatformAuditLog {
   string actor_user_public_id = 1;
+  // One of the roles PlatformOperator.role lists for an entry an operator
+  // produced, or system for one publiractl did.
   string actor_role = 2;
   string tenant_public_id = 3;
   string action = 4;
   string target_type = 5;
   string target_id = 6;
   string target_public_id = 14;
+  // One of the values publira.admin.v1.AdminAuditLog.outcome lists.
   string outcome = 7;
   string reason = 8;
   string client_ip = 9;

@@ -5,6 +5,7 @@ package publira.admin.v1;
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 import "publira/types/v1/types.proto";
+import "publira/v1/catalog.proto";
 
 // Where a reconciliation stands. The worker runs one some seconds after it is
 // started, for as long as reading the source's records of the period takes.
@@ -60,14 +61,18 @@ enum PaymentReconciliationMode {
 
 // One reconciliation of one period against one source: the web payment
 // provider the tenant takes payments through, or one of the stores. Exactly
-// one of provider and store is set.
+// one of provider and in_app_purchase_store is set.
 message PaymentReconciliation {
   // A UUID.
   string id = 1;
   // The payment provider, as its declaration names it ("stripe", "payjp").
   string provider = 2;
-  // The store ("app_store", "google_play").
-  string store = 3;
+  // Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+  // store's name ("app_store", "google_play"), empty on a run of the payment
+  // provider. The second release after v0.9.0 may remove it.
+  string store = 3 [deprecated = true];
+  // The store.
+  publira.v1.InAppPurchaseStore in_app_purchase_store = 14;
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone as it was when the run was started.
   string start_date = 4;

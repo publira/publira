@@ -1369,24 +1369,25 @@ void main() {
     });
 
     testApp('a purchase states its tax and who charged it', (tester) async {
-      pb.MyPurchase purchase(String id, {String? store}) => pb.MyPurchase(
-        id: id,
-        episode: pb.Episode(
-          publicId: ConnectFixtureServer.paidEpisodeId,
-          title: 'Seed Episode 001-10',
-          orderIndex: 10,
-        ),
-        series: pb.Series(
-          publicId: ConnectFixtureServer.seedSeriesId,
-          title: 'Seed Series 001',
-        ),
-        priceAtPurchase: 500,
-        currency: 'JPY',
-        isActive: true,
-        taxRateBps: 1000,
-        taxAmount: 46,
-        store: store,
-      );
+      pb.MyPurchase purchase(String id, {pb.InAppPurchaseStore? store}) =>
+          pb.MyPurchase(
+            id: id,
+            episode: pb.Episode(
+              publicId: ConnectFixtureServer.paidEpisodeId,
+              title: 'Seed Episode 001-10',
+              orderIndex: 10,
+            ),
+            series: pb.Series(
+              publicId: ConnectFixtureServer.seedSeriesId,
+              title: 'Seed Series 001',
+            ),
+            priceAtPurchase: 500,
+            currency: 'JPY',
+            isActive: true,
+            taxRateBps: 1000,
+            taxAmount: 46,
+            inAppPurchaseStore: store,
+          );
       server
         ..invoice = pb.TenantInvoiceDetails(
           taxRateBps: 1000,
@@ -1395,7 +1396,10 @@ void main() {
         )
         ..myPurchases = [
           purchase('purchase-site'),
-          purchase('purchase-store', store: 'google_play'),
+          purchase(
+            'purchase-store',
+            store: pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
+          ),
         ];
       await withFailureScreenshot(tester, 'fixture-tax-purchase', () async {
         await pumpApp(

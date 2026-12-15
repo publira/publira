@@ -11,9 +11,10 @@ message TenantMember {
   string user_public_id = 1;
   string name = 2;
   string email = 3;
-  // tenant_admin | tenant_editor | tenant_auditor
+  // One of tenant_admin, tenant_editor, tenant_auditor. Every other field
+  // that names a console role on a tenant points here.
   string role = 4;
-  // active | suspended | inactive
+  // One of the statuses publira.platform.v1.EndUser.status lists.
   string status = 5;
   // RFC3339
   string created_at = 6;
@@ -44,7 +45,7 @@ message UpdateTenantMemberRoleRequest {
   reserved "user_public_id";
 
   publira.types.v1.TenantContext tenant = 1;
-  // tenant_admin | tenant_editor | tenant_auditor
+  // One of the roles TenantMember.role lists.
   string role = 3;
   string user_id = 4;
 }
@@ -73,7 +74,8 @@ message RemoveTenantMemberResponse {
 message TenantAdminInvitation {
   string id = 1;
   string email = 2;
-  // pending | accepted | canceled | expired
+  // One of pending, accepted, canceled, expired. Every other field that names
+  // where an invitation to a tenant stands points here.
   string status = 3;
   // RFC3339
   string created_at = 4;
@@ -83,8 +85,8 @@ message TenantAdminInvitation {
   string accepted_at = 6;
   // RFC3339; empty unless canceled.
   string canceled_at = 7;
-  // The role accepting the invitation grants:
-  // tenant_admin | tenant_editor | tenant_auditor
+  // The role accepting the invitation grants, one of the roles
+  // TenantMember.role lists.
   string role = 8;
 }
 
@@ -113,7 +115,7 @@ message ListTenantAdminInvitationsResponse {
 message CreateTenantAdminInvitationRequest {
   publira.types.v1.TenantContext tenant = 1;
   string email = 2;
-  // tenant_admin | tenant_editor | tenant_auditor. Empty is tenant_admin.
+  // One of the roles TenantMember.role lists. Empty is tenant_admin.
   string role = 3;
 }
 
@@ -140,7 +142,7 @@ message CreateTenantAdminInvitationResponse {
 message AddTenantMemberRequest {
   publira.types.v1.TenantContext tenant = 1;
   string email = 2;
-  // tenant_admin | tenant_editor | tenant_auditor
+  // One of the roles TenantMember.role lists.
   string role = 3;
 }
 

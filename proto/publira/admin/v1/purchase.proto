@@ -5,6 +5,7 @@ package publira.admin.v1;
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 import "publira/types/v1/types.proto";
+import "publira/v1/catalog.proto";
 
 // Why a purchase stopped opening its episode.
 enum PurchaseRevocationReason {
@@ -55,9 +56,12 @@ message AdminPurchase {
   // it ("stripe", "payjp"), or "coins" for a purchase paid with the tenant's
   // coins. Empty for a purchase made in a store or granted without a payment.
   string provider = 14;
-  // The store that charged the reader ("app_store", "google_play"). Empty for
-  // every other purchase.
-  string store = 15;
+  // Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+  // store's name ("app_store", "google_play"), empty on every purchase no
+  // store charged. The second release after v0.9.0 may remove it.
+  string store = 15 [deprecated = true];
+  // The store that charged the reader. Unspecified for every other purchase.
+  publira.v1.InAppPurchaseStore in_app_purchase_store = 34;
   // True for a payment made in the provider's or the store's test mode, which
   // no money reached the tenant through.
   bool test = 16;

@@ -34,6 +34,9 @@ export type EndUser = Message<"publira.platform.v1.EndUser"> & {
   email: string;
 
   /**
+   * One of active, suspended, inactive. Every other field that names where
+   * an account stands points here.
+   *
    * @generated from field: string status = 4;
    */
   status: string;
@@ -94,7 +97,7 @@ export type ListEndUsersRequest = Message<"publira.platform.v1.ListEndUsersReque
   createdAfter: string;
 
   /**
-   * active, suspended, inactive
+   * One of the statuses EndUser.status lists.
    *
    * @generated from field: string status = 4;
    */

@@ -175,6 +175,10 @@ class User extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearName() => $_clearField(2);
 
+  /// The account's role: in the public and admin APIs, one of the roles
+  /// publira.admin.v1.TenantMember.role lists, empty for an account with none;
+  /// in the platform API, one of the roles
+  /// publira.platform.v1.PlatformOperator.role lists.
   @$pb.TagNumber(3)
   $core.String get role => $_getSZ(2);
   @$pb.TagNumber(3)
@@ -1963,6 +1967,8 @@ class Episode extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearReadingPeriodHours() => $_clearField(5);
 
+  /// One of draft, scheduled, published. Every other field that names where an
+  /// episode's publication stands points here.
   @$pb.TagNumber(6)
   $core.String get status => $_getSZ(5);
   @$pb.TagNumber(6)
@@ -3862,6 +3868,7 @@ class PageVersion extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearAuthorUserId() => $_clearField(5);
 
+  /// One of draft, published.
   @$pb.TagNumber(6)
   $core.String get status => $_getSZ(5);
   @$pb.TagNumber(6)

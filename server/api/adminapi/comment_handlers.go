@@ -393,15 +393,16 @@ func adminCommentCreator(row commentProjection) *publiraadminv1.AdminCommentCrea
 // adminCommentReport projects one stored report, with the comment it is about.
 func adminCommentReport(row commentReportRow, periods retention.Periods, icons map[uuid.UUID]protomapper.UserIcon) *publiraadminv1.CommentReport {
 	return &publiraadminv1.CommentReport{
-		ReportId:         row.ReportID.String(),
-		Reason:           row.Reason,
-		Note:             formatOptionalString(row.Note),
-		Status:           row.ReportStatus,
-		CreatedAt:        row.ReportCreatedAt.UTC().Format(time.RFC3339),
-		ResolvedAt:       formatOptionalTime(row.ResolvedAt),
-		ReporterPublicId: row.ReporterPublicID,
-		ReporterName:     row.ReporterName,
-		Comment:          adminComment(commentProjectionOfReport(row), periods, icons),
+		ReportId:            row.ReportID.String(),
+		Reason:              row.Reason, //nolint:staticcheck // sent beside comment_report_reason until the release that may remove it
+		CommentReportReason: protomapper.CommentReportReasonFromStored(row.Reason),
+		Note:                formatOptionalString(row.Note),
+		Status:              row.ReportStatus,
+		CreatedAt:           row.ReportCreatedAt.UTC().Format(time.RFC3339),
+		ResolvedAt:          formatOptionalTime(row.ResolvedAt),
+		ReporterPublicId:    row.ReporterPublicID,
+		ReporterName:        row.ReporterName,
+		Comment:             adminComment(commentProjectionOfReport(row), periods, icons),
 	}
 }
 

@@ -8,9 +8,10 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 message Tenant {
   string public_id = 1;
   string name = 2;
-  // active | suspended | deleting. A deleting tenant is a suspended one an
-  // operator asked to delete: it is refused everywhere a suspended tenant is,
-  // and the worker is erasing it.
+  // One of active, suspended, deleting. A deleting tenant is a suspended one
+  // an operator asked to delete: it is refused everywhere a suspended tenant
+  // is, and the worker is erasing it. Every other field that names where a
+  // tenant stands points here.
   string status = 3;
   string created_at = 4;
   string domain = 5;
@@ -36,6 +37,7 @@ message ListTenantsRequest {
   int32 limit = 1;
   // Filters.
   string name = 3;
+  // One of the statuses Tenant.status lists.
   string status = 5;
   // Removed with the move to internal IDs: no URL names a tenant by it.
   reserved 4;
@@ -119,7 +121,9 @@ message TenantMember {
   string user_public_id = 1;
   string name = 2;
   string email = 3;
+  // One of the roles publira.admin.v1.TenantMember.role lists.
   string role = 4;
+  // One of the statuses EndUser.status lists.
   string status = 5;
   string created_at = 6;
   string user_id = 7;
@@ -150,6 +154,7 @@ message ListTenantMembersResponse {
 }
 
 message AddTenantMemberRequest {
+  // One of the roles publira.admin.v1.TenantMember.role lists.
   string role = 3;
   string email = 4;
   string tenant_id = 5;
@@ -163,6 +168,7 @@ message AddTenantMemberResponse {
 }
 
 message UpdateTenantMemberRoleRequest {
+  // One of the roles publira.admin.v1.TenantMember.role lists.
   string role = 3;
   string tenant_id = 4;
   string user_id = 5;
@@ -189,13 +195,14 @@ message RemoveTenantMemberResponse {
 message TenantAdminInvitation {
   string id = 1;
   string email = 2;
+  // One of the statuses publira.admin.v1.TenantAdminInvitation.status lists.
   string status = 3;
   string created_at = 4;
   string expires_at = 5;
   string accepted_at = 6;
   string canceled_at = 7;
-  // The role accepting the invitation grants:
-  // tenant_admin | tenant_editor | tenant_auditor
+  // The role accepting the invitation grants, one of the roles
+  // publira.admin.v1.TenantMember.role lists.
   string role = 8;
 }
 

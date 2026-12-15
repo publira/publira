@@ -558,20 +558,21 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 	}
 
 	item := &publirav1.MyPurchase{
-		Id:              row.id.String(),
-		Currency:        row.currency,
-		ExpiresAt:       expiresAt,
-		IsActive:        isActive,
-		Kind:            kind,
-		PriceAtPurchase: row.priceAtPurchase,
-		PurchasedAt:     row.purchasedAt.UTC().Format(time.RFC3339),
-		RefundedAmount:  row.refundedAmount.Int32,
-		RefundedAt:      refundedAt,
-		RevokedAt:       revokedAt,
-		CoinsSpent:      row.coinsSpent,
-		ListPrice:       row.listPrice,
-		PromotionCode:   row.promotionCode,
-		Store:           row.store.String,
+		Id:                 row.id.String(),
+		Currency:           row.currency,
+		ExpiresAt:          expiresAt,
+		IsActive:           isActive,
+		Kind:               kind,
+		PriceAtPurchase:    row.priceAtPurchase,
+		PurchasedAt:        row.purchasedAt.UTC().Format(time.RFC3339),
+		RefundedAmount:     row.refundedAmount.Int32,
+		RefundedAt:         refundedAt,
+		RevokedAt:          revokedAt,
+		CoinsSpent:         row.coinsSpent,
+		ListPrice:          row.listPrice,
+		PromotionCode:      row.promotionCode,
+		Store:              row.store.String, //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it
+		InAppPurchaseStore: protomapper.InAppPurchaseStoreFromStored(row.store.String),
 	}
 	// A purchase paid with coins records what its coins were worth, and what
 	// a refund of their pack took back of that, as the tenant's sale. The

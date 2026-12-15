@@ -4,7 +4,11 @@ import {
   isRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
-import { ClientSurface, PurchaseKind } from "@publira/api-client/public/types";
+import {
+  ClientSurface,
+  InAppPurchaseStore,
+  PurchaseKind,
+} from "@publira/api-client/public/types";
 import type { MyPurchase } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -132,6 +136,7 @@ type RawPurchase = Pick<
   | "episode"
   | "expiresAt"
   | "id"
+  | "inAppPurchaseStore"
   | "isActive"
   | "kind"
   | "listPrice"
@@ -224,8 +229,19 @@ const toListPrice = ({
 }: Pick<RawPurchase, "listPrice" | "priceAtPurchase">): number =>
   (listPrice ?? 0) > 0 ? (listPrice ?? 0) : (priceAtPurchase ?? 0);
 
+/**
+ * Either field says a store charged the reader: a server of v0.9.0 or earlier
+ * sends only the store's name.
+ */
+const isChargedByStore = ({
+  inAppPurchaseStore,
+  store,
+}: Pick<RawPurchase, "inAppPurchaseStore" | "store">): boolean =>
+  (inAppPurchaseStore ?? InAppPurchaseStore.UNSPECIFIED) !==
+    InAppPurchaseStore.UNSPECIFIED || Boolean(store);
+
 const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
-  chargedByStore: Boolean(purchase.store),
+  chargedByStore: isChargedByStore(purchase),
   coinsSpent: purchase.coinsSpent
     ? { coinName: purchase.coinName ?? "", count: purchase.coinsSpent }
     : undefined,

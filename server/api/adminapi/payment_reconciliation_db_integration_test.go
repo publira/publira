@@ -12,6 +12,7 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -50,7 +51,8 @@ func TestDBAdminStartPaymentReconciliationReplacesAFinishedRun(t *testing.T) {
 	f := newReconciliationFixture(t)
 
 	first := f.startReconciliation(t, "2026-03-01", "2026-03-31")
-	if len(first) != 1 || first[0].Provider != "stripe" || first[0].Store != "" ||
+	if len(first) != 1 || first[0].Provider != "stripe" ||
+		first[0].InAppPurchaseStore != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED ||
 		first[0].Status != publiraadminv1.PaymentReconciliationStatus_PAYMENT_RECONCILIATION_STATUS_PENDING ||
 		first[0].StartDate != "2026-03-01" || first[0].EndDate != "2026-03-31" {
 		t.Fatalf("reconciliations = %+v, want one pending Stripe run of March", first)

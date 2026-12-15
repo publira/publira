@@ -32,6 +32,8 @@ export type PlatformEmailSettings = Message<"publira.platform.v1.PlatformEmailSe
   username: string;
 
   /**
+   * One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
+   *
    * @generated from field: string encryption = 4;
    */
   encryption: string;
@@ -138,9 +140,10 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
   password: string;
 
   /**
-   * One of tls, starttls, and none. none is refused beside a username with
-   * INVALID_ARGUMENT naming this field, since the password would cross the
-   * network in clear; a relay that takes no credentials may use it.
+   * One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
+   * none is refused beside a username with INVALID_ARGUMENT naming this
+   * field, since the password would cross the network in clear; a relay that
+   * takes no credentials may use it.
    *
    * @generated from field: string encryption = 6;
    */
@@ -240,6 +243,7 @@ export type SendPlatformSmtpTestEmailRequest = Message<"publira.platform.v1.Send
   password: string;
 
   /**
+   * One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
    * As in the save: none is refused beside a username with INVALID_ARGUMENT
    * naming this field.
    *

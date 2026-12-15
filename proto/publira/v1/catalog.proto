@@ -1973,10 +1973,14 @@ message MyPurchase {
   // including one discounted by a code entered on the provider's checkout
   // page.
   string promotion_code = 21;
-  // The store that charged the reader ("app_store", "google_play"), which
-  // issued their receipt in place of the tenant. Empty on every other
-  // purchase, the tenant's own checkout's and one paid with coins among them.
-  string store = 22;
+  // Deprecated: Use `in_app_purchase_store`, which v0.9.0 does not send. The
+  // store's name ("app_store", "google_play"), empty on every purchase no
+  // store charged. The second release after v0.9.0 may remove it.
+  string store = 22 [deprecated = true];
+  // The store that charged the reader, which issued their receipt in place of
+  // the tenant. Unspecified on every other purchase, the tenant's own
+  // checkout's and one paid with coins among them.
+  InAppPurchaseStore in_app_purchase_store = 23;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.

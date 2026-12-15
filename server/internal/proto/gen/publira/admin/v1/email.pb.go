@@ -129,13 +129,15 @@ type TenantEmailSettings struct {
 	Host                string                 `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
 	Port                int32                  `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
 	Username            string                 `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
-	Encryption          string                 `protobuf:"bytes,5,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromName            string                 `protobuf:"bytes,6,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
-	FromAddress         string                 `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo             string                 `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
-	HasPassword         bool                   `protobuf:"varint,9,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// One of tls, starttls, none. Every other field that names how a
+	// connection to an SMTP relay is encrypted points here.
+	Encryption    string `protobuf:"bytes,5,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromName      string `protobuf:"bytes,6,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
+	FromAddress   string `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo       string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	HasPassword   bool   `protobuf:"varint,9,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TenantEmailSettings) Reset() {
@@ -336,9 +338,10 @@ type UpdateTenantEmailSettingsRequest struct {
 	// password until it states the password again or clears it.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
-	// One of tls, starttls, and none. none is refused beside a username with
-	// INVALID_ARGUMENT naming this field, since the password would cross the
-	// network in clear; a relay that takes no credentials may use it.
+	// One of the values TenantEmailSettings.encryption lists. none is refused
+	// beside a username with INVALID_ARGUMENT naming this field, since the
+	// password would cross the network in clear; a relay that takes no
+	// credentials may use it.
 	Encryption    string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
 	FromName      string `protobuf:"bytes,9,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
 	FromAddress   string `protobuf:"bytes,10,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
@@ -606,8 +609,8 @@ type SendTenantSmtpTestEmailRequest struct {
 	// password until it states its own.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,8,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,9,opt,name=password,proto3" json:"password,omitempty"`
-	// As in the save: none is refused beside a username with INVALID_ARGUMENT
-	// naming this field.
+	// One of the values TenantEmailSettings.encryption lists. As in the save:
+	// none is refused beside a username with INVALID_ARGUMENT naming this field.
 	Encryption    string `protobuf:"bytes,10,opt,name=encryption,proto3" json:"encryption,omitempty"`
 	FromName      string `protobuf:"bytes,11,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
 	FromAddress   string `protobuf:"bytes,12,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`

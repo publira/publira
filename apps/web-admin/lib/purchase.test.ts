@@ -1,5 +1,8 @@
 import { PurchaseRevocationReason } from "@publira/api-client/admin/purchase";
-import { PurchaseKind } from "@publira/api-client/admin/types";
+import {
+  InAppPurchaseStore,
+  PurchaseKind,
+} from "@publira/api-client/admin/types";
 import {
   BadRequestSchema,
   Code,
@@ -98,6 +101,7 @@ const purchase = (
   episodeTitle: "Episode 1",
   expiresAt: "",
   id: PURCHASE_ID,
+  inAppPurchaseStore: InAppPurchaseStore.UNSPECIFIED,
   listPrice: 500n,
   price: 500n,
   promotionCode: "",

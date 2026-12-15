@@ -1,3 +1,4 @@
+import { CommentReportReason } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -76,6 +77,7 @@ const adminComment = {
 
 const commentReport = {
   comment: adminComment,
+  commentReportReason: CommentReportReason.SPAM,
   createdAt: "2026-06-03T00:00:00Z",
   note: "Nothing to do with the episode.",
   reason: "spam",
@@ -393,9 +395,33 @@ describe("comment lib", () => {
     });
   });
 
+  it("reads the reason's name from a server that sends no enum", async () => {
+    mockListCommentReports.mockResolvedValue({
+      reports: [
+        {
+          ...commentReport,
+          commentReportReason: CommentReportReason.UNSPECIFIED,
+          reason: "spoiler",
+        },
+      ],
+    });
+
+    const { listCommentReports } = await import("./comment");
+    const result = await listCommentReports("TENANT001", "en");
+
+    expect(result.reports[0]?.reason).toBe("spoiler");
+  });
+
   it("reads a report state and a reason this build does not know as work still waiting", async () => {
     mockListCommentReports.mockResolvedValue({
-      reports: [{ ...commentReport, reason: "impersonation", status: "held" }],
+      reports: [
+        {
+          ...commentReport,
+          commentReportReason: 99,
+          reason: "impersonation",
+          status: "held",
+        },
+      ],
     });
 
     const { listCommentReports } = await import("./comment");

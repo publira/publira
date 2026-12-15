@@ -30,7 +30,7 @@ message AdminAccessTicket {
   string revoked_at = 10;
   string note = 11;
   string created_at = 12;
-  // active | expired | revoked
+  // One of active, expired, revoked.
   string status = 13;
   string id = 14;
 }

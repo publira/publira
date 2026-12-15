@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -297,10 +298,14 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 		if stripePurchase.ReaderEmail != f.alice.Email || stripePurchase.SeriesPublicId != f.seriesA.PublicID || stripePurchase.EpisodePublicId != f.episodeA.PublicID {
 			t.Fatalf("Stripe purchase names %q, %q, %q", stripePurchase.ReaderEmail, stripePurchase.SeriesPublicId, stripePurchase.EpisodePublicId)
 		}
-		if store := byID[third.String()]; store.Store != "app_store" || store.Provider != "" || store.Refundable {
-			t.Fatalf("store purchase = %+v, want an unrefundable app_store one", store)
+		if store := byID[third.String()]; store.InAppPurchaseStore != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE || store.Provider != "" || store.Refundable {
+			t.Fatalf("store purchase = %+v, want an unrefundable App Store one", store)
 		}
-		if grant := byID[fourth.String()]; grant.Provider != "" || grant.Store != "" || grant.Refundable {
+		// The console of the release before reads the store by its name.
+		if store := byID[third.String()]; store.Store != "app_store" { //nolint:staticcheck // the deprecated field is what this checks is still sent
+			t.Fatalf("store purchase's store name = %q, want app_store", store.Store) //nolint:staticcheck // as above
+		}
+		if grant := byID[fourth.String()]; grant.Provider != "" || grant.InAppPurchaseStore != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED || grant.Refundable {
 			t.Fatalf("purchase without a payment = %+v, want neither a provider nor a store, and unrefundable", grant)
 		}
 	})

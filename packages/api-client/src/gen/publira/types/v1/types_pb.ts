@@ -53,6 +53,11 @@ export type User = Message<"publira.types.v1.User"> & {
   name: string;
 
   /**
+   * The account's role: in the public and admin APIs, one of the roles
+   * publira.admin.v1.TenantMember.role lists, empty for an account with none;
+   * in the platform API, one of the roles
+   * publira.platform.v1.PlatformOperator.role lists.
+   *
    * @generated from field: string role = 3;
    */
   role: string;
@@ -804,6 +809,9 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
   readingPeriodHours: number;
 
   /**
+   * One of draft, scheduled, published. Every other field that names where an
+   * episode's publication stands points here.
+   *
    * @generated from field: string status = 6;
    */
   status: string;
@@ -1716,6 +1724,8 @@ export type PageVersion = Message<"publira.types.v1.PageVersion"> & {
   authorUserId: string;
 
   /**
+   * One of draft, published.
+   *
    * @generated from field: string status = 6;
    */
   status: string;

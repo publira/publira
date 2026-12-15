@@ -88,7 +88,7 @@ export type AdminAccessTicket = Message<"publira.admin.v1.AdminAccessTicket"> & 
   createdAt: string;
 
   /**
-   * active | expired | revoked
+   * One of active, expired, revoked.
    *
    * @generated from field: string status = 13;
    */

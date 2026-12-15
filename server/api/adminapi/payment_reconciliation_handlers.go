@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/csvexport"
@@ -486,16 +487,17 @@ func purchaseExportItem(row dbmodels.ListPurchasesForExportRow) (string, string)
 
 func paymentReconciliationToProto(run dbmodels.PaymentReconciliation) *publiraadminv1.PaymentReconciliation {
 	out := &publiraadminv1.PaymentReconciliation{
-		Id:            run.ID.String(),
-		Provider:      run.Provider.String,
-		Store:         run.Store.String,
-		StartDate:     run.StartDate.Format(time.DateOnly),
-		EndDate:       run.EndDate.Format(time.DateOnly),
-		StartedAt:     run.StartedAt.UTC().Format(time.RFC3339),
-		RecordCount:   int64(run.RecordCount.Int32),
-		PurchaseCount: int64(run.PurchaseCount.Int32),
-		MatchedCount:  int64(run.MatchedCount.Int32),
-		FindingCount:  int64(run.FindingCount.Int32),
+		Id:                 run.ID.String(),
+		Provider:           run.Provider.String,
+		Store:              run.Store.String, //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it
+		InAppPurchaseStore: protomapper.InAppPurchaseStoreFromStored(run.Store.String),
+		StartDate:          run.StartDate.Format(time.DateOnly),
+		EndDate:            run.EndDate.Format(time.DateOnly),
+		StartedAt:          run.StartedAt.UTC().Format(time.RFC3339),
+		RecordCount:        int64(run.RecordCount.Int32),
+		PurchaseCount:      int64(run.PurchaseCount.Int32),
+		MatchedCount:       int64(run.MatchedCount.Int32),
+		FindingCount:       int64(run.FindingCount.Int32),
 	}
 	switch {
 	case run.FinishedAt.Valid && run.Failure.Valid:

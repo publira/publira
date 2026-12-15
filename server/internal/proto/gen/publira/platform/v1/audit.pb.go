@@ -24,19 +24,22 @@ const (
 type PlatformAuditLog struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	ActorUserPublicId string                 `protobuf:"bytes,1,opt,name=actor_user_public_id,json=actorUserPublicId,proto3" json:"actor_user_public_id,omitempty"`
-	ActorRole         string                 `protobuf:"bytes,2,opt,name=actor_role,json=actorRole,proto3" json:"actor_role,omitempty"`
-	TenantPublicId    string                 `protobuf:"bytes,3,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
-	Action            string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
-	TargetType        string                 `protobuf:"bytes,5,opt,name=target_type,json=targetType,proto3" json:"target_type,omitempty"`
-	TargetId          string                 `protobuf:"bytes,6,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	TargetPublicId    string                 `protobuf:"bytes,14,opt,name=target_public_id,json=targetPublicId,proto3" json:"target_public_id,omitempty"`
-	Outcome           string                 `protobuf:"bytes,7,opt,name=outcome,proto3" json:"outcome,omitempty"`
-	Reason            string                 `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
-	ClientIp          string                 `protobuf:"bytes,9,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
-	CreatedAt         string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	ActorName         string                 `protobuf:"bytes,11,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
-	TenantName        string                 `protobuf:"bytes,12,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
-	TargetName        string                 `protobuf:"bytes,13,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
+	// One of the roles PlatformOperator.role lists for an entry an operator
+	// produced, or system for one publiractl did.
+	ActorRole      string `protobuf:"bytes,2,opt,name=actor_role,json=actorRole,proto3" json:"actor_role,omitempty"`
+	TenantPublicId string `protobuf:"bytes,3,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
+	Action         string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	TargetType     string `protobuf:"bytes,5,opt,name=target_type,json=targetType,proto3" json:"target_type,omitempty"`
+	TargetId       string `protobuf:"bytes,6,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	TargetPublicId string `protobuf:"bytes,14,opt,name=target_public_id,json=targetPublicId,proto3" json:"target_public_id,omitempty"`
+	// One of the values publira.admin.v1.AdminAuditLog.outcome lists.
+	Outcome    string `protobuf:"bytes,7,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	Reason     string `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
+	ClientIp   string `protobuf:"bytes,9,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	CreatedAt  string `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ActorName  string `protobuf:"bytes,11,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
+	TenantName string `protobuf:"bytes,12,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
+	TargetName string `protobuf:"bytes,13,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
 	// The tenant's domain and console host as the entry kept them, on the
 	// entries of a tenant's deletion, which outlive the tenant. Empty on every
 	// other entry.

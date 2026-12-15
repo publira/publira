@@ -42,7 +42,7 @@ type AdminAccessTicket struct {
 	RevokedAt string `protobuf:"bytes,10,opt,name=revoked_at,json=revokedAt,proto3" json:"revoked_at,omitempty"`
 	Note      string `protobuf:"bytes,11,opt,name=note,proto3" json:"note,omitempty"`
 	CreatedAt string `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// active | expired | revoked
+	// One of active, expired, revoked.
 	Status        string `protobuf:"bytes,13,opt,name=status,proto3" json:"status,omitempty"`
 	Id            string `protobuf:"bytes,14,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields

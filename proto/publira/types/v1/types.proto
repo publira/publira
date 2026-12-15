@@ -19,6 +19,10 @@ message TenantContext {
 message User {
   string public_id = 1;
   string name = 2;
+  // The account's role: in the public and admin APIs, one of the roles
+  // publira.admin.v1.TenantMember.role lists, empty for an account with none;
+  // in the platform API, one of the roles
+  // publira.platform.v1.PlatformOperator.role lists.
   string role = 3;
   // The reader's own birth date as YYYY-MM-DD, empty when they have given
   // none. Set where a User stands for the account the request authenticated
@@ -312,6 +316,8 @@ message Episode {
   int32 order_index = 3;
   int32 price = 4;
   int32 reading_period_hours = 5;
+  // One of draft, scheduled, published. Every other field that names where an
+  // episode's publication stands points here.
   string status = 6;
   string scheduled_at = 7;
   string published_at = 8;
@@ -650,6 +656,7 @@ message PageVersion {
   int32 version_number = 3;
   string content_markdown = 4;
   string author_user_id = 5;
+  // One of draft, published.
   string status = 6;
   string publish_at = 7;
   string created_at = 8;

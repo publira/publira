@@ -1,3 +1,4 @@
+import { CommentReportReason as RpcCommentReportReason } from "@publira/api-client/admin/types";
 import type {
   AdminComment,
   CommentReport,
@@ -134,6 +135,7 @@ type RawComment = Pick<
 type RawCommentReport = Pick<
   CommentReport,
   | "comment"
+  | "commentReportReason"
   | "createdAt"
   | "note"
   | "reason"
@@ -160,14 +162,36 @@ const isCommentReportStatus = (raw: string): raw is CommentReportStatus =>
 const toCommentReportStatus = (raw: string): CommentReportStatus =>
   isCommentReportStatus(raw) ? raw : "open";
 
-const toCommentReportReason = (raw: string): CommentReportReason => {
+const commentReportReasons: Partial<
+  Record<RpcCommentReportReason, CommentReportReason>
+> = {
+  [RpcCommentReportReason.SPAM]: "spam",
+  [RpcCommentReportReason.ABUSE]: "abuse",
+  [RpcCommentReportReason.SPOILER]: "spoiler",
+  [RpcCommentReportReason.OTHER]: "other",
+};
+
+const toCommentReportReason = ({
+  commentReportReason,
+  reason,
+}: Pick<
+  RawCommentReport,
+  "commentReportReason" | "reason"
+>): CommentReportReason => {
+  const known = commentReportReasons[commentReportReason];
+
+  if (known) {
+    return known;
+  }
+
+  // A server of v0.9.0 or earlier sends only the reason's name.
   if (
-    raw === "spam" ||
-    raw === "abuse" ||
-    raw === "spoiler" ||
-    raw === "other"
+    reason === "spam" ||
+    reason === "abuse" ||
+    reason === "spoiler" ||
+    reason === "other"
   ) {
-    return raw;
+    return reason;
   }
 
   return "unknown";
@@ -237,7 +261,7 @@ const mapCommentReport = (item: RawCommentReport): CommentReportItem => ({
   comment: item.comment ? mapComment(item.comment) : missingReportedComment,
   createdAt: item.createdAt ?? "",
   note: item.note ?? "",
-  reason: toCommentReportReason(item.reason ?? ""),
+  reason: toCommentReportReason(item),
   reportId: item.reportId ?? "",
   reporterName: item.reporterName ?? "",
   reporterPublicId: item.reporterPublicId ?? "",

@@ -8,7 +8,10 @@ message PlatformOperator {
   string public_id = 1;
   string name = 2;
   string email = 3;
+  // One of platform_super_admin, platform_operator, platform_auditor. Every
+  // other field that names an operator's role points here.
   string role = 4;
+  // One of the statuses EndUser.status lists.
   string status = 5;
   string created_at = 6;
   // The operator's primary key, which every request that changes an operator
@@ -42,6 +45,7 @@ message GetOperatorResponse {
 message CreateOperatorRequest {
   string name = 1;
   string email = 2;
+  // One of the roles PlatformOperator.role lists.
   string role = 3;
 }
 
@@ -52,6 +56,7 @@ message CreateOperatorResponse {
 message UpdateOperatorRoleRequest {
   reserved 1;
   reserved "public_id";
+  // One of the roles PlatformOperator.role lists.
   string role = 2;
   // The operator's primary key (PlatformOperator.id).
   string operator_id = 3;

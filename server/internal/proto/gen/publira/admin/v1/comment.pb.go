@@ -8,6 +8,7 @@ package publiraadminv1
 
 import (
 	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	v11 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -100,7 +101,8 @@ type AdminComment struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
 	Body     string                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
-	// One of pending, published, hidden, withdrawn.
+	// One of pending, published, hidden, withdrawn. Every other field that
+	// names where a comment stands points here.
 	Status    string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt string `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When the comment first became publicly readable, which is empty for one
@@ -332,13 +334,20 @@ type CommentReport struct {
 	// reader-facing ever names a report, so there is no identifier here to keep
 	// out of a URL a reader could see.
 	ReportId string `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	// One of spam, abuse, spoiler, other, as the reporter chose it.
+	// Deprecated: Use `comment_report_reason`, which v0.9.0 does not send. The
+	// reason's name (spam, abuse, spoiler, other). The second release after
+	// v0.9.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
 	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The reason the reporter chose.
+	CommentReportReason v11.CommentReportReason `protobuf:"varint,10,opt,name=comment_report_reason,json=commentReportReason,proto3,enum=publira.v1.CommentReportReason" json:"comment_report_reason,omitempty"`
 	// What the reporter added in their own words. Usually empty: the reason on
 	// its own is a complete report.
 	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
 	// One of open, resolved, rejected. Only an open report counts towards the
-	// automatic removal threshold.
+	// automatic removal threshold. Every other field that names where a report
+	// stands points here.
 	Status    string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When staff decided this report. Empty while it is open.
@@ -389,11 +398,19 @@ func (x *CommentReport) GetReportId() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
 func (x *CommentReport) GetReason() string {
 	if x != nil {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *CommentReport) GetCommentReportReason() v11.CommentReportReason {
+	if x != nil {
+		return x.CommentReportReason
+	}
+	return v11.CommentReportReason(0)
 }
 
 func (x *CommentReport) GetNote() string {
@@ -449,7 +466,7 @@ func (x *CommentReport) GetComment() *AdminComment {
 type ListCommentsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// One of pending, published, hidden, withdrawn. Empty lists every state,
+	// One of the statuses AdminComment.status lists. Empty lists every state,
 	// which is the only way to read one episode's whole comment history at once.
 	// Anything else is invalid_argument.
 	Status string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
@@ -1126,8 +1143,9 @@ func (*PurgeCommentResponse) Descriptor() ([]byte, []int) {
 type ListCommentReportsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// One of open, resolved, rejected. Empty lists every state, which is how the
-	// decisions already made are read back. Anything else is invalid_argument.
+	// One of the statuses CommentReport.status lists. Empty lists every state,
+	// which is how the decisions already made are read back. Anything else is
+	// invalid_argument.
 	Status string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
@@ -1262,9 +1280,10 @@ type ResolveCommentReportRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	ReportId string                 `protobuf:"bytes,2,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	// 'resolved' for a report staff agreed with, 'rejected' for one they did
-	// not. Anything else, the empty string included, is invalid_argument: which
-	// way the decision went is the whole content of this call.
+	// Of the statuses CommentReport.status lists, 'resolved' for a report staff
+	// agreed with and 'rejected' for one they did not. Anything else, the empty
+	// string included, is invalid_argument: which way the decision went is the
+	// whole content of this call.
 	Resolution string `protobuf:"bytes,3,opt,name=resolution,proto3" json:"resolution,omitempty"`
 	// Recorded on the audit log row. Optional: the resolution itself is the
 	// decision, and a queue worked one obvious report at a time would otherwise
@@ -1381,7 +1400,7 @@ var File_publira_admin_v1_comment_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_comment_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/admin/v1/comment.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"V\n" +
+	"\x1epublira/admin/v1/comment.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\x1a\x18publira/v1/comment.proto\"V\n" +
 	"\x13AdminCommentCreator\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tpublic_id\x18\x02 \x01(\tR\bpublicId\x12\x12\n" +
@@ -1410,10 +1429,12 @@ const file_publira_admin_v1_comment_proto_rawDesc = "" +
 	"\x0fauthor_is_staff\x18\x11 \x01(\bR\rauthorIsStaff\x12\x0e\n" +
 	"\x02id\x18\x12 \x01(\tR\x02id\x12?\n" +
 	"\acreator\x18\x13 \x01(\v2%.publira.admin.v1.AdminCommentCreatorR\acreator\x12^\n" +
-	"\x1aauthor_icon_image_variants\x18\x14 \x03(\v2!.publira.types.v1.UserIconVariantR\x17authorIconImageVariants\"\xbd\x02\n" +
+	"\x1aauthor_icon_image_variants\x18\x14 \x03(\v2!.publira.types.v1.UserIconVariantR\x17authorIconImageVariants\"\x96\x03\n" +
 	"\rCommentReport\x12\x1b\n" +
-	"\treport_id\x18\x01 \x01(\tR\breportId\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x12\n" +
+	"\treport_id\x18\x01 \x01(\tR\breportId\x12\x1a\n" +
+	"\x06reason\x18\x02 \x01(\tB\x02\x18\x01R\x06reason\x12S\n" +
+	"\x15comment_report_reason\x18\n" +
+	" \x01(\x0e2\x1f.publira.v1.CommentReportReasonR\x13commentReportReason\x12\x12\n" +
 	"\x04note\x18\x03 \x01(\tR\x04note\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
 	"\n" +
@@ -1530,47 +1551,49 @@ var file_publira_admin_v1_comment_proto_goTypes = []any{
 	(*ResolveCommentReportRequest)(nil),  // 17: publira.admin.v1.ResolveCommentReportRequest
 	(*ResolveCommentReportResponse)(nil), // 18: publira.admin.v1.ResolveCommentReportResponse
 	(*v1.UserIconVariant)(nil),           // 19: publira.types.v1.UserIconVariant
-	(*v1.TenantContext)(nil),             // 20: publira.types.v1.TenantContext
+	(v11.CommentReportReason)(0),         // 20: publira.v1.CommentReportReason
+	(*v1.TenantContext)(nil),             // 21: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_comment_proto_depIdxs = []int32{
 	0,  // 0: publira.admin.v1.AdminComment.creator:type_name -> publira.admin.v1.AdminCommentCreator
 	19, // 1: publira.admin.v1.AdminComment.author_icon_image_variants:type_name -> publira.types.v1.UserIconVariant
-	1,  // 2: publira.admin.v1.CommentReport.comment:type_name -> publira.admin.v1.AdminComment
-	20, // 3: publira.admin.v1.ListCommentsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 4: publira.admin.v1.ListCommentsResponse.comments:type_name -> publira.admin.v1.AdminComment
-	20, // 5: publira.admin.v1.CountPendingCommentsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	20, // 6: publira.admin.v1.ApproveCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 7: publira.admin.v1.ApproveCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
-	20, // 8: publira.admin.v1.HideCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 9: publira.admin.v1.HideCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
-	20, // 10: publira.admin.v1.RestoreCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 11: publira.admin.v1.RestoreCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
-	20, // 12: publira.admin.v1.PurgeCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	20, // 13: publira.admin.v1.ListCommentReportsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 14: publira.admin.v1.ListCommentReportsResponse.reports:type_name -> publira.admin.v1.CommentReport
-	20, // 15: publira.admin.v1.ResolveCommentReportRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 16: publira.admin.v1.ResolveCommentReportResponse.report:type_name -> publira.admin.v1.CommentReport
-	3,  // 17: publira.admin.v1.AdminCommentService.ListComments:input_type -> publira.admin.v1.ListCommentsRequest
-	5,  // 18: publira.admin.v1.AdminCommentService.CountPendingComments:input_type -> publira.admin.v1.CountPendingCommentsRequest
-	7,  // 19: publira.admin.v1.AdminCommentService.ApproveComment:input_type -> publira.admin.v1.ApproveCommentRequest
-	9,  // 20: publira.admin.v1.AdminCommentService.HideComment:input_type -> publira.admin.v1.HideCommentRequest
-	11, // 21: publira.admin.v1.AdminCommentService.RestoreComment:input_type -> publira.admin.v1.RestoreCommentRequest
-	13, // 22: publira.admin.v1.AdminCommentService.PurgeComment:input_type -> publira.admin.v1.PurgeCommentRequest
-	15, // 23: publira.admin.v1.AdminCommentService.ListCommentReports:input_type -> publira.admin.v1.ListCommentReportsRequest
-	17, // 24: publira.admin.v1.AdminCommentService.ResolveCommentReport:input_type -> publira.admin.v1.ResolveCommentReportRequest
-	4,  // 25: publira.admin.v1.AdminCommentService.ListComments:output_type -> publira.admin.v1.ListCommentsResponse
-	6,  // 26: publira.admin.v1.AdminCommentService.CountPendingComments:output_type -> publira.admin.v1.CountPendingCommentsResponse
-	8,  // 27: publira.admin.v1.AdminCommentService.ApproveComment:output_type -> publira.admin.v1.ApproveCommentResponse
-	10, // 28: publira.admin.v1.AdminCommentService.HideComment:output_type -> publira.admin.v1.HideCommentResponse
-	12, // 29: publira.admin.v1.AdminCommentService.RestoreComment:output_type -> publira.admin.v1.RestoreCommentResponse
-	14, // 30: publira.admin.v1.AdminCommentService.PurgeComment:output_type -> publira.admin.v1.PurgeCommentResponse
-	16, // 31: publira.admin.v1.AdminCommentService.ListCommentReports:output_type -> publira.admin.v1.ListCommentReportsResponse
-	18, // 32: publira.admin.v1.AdminCommentService.ResolveCommentReport:output_type -> publira.admin.v1.ResolveCommentReportResponse
-	25, // [25:33] is the sub-list for method output_type
-	17, // [17:25] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	20, // 2: publira.admin.v1.CommentReport.comment_report_reason:type_name -> publira.v1.CommentReportReason
+	1,  // 3: publira.admin.v1.CommentReport.comment:type_name -> publira.admin.v1.AdminComment
+	21, // 4: publira.admin.v1.ListCommentsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 5: publira.admin.v1.ListCommentsResponse.comments:type_name -> publira.admin.v1.AdminComment
+	21, // 6: publira.admin.v1.CountPendingCommentsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 7: publira.admin.v1.ApproveCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 8: publira.admin.v1.ApproveCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
+	21, // 9: publira.admin.v1.HideCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 10: publira.admin.v1.HideCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
+	21, // 11: publira.admin.v1.RestoreCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	1,  // 12: publira.admin.v1.RestoreCommentResponse.comment:type_name -> publira.admin.v1.AdminComment
+	21, // 13: publira.admin.v1.PurgeCommentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 14: publira.admin.v1.ListCommentReportsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	2,  // 15: publira.admin.v1.ListCommentReportsResponse.reports:type_name -> publira.admin.v1.CommentReport
+	21, // 16: publira.admin.v1.ResolveCommentReportRequest.tenant:type_name -> publira.types.v1.TenantContext
+	2,  // 17: publira.admin.v1.ResolveCommentReportResponse.report:type_name -> publira.admin.v1.CommentReport
+	3,  // 18: publira.admin.v1.AdminCommentService.ListComments:input_type -> publira.admin.v1.ListCommentsRequest
+	5,  // 19: publira.admin.v1.AdminCommentService.CountPendingComments:input_type -> publira.admin.v1.CountPendingCommentsRequest
+	7,  // 20: publira.admin.v1.AdminCommentService.ApproveComment:input_type -> publira.admin.v1.ApproveCommentRequest
+	9,  // 21: publira.admin.v1.AdminCommentService.HideComment:input_type -> publira.admin.v1.HideCommentRequest
+	11, // 22: publira.admin.v1.AdminCommentService.RestoreComment:input_type -> publira.admin.v1.RestoreCommentRequest
+	13, // 23: publira.admin.v1.AdminCommentService.PurgeComment:input_type -> publira.admin.v1.PurgeCommentRequest
+	15, // 24: publira.admin.v1.AdminCommentService.ListCommentReports:input_type -> publira.admin.v1.ListCommentReportsRequest
+	17, // 25: publira.admin.v1.AdminCommentService.ResolveCommentReport:input_type -> publira.admin.v1.ResolveCommentReportRequest
+	4,  // 26: publira.admin.v1.AdminCommentService.ListComments:output_type -> publira.admin.v1.ListCommentsResponse
+	6,  // 27: publira.admin.v1.AdminCommentService.CountPendingComments:output_type -> publira.admin.v1.CountPendingCommentsResponse
+	8,  // 28: publira.admin.v1.AdminCommentService.ApproveComment:output_type -> publira.admin.v1.ApproveCommentResponse
+	10, // 29: publira.admin.v1.AdminCommentService.HideComment:output_type -> publira.admin.v1.HideCommentResponse
+	12, // 30: publira.admin.v1.AdminCommentService.RestoreComment:output_type -> publira.admin.v1.RestoreCommentResponse
+	14, // 31: publira.admin.v1.AdminCommentService.PurgeComment:output_type -> publira.admin.v1.PurgeCommentResponse
+	16, // 32: publira.admin.v1.AdminCommentService.ListCommentReports:output_type -> publira.admin.v1.ListCommentReportsResponse
+	18, // 33: publira.admin.v1.AdminCommentService.ResolveCommentReport:output_type -> publira.admin.v1.ResolveCommentReportResponse
+	26, // [26:34] is the sub-list for method output_type
+	18, // [18:26] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_comment_proto_init() }

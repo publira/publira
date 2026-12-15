@@ -27,6 +27,7 @@ import {
   cursorPageTokens,
   emptyCursorPageTokens,
 } from "./cursor-page";
+import { inAppPurchaseStoreName } from "./in-app-purchase-store";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -166,6 +167,7 @@ type RawPurchase = Pick<
   | "episodeTitle"
   | "expiresAt"
   | "id"
+  | "inAppPurchaseStore"
   | "kind"
   | "listPrice"
   | "price"
@@ -250,7 +252,7 @@ export const mapPurchase = (item: RawPurchase): PurchaseItem => ({
   revokedAt: item.revokedAt,
   seriesPublicId: item.seriesPublicId,
   seriesTitle: item.seriesTitle,
-  store: item.store,
+  store: inAppPurchaseStoreName(item),
   taxAmount: item.taxAmount ?? null,
   taxRateBps: item.taxRateBps ?? null,
   test: item.test,

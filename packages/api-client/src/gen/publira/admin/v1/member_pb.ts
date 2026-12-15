@@ -36,14 +36,15 @@ export type TenantMember = Message<"publira.admin.v1.TenantMember"> & {
   email: string;
 
   /**
-   * tenant_admin | tenant_editor | tenant_auditor
+   * One of tenant_admin, tenant_editor, tenant_auditor. Every other field
+   * that names a console role on a tenant points here.
    *
    * @generated from field: string role = 4;
    */
   role: string;
 
   /**
-   * active | suspended | inactive
+   * One of the statuses publira.platform.v1.EndUser.status lists.
    *
    * @generated from field: string status = 5;
    */
@@ -146,7 +147,7 @@ export type UpdateTenantMemberRoleRequest = Message<"publira.admin.v1.UpdateTena
   tenant?: TenantContext | undefined;
 
   /**
-   * tenant_admin | tenant_editor | tenant_auditor
+   * One of the roles TenantMember.role lists.
    *
    * @generated from field: string role = 3;
    */
@@ -247,7 +248,8 @@ export type TenantAdminInvitation = Message<"publira.admin.v1.TenantAdminInvitat
   email: string;
 
   /**
-   * pending | accepted | canceled | expired
+   * One of pending, accepted, canceled, expired. Every other field that names
+   * where an invitation to a tenant stands points here.
    *
    * @generated from field: string status = 3;
    */
@@ -282,8 +284,8 @@ export type TenantAdminInvitation = Message<"publira.admin.v1.TenantAdminInvitat
   canceledAt: string;
 
   /**
-   * The role accepting the invitation grants:
-   * tenant_admin | tenant_editor | tenant_auditor
+   * The role accepting the invitation grants, one of the roles
+   * TenantMember.role lists.
    *
    * @generated from field: string role = 8;
    */
@@ -382,7 +384,7 @@ export type CreateTenantAdminInvitationRequest = Message<"publira.admin.v1.Creat
   email: string;
 
   /**
-   * tenant_admin | tenant_editor | tenant_auditor. Empty is tenant_admin.
+   * One of the roles TenantMember.role lists. Empty is tenant_admin.
    *
    * @generated from field: string role = 3;
    */
@@ -451,7 +453,7 @@ export type AddTenantMemberRequest = Message<"publira.admin.v1.AddTenantMemberRe
   email: string;
 
   /**
-   * tenant_admin | tenant_editor | tenant_auditor
+   * One of the roles TenantMember.role lists.
    *
    * @generated from field: string role = 3;
    */

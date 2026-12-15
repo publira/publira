@@ -31,6 +31,7 @@ import {
   cursorPageTokens,
   emptyCursorPageTokens,
 } from "./cursor-page";
+import { inAppPurchaseStoreName } from "./in-app-purchase-store";
 import { getMessagesFor } from "./messages";
 import { buildQueryString } from "./query-string";
 import { getAccessToken } from "./session";
@@ -220,6 +221,7 @@ type RawReconciliation = Pick<
   | "findingCount"
   | "finishedAt"
   | "id"
+  | "inAppPurchaseStore"
   | "matchedCount"
   | "provider"
   | "purchaseCount"
@@ -249,7 +251,7 @@ export const mapReconciliation = (
   // done.
   status:
     statusValues[run.status] ?? (run.finishedAt ? "succeeded" : "pending"),
-  store: run.store,
+  store: inAppPurchaseStoreName(run),
 });
 
 /** The generated `PaymentReconciliationFinding` fields {@link mapFinding} reads. */

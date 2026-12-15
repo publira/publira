@@ -5,6 +5,7 @@ package publira.admin.v1;
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 import "publira/types/v1/types.proto";
+import "publira/v1/comment.proto";
 
 // The credit a comment's author holds on the episode the comment is on.
 //
@@ -29,7 +30,8 @@ message AdminCommentCreator {
 message AdminComment {
   string public_id = 1;
   string body = 2;
-  // One of pending, published, hidden, withdrawn.
+  // One of pending, published, hidden, withdrawn. Every other field that
+  // names where a comment stands points here.
   string status = 3;
   string created_at = 4;
   // When the comment first became publicly readable, which is empty for one
@@ -88,13 +90,18 @@ message CommentReport {
   // reader-facing ever names a report, so there is no identifier here to keep
   // out of a URL a reader could see.
   string report_id = 1;
-  // One of spam, abuse, spoiler, other, as the reporter chose it.
-  string reason = 2;
+  // Deprecated: Use `comment_report_reason`, which v0.9.0 does not send. The
+  // reason's name (spam, abuse, spoiler, other). The second release after
+  // v0.9.0 may remove it.
+  string reason = 2 [deprecated = true];
+  // The reason the reporter chose.
+  publira.v1.CommentReportReason comment_report_reason = 10;
   // What the reporter added in their own words. Usually empty: the reason on
   // its own is a complete report.
   string note = 3;
   // One of open, resolved, rejected. Only an open report counts towards the
-  // automatic removal threshold.
+  // automatic removal threshold. Every other field that names where a report
+  // stands points here.
   string status = 4;
   string created_at = 5;
   // When staff decided this report. Empty while it is open.
@@ -109,7 +116,7 @@ message CommentReport {
 // Cursor pagination. Field shape and token rules: proto/README.md.
 message ListCommentsRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // One of pending, published, hidden, withdrawn. Empty lists every state,
+  // One of the statuses AdminComment.status lists. Empty lists every state,
   // which is the only way to read one episode's whole comment history at once.
   // Anything else is invalid_argument.
   string status = 2;
@@ -208,8 +215,9 @@ message PurgeCommentResponse {}
 // Cursor pagination. Field shape and token rules: proto/README.md.
 message ListCommentReportsRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // One of open, resolved, rejected. Empty lists every state, which is how the
-  // decisions already made are read back. Anything else is invalid_argument.
+  // One of the statuses CommentReport.status lists. Empty lists every state,
+  // which is how the decisions already made are read back. Anything else is
+  // invalid_argument.
   string status = 2;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 3;
@@ -229,9 +237,10 @@ message ListCommentReportsResponse {
 message ResolveCommentReportRequest {
   publira.types.v1.TenantContext tenant = 1;
   string report_id = 2;
-  // 'resolved' for a report staff agreed with, 'rejected' for one they did
-  // not. Anything else, the empty string included, is invalid_argument: which
-  // way the decision went is the whole content of this call.
+  // Of the statuses CommentReport.status lists, 'resolved' for a report staff
+  // agreed with and 'rejected' for one they did not. Anything else, the empty
+  // string included, is invalid_argument: which way the decision went is the
+  // whole content of this call.
   string resolution = 3;
   // Recorded on the audit log row. Optional: the resolution itself is the
   // decision, and a queue worked one obvious report at a time would otherwise

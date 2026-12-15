@@ -23,10 +23,11 @@ const (
 )
 
 type AdminTenantUser struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PublicId      string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
+	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// One of the roles TenantMember.role lists.
+	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -218,7 +219,7 @@ type AdminReader struct {
 	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
 	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Email    string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// One of active, suspended, inactive.
+	// One of the statuses publira.platform.v1.EndUser.status lists.
 	Status    string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When the reader confirmed their address. Empty until they have.
@@ -228,9 +229,8 @@ type AdminReader struct {
 	// reader who asks for it to be corrected.
 	BirthDate string `protobuf:"bytes,8,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	Id        string `protobuf:"bytes,9,opt,name=id,proto3" json:"id,omitempty"`
-	// The highest console role the account holds — tenant_admin, tenant_editor,
-	// or tenant_auditor — as TenantMember.role names it. Empty for an account
-	// with none.
+	// The highest console role the account holds, one of the roles
+	// TenantMember.role lists. Empty for an account with none.
 	Role string `protobuf:"bytes,10,opt,name=role,proto3" json:"role,omitempty"`
 	// The account's icon as it shows it now, the way the storefront renders it
 	// next to the account's comments. Empty for an account that shows none.
@@ -359,8 +359,8 @@ type ListReadersRequest struct {
 	// Matches a substring of the name or the email, ignoring case. Empty lists
 	// every reader.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
-	// One of active, suspended, inactive. Empty lists every status. Anything
-	// else is invalid_argument.
+	// One of the statuses publira.platform.v1.EndUser.status lists. Empty lists
+	// every status. Anything else is invalid_argument.
 	Status string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`

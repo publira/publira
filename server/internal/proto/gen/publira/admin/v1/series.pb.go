@@ -1790,7 +1790,8 @@ type EpisodePublication struct {
 	SeriesTitle     string                 `protobuf:"bytes,2,opt,name=series_title,json=seriesTitle,proto3" json:"series_title,omitempty"`
 	EpisodePublicId string                 `protobuf:"bytes,3,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	EpisodeTitle    string                 `protobuf:"bytes,4,opt,name=episode_title,json=episodeTitle,proto3" json:"episode_title,omitempty"`
-	// "scheduled" or "published".
+	// "scheduled" or "published", of the statuses publira.types.v1.Episode.status
+	// lists.
 	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
 	// The RFC 3339 instant a published episode was published, or a scheduled
 	// one is to be.

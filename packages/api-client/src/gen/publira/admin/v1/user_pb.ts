@@ -29,6 +29,8 @@ export type AdminTenantUser = Message<"publira.admin.v1.AdminTenantUser"> & {
   name: string;
 
   /**
+   * One of the roles TenantMember.role lists.
+   *
    * @generated from field: string role = 3;
    */
   role: string;
@@ -124,7 +126,7 @@ export type AdminReader = Message<"publira.admin.v1.AdminReader"> & {
   email: string;
 
   /**
-   * One of active, suspended, inactive.
+   * One of the statuses publira.platform.v1.EndUser.status lists.
    *
    * @generated from field: string status = 4;
    */
@@ -157,9 +159,8 @@ export type AdminReader = Message<"publira.admin.v1.AdminReader"> & {
   id: string;
 
   /**
-   * The highest console role the account holds — tenant_admin, tenant_editor,
-   * or tenant_auditor — as TenantMember.role names it. Empty for an account
-   * with none.
+   * The highest console role the account holds, one of the roles
+   * TenantMember.role lists. Empty for an account with none.
    *
    * @generated from field: string role = 10;
    */
@@ -212,8 +213,8 @@ export type ListReadersRequest = Message<"publira.admin.v1.ListReadersRequest"> 
   query: string;
 
   /**
-   * One of active, suspended, inactive. Empty lists every status. Anything
-   * else is invalid_argument.
+   * One of the statuses publira.platform.v1.EndUser.status lists. Empty lists
+   * every status. Anything else is invalid_argument.
    *
    * @generated from field: string status = 3;
    */
