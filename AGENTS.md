@@ -50,10 +50,6 @@ A passage that a doc comment or a test already carries is deleted outright rathe
 
 No lint covers this — no tool can tell reference from reasoning. A README section that predates the rule is a leftover, not a precedent: move it to the code or the test rather than writing a neighbour for it.
 
-## What a code comment holds
-
-A comment gives this repository's reason for the code beside it — why a value is what it is, what a naive alternative would break, what was measured — and leaves out what the code, an identifier, or the documentation of the API it calls already says, and the alternatives rejected and the history of the change, which belong in the pull request body. No lint covers this; it is a review judgement, and the full rule is in the `coding-standards` skill.
-
 ## User documentation: `docs/`
 
 `docs/en/` and its translations beside it hold the pages the website publishes under `/docs/`, and [`docs/README.md`](docs/README.md) is the contract they are read by: the names, the URLs they map to, the frontmatter, the link rules, and how a translation follows `docs/en/`.
@@ -178,13 +174,13 @@ Skills owned by this repository live under `skills/*`; `.agents/skills/*` and `.
 
 | Skill | Purpose |
 | --- | --- |
-| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog, code comments) |
+| `skills/coding-standards` | Full text of the coding standards this file only states as norms (environment variables, TypeScript on Node.js, React Effects, date and time, Next.js cache, the pnpm catalog) |
 | `skills/dev-env-profile` | Prepare or verify the isolated local development profile before worktree development |
 | `skills/organize-github-issues` | Create and normalize GitHub Issues with consistent types, fields, labels, and hierarchy |
 | `skills/release` | Cut a release: choose the version, make the release commit, tag it, and check what the `Release notes` workflow published |
 | `skills/writing-standards` | Full text of the writing standards this file only states as norms (documentation pages and their translations, each translated tree's language, copy that announces a missing feature) |
 
-Claude Code loads this file at the start of every session, and a nested `AGENTS.md` once it reads a file in that directory, so every line here is loaded in every session. A coding standard therefore keeps only its norm and its enforcement here; its decision flow, tables, and NG/OK examples belong to the `coding-standards` skill. Do not link to a skill's files from here — a skill reaches the agent through its own `name` and `description`, and a path in this file only makes the same content get read twice.
+Claude Code loads this file at the start of every session, and a nested `AGENTS.md` once it reads a file in that directory, so every line here is loaded in every session. A standard a skill carries is therefore not restated here, not even as its norm, and a skill's files are not linked from here: a skill reaches the agent through its own `name` and `description`, and a second copy or a path here only makes the same rule get read twice. A norm here that a skill already carries is a leftover, not a precedent.
 
 No `CLAUDE.md` is kept anywhere in the repository: while one sits in the working directory or above it, Claude Code reads the `CLAUDE.md` files alone, so a single shim hides every `AGENTS.md` it does not import.
 
