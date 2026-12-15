@@ -428,7 +428,7 @@ func TestWorkerStartsWithOnlySecretsAndInfrastructure(t *testing.T) {
 }
 
 // Two replicas that split the queues between them, one hosting the Outbox
-// drain alone and one the other three queues, process every kind of work one
+// drain alone and one every other queue, process every kind of work one
 // replica hosting every queue does, each on its own queues alone. River's
 // elected leader enqueues every periodic job whatever it hosts itself, so
 // which replica starts first decides which of them enqueues the other's jobs,

@@ -48,8 +48,8 @@ func (r *recordingReaderRenderer) Render(_ context.Context, request emailrendere
 	return emailrenderer.Email{HTML: "<p>Reader</p>"}, nil
 }
 
-// readerEmailEnv is a tenant with somewhere to send through, which is what every
-// reader auth mail needs before its own row is looked at.
+// newReaderEmailEnv seeds a tenant with somewhere to send through, which is what
+// every reader auth mail needs before its own row is looked at.
 func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
 	t.Helper()
 	// The links asserted below are on the default scheme, whatever the shell

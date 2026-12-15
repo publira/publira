@@ -65,8 +65,9 @@ func (PurgeRankingSnapshotsArgs) InsertOpts() river.InsertOpts {
 	return purgeInsertOpts(rankingSnapshotPurgeInterval)
 }
 
-// PurgeMfaChallengesArgs deletes the spent admin MFA challenges whose tokens
-// have expired, and the passkey ceremonies left unfinished past their expiry.
+// PurgeMfaChallengesArgs deletes the spent MFA challenges of the tenant and
+// platform users alike, the passkey ceremonies left unfinished, and the
+// signed-out sessions, once each has expired.
 type PurgeMfaChallengesArgs struct{}
 
 func (PurgeMfaChallengesArgs) Kind() string { return kindPurgeMfaChallenges }

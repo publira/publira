@@ -39,9 +39,10 @@ var usedChallengeTables = []struct {
 	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at"},
 }
 
-// Purger deletes the spent challenges whose tokens have expired. Its database
-// connection must use a role that reaches every tenant, because one run spans
-// every tenant: [dbroles.RequireEveryTenant] refuses any other.
+// Purger deletes the expired spent MFA challenges, unfinished passkey
+// ceremonies, and signed-out sessions. Its database connection must use a role
+// that reaches every tenant, because one run spans every tenant:
+// [dbroles.RequireEveryTenant] refuses any other.
 type Purger struct {
 	db *sql.DB
 }
@@ -75,10 +76,9 @@ func New(db *sql.DB) *Purger {
 	return &Purger{db: db}
 }
 
-// Run deletes every spent challenge whose token expired before opts.Cutoff, in
-// chunks of opts.ChunkSize. Each chunk commits on its own: a cancelled or
-// timed-out run keeps the chunks it already finished, and the next run resumes
-// from there.
+// Run deletes every row whose expires_at is before opts.Cutoff, in chunks of
+// opts.ChunkSize. Each chunk commits on its own: a cancelled or timed-out run
+// keeps the chunks it already finished, and the next run resumes from there.
 func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 	if p == nil || p.db == nil {
 		return Result{}, errors.New("mfa challenge purge requires a database")

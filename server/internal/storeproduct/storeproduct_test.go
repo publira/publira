@@ -22,9 +22,6 @@ func TestProductID(t *testing.T) {
 	}
 }
 
-// googlePlayProductID is what Google Play accepts as a product ID: digits,
-// lowercase letters, underscores, and periods, starting with a digit or a
-// lowercase letter.
 func TestTipProductIDIsApartFromTheEpisodeProductOfTheSamePrice(t *testing.T) {
 	if got, want := TipProductID(300), "tip_300"; got != want {
 		t.Fatalf("TipProductID(300) = %q, want %q", got, want)
@@ -37,6 +34,9 @@ func TestTipProductIDIsApartFromTheEpisodeProductOfTheSamePrice(t *testing.T) {
 	}
 }
 
+// googlePlayProductID is what Google Play accepts as a product ID: digits,
+// lowercase letters, underscores, and periods, starting with a digit or a
+// lowercase letter.
 var googlePlayProductID = regexp.MustCompile(`^[0-9a-z][0-9a-z_.]*$`)
 
 func TestCoinPackProductIDIsOneGooglePlayAccepts(t *testing.T) {

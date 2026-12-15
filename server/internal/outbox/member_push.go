@@ -127,11 +127,10 @@ var defaultMemberPushPaging = memberPushPaging{
 // The message is the tenant's own content rather than copy. An episode's title
 // is the series and its body the episode, the same for every recipient. An
 // announcement's title is the one on that recipient's notification row, in
-// their language, and its body is empty. The server holds no message catalog
-// in Go — the localized copy this repository owns is rendered by the email
-// renderer for mail and compiled into the app for screens — and a title
-// rendered in the tenant's language would reach a reader whose device is set
-// to another one. Content is what both readers can read.
+// their language, and its body is empty. Unlike mail, a notification takes no
+// copy from the shared catalog that internal/locale renders: a title rendered
+// in the tenant's language would reach a reader whose device is set to another
+// one. Content is what both readers can read.
 func NewMemberPushNotificationHandler(cfg PushHandlerConfig) Handler {
 	if cfg.DB == nil {
 		// Reported per event rather than at registration, and as [Blocked]
