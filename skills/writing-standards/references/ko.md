@@ -1,6 +1,6 @@
 # Writing Korean pages
 
-How a page under `docs/ko/` is written. What every translated page keeps from its English page, and how it is kept in step, is in [`docs/AGENTS.md`](../AGENTS.md#translating-a-page).
+How a page under `docs/ko/` is written. What every translated page keeps from its English page, and how it is kept in step, is in [Translating a page](doc-pages.md#translating-a-page).
 
 Korean pages are written in 합니다체, with standard Korean word spacing. A particle attaches directly to a Latin word or inline code, in the form its pronunciation takes (`` `publiractl`은 ``, `S3를`). Punctuation and parentheses are half-width, as `locales/ko.json` writes them. Screen text quoted from `locales/ko.json` keeps the catalog's own characters.
 
