@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -480,6 +481,90 @@ func TestDBRollbackToVersionCreatesADraftFromTheTarget(t *testing.T) {
 	}
 	if reloaded.Page.PublishedVersionId != versionIDs[1] {
 		t.Fatalf("published_version_id = %q, want the second revision still live", reloaded.Page.PublishedVersionId)
+	}
+}
+
+// Saves and rollbacks of one translation made at once each store a version,
+// numbered one after another, rather than two of them taking the same number
+// and one failing.
+func TestDBConcurrentVersionsOfOneTranslationTakeConsecutiveNumbers(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.pagesClient()
+
+	page, err := client.CreatePage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreatePageRequest{
+		Tenant: tenant.tenantContext(),
+		Slug:   "/terms",
+		Title:  "Terms",
+	})
+	if err != nil {
+		t.Fatalf("CreatePage: %v", err)
+	}
+	pageID := page.Page.Id
+	first, err := client.CreateVersion(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateVersionRequest{
+		Tenant:          tenant.tenantContext(),
+		PageId:          pageID,
+		ContentMarkdown: "# Terms\n\nFirst revision.",
+	})
+	if err != nil {
+		t.Fatalf("CreateVersion: %v", err)
+	}
+
+	const n = 8
+	numbers := make(chan int32, n)
+	errs := make(chan error, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Go(func() {
+			ctx := testutil.WithBearer(context.Background(), tenant.token())
+			if i%2 == 0 {
+				resp, err := client.CreateVersion(ctx, &publiraadminv1.CreateVersionRequest{
+					Tenant:          tenant.tenantContext(),
+					PageId:          pageID,
+					ContentMarkdown: fmt.Sprintf("# Terms\n\nConcurrent revision %d.", i),
+				})
+				if err != nil {
+					errs <- fmt.Errorf("CreateVersion %d: %w", i, err)
+					return
+				}
+				numbers <- resp.Version.VersionNumber
+				return
+			}
+			resp, err := client.RollbackToVersion(ctx, &publiraadminv1.RollbackToVersionRequest{
+				Tenant:    tenant.tenantContext(),
+				PageId:    pageID,
+				VersionId: first.Version.Id,
+			})
+			if err != nil {
+				errs <- fmt.Errorf("RollbackToVersion %d: %w", i, err)
+				return
+			}
+			numbers <- resp.Version.VersionNumber
+		})
+	}
+	wg.Wait()
+	close(numbers)
+	close(errs)
+
+	for err := range errs {
+		t.Errorf("%v (code %v)", err, connect.CodeOf(err))
+	}
+	var got []int32
+	for number := range numbers {
+		got = append(got, number)
+	}
+	slices.Sort(got)
+	want := make([]int32, 0, n)
+	for number := int32(2); number <= n+1; number++ {
+		want = append(want, number)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("version numbers = %v, want %v", got, want)
+	}
+	if count := env.countRows(t, "SELECT count(*) FROM page_versions"); count != n+1 {
+		t.Fatalf("page_versions rows = %d, want %d", count, n+1)
 	}
 }
 

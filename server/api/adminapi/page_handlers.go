@@ -544,30 +544,11 @@ func (s *adminServer) CreateVersion(
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.pageTranslation(ctx, tenant, pageID, req.Locale, "create version")
+	version, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx.User.ID, "create version", func(context.Context, pageRow) (string, error) {
+		return req.ContentMarkdown, nil
+	})
 	if err != nil {
 		return nil, err
-	}
-	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, dbmodels.GetMaxPageVersionNumberByTranslationIDParams{TenantID: tenant.ID, TranslationID: page.PageTranslation.ID})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to get max page version number", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
-	}
-	versionID, err := uuid.NewV7()
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to generate a page version ID", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
-	}
-	params := dbmodels.CreatePageVersionParams{
-		ID:              versionID,
-		PageID:          pageID,
-		TranslationID:   page.PageTranslation.ID,
-		VersionNumber:   maxVersion + 1,
-		ContentMarkdown: req.ContentMarkdown,
-	}
-	params.AuthorUserID = uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true}
-	params.TenantID = tenant.ID
-	version, err := s.queriesFor(ctx).CreatePageVersion(ctx, params)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to create page version", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
@@ -582,6 +563,68 @@ func (s *adminServer) CreateVersion(
 	return &publiraadminv1.CreateVersionResponse{
 		Version: pageVersionFromModel(version),
 	}, nil
+}
+
+// createNextPageVersion stores a version of the translation a request carrying
+// rawLocale works on, with the body content answers, numbered after the latest
+// one. The page's lock is held from reading that number until the version is
+// committed: version numbers are unique per translation, so two saves that
+// both read the same latest number would have the second refused.
+func (s *adminServer) createNextPageVersion(
+	ctx context.Context,
+	tenant dbmodels.Tenant,
+	pageID uuid.UUID,
+	rawLocale string,
+	authorID uuid.UUID,
+	operation string,
+	content func(txCtx context.Context, page pageRow) (string, error),
+) (dbmodels.PageVersion, error) {
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to begin "+operation+" transaction", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+	queries := s.queriesFor(txCtx)
+
+	if _, err := queries.LockPageForTenant(txCtx, dbmodels.LockPageForTenantParams{ID: pageID, TenantID: tenant.ID}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return dbmodels.PageVersion{}, connect.NewError(connect.CodeNotFound, "page not found")
+		}
+		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to lock page for "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	page, err := s.pageTranslation(txCtx, tenant, pageID, rawLocale, operation)
+	if err != nil {
+		return dbmodels.PageVersion{}, err
+	}
+	body, err := content(txCtx, page)
+	if err != nil {
+		return dbmodels.PageVersion{}, err
+	}
+	maxVersion, err := queries.GetMaxPageVersionNumberByTranslationID(txCtx, dbmodels.GetMaxPageVersionNumberByTranslationIDParams{TenantID: tenant.ID, TranslationID: page.PageTranslation.ID})
+	if err != nil {
+		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to get max page version number for "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	versionID, err := uuid.NewV7()
+	if err != nil {
+		return dbmodels.PageVersion{}, s.internalError(ctx, "failed to generate a page version ID for "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	version, err := queries.CreatePageVersion(txCtx, dbmodels.CreatePageVersionParams{
+		ID:              versionID,
+		PageID:          pageID,
+		TranslationID:   page.PageTranslation.ID,
+		TenantID:        tenant.ID,
+		VersionNumber:   maxVersion + 1,
+		ContentMarkdown: body,
+		AuthorUserID:    uuid.NullUUID{UUID: authorID, Valid: true},
+	})
+	if err != nil {
+		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to create page version for "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	if err := tx.Commit(); err != nil {
+		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to commit "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	return version, nil
 }
 
 // pageVersionListKey binds a version list token to the translation it was
@@ -921,41 +964,22 @@ func (s *adminServer) RollbackToVersion(
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.pageTranslation(ctx, tenant, pageID, req.Locale, "rollback")
-	if err != nil {
-		return nil, err
-	}
-	target, err := s.queriesFor(ctx).GetPageVersionByIDForTranslation(ctx, dbmodels.GetPageVersionByIDForTranslationParams{
-		TenantID:      tenant.ID,
-		ID:            versionID,
-		TranslationID: page.PageTranslation.ID,
+	newVersion, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx.User.ID, "rollback", func(txCtx context.Context, page pageRow) (string, error) {
+		target, err := s.queriesFor(txCtx).GetPageVersionByIDForTranslation(txCtx, dbmodels.GetPageVersionByIDForTranslationParams{
+			TenantID:      tenant.ID,
+			ID:            versionID,
+			TranslationID: page.PageTranslation.ID,
+		})
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return "", connect.NewError(connect.CodeNotFound, "page version not found")
+			}
+			return "", s.internalDBError(ctx, "failed to get page version for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "version_id", versionID.String())
+		}
+		return target.ContentMarkdown, nil
 	})
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "page version not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get page version for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "version_id", versionID.String())
-	}
-	maxVersion, err := s.queriesFor(ctx).GetMaxPageVersionNumberByTranslationID(ctx, dbmodels.GetMaxPageVersionNumberByTranslationIDParams{TenantID: tenant.ID, TranslationID: page.PageTranslation.ID})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to get max page version number for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
-	}
-	newVersionID, err := uuid.NewV7()
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to generate a page version ID for rollback", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
-	}
-	params := dbmodels.CreatePageVersionParams{
-		ID:              newVersionID,
-		PageID:          pageID,
-		TranslationID:   page.PageTranslation.ID,
-		VersionNumber:   maxVersion + 1,
-		ContentMarkdown: target.ContentMarkdown,
-	}
-	params.AuthorUserID = uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true}
-	params.TenantID = tenant.ID
-	newVersion, err := s.queriesFor(ctx).CreatePageVersion(ctx, params)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to create rollback page version", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+		return nil, err
 	}
 	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
