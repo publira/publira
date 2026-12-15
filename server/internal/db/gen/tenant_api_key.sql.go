@@ -133,50 +133,6 @@ func (q *Queries) GetTenantApiKeyByPrefix(ctx context.Context, arg GetTenantApiK
 	return i, err
 }
 
-const ListTenantApiKeys = `-- name: ListTenantApiKeys :many
-SELECT id, tenant_id, name, prefix, key_hash, scopes, created_by_user_id, created_at, last_used_at, revoked_at
-FROM tenant_api_keys
-WHERE tenant_id = $1
-ORDER BY created_at DESC,
-    id DESC
-`
-
-// Every key of the tenant's, revoked ones included, newest first: the answer
-// to a ListApiKeys request that asks for no page.
-func (q *Queries) ListTenantApiKeys(ctx context.Context, tenantID uuid.UUID) ([]TenantApiKey, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantApiKeys, tenantID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []TenantApiKey
-	for rows.Next() {
-		var i TenantApiKey
-		if err := rows.Scan(
-			&i.ID,
-			&i.TenantID,
-			&i.Name,
-			&i.Prefix,
-			&i.KeyHash,
-			pq.Array(&i.Scopes),
-			&i.CreatedByUserID,
-			&i.CreatedAt,
-			&i.LastUsedAt,
-			&i.RevokedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const ListTenantApiKeysAsc = `-- name: ListTenantApiKeysAsc :many
 SELECT id, tenant_id, name, prefix, key_hash, scopes, created_by_user_id, created_at, last_used_at, revoked_at
 FROM tenant_api_keys

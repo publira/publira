@@ -605,10 +605,6 @@ func (x *CreateVersionResponse) GetVersion() *v1.PageVersion {
 
 // Cursor pagination over the translation's versions, newest (the highest
 // version_number) first. Field shape and token rules: proto/README.md.
-//
-// A request that sets neither limit nor token answers every version on one
-// page, which is what the console of the release before asks for. Set limit to
-// page.
 type ListVersionsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

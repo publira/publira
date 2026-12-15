@@ -290,10 +290,6 @@ export const CreateVersionResponseSchema: GenMessage<CreateVersionResponse> = /*
  * Cursor pagination over the translation's versions, newest (the highest
  * version_number) first. Field shape and token rules: proto/README.md.
  *
- * A request that sets neither limit nor token answers every version on one
- * page, which is what the console of the release before asks for. Set limit to
- * page.
- *
  * @generated from message publira.admin.v1.ListVersionsRequest
  */
 export type ListVersionsRequest = Message<"publira.admin.v1.ListVersionsRequest"> & {

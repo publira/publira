@@ -151,12 +151,6 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 	AND id = sqlc.arg('id')
 	AND translation_id = sqlc.arg('translation_id');
 
--- name: ListPageVersionsByTranslationID :many
-SELECT * FROM page_versions
-WHERE tenant_id = sqlc.arg('tenant_id')
-	AND translation_id = sqlc.arg('translation_id')
-ORDER BY version_number DESC;
-
 -- name: ListPageVersionsByTranslationIDDesc :many
 -- A page of the translation's versions, newest first, for the next page. The
 -- columns are page_versions' own in its order, so a row converts to a

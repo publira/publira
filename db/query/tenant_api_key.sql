@@ -19,15 +19,6 @@ VALUES (
     )
 RETURNING *;
 
--- name: ListTenantApiKeys :many
--- Every key of the tenant's, revoked ones included, newest first: the answer
--- to a ListApiKeys request that asks for no page.
-SELECT *
-FROM tenant_api_keys
-WHERE tenant_id = sqlc.arg('tenant_id')
-ORDER BY created_at DESC,
-    id DESC;
-
 -- name: ListTenantApiKeysDesc :many
 -- A page of the tenant's keys, revoked ones included, newest first, for the
 -- next page.
