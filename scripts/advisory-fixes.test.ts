@@ -17,7 +17,7 @@ describe("recordedPullUrls", () => {
   it("finds every pull request named across the comments, once each", () => {
     assert.deepEqual(
       recordedPullUrls([
-        "Fixed by https://github.com/publira/publira/pull/7352.",
+        "Fixed by https://github.com/publira/publira/pull/7352, which bounds the sealed size.",
         [
           "Lower layer: https://github.com/publira/publira/pull/7360/files",
           "Upper layer: https://github.com/Publira/Publira/pull/7361#issuecomment-1",
