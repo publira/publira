@@ -15,11 +15,11 @@ import (
 
 const testSecretValue = "hunter2-do-not-echo"
 
-// testGroup is a settings group whose one command stores a password, recording
-// what it was given rather than writing anywhere.
 // exampleBinding is what the example group seals its password for.
 var exampleBinding = secretcrypto.ForPlatform("example.password_encrypted")
 
+// testGroup is a settings group whose one command stores a password, recording
+// what it was given rather than writing anywhere.
 type testGroup struct {
 	stored   string
 	wrote    bool

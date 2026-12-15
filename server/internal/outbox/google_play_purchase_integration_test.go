@@ -176,10 +176,6 @@ func TestGooglePlayPurchaseConsumeHandlerLeavesAPurchaseTheAppConsumed(t *testin
 	}
 }
 
-// A tenant that switched Google Play off is waited for without spending the
-// event's budget, since the reader paid and the credentials may come back
-// before Google Play refunds the purchase. Once the three days are out there
-// is nothing left to settle, and the event is given up.
 // A store the tenant switched off still settles what it sold: the reader paid
 // for the purchase, and Google Play refunds one nobody consumed.
 func TestGooglePlayPurchaseConsumeHandlerConsumesThroughAStoreSwitchedOff(t *testing.T) {

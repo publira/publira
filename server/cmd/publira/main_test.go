@@ -127,7 +127,7 @@ func TestParseServerFlags(t *testing.T) {
 	}
 }
 
-// Without --queue the worker hosts all four queues.
+// Without --queue the worker hosts every queue.
 func TestParseWorkerFlags(t *testing.T) {
 	for _, tc := range []struct {
 		args []string

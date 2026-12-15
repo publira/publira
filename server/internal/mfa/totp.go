@@ -1,7 +1,8 @@
-// Package mfa holds the second factor the admin console asks tenant members
-// for: a TOTP authenticator (RFC 6238) and the one-time recovery codes that
-// stand in for it. The package owns the parameters and the code arithmetic;
-// storage, encryption, and the RPCs live in the admin API.
+// Package mfa holds the second factor the tenant consoles, the site, and the
+// Platform Console ask for: a TOTP authenticator (RFC 6238) and the one-time
+// recovery codes that stand in for it. The package owns the parameters and the
+// code arithmetic; the flow built on them is internal/mfaflow's, and storage
+// and the RPCs live in the admin, public, and platform APIs.
 package mfa
 
 import (
