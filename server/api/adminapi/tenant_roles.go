@@ -11,9 +11,10 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// An admin handler calls exactly one of the level helpers below, itself rather
-// than from a helper it calls, so the level is read where the RPC is
-// implemented. The rule for placing an RPC is in server/AGENTS.md.
+// An admin handler with a level calls exactly one of the level helpers below,
+// itself rather than from a helper it calls, so the level is read where the
+// RPC is implemented. Which RPCs carry no level, and the rule for placing the
+// rest, are in server/AGENTS.md.
 
 // requireTenantAdmin admits a tenant_admin alone: members and invitations, the
 // tenant's settings and integrations, reader accounts, access tickets,
