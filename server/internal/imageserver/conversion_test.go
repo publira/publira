@@ -169,6 +169,7 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 				ObjectKey:   "creators/avatar.webp",
 				ContentType: "image/webp",
 			},
+			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		store,
 	)

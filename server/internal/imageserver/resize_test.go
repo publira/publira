@@ -35,6 +35,7 @@ func newCreatorImageServer(t *testing.T) (*Server, *countingStore, string) {
 				ObjectKey:   "creators/avatar.jpg",
 				ContentType: "image/jpeg",
 			},
+			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		store,
 	)

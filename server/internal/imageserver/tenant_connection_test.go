@@ -59,8 +59,9 @@ func TestImageRoutesGiveTheTenantConnectionBackBeforeTheConversion(t *testing.T)
 			ContentType: "image/jpeg",
 			IsPublished: true,
 		},
-		creator: dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
-		tenant:  dbmodels.GetTenantImageVariantByTypeForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
+		tenant:     dbmodels.GetTenantImageVariantByTypeForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
 		tenantKey: tenantVariantKey{
 			tenantImageID: mediaID,
 			tenantID:      tenantID,
@@ -74,7 +75,19 @@ func TestImageRoutesGiveTheTenantConnectionBackBeforeTheConversion(t *testing.T)
 			width:        320,
 		},
 		series: dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
-		label:  dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		seriesKey: dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams{
+			SeriesImageID: mediaID,
+			TenantID:      tenantID,
+			VariantType:   "cover",
+			Width:         320,
+		},
+		label: dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		labelKey: dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams{
+			LabelImageID: mediaID,
+			TenantID:     tenantID,
+			VariantType:  "banner",
+			Width:        320,
+		},
 	}
 
 	for _, path := range []string{
