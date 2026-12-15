@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/imageserver"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // Each tuning helper answers its fallback for a variable that is unset or
@@ -110,6 +111,9 @@ func TestWorkerRefusesATuningValueItCannotUse(t *testing.T) {
 		t.Run(tc.variable, func(t *testing.T) {
 			t.Setenv("PUBLIRA_WORKER_DB_URL", unreachableDBURL("publira_outbox"))
 			t.Setenv("PUBLIRA_TICKER_DB_URL", unreachableDBURL("publira_ticker"))
+			// The outbox signs the unsubscribe URL in notification mail with
+			// this key and reads it first, so it is given to reach the value.
+			t.Setenv("PUBLIRA_AUTH_JWT_SECRET", testutil.JWTSecret)
 			t.Setenv(tc.variable, tc.value)
 
 			_, err := buildWorker(shared{logger: slog.New(slog.DiscardHandler)}, tc.queues)
