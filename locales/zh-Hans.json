@@ -4501,7 +4501,9 @@
           "fingerprint_duplicate": "同一证书指纹输入了两次：{$fingerprint}",
           "fingerprint_refused": "证书指纹未被接受：{$fingerprint}。请将每个指纹以冒号分隔的32个十六进制字节输入，且只输入一次。",
           "team_id_invalid": "请按ABCDE12345的形式，以10个字母和数字输入Team ID。",
-          "bundle_identifier_invalid": "请按com.example.reader的形式，以点分隔的两个或更多由字母、数字和连字符组成的部分输入Bundle ID。"
+          "bundle_identifier_invalid": "请按com.example.reader的形式，以点分隔的两个或更多由字母、数字和连字符组成的部分输入Bundle ID。",
+          "app_store_subscriptions_outstanding": "通过App Store售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都按此iOS应用读取，因此在这些订阅结束前，无法移除该应用，也无法更改其Bundle ID。如要停止通过App Store销售，请在“支付方式”中关闭“使用App Store”。",
+          "google_play_subscriptions_outstanding": "通过Google Play售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都按此Android应用读取，因此在这些订阅结束前，无法移除该应用，也无法更改其应用ID。如要停止通过Google Play销售，请在“支付方式”中关闭“使用Google Play”。"
         }
       },
       "sign_in": {

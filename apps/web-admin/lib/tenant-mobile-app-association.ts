@@ -4,9 +4,13 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  RPC_ERROR_METADATA,
+  RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
+  rpcErrorReasonMetadataNumber,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -188,6 +192,47 @@ const refusedFieldMessage = (
   return undefined;
 };
 
+/**
+ * The refusal of removing or replacing the app a store sells in while that
+ * store still bills subscriptions, with how many it bills.
+ */
+const outstandingSubscriptionsMessage = (
+  cause: unknown,
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): string | undefined => {
+  const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
+
+  if (rpcErrorHasReason(cause, appStore)) {
+    const count = rpcErrorReasonMetadataNumber(
+      cause,
+      appStore,
+      RPC_ERROR_METADATA.subscriptionCount
+    );
+
+    return t(
+      "admin.settings.app_links.validation.app_store_subscriptions_outstanding",
+      { count: count ?? 0 }
+    );
+  }
+
+  const googlePlay = RPC_ERROR_REASON.googlePlaySubscriptionsOutstanding;
+
+  if (rpcErrorHasReason(cause, googlePlay)) {
+    const count = rpcErrorReasonMetadataNumber(
+      cause,
+      googlePlay,
+      RPC_ERROR_METADATA.subscriptionCount
+    );
+
+    return t(
+      "admin.settings.app_links.validation.google_play_subscriptions_outstanding",
+      { count: count ?? 0 }
+    );
+  }
+
+  return undefined;
+};
+
 /** Writes both platforms: an absent one is cleared. */
 export const updateTenantMobileAppAssociation = async (
   input: { tenantId: string; association: TenantMobileAppAssociation },
@@ -225,6 +270,7 @@ export const updateTenantMobileAppAssociation = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
     const fieldMessage = refusedFieldMessage(error, input.association, t);
+    const preconditionMessage = outstandingSubscriptionsMessage(error, t);
 
     return {
       message: rpcErrorMessage(
@@ -232,9 +278,10 @@ export const updateTenantMobileAppAssociation = async (
         t("admin.settings.app_links.save_failed"),
         {
           locale,
-          overrides: fieldMessage
-            ? { "invalid-argument": fieldMessage }
-            : undefined,
+          overrides: {
+            ...(fieldMessage && { "invalid-argument": fieldMessage }),
+            ...(preconditionMessage && { precondition: preconditionMessage }),
+          },
         }
       ),
       ok: false,

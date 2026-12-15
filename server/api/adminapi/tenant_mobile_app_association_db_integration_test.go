@@ -2,14 +2,17 @@ package adminapi
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -165,6 +168,99 @@ func TestDBTenantMobileAppAssociationRefusesAnInvalidIdentity(t *testing.T) {
 	read := getDBTenantMobileAppAssociation(t, env, tenant)
 	assertAndroidAssociation(t, "after refused saves", read.Android, "com.example.reader", testFingerprintA)
 	assertIosAssociation(t, "after refused saves", read.Ios, "ABCDE12345", "com.example.reader")
+}
+
+// A store's subscriptions are followed only for the app it sold them in, so
+// while a store bills any, clearing or replacing that app is refused with the
+// store's reason and how many it bills, and stores nothing. What the store
+// does not follow through — the team ID, the signing certificates, and the
+// other store's app — still changes, and once the subscriptions have ended
+// the app does too.
+func TestDBTenantMobileAppAssociationKeepsTheAppOfAStoreThatBillsSubscriptions(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	stored := func() *publiraadminv1.TenantMobileAppAssociation {
+		return &publiraadminv1.TenantMobileAppAssociation{
+			Android: &publiraadminv1.TenantAndroidAppAssociation{ApplicationId: "com.example.reader", Sha256CertFingerprints: []string{testFingerprintA}},
+			Ios:     &publiraadminv1.TenantIosAppAssociation{TeamId: "ABCDE12345", BundleIdentifier: "com.example.reader"},
+		}
+	}
+	if _, err := updateDBTenantMobileAppAssociation(env, tenant, stored()); err != nil {
+		t.Fatalf("UpdateTenantMobileAppAssociation: %v", err)
+	}
+
+	plan := env.PG.SeedSubscriptionPlan(t, tenant.Tenant.ID, testutil.SubscriptionPlanSeed{Published: true, AppStoreProductID: "plan_monthly", GooglePlayProductID: "plan_monthly"})
+	subscriptions := make([]uuid.UUID, 0, 3)
+	for i, provider := range []string{"app_store", "app_store", "google_play"} {
+		reader := env.PG.SeedEndUser(t, tenant.Tenant.ID, fmt.Sprintf("TAREADER%02d", i), fmt.Sprintf("reader%d@tenant-a.example.com", i), "Reader")
+		subscriptions = append(subscriptions, env.PG.SeedSubscription(t, tenant.Tenant.ID, reader.ID, plan.ID, testutil.SubscriptionSeed{
+			Provider:            provider,
+			StoreSubscriptionID: fmt.Sprintf("store-subscription-%d", i),
+			StoreProductID:      "plan_monthly",
+		}))
+	}
+
+	refusals := []struct {
+		name   string
+		mutate func(*publiraadminv1.TenantMobileAppAssociation)
+		reason string
+		count  string
+	}{
+		{"clearing the iOS app", func(a *publiraadminv1.TenantMobileAppAssociation) { a.Ios = nil }, rpcerrors.ReasonAppStoreSubscriptionsOutstanding, "2"},
+		{"changing the bundle identifier", func(a *publiraadminv1.TenantMobileAppAssociation) { a.Ios.BundleIdentifier = "com.example.other" }, rpcerrors.ReasonAppStoreSubscriptionsOutstanding, "2"},
+		{"clearing the Android app", func(a *publiraadminv1.TenantMobileAppAssociation) { a.Android = nil }, rpcerrors.ReasonGooglePlaySubscriptionsOutstanding, "1"},
+		{"changing the application ID", func(a *publiraadminv1.TenantMobileAppAssociation) { a.Android.ApplicationId = "com.example.other" }, rpcerrors.ReasonGooglePlaySubscriptionsOutstanding, "1"},
+	}
+	for _, refusal := range refusals {
+		association := stored()
+		refusal.mutate(association)
+		_, err := updateDBTenantMobileAppAssociation(env, tenant, association)
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("%s: code = %v, want failed_precondition (err=%v)", refusal.name, connect.CodeOf(err), err)
+		}
+		if got := errorInfoReason(t, err); got != refusal.reason {
+			t.Fatalf("%s: reason = %q, want %q", refusal.name, got, refusal.reason)
+		}
+		if got := errorInfoMetadata(t, err)[rpcerrors.MetadataSubscriptionCount]; got != refusal.count {
+			t.Fatalf("%s: subscription_count = %q, want %q", refusal.name, got, refusal.count)
+		}
+	}
+	read := getDBTenantMobileAppAssociation(t, env, tenant)
+	assertAndroidAssociation(t, "after refused saves", read.Android, "com.example.reader", testFingerprintA)
+	assertIosAssociation(t, "after refused saves", read.Ios, "ABCDE12345", "com.example.reader")
+	const auditQuery = `SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'tenant_mobile_app_association_updated'`
+	if got := env.countRows(t, auditQuery, tenant.Tenant.ID); got != 1 {
+		t.Fatalf("audit rows after refused saves = %d, want the first save's", got)
+	}
+
+	unfollowed := stored()
+	unfollowed.Ios.TeamId = "FGHIJ67890"
+	unfollowed.Android.Sha256CertFingerprints = []string{testFingerprintA, testFingerprintB}
+	saved, err := updateDBTenantMobileAppAssociation(env, tenant, unfollowed)
+	if err != nil {
+		t.Fatalf("changing the team ID and the certificates: %v", err)
+	}
+	assertAndroidAssociation(t, "with another certificate", saved.Android, "com.example.reader", testFingerprintA, testFingerprintB)
+	assertIosAssociation(t, "with another team", saved.Ios, "FGHIJ67890", "com.example.reader")
+
+	// Once neither store bills anything, either app can go.
+	for _, id := range subscriptions {
+		if _, err := env.PG.DB.ExecContext(t.Context(), "UPDATE subscriptions SET status = 'canceled' WHERE id = $1", id); err != nil {
+			t.Fatalf("end subscription: %v", err)
+		}
+	}
+	for _, refusal := range refusals {
+		association := stored()
+		refusal.mutate(association)
+		if _, err := updateDBTenantMobileAppAssociation(env, tenant, association); err != nil {
+			t.Fatalf("%s once the subscriptions ended: %v", refusal.name, err)
+		}
+		if _, err := updateDBTenantMobileAppAssociation(env, tenant, stored()); err != nil {
+			t.Fatalf("restoring both apps: %v", err)
+		}
+	}
 }
 
 func TestDBUpdateTenantMobileAppAssociationRequiresTenantAdmin(t *testing.T) {

@@ -4501,7 +4501,9 @@
           "fingerprint_duplicate": "同じ証明書フィンガープリント{$fingerprint}が2回入力されています。",
           "fingerprint_refused": "証明書フィンガープリント{$fingerprint}が受け付けられませんでした。各フィンガープリントを1回ずつ、コロン区切りの16進数32バイトで入力してください。",
           "team_id_invalid": "Team IDはABCDE12345のように、英数字10文字で入力してください。",
-          "bundle_identifier_invalid": "バンドルIDはcom.example.readerのように、英数字とハイフンからなる部分をドットで区切って2つ以上入力してください。"
+          "bundle_identifier_invalid": "バンドルIDはcom.example.readerのように、英数字とハイフンからなる部分をドットで区切って2つ以上入力してください。",
+          "app_store_subscriptions_outstanding": "App Storeで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのiOSアプリについて読み取るため、それらが終了するまでアプリを外すこともバンドルIDを変更することもできません。App Storeでの販売をやめるには「決済方法」で「App Storeを使う」をオフにしてください。",
+          "google_play_subscriptions_outstanding": "Google Playで販売した{$count :integer}件のサブスクリプションがまだ課金中で、その更新・解約・返金はこのAndroidアプリについて読み取るため、それらが終了するまでアプリを外すこともアプリケーションIDを変更することもできません。Google Playでの販売をやめるには「決済方法」で「Google Playを使う」をオフにしてください。"
         }
       },
       "sign_in": {

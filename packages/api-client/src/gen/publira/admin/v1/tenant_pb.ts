@@ -1386,6 +1386,12 @@ export type UpdateTenantMobileAppAssociationRequest = Message<"publira.admin.v1.
    * needs every field, in the formats the app manifest accepts; anything else
    * is invalid_argument. While the tenant's app sells through the store, a
    * change that leaves no ready store an app to sell in is failed_precondition.
+   * So is clearing or changing the iOS bundle identifier while the App Store
+   * bills any of the tenant's subscriptions, with the ErrorInfo reason
+   * APP_STORE_SUBSCRIPTIONS_OUTSTANDING, and the Android application ID while
+   * Google Play does, with GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING; each carries
+   * the number of subscriptions as subscription_count. The team ID and the
+   * certificate fingerprints may change all the same.
    *
    * @generated from field: publira.admin.v1.TenantMobileAppAssociation association = 2;
    */

@@ -361,15 +361,26 @@ func tenantStorePaymentSettingsToProto(cfg paymentsettings.StoreConfig) (*publir
 	}, nil
 }
 
-func mapStorePaymentSettingsUpdateError(err error) error {
+// storeSubscriptionsOutstandingRPCError reports a
+// [*paymentsettings.StoreSubscriptionsOutstandingError] with the store's
+// reason and how many subscriptions it bills, and answers nil for any other
+// error.
+func storeSubscriptionsOutstandingRPCError(err error) error {
 	var outstanding *paymentsettings.StoreSubscriptionsOutstandingError
-	if errors.As(err, &outstanding) {
-		reason := rpcerrors.ReasonAppStoreSubscriptionsOutstanding
-		if outstanding.Store == storepurchase.StoreGooglePlay {
-			reason = rpcerrors.ReasonGooglePlaySubscriptionsOutstanding
-		}
-		return rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeFailedPrecondition, err, reason,
-			map[string]string{rpcerrors.MetadataSubscriptionCount: strconv.FormatInt(outstanding.Subscriptions, 10)})
+	if !errors.As(err, &outstanding) {
+		return nil
+	}
+	reason := rpcerrors.ReasonAppStoreSubscriptionsOutstanding
+	if outstanding.Store == storepurchase.StoreGooglePlay {
+		reason = rpcerrors.ReasonGooglePlaySubscriptionsOutstanding
+	}
+	return rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeFailedPrecondition, err, reason,
+		map[string]string{rpcerrors.MetadataSubscriptionCount: strconv.FormatInt(outstanding.Subscriptions, 10)})
+}
+
+func mapStorePaymentSettingsUpdateError(err error) error {
+	if refusal := storeSubscriptionsOutstandingRPCError(err); refusal != nil {
+		return refusal
 	}
 	switch {
 	case errors.Is(err, paymentsettings.ErrInvalidAppPurchaseRoute):

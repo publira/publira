@@ -2,7 +2,8 @@
 title: 應用程式連結
 description: 在租戶主控台中指定已發布的應用程式，讓租戶網站的連結在應用程式中開啟。
 published: 2026-11-03
-source_updated: 2026-10-17
+updated: 2026-12-15
+source_updated: 2026-12-15
 ---
 
 租戶網站的連結（系列、章節、公告，或網站郵件中的確認連結與密碼重設連結）在已安裝應用程式時會在應用程式中開啟，而不是在瀏覽器中開啟。Android與iOS只有在確認網站為該應用程式背書之後才會允許這麼做。它們會向網站要求兩個檔案：
@@ -51,6 +52,8 @@ keytool -list -v -keystore ~/example-reader/upload.jks -alias upload
 | **Bundle ID** | 資訊清單中的`ios.bundleIdentifier`。App Store Connect會在**App Information**下將同樣的值顯示為Bundle ID |
 
 選擇**儲存應用程式連結**。未勾選的平台會得到`404`回應，藉此告訴該平台沒有應用程式；沒有應用程式的租戶兩者都不勾選。
+
+只要App Store或Google Play售出的訂閱仍在扣款，商店就會依售出時的應用程式通知其續訂、取消和退款，因此該應用程式必須保留。若儲存會取消勾選該平台，或變更App Store對應的**Bundle ID**、Google Play對應的**應用程式ID**，儲存將被拒絕，表單會顯示該商店仍在扣款的訂閱數量。**Apple Team ID**與**SHA-256簽署憑證指紋**仍可變更。在**付款** › **付款方式**中關閉該商店會停止透過它的新販售，待其訂閱全部結束後即可變更應用程式。
 
 資訊清單的`tenant.host`在這裡沒有欄位，因為它已經決定了：Android與iOS會詢問連結所指向的主機，而應用程式只宣告該主機。因此它必須是提供租戶網站的主機。
 
