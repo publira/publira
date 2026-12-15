@@ -12,6 +12,8 @@ import type { KnownCrawler } from "#lib/tenant-crawler-settings-shared";
 import { updateTenantCrawlerSettingsAction } from "../_lib/actions";
 import { TenantCrawlerSettingsFields } from "./tenant-crawler-settings-fields";
 
+const ZERO = 0n;
+
 interface TenantCrawlerSettingsFormProps {
   canEdit: boolean;
   /** The saved setting, absent when the read failed. */
@@ -61,7 +63,7 @@ export const TenantCrawlerSettingsForm = ({
         <input
           name="revision"
           type="hidden"
-          value={String(initialSettings?.revision ?? 0n)}
+          value={String(initialSettings?.revision ?? ZERO)}
         />
 
         <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
