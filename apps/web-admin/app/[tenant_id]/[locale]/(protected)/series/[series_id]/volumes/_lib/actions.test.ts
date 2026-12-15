@@ -57,6 +57,14 @@ vi.mock("#lib/public-api", () => ({
   getTenantCurrency: mockGetTenantCurrency,
 }));
 
+vi.mock("#lib/promotion-code", () => ({
+  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+}));
+
+vi.mock("#lib/purchase", () => ({
+  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+}));
+
 vi.mock("#lib/volume", () => ({
   createVolume: mockCreateVolume,
   deleteVolumeCoverImage: mockDeleteVolumeCoverImage,
@@ -273,9 +281,12 @@ describe("updateVolumeAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `volumes-TENANT001-${SERIES_ID}`
-    );
+    // The purchase and promotion code lists show the volume's title as well.
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [`volumes-TENANT001-${SERIES_ID}`],
+      ["purchases-TENANT001"],
+      ["promotion-codes-TENANT001"],
+    ]);
   });
 });
 

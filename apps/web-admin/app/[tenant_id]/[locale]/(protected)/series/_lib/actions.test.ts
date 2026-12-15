@@ -223,13 +223,16 @@ describe("series actions", () => {
 
     await updateSeriesAction(null, formData);
 
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
     // The access ticket and purchase lists name the series each row belongs
-    // to.
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+    // to, and the promotion code list the series a code applies to.
+    expect(mockUpdateTag.mock.calls).toEqual([
+      ["series-TENANT001-SERIES001"],
+      ["series-list-TENANT001"],
+      ["tenant:TENANT001:dashboard"],
+      ["access-tickets-TENANT001"],
+      ["purchases-TENANT001"],
+      ["promotion-codes-TENANT001"],
+    ]);
     expect(mockRedirect).toHaveBeenCalledWith("/series/SERIES001?updated=1");
   });
 
@@ -1528,12 +1531,16 @@ describe("a series' title and synopsis per language", () => {
       { id: SERIES_ID, tenantId: "TENANT001", translationLocale: "en" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
-    // The access tickets and the purchases name the series in the title the
-    // deleted translation may have given them.
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+    // The access tickets, the purchases, and the promotion codes name the
+    // series in the title the deleted translation may have given them.
+    expect(mockUpdateTag.mock.calls).toEqual([
+      ["series-TENANT001-SERIES001"],
+      ["series-list-TENANT001"],
+      ["tenant:TENANT001:dashboard"],
+      ["access-tickets-TENANT001"],
+      ["purchases-TENANT001"],
+      ["promotion-codes-TENANT001"],
+    ]);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SERIES001?translation_deleted=1"
     );
