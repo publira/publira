@@ -14,6 +14,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
+// nullNotificationType stands for a payload whose notification_type is JSON
+// null, which the handlers give up on as they do one that names no type.
+const nullNotificationType = "<null>"
+
 // The purge deletes the events done or given up longer ago than the retention,
 // on the maintenance role's own connection, and never one still owed, however
 // old, nor the rows that keep an episode from being announced twice.
@@ -51,17 +55,23 @@ func TestPurgeDeletesEventsFinishedPastTheRetention(t *testing.T) {
 		"an episode's push":                   {outbox.EventTypeMemberPushNotification, outbox.NotificationTypeEpisodePublished, false, "done", long, false},
 		"an episode's mail, given up":         {outbox.EventTypeNotificationEmail, outbox.NotificationTypeEpisodePublished, false, "dead", long, false},
 		"an episode's mail, still processing": {outbox.EventTypeNotificationEmail, outbox.NotificationTypeEpisodePublished, false, "processing", long, false},
+		"a push that names no type":           {outbox.EventTypeMemberPushNotification, "", false, "dead", long, true},
+		"a mail whose type is null":           {outbox.EventTypeNotificationEmail, nullNotificationType, false, "dead", long, true},
 	}
 	ids := make(map[string]uuid.UUID, len(events))
 	purged := 0
 	for name, event := range events {
-		payload := map[string]string{}
+		payload := map[string]any{}
 		tenantID := uuid.NullUUID{}
 		if !event.platform {
 			payload["tenant_id"] = tenant.ID.String()
 			tenantID = uuid.NullUUID{UUID: tenant.ID, Valid: true}
 		}
-		if event.notificationType != "" {
+		switch event.notificationType {
+		case "":
+		case nullNotificationType:
+			payload["notification_type"] = nil
+		default:
 			payload["notification_type"] = event.notificationType
 		}
 		body, err := json.Marshal(payload)

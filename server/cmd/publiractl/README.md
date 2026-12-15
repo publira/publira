@@ -836,7 +836,7 @@ The structured log records the cutoff, the chunk size, the rows deleted, the chu
 
 Deletes the `outbox_events` rows that were done or given up more than 30 days before the run, across every tenant and the platform, in chunked `DELETE`s. An event still owed — pending, or processing — is kept whatever its age, and so is a dead one an operator is requeueing at that moment. There is no retention setting: the cutoff is the run's UTC timestamp less 30 days, compared against the event's `updated_at`, which is when it was done or given up.
 
-The rows `outbox_kept_after_finish` names are kept for good: an episode's `episode_published_notification`, and the `member_push_notification` and `notification_email` whose `notification_type` is `episode_published`. Their idempotency keys name the episode alone and are what keeps an episode that is taken down and published again from being announced a second time, whenever that happens. They are a few per episode, so they grow with the catalog rather than with traffic. Deleting any other event frees its key, so a producer that queues the same key afterwards queues a new event; the producers whose keys repeat do so within days, when a payment provider redelivers a notification.
+The rows `outbox_kept_after_finish` names are kept for good: an episode's `episode_published_notification`, and the `member_push_notification` and `notification_email` whose `notification_type` is `episode_published`.
 
 A dead event the purge has deleted can no longer be listed or requeued with [`publiractl outbox`](#outbox).
 

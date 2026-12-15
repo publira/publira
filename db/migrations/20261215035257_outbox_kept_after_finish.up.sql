@@ -10,8 +10,10 @@
 -- so keeping them grows the table with the catalog rather than with traffic.
 --
 -- idx_outbox_events_finished_updated_at is partial on the negation of this
--- function, which is why it is IMMUTABLE and why a change to the list also
--- rebuilds that index.
+-- function, which is why it is IMMUTABLE, why it answers false rather than
+-- NULL for a payload without a notification type, whose negation would leave
+-- the row out of the purge as well, and why a change to the list also rebuilds
+-- that index.
 CREATE FUNCTION outbox_kept_after_finish(event_type text, payload jsonb) RETURNS boolean
     LANGUAGE sql
     IMMUTABLE
@@ -21,6 +23,6 @@ AS $$
     SELECT event_type = 'episode_published_notification'
         OR (
             event_type IN ('member_push_notification', 'notification_email')
-            AND payload ->> 'notification_type' = 'episode_published'
+            AND COALESCE(payload ->> 'notification_type' = 'episode_published', false)
         )
 $$;
