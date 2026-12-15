@@ -113,15 +113,15 @@ The stack is built with `gh stack` (`gh extension install github/gh-stack`, with
 
 ### Verification before a push
 
-Run the checks for what changed, from the repository root, and do not push on a red check or describe an unrun command as passing. The commands for each area:
+Run the checks for what changed, from the repository root, and do not push on a red check or describe an unrun command as passing. The table names the checks for each area, and a local run covers what the change can reach: the full server and E2E suites, and an acceptance criterion such as "the E2E suite passes", are met by the pull request's CI.
 
 | Changed area | Command |
 | --- | --- |
-| `apps/`, `packages/`, other TypeScript | `pnpm preflight` (repository checks / typecheck / check / test) |
-| `server/` | `task server:test-short`, then `task server:test` before finishing; the checklist is in `server/AGENTS.md` |
+| `apps/`, `packages/`, other TypeScript | `pnpm preflight` (repository checks / typecheck / check / test), and before a pull request is opened as ready, `pnpm build --filter <app>` for every Next.js app the change reaches: `pnpm preflight` never runs `next build`, so a broken server and client graph fails only the `Build` job |
+| `server/` | `task server:lint`, `task server:test-short`, and `go test` on the packages that can see the change, with the full `task server:test` when it crosses packages widely; the checklist is in `server/AGENTS.md` |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `task gen`, then `sqlc diff` (must be clean), then the server tests again |
 | `mobile/` | `task mobile:check` (integration tests need `task mobile:e2e`, Docker, and an Android emulator) |
-| `e2e/`, or app behaviour the suite covers | `pnpm preflight`, plus `task e2e` for the suite itself |
+| `e2e/`, or app behaviour the suite covers | `pnpm preflight`, plus the affected specs and projects through `task e2e -- <spec>` |
 | Documentation, skills, workflows only | `pnpm preflight` still catches formatting |
 
 `pnpm preflight` is the quality gate and stays unit-only. The Playwright suite runs through `task e2e`, which owns the whole lifecycle (build, compose up, migrate and seed, start apps, wait for readiness, run, tear down) and exports the ports and `PUBLIRA_DB_URL` the tests need; `task e2e:test` is only for a stack already started. It needs Docker, so a pull request says plainly when it was skipped rather than implying it passed.

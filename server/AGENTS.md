@@ -280,7 +280,8 @@ Run verification from the **repository root** unless noted. Prefer Task targets 
 | --- | --- | --- |
 | Static analysis + formatting | `task server:lint` | After any `server/` change; CI gates on it (`Lint / Go`) |
 | Unit / package tests (fast) | `task server:test-short` | After any non-trivial `server/` change |
-| Full Go tests (CI parity) | `task server:test` | Before finishing; includes Testcontainers DB tests (needs Docker) |
+| Affected packages | `go test ./<pkg>/...` from `server/` | Before finishing, for every package that can see the change; includes Testcontainers DB tests (needs Docker) |
+| Full Go tests (CI parity) | `task server:test` | When the change crosses packages widely; otherwise the pull request's CI runs it |
 | Build binaries | `task server:build` | When changing `cmd/` or wiring that might break compile |
 
 Equivalent without Task (from `server/`):
@@ -322,7 +323,7 @@ sqlc diff                       # must be clean (CI runs this)
 scripts/check-proto-compat.sh   # proto/ still serves the newest release (CI runs this)
 ```
 
-Then re-run `task server:test-short` (or full `task server:test`).
+Then re-run `task server:test-short` and the packages the regenerated code reaches.
 
 ### When Go module deps change
 
