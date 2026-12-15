@@ -240,7 +240,6 @@ func (x *AnnouncementAudience) GetConditions() []*AnnouncementAudienceCondition 
 	return nil
 }
 
-// One condition of an audience.
 type AnnouncementAudienceCondition struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Condition:

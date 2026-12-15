@@ -4,10 +4,8 @@ package publira.platform.v1;
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
 
-// Request to check the platform setup status.
 message CheckSetupStatusRequest {}
 
-// Response carrying the platform setup status.
 message CheckSetupStatusResponse {
   // True once the platform has been set up, meaning at least one user exists.
   bool setup_completed = 1;
@@ -22,7 +20,6 @@ message CheckSetupStatusResponse {
   string default_locale = 2;
 }
 
-// Request to create the first operator account.
 message CreateInitialUserRequest {
   string name = 1;
   string email = 2;
@@ -47,7 +44,6 @@ message CreateInitialUserRequest {
   string default_timezone = 6;
 }
 
-// Response returned after the first operator account is created.
 message CreateInitialUserResponse {}
 
 // Initial platform setup, served without an operator session.

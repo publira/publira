@@ -13,8 +13,6 @@ export const file_publira_platform_v1_setup: GenFile = /*@__PURE__*/
   fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL3NldHVwLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIhkKF0NoZWNrU2V0dXBTdGF0dXNSZXF1ZXN0IksKGENoZWNrU2V0dXBTdGF0dXNSZXNwb25zZRIXCg9zZXR1cF9jb21wbGV0ZWQYASABKAgSFgoOZGVmYXVsdF9sb2NhbGUYAiABKAkilQEKGENyZWF0ZUluaXRpYWxVc2VyUmVxdWVzdBIMCgRuYW1lGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHBhc3N3b3JkGAMgASgJEhYKDmRlZmF1bHRfbG9jYWxlGAQgASgJEhgKEGRlZmF1bHRfY3VycmVuY3kYBSABKAkSGAoQZGVmYXVsdF90aW1lem9uZRgGIAEoCSIbChlDcmVhdGVJbml0aWFsVXNlclJlc3BvbnNlMv8BChRQbGF0Zm9ybVNldHVwU2VydmljZRJxChBDaGVja1NldHVwU3RhdHVzEiwucHVibGlyYS5wbGF0Zm9ybS52MS5DaGVja1NldHVwU3RhdHVzUmVxdWVzdBotLnB1YmxpcmEucGxhdGZvcm0udjEuQ2hlY2tTZXR1cFN0YXR1c1Jlc3BvbnNlIgASdAoRQ3JlYXRlSW5pdGlhbFVzZXISLS5wdWJsaXJhLnBsYXRmb3JtLnYxLkNyZWF0ZUluaXRpYWxVc2VyUmVxdWVzdBouLnB1YmxpcmEucGxhdGZvcm0udjEuQ3JlYXRlSW5pdGlhbFVzZXJSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw");
 
 /**
- * Request to check the platform setup status.
- *
  * @generated from message publira.platform.v1.CheckSetupStatusRequest
  */
 export type CheckSetupStatusRequest = Message<"publira.platform.v1.CheckSetupStatusRequest"> & {
@@ -28,8 +26,6 @@ export const CheckSetupStatusRequestSchema: GenMessage<CheckSetupStatusRequest> 
   messageDesc(file_publira_platform_v1_setup, 0);
 
 /**
- * Response carrying the platform setup status.
- *
  * @generated from message publira.platform.v1.CheckSetupStatusResponse
  */
 export type CheckSetupStatusResponse = Message<"publira.platform.v1.CheckSetupStatusResponse"> & {
@@ -63,8 +59,6 @@ export const CheckSetupStatusResponseSchema: GenMessage<CheckSetupStatusResponse
   messageDesc(file_publira_platform_v1_setup, 1);
 
 /**
- * Request to create the first operator account.
- *
  * @generated from message publira.platform.v1.CreateInitialUserRequest
  */
 export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitialUserRequest"> & {
@@ -126,8 +120,6 @@ export const CreateInitialUserRequestSchema: GenMessage<CreateInitialUserRequest
   messageDesc(file_publira_platform_v1_setup, 2);
 
 /**
- * Response returned after the first operator account is created.
- *
  * @generated from message publira.platform.v1.CreateInitialUserResponse
  */
 export type CreateInitialUserResponse = Message<"publira.platform.v1.CreateInitialUserResponse"> & {

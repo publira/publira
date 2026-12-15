@@ -2865,8 +2865,6 @@ export const TenantSettingsService: GenService<{
     output: typeof GetTenantCreatorPageSettingsResponseSchema;
   },
   /**
-   * A save with creator_pages_show_sales true and creator_pages_enabled false
-   * is kept. The pages stay hidden until they are turned on.
    * Minimum role: tenant_admin.
    *
    * @generated from rpc publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings

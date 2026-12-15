@@ -20,7 +20,6 @@ enum PaymentReconciliationStatus {
   PAYMENT_RECONCILIATION_STATUS_FAILED = 4;
 }
 
-// Why a reconciliation failed.
 enum PaymentReconciliationFailure {
   // It has not failed.
   PAYMENT_RECONCILIATION_FAILURE_UNSPECIFIED = 0;

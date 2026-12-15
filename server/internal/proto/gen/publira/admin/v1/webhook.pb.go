@@ -178,7 +178,6 @@ func (WebhookEventType) EnumDescriptor() ([]byte, []int) {
 	return file_publira_admin_v1_webhook_proto_rawDescGZIP(), []int{0}
 }
 
-// How a delivery stands.
 type WebhookDeliveryStatus int32
 
 const (

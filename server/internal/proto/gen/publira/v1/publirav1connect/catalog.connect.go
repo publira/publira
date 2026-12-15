@@ -384,7 +384,7 @@ type CatalogServiceClient interface {
 	// behavioural signals and then by publication date, so a storefront slot can
 	// take the first page and a "see more" view can keep paging into the rest.
 	// A tenant whose signals have not produced a snapshot yet gets the new
-	// arrivals alone, which is what the slot showed before rankings existed.
+	// arrivals alone.
 	// A ranking rebuilt between two pages moves the boundary the same way an
 	// unpublished series does; the token names a position, not a snapshot.
 	ListRecommendedSeries(context.Context, *v1.ListRecommendedSeriesRequest) (*v1.ListRecommendedSeriesResponse, error)
@@ -514,7 +514,7 @@ type CatalogServiceHandler interface {
 	// behavioural signals and then by publication date, so a storefront slot can
 	// take the first page and a "see more" view can keep paging into the rest.
 	// A tenant whose signals have not produced a snapshot yet gets the new
-	// arrivals alone, which is what the slot showed before rankings existed.
+	// arrivals alone.
 	// A ranking rebuilt between two pages moves the boundary the same way an
 	// unpublished series does; the token names a position, not a snapshot.
 	ListRecommendedSeries(context.Context, *v1.ListRecommendedSeriesRequest) (*v1.ListRecommendedSeriesResponse, error)

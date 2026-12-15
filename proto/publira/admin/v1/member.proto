@@ -166,8 +166,7 @@ message CancelTenantAdminInvitationResponse {
   TenantAdminInvitation invitation = 1;
 }
 
-// The calling tenant's console members and their invitations. Every RPC
-// requires a tenant_admin session.
+// The calling tenant's console members and their invitations.
 service AdminTenantMemberService {
   // Minimum role: tenant_admin.
   rpc ListTenantMembers(ListTenantMembersRequest) returns (ListTenantMembersResponse) {}

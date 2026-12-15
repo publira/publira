@@ -526,8 +526,6 @@ export const PaymentReconciliationStatusSchema: GenEnum<PaymentReconciliationSta
   enumDesc(file_publira_admin_v1_payment_reconciliation, 0);
 
 /**
- * Why a reconciliation failed.
- *
  * @generated from enum publira.admin.v1.PaymentReconciliationFailure
  */
 export enum PaymentReconciliationFailure {

@@ -455,8 +455,6 @@ type TenantSettingsServiceClient interface {
 	UpdateTenantCommentSettings(context.Context, *v1.UpdateTenantCommentSettingsRequest) (*v1.UpdateTenantCommentSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantCreatorPageSettings(context.Context, *v1.GetTenantCreatorPageSettingsRequest) (*v1.GetTenantCreatorPageSettingsResponse, error)
-	// A save with creator_pages_show_sales true and creator_pages_enabled false
-	// is kept. The pages stay hidden until they are turned on.
 	// Minimum role: tenant_admin.
 	UpdateTenantCreatorPageSettings(context.Context, *v1.UpdateTenantCreatorPageSettingsRequest) (*v1.UpdateTenantCreatorPageSettingsResponse, error)
 	// Minimum role: tenant_auditor.
@@ -561,8 +559,6 @@ type TenantSettingsServiceHandler interface {
 	UpdateTenantCommentSettings(context.Context, *v1.UpdateTenantCommentSettingsRequest) (*v1.UpdateTenantCommentSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantCreatorPageSettings(context.Context, *v1.GetTenantCreatorPageSettingsRequest) (*v1.GetTenantCreatorPageSettingsResponse, error)
-	// A save with creator_pages_show_sales true and creator_pages_enabled false
-	// is kept. The pages stay hidden until they are turned on.
 	// Minimum role: tenant_admin.
 	UpdateTenantCreatorPageSettings(context.Context, *v1.UpdateTenantCreatorPageSettingsRequest) (*v1.UpdateTenantCreatorPageSettingsResponse, error)
 	// Minimum role: tenant_auditor.

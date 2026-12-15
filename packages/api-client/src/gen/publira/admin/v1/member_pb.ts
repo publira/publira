@@ -561,8 +561,7 @@ export const CancelTenantAdminInvitationResponseSchema: GenMessage<CancelTenantA
   messageDesc(file_publira_admin_v1_member, 17);
 
 /**
- * The calling tenant's console members and their invitations. Every RPC
- * requires a tenant_admin session.
+ * The calling tenant's console members and their invitations.
  *
  * @generated from service publira.admin.v1.AdminTenantMemberService
  */

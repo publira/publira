@@ -4,8 +4,6 @@ package publira.types.v1;
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publirattypesv1";
 
-// Common data models shared across services
-
 // TenantContext identifies a tenant for internal RPC wiring.
 // tenant_id is the primary key (UUID), not the public-facing short code.
 //
@@ -500,10 +498,8 @@ message TenantImageVariant {
 }
 
 message TenantTheme {
-  // 4 held `logo_url` and 29 held `icon_url`, single URL strings. Both are
-  // stored tenant images now and are carried the way `Series` carries its
-  // eye-catch — variants plus the image's `updated_at` — so the old names are
-  // reserved to keep a client from reading the new values as the old ones.
+  // 4 held `logo_url` and 29 held `icon_url`, single URL strings, replaced by
+  // the stored images `logo_image_*` and `icon_image_*`.
   reserved 4, 29;
   reserved "logo_url", "icon_url";
 

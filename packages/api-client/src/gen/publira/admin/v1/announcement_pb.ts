@@ -65,8 +65,6 @@ export const AnnouncementAudienceSchema: GenMessage<AnnouncementAudience> = /*@_
   messageDesc(file_publira_admin_v1_announcement, 1);
 
 /**
- * One condition of an audience.
- *
  * @generated from message publira.admin.v1.AnnouncementAudienceCondition
  */
 export type AnnouncementAudienceCondition = Message<"publira.admin.v1.AnnouncementAudienceCondition"> & {

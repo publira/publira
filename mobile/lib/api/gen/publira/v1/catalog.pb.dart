@@ -1578,8 +1578,6 @@ class EpisodeNeighbor extends $pb.GeneratedMessage {
   void clearCampaignEndsAt() => $_clearField(10);
 }
 
-/// Episode detail for public viewing.
-/// Body/content is represented as ordered images for the reader UI.
 class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   factory GetEpisodeDetailResponse({
     $0.Episode? episode,
@@ -1706,7 +1704,6 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   $pb.PbList<$0.EpisodeImage> get images => $_getList(2);
 
-  /// Viewer access state for this episode.
   @$pb.TagNumber(4)
   EpisodeAccess get access => $_getN(3);
   @$pb.TagNumber(4)
@@ -1980,8 +1977,7 @@ class PublishedCreator extends $pb.GeneratedMessage {
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.
 /// Sorted by creator name, then id. There is no order field: name order is the
-/// only list the storefront needs, and a later selectable order would have to
-/// carry its name in the token (see proto/README.md).
+/// only list the storefront needs.
 class ListPublishedCreatorsRequest extends $pb.GeneratedMessage {
   factory ListPublishedCreatorsRequest({
     $0.TenantContext? tenant,
@@ -2174,8 +2170,7 @@ class ListPublishedCreatorsResponse extends $pb.GeneratedMessage {
 
 /// Cursor pagination for the creator's published series. Field shape and token
 /// rules: proto/README.md. Sorted by title, then id. There is no order field:
-/// title order is the only series list the creator page needs, and a later
-/// selectable order would have to carry its name in the token.
+/// title order is the only series list the creator page needs.
 class GetPublishedCreatorDetailRequest extends $pb.GeneratedMessage {
   factory GetPublishedCreatorDetailRequest({
     $0.TenantContext? tenant,
@@ -2527,8 +2522,7 @@ class PublishedLabel extends $pb.GeneratedMessage {
 
 /// Cursor pagination for the label's published series. Field shape and token
 /// rules: proto/README.md. Sorted by title, then id. There is no order field:
-/// title order is the only series list the label page needs, and a later
-/// selectable order would have to carry its name in the token.
+/// title order is the only series list the label page needs.
 class GetPublishedLabelDetailRequest extends $pb.GeneratedMessage {
   factory GetPublishedLabelDetailRequest({
     $0.TenantContext? tenant,
@@ -13333,7 +13327,7 @@ class CatalogServiceApi {
   /// behavioural signals and then by publication date, so a storefront slot can
   /// take the first page and a "see more" view can keep paging into the rest.
   /// A tenant whose signals have not produced a snapshot yet gets the new
-  /// arrivals alone, which is what the slot showed before rankings existed.
+  /// arrivals alone.
   /// A ranking rebuilt between two pages moves the boundary the same way an
   /// unpublished series does; the token names a position, not a snapshot.
   $async.Future<ListRecommendedSeriesResponse> listRecommendedSeries(

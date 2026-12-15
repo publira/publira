@@ -925,7 +925,7 @@ export const RoyaltyLineSourceSchema: GenEnum<RoyaltyLineSource> = /*@__PURE__*/
   enumDesc(file_publira_admin_v1_royalty, 1);
 
 /**
- * Creator royalties. Every RPC here is limited to the tenant admin role.
+ * Creator royalties.
  *
  * @generated from service publira.admin.v1.AdminRoyaltyService
  */

@@ -693,9 +693,6 @@ export const EpisodeNeighborSchema: GenMessage<EpisodeNeighbor> = /*@__PURE__*/
   messageDesc(file_publira_v1_catalog, 12);
 
 /**
- * Episode detail for public viewing.
- * Body/content is represented as ordered images for the reader UI.
- *
  * @generated from message publira.v1.GetEpisodeDetailResponse
  */
 export type GetEpisodeDetailResponse = Message<"publira.v1.GetEpisodeDetailResponse"> & {
@@ -719,8 +716,6 @@ export type GetEpisodeDetailResponse = Message<"publira.v1.GetEpisodeDetailRespo
   images: EpisodeImage[];
 
   /**
-   * Viewer access state for this episode.
-   *
    * @generated from field: publira.v1.EpisodeAccess access = 4;
    */
   access: EpisodeAccess;
@@ -896,8 +891,7 @@ export const PublishedCreatorSchema: GenMessage<PublishedCreator> = /*@__PURE__*
 /**
  * Cursor pagination. Field shape and token rules: proto/README.md.
  * Sorted by creator name, then id. There is no order field: name order is the
- * only list the storefront needs, and a later selectable order would have to
- * carry its name in the token (see proto/README.md).
+ * only list the storefront needs.
  *
  * @generated from message publira.v1.ListPublishedCreatorsRequest
  */
@@ -970,8 +964,7 @@ export const ListPublishedCreatorsResponseSchema: GenMessage<ListPublishedCreato
 /**
  * Cursor pagination for the creator's published series. Field shape and token
  * rules: proto/README.md. Sorted by title, then id. There is no order field:
- * title order is the only series list the creator page needs, and a later
- * selectable order would have to carry its name in the token.
+ * title order is the only series list the creator page needs.
  *
  * @generated from message publira.v1.GetPublishedCreatorDetailRequest
  */
@@ -1112,8 +1105,7 @@ export const PublishedLabelSchema: GenMessage<PublishedLabel> = /*@__PURE__*/
 /**
  * Cursor pagination for the label's published series. Field shape and token
  * rules: proto/README.md. Sorted by title, then id. There is no order field:
- * title order is the only series list the label page needs, and a later
- * selectable order would have to carry its name in the token.
+ * title order is the only series list the label page needs.
  *
  * @generated from message publira.v1.GetPublishedLabelDetailRequest
  */
@@ -5541,8 +5533,6 @@ export const UseTicketResponseSchema: GenMessage<UseTicketResponse> = /*@__PURE_
   messageDesc(file_publira_v1_catalog, 125);
 
 /**
- * Sort order of a published series list.
- *
  * @generated from enum publira.v1.SeriesOrder
  */
 export enum SeriesOrder {
@@ -5555,29 +5545,21 @@ export enum SeriesOrder {
   UNSPECIFIED = 0,
 
   /**
-   * Newest published first.
-   *
    * @generated from enum value: SERIES_ORDER_PUBLISHED_AT_DESC = 1;
    */
   PUBLISHED_AT_DESC = 1,
 
   /**
-   * Oldest published first.
-   *
    * @generated from enum value: SERIES_ORDER_PUBLISHED_AT_ASC = 2;
    */
   PUBLISHED_AT_ASC = 2,
 
   /**
-   * By title, ascending.
-   *
    * @generated from enum value: SERIES_ORDER_TITLE_ASC = 3;
    */
   TITLE_ASC = 3,
 
   /**
-   * By title, descending.
-   *
    * @generated from enum value: SERIES_ORDER_TITLE_DESC = 4;
    */
   TITLE_DESC = 4,
@@ -6122,7 +6104,7 @@ export const CatalogService: GenService<{
    * behavioural signals and then by publication date, so a storefront slot can
    * take the first page and a "see more" view can keep paging into the rest.
    * A tenant whose signals have not produced a snapshot yet gets the new
-   * arrivals alone, which is what the slot showed before rankings existed.
+   * arrivals alone.
    * A ranking rebuilt between two pages moves the boundary the same way an
    * unpublished series does; the token names a position, not a snapshot.
    *

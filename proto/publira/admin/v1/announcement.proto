@@ -44,7 +44,6 @@ message AnnouncementAudience {
   repeated AnnouncementAudienceCondition conditions = 1;
 }
 
-// One condition of an audience.
 message AnnouncementAudienceCondition {
   // The reader follows the series.
   message FollowsSeries {

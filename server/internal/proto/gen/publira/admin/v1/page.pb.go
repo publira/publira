@@ -146,8 +146,7 @@ type UpdatePageRequest struct {
 	// read before someone else renamed the translation. Unset leaves the stored
 	// title; a set one must not be blank.
 	Title *string `protobuf:"bytes,3,opt,name=title,proto3,oneof" json:"title,omitempty"`
-	// optional so title-only updates do not clear an existing true value
-	// (proto3 non-optional bool maps omitted fields to false).
+	// optional so title-only updates do not clear an existing true value.
 	DisplayInFooter *bool  `protobuf:"varint,4,opt,name=display_in_footer,json=displayInFooter,proto3,oneof" json:"display_in_footer,omitempty"`
 	Locale          string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields   protoimpl.UnknownFields
