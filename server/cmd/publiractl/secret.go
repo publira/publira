@@ -17,13 +17,12 @@ import (
 type console struct {
 	stdin  io.Reader
 	stderr io.Writer
-	// isTerminal reports whether stdin is a terminal, and readPassword reads
-	// one line from it without echoing it.
+	// isTerminal reports whether stdin is a terminal. maskEcho turns its echo
+	// off, and the function it returns puts the terminal back as it was;
+	// readPassword then reads one line from it and leaves the terminal alone.
 	isTerminal   func() bool
+	maskEcho     func() (restore func() error, err error)
 	readPassword func() ([]byte, error)
-	// saveTerminal records the terminal's state, and the function it returns
-	// puts that state back.
-	saveTerminal func() (restore func() error, err error)
 }
 
 func osConsole() console {
@@ -32,33 +31,56 @@ func osConsole() console {
 		stdin:        os.Stdin,
 		stderr:       os.Stderr,
 		isTerminal:   func() bool { return term.IsTerminal(fd) },
-		readPassword: func() ([]byte, error) { return term.ReadPassword(fd) },
-		saveTerminal: func() (func() error, error) {
-			state, err := term.GetState(fd)
-			if err != nil {
-				return nil, err
-			}
-			return func() error { return term.Restore(fd, state) }, nil
-		},
+		maskEcho:     func() (func() error, error) { return maskEcho(fd) },
+		readPassword: func() ([]byte, error) { return readLine(os.Stdin) },
 	}
 }
 
 // readMasked reads one line from the terminal without echoing it, and gives up
-// with ctx's cause when ctx is done first. The masked read turns echo off and
-// turns it back on only when it returns, which an interrupted command does not
-// wait for, so the state saved before it is put back here instead.
+// with ctx's cause when ctx is done first. Echo is turned off before the read
+// starts and back on once it ends or is given up, so a read left blocked
+// behind an interrupt cannot leave it off.
 func (c console) readMasked(ctx context.Context) ([]byte, error) {
-	restore, err := c.saveTerminal()
+	restore, err := c.maskEcho()
 	if err != nil {
 		return nil, err
 	}
 	raw, err := awaitInput(ctx, c.readPassword)
-	if ctx.Err() != nil {
-		if restoreErr := restore(); restoreErr != nil {
-			return nil, errors.Join(err, fmt.Errorf("restore the terminal: %w", restoreErr))
-		}
+	if restoreErr := restore(); restoreErr != nil {
+		return nil, errors.Join(err, fmt.Errorf("restore the terminal: %w", restoreErr))
 	}
 	return raw, err
+}
+
+// readLine reads up to a line break from r, one byte at a time so nothing
+// after it is consumed, dropping the line break, any carriage return, and the
+// byte a backspace erases.
+func readLine(r io.Reader) ([]byte, error) {
+	var b [1]byte
+	var line []byte
+	for {
+		n, err := r.Read(b[:])
+		if n > 0 {
+			switch b[0] {
+			case '\b':
+				if len(line) > 0 {
+					line = line[:len(line)-1]
+				}
+			case '\n':
+				return line, nil
+			case '\r':
+			default:
+				line = append(line, b[0])
+			}
+			continue
+		}
+		if err != nil {
+			if errors.Is(err, io.EOF) && len(line) > 0 {
+				return line, nil
+			}
+			return line, err
+		}
+	}
 }
 
 // awaitInput runs read, which blocks until stdin gives it something, and

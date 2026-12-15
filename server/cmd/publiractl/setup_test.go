@@ -52,10 +52,10 @@ func runSetup(t *testing.T, con console, args ...string) (code int, stdout strin
 // masked prompt with the next of passwords.
 func terminalConsole(stderr *bytes.Buffer, answers string, passwords ...string) console {
 	return console{
-		stdin:        strings.NewReader(answers),
-		stderr:       stderr,
-		isTerminal:   func() bool { return true },
-		saveTerminal: untouchedTerminal,
+		stdin:      strings.NewReader(answers),
+		stderr:     stderr,
+		isTerminal: func() bool { return true },
+		maskEcho:   untouchedTerminal,
 		readPassword: func() ([]byte, error) {
 			if len(passwords) == 0 {
 				return nil, errors.New("no password left to type")

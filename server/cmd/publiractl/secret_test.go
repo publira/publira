@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -42,7 +43,7 @@ func TestSecretPromptsOnATerminalWithoutEchoingIt(t *testing.T) {
 		stdin:        strings.NewReader(""),
 		stderr:       &stderr,
 		isTerminal:   func() bool { return true },
-		saveTerminal: untouchedTerminal,
+		maskEcho:     untouchedTerminal,
 		readPassword: func() ([]byte, error) { return []byte(testSecretValue), nil },
 	}
 	s := &secret{name: "smtp-password", label: "SMTP password"}
@@ -94,7 +95,7 @@ func TestSecretRefusesAnEmptyValue(t *testing.T) {
 			con: console{
 				stderr:       &bytes.Buffer{},
 				isTerminal:   func() bool { return true },
-				saveTerminal: untouchedTerminal,
+				maskEcho:     untouchedTerminal,
 				readPassword: func() ([]byte, error) { return nil, nil },
 			},
 			s: &secret{name: "password", label: "password"},
@@ -112,7 +113,7 @@ func TestSecretPromptFailureIsReported(t *testing.T) {
 	con := console{
 		stderr:       &bytes.Buffer{},
 		isTerminal:   func() bool { return true },
-		saveTerminal: untouchedTerminal,
+		maskEcho:     untouchedTerminal,
 		readPassword: func() ([]byte, error) { return nil, errors.New("interrupted") },
 	}
 	s := &secret{name: "password", label: "password"}
@@ -149,7 +150,7 @@ func TestKeepableSecretReadsBlankAsKeep(t *testing.T) {
 	blankPrompt := console{
 		stderr:       &stderr,
 		isTerminal:   func() bool { return true },
-		saveTerminal: untouchedTerminal,
+		maskEcho:     untouchedTerminal,
 		readPassword: func() ([]byte, error) { return nil, nil },
 	}
 	s := &secret{name: "password", label: "SMTP password", keepable: true}
@@ -335,11 +336,11 @@ func TestSecretPromptRestoresTheTerminalWhenInterrupted(t *testing.T) {
 		stdin:      strings.NewReader(""),
 		stderr:     &stderr,
 		isTerminal: func() bool { return true },
-		saveTerminal: func() (func() error, error) {
+		maskEcho: func() (func() error, error) {
 			return func() error { restored++; return nil }, nil
 		},
-		// The masked read turns echo off and waits for a line that never
-		// comes, as one does when Ctrl-C is pressed at the prompt.
+		// The read waits for a line that never comes, as one does when
+		// Ctrl-C is pressed at the prompt.
 		readPassword: func() ([]byte, error) {
 			close(reading)
 			<-release
@@ -366,25 +367,49 @@ func TestSecretPromptRestoresTheTerminalWhenInterrupted(t *testing.T) {
 	}
 }
 
-// A masked read that returns has put the terminal back itself.
-func TestSecretPromptLeavesTheTerminalToAReadThatReturns(t *testing.T) {
-	restored := 0
+func TestSecretPromptRestoresTheTerminalAfterARead(t *testing.T) {
+	var events []string
 	con := console{
 		stdin:      strings.NewReader(""),
 		stderr:     &bytes.Buffer{},
 		isTerminal: func() bool { return true },
-		saveTerminal: func() (func() error, error) {
-			return func() error { restored++; return nil }, nil
+		maskEcho: func() (func() error, error) {
+			events = append(events, "echo off")
+			return func() error { events = append(events, "restored"); return nil }, nil
 		},
-		readPassword: func() ([]byte, error) { return []byte(testSecretValue), nil },
+		readPassword: func() ([]byte, error) {
+			events = append(events, "read")
+			return []byte(testSecretValue), nil
+		},
 	}
 	s := &secret{name: "smtp-password", label: "SMTP password"}
 
 	if _, err := s.read(t.Context(), con); err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if restored != 0 {
-		t.Fatalf("the terminal was restored %d times, want none", restored)
+	if want := []string{"echo off", "read", "restored"}; !slices.Equal(events, want) {
+		t.Fatalf("events = %q, want %q", events, want)
+	}
+}
+
+func TestReadLineStopsAtTheLineBreak(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want string
+	}{
+		{in: "s3cret\nnext", want: "s3cret"},
+		{in: "s3cret\r\n", want: "s3cret"},
+		{in: "s3cx\bret\n", want: "s3cret"},
+		{in: "s3cret", want: "s3cret"},
+	} {
+		r := strings.NewReader(tc.in)
+		got, err := readLine(r)
+		if err != nil || string(got) != tc.want {
+			t.Fatalf("readLine(%q) = %q, %v, want %q", tc.in, got, err, tc.want)
+		}
+	}
+	if _, err := readLine(strings.NewReader("")); !errors.Is(err, io.EOF) {
+		t.Fatalf("readLine of nothing = %v, want EOF", err)
 	}
 }
 
