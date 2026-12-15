@@ -63,7 +63,8 @@ func TestImageRequestsLogOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 	const objectKey = "images/source.jpg"
 	tenant := dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}
 	queries := stubTenantQueries{
-		creator: dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		preview: dbmodels.GetEpisodePreviewImageByIDForTenantRow{
 			ID:          mediaID,
 			ObjectKey:   objectKey,
@@ -318,7 +319,8 @@ func TestConversionLogsOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 	const objectKey = "images/source.jpg"
 	tenant := dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}
 	queries := stubTenantQueries{
-		creator: dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: objectKey, ContentType: "image/jpeg"},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 	}
 
 	serve := func(t *testing.T, ctx context.Context, store ObjectStore) string {

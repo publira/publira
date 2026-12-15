@@ -63,7 +63,7 @@ type stubTenantQueries struct {
 	public           dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow
 	publicErr        error
 	creator          dbmodels.GetCreatorImageByIDForTenantRow
-	creatorErr       error
+	creatorKey       dbmodels.GetCreatorImageByIDForTenantParams
 	userIcon         dbmodels.GetUserIconImageByIDForTenantRow
 	userIconKey      dbmodels.GetUserIconImageByIDForTenantParams
 	preset           dbmodels.GetReaderIconPresetImageForTenantRow
@@ -81,7 +81,9 @@ type stubTenantQueries struct {
 	volumeCover      dbmodels.GetVolumeCoverImageVariantByTypeAndWidthForTenantRow
 	volumeCoverKey   episodeEyeCatchVariantKey
 	series           dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow
+	seriesKey        dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams
 	label            dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow
+	labelKey         dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams
 	userRef          dbmodels.GetUserByPublicIDForTenantRow
 	userRefErr       error
 	user             dbmodels.User
@@ -99,8 +101,13 @@ type stubTenantQueries struct {
 	signedOut        bool
 }
 
-func (s stubTenantQueries) GetCreatorImageByIDForTenant(context.Context, dbmodels.GetCreatorImageByIDForTenantParams) (dbmodels.GetCreatorImageByIDForTenantRow, error) {
-	return s.creator, s.creatorErr
+// GetCreatorImageByIDForTenant answers only for the exact image and tenant
+// the test stored, for the reason tenantVariantKey is matched exactly.
+func (s stubTenantQueries) GetCreatorImageByIDForTenant(_ context.Context, arg dbmodels.GetCreatorImageByIDForTenantParams) (dbmodels.GetCreatorImageByIDForTenantRow, error) {
+	if s.creator.ObjectKey == "" || arg != s.creatorKey {
+		return dbmodels.GetCreatorImageByIDForTenantRow{}, sql.ErrNoRows
+	}
+	return s.creator, nil
 }
 
 // GetUserIconImageByIDForTenant answers only for the exact image and tenant
@@ -231,15 +238,21 @@ type bannerVariantKey struct {
 	width       int32
 }
 
-func (s stubTenantQueries) GetLabelImageVariantByTypeAndWidthForTenant(context.Context, dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams) (dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow, error) {
-	if s.label.ObjectKey == "" {
+// GetLabelImageVariantByTypeAndWidthForTenant answers only for the exact
+// image, tenant, variant type, and width the test stored, for the reason
+// tenantVariantKey is matched exactly.
+func (s stubTenantQueries) GetLabelImageVariantByTypeAndWidthForTenant(_ context.Context, arg dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams) (dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow, error) {
+	if s.label.ObjectKey == "" || arg != s.labelKey {
 		return dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow{}, sql.ErrNoRows
 	}
 	return s.label, nil
 }
 
-func (s stubTenantQueries) GetSeriesImageVariantByTypeAndWidthForTenant(context.Context, dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams) (dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow, error) {
-	if s.series.ObjectKey == "" {
+// GetSeriesImageVariantByTypeAndWidthForTenant answers only for the exact
+// image, tenant, variant type, and width the test stored, as the label stub
+// does.
+func (s stubTenantQueries) GetSeriesImageVariantByTypeAndWidthForTenant(_ context.Context, arg dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams) (dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow, error) {
+	if s.series.ObjectKey == "" || arg != s.seriesKey {
 		return dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow{}, sql.ErrNoRows
 	}
 	return s.series, nil
@@ -1367,6 +1380,7 @@ func TestTenantScopedQueriesFollowTheHostTheRequestArrivedOn(t *testing.T) {
 			ObjectKey:   "creators/avatar.jpg",
 			ContentType: "image/jpeg",
 		},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 	}
 
 	for name, resolver := range map[string]stubResolver{
@@ -1421,6 +1435,7 @@ func TestAHostOfASiteTheServerIsNotGivenIsNotFound(t *testing.T) {
 			ObjectKey:   "creators/avatar.jpg",
 			ContentType: "image/jpeg",
 		},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 	}
 	storefront := stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}}
 	console := stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}, console: true}
@@ -1488,6 +1503,7 @@ func TestCreatorImageConvertsToWebP(t *testing.T) {
 				ObjectKey:   "creators/avatar.jpg",
 				ContentType: "image/jpeg",
 			},
+			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		store,
 	)
@@ -1545,6 +1561,111 @@ func TestGenreImageServesTheStoredVariant(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			req.Host = "example.test"
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body %q)", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// A series eye-catch is addressed by image, ratio, and width on the tenant the
+// host resolved to, and only the variant stored under all four is served:
+// another width, another ratio, or the same image asked for on another
+// tenant's host is not found.
+func TestSeriesImageServesTheStoredVariant(t *testing.T) {
+	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	otherTenantID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	mediaID := uuid.MustParse("88888888-8888-8888-8888-888888888888")
+	queries := stubTenantQueries{
+		series: dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantRow{
+			ObjectKey:   "tenants/acme/series/SERIES000001/portrait_600w.jpg",
+			ContentType: "image/jpeg",
+		},
+		seriesKey: dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams{
+			SeriesImageID: mediaID,
+			TenantID:      tenantID,
+			VariantType:   "portrait",
+			Width:         600,
+		},
+	}
+	store := &countingStore{objects: map[string]storedObject{
+		"tenants/acme/series/SERIES000001/portrait_600w.jpg": {data: testJPEG(), contentType: "image/jpeg"},
+	}}
+
+	for _, tc := range []struct {
+		name     string
+		tenantID uuid.UUID
+		path     string
+		want     int
+	}{
+		{"the stored variant", tenantID, "/images/series/" + mediaID.String() + "/portrait/600", http.StatusOK},
+		{"another width", tenantID, "/images/series/" + mediaID.String() + "/portrait/900", http.StatusNotFound},
+		{"another ratio", tenantID, "/images/series/" + mediaID.String() + "/square/600", http.StatusNotFound},
+		{"the variant on another tenant's host", otherTenantID, "/images/series/" + mediaID.String() + "/portrait/600", http.StatusNotFound},
+		{"a malformed width", tenantID, "/images/series/" + mediaID.String() + "/portrait/wide", http.StatusBadRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := newTestServer(t,
+				stubResolver{tenant: dbmodels.Tenant{ID: tc.tenantID, Domain: "example.test"}},
+				stubFactory{q: queries},
+				store,
+			)
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			req.Host = "example.test"
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body %q)", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// A label's image is addressed by image, ratio, and width on the tenant the
+// host resolved to, the way a series' is, and only the variant stored under
+// all four is served.
+func TestLabelImageServesTheStoredVariant(t *testing.T) {
+	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	otherTenantID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	mediaID := uuid.MustParse("88888888-8888-8888-8888-888888888888")
+	queries := stubTenantQueries{
+		label: dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow{
+			ObjectKey:   "tenants/acme/labels/LABEL0000001/portrait_600w.jpg",
+			ContentType: "image/jpeg",
+		},
+		labelKey: dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams{
+			LabelImageID: mediaID,
+			TenantID:     tenantID,
+			VariantType:  "portrait",
+			Width:        600,
+		},
+	}
+	store := &countingStore{objects: map[string]storedObject{
+		"tenants/acme/labels/LABEL0000001/portrait_600w.jpg": {data: testJPEG(), contentType: "image/jpeg"},
+	}}
+
+	for _, tc := range []struct {
+		name     string
+		tenantID uuid.UUID
+		path     string
+		want     int
+	}{
+		{"the stored variant", tenantID, "/images/labels/" + mediaID.String() + "/portrait/600", http.StatusOK},
+		{"another width", tenantID, "/images/labels/" + mediaID.String() + "/portrait/900", http.StatusNotFound},
+		{"another ratio", tenantID, "/images/labels/" + mediaID.String() + "/square/600", http.StatusNotFound},
+		{"the variant on another tenant's host", otherTenantID, "/images/labels/" + mediaID.String() + "/portrait/600", http.StatusNotFound},
+		{"a malformed width", tenantID, "/images/labels/" + mediaID.String() + "/portrait/wide", http.StatusBadRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := newTestServer(t,
+				stubResolver{tenant: dbmodels.Tenant{ID: tc.tenantID, Domain: "example.test"}},
+				stubFactory{q: queries},
+				store,
+			)
 			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 			req.Host = "example.test"
 			rec := httptest.NewRecorder()
@@ -2296,6 +2417,7 @@ func TestResolvingStoreReadsFromTheStoreResolvedForEachRequest(t *testing.T) {
 				ObjectKey:   "creators/avatar.jpg",
 				ContentType: "image/jpeg",
 			},
+			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		ResolvingStore{Resolve: func(context.Context) (ObjectStore, string, error) {
 			if current == nil {
@@ -2422,6 +2544,7 @@ func TestImageRoutesRefuseASuspendedTenantUntilResumed(t *testing.T) {
 					ObjectKey:   "creators/avatar.jpg",
 					ContentType: "image/jpeg",
 				},
+				creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: uuid.MustParse(mediaID), TenantID: tenantID},
 			}}}
 			srv := newTestServerWithSites(t,
 				switchingResolver{tenant: &tenant, console: console},

@@ -34,6 +34,7 @@ func TestAnImageHostIsAnsweredAsTheStorefrontWithCORS(t *testing.T) {
 			ObjectKey:   "creators/avatar.jpg",
 			ContentType: "image/jpeg",
 		},
+		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 	}
 
 	for _, tc := range []struct {
