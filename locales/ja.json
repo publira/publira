@@ -4062,7 +4062,8 @@
           "ready_description": "有料エピソードのCheckoutとWebhookにこのテナントの設定が使われます。",
           "unset": "未設定",
           "unset_description": "プロバイダを選んで認証情報を登録すると、有料エピソードの決済を開始できます。",
-          "removed": "削除済み"
+          "removed": "削除済み",
+          "unavailable": "利用不可"
         },
         "validation": {
           "field_required": "決済を有効にするには、この値を入力してください。",
@@ -4085,7 +4086,8 @@
           "ready_description": "読者は{$provider}で支払えます。",
           "incomplete_description": "{$provider}の決済は有効ですが、必須の認証情報が揃っていないため、このプロバイダでは請求されません。",
           "disabled_description": "{$provider}の決済は無効です。",
-          "removed_description": "{$provider}では新しいCheckoutを開始しません。すでに受けた支払いの通知と返金のために、認証情報は残してあります。「元に戻す」で再びこのプロバイダで販売します。"
+          "removed_description": "{$provider}では新しいCheckoutを開始しません。すでに受けた支払いの通知と返金のために、認証情報は残してあります。「元に戻す」で再びこのプロバイダで販売します。",
+          "unavailable_description": "{$provider}はこのサーバーで利用できなくなったため、このプロバイダでは販売されません。認証情報は完全に削除するまで保存されています。"
         },
         "sells": {
           "with_plans": "エピソード、巻、サブスクリプションプラン、コイン、チップを販売します。",

@@ -4062,7 +4062,8 @@
           "ready_description": "Checkout and the webhook for paid episodes use this tenant's settings.",
           "unset": "Not set",
           "unset_description": "Choose a provider and register its credentials to start charging for paid episodes.",
-          "removed": "Removed"
+          "removed": "Removed",
+          "unavailable": "Unavailable"
         },
         "validation": {
           "field_required": "Enter this value to turn payments on.",
@@ -4085,7 +4086,8 @@
           "ready_description": "Readers can pay through {$provider}.",
           "incomplete_description": "Payments through {$provider} are on, but a required credential is missing, so nothing is charged through it.",
           "disabled_description": "Payments through {$provider} are off.",
-          "removed_description": "{$provider} starts no new checkout. Its credentials are kept for the notifications and refunds of what it took. Choose Add back to sell through it again."
+          "removed_description": "{$provider} starts no new checkout. Its credentials are kept for the notifications and refunds of what it took. Choose Add back to sell through it again.",
+          "unavailable_description": "{$provider} is no longer available on this server, so nothing is sold through it. Its credentials stay stored until it is deleted."
         },
         "sells": {
           "with_plans": "Sells episodes, volumes, subscription plans, coins, and tips.",

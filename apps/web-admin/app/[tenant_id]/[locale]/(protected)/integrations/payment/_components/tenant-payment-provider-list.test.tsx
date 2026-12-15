@@ -471,6 +471,114 @@ describe("TenantPaymentProviderList", () => {
     expect(actions.remove.mock.calls[0]?.[1].get("retired")).toBe("1");
   });
 
+  it("lists a provider this build no longer registers, by its ID, and removes it", async () => {
+    actions.remove.mockResolvedValue({
+      message:
+        "examplepay was removed. Its credentials are kept for what it already took.",
+      ok: true,
+    });
+
+    render(
+      <TenantPaymentProviderList
+        canEdit
+        held={holding([
+          {
+            enabled: true,
+            fields: [],
+            provider: "examplepay",
+            ready: false,
+            retired: false,
+          },
+        ])}
+        locale="en"
+        providers={registered}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.queryByText("Not set")).toBeNull();
+    const examplePayCard = card("examplepay");
+    expect(within(examplePayCard).getByText("Unavailable")).toBeDefined();
+    expect(
+      within(examplePayCard).getByText(
+        "examplepay is no longer available on this server, so nothing is sold through it. Its credentials stay stored until it is deleted."
+      )
+    ).toBeDefined();
+    expect(within(examplePayCard).queryByRole("textbox")).toBeNull();
+    expect(
+      within(examplePayCard).queryByRole("button", { name: "Save" })
+    ).toBeNull();
+    expect(
+      within(addForm()).getByRole("combobox", { name: "Payment provider" })
+        .textContent
+    ).toContain("PAY.JP");
+
+    fireEvent.click(
+      within(examplePayCard).getByRole("button", { name: "Remove" })
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Remove examplepay?")).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+    await waitFor(() => {
+      expect(actions.remove).toHaveBeenCalled();
+    });
+    const formData = actions.remove.mock.calls[0]?.[1];
+    expect(formData?.get("tenant_id")).toBe("TENANT001");
+    expect(formData?.get("provider")).toBe("examplepay");
+    expect(formData?.get("retired")).toBeNull();
+    expect(
+      await screen.findByText(
+        "examplepay was removed. Its credentials are kept for what it already took."
+      )
+    ).toBeDefined();
+  });
+
+  it("offers to delete a removed provider this build no longer registers", async () => {
+    actions.remove.mockResolvedValue({
+      message: "examplepay and its credentials were deleted.",
+      ok: true,
+    });
+
+    render(
+      <TenantPaymentProviderList
+        canEdit
+        held={holding([
+          readyStripe,
+          {
+            enabled: false,
+            fields: [],
+            provider: "examplepay",
+            ready: false,
+            retired: true,
+          },
+        ])}
+        locale="en"
+        providers={registered}
+        tenantId="TENANT001"
+      />
+    );
+
+    const examplePayCard = card("examplepay");
+    expect(within(examplePayCard).getByText("Removed")).toBeDefined();
+    expect(
+      within(examplePayCard).queryByRole("button", { name: "Add back" })
+    ).toBeNull();
+
+    fireEvent.click(
+      within(examplePayCard).getByRole("button", { name: "Delete" })
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(actions.remove).toHaveBeenCalled();
+    });
+    const formData = actions.remove.mock.calls[0]?.[1];
+    expect(formData?.get("provider")).toBe("examplepay");
+    expect(formData?.get("retired")).toBe("1");
+  });
+
   it("stays read-only for someone who is not a tenant admin", () => {
     render(
       <TenantPaymentProviderList

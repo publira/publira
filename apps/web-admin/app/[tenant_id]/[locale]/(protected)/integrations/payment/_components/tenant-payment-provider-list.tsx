@@ -204,17 +204,21 @@ const ProviderCurrency = ({
  */
 const RemoveProviderForm = ({
   disabled,
+  name,
   provider,
   retired,
   tenantId,
 }: {
   disabled: boolean;
-  provider: PaymentProvider;
+  /** What the confirmation calls the provider. */
+  name: string;
+  /** The provider's ID. */
+  provider: string;
   retired: boolean;
   tenantId: string;
 }) => {
-  const formId = `remove-payment-provider-${provider.id}`;
-  const values = { provider: provider.displayName };
+  const formId = `remove-payment-provider-${provider}`;
+  const values = { provider: name };
 
   return (
     <ActionForm.Root
@@ -224,7 +228,7 @@ const RemoveProviderForm = ({
       showSuccess={false}
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="provider" type="hidden" value={provider.id} />
+      <input name="provider" type="hidden" value={provider} />
       {retired ? <input name="retired" type="hidden" value="1" /> : null}
       <SettledToast />
       <ActionForm.Fieldset disabled={disabled}>
@@ -365,7 +369,8 @@ const ProviderCard = ({
           {canEdit ? (
             <RemoveProviderForm
               disabled={disabled}
-              provider={provider}
+              name={provider.displayName}
+              provider={provider.id}
               retired={settings.retired}
               tenantId={tenantId}
             />
@@ -444,6 +449,73 @@ const ProviderCard = ({
             </div>
           </ActionForm.Root>
         </Card.Content>
+      </Card.Root>
+    </section>
+  );
+};
+
+interface UnavailableProviderCardProps {
+  canEdit: boolean;
+  disabled: boolean;
+  settings: TenantPaymentProviderSettings;
+  tenantId: string;
+}
+
+/**
+ * A provider the tenant holds that this build no longer registers. Without
+ * its declaration there is no name but its ID and no field to show, and the
+ * server refuses to save it, so all that is left to do with it is remove it,
+ * which the server still does.
+ */
+const UnavailableProviderCard = ({
+  canEdit,
+  disabled,
+  settings,
+  tenantId,
+}: UnavailableProviderCardProps) => {
+  const titleId = `payment-provider-${settings.provider}`;
+
+  return (
+    <section aria-labelledby={titleId}>
+      <Card.Root>
+        <Card.Header className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <div className="grid gap-2">
+            <h3
+              className="text-lg leading-tight font-medium text-foreground"
+              id={titleId}
+            >
+              {settings.provider}
+            </h3>
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusChip status={settings.retired ? "muted" : "warning"}>
+                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  {settings.retired ? (
+                    <Message message="admin.settings.payment.status.removed" />
+                  ) : (
+                    <Message message="admin.settings.payment.status.unavailable" />
+                  )}
+                </Suspense>
+              </StatusChip>
+              <p className="text-sm text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                  <Message
+                    message="admin.settings.payment.provider_status.unavailable_description"
+                    values={{ provider: settings.provider }}
+                  />
+                </Suspense>
+              </p>
+            </div>
+          </div>
+          {canEdit ? (
+            <RemoveProviderForm
+              disabled={disabled}
+              name={settings.provider}
+              provider={settings.provider}
+              retired={settings.retired}
+              tenantId={tenantId}
+            />
+          ) : null}
+        </Card.Header>
       </Card.Root>
     </section>
   );
@@ -588,8 +660,8 @@ interface TenantPaymentProviderListProps {
 
 /**
  * Every payment provider the tenant holds, a card each, and the form that adds
- * one it does not. A provider this build no longer registers has no fields to
- * show, so it has no card either.
+ * one it does not. A provider this build no longer registers still holds the
+ * tenant's credentials, so it keeps a card, one that can only remove it.
  */
 export const TenantPaymentProviderList = ({
   canEdit,
@@ -602,13 +674,10 @@ export const TenantPaymentProviderList = ({
 }: TenantPaymentProviderListProps) => {
   const disabled = !canEdit || Boolean(loadErrorMessage);
 
-  const cards = held.providers.flatMap((settings) => {
-    const provider = providers.find(
-      (candidate) => candidate.id === settings.provider
-    );
-
-    return provider ? [{ provider, settings }] : [];
-  });
+  const cards = held.providers.map((settings) => ({
+    provider: providers.find((candidate) => candidate.id === settings.provider),
+    settings,
+  }));
 
   const addable = providers.filter(
     (provider) =>
@@ -665,21 +734,31 @@ export const TenantPaymentProviderList = ({
             </div>
           ) : (
             <div className="grid gap-4">
-              {cards.map(({ provider, settings }) => (
-                <ProviderCard
-                  canEdit={canEdit}
-                  disabled={disabled}
-                  held={held}
-                  key={provider.id}
-                  locale={locale}
-                  planProvider={planProvider}
-                  provider={provider}
-                  registered={providers}
-                  settings={settings}
-                  tenantId={tenantId}
-                  webhookOrigin={webhookOrigin}
-                />
-              ))}
+              {cards.map(({ provider, settings }) =>
+                provider ? (
+                  <ProviderCard
+                    canEdit={canEdit}
+                    disabled={disabled}
+                    held={held}
+                    key={settings.provider}
+                    locale={locale}
+                    planProvider={planProvider}
+                    provider={provider}
+                    registered={providers}
+                    settings={settings}
+                    tenantId={tenantId}
+                    webhookOrigin={webhookOrigin}
+                  />
+                ) : (
+                  <UnavailableProviderCard
+                    canEdit={canEdit}
+                    disabled={disabled}
+                    key={settings.provider}
+                    settings={settings}
+                    tenantId={tenantId}
+                  />
+                )
+              )}
             </div>
           )}
           {addable.length > 0 ? (

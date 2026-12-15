@@ -4062,7 +4062,8 @@
           "ready_description": "付费章节的Checkout和webhook将使用该租户的设置。",
           "unset": "未设置",
           "unset_description": "请选择服务商并登记其凭据，以开始对付费章节收款。",
-          "removed": "已移除"
+          "removed": "已移除",
+          "unavailable": "不可用"
         },
         "validation": {
           "field_required": "要启用支付，请输入此值。",
@@ -4085,7 +4086,8 @@
           "ready_description": "读者可以通过{$provider}付款。",
           "incomplete_description": "{$provider}的支付已开启，但缺少必需的凭据，因此不会通过它收费。",
           "disabled_description": "{$provider}的支付已关闭。",
-          "removed_description": "{$provider}不会再发起新的Checkout。为处理已收款项的通知和退款，其凭据仍会保留。选择“恢复”即可重新通过它销售。"
+          "removed_description": "{$provider}不会再发起新的Checkout。为处理已收款项的通知和退款，其凭据仍会保留。选择“恢复”即可重新通过它销售。",
+          "unavailable_description": "此服务器已不再提供{$provider}，因此不会通过它销售。其凭据会一直保留，直到将其彻底删除。"
         },
         "sells": {
           "with_plans": "销售章节、卷、订阅方案、代币和打赏。",
