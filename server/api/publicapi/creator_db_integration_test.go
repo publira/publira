@@ -304,17 +304,19 @@ func pagingTokenForAnotherCreator(t *testing.T, token string, f creatorPagesFixt
 }
 
 // A creator the reader is not linked to is not found, whether it is the
-// co-author credited beside their own or a creator of another tenant's.
+// co-author credited beside their own, a creator of another tenant's linked
+// to that tenant's reader, or a creator that does not exist.
 func TestDBCreatorServiceDoesNotAnswerAboutAnUnlinkedCreator(t *testing.T) {
 	t.Parallel()
 
 	env := newPublicDBEnv(t)
 	f := env.seedCreatorPages(t, "CRPAGEB")
+	other := env.seedCreatorPages(t, "CRPAGEX")
 	env.setCreatorPages(t, f.tenant.ID, true, true)
 	client := env.creatorClient()
 	ctx := testutil.WithBearer(context.Background(), tokenFor(t, f.tenant, f.reader))
 
-	for _, creatorID := range []string{f.coAuthor.ID.String(), uuid.Must(uuid.NewV7()).String()} {
+	for _, creatorID := range []string{f.coAuthor.ID.String(), other.creator.ID.String(), uuid.Must(uuid.NewV7()).String()} {
 		_, statsErr := client.GetMyCreatorStats(ctx, &publirav1.GetMyCreatorStatsRequest{Tenant: tenantContext(f.tenant), CreatorId: creatorID})
 		_, listErr := client.ListMyCreatorStatements(ctx, &publirav1.ListMyCreatorStatementsRequest{Tenant: tenantContext(f.tenant), CreatorId: creatorID})
 		_, getErr := client.GetMyCreatorStatement(ctx, &publirav1.GetMyCreatorStatementRequest{Tenant: tenantContext(f.tenant), CreatorId: creatorID, Period: f.closedPeriod})
