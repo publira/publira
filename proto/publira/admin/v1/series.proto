@@ -604,6 +604,9 @@ message CreateEpisodeRequest {
   string title = 3;
   // Position in the series. 0 appends after the current last episode, so a
   // client paging through ListEpisodes does not have to find the end itself.
+  // Any other value places the episode at that position only while it is
+  // free: a position another episode of the series holds is refused with
+  // already_exists rather than shared, and nothing after it is shifted.
   int32 order_index = 4;
   int32 price = 5;
   int32 reading_period_hours = 6;

@@ -53,6 +53,7 @@ func TestCreateEpisodeSuccess(t *testing.T) {
 	mock.ExpectBegin()
 	expectLockSeriesByID(mock, tenantID, testSeriesID)
 	expectEpisodeReviewNotRequired(mock, tenantID)
+	expectEpisodeOrderIndexTaken(mock, tenantID, seriesID, 1, false)
 	expectCreateEpisodeBaseInsert(mock, seriesID, episodeID, tenantID, "Episode 1", int32(1), now, "EP001")
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertEpisodeListing)).
 		WithArgs(episodeID, int32(100), sql.NullInt32{Int32: 24, Valid: true}, sql.NullInt32{}, sql.NullInt32{}, int32(0), "scheduled", sql.NullTime{Time: scheduledAtUTC, Valid: true}, sql.NullTime{}, tenantID).
@@ -120,6 +121,7 @@ func TestCreateEpisodePublishesAtOnceWhenScheduledAtHasPassed(t *testing.T) {
 	mock.ExpectBegin()
 	expectLockSeriesByID(mock, tenantID, testSeriesID)
 	expectEpisodeReviewNotRequired(mock, tenantID)
+	expectEpisodeOrderIndexTaken(mock, tenantID, seriesID, 1, false)
 	expectCreateEpisodeBaseInsert(mock, seriesID, episodeID, tenantID, "Episode 1", int32(1), now, "EP001")
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertEpisodeListing)).
 		WithArgs(episodeID, int32(0), sql.NullInt32{}, sql.NullInt32{}, sql.NullInt32{}, int32(0), "published", sql.NullTime{Time: scheduledAt, Valid: true}, sqlmock.AnyArg(), tenantID).
@@ -298,6 +300,7 @@ func TestCreateEpisodeRollsBackWhenListingInsertFails(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
 	expectLockSeriesByID(mock, tenantID, testSeriesID)
+	expectEpisodeOrderIndexTaken(mock, tenantID, seriesID, 1, false)
 	expectCreateEpisodeBaseInsert(mock, seriesID, episodeID, tenantID, "Episode 1", int32(1), now, "EP001")
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertEpisodeListing)).
 		WithArgs(episodeID, int32(0), sql.NullInt32{}, sql.NullInt32{}, sql.NullInt32{}, int32(0), "draft", sql.NullTime{}, sql.NullTime{}, tenantID).
@@ -376,6 +379,22 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 				mock.ExpectRollback()
 			},
 			wantCode: connect.CodeNotFound,
+		},
+		{
+			name: "order-index-taken",
+			request: &publiraadminv1.CreateEpisodeRequest{
+				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				SeriesId:   testSeriesID.String(),
+				Title:      "Episode",
+				OrderIndex: 1,
+			},
+			setup: func(mock sqlmock.Sqlmock, tenantID uuid.UUID, _ time.Time) {
+				mock.ExpectBegin()
+				expectLockSeriesByID(mock, tenantID, testSeriesID)
+				expectEpisodeOrderIndexTaken(mock, tenantID, testSeriesID, 1, true)
+				mock.ExpectRollback()
+			},
+			wantCode: connect.CodeAlreadyExists,
 		},
 		{
 			name: "order-index-limit",

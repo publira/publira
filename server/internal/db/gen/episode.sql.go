@@ -100,6 +100,29 @@ func (q *Queries) CreateEpisodeBase(ctx context.Context, arg CreateEpisodeBasePa
 	return i, err
 }
 
+const EpisodeOrderIndexTakenForTenantAndSeries = `-- name: EpisodeOrderIndexTakenForTenantAndSeries :one
+SELECT EXISTS (
+        SELECT 1
+        FROM episodes e
+        WHERE e.tenant_id = $1
+            AND e.series_id = $2
+            AND e.order_index = $3
+    )::boolean AS taken
+`
+
+type EpisodeOrderIndexTakenForTenantAndSeriesParams struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	SeriesID   uuid.UUID `json:"series_id"`
+	OrderIndex int32     `json:"order_index"`
+}
+
+func (q *Queries) EpisodeOrderIndexTakenForTenantAndSeries(ctx context.Context, arg EpisodeOrderIndexTakenForTenantAndSeriesParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, EpisodeOrderIndexTakenForTenantAndSeries, arg.TenantID, arg.SeriesID, arg.OrderIndex)
+	var taken bool
+	err := row.Scan(&taken)
+	return taken, err
+}
+
 const GetEpisodeByIDForTenant = `-- name: GetEpisodeByIDForTenant :one
 SELECT e.id,
     e.public_id,

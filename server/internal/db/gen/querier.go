@@ -936,6 +936,7 @@ type Querier interface {
 	// Gives a tenant that has saved nothing its row, with every column at its
 	// default, so the save after it always has a row to lock.
 	EnsureTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) error
+	EpisodeOrderIndexTakenForTenantAndSeries(ctx context.Context, arg EpisodeOrderIndexTakenForTenantAndSeriesParams) (bool, error)
 	// Deletes up to batch_size entries of the audit log of a tenant marked for
 	// deletion, through the one function that may: the log is append-only for
 	// every role the processes connect as.

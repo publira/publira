@@ -1642,6 +1642,9 @@ export type CreateEpisodeRequest = Message<"publira.admin.v1.CreateEpisodeReques
   /**
    * Position in the series. 0 appends after the current last episode, so a
    * client paging through ListEpisodes does not have to find the end itself.
+   * Any other value places the episode at that position only while it is
+   * free: a position another episode of the series holds is refused with
+   * already_exists rather than shared, and nothing after it is shifted.
    *
    * @generated from field: int32 order_index = 4;
    */

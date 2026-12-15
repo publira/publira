@@ -703,6 +703,22 @@ func (s *adminServer) CreateEpisode(
 			return nil, connect.NewError(connect.CodeFailedPrecondition, "episode order_index limit reached")
 		}
 		orderIndex = maxOrderIndex + 1
+	} else {
+		// No constraint keeps two episodes of a series off one position, so a
+		// position already held is refused here. Every write of order_index
+		// holds the series lock taken above, so none lands between this check
+		// and the insert.
+		taken, takenErr := q.EpisodeOrderIndexTakenForTenantAndSeries(ctx, dbmodels.EpisodeOrderIndexTakenForTenantAndSeriesParams{
+			TenantID:   tenant.ID,
+			SeriesID:   seriesID,
+			OrderIndex: orderIndex,
+		})
+		if takenErr != nil {
+			return nil, s.internalDBError(ctx, "failed to check episode order_index", takenErr, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
+		}
+		if taken {
+			return nil, rpcerrors.NewFieldViolationError(connect.CodeAlreadyExists, errors.New("another episode of the series already holds this order_index"), "order_index")
+		}
 	}
 	episodeID, err := uuid.NewV7()
 	if err != nil {
