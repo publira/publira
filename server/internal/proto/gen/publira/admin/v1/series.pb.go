@@ -4987,8 +4987,8 @@ func (x *SetEpisodeCreditShareOperation) GetCredit() *EpisodeCreatorCredit {
 type BulkEditEpisodeCreditsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Exactly one operation per call. It is a oneof so that the share work can
-	// add a rate operation beside these three without changing what they mean.
+	// Exactly one operation per call. It is a oneof so that another operation
+	// can join these without changing what they mean.
 	//
 	// Types that are valid to be assigned to Operation:
 	//

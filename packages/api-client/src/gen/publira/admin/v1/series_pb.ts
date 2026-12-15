@@ -2687,8 +2687,8 @@ export type BulkEditEpisodeCreditsRequest = Message<"publira.admin.v1.BulkEditEp
   tenant?: TenantContext | undefined;
 
   /**
-   * Exactly one operation per call. It is a oneof so that the share work can
-   * add a rate operation beside these three without changing what they mean.
+   * Exactly one operation per call. It is a oneof so that another operation
+   * can join these without changing what they mean.
    *
    * @generated from oneof publira.admin.v1.BulkEditEpisodeCreditsRequest.operation
    */

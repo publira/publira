@@ -278,9 +278,9 @@ type PlatformPolicy struct {
 	// wait-for-free ticket. A spent ticket is bounded by the series' recharge
 	// interval already; this bounds the requests that are refused.
 	//
-	// Unlike the limits above it, UpdatePlatformPolicy keeps the saved value
-	// when a request leaves it unset, so a console built before the field
-	// existed can still save the rest of the policy.
+	// UpdatePlatformPolicy keeps the saved value when a request leaves it
+	// unset, so a console built before the field existed can still save the
+	// rest of the policy.
 	WaitFreeTicketUse *MinuteDayLimit `protobuf:"bytes,8,opt,name=wait_free_ticket_use,json=waitFreeTicketUse,proto3" json:"wait_free_ticket_use,omitempty"`
 	// How often a password may be tried at sign-in for one address, counted per
 	// tenant (the storefront and the tenant console together) or for the
