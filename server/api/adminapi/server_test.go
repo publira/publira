@@ -12,6 +12,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectproto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
@@ -19,7 +21,7 @@ import (
 
 // TestAdminHandlerExposesOnlyAdminRoutes asserts that NewHandler serves the
 // admin API (AdminSeriesService, AdminAuthService) and registers none of the
-// public API (CatalogService, AuthService).
+// public API (CatalogService, AuthService) or of the platform API.
 func TestAdminHandlerExposesOnlyAdminRoutes(t *testing.T) {
 	ts := newAdminRouteTestServer(t)
 	t.Cleanup(ts.Close)
@@ -41,6 +43,25 @@ func TestAdminHandlerExposesOnlyAdminRoutes(t *testing.T) {
 	assertRouteRegistered(t, ts, "/publira.admin.v1.TenantSettingsService/GetTenantDefaultLocale", true)
 	assertRouteRegistered(t, ts, "/publira.v1.CatalogService/ListPublishedSeries", false)
 	assertRouteRegistered(t, ts, "/publira.v1.AuthService/GetMe", false)
+
+	// Every platform RPC is checked, read from the registry rather than listed,
+	// so a platform service added later and mounted here fails as well.
+	var platformProcedures int
+	protoregistry.GlobalFiles.RangeFilesByPackage("publira.platform.v1", func(file protoreflect.FileDescriptor) bool {
+		services := file.Services()
+		for i := range services.Len() {
+			methods := services.Get(i).Methods()
+			for j := range methods.Len() {
+				method := methods.Get(j)
+				assertRouteRegistered(t, ts, "/"+string(method.Parent().FullName())+"/"+string(method.Name()), false)
+				platformProcedures++
+			}
+		}
+		return true
+	})
+	if platformProcedures == 0 {
+		t.Fatal("no publira.platform.v1 RPC is registered, so none was checked")
+	}
 }
 
 func newAdminRouteTestServer(t *testing.T) *httptest.Server {
