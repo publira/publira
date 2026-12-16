@@ -10,8 +10,16 @@
   },
   "type": "module",
   "imports": {
-    "#lib/*": "./lib/*",
-    "#components/*": "./components/*"
+    "#lib/*": [
+      "./lib/*",
+      "./lib/*.ts",
+      "./lib/*.tsx"
+    ],
+    "#components/*": [
+      "./components/*",
+      "./components/*.ts",
+      "./components/*.tsx"
+    ]
   },
   "scripts": {
     "build": "next build",
