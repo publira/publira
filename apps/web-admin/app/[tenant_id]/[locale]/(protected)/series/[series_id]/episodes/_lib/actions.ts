@@ -171,7 +171,8 @@ const toScheduledAt = async (
     );
   }
 
-  // A time that has already passed publishes the episode as it is created.
+  // A time that has already passed is sent as it is: the server schedules the
+  // episode for it and publishes it once its pages are added.
   return { ok: true, value };
 };
 

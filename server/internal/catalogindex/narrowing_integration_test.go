@@ -134,9 +134,10 @@ func TestTheTickerJobsCarryClockBoundariesIntoTheIndex(t *testing.T) {
 		pg.SeedEpisode(t, tenant.ID, alpha.ID, testutil.EpisodeSeed{
 			PublicID: "INDEXCLOCK03", Price: 100, Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-2 * time.Hour),
 		})
-		pg.SeedEpisode(t, tenant.ID, alpha.ID, testutil.EpisodeSeed{
+		due := pg.SeedEpisode(t, tenant.ID, alpha.ID, testutil.EpisodeSeed{
 			PublicID: "INDEXCLOCK04", Price: 100, Status: testutil.EpisodeStatusScheduled, ScheduledAt: now.Add(-time.Second),
 		})
+		pg.SeedEpisodeImage(t, tenant.ID, due.ID, 1)
 		bravo := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "INDEXCLOCK05", Title: "Seed Bravo", Published: true, PublishedAt: now.Add(-3 * time.Hour)})
 		priced := pg.SeedEpisode(t, tenant.ID, bravo.ID, testutil.EpisodeSeed{
 			PublicID: "INDEXCLOCK06", Price: 100, Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-time.Hour),

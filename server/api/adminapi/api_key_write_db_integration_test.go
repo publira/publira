@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -223,6 +224,7 @@ func TestDBACatalogWriteKeysScheduleWaitsForReview(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	f := env.seedEpisodeReviewFixture(t, "KEYREV")
+	env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, uuid.MustParse(f.episodeID), 1)
 	env.setEpisodeReviewRequired(t, f.admin, true)
 	key := createAPIKey(t, env, f.admin, publiraadminv1.ApiKeyScope_API_KEY_SCOPE_CATALOG_WRITE)
 	series := env.seriesClient()

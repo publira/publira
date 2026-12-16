@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -30,7 +30,7 @@ Choose **Create** on the episode list and fill in:
 - **Reading period**: how many hours a purchase keeps the episode open. `0` keeps it open with no end. It starts at the series' [Reading period](./1-series.md#reading-period).
 - **Rental price** and **Rental period**: what renting the episode costs, lower than **Price**, and how many hours a rental keeps it open. Leave **Rental price** empty not to rent the episode. **Rental period** starts at the series' [Rental period](./1-series.md#rental-period).
 - **Preview pages**: on a paid episode, how many of its first pages anyone can read before buying it, as [Preview pages](#preview-pages) describes. It starts at `0`, which opens none. While **Price** is `0` the field is not offered, since a free episode opens all its pages.
-- **Publication date and time**: when the episode is published, read in the tenant's time zone. Leave it empty to create a draft. A time that has already passed publishes the episode as soon as it is created.
+- **Publication date and time**: when the episode is published, read in the tenant's time zone. Leave it empty to create a draft. A new episode has no pages yet, and an episode is never published without them, so a time that has already passed schedules it: it goes out once its pages are added, as [When a scheduled episode appears](#when-a-scheduled-episode-appears) describes.
 - **Shown on** and **Sold on**: where the episode can be found and bought, as [Shown on and Sold on](#shown-on-and-sold-on) describes. Both start by following the series.
 
 ![The Create episode form: Title, Price, Reading period, Rental price, Rental period, the note that a free episode needs no preview pages, Publication date and time, Shown on, Sold on, and Create episode.](./episodes-create-form.png)
@@ -244,7 +244,7 @@ An episode is in one of three states:
 | Status | What it means |
 | --- | --- |
 | **Draft** | It has no publication time. Readers cannot see it |
-| **Scheduled** | It has a publication time still ahead. Readers cannot see it until then |
+| **Scheduled** | It has a publication time still ahead, or a time that has passed and no pages yet. Readers cannot see it until it is published |
 | **Published** | Its time has passed. Readers can open it, as long as its series is public and it is shown on their surface |
 
 Until an episode is published, its page answers as if it did not exist, it is in no list, and the previous and next links of its neighbours skip it.
@@ -253,7 +253,7 @@ Until an episode is published, its page answers as if it did not exist, it is in
 
 **Publishing settings**, on the episode's edit screen, sets or changes the time of an episode that already exists. Enter a time in the tenant's time zone, or empty the field, and choose **Update publication date and time**:
 
-- **A time that has passed**, such as the current time, publishes a draft or a scheduled episode at once, unless the tenant [requires review](#review-before-publishing). It is announced to its followers and sent to the search index, just as a scheduled episode is when its time comes. A published episode stays as it is, so saving the section with the time it already shows changes nothing.
+- **A time that has passed**, such as the current time, publishes a draft or a scheduled episode at once, unless the tenant [requires review](#review-before-publishing). It is announced to its followers and sent to the search index, just as a scheduled episode is when its time comes. A published episode stays as it is, so saving the section with the time it already shows changes nothing. An episode with no pages is not published: it is scheduled for that time, and goes out once its pages are added.
 - **A time in the future** schedules the episode for that time.
 - **An empty field** makes the episode a draft.
 
@@ -269,7 +269,7 @@ The usual way to publish a new episode of a public series is therefore:
 
 ### When a scheduled episode appears
 
-The episode is published by `publira worker`, which looks for episodes whose time has passed once a minute. At that pass, the episode:
+The episode is published by `publira worker`, which looks for episodes whose time has passed once a minute. An episode with no pages is passed over, so that no reader is told about an episode with nothing to read, and is published at the first pass after its pages are added. At that pass, the episode:
 
 - Opens on its own page and in its series' episode list on the site, and in the app.
 - Is announced to every reader following the episode, its series, or an Author credited on it, with a notification and a push notification on each of the site and the app it is shown on, and by email when it is shown on the site. Each reader's notification settings decide which of these reach them.
@@ -277,7 +277,7 @@ The episode is published by `publira worker`, which looks for episodes whose tim
 
 So an episode scheduled for 12:00 is readable by about 12:01, and the site's lists, such as the series list ordered by **Recently updated**, show it from the same moment.
 
-An episode that is still **Scheduled** well after its time means the worker is not running, or is failing to publish it. A Tenant admin then gets a notification titled "An episode could not be published". This is for the operator to fix, as [Scheduled and maintenance jobs](../../3-operations/10-scheduled-jobs.md#scheduled-publication) describes, and the episode goes out on its own once it is. To publish it without waiting, enter the current time under **Publishing settings** and save.
+An episode with pages that is still **Scheduled** well after its time means the worker is not running, or is failing to publish it. A Tenant admin then gets a notification titled "An episode could not be published". This is for the operator to fix, as [Scheduled and maintenance jobs](../../3-operations/10-scheduled-jobs.md#scheduled-publication) describes, and the episode goes out on its own once it is. To publish it without waiting, enter the current time under **Publishing settings** and save.
 
 An episode published while its series is not public waits for the series, so that no notification leads to a page that is not found. It is announced when the series is published, whether from **Update series** or by the series' own **Publication date and time** arriving, and from then on it shows the moment the series became public as its publication date, since no reader could open it before. An episode its followers were already told about, while the series was public before, keeps its date and is not announced again.
 
@@ -290,7 +290,7 @@ A tenant can require a Tenant admin to approve every episode before it is publis
 While review is required:
 
 - **Saving a time submits the episode for review.** A publication time saved when the episode is created, or under **Publishing settings**, makes it **Scheduled** and puts it in review instead of scheduling it on its own. A time that has passed does not publish it at once either: it waits for a decision like any other. **Publishing settings** says so above its field while review is required.
-- **A Tenant admin approves it or returns it.** The episode's edit screen has a **Review** section below **Publishing settings**. While the episode is in review, a Tenant admin sees a **Comment** field there with **Approve** and **Return**. An approved episode is published at its time by `publira worker`, as any scheduled one is, and one whose time has already passed is published the moment it is approved. A comment is optional with an approval, and a return needs one saying what to fix.
+- **A Tenant admin approves it or returns it.** The episode's edit screen has a **Review** section below **Publishing settings**. While the episode is in review, a Tenant admin sees a **Comment** field there with **Approve** and **Return**. An approved episode is published at its time by `publira worker`, as any scheduled one is, and one whose time has already passed is published the moment it is approved. Approve an episode once its pages are there: one approved with no pages stays **Scheduled**, and adding its pages sends it back to review, as any change after approval does. A comment is optional with an approval, and a return needs one saying what to fix.
 - **A returned episode keeps its time and stays unpublished.** The member of staff who submitted it gets a notification in the console titled "An episode was returned for changes", and an email quoting the comment. Once it is fixed, they choose **Submit for review** under **Publishing settings**, which submits it again without moving its time. Saving another time submits it as well.
 - **Every round is kept.** The **Review** section lists every round of the episode's review, oldest first: who submitted it and when, who approved or returned it and when, and the comment. The episode's current state is marked beside the section's title, **In review**, **Returned**, or **Approved**. Every member of the staff can read the section; an Auditor sees no control in it, and an Editor sees no **Approve** or **Return**.
 - **A change after approval sends it back to review.** An approved episode whose pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on** are changed, or that is given another time, needs approving again, since what was approved is no longer what would be published.

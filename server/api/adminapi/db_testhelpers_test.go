@@ -425,3 +425,35 @@ func (e *adminDBEnv) countRows(t *testing.T, query string, args ...any) int {
 	}
 	return count
 }
+
+// createDBEpisodeWithAPage creates an episode with one page and saves
+// scheduledAt on it, the way the console publishes an episode once its pages
+// are uploaded: a time that has passed publishes it, a time ahead schedules
+// it, and an empty one leaves it a draft. ctx carries the caller's
+// credentials.
+func (e *adminDBEnv) createDBEpisodeWithAPage(t *testing.T, ctx context.Context, tenant adminDBTenant, seriesID, title, scheduledAt string) *publirattypesv1.Episode {
+	t.Helper()
+
+	client := e.seriesClient()
+	created, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
+		Tenant:   tenant.tenantContext(),
+		SeriesId: seriesID,
+		Title:    title,
+	})
+	if err != nil {
+		t.Fatalf("CreateEpisode %q: %v", title, err)
+	}
+	e.PG.SeedEpisodeImage(t, tenant.Tenant.ID, uuid.MustParse(created.Episode.Id), 1)
+	if scheduledAt == "" {
+		return created.Episode
+	}
+	saved, err := client.UpdateEpisodePublishSchedule(ctx, &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      tenant.tenantContext(),
+		EpisodeId:   created.Episode.Id,
+		ScheduledAt: scheduledAt,
+	})
+	if err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule %q at %s: %v", title, scheduledAt, err)
+	}
+	return saved.Episode
+}

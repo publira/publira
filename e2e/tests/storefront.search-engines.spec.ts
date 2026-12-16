@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  addEpisodePageViaUi,
   createEpisodeViaUi,
   createSeriesViaUi,
   signInAsSeedAdmin,
@@ -79,6 +80,8 @@ test.describe("web-storefront robots.txt and sitemap", () => {
       seriesPublicId: seriesId,
       title: `E2E Sitemap Episode ${suffix}`,
     });
+
+    await addEpisodePageViaUi(page, seriesId, episodeId);
 
     const episodeLoc = `<loc>${SEED_ORIGIN}/series/${seriesId}/episodes/${episodeId}</loc>`;
 

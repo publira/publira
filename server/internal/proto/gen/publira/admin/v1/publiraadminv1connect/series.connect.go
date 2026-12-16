@@ -634,8 +634,10 @@ type AdminSeriesServiceClient interface {
 	// An empty scheduled_at takes the episode back to a draft, and a time still
 	// ahead schedules it, taking it off the site until then if it is published.
 	// A time that has passed publishes a draft or scheduled episode at once and
-	// tells its followers, as CreateEpisode does, and leaves an episode already
-	// published as it is.
+	// tells its followers, and leaves an episode already published as it is. An
+	// episode with no pages is never published: a time that has passed schedules
+	// it instead, and the scheduled publication job publishes it once its first
+	// page is uploaded.
 	//
 	// While the tenant requires review, a time schedules the episode and submits
 	// it for review instead, whether it has passed or not, unless the episode is
@@ -784,8 +786,10 @@ type AdminSeriesServiceHandler interface {
 	// An empty scheduled_at takes the episode back to a draft, and a time still
 	// ahead schedules it, taking it off the site until then if it is published.
 	// A time that has passed publishes a draft or scheduled episode at once and
-	// tells its followers, as CreateEpisode does, and leaves an episode already
-	// published as it is.
+	// tells its followers, and leaves an episode already published as it is. An
+	// episode with no pages is never published: a time that has passed schedules
+	// it instead, and the scheduled publication job publishes it once its first
+	// page is uploaded.
 	//
 	// While the tenant requires review, a time schedules the episode and submits
 	// it for review instead, whether it has passed or not, unless the episode is

@@ -114,7 +114,7 @@ describe("EpisodeScheduleForm", () => {
 
     expect(
       screen.getByText(
-        "A time that has passed publishes the episode now, a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then."
+        "A time that has passed publishes the episode now (once its pages are added, if it has none yet), a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then."
       )
     ).toBeTruthy();
     expect(

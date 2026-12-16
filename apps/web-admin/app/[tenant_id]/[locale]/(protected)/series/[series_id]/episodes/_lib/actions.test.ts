@@ -372,7 +372,7 @@ describe("episode create actions", () => {
     expect(mockCreateEpisode).not.toHaveBeenCalled();
   });
 
-  it("sends a publication time that has already passed, which publishes the episode as it is created", async () => {
+  it("sends a publication time that has already passed, which the server keeps until the episode has pages", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
       episode: { publicId: "EP001" },
       ok: true,

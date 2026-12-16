@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  addEpisodePageViaUi,
   createEpisodeViaUi,
   createSeriesViaUi,
   episodeFormFields,
@@ -284,6 +285,8 @@ test.describe("admin publish flow", () => {
       title: episodeTitle,
     });
 
+    await addEpisodePageViaUi(page, seriesId, episodeId);
+
     // Admin list shows the scheduled listing before the worker runs. The row
     // is addressed by its drag handle: the title is also on the row itself, so
     // the text alone matches twice.
@@ -319,7 +322,7 @@ test.describe("admin publish flow", () => {
     }).toPass({ timeout: 30_000 });
   });
 
-  test("publishes an episode whose publication time has passed as it is created, and web-storefront lists it", async ({
+  test("schedules an episode created with a time that has passed until its first page is added, and web-storefront lists it then", async ({
     page,
   }) => {
     const suffix = uniqueSuffix();
@@ -334,8 +337,8 @@ test.describe("admin publish flow", () => {
       })
     );
 
-    // Nothing nudges the schedule here: the create itself publishes, so the
-    // worker's publication pass has no part in what the storefront shows.
+    // A new episode has no pages, so the time that has passed schedules it
+    // rather than publishing it.
     const episodeId = await createEpisodeViaUi(page, {
       publishAt: publishedAtOneHourAgo(),
       seriesPublicId: seriesId,
@@ -343,7 +346,13 @@ test.describe("admin publish flow", () => {
     });
 
     await page.goto(adminUrl(`/series/${seriesId}/episodes`));
-    await expect(page.getByText(/Status: Published/u)).toBeVisible();
+    await expect(page.getByText(/Status: Scheduled/u)).toBeVisible();
+
+    // Nothing nudges the schedule here: its time has passed already, and the
+    // worker publishes it at the first pass after the page is added. Do not
+    // fetch the storefront URL before then, or web-storefront caches the 404.
+    await addEpisodePageViaUi(page, seriesId, episodeId);
+    await waitUntilEpisodePublishedInDb(episodeId);
 
     const episodeResponse = await page.goto(
       storefrontUrl(`/series/${seriesId}/episodes/${episodeId}`)
@@ -354,8 +363,8 @@ test.describe("admin publish flow", () => {
       page.getByRole("heading", { level: 1, name: episodeTitle })
     ).toBeVisible();
 
-    // The drop the create recorded reaches web-storefront through the Outbox
-    // when its immediate attempt does not, and only marks the entry stale.
+    // The worker's drop reaches web-storefront through the Outbox and only
+    // marks the entry stale.
     await expect(async () => {
       await page.goto(storefrontUrl(`/series/${seriesId}`));
       await expect(page.getByText(episodeTitle)).toBeVisible({ timeout: 5000 });
@@ -381,6 +390,8 @@ test.describe("admin publish flow", () => {
       seriesPublicId: seriesId,
       title: episodeTitle,
     });
+
+    await addEpisodePageViaUi(page, seriesId, episodeId);
 
     const editUrl = adminUrl(`/series/${seriesId}/episodes/${episodeId}`);
 

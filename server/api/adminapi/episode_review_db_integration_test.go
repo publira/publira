@@ -233,6 +233,7 @@ func TestDBApprovingAnEpisodeWhoseTimeHasPassedPublishesIt(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	f := env.seedEpisodeReviewFixture(t, "REVPST")
+	env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, uuid.MustParse(f.episodeID), 1)
 	env.setEpisodeReviewRequired(t, f.admin, true)
 	ctx := context.Background()
 	series := env.seriesClient()
@@ -259,6 +260,37 @@ func TestDBApprovingAnEpisodeWhoseTimeHasPassedPublishesIt(t *testing.T) {
 	if approved.Episode.Review.GetComment() != "Looks good." {
 		t.Fatalf("approval comment = %q, want it kept", approved.Episode.Review.GetComment())
 	}
+}
+
+// The approval of an episode whose time has passed leaves it scheduled while
+// it has no pages, so its followers are not told about an episode with
+// nothing to read: the scheduled publication job publishes it once its first
+// page is there.
+func TestDBApprovingAnEpisodeWithNoPagesLeavesItScheduled(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVNOP")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	ctx := context.Background()
+	series := env.seriesClient()
+
+	if _, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, ScheduledAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	approved, err := series.ApproveEpisode(testutil.WithBearer(ctx, f.admin.token()), &publiraadminv1.ApproveEpisodeRequest{
+		Tenant: f.admin.tenantContext(), EpisodeId: f.episodeID,
+	})
+	if err != nil {
+		t.Fatalf("ApproveEpisode: %v", err)
+	}
+	if approved.Episode.Status != "scheduled" || approved.Episode.PublishedAt != "" ||
+		reviewState(t, approved.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED {
+		t.Fatalf("approved episode = %s at %q, %v, want scheduled, unpublished, and approved", approved.Episode.Status, approved.Episode.PublishedAt, approved.Episode.Review)
+	}
+	env.assertEpisodeWaitsForItsFirstPage(t, f.admin, f.episodeID)
 }
 
 // Turning review on puts every scheduled episode in review, so the Dashboard
@@ -583,6 +615,7 @@ func TestDBADecisionIsRefusedForAnEpisodeOutOfReview(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	f := env.seedEpisodeReviewFixture(t, "REVOUT")
+	env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, uuid.MustParse(f.episodeID), 1)
 	env.setEpisodeReviewRequired(t, f.admin, true)
 	ctx := context.Background()
 	series := env.seriesClient()

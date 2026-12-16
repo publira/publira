@@ -2870,10 +2870,12 @@ type CreateEpisodeRequest struct {
 	OrderIndex         int32 `protobuf:"varint,4,opt,name=order_index,json=orderIndex,proto3" json:"order_index,omitempty"`
 	Price              int32 `protobuf:"varint,5,opt,name=price,proto3" json:"price,omitempty"`
 	ReadingPeriodHours int32 `protobuf:"varint,6,opt,name=reading_period_hours,json=readingPeriodHours,proto3" json:"reading_period_hours,omitempty"`
-	// RFC 3339. Empty creates a draft, a future time schedules the episode, and
-	// a time at or before the request publishes it as it is created. While the
-	// tenant requires review, any time schedules the episode and submits it for
-	// review, as UpdateEpisodePublishSchedule does.
+	// RFC 3339. Empty creates a draft, and any time schedules the episode. An
+	// episode is never published while it has no pages, and a new one has none,
+	// so a time at or before the request schedules it too: the scheduled
+	// publication job publishes it once its first page is uploaded. While the
+	// tenant requires review, a time also submits it for review, as
+	// UpdateEpisodePublishSchedule does.
 	ScheduledAt string `protobuf:"bytes,7,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
 	// Which surfaces this episode may be shown on, narrowing its series'.
 	// SURFACE_AVAILABILITY_UNSPECIFIED follows the series.
@@ -4077,7 +4079,9 @@ func (x *SubmitEpisodeForReviewResponse) GetEpisode() *v1.Episode {
 
 // Approves the episode's open round. An episode whose time has already passed
 // is published at once, as UpdateEpisodePublishSchedule publishes one, and the
-// rest at their time.
+// rest at their time. One with no pages stays scheduled, and since uploading
+// a page to an approved episode takes the approval back, as any change after
+// approval does, it needs approving again once its pages are there.
 type ApproveEpisodeRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

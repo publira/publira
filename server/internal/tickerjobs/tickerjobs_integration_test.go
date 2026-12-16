@@ -53,6 +53,7 @@ func TestWorkerPublishesADueEpisodeAsAPeriodicJob(t *testing.T) {
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, episode.ID, 1)
 
 	startWorkerWithTickerJobs(t, pg)
 

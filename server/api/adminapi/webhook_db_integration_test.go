@@ -282,19 +282,12 @@ func TestDBEpisodePublishedIsOwedOncePerPublication(t *testing.T) {
 	client := env.seriesClient()
 	seriesPublicID := createDBSeries(t, client, admin, "Hooked Series")
 	seriesID := env.seriesID(t, seriesPublicID)
-	draft, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
-		Tenant:   admin.tenantContext(),
-		SeriesId: seriesID,
-		Title:    "Hooked Episode",
-	})
-	if err != nil {
-		t.Fatalf("CreateEpisode: %v", err)
-	}
+	draft := env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, "Hooked Episode", "")
 	schedule := func(scheduledAt string) *publirattypesv1.Episode {
 		t.Helper()
 		res, err := client.UpdateEpisodePublishSchedule(ctx, &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 			Tenant:      admin.tenantContext(),
-			EpisodeId:   draft.Episode.Id,
+			EpisodeId:   draft.Id,
 			ScheduledAt: scheduledAt,
 		})
 		if err != nil {
@@ -344,7 +337,7 @@ func TestDBEpisodePublishedIsOwedOncePerPublication(t *testing.T) {
 		t.Fatalf("deliveries after the publication = %+v, want one", got)
 	}
 	want := tenantwebhooks.Episode{
-		EpisodePublicID: draft.Episode.PublicId,
+		EpisodePublicID: draft.PublicId,
 		SeriesPublicID:  seriesPublicID,
 		Title:           "Hooked Episode",
 		PublishedAt:     published.PublishedAt,
@@ -364,24 +357,22 @@ func TestDBEpisodePublishedIsOwedOncePerPublication(t *testing.T) {
 	schedule("")
 	schedule("2002-01-01T00:00:00Z")
 	got = deliveries()
-	if len(got) != 2 || got[1].eventID == got[0].eventID || got[1].data.EpisodePublicID != draft.Episode.PublicId {
+	if len(got) != 2 || got[1].eventID == got[0].eventID || got[1].data.EpisodePublicID != draft.PublicId {
 		t.Fatalf("deliveries after publishing again = %+v, want a second event for the episode", got)
 	}
 
-	// An episode created with a time that has passed is published as it is
-	// created, and owes the event the same way.
-	created, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
+	// An episode created with a time that has passed has no pages yet, so it
+	// is scheduled rather than published and owes nothing.
+	if _, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
 		Tenant:      admin.tenantContext(),
 		SeriesId:    seriesID,
-		Title:       "Published As Created",
+		Title:       "Scheduled As Created",
 		ScheduledAt: "2000-01-01T00:00:00Z",
-	})
-	if err != nil {
-		t.Fatalf("CreateEpisode published at once: %v", err)
+	}); err != nil {
+		t.Fatalf("CreateEpisode with a time that has passed: %v", err)
 	}
-	got = deliveries()
-	if len(got) != 3 || got[2].data.EpisodePublicID != created.Episode.PublicId || got[2].data.PublishedAt != created.Episode.PublishedAt {
-		t.Fatalf("deliveries after creating a published episode = %+v, want one for %s", got, created.Episode.PublicId)
+	if got = deliveries(); len(got) != 2 {
+		t.Fatalf("deliveries after creating an episode with a time that has passed = %+v, want none added", got)
 	}
 }
 
@@ -431,16 +422,7 @@ func TestDBEpisodePublishedIsOwedForEachEpisodeWhenItsSeriesIsMadePublic(t *test
 	}
 	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
 		t.Helper()
-		res, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
-			Tenant:      admin.tenantContext(),
-			SeriesId:    seriesID,
-			Title:       title,
-			ScheduledAt: scheduledAt,
-		})
-		if err != nil {
-			t.Fatalf("CreateEpisode %q: %v", title, err)
-		}
-		return res.Episode
+		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
 	first := createEpisode("First", "2000-01-01T00:00:00Z")
 	second := createEpisode("Second", "2000-01-02T00:00:00Z")
@@ -564,14 +546,7 @@ func TestDBEpisodePublishedIsOwedOnceWhenASaveTakesOverTheJobsPublication(t *tes
 	client := env.seriesClient()
 	seriesPublicID := createDBSeries(t, client, admin, "Taken Over Series")
 	seriesID := env.seriesID(t, seriesPublicID)
-	if _, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
-		Tenant:      admin.tenantContext(),
-		SeriesId:    seriesID,
-		Title:       "Published",
-		ScheduledAt: "2000-01-01T00:00:00Z",
-	}); err != nil {
-		t.Fatalf("CreateEpisode: %v", err)
-	}
+	env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, "Published", "2000-01-01T00:00:00Z")
 
 	// The series' scheduled instant has passed, and the job owed the
 	// publication's webhooks under it, then stopped before marking it applied.
@@ -662,16 +637,7 @@ func TestDBEpisodeUnpublishedIsOwedOncePerWithdrawal(t *testing.T) {
 	publishSeries("2000-01-01T00:00:00Z")
 	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
 		t.Helper()
-		res, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
-			Tenant:      admin.tenantContext(),
-			SeriesId:    seriesID,
-			Title:       title,
-			ScheduledAt: scheduledAt,
-		})
-		if err != nil {
-			t.Fatalf("CreateEpisode %q: %v", title, err)
-		}
-		return res.Episode
+		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
 	first := createEpisode("First", "2000-01-01T00:00:00Z")
 	second := createEpisode("Second", "2000-01-02T00:00:00Z")
@@ -807,16 +773,7 @@ func TestDBEpisodeUnpublishedIsOwedWhenAPublishedEpisodeIsDeleted(t *testing.T) 
 	seriesID := env.seriesID(t, seriesPublicID)
 	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
 		t.Helper()
-		res, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
-			Tenant:      admin.tenantContext(),
-			SeriesId:    seriesID,
-			Title:       title,
-			ScheduledAt: scheduledAt,
-		})
-		if err != nil {
-			t.Fatalf("CreateEpisode %q: %v", title, err)
-		}
-		return res.Episode
+		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
 	deleteEpisode := func(episode *publirattypesv1.Episode) {
 		t.Helper()
