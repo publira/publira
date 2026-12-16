@@ -98,6 +98,7 @@ CROSS JOIN LATERAL (
     WHERE p.tenant_id = u.tenant_id
         AND p.user_id = u.id
         AND p.currency = $1
+        AND purchase_was_charged(p.store, p.provider)
         AND NOT p.is_test
         AND p.provider IS DISTINCT FROM $2::text
 ) AS totals
@@ -107,6 +108,7 @@ LEFT JOIN LATERAL (
     WHERE p.tenant_id = u.tenant_id
         AND p.user_id = u.id
         AND p.currency = $1
+        AND purchase_was_charged(p.store, p.provider)
         AND NOT p.is_test
         AND p.provider IS DISTINCT FROM $2::text
     ORDER BY p.purchased_at DESC, p.id DESC
@@ -134,11 +136,13 @@ type GetReaderPaymentHistoryRow struct {
 
 // What the reader has paid the tenant in currency, as a provider that judges
 // a buyer by their history with the merchant is told it: how many payments,
-// their total less what was refunded of them, and the latest of them. Test
-// payments took no money, so they are left out, and so are the payments made
-// through the provider being told, which holds those itself and asks for the
-// rest. A reader who has paid nothing has no latest payment, and its columns
-// then hold the time they registered and zero.
+// their total less what was refunded of them, and the latest of them. A
+// payment is a purchase a provider or a store charged, so one paid with coins
+// or granted for free is not one, and a test payment took no money either.
+// The payments made through the provider being told are left out too, since
+// it holds those itself and asks for the rest. A reader who has paid nothing
+// has no latest payment, and its columns then hold the time they registered
+// and zero.
 func (q *Queries) GetReaderPaymentHistory(ctx context.Context, arg GetReaderPaymentHistoryParams) (GetReaderPaymentHistoryRow, error) {
 	row := q.db.QueryRowContext(ctx, GetReaderPaymentHistory,
 		arg.Currency,

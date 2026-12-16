@@ -380,13 +380,7 @@ SELECT p.id,
     )::boolean AS refunded_in_period
 FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
-    AND (
-        p.store IS NOT NULL
-        OR (
-            p.provider IS NOT NULL
-            AND p.provider <> 'coins'
-        )
-    )
+    AND purchase_was_charged(p.store, p.provider)
     AND (
         (
             p.purchased_at >= sqlc.arg('starts_at')
