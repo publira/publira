@@ -10,6 +10,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebauthn"
 	"github.com/publira/publira/server/internal/tenantwebauthn/webauthntest"
@@ -348,25 +349,30 @@ func TestDBPasskeySignInRefusesAnAppTheTenantHasNot(t *testing.T) {
 }
 
 // A suspended account, and one whose address is not verified, is refused as a
-// password sign-in refuses it once the password verifies.
+// password sign-in refuses it once the password verifies, with the same
+// reasons and the same audit entries.
 func TestDBPasskeySignInRefusesWhatLoginRefuses(t *testing.T) {
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
+	audit := recordSignInAudit(t)
 
 	env.suspendUser(t, env.reader)
 	_, err := env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("a suspended account code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
-	}
+	assertFailedPreconditionReason(t, "a suspended account", err, rpcerrors.ReasonAccountSuspended)
+	assertSignInAudited(t, audit(), "passkey_login", env.reader, "account_suspended")
 
 	if _, err := env.PG.DB.ExecContext(context.Background(),
-		"UPDATE users SET status = 'active', email_verified_at = NULL WHERE id = $1", env.reader.ID); err != nil {
-		t.Fatalf("unverify the address: %v", err)
+		"UPDATE users SET status = 'inactive' WHERE id = $1", env.reader.ID); err != nil {
+		t.Fatalf("deactivate the account: %v", err)
 	}
 	_, err = env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("an unverified address code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
-	}
+	assertFailedPreconditionReason(t, "an inactive account", err, rpcerrors.ReasonAccountUnconfirmed)
+	assertSignInAudited(t, audit(), "passkey_login", env.reader, "email_not_verified")
+
+	env.unverifyAddress(t, env.reader)
+	_, err = env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
+	assertFailedPreconditionReason(t, "an unverified address", err, rpcerrors.ReasonAccountUnconfirmed)
+	assertSignInAudited(t, audit(), "passkey_login", env.reader, "email_not_verified")
 }
 
 // The storefront begins a passkey sign-in whenever its sign-in page opens, to

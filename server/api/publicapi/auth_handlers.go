@@ -211,6 +211,30 @@ func (s *apiServer) optionalReaderFromSession(
 	return tenant, uuid.NullUUID{}, nil
 }
 
+// refuseUnsignableAccount answers why user, whose password or passkey has just
+// verified, may not sign in, and false when it may. A suspended account is told
+// so, with its own reason, rather than offered the verification mail that
+// could never lift a suspension; every other account that is not active, or
+// whose address is unconfirmed, is waiting for its address to be confirmed.
+// Both come after the proof, so naming the suspension tells nothing to anyone
+// who does not already hold the account.
+func refuseUnsignableAccount(user dbmodels.User) (signInRefusal, bool) {
+	switch {
+	case user.Status == "suspended":
+		return signInRefusal{
+			reason: "account_suspended",
+			err:    rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("the account is suspended"), rpcerrors.ReasonAccountSuspended),
+		}, true
+	case user.Status != "active" || !user.EmailVerifiedAt.Valid:
+		return signInRefusal{
+			reason: "email_not_verified",
+			err:    rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("email is not verified"), rpcerrors.ReasonAccountUnconfirmed),
+		}, true
+	default:
+		return signInRefusal{}, false
+	}
+}
+
 func (s *apiServer) Login(
 	ctx context.Context,
 	req *publirav1.LoginRequest,
@@ -246,9 +270,9 @@ func (s *apiServer) Login(
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
 	device := attempt.Verified(ctx)
-	if user.Status != "active" || !user.EmailVerifiedAt.Valid {
-		auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, user.PublicID, "email_not_verified")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "email is not verified")
+	if refused, ok := refuseUnsignableAccount(user); ok {
+		auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, user.PublicID, refused.reason)
+		return nil, refused.err
 	}
 	challenge, err := s.mfaChallengeAfterSignIn(ctx, s.queriesFor(ctx), tenant, user)
 	if err != nil {

@@ -405,8 +405,8 @@ func (s *apiServer) FinishPasskeyLogin(
 	// address confirmed, so a holder of one has one too; but the passkey proves
 	// only that the reader holds the authenticator, not that the address is
 	// theirs, so it confirms nothing that has lost its confirmation since.
-	if account.Status != "active" || !account.EmailVerifiedAt.Valid {
-		return fail(account.PublicID, "email_not_verified", connect.NewError(connect.CodeFailedPrecondition, "email is not verified"))
+	if refused, ok := refuseUnsignableAccount(account); ok {
+		return fail(account.PublicID, refused.reason, refused.err)
 	}
 	role, err := s.tenantRole(ctx, tenant.ID, account.ID)
 	if err != nil {
