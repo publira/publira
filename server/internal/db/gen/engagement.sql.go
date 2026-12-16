@@ -211,13 +211,14 @@ func (q *Queries) GetContentRankingSnapshotByID(ctx context.Context, arg GetCont
 }
 
 const GetEpisodeReadThroughTotals = `-- name: GetEpisodeReadThroughTotals :one
-SELECT COALESCE(sum(complete_count), 0)::bigint AS complete_count,
-    COALESCE(sum(member_view_count), 0)::bigint AS member_view_count
-FROM content_daily_stats
-WHERE tenant_id = $1
-    AND entity_type = 'episode'
-    AND stat_date >= $2
-    AND stat_date <= $3
+SELECT COALESCE(sum(s.complete_count), 0)::bigint AS complete_count,
+    COALESCE(sum(s.member_view_count), 0)::bigint AS member_view_count
+FROM content_daily_stats s
+    JOIN episodes e ON e.tenant_id = s.tenant_id AND e.id = s.entity_id
+WHERE s.tenant_id = $1
+    AND s.entity_type = 'episode'
+    AND s.stat_date >= $2
+    AND s.stat_date <= $3
 `
 
 type GetEpisodeReadThroughTotalsParams struct {
@@ -236,6 +237,11 @@ type GetEpisodeReadThroughTotalsRow struct {
 // total for a cursor list" rule: it stays the same value on every page, and a
 // rate assembled from one page's rows would describe that page instead of the
 // period.
+//
+// It counts only the episodes that still exist, because the rows above join
+// episodes and so leave a deleted one out: content_daily_stats.entity_id has
+// no foreign key, and deleting an episode leaves its daily rows behind. Without
+// the join the period's rate would keep counting what no row shows.
 func (q *Queries) GetEpisodeReadThroughTotals(ctx context.Context, arg GetEpisodeReadThroughTotalsParams) (GetEpisodeReadThroughTotalsRow, error) {
 	row := q.db.QueryRowContext(ctx, GetEpisodeReadThroughTotals, arg.TenantID, arg.PeriodStart, arg.PeriodEnd)
 	var i GetEpisodeReadThroughTotalsRow

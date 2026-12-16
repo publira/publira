@@ -127,9 +127,10 @@ export type ListEpisodeReadThroughResponse = Message<"publira.admin.v1.ListEpiso
   periodEnd: string;
 
   /**
-   * The same two counts over every episode in the period. They stay the same
-   * on every page, because the rate for the period is not the rate of whatever
-   * rows one page happens to hold.
+   * The same two counts over every episode in the period that the list can
+   * hold: an episode deleted since is in neither, so the totals are the sum of
+   * every page's rows. They stay the same on every page, because the rate for
+   * the period is not the rate of whatever rows one page happens to hold.
    *
    * @generated from field: int64 total_complete_count = 4;
    */

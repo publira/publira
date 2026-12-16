@@ -366,9 +366,10 @@ type ListEpisodeReadThroughResponse struct {
 	// where a day begins.
 	PeriodStart string `protobuf:"bytes,2,opt,name=period_start,json=periodStart,proto3" json:"period_start,omitempty"`
 	PeriodEnd   string `protobuf:"bytes,3,opt,name=period_end,json=periodEnd,proto3" json:"period_end,omitempty"`
-	// The same two counts over every episode in the period. They stay the same
-	// on every page, because the rate for the period is not the rate of whatever
-	// rows one page happens to hold.
+	// The same two counts over every episode in the period that the list can
+	// hold: an episode deleted since is in neither, so the totals are the sum of
+	// every page's rows. They stay the same on every page, because the rate for
+	// the period is not the rate of whatever rows one page happens to hold.
 	TotalCompleteCount   int64 `protobuf:"varint,4,opt,name=total_complete_count,json=totalCompleteCount,proto3" json:"total_complete_count,omitempty"`
 	TotalMemberViewCount int64 `protobuf:"varint,5,opt,name=total_member_view_count,json=totalMemberViewCount,proto3" json:"total_member_view_count,omitempty"`
 	// Token for the previous page. Empty on the first page.

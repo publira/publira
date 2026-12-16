@@ -41,9 +41,10 @@ message ListEpisodeReadThroughResponse {
   // where a day begins.
   string period_start = 2;
   string period_end = 3;
-  // The same two counts over every episode in the period. They stay the same
-  // on every page, because the rate for the period is not the rate of whatever
-  // rows one page happens to hold.
+  // The same two counts over every episode in the period that the list can
+  // hold: an episode deleted since is in neither, so the totals are the sum of
+  // every page's rows. They stay the same on every page, because the rate for
+  // the period is not the rate of whatever rows one page happens to hold.
   int64 total_complete_count = 4;
   int64 total_member_view_count = 5;
   // Token for the previous page. Empty on the first page.
