@@ -474,7 +474,10 @@ type Querier interface {
 	// Every checkout the provider reports paid is a purchase of its own, even for a
 	// reader who already holds one for the episode: the payment was taken, so it is
 	// a sale to report and to match a refund against. A redelivery of the same
-	// checkout is no row.
+	// checkout is no row. Only the tenant's own purchases are looked at for it,
+	// since a checkout id names a checkout of one tenant: a row of another tenant
+	// under row-level security is one this insert cannot see, and taking it for a
+	// redelivery would accept the payment and record nothing.
 	CreatePurchaseFromProviderCheckout(ctx context.Context, arg CreatePurchaseFromProviderCheckoutParams) (Purchase, error)
 	// Records the purchase of a pack a completed checkout paid for, by the rules
 	// CreatePurchaseFromProviderCheckout records an episode's: every paid checkout

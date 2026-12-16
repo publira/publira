@@ -1,0 +1,13 @@
+-- INDEX: purchases_tenant_provider_checkout_id_key
+-- What makes a checkout one purchase of a tenant, however many times the
+-- provider delivers the notification that confirms it. A checkout is the
+-- tenant's own, as every lookup by its id is, and some providers take the id
+-- from Publira rather than choosing it, so two tenants may hold the same one.
+-- The notification's insert names this index as its conflict target, which
+-- leaves a row of another tenant to the index on (provider,
+-- provider_checkout_id) alone for as long as the previous release still names
+-- that one.
+--
+-- CONCURRENTLY, so building it does not block the purchases a storefront keeps
+-- writing, which is also why this statement is the whole file.
+CREATE UNIQUE INDEX CONCURRENTLY purchases_tenant_provider_checkout_id_key ON purchases USING btree (tenant_id, provider, provider_checkout_id);

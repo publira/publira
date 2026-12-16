@@ -94,7 +94,7 @@ VALUES (
     sqlc.arg('currency')::text,
     'purchase'
 )
-ON CONFLICT (provider, provider_checkout_id) DO NOTHING
+ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
 RETURNING *;
 
 -- name: CreateStoreCoinPackPurchase :one
