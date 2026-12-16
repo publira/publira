@@ -986,57 +986,56 @@ func (s *adminServer) ReorderEpisodeImages(
 	if err != nil {
 		return nil, err
 	}
-	if len(req.ImageIds) == 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids are required")
-	}
-	episode, err := s.queriesFor(ctx).GetEpisodeByIDForTenant(ctx, dbmodels.GetEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episodeID})
+	imageIDs, err := recordIDsArg(req.ImageIds, "image_ids", "image")
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "episode not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get episode for reorder images", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
-	}
-	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list episode images for reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	if len(rows) != len(req.ImageIds) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids must include all images in the episode")
-	}
-
-	validImageIDs := make(map[string]struct{}, len(rows))
-	for _, row := range rows {
-		validImageIDs[row.ID.String()] = struct{}{}
-	}
-	seen := make(map[string]struct{}, len(req.ImageIds))
-	for _, imageID := range req.ImageIds {
-		if strings.TrimSpace(imageID) == "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains empty value")
-		}
-		if _, ok := validImageIDs[imageID]; !ok {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains unknown image")
-		}
-		if _, ok := seen[imageID]; ok {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains duplicate image")
-		}
-		seen[imageID] = struct{}{}
+		return nil, err
 	}
 
 	// The viewer shows the pages in this order, so the new order and the drop
 	// of the pages the site holds commit together.
+	var episode dbmodels.LockEpisodeByIDForTenantRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		for index, imageID := range req.ImageIds {
-			parsedImageID, err := uuid.Parse(imageID)
-			if err != nil {
-				return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains invalid uuid")
+		q := s.queriesFor(txCtx)
+		// Two reorders of one episode would otherwise write the same pages in
+		// different orders, and leave a mix of both or deadlock.
+		episode, err = q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episodeID})
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, connect.NewError(connect.CodeNotFound, "episode not found")
 			}
-			if err := s.queriesFor(txCtx).UpdateEpisodeImageDisplayOrderByIDForEpisode(txCtx, dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisodeParams{
+			return nil, s.internalDBError(ctx, "failed to lock episode for reorder images", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
+		}
+		// Read after the lock so READ COMMITTED sees the pages committed while
+		// this transaction waited.
+		rows, err := q.ListEpisodeImagesByEpisodeID(txCtx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to list episode images for reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		}
+		if len(rows) != len(imageIDs) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids must include all images in the episode")
+		}
+		pages := make(map[uuid.UUID]struct{}, len(rows))
+		for _, row := range rows {
+			pages[row.ID] = struct{}{}
+		}
+		for _, imageID := range imageIDs {
+			if _, ok := pages[imageID]; !ok {
+				return nil, connect.NewError(connect.CodeInvalidArgument, "image_ids contains unknown image")
+			}
+		}
+
+		for index, imageID := range imageIDs {
+			moved, err := q.UpdateEpisodeImageDisplayOrderByIDForEpisode(txCtx, dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisodeParams{
 				TenantID:     tenant.ID,
-				ID:           parsedImageID,
+				ID:           imageID,
 				EpisodeID:    episode.ID,
 				DisplayOrder: int32(index + 1),
-			}); err != nil {
-				return nil, s.internalDBError(ctx, "failed to update episode image order", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "image_id", parsedImageID.String())
+			})
+			if err != nil {
+				return nil, s.internalDBError(ctx, "failed to update episode image order", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "image_id", imageID.String())
+			}
+			if moved == 0 {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, "episode images have changed")
 			}
 		}
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {

@@ -211,13 +211,13 @@ func TestReorderEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
 
 	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
-	expectPublishedEpisodeLookup(mock, tenantID, nil)
+	mock.ExpectBegin()
+	expectEpisodeLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows(imageColumns).
 			AddRow(image1ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
 			AddRow(image2ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
 		WithArgs(int32(1), tenantID, image2ID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 1))

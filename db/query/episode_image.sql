@@ -300,7 +300,10 @@ FROM episode_images
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND episode_id = sqlc.arg('episode_id');
 
--- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
+-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :execrows
+-- Answers the rows it moved, so a reorder notices a page deleted after it
+-- listed the pages: the delete does not take the episode lock the reorder
+-- holds, and the update finds no row once it commits.
 UPDATE episode_images
 SET display_order = sqlc.arg('display_order')
 WHERE tenant_id = sqlc.arg('tenant_id')

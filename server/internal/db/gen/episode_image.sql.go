@@ -754,7 +754,7 @@ func (q *Queries) ListEpisodePreviewPagesByEpisodeID(ctx context.Context, arg Li
 	return items, nil
 }
 
-const UpdateEpisodeImageDisplayOrderByIDForEpisode = `-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
+const UpdateEpisodeImageDisplayOrderByIDForEpisode = `-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :execrows
 UPDATE episode_images
 SET display_order = $1
 WHERE tenant_id = $2
@@ -769,12 +769,18 @@ type UpdateEpisodeImageDisplayOrderByIDForEpisodeParams struct {
 	EpisodeID    uuid.UUID `json:"episode_id"`
 }
 
-func (q *Queries) UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode,
+// Answers the rows it moved, so a reorder notices a page deleted after it
+// listed the pages: the delete does not take the episode lock the reorder
+// holds, and the update finds no row once it commits.
+func (q *Queries) UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode,
 		arg.DisplayOrder,
 		arg.TenantID,
 		arg.ID,
 		arg.EpisodeID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
