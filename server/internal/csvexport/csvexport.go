@@ -7,6 +7,7 @@ package csvexport
 import (
 	"bytes"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -80,13 +81,18 @@ func (w *Writer) Bytes() []byte {
 	return w.buf.Bytes()
 }
 
-// neutralize leaves a number as it is: a signed number is a value, not a
-// formula.
+// decimal matches a number written in decimal. It is narrower than what
+// strconv.ParseFloat accepts: a spreadsheet reads Inf, NaN, and hexadecimal
+// floats after a sign as formulas, not as numbers.
+var decimal = regexp.MustCompile(`^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`)
+
+// neutralize leaves a decimal number as it is: a signed number is a value, not
+// a formula.
 func neutralize(field string) string {
 	if field == "" || !strings.ContainsRune("=+-@\t\r", rune(field[0])) {
 		return field
 	}
-	if _, err := strconv.ParseFloat(field, 64); err == nil {
+	if decimal.MatchString(field) {
 		return field
 	}
 	return "'" + field
