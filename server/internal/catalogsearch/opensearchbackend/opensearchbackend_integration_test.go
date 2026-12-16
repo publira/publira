@@ -1167,6 +1167,32 @@ func TestARebuildDeletesTheIndicesEarlierBuildsLeftBehind(t *testing.T) {
 	})
 }
 
+// An analysis check deletes its scratch index whenever it is done, which can
+// be between the rebuild listing it and deleting it.
+func TestDeletingLeftoversPassesOverOneAlreadyGone(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		backend := newLocaleBackend(t, engine, "ja")
+		ctx := context.Background()
+		body, err := indexDefinition("", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		killed := LocaleAlias(backend.index, "ja") + "-20260101000000000"
+		if err := backend.createIndex(ctx, killed, body); err != nil {
+			t.Fatalf("create %s: %v", killed, err)
+		}
+		gone := backend.index + scratchIndexInfix + "0123456789abcdef"
+
+		if err := backend.deleteIfPresent(ctx, []string{gone, killed}); err != nil {
+			t.Fatalf("deleteIfPresent: %v", err)
+		}
+		if exists, err := backend.nameExists(ctx, killed); err != nil || exists {
+			t.Fatalf("%s exists = %v (%v), want it deleted", killed, exists, err)
+		}
+	})
+}
+
 // A language given an analysis of its own has its index created and rebuilt
 // with it, and every other language's with the shared one. The default
 // definition keeps 「별을」 one token, so the noun alone finds the title only in

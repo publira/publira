@@ -127,12 +127,22 @@ func (b *Backend) deleteLeftovers(ctx context.Context) error {
 			leftovers = append(leftovers, index)
 		}
 	}
-	if len(leftovers) == 0 {
+	slices.Sort(leftovers)
+	return b.deleteIfPresent(ctx, leftovers)
+}
+
+// deleteIfPresent deletes indices, passing over one that is already gone: an
+// analysis check deletes its scratch index whenever it is done, so one listed
+// a moment ago may have been deleted since.
+func (b *Backend) deleteIfPresent(ctx context.Context, indices []string) error {
+	if len(indices) == 0 {
 		return nil
 	}
-	slices.Sort(leftovers)
-	if _, err := b.client.Indices.Delete(ctx, &opensearchapi.IndicesDeleteReq{Indices: leftovers}); err != nil {
-		return fmt.Errorf("opensearchbackend: delete %v, which earlier builds of %q left behind: %w", leftovers, b.index, err)
+	if _, err := b.client.Indices.Delete(ctx, &opensearchapi.IndicesDeleteReq{
+		Indices: indices,
+		Params:  &opensearchapi.IndicesDeleteParams{IgnoreUnavailable: new(true)},
+	}); err != nil {
+		return fmt.Errorf("opensearchbackend: delete %v, which earlier builds of %q left behind: %w", indices, b.index, err)
 	}
 	return nil
 }
