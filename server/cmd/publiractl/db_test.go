@@ -103,7 +103,8 @@ func TestDBMigrateTakesAnEmptyDatabaseToTheHead(t *testing.T) {
 // An interrupt stops db migrate between two migrations rather than letting it
 // run to the head, and leaves the database clean at the version it reached.
 func TestDBMigrateStopsBetweenMigrationsWhenInterrupted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	m, err := openMigrations(pg.CreateEmptyDatabase(t))
 	if err != nil {
 		t.Fatal(err)
