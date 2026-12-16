@@ -41,7 +41,11 @@ import {
   getPublishedPageSlugFromPathname,
 } from "./lib/published-page-path";
 import { createPublishedPageSlugResolver } from "./lib/published-page-slugs";
-import { GUEST_ONLY_PATHS, MEMBER_PATH_PREFIXES } from "./lib/reader-paths";
+import {
+  GUEST_ONLY_PATHS,
+  MEMBER_PATH_PREFIXES,
+  SESSIONLESS_MEMBER_PATHS,
+} from "./lib/reader-paths";
 import { createSearchPageLimiter } from "./lib/search-page-rate-limit";
 import {
   createTenantResolver,
@@ -59,7 +63,12 @@ const SEARCH_PAGE_PATH = "/search";
 
 const GUEST_ONLY_PATH_SET: ReadonlySet<string> = new Set(GUEST_ONLY_PATHS);
 
+const SESSIONLESS_MEMBER_PATH_SET: ReadonlySet<string> = new Set(
+  SESSIONLESS_MEMBER_PATHS
+);
+
 const isMemberPath = (pathname: string): boolean =>
+  !SESSIONLESS_MEMBER_PATH_SET.has(pathname) &&
   MEMBER_PATH_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );

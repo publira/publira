@@ -7098,6 +7098,21 @@
       "tab_security": "보안",
       "title": "설정"
     },
+    "unsubscribe": {
+      "account_gone": "이 이메일을 받은 계정이 더 이상 존재하지 않으므로 앞으로 이메일이 발송되지 않습니다.",
+      "description": "아래 버튼을 누르면 이 링크가 포함된 알림 이메일을 중지합니다. 알림 설정에서 언제든지 다시 켤 수 있습니다.",
+      "failed": "이메일을 중지하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "invalid_link": "이 링크로는 이메일을 중지할 수 없습니다. 링크가 변경되었거나 너무 오래되었을 수 있습니다. 알림 설정에서 이메일을 끌 수 있습니다.",
+      "submit": "이 이메일 중지",
+      "title": "알림 이메일 중지",
+      "to_notification_settings": "알림 설정 열기",
+      "to_top": "첫 페이지로 돌아가기",
+      "unsubscribed": "이 이메일을 중지했습니다.",
+      "unsubscribed_announcements": "공지사항 이메일을 중지했습니다.",
+      "unsubscribed_comments": "내 댓글에 관한 이메일을 중지했습니다.",
+      "unsubscribed_followed_creators": "팔로우 중인 작가의 새 에피소드 이메일을 중지했습니다.",
+      "unsubscribed_followed_episodes": "팔로우 중인 시리즈와 에피소드의 새 에피소드 이메일을 중지했습니다."
+    },
     "tags": {
       "detail_description": "{$name} 태그가 붙은 공개 중인 시리즈 {$count}건",
       "detail_failed": "태그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
