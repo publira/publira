@@ -23,6 +23,7 @@ interface ParseUsersFiltersInput {
   limit?: SearchParamValue;
   status?: SearchParamValue;
   tenant_id?: SearchParamValue;
+  tenant_public_id?: SearchParamValue;
   tenant_q?: SearchParamValue;
   token?: SearchParamValue;
 }
@@ -34,6 +35,12 @@ export interface UsersFilters {
   limit: number;
   status: string;
   tenantId: string;
+  /**
+   * The public ID of the tenant `tenantId` names by key, which the tenant
+   * select writes beside it: the previous release's server reads the filter
+   * by the public ID alone, and has no read that finds it from the key.
+   */
+  tenantPublicId: string;
   tenantQuery: string;
   token: string;
 }
@@ -50,6 +57,7 @@ const usersFiltersSchema = z.object({
   limit: listLimitSearchParam,
   status: searchParamEnum(statusValues, { fallback: "" }),
   tenant_id: searchParamString({ fallback: "" }),
+  tenant_public_id: searchParamString({ fallback: "" }),
   tenant_q: searchParamString({ fallback: "" }),
   token: searchParamCursorToken(),
 });
@@ -66,6 +74,7 @@ export const parseUsersFilters = (
     limit: Number(parsed.limit),
     status: parsed.status,
     tenantId: parsed.tenant_id,
+    tenantPublicId: parsed.tenant_public_id,
     tenantQuery: parsed.tenant_q,
     token: parsed.token,
   };
@@ -78,6 +87,7 @@ export const buildUsersPath = ({
   limit,
   status,
   tenantId,
+  tenantPublicId,
   tenantQuery,
   token,
 }: UsersFilters): string => {
@@ -93,6 +103,10 @@ export const buildUsersPath = ({
 
   if (tenantId) {
     search.set("tenant_id", tenantId);
+  }
+
+  if (tenantId && tenantPublicId) {
+    search.set("tenant_public_id", tenantPublicId);
   }
 
   if (tenantQuery) {

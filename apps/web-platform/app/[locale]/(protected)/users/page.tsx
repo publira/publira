@@ -42,6 +42,7 @@ import type {
   SearchPlatformTenantFilterOptionsResult,
 } from "#lib/users";
 
+import { TenantFilterSelect } from "./_components/tenant-filter-select";
 import { emptyListCause } from "./_lib/empty-list";
 import type { EmptyListCause } from "./_lib/empty-list";
 import { buildUsersPath, parseUsersFilters } from "./_lib/search-params";
@@ -204,6 +205,21 @@ const buildTenantFilterItems = ({
   return [];
 };
 
+/**
+ * The public ID the address reads the tenant back by: an older link's
+ * `tenant_id`, or the `tenant_public_id` the select writes beside a key.
+ */
+const addressTenantPublicId = ({
+  tenantId,
+  tenantPublicId,
+}: Pick<UsersFilters, "tenantId" | "tenantPublicId">): string => {
+  if (!tenantId) {
+    return "";
+  }
+
+  return isTenantPrimaryKey(tenantId) ? tenantPublicId : tenantId;
+};
+
 const buildTenantFilterMessages = async ({
   locale,
   resolution,
@@ -307,15 +323,10 @@ const UsersFilterForm = async ({
           type="search"
         />
         {tenantItems.length > 0 ? (
-          <Select
-            className="w-56"
-            defaultValue={tenantId || undefined}
-            items={tenantItems.map((tenant) => ({
-              label: tenant.name,
-              value: tenant.id,
-            }))}
-            name="tenant_id"
+          <TenantFilterSelect
+            defaultTenantId={tenantId}
             placeholder={t("platform.users.select_tenant")}
+            tenants={tenantItems}
           />
         ) : null}
         <Input
@@ -506,17 +517,26 @@ const UsersContent = async ({
     filters.tenantQuery
       ? searchPlatformTenantFilterOptions(filters.tenantQuery)
       : Promise.resolve(emptyTenantSearch),
-    // Only the public ID an older link carries can be read back; the key
-    // the filter writes has no read of its own.
-    filters.tenantId && !isTenantPrimaryKey(filters.tenantId)
-      ? getPlatformTenant(filters.tenantId)
+    // A tenant is read back by a public ID: the one an older link carries,
+    // or the one the tenant select writes beside the key, which has no read
+    // of its own.
+    addressTenantPublicId(filters)
+      ? getPlatformTenant(addressTenantPublicId(filters))
       : Promise.resolve(emptySelectedTenant),
     getPlatformDisplayTimeZone(),
   ]);
 
-  const selectedTenant = selectedTenantResult.ok
+  const readTenant = selectedTenantResult.ok
     ? selectedTenantResult.tenant
     : null;
+
+  // A public ID beside a key is taken only for the tenant the key names.
+  const selectedTenant =
+    readTenant &&
+    (!isTenantPrimaryKey(filters.tenantId) ||
+      readTenant.id === filters.tenantId)
+      ? readTenant
+      : null;
 
   // The tenant the address names, by the key an older link's public ID reads
   // back to. One that cannot be read back still narrows the list by itself.
@@ -540,6 +560,7 @@ const UsersContent = async ({
 
   const tenantFilter = tenantRequestFilter({
     filterTenantId: filters.tenantId,
+    filterTenantPublicId: filters.tenantPublicId,
     addressTenantId,
     tenantId,
     tenantItems,
@@ -550,6 +571,7 @@ const UsersContent = async ({
   const listFilters = {
     ...filters,
     tenantId: tenantFilter.addressTenantId,
+    tenantPublicId: tenantFilter.addressTenantPublicId,
   };
 
   const tenantMessages = await buildTenantFilterMessages({

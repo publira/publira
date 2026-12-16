@@ -97,6 +97,7 @@ describe("tenantRequestFilter", () => {
       })
     ).toEqual({
       addressTenantId: TENANT_KEY,
+      addressTenantPublicId: "tenant_a",
       request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
     });
   });
@@ -113,6 +114,7 @@ describe("tenantRequestFilter", () => {
       })
     ).toEqual({
       addressTenantId: "tenant_a",
+      addressTenantPublicId: "",
       request: { tenantPublicId: "tenant_a" },
     });
   });
@@ -127,6 +129,25 @@ describe("tenantRequestFilter", () => {
       })
     ).toEqual({
       addressTenantId: TENANT_KEY,
+      addressTenantPublicId: "tenant_a",
+      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+    });
+  });
+
+  // The previous release's server has no read that finds a tenant from its
+  // key, so the public ID the select wrote beside it is what it filters by.
+  it("names a tenant chosen by key with the public ID the address carries beside it", () => {
+    expect(
+      tenantRequestFilter({
+        addressTenantId: TENANT_KEY,
+        filterTenantId: TENANT_KEY,
+        filterTenantPublicId: "tenant_a",
+        tenantId: TENANT_KEY,
+        tenantItems: [{ id: TENANT_KEY, publicId: "" }],
+      })
+    ).toEqual({
+      addressTenantId: TENANT_KEY,
+      addressTenantPublicId: "tenant_a",
       request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
     });
   });
@@ -139,6 +160,10 @@ describe("tenantRequestFilter", () => {
         tenantId: "",
         tenantItems: [],
       })
-    ).toEqual({ addressTenantId: "", request: { tenantPublicId: "" } });
+    ).toEqual({
+      addressTenantId: "",
+      addressTenantPublicId: "",
+      request: { tenantPublicId: "" },
+    });
   });
 });
