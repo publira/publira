@@ -91,7 +91,7 @@ The copy is a ZIP file with one JSON file for each kind of record, the purchase 
 | --- | --- |
 | `account.json`, `icon.png` or `icon.jpg` | Their name, email address, status, date of birth, when they signed up and confirmed their address, and the icon they uploaded, if they show one |
 | `sign_in_methods.json` | Whether the account has a password and a second factor, the Apple and Google accounts linked to it, and its passkeys |
-| `email_changes.json` | Each change of email address they asked for in the last 31 days, with the address they changed from. An older request is deleted 30 days after the links that confirm it expired |
+| `email_changes.json` | Each change of email address they asked for in the last day, with the address they changed from. A request is deleted when the links that confirm it expire, a day after it was asked for, or later, once the site has finished with the mail telling them the address changed |
 | `follows.json` | The series, episodes, and Authors they follow |
 | `reading_positions.json`, `reading_history.json` | Where they stopped in each episode, and every episode they read |
 | `wait_free_tickets.json` | When their next ticket is ready on each series they read under **Free if you wait** |

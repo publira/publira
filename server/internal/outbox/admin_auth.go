@@ -54,6 +54,13 @@ type AdminEmailChangedNoticeEmailPayload struct {
 	TokenID  string `json:"token_id"`
 }
 
+// AdminEmailChangedNoticeEmailIdempotencyKey is the outbox key of the notice
+// that a console account's email change completed, keyed like
+// [ReaderEmailChangedNoticeEmailIdempotencyKey] and for the same reason.
+func AdminEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
+	return EventTypeAdminEmailChangedNoticeEmail + ":" + tokenID.String()
+}
+
 // AdminMfaChangedNoticeEmailPayload names the console account whose second
 // factors changed, what changed, and when. The change leaves nothing behind
 // that a handler could read it back from, a removed passkey least of all, so

@@ -90,7 +90,7 @@ func enqueueAdminEmailChangedNoticeEmail(
 		return fmt.Errorf("marshal admin email changed notice email event: %w", err)
 	}
 	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminEmailChangedNoticeEmail, payload,
-		"admin_email_changed_notice_email:"+tokenID.String())
+		outbox.AdminEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
 func insertAdminOutboxEvent(

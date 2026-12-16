@@ -92,7 +92,7 @@ source_updated: 2026-12-16
 | --- | --- |
 | `account.json`、`icon.png`或`icon.jpg` | 姓名、邮箱地址、状态、出生日期、注册时间和邮箱确认时间，以及读者上传并正在显示的头像 |
 | `sign_in_methods.json` | 账户是否设置了密码和第二验证因素、与其关联的Apple和Google账户，以及其通行密钥 |
-| `email_changes.json` | 读者在最近31天内申请过的每次邮箱地址变更，以及变更前的邮箱地址。更早的申请会在其确认链接过期30天后删除 |
+| `email_changes.json` | 读者在最近一天内申请过的每次邮箱地址变更，以及变更前的邮箱地址。申请会在其确认链接过期时（即申请一天后）删除；如果届时告知地址已变更的邮件尚未处理完毕，则在处理完毕后删除 |
 | `follows.json` | 读者关注的系列、章节和作者 |
 | `reading_positions.json`、`reading_history.json` | 在每个章节中停在了哪里，以及读过的每个章节 |
 | `wait_free_tickets.json` | 读者通过**等待即可免费**阅读的每个系列中，下一张免费券何时发放 |

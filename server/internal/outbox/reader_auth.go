@@ -72,6 +72,14 @@ type ReaderEmailChangedNoticeEmailPayload struct {
 	TokenID  string `json:"token_id"`
 }
 
+// ReaderEmailChangedNoticeEmailIdempotencyKey is the outbox key of the notice
+// that a reader's email change completed. It names the change request, whose
+// row the notice reads both addresses from, which is also how the purge of
+// those rows finds a notice still owed.
+func ReaderEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
+	return EventTypeReaderEmailChangedNoticeEmail + ":" + tokenID.String()
+}
+
 // ReaderPasswordResetEmailPayload names the reset row and carries the link's
 // secret, as the verification payload does.
 type ReaderPasswordResetEmailPayload struct {

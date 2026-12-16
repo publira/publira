@@ -1,5 +1,5 @@
 -- INDEX: user_email_verification_tokens idx_user_email_verification_tokens_expires_at
--- What the MFA challenge purge finds the links past their retention by, so a
+-- What the MFA challenge purge finds the expired links by, so a
 -- chunk of it does not scan every link a reader was ever sent.
 --
 -- CONCURRENTLY, so building it does not block the sign-ups that keep writing

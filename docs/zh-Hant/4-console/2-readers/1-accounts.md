@@ -92,7 +92,7 @@ source_updated: 2026-12-16
 | --- | --- |
 | `account.json`、`icon.png`或`icon.jpg` | 他們的姓名、電子郵件地址、狀態、出生日期、註冊與確認地址的時間，以及他們上傳並正在顯示的頭像 |
 | `sign_in_methods.json` | 帳戶是否有密碼與第二重驗證、與它連結的Apple與Google帳戶，以及它的通行金鑰 |
-| `email_changes.json` | 他們在最近31天內申請過的每次電子郵件地址變更，以及變更前的地址。更早的申請會在其確認連結過期滿30天後刪除 |
+| `email_changes.json` | 他們在最近一天內申請過的每次電子郵件地址變更，以及變更前的地址。申請會在其確認連結過期時（即申請一天後）刪除；若屆時告知地址已變更的郵件尚未處理完畢，則在處理完畢後刪除 |
 | `follows.json` | 他們追蹤的系列、章節與作者 |
 | `reading_positions.json`、`reading_history.json` | 他們在每個章節中停在哪裡，以及他們讀過的每個章節 |
 | `wait_free_tickets.json` | 他們以**等待即可免費**閱讀的每個系列中，下一張免費券何時可再次取得 |

@@ -120,12 +120,11 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	}
 }
 
-func TestRunKeepsOneTimeLinksForTheOutboxRetentionPastExpiry(t *testing.T) {
+func TestRunDeletesExpiredOneTimeLinksButAnEmailChangeItsNoticeStillNeeds(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 
 	cutoff := time.Date(2026, time.December, 16, 12, 0, 0, 0, time.UTC)
-	retentionEnd := cutoff.Add(-outbox.EventRetention)
 	tenant := pg.SeedTenant(t, "LINKPURGETN1", "link-purge.example.com", "Link Purge Tenant")
 	otherTenant := pg.SeedTenant(t, "LINKPURGETN2", "other-link-purge.example.com", "Other Link Purge Tenant")
 	account := pg.SeedTenantAdmin(t, tenant.ID, "LINKPURGEAC1", "admin@link-purge.example.com", "Link Purge Admin")
@@ -137,22 +136,36 @@ func TestRunKeepsOneTimeLinksForTheOutboxRetentionPastExpiry(t *testing.T) {
 	}
 	var purged, kept []link
 	for _, table := range []string{"user_email_verification_tokens", "user_password_reset_tokens", "user_email_change_tokens"} {
-		// A spent link and an unspent one, each expired longer ago than the
-		// outbox keeps the events that could still read them, across two
-		// tenants.
+		// A spent link and an unspent one, both expired, across two tenants.
 		purged = append(purged,
-			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, retentionEnd.Add(-time.Second), true)},
-			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, retentionEnd.Add(-time.Hour), false)},
+			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, cutoff.Add(-time.Second), true)},
+			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, cutoff.Add(-30*24*time.Hour), false)},
 		)
-		// A link spent shortly before it expired, whose notice may still be
-		// requeued, one expiring exactly at the end of the retention (the
-		// window is exclusive), and an unspent one still open.
+		// One expiring exactly at the cutoff (the window is exclusive), and an
+		// unspent one still open.
 		kept = append(kept,
-			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, cutoff.Add(-time.Hour), true)},
-			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, retentionEnd, true)},
+			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, cutoff, true)},
 			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, cutoff.Add(time.Hour), false)},
 		)
 	}
+	// An expired change request whose notice the outbox still owes stays, on
+	// either side and in every state the notice can be owed in. One whose
+	// notice was sent goes.
+	for _, notice := range []struct {
+		key    func(uuid.UUID) string
+		status string
+	}{
+		{outbox.ReaderEmailChangedNoticeEmailIdempotencyKey, "pending"},
+		{outbox.ReaderEmailChangedNoticeEmailIdempotencyKey, "processing"},
+		{outbox.AdminEmailChangedNoticeEmailIdempotencyKey, "dead"},
+	} {
+		id := insertOneTimeLink(t, pg.DB, "user_email_change_tokens", tenant.ID, account.ID, cutoff.Add(-60*24*time.Hour), true)
+		insertNoticeEvent(t, pg.DB, tenant.ID, notice.key(id), notice.status)
+		kept = append(kept, link{"user_email_change_tokens", id})
+	}
+	sent := insertOneTimeLink(t, pg.DB, "user_email_change_tokens", tenant.ID, account.ID, cutoff.Add(-time.Hour), true)
+	insertNoticeEvent(t, pg.DB, tenant.ID, outbox.ReaderEmailChangedNoticeEmailIdempotencyKey(sent), "done")
+	purged = append(purged, link{"user_email_change_tokens", sent})
 
 	purger := New(pg.OpenContentStatsDB(t))
 
@@ -216,16 +229,22 @@ func TestChunkQueryHasEligibleIndex(t *testing.T) {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
 	for _, table := range usedChallengeTables {
-		plan := explain(ctx, t, tx, deleteChunkSQL(table.name, table.key))
+		args := append([]any{time.Now().UTC(), 10}, noticeKeyPrefixes(table.noticeEvents)...)
+		plan := explain(ctx, t, tx, deleteChunkSQL(table.name, table.key, table.noticeEvents), args...)
 		if !strings.Contains(plan, table.index) {
 			t.Fatalf("plan for %s does not use %s:\n%s", table.name, table.index, plan)
+		}
+		// The owed notice is looked up per row, so it has to be an index
+		// probe rather than a scan of the whole outbox.
+		if len(table.noticeEvents) > 0 && !strings.Contains(plan, "outbox_events_idempotency_key_key") {
+			t.Fatalf("plan for %s does not look its notices up by idempotency key:\n%s", table.name, plan)
 		}
 	}
 }
 
-func explain(ctx context.Context, t *testing.T, tx *sql.Tx, query string) string {
+func explain(ctx context.Context, t *testing.T, tx *sql.Tx, query string, args ...any) string {
 	t.Helper()
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, time.Now().UTC(), 10)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, args...)
 	if err != nil {
 		t.Fatalf("explain chunk query: %v", err)
 	}
@@ -430,4 +449,20 @@ func oneTimeLinkExists(t *testing.T, db *sql.DB, table string, id uuid.UUID) boo
 		t.Fatalf("look up %s: %v", table, err)
 	}
 	return exists
+}
+
+// insertNoticeEvent writes an outbox event of the email change notice under
+// key, in status.
+func insertNoticeEvent(t *testing.T, db *sql.DB, tenantID uuid.UUID, key, status string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	eventType, _, _ := strings.Cut(key, ":")
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key, status)
+		VALUES ($1, $2, $3, jsonb_build_object('tenant_id', $6::text), $4, $5)
+	`, uuid.Must(uuid.NewV7()), tenantID, eventType, key, status, tenantID.String()); err != nil {
+		t.Fatalf("insert notice event: %v", err)
+	}
 }

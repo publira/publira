@@ -11,9 +11,11 @@
 //
 // The one-time links a tenant's accounts are sent — email verification,
 // password reset, and email change, in user_email_verification_tokens,
-// user_password_reset_tokens, and user_email_change_tokens — are purged here
-// too, though not the moment they expire: a row is kept for
-// [outbox.EventRetention] past its expiry, as usedChallengeTables explains.
+// user_password_reset_tokens, and user_email_change_tokens — are rows of the
+// same kind: each refuses itself once it expires, a day after it was sent, and
+// a spent one is past its expiry within that day. An email change request is
+// the one kept longer, for as long as the notice that it completed is still
+// owed, as usedChallengeTables explains.
 package mfachallenges
 
 import (
@@ -21,6 +23,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/publira/publira/server/internal/dbroles"
@@ -33,35 +36,39 @@ import (
 const DefaultChunkSize = 10000
 
 // usedChallengeTables are the tables a run drains, each with the column a row
-// is keyed by, the index on expires_at that keeps a chunk from scanning it, and
-// how long a row is kept after it expires.
+// is keyed by, the index on expires_at that keeps a chunk from scanning it,
+// and the outbox events that may still need the row.
 //
-// The one-time link tables keep a row for [outbox.EventRetention] past its
-// expiry because the mail announcing a completed email change reads the
-// addresses from the row, and a dead outbox event of that mail can be requeued
-// for as long as the outbox keeps it. A link spent shortly before it expired
-// still reaches its notice that way; deleting the row at expiry would make the
-// requeued notice a silent drop. The same row is also what answers a second
-// click on a spent link as already done rather than as an unknown link.
+// The mail telling an account that its email change completed reads both
+// addresses from the change request's row, and drops itself when the row is
+// gone. Its event is written when the change completes, at most a day before
+// the row expires, and can stay owed far longer: pending while the tenant's
+// SMTP settings are missing, or dead until an operator requeues it. So a
+// change request is kept while an event of noticeEvents that names it is in
+// any state but done, which outbox_events_idempotency_key_key finds by the
+// key [outbox.ReaderEmailChangedNoticeEmailIdempotencyKey] and
+// [outbox.AdminEmailChangedNoticeEmailIdempotencyKey] give it.
 var usedChallengeTables = []struct {
-	name        string
-	key         string
-	index       string
-	afterExpiry time.Duration
+	name         string
+	key          string
+	index        string
+	noticeEvents []string
 }{
-	{"user_mfa_used_challenges", "jti", "idx_user_mfa_used_challenges_expires_at", 0},
-	{"platform_user_mfa_used_challenges", "jti", "idx_platform_user_mfa_used_challenges_expires_at", 0},
-	{"user_webauthn_ceremonies", "challenge", "idx_user_webauthn_ceremonies_expires_at", 0},
-	{"user_signed_out_sessions", "jti", "idx_user_signed_out_sessions_expires_at", 0},
-	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at", 0},
-	{"user_email_verification_tokens", "id", "idx_user_email_verification_tokens_expires_at", outbox.EventRetention},
-	{"user_password_reset_tokens", "id", "idx_user_password_reset_tokens_expires_at", outbox.EventRetention},
-	{"user_email_change_tokens", "id", "idx_user_email_change_tokens_expires_at", outbox.EventRetention},
+	{"user_mfa_used_challenges", "jti", "idx_user_mfa_used_challenges_expires_at", nil},
+	{"platform_user_mfa_used_challenges", "jti", "idx_platform_user_mfa_used_challenges_expires_at", nil},
+	{"user_webauthn_ceremonies", "challenge", "idx_user_webauthn_ceremonies_expires_at", nil},
+	{"user_signed_out_sessions", "jti", "idx_user_signed_out_sessions_expires_at", nil},
+	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at", nil},
+	{"user_email_verification_tokens", "id", "idx_user_email_verification_tokens_expires_at", nil},
+	{"user_password_reset_tokens", "id", "idx_user_password_reset_tokens_expires_at", nil},
+	{"user_email_change_tokens", "id", "idx_user_email_change_tokens_expires_at", []string{
+		outbox.EventTypeReaderEmailChangedNoticeEmail,
+		outbox.EventTypeAdminEmailChangedNoticeEmail,
+	}},
 }
 
 // Purger deletes the expired spent MFA challenges, unfinished passkey
-// ceremonies, and signed-out sessions, and the one-time links past their
-// retention. Its database connection must use a role that reaches every
+// ceremonies, signed-out sessions, and one-time links. Its database connection must use a role that reaches every
 // tenant, because one run spans every tenant: [dbroles.RequireEveryTenant]
 // refuses any other.
 type Purger struct {
@@ -72,8 +79,7 @@ type Purger struct {
 type Options struct {
 	// Cutoff is exclusive: rows with expires_at < Cutoff are expired. A
 	// scheduled run passes the current time — a spent challenge outlives its
-	// token by nothing. A one-time link is compared against Cutoff less the
-	// period its table keeps a row after expiry.
+	// token by nothing.
 	Cutoff time.Time
 	// ChunkSize is the row limit of a single DELETE. Zero means DefaultChunkSize.
 	ChunkSize int
@@ -98,8 +104,8 @@ func New(db *sql.DB) *Purger {
 	return &Purger{db: db}
 }
 
-// Run deletes every row whose expires_at is before opts.Cutoff, less the
-// period its table keeps a row after expiry, in chunks of opts.ChunkSize. Each chunk commits on its own: a cancelled or timed-out run
+// Run deletes every row whose expires_at is before opts.Cutoff, but an email
+// change request whose notice is still owed, in chunks of opts.ChunkSize. Each chunk commits on its own: a cancelled or timed-out run
 // keeps the chunks it already finished, and the next run resumes from there.
 func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 	if p == nil || p.db == nil {
@@ -118,16 +124,15 @@ func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 
 	result := Result{DryRun: opts.DryRun}
 	for _, table := range usedChallengeTables {
-		cutoff := opts.Cutoff.Add(-table.afterExpiry)
 		if opts.DryRun {
-			candidates, err := p.countExpired(ctx, table.name, cutoff)
+			candidates, err := p.countExpired(ctx, table.name, table.key, table.noticeEvents, opts.Cutoff)
 			if err != nil {
 				return Result{}, fmt.Errorf("count expired challenges in %s: %w", table.name, err)
 			}
 			result.RowCount += candidates
 			continue
 		}
-		if err := p.drain(ctx, table.name, table.key, cutoff, chunkSize, &result); err != nil {
+		if err := p.drain(ctx, table.name, table.key, table.noticeEvents, opts.Cutoff, chunkSize, &result); err != nil {
 			return result, err
 		}
 	}
@@ -135,9 +140,9 @@ func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 }
 
 // drain deletes the expired rows of one table, adding what it did to result.
-func (p *Purger) drain(ctx context.Context, table, key string, cutoff time.Time, chunkSize int, result *Result) error {
+func (p *Purger) drain(ctx context.Context, table, key string, noticeEvents []string, cutoff time.Time, chunkSize int, result *Result) error {
 	for {
-		deleted, err := p.deleteChunk(ctx, table, key, cutoff, chunkSize)
+		deleted, err := p.deleteChunk(ctx, table, key, noticeEvents, cutoff, chunkSize)
 		if err != nil {
 			return fmt.Errorf("delete expired challenges from %s: %w", table, err)
 		}
@@ -158,16 +163,17 @@ func (p *Purger) drain(ctx context.Context, table, key string, cutoff time.Time,
 // countExpired and deleteChunk take the table and key names from
 // usedChallengeTables alone, never from a caller, which is what makes
 // formatting them into the statement safe.
-func (p *Purger) countExpired(ctx context.Context, table string, cutoff time.Time) (int64, error) {
+func (p *Purger) countExpired(ctx context.Context, table, key string, noticeEvents []string, cutoff time.Time) (int64, error) {
 	var count int64
 	err := p.db.QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT count(*) FROM %s WHERE expires_at < $1
-	`, table), cutoff).Scan(&count)
+		SELECT count(*) FROM %s t WHERE t.expires_at < $1%s
+	`, table, owedNoticeCondition(key, noticeEvents, 2)), append([]any{cutoff}, noticeKeyPrefixes(noticeEvents)...)...).Scan(&count)
 	return count, err
 }
 
-func (p *Purger) deleteChunk(ctx context.Context, table, key string, cutoff time.Time, chunkSize int) (int64, error) {
-	deleted, err := p.db.ExecContext(ctx, deleteChunkSQL(table, key), cutoff, chunkSize)
+func (p *Purger) deleteChunk(ctx context.Context, table, key string, noticeEvents []string, cutoff time.Time, chunkSize int) (int64, error) {
+	args := append([]any{cutoff, chunkSize}, noticeKeyPrefixes(noticeEvents)...)
+	deleted, err := p.db.ExecContext(ctx, deleteChunkSQL(table, key, noticeEvents), args...)
 	if err != nil {
 		return 0, err
 	}
@@ -175,22 +181,53 @@ func (p *Purger) deleteChunk(ctx context.Context, table, key string, cutoff time
 }
 
 // deleteChunkSQL removes at most $2 rows of table whose token expired before
-// $1. The ordered subquery is what keeps a chunk bounded: the table's index on
-// expires_at hands back the oldest rows without scanning the table. SKIP
-// LOCKED then keeps two overlapping runs from serializing on the same rows —
-// whatever one run skips, the next one picks up.
-func deleteChunkSQL(table, key string) string {
+// $1, passing over a row a notice of noticeEvents still needs. The ordered
+// subquery is what keeps a chunk bounded: the table's index on expires_at
+// hands back the oldest rows without scanning the table. SKIP LOCKED then
+// keeps two overlapping runs from serializing on the same rows — whatever one
+// run skips, the next one picks up.
+func deleteChunkSQL(table, key string, noticeEvents []string) string {
 	return fmt.Sprintf(`
 WITH expired AS (
-	SELECT %[2]s
-	FROM %[1]s
-	WHERE expires_at < $1
-	ORDER BY expires_at
+	SELECT t.%[2]s
+	FROM %[1]s t
+	WHERE t.expires_at < $1%[3]s
+	ORDER BY t.expires_at
 	LIMIT $2
-	FOR UPDATE SKIP LOCKED
+	FOR UPDATE OF t SKIP LOCKED
 )
 DELETE FROM %[1]s c
 USING expired
 WHERE c.%[2]s = expired.%[2]s
-`, table, key)
+`, table, key, owedNoticeCondition(key, noticeEvents, 3))
+}
+
+// owedNoticeCondition keeps a row of alias t while an outbox event of one of
+// noticeEvents names it, in any state but done: one whose idempotency key is
+// the event type, a colon, and the row's key. The keys are passed as
+// parameters from firstParam on, one prefix each, as noticeKeyPrefixes lists
+// them; no noticeEvents adds nothing.
+func owedNoticeCondition(key string, noticeEvents []string, firstParam int) string {
+	if len(noticeEvents) == 0 {
+		return ""
+	}
+	keys := make([]string, len(noticeEvents))
+	for i := range noticeEvents {
+		keys[i] = fmt.Sprintf("$%d || t.%s::text", firstParam+i, key)
+	}
+	return fmt.Sprintf(`
+		AND NOT EXISTS (
+			SELECT 1
+			FROM outbox_events e
+			WHERE e.idempotency_key IN (%s)
+				AND e.status <> 'done'
+		)`, strings.Join(keys, ", "))
+}
+
+func noticeKeyPrefixes(noticeEvents []string) []any {
+	prefixes := make([]any, len(noticeEvents))
+	for i, eventType := range noticeEvents {
+		prefixes[i] = eventType + ":"
+	}
+	return prefixes
 }

@@ -1,5 +1,5 @@
 -- INDEX: user_email_change_tokens idx_user_email_change_tokens_expires_at
--- What the MFA challenge purge finds the requests past their retention by, so a
+-- What the MFA challenge purge finds the expired requests by, so a
 -- chunk of it does not scan every change of address an account ever asked for.
 --
 -- CONCURRENTLY, so building it does not block the email change requests that
