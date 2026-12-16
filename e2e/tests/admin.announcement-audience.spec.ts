@@ -351,7 +351,7 @@ test.describe("admin announcement audience and schedule", () => {
     ).toBeEnabled();
   });
 
-  test("a scheduled announcement is edited, then delivered by saving it with no time", async ({
+  test("a scheduled announcement is edited, then delivered once its time is cleared", async ({
     page,
   }) => {
     const title = `E2E scheduled ${uniqueSuffix()}`;
@@ -405,7 +405,14 @@ test.describe("admin announcement audience and schedule", () => {
 
     await row.getByRole("link", { name: "Edit" }).click();
     await fillDeliverAt(page, "");
-    await page.getByRole("button", { exact: true, name: "Save" }).click();
+    // Cleared, the time no longer saves a schedule: the button says that it
+    // delivers the announcement now.
+    await expect(
+      page.getByRole("button", { exact: true, name: "Save" })
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Deliver the announcement" })
+      .click();
     await expect(page).toHaveURL(/\/announcements\/?$/u);
     await expect(row.getByText(/^Delivered /u)).toBeVisible();
     await expect(row.getByRole("link", { name: "Edit" })).toHaveCount(0);

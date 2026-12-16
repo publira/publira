@@ -2,7 +2,7 @@
 title: Announcements
 description: Tell every reader of the site, or the readers a set of conditions selects, something at once, and keep the most important announcement in a banner above every page.
 published: 2026-10-07
-updated: 2026-11-03
+updated: 2026-12-16
 ---
 
 **Announcements**, under **Site**, is how the publisher tells every reader something at once: a new series, a change to the terms, a maintenance window. Each announcement is listed on the site's **Announcements** page and delivered to readers' notifications. An announcement can also be addressed only to the readers a set of conditions selects, such as the followers of one series; see [Choosing who receives it](#choosing-who-receives-it). One of them at a time can also be shown as a banner above every page of the site and the app.
@@ -28,7 +28,7 @@ Choose **Create an announcement** and fill in:
 
 An announcement can be given a time to go out at instead of going out at once: written on a Friday, for instance, to be delivered at nine on Monday. Enter it in **Deliver at** and choose **Schedule the announcement**. The time is in the tenant's time zone and must be in the future. A banner's **Stop showing at** must be after it.
 
-Until that time the announcement is scheduled, and readers do not see it: it is not on the site's **Announcements** page or in the app, no reader is notified of it, and its banner is not shown. The **Status** column of the list reads **Scheduled for** that time. A Tenant admin or an Editor can still choose **Edit** in that column and change anything in it, the time included, then choose **Save**, or choose **Delete** and confirm to delete it. Saving it with **Deliver at** empty delivers it at once.
+Until that time the announcement is scheduled, and readers do not see it: it is not on the site's **Announcements** page or in the app, no reader is notified of it, and its banner is not shown. The **Status** column of the list reads **Scheduled for** that time. A Tenant admin or an Editor can still choose **Edit** in that column and change anything in it, the time included, then choose **Save**, or choose **Delete** and confirm to delete it. Emptying **Deliver at** turns **Save** into **Deliver the announcement**, which delivers it at once.
 
 Within about a minute of its time, the announcement is delivered as one created then would be: readers are notified, it appears on the **Announcements** page and in the app, and its banner is shown. Readers see it among the others by the time it went out, not the time it was written. An announcement with conditions selects its readers at that moment too. From then on it can no longer be edited or deleted.
 

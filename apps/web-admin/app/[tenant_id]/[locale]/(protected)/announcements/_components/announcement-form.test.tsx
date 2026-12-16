@@ -624,4 +624,36 @@ describe("AnnouncementForm on a scheduled announcement", () => {
     expect(formData.get("deliver_at")).toBe("2099-06-01T00:00:00Z");
     expect(formData.get("audience_follows_series_series")).toBe("SERIES001");
   });
+
+  // An empty time delivers the announcement now, which cannot be withdrawn,
+  // so the button has to say that rather than Save.
+  it("names the button after the delivery it makes once the time is cleared", async () => {
+    const action = vi.fn<CreateAnnouncementAction>(() =>
+      Promise.resolve<CreateAnnouncementActionState>(null)
+    );
+
+    const { container } = await renderForm({
+      action,
+      announcement: scheduled,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Deliver the announcement" })
+    ).toBeNull();
+
+    const deliverAt = container.querySelector("input[name='deliver_at_local']");
+
+    if (!deliverAt) {
+      throw new Error("the delivery time is not on screen");
+    }
+
+    fireEvent.change(deliverAt, { target: { value: "" } });
+
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    const formData = await submit(action, "Deliver the announcement");
+
+    expect(formData.get("announcement_id")).toBe(scheduled.id);
+    expect(formData.get("deliver_at")).toBe("");
+  });
 });

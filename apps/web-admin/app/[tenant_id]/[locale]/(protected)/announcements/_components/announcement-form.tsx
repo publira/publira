@@ -232,6 +232,8 @@ const AnnouncementAudienceSection = ({
  * Creates an announcement, or saves a scheduled one, through `action`. Awaits
  * the catalog for its placeholders, which are attributes rather than nodes. A
  * delivery, a schedule, and a save all redirect from the Action to the list.
+ * The submit control is named after the delivery time on edit too: clearing
+ * it delivers the announcement at once, which cannot be taken back.
  */
 export const AnnouncementForm = async ({
   action,
@@ -406,40 +408,38 @@ export const AnnouncementForm = async ({
 
         <div className="flex justify-end">
           <ActionForm.Submit>
-            {announcement ? (
-              <>
-                <ActionForm.Idle>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            <ActionForm.Idle>
+              <AnnouncementSchedule.WhileImmediate>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.announcements.form.submit" />
+                </Suspense>
+              </AnnouncementSchedule.WhileImmediate>
+              <AnnouncementSchedule.WhileScheduled>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  {announcement ? (
                     <Message message="admin.announcements.form.save" />
-                  </Suspense>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  ) : (
+                    <Message message="admin.announcements.form.submit_schedule" />
+                  )}
+                </Suspense>
+              </AnnouncementSchedule.WhileScheduled>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <AnnouncementSchedule.WhileImmediate>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.announcements.form.submitting" />
+                </Suspense>
+              </AnnouncementSchedule.WhileImmediate>
+              <AnnouncementSchedule.WhileScheduled>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  {announcement ? (
                     <Message message="admin.announcements.form.saving" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </>
-            ) : (
-              <>
-                <ActionForm.Idle>
-                  <AnnouncementSchedule.WhileImmediate>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                      <Message message="admin.announcements.form.submit" />
-                    </Suspense>
-                  </AnnouncementSchedule.WhileImmediate>
-                  <AnnouncementSchedule.WhileScheduled>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                      <Message message="admin.announcements.form.submit_schedule" />
-                    </Suspense>
-                  </AnnouncementSchedule.WhileScheduled>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  ) : (
                     <Message message="admin.announcements.form.submitting" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </>
-            )}
+                  )}
+                </Suspense>
+              </AnnouncementSchedule.WhileScheduled>
+            </ActionForm.Pending>
           </ActionForm.Submit>
         </div>
       </AnnouncementSchedule.Root>
