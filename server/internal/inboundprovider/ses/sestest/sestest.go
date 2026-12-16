@@ -111,6 +111,7 @@ type Fixture struct {
 	cert   []byte
 
 	mu        sync.Mutex
+	requests  int
 	objects   map[string][]byte
 	confirmed []string
 }
@@ -157,6 +158,9 @@ func (r rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func (f *Fixture) serve(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	f.requests++
+	f.mu.Unlock()
 	host := r.Host
 	switch {
 	case host == "sns."+Region+".amazonaws.com" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, ".pem"):
@@ -198,6 +202,14 @@ func (f *Fixture) HoldObject(bucket, key string, raw []byte) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.objects[bucket+"/"+key] = raw
+}
+
+// Requests answers how many requests the fakes have received, for any host
+// and path.
+func (f *Fixture) Requests() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.requests
 }
 
 // Confirmed answers the token of every subscription confirmed with the fake

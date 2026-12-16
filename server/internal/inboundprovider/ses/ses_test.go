@@ -269,6 +269,21 @@ func TestParseWebhookRefusesWhatIsNotTheTenantsTopic(t *testing.T) {
 			},
 		},
 	}
+	for _, tc := range cases {
+		t.Run(tc.name+" is refused", func(t *testing.T) {
+			f := sestest.NewFixture(t, sestest.ActionSNS)
+			message := recorded(t, f, "received_sns_action.json")
+			tc.edit(t, f, &message)
+			payload, headers := f.Post(t, tc.token, message)
+			if _, err := parse(t, f, payload, headers); !errors.Is(err, inboundprovider.ErrInvalidSignature) {
+				t.Fatalf("ParseWebhook error = %v, want ErrInvalidSignature", err)
+			}
+		})
+	}
+
+	// The fixture answers 404 for a certificate it does not serve, which is
+	// refused as well, so only the absence of a request shows that the URL
+	// check refused it.
 	for _, certURL := range []string{
 		"http://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000000000000000000000000000000c.pem",
 		"https://sns.us-east-1.amazonaws.com.example.net/SimpleNotificationService-0000000000000000000000000000000c.pem",
@@ -278,28 +293,17 @@ func TestParseWebhookRefusesWhatIsNotTheTenantsTopic(t *testing.T) {
 		"https://user@sns.us-east-1.amazonaws.com/SimpleNotificationService-0000000000000000000000000000000c.pem",
 		"https://sns.us-east-1.amazonaws.com/?Action=GetCertificate",
 	} {
-		cases = append(cases, struct {
-			name   string
-			edit   func(*testing.T, *sestest.Fixture, *sestest.Message)
-			token  string
-			reason string
-		}{
-			name:  "a notification whose certificate is at " + certURL,
-			token: sestest.Token,
-			edit: func(t *testing.T, f *sestest.Fixture, m *sestest.Message) {
-				m.SigningCertURL = certURL
-				f.Sign(t, m)
-			},
-		})
-	}
-	for _, tc := range cases {
-		t.Run(tc.name+" is refused", func(t *testing.T) {
+		t.Run("a notification whose certificate is at "+certURL+" is refused without fetching it", func(t *testing.T) {
 			f := sestest.NewFixture(t, sestest.ActionSNS)
 			message := recorded(t, f, "received_sns_action.json")
-			tc.edit(t, f, &message)
-			payload, headers := f.Post(t, tc.token, message)
+			message.SigningCertURL = certURL
+			f.Sign(t, &message)
+			payload, headers := f.Post(t, sestest.Token, message)
 			if _, err := parse(t, f, payload, headers); !errors.Is(err, inboundprovider.ErrInvalidSignature) {
 				t.Fatalf("ParseWebhook error = %v, want ErrInvalidSignature", err)
+			}
+			if n := f.Requests(); n != 0 {
+				t.Fatalf("the provider made %d requests, want none", n)
 			}
 		})
 	}
