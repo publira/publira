@@ -7098,6 +7098,21 @@
       "tab_security": "安全",
       "title": "设置"
     },
+    "unsubscribe": {
+      "account_gone": "接收此邮件的账号已不存在，今后不会再收到邮件。",
+      "description": "点击下方按钮，即可停止发送此链接所在的通知邮件。您可以随时在通知设置中重新开启。",
+      "failed": "无法停止这些邮件。请稍后再试。",
+      "invalid_link": "此链接无法停止任何邮件。链接可能已被修改或已过期。您仍可以在通知设置中关闭邮件。",
+      "submit": "停止这些邮件",
+      "title": "停止通知邮件",
+      "to_notification_settings": "打开通知设置",
+      "to_top": "返回首页",
+      "unsubscribed": "已停止这些邮件。",
+      "unsubscribed_announcements": "已停止公告邮件。",
+      "unsubscribed_comments": "已停止关于我的评论的邮件。",
+      "unsubscribed_followed_creators": "已停止关注的作者的新章节邮件。",
+      "unsubscribed_followed_episodes": "已停止关注的系列和章节的新章节邮件。"
+    },
     "tags": {
       "detail_description": "带有{$name}标签的已发布系列共{$count}部",
       "detail_failed": "无法加载该标签。请稍后再试。",

@@ -974,6 +974,17 @@
       "tests": ["the app and the site share the notification preferences"]
     },
     {
+      "name": "Turning a notification email off from the link it carries",
+      "web": {
+        "routes": [
+          "[locale]/(auth)/settings/notifications/unsubscribe",
+          "api/v1/unsubscribe"
+        ],
+        "rpcs": ["UnsubscribeNotificationEmail"]
+      },
+      "exception": "The link is opened from an email, which a mail app hands to the browser, and a mail client posts its one click to the site; the app is never where it lands."
+    },
+    {
       "name": "Viewer preferences",
       "web": { "rpcs": ["GetViewerPreferences", "UpdateViewerPreferences"] },
       "exception": "The one preference widens the web viewer to the whole browser window and hides the site header. The app's viewer always fills the screen, so there is nothing for it to change."

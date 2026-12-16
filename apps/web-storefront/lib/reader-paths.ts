@@ -20,6 +20,16 @@ export const MEMBER_PATH_PREFIXES = [
 ] as const;
 
 /**
+ * Pages under a member prefix that open without a session, because the token
+ * of the link a mail carries names the reader instead. They stay under the
+ * prefix so that no published page can take their path, and so that
+ * `robots.txt` keeps crawlers out of them with the rest.
+ */
+export const SESSIONLESS_MEMBER_PATHS = [
+  "/settings/notifications/unsubscribe",
+] as const;
+
+/**
  * Pages a signed-in reader is sent away from. The code step finishes a sign-in
  * that has not issued a session yet, so a reader who has one has nothing left
  * to finish there.

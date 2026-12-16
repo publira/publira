@@ -7098,6 +7098,21 @@
       "tab_security": "セキュリティ",
       "title": "設定"
     },
+    "unsubscribe": {
+      "account_gone": "このメールの宛先のアカウントは削除されているため、今後メールは届きません。",
+      "description": "下のボタンを押すと、このリンクが届いた通知メールを停止します。通知設定からいつでも再開できます。",
+      "failed": "メールを停止できませんでした。時間をおいて再度お試しください。",
+      "invalid_link": "このリンクではメールを停止できません。リンクが書き換えられたか、古すぎる可能性があります。通知設定からメールを停止できます。",
+      "submit": "このメールを停止する",
+      "title": "通知メールの停止",
+      "to_notification_settings": "通知設定を開く",
+      "to_top": "トップページへ戻る",
+      "unsubscribed": "このメールを停止しました。",
+      "unsubscribed_announcements": "お知らせのメールを停止しました。",
+      "unsubscribed_comments": "自分のコメントに関するメールを停止しました。",
+      "unsubscribed_followed_creators": "フォロー中の著者の新着エピソードのメールを停止しました。",
+      "unsubscribed_followed_episodes": "フォロー中の作品とエピソードの新着のメールを停止しました。"
+    },
     "tags": {
       "detail_description": "{$name}のタグが付いた公開中シリーズ{$count}件",
       "detail_failed": "タグを取得できませんでした。時間をおいて再試行してください。",

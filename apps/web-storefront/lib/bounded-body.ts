@@ -20,7 +20,7 @@ const declaredLength = (request: Request): number | null => {
 export const readBoundedBody = async (
   request: Request,
   maxBytes: number
-): Promise<Uint8Array | null> => {
+): Promise<Uint8Array<ArrayBuffer> | null> => {
   if (!request.body) {
     return new Uint8Array();
   }

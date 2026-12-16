@@ -141,6 +141,34 @@ describe("web-storefront proxy session handling", () => {
     expect(location.searchParams.get("returnTo")).toBe("/settings");
   });
 
+  it("opens the page a mail's unsubscribe link lands on without a session", async () => {
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request(
+        "https://shop.example.com/settings/notifications/unsubscribe?token=abc"
+      )
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toContain(
+      `/${TENANT_ID}/ja/settings/notifications/unsubscribe`
+    );
+  });
+
+  it("still sends the notification preferences to login without a session", async () => {
+    const { proxy } = await import("./proxy");
+
+    const response = await proxy(
+      request("https://shop.example.com/settings/notifications")
+    );
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
+      "/login"
+    );
+  });
+
   it("The announcements page is read without a session", async () => {
     const { proxy } = await import("./proxy");
 

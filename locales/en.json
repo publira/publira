@@ -7098,6 +7098,21 @@
       "tab_security": "Security",
       "title": "Settings"
     },
+    "unsubscribe": {
+      "account_gone": "The account this email was sent to no longer exists, so no more emails will reach it.",
+      "description": "Select the button below to stop the notification emails this link came in. You can turn them back on at any time in your notification preferences.",
+      "failed": "Could not stop these emails. Please try again later.",
+      "invalid_link": "This link cannot stop any emails. It may have been changed, or it may be too old. You can still turn emails off in your notification preferences.",
+      "submit": "Stop these emails",
+      "title": "Stop notification emails",
+      "to_notification_settings": "Open notification preferences",
+      "to_top": "Back to the top page",
+      "unsubscribed": "These emails have been stopped.",
+      "unsubscribed_announcements": "Announcement emails have been stopped.",
+      "unsubscribed_comments": "Emails about your comments have been stopped.",
+      "unsubscribed_followed_creators": "Emails about new episodes by authors you follow have been stopped.",
+      "unsubscribed_followed_episodes": "Emails about new episodes of series and episodes you follow have been stopped."
+    },
     "tags": {
       "detail_description": "{$count} published series tagged {$name}",
       "detail_failed": "Could not load the tag. Please try again later.",
