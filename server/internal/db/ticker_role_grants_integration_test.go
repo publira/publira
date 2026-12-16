@@ -7,6 +7,8 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -603,27 +605,135 @@ func TestTickerRoleCannotRewriteAnAnnouncement(t *testing.T) {
 	}
 }
 
-// TestTickerRoleCannotReachAnotherDomain is the other half of the per-table
-// grants: a table none of the jobs touches stays out of reach, so the list in
-// the seed is a boundary rather than a formality.
-func TestTickerRoleCannotReachAnotherDomain(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+// tickerTableGrants are the privileges the baseline seed grants publira_ticker
+// on a whole relation, by relation.
+var tickerTableGrants = map[string][]string{
+	"announcements":              {"SELECT"},
+	"campaign_banners":           {"SELECT"},
+	"coin_grants":                {"SELECT"},
+	"coin_transactions":          {"INSERT", "SELECT"},
+	"creator_follows":            {"SELECT"},
+	"episode_campaign_prices":    {"SELECT"},
+	"episode_creators":           {"SELECT"},
+	"episode_follows":            {"SELECT"},
+	"episode_free_windows":       {"DELETE", "INSERT", "SELECT", "UPDATE"},
+	"episode_image_variants":     {"SELECT"},
+	"episode_images":             {"SELECT"},
+	"episode_listings":           {"SELECT", "UPDATE"},
+	"episode_surfaces":           {"SELECT"},
+	"episode_translations":       {"SELECT"},
+	"episodes":                   {"SELECT"},
+	"notifications":              {"INSERT", "SELECT"},
+	"outbox_events":              {"INSERT", "SELECT"},
+	"platform_config":            {"SELECT"},
+	"platform_notifications":     {"INSERT", "SELECT"},
+	"published_episode_surfaces": {"SELECT"},
+	"series":                     {"SELECT"},
+	"series_follows":             {"SELECT"},
+	"series_free_after_settings": {"SELECT"},
+	"series_surfaces":            {"SELECT"},
+	"series_translations":        {"SELECT"},
+	"tenant_config":              {"SELECT"},
+	"tenant_user_roles":          {"SELECT"},
+	"tenants":                    {"SELECT"},
+	"user_notification_settings": {"SELECT"},
+	"webhook_deliveries":         {"INSERT"},
+}
+
+// tickerColumnGrants are the privileges the baseline seed grants publira_ticker
+// on columns of a relation it holds no table-wide grant of that kind on, by
+// relation and privilege.
+var tickerColumnGrants = map[string]map[string][]string{
+	"announcements":            {"UPDATE": {"delivered_at", "pinned"}},
+	"campaign_banners":         {"UPDATE": {"end_revalidated_at", "start_revalidated_at"}},
+	"coin_grants":              {"UPDATE": {"remaining_coins", "updated_at"}},
+	"episode_campaign_prices":  {"UPDATE": {"end_revalidated_at", "start_revalidated_at"}},
+	"notifications":            {"UPDATE": {"in_inbox"}},
+	"platform_user_roles":      {"SELECT": {"platform_user_id"}},
+	"platform_users":           {"SELECT": {"id"}},
+	"series":                   {"UPDATE": {"publication_revalidated_at"}},
+	"tenant_webhook_endpoints": {"SELECT": {"created_at", "enabled", "event_types", "id", "tenant_id"}},
+	"webhook_deliveries":       {"SELECT": {"endpoint_id", "event_id", "id", "tenant_id"}},
+}
+
+// TestTickerRoleHoldsOnlyTheGrantsTheSeedNames is the other half of the
+// per-table grants: the role holds on every relation of the schema exactly
+// what the seed names for it, so the list in the seed is a boundary rather
+// than a formality. It walks the catalog rather than a list of its own, so a
+// relation a later migration adds is covered the day it is created, and it
+// asks as the ticker login, so a privilege reached through a role it is a
+// member of, or granted to PUBLIC, counts too.
+func TestTickerRoleHoldsOnlyTheGrantsTheSeedNames(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Parallel()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	ticker := pg.OpenTickerDB(t)
-	var count int
-	err := ticker.QueryRowContext(ctx, "SELECT count(*) FROM audit_logs").Scan(&count)
-	if err == nil {
-		t.Fatalf("reading audit_logs as the ticker role returned %d rows, want a permission denied error", count)
+
+	want := map[string]bool{}
+	for relation, privileges := range tickerTableGrants {
+		for _, privilege := range privileges {
+			want[relation+" "+privilege] = true
+		}
 	}
-	// The SQLSTATE rather than any error: a dropped connection or a table that
-	// went away would otherwise pass for a grant that is no longer there.
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) || pgErr.Code != insufficientPrivilegeCode {
-		t.Fatalf("read audit_logs error = %v, want SQLSTATE %s", err, insufficientPrivilegeCode)
+	for relation, byPrivilege := range tickerColumnGrants {
+		for privilege, columns := range byPrivilege {
+			for _, column := range columns {
+				want[relation+"."+column+" "+privilege] = true
+			}
+		}
+	}
+
+	// A column privilege the role holds on the whole relation is the table
+	// grant's, so the second query lists only the ones granted column by column.
+	got := map[string]bool{}
+	for _, query := range []string{`
+		SELECT c.relname || ' ' || p.privilege
+		FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		CROSS JOIN unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN']) AS p(privilege)
+		WHERE n.nspname = 'public'
+			AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+			AND has_table_privilege(c.oid, p.privilege)
+	`, `
+		SELECT c.relname || '.' || a.attname || ' ' || p.privilege
+		FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+		CROSS JOIN unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) AS p(privilege)
+		WHERE n.nspname = 'public'
+			AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+			AND has_column_privilege(c.oid, a.attnum, p.privilege)
+			AND NOT has_table_privilege(c.oid, p.privilege)
+	`} {
+		rows, err := ticker.QueryContext(ctx, query)
+		if err != nil {
+			t.Fatalf("list the privileges of the ticker role: %v", err)
+		}
+		for rows.Next() {
+			var grant string
+			if err := rows.Scan(&grant); err != nil {
+				t.Fatalf("scan a privilege of the ticker role: %v", err)
+			}
+			got[grant] = true
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatalf("read the privileges of the ticker role: %v", err)
+		}
+		_ = rows.Close()
+	}
+
+	for _, grant := range slices.Sorted(maps.Keys(got)) {
+		if !want[grant] {
+			t.Errorf("the ticker role holds %s, which the seed does not grant it", grant)
+		}
+	}
+	for _, grant := range slices.Sorted(maps.Keys(want)) {
+		if !got[grant] {
+			t.Errorf("the ticker role does not hold %s, which the seed grants it", grant)
+		}
 	}
 }
 

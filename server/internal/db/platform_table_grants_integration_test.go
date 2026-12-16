@@ -75,6 +75,27 @@ func assertRefused(t *testing.T, ctx context.Context, conn *sql.DB, role, statem
 	}
 }
 
+// assertWritePrivileges holds a role to UPDATE on a table exactly when the
+// table is among the ones it updates, by any column, and to TRUNCATE on none.
+// It asks the catalog rather than running the statement: an UPDATE naming one
+// column passes a grant on another, and an UPDATE or TRUNCATE that went
+// through would change the rows the other assertions read.
+func assertWritePrivileges(t *testing.T, ctx context.Context, conn *sql.DB, role, table string, updatable bool) {
+	t.Helper()
+	var update, truncate bool
+	if err := conn.QueryRowContext(ctx,
+		"SELECT has_any_column_privilege($1, 'UPDATE'), has_table_privilege($1, 'TRUNCATE')", table,
+	).Scan(&update, &truncate); err != nil {
+		t.Fatalf("read the write privileges of %s on %s: %v", role, table, err)
+	}
+	if update != updatable {
+		t.Errorf("%s holds UPDATE on %s = %t, want %t", role, table, update, updatable)
+	}
+	if truncate {
+		t.Errorf("%s holds TRUNCATE on %s, want none", role, table)
+	}
+}
+
 // readablePlatformTables are, per role, the platform tables it reads: the
 // policy the storefront's and the tenant console's rate limits and the
 // tenant-admin MFA requirement come from, the retention defaults the tenant
@@ -114,6 +135,15 @@ var insertablePlatformTables = map[string][]string{
 // sign in with.
 var purgeablePlatformTables = map[string][]string{
 	"publira_content_stats": {"platform_user_mfa_used_challenges", "platform_user_signed_out_sessions"},
+}
+
+// updatablePlatformTables are, per role, the platform tables it updates a
+// column of: the build of the catalog search index moves the serving search
+// engine and records a failed build, and the purges mark an MFA challenge
+// spent and a session signed out. TestOnlyTheBuildMovesTheServingSearchEngine
+// holds the first to its columns.
+var updatablePlatformTables = map[string][]string{
+	"publira_content_stats": {"platform_search_config", "platform_user_mfa_used_challenges", "platform_user_signed_out_sessions"},
 }
 
 // The storefront and the tenant console reach the database as publira_public and
@@ -156,6 +186,7 @@ func TestPlatformTablesAreOutOfReachOfTheTenantRoles(t *testing.T) {
 			} else {
 				assertRefused(t, ctx, conn, role, deletion)
 			}
+			assertWritePrivileges(t, ctx, conn, role, table, slices.Contains(updatablePlatformTables[role], table))
 		}
 	}
 }
@@ -336,6 +367,7 @@ func TestOutboxRoleReachesOnlyThePlatformTablesItsMailNeeds(t *testing.T) {
 			assertRefused(t, ctx, outbox, outboxDBRole, fmt.Sprintf("INSERT INTO %s DEFAULT VALUES", table))
 			assertRefused(t, ctx, outbox, outboxDBRole, fmt.Sprintf("DELETE FROM %s", table))
 		}
+		assertWritePrivileges(t, ctx, outbox, outboxDBRole, table, false)
 	}
 }
 
