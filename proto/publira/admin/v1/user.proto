@@ -72,8 +72,15 @@ message ListReadersRequest {
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 4;
   // Opaque token from a previous response. Empty for the first page. A token
-  // issued for another query or status is invalid_argument.
+  // issued for another query, status, or set of reader_ids is
+  // invalid_argument.
   string token = 5;
+  // Lists only the readers these primary keys (AdminReader.id) name, so a
+  // screen whose address carries a reader's id can read that reader back.
+  // Empty lists every reader; an id naming no account of the tenant matches
+  // nothing. A value that is not an id, or more than 100 of them, is
+  // invalid_argument.
+  repeated string reader_ids = 6;
 }
 
 message ListReadersResponse {

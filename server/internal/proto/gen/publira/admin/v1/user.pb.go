@@ -365,8 +365,15 @@ type ListReadersRequest struct {
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Opaque token from a previous response. Empty for the first page. A token
-	// issued for another query or status is invalid_argument.
-	Token         string `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
+	// issued for another query, status, or set of reader_ids is
+	// invalid_argument.
+	Token string `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
+	// Lists only the readers these primary keys (AdminReader.id) name, so a
+	// screen whose address carries a reader's id can read that reader back.
+	// Empty lists every reader; an id naming no account of the tenant matches
+	// nothing. A value that is not an id, or more than 100 of them, is
+	// invalid_argument.
+	ReaderIds     []string `protobuf:"bytes,6,rep,name=reader_ids,json=readerIds,proto3" json:"reader_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -434,6 +441,13 @@ func (x *ListReadersRequest) GetToken() string {
 		return x.Token
 	}
 	return ""
+}
+
+func (x *ListReadersRequest) GetReaderIds() []string {
+	if x != nil {
+		return x.ReaderIds
+	}
+	return nil
 }
 
 type ListReadersResponse struct {
@@ -1224,13 +1238,15 @@ const file_publira_admin_v1_user_proto_rawDesc = "" +
 	" \x01(\tR\x04role\x12Q\n" +
 	"\x13icon_image_variants\x18\v \x03(\v2!.publira.types.v1.UserIconVariantR\x11iconImageVariants\x12\x1f\n" +
 	"\vmfa_enabled\x18\f \x01(\bR\n" +
-	"mfaEnabledJ\x04\b\a\x10\bR\x0ehas_birth_date\"\xa7\x01\n" +
+	"mfaEnabledJ\x04\b\a\x10\bR\x0ehas_birth_date\"\xc6\x01\n" +
 	"\x12ListReadersRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\tR\x06status\x12\x14\n" +
 	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12\x14\n" +
-	"\x05token\x18\x05 \x01(\tR\x05token\"\x94\x01\n" +
+	"\x05token\x18\x05 \x01(\tR\x05token\x12\x1d\n" +
+	"\n" +
+	"reader_ids\x18\x06 \x03(\tR\treaderIds\"\x94\x01\n" +
 	"\x13ListReadersResponse\x127\n" +
 	"\areaders\x18\x01 \x03(\v2\x1d.publira.admin.v1.AdminReaderR\areaders\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

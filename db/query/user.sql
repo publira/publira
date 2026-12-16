@@ -465,6 +465,7 @@ WHERE u.tenant_id = sqlc.arg('tenant_id')
         OR strpos(lower(u.email), lower(sqlc.narg('query')::text)) > 0
     )
     AND (sqlc.narg('status')::text IS NULL OR u.status = sqlc.narg('status')::text)
+    AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
         OR (
@@ -514,6 +515,7 @@ WHERE u.tenant_id = sqlc.arg('tenant_id')
         OR strpos(lower(u.email), lower(sqlc.narg('query')::text)) > 0
     )
     AND (sqlc.narg('status')::text IS NULL OR u.status = sqlc.narg('status')::text)
+    AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
         OR (
