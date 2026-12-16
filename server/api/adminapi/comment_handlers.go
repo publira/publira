@@ -912,6 +912,12 @@ func (s *adminServer) RestoreComment(
 	}
 	// Recomputed rather than zeroed, so the counter is what the report rows say
 	// it is even if one of them was decided between the two statements.
+	if err := qtx.LockEpisodeCommentForReportCount(ctx, dbmodels.LockEpisodeCommentForReportCountParams{
+		TenantID:  tenant.ID,
+		CommentID: current.ID,
+	}); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock a restored comment for its report count", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
+	}
 	if _, err := qtx.RefreshEpisodeCommentOpenReportCount(ctx, dbmodels.RefreshEpisodeCommentOpenReportCountParams{
 		TenantID:  tenant.ID,
 		CommentID: current.ID,
@@ -1153,6 +1159,12 @@ func (s *adminServer) ResolveCommentReport(
 			return nil, connect.NewError(connect.CodeFailedPrecondition, "the report was already decided")
 		}
 		return nil, s.internalDBError(ctx, "failed to resolve comment report", err, "tenant_id", tenant.ID.String(), "report_id", reportID.String())
+	}
+	if err := qtx.LockEpisodeCommentForReportCount(ctx, dbmodels.LockEpisodeCommentForReportCountParams{
+		TenantID:  tenant.ID,
+		CommentID: current.ID,
+	}); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock comment for its open report count", err, "tenant_id", tenant.ID.String(), "report_id", reportID.String())
 	}
 	if _, err := qtx.RefreshEpisodeCommentOpenReportCount(ctx, dbmodels.RefreshEpisodeCommentOpenReportCountParams{
 		TenantID:  tenant.ID,
