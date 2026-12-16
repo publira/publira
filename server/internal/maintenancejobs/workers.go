@@ -67,7 +67,8 @@ func (PurgeRankingSnapshotsArgs) InsertOpts() river.InsertOpts {
 
 // PurgeMfaChallengesArgs deletes the spent MFA challenges of the tenant and
 // platform users alike, the passkey ceremonies left unfinished, and the
-// signed-out sessions, once each has expired.
+// signed-out sessions, once each has expired, and the email verification,
+// password reset, and email change links past their retention.
 type PurgeMfaChallengesArgs struct{}
 
 func (PurgeMfaChallengesArgs) Kind() string { return kindPurgeMfaChallenges }

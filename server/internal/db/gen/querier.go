@@ -2578,8 +2578,9 @@ type Querier interface {
 	// optional; one left NULL matches every row.
 	ListDeadOutboxEvents(ctx context.Context, arg ListDeadOutboxEventsParams) ([]ListDeadOutboxEventsRow, error)
 	// Each change of email address the reader asked for, completed or not, which
-	// is where the addresses they used before are kept. The hashes of the links
-	// the two emails carried are left out as the means to complete it.
+	// is where the addresses they used before are kept until the MFA challenge
+	// purge deletes the request, 30 days after its links expired. The hashes of
+	// the links the two emails carried are left out as the means to complete it.
 	ListEmailChangesForDataExport(ctx context.Context, arg ListEmailChangesForDataExportParams) ([]ListEmailChangesForDataExportRow, error)
 	// Every rule that is on, for the worker's pass. The pass reads each one again
 	// under the series lock before it writes, so a rule turned off after this

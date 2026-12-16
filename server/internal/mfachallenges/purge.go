@@ -8,6 +8,12 @@
 // nothing once it has expired unfinished. A signed-out session in
 // user_signed_out_sessions or platform_user_signed_out_sessions is one more: it
 // refuses the access token it names, which refuses itself once it expires.
+//
+// The one-time links a tenant's accounts are sent — email verification,
+// password reset, and email change, in user_email_verification_tokens,
+// user_password_reset_tokens, and user_email_change_tokens — are purged here
+// too, though not the moment they expire: a row is kept for
+// [outbox.EventRetention] past its expiry, as usedChallengeTables explains.
 package mfachallenges
 
 import (
@@ -18,6 +24,7 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/dbroles"
+	"github.com/publira/publira/server/internal/outbox"
 )
 
 // DefaultChunkSize bounds one DELETE statement. Every chunk is its own
@@ -26,23 +33,37 @@ import (
 const DefaultChunkSize = 10000
 
 // usedChallengeTables are the tables a run drains, each with the column a row
-// is keyed by and the index on expires_at that keeps a chunk from scanning it.
+// is keyed by, the index on expires_at that keeps a chunk from scanning it, and
+// how long a row is kept after it expires.
+//
+// The one-time link tables keep a row for [outbox.EventRetention] past its
+// expiry because the mail announcing a completed email change reads the
+// addresses from the row, and a dead outbox event of that mail can be requeued
+// for as long as the outbox keeps it. A link spent shortly before it expired
+// still reaches its notice that way; deleting the row at expiry would make the
+// requeued notice a silent drop. The same row is also what answers a second
+// click on a spent link as already done rather than as an unknown link.
 var usedChallengeTables = []struct {
-	name  string
-	key   string
-	index string
+	name        string
+	key         string
+	index       string
+	afterExpiry time.Duration
 }{
-	{"user_mfa_used_challenges", "jti", "idx_user_mfa_used_challenges_expires_at"},
-	{"platform_user_mfa_used_challenges", "jti", "idx_platform_user_mfa_used_challenges_expires_at"},
-	{"user_webauthn_ceremonies", "challenge", "idx_user_webauthn_ceremonies_expires_at"},
-	{"user_signed_out_sessions", "jti", "idx_user_signed_out_sessions_expires_at"},
-	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at"},
+	{"user_mfa_used_challenges", "jti", "idx_user_mfa_used_challenges_expires_at", 0},
+	{"platform_user_mfa_used_challenges", "jti", "idx_platform_user_mfa_used_challenges_expires_at", 0},
+	{"user_webauthn_ceremonies", "challenge", "idx_user_webauthn_ceremonies_expires_at", 0},
+	{"user_signed_out_sessions", "jti", "idx_user_signed_out_sessions_expires_at", 0},
+	{"platform_user_signed_out_sessions", "jti", "idx_platform_user_signed_out_sessions_expires_at", 0},
+	{"user_email_verification_tokens", "id", "idx_user_email_verification_tokens_expires_at", outbox.EventRetention},
+	{"user_password_reset_tokens", "id", "idx_user_password_reset_tokens_expires_at", outbox.EventRetention},
+	{"user_email_change_tokens", "id", "idx_user_email_change_tokens_expires_at", outbox.EventRetention},
 }
 
 // Purger deletes the expired spent MFA challenges, unfinished passkey
-// ceremonies, and signed-out sessions. Its database connection must use a role
-// that reaches every tenant, because one run spans every tenant:
-// [dbroles.RequireEveryTenant] refuses any other.
+// ceremonies, and signed-out sessions, and the one-time links past their
+// retention. Its database connection must use a role that reaches every
+// tenant, because one run spans every tenant: [dbroles.RequireEveryTenant]
+// refuses any other.
 type Purger struct {
 	db *sql.DB
 }
@@ -51,7 +72,8 @@ type Purger struct {
 type Options struct {
 	// Cutoff is exclusive: rows with expires_at < Cutoff are expired. A
 	// scheduled run passes the current time — a spent challenge outlives its
-	// token by nothing.
+	// token by nothing. A one-time link is compared against Cutoff less the
+	// period its table keeps a row after expiry.
 	Cutoff time.Time
 	// ChunkSize is the row limit of a single DELETE. Zero means DefaultChunkSize.
 	ChunkSize int
@@ -76,8 +98,8 @@ func New(db *sql.DB) *Purger {
 	return &Purger{db: db}
 }
 
-// Run deletes every row whose expires_at is before opts.Cutoff, in chunks of
-// opts.ChunkSize. Each chunk commits on its own: a cancelled or timed-out run
+// Run deletes every row whose expires_at is before opts.Cutoff, less the
+// period its table keeps a row after expiry, in chunks of opts.ChunkSize. Each chunk commits on its own: a cancelled or timed-out run
 // keeps the chunks it already finished, and the next run resumes from there.
 func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 	if p == nil || p.db == nil {
@@ -96,15 +118,16 @@ func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 
 	result := Result{DryRun: opts.DryRun}
 	for _, table := range usedChallengeTables {
+		cutoff := opts.Cutoff.Add(-table.afterExpiry)
 		if opts.DryRun {
-			candidates, err := p.countExpired(ctx, table.name, opts.Cutoff)
+			candidates, err := p.countExpired(ctx, table.name, cutoff)
 			if err != nil {
 				return Result{}, fmt.Errorf("count expired challenges in %s: %w", table.name, err)
 			}
 			result.RowCount += candidates
 			continue
 		}
-		if err := p.drain(ctx, table.name, table.key, opts.Cutoff, chunkSize, &result); err != nil {
+		if err := p.drain(ctx, table.name, table.key, cutoff, chunkSize, &result); err != nil {
 			return result, err
 		}
 	}

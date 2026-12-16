@@ -646,8 +646,9 @@ ORDER BY w.next_available_at,
 
 -- name: ListEmailChangesForDataExport :many
 -- Each change of email address the reader asked for, completed or not, which
--- is where the addresses they used before are kept. The hashes of the links
--- the two emails carried are left out as the means to complete it.
+-- is where the addresses they used before are kept until the MFA challenge
+-- purge deletes the request, 30 days after its links expired. The hashes of
+-- the links the two emails carried are left out as the means to complete it.
 SELECT current_email,
     new_email,
     created_at,

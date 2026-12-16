@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -71,13 +72,14 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 
 	// ChunkSize below the candidate count forces the loop to iterate: two
 	// chunks drain the tenant table's three rows, two more the operator
-	// table's two, the second of which finds the end, and one each the single
-	// rows of the ceremonies and of the two signed-out session tables.
+	// table's two, the second of which finds the end, one each the single
+	// rows of the ceremonies and of the two signed-out session tables, and one
+	// each probes the three empty one-time link tables.
 	result, err := purger.Run(context.Background(), Options{Cutoff: cutoff, ChunkSize: 2})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if want := (Result{RowCount: 8, ChunkCount: 7}); result != want {
+	if want := (Result{RowCount: 8, ChunkCount: 10}); result != want {
 		t.Fatalf("result = %+v, want %+v", result, want)
 	}
 	if webauthnCeremonyExists(t, pg.DB, expiredCeremony) {
@@ -113,8 +115,76 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second Run: %v", err)
 	}
-	if want := (Result{ChunkCount: 5}); again != want {
+	if want := (Result{ChunkCount: 8}); again != want {
 		t.Fatalf("second result = %+v, want %+v", again, want)
+	}
+}
+
+func TestRunKeepsOneTimeLinksForTheOutboxRetentionPastExpiry(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	cutoff := time.Date(2026, time.December, 16, 12, 0, 0, 0, time.UTC)
+	retentionEnd := cutoff.Add(-outbox.EventRetention)
+	tenant := pg.SeedTenant(t, "LINKPURGETN1", "link-purge.example.com", "Link Purge Tenant")
+	otherTenant := pg.SeedTenant(t, "LINKPURGETN2", "other-link-purge.example.com", "Other Link Purge Tenant")
+	account := pg.SeedTenantAdmin(t, tenant.ID, "LINKPURGEAC1", "admin@link-purge.example.com", "Link Purge Admin")
+	otherAccount := pg.SeedTenantAdmin(t, otherTenant.ID, "LINKPURGEAC2", "admin@other-link-purge.example.com", "Other Link Purge Admin")
+
+	type link struct {
+		table string
+		id    uuid.UUID
+	}
+	var purged, kept []link
+	for _, table := range []string{"user_email_verification_tokens", "user_password_reset_tokens", "user_email_change_tokens"} {
+		// A spent link and an unspent one, each expired longer ago than the
+		// outbox keeps the events that could still read them, across two
+		// tenants.
+		purged = append(purged,
+			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, retentionEnd.Add(-time.Second), true)},
+			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, retentionEnd.Add(-time.Hour), false)},
+		)
+		// A link spent shortly before it expired, whose notice may still be
+		// requeued, one expiring exactly at the end of the retention (the
+		// window is exclusive), and an unspent one still open.
+		kept = append(kept,
+			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, cutoff.Add(-time.Hour), true)},
+			link{table, insertOneTimeLink(t, pg.DB, table, otherTenant.ID, otherAccount.ID, retentionEnd, true)},
+			link{table, insertOneTimeLink(t, pg.DB, table, tenant.ID, account.ID, cutoff.Add(time.Hour), false)},
+		)
+	}
+
+	purger := New(pg.OpenContentStatsDB(t))
+
+	dry, err := purger.Run(context.Background(), Options{Cutoff: cutoff, DryRun: true})
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if want := (Result{RowCount: int64(len(purged)), DryRun: true}); dry != want {
+		t.Fatalf("dry run result = %+v, want %+v", dry, want)
+	}
+	for _, l := range purged {
+		if !oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("the dry run deleted %s %s", l.table, l.id)
+		}
+	}
+
+	result, err := purger.Run(context.Background(), Options{Cutoff: cutoff})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if result.RowCount != int64(len(purged)) {
+		t.Fatalf("deleted %d rows, want %d", result.RowCount, len(purged))
+	}
+	for _, l := range purged {
+		if oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("%s %s survived the purge", l.table, l.id)
+		}
+	}
+	for _, l := range kept {
+		if !oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("%s %s was purged", l.table, l.id)
+		}
 	}
 }
 
@@ -305,6 +375,59 @@ func signedOutSessionExists(t *testing.T, db *sql.DB, jti uuid.UUID) bool {
 			OR EXISTS (SELECT 1 FROM platform_user_signed_out_sessions WHERE jti = $1)
 	`, jti).Scan(&exists); err != nil {
 		t.Fatalf("look up signed-out session: %v", err)
+	}
+	return exists
+}
+
+// insertOneTimeLink writes a row of one of the one-time link tables, spent or
+// not. Every token hash is unique in its table, so each row derives its hashes
+// from its id.
+func insertOneTimeLink(t *testing.T, db *sql.DB, table string, tenantID, userID uuid.UUID, expiresAt time.Time, spent bool) uuid.UUID {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	id := uuid.Must(uuid.NewV7())
+	var spentAt sql.NullTime
+	if spent {
+		spentAt = sql.NullTime{Time: expiresAt.Add(-time.Minute), Valid: true}
+	}
+	var query string
+	switch table {
+	case "user_email_verification_tokens":
+		query = `
+			INSERT INTO user_email_verification_tokens (id, tenant_id, user_id, token_hash, expires_at, used_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`
+	case "user_password_reset_tokens":
+		query = `
+			INSERT INTO user_password_reset_tokens (id, tenant_id, user_id, token_hash, expires_at, completed_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`
+	case "user_email_change_tokens":
+		query = `
+			INSERT INTO user_email_change_tokens (
+				id, tenant_id, user_id, current_email, new_email,
+				current_email_token_hash, new_email_token_hash, expires_at, completed_at
+			)
+			VALUES ($1, $2, $3, 'old@link-purge.example.com', 'new@link-purge.example.com',
+				'current-' || $4, 'new-' || $4, $5, $6)`
+	default:
+		t.Fatalf("no one-time link table %s", table)
+	}
+	if _, err := db.ExecContext(ctx, query, id, tenantID, userID, id.String(), expiresAt, spentAt); err != nil {
+		t.Fatalf("insert into %s: %v", table, err)
+	}
+	return id
+}
+
+// oneTimeLinkExists takes the table name from the test's own list, never from
+// input, which is what makes formatting it into the statement safe.
+func oneTimeLinkExists(t *testing.T, db *sql.DB, table string, id uuid.UUID) bool {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var exists bool
+	if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE id = $1)`, id).Scan(&exists); err != nil {
+		t.Fatalf("look up %s: %v", table, err)
 	}
 	return exists
 }
