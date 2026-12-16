@@ -308,7 +308,7 @@ describe("getAdminCurrentUser", () => {
     await getAdminCurrentUser("tenant_001");
     // The stale time is how long a browser keeps a console route before it
     // asks again whether the session still stands.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 300 });
     expect(mockCacheTag).toHaveBeenCalledWith(ADMIN_SESSION_CACHE_TAG);
   });
 

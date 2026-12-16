@@ -134,7 +134,7 @@ describe("listPromotionCodes", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       codes: [
         {
@@ -222,7 +222,7 @@ describe("listPromotionCodeRedemptions", () => {
     );
 
     expect(mockCacheTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result.redemptions).toEqual([
       {
         currency: "JPY",

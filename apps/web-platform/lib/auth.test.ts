@@ -284,7 +284,7 @@ describe("getPlatformCurrentOperator", () => {
     await getPlatformCurrentOperator();
     // The stale time is how long a browser keeps a console route before it
     // asks again whether the session still stands.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 300 });
   });
 
   it("returns role from the API unchanged", async () => {

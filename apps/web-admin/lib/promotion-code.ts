@@ -25,7 +25,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -240,7 +240,8 @@ export const mapRedemption = (
  * The tag reaches only what this console changes. A purchase on the
  * storefront or in the app redeems a code without it, which changes a code's
  * count and its redemptions, so every read also declares
- * `cacheLife("minutes")` and is refetched once it is a minute old.
+ * `OUTSIDE_CHANGE_CACHE_LIFE`: a browser asks again for a code once its copy
+ * is a minute old.
  */
 export const promotionCodesCacheTag = (tenantId: string): string =>
   `promotion-codes-${tenantId}`;
@@ -253,7 +254,7 @@ const listPromotionCodesForSession = async (
 ): Promise<CachedRead<ListPromotionCodesResult>> => {
   "use cache: private";
   cacheTag(promotionCodesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -325,7 +326,7 @@ const getPromotionCodeForSession = async (
 ): Promise<CachedRead<GetPromotionCodeResult>> => {
   "use cache: private";
   cacheTag(promotionCodesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -397,7 +398,7 @@ const listPromotionCodeRedemptionsForSession = async (
 ): Promise<CachedRead<ListPromotionCodeRedemptionsResult>> => {
   "use cache: private";
   cacheTag(promotionCodesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 

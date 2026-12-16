@@ -88,7 +88,9 @@ describe("notification lib", () => {
       ok: true,
       previousToken: "previous-page",
     });
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    // The server adds notifications without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("fetches the first page with an empty token and the default limit", async () => {
@@ -246,7 +248,9 @@ describe("notification lib", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result).toEqual({ ok: true, unreadCount: 3 });
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    // The server adds notifications without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("returns an empty bell when the unread count cannot be fetched", async () => {

@@ -165,7 +165,7 @@ describe("listPurchases", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       nextToken: "next-page",
       ok: true,
@@ -344,7 +344,7 @@ describe("listReaderPurchases", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       nextToken: "",
       ok: true,
@@ -395,7 +395,7 @@ describe("getPurchase", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       ok: true,
       purchase: { refundable: false, revocationReason: "staff" },

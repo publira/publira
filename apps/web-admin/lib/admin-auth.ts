@@ -355,7 +355,7 @@ const getAdminCurrentUserForSession = async (
   token: string
 ): Promise<CachedRead<GetAdminCurrentUserResult>> => {
   "use cache: private";
-  cacheLife("minutes");
+  cacheLife({ stale: 300 });
   cacheTag(ADMIN_SESSION_CACHE_TAG);
 
   if (!token) {

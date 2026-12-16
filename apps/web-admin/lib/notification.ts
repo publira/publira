@@ -6,7 +6,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import type {
   CountUnreadNotificationsResult,
@@ -18,6 +18,7 @@ import {
   rethrowUnauthenticatedRpcError,
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -31,6 +32,11 @@ import {
 } from "./notification-copy";
 import { getAccessToken } from "./session";
 
+/**
+ * The tag the notification list and the unread count carry. The server adds a
+ * notification without this console, so both reads also declare
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
+ */
 export const notificationsCacheTag = (tenantId: string): string =>
   `notifications-${tenantId.trim()}`;
 
@@ -97,6 +103,7 @@ const readNotificationList = async (
 ): Promise<CachedListNotificationsResult> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -159,6 +166,7 @@ const readUnreadNotificationCount = async (
 ): Promise<CachedUnreadCountResult> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 

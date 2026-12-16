@@ -200,7 +200,7 @@ describe("payment-settings", () => {
       "tenant:TENANT001:payment-settings"
     );
     // The inherited currency and its lock change without this app.
-    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("keeps a plaintext secret in the response out of the settings meant for the screen", async () => {

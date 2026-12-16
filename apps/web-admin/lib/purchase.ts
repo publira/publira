@@ -20,7 +20,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -265,8 +265,9 @@ export const mapPurchase = (item: RawPurchase): PurchaseItem => ({
  *
  * The tag reaches only what this console changes. A checkout on the
  * storefront and a payment provider's notification of a refund or a dispute
- * change purchases without it, so both reads also declare
- * `cacheLife("minutes")` and are refetched once they are a minute old.
+ * change purchases without it, so every read also declares
+ * `OUTSIDE_CHANGE_CACHE_LIFE`: a browser asks again for a purchase once its
+ * copy is a minute old.
  */
 export const purchasesCacheTag = (tenantId: string): string =>
   `purchases-${tenantId}`;
@@ -279,7 +280,7 @@ const listPurchasesForSession = async (
 ): Promise<CachedRead<ListPurchasesResult>> => {
   "use cache: private";
   cacheTag(purchasesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -357,7 +358,7 @@ const listReaderPurchasesForSession = async (
 ): Promise<CachedRead<ListPurchasesResult>> => {
   "use cache: private";
   cacheTag(purchasesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -433,7 +434,7 @@ const getPurchaseForSession = async (
 ): Promise<CachedRead<GetPurchaseResult>> => {
   "use cache: private";
   cacheTag(purchasesCacheTag(tenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 

@@ -111,7 +111,7 @@ describe("api-keys", () => {
       SESSION_HEADERS
     );
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:api-keys");
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
   });
 
   it("asks for the page a token names", async () => {

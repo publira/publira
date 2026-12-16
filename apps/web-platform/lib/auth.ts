@@ -187,7 +187,7 @@ const getPlatformCurrentOperatorForSession = async (
   sid: string
 ): Promise<CachedRead<GetPlatformCurrentOperatorResult>> => {
   "use cache: private";
-  cacheLife("minutes");
+  cacheLife({ stale: 300 });
   cacheTag(PLATFORM_SESSION_CACHE_TAG);
 
   if (!sid) {
