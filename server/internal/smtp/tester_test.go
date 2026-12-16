@@ -65,7 +65,7 @@ func TestTestFailureReasonClassifiesSMTPFailures(t *testing.T) {
 		{name: "a sender that has to sign in first", err: &StageError{Stage: StageMail, Err: reply(530, "5.7.0 Authentication required")}, want: rpcerrors.ReasonSMTPTestAuthentication},
 		{name: "a refused sender naming a mailbox", err: &StageError{Stage: StageMail, Err: reply(553, "5.7.1 mailbox name not allowed")}, want: rpcerrors.ReasonSMTPTestUnknown},
 		{name: "a refused recipient", err: &RecipientRefusedError{Code: 550, Err: reply(550, "5.1.1 No such user")}, want: rpcerrors.ReasonSMTPTestRecipient},
-		{name: "a recipient that has to sign in first", err: &RecipientRefusedError{Code: 530, Err: reply(530, "5.7.0 Authentication required")}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "a recipient that has to sign in first", err: &StageError{Stage: StageRcpt, Err: reply(530, "5.7.0 Authentication required")}, want: rpcerrors.ReasonSMTPTestAuthentication},
 		{name: "a server closing the connection at RCPT", err: &RecipientRefusedError{Code: 421, Err: reply(421, "4.3.2 Service shutting down")}, want: rpcerrors.ReasonSMTPTestConnection},
 		{name: "the connection lost during RCPT", err: &StageError{Stage: StageRcpt, Err: io.ErrUnexpectedEOF}, want: rpcerrors.ReasonSMTPTestConnection},
 		{name: "a server closing the connection at DATA", err: &StageError{Stage: StageData, Err: reply(421, "4.3.2 Service shutting down")}, want: rpcerrors.ReasonSMTPTestConnection},
@@ -665,6 +665,24 @@ func TestSendRenderedEmailTellsARefusedRecipientApart(t *testing.T) {
 				t.Fatalf("Permanent() = %v, want %v", refusal.Permanent(), tc.permanent)
 			}
 		})
+	}
+	if got := len(relay.Messages()); got != 0 {
+		t.Fatalf("messages = %d, want none", got)
+	}
+}
+
+// A 530 reply to RCPT TO is the server wanting a sign-in before it relays,
+// which says nothing about the recipient's mailbox.
+func TestSendRenderedEmailTellsAServerWantingASignInFromARefusedRecipient(t *testing.T) {
+	relay := testutil.StartSMTPRelay(t)
+	relay.RefuseRecipient("reader@example.com", "530 5.7.0 Authentication required")
+
+	err := NewClient().SendRenderedEmail(t.Context(), settingsFor(relay, "", ""), "reader@example.com", RenderedEmail{Subject: "Subject", Text: "Body"})
+	if !AuthenticationRequired(err) {
+		t.Fatalf("SendRenderedEmail error = %v, want a 530 reply", err)
+	}
+	if refusal, ok := errors.AsType[*RecipientRefusedError](err); ok {
+		t.Fatalf("SendRenderedEmail error = %v, a refusal of the recipient with code %d", err, refusal.Code)
 	}
 	if got := len(relay.Messages()); got != 0 {
 		t.Fatalf("messages = %d, want none", got)
