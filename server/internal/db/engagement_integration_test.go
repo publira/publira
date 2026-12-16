@@ -1109,6 +1109,14 @@ func TestEpisodeReadThroughSumsTheWindowAndPagesByCompletions(t *testing.T) {
 	upsertReadThroughStats(t, ctx, queries, seed.tenantID, thirdEpisode, periodStart, 1, 0)
 	upsertReadThroughStats(t, ctx, queries, other.tenantID, other.episodeID, periodStart, 50, 50)
 
+	// Deleting an episode leaves its daily rows behind; the list drops it, so
+	// the totals must too.
+	_, deletedEpisode := mustInsertSeriesAndEpisode(t, ctx, pg.DB, seed.tenantID, "SERRTH4", "EPRTH4")
+	upsertReadThroughStats(t, ctx, queries, seed.tenantID, deletedEpisode, periodStart, 20, 40)
+	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM episodes WHERE id = $1`, deletedEpisode); err != nil {
+		t.Fatalf("delete episode: %v", err)
+	}
+
 	totals, err := queries.GetEpisodeReadThroughTotals(ctx, dbmodels.GetEpisodeReadThroughTotalsParams{
 		TenantID:    seed.tenantID,
 		PeriodStart: periodStart,

@@ -1204,6 +1204,11 @@ type Querier interface {
 	// total for a cursor list" rule: it stays the same value on every page, and a
 	// rate assembled from one page's rows would describe that page instead of the
 	// period.
+	//
+	// It counts only the episodes that still exist, because the rows above join
+	// episodes and so leave a deleted one out: content_daily_stats.entity_id has
+	// no foreign key, and deleting an episode leaves its daily rows behind. Without
+	// the join the period's rate would keep counting what no row shows.
 	GetEpisodeReadThroughTotals(ctx context.Context, arg GetEpisodeReadThroughTotalsParams) (GetEpisodeReadThroughTotalsRow, error)
 	// The episode an image upload names and the series it belongs to, so an
 	// upload that also names a series is refused for an episode of another one.
