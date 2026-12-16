@@ -19,13 +19,16 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"io"
 	"os"
+	"os/signal"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/publira/publira/server/internal/secretenv"
@@ -33,13 +36,61 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stderr))
+	ctx, stop := interruptContext(context.Background())
+	code := run(ctx, os.Args[1:], os.Stderr)
+	stop()
+	os.Exit(code)
 }
 
-func run(args []string, stderr io.Writer) int {
+func run(ctx context.Context, args []string, stderr io.Writer) int {
 	con := osConsole()
 	con.stderr = stderr
-	return runGroup(&rootGroup, args, con, os.Stdout)
+	return runGroup(ctx, &rootGroup, args, con, os.Stdout)
+}
+
+// interruptContext is parent cancelled by the first SIGINT or SIGTERM, with an
+// *interruptedError as its cause, so the command stops and its deferred
+// cleanup runs as publira server's does. Only the first signal is caught: a
+// second one kills the process as it would have without this, for a command
+// whose cleanup does not end.
+func interruptContext(parent context.Context) (ctx context.Context, stop func()) {
+	ctx, cancel := context.WithCancelCause(parent)
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		select {
+		case sig := <-signals:
+			signal.Stop(signals)
+			cancel(&interruptedError{signal: sig.(syscall.Signal)})
+		case <-ctx.Done():
+		}
+	}()
+	return ctx, func() {
+		signal.Stop(signals)
+		cancel(nil)
+	}
+}
+
+// interruptedError is the cause of a command's context that a signal
+// cancelled.
+type interruptedError struct {
+	signal syscall.Signal
+}
+
+func (e *interruptedError) Error() string {
+	switch e.signal {
+	case syscall.SIGINT:
+		return "SIGINT received"
+	case syscall.SIGTERM:
+		return "SIGTERM received"
+	}
+	return e.signal.String() + " received"
+}
+
+// exitStatus is the status a shell reports for a process the signal killed,
+// 130 for SIGINT and 143 for SIGTERM.
+func (e *interruptedError) exitStatus() int {
+	return 128 + int(e.signal)
 }
 
 // usageError reports a bad invocation on w, followed by the usage text for the

@@ -13,7 +13,7 @@ import (
 
 func TestRunWithoutCommand(t *testing.T) {
 	var stderr strings.Builder
-	if code := run(nil, &stderr); code != 2 {
+	if code := run(t.Context(), nil, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	if !strings.Contains(stderr.String(), "Usage: publiractl <command>") {
@@ -24,7 +24,7 @@ func TestRunWithoutCommand(t *testing.T) {
 // A job named without its group is an unknown command, not a job run.
 func TestRunUnknownCommand(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"purge-content-events"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"purge-content-events"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	out := stderr.String()
@@ -38,7 +38,7 @@ func TestRunUnknownCommand(t *testing.T) {
 
 func TestRunJobWithoutKind(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"job"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"job"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	if !strings.Contains(stderr.String(), "Usage: publiractl job <kind>\n\nJobs:\n") {
@@ -48,7 +48,7 @@ func TestRunJobWithoutKind(t *testing.T) {
 
 func TestRunUnknownJob(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"job", "publish-episode"}, &stderr); code != 2 {
+	if code := run(t.Context(), []string{"job", "publish-episode"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 	out := stderr.String()
@@ -66,7 +66,7 @@ func TestRunJobRejectsExtraArguments(t *testing.T) {
 	for _, extra := range []string{"extra", "--dry-run"} {
 		t.Run(extra, func(t *testing.T) {
 			var stderr strings.Builder
-			if code := run([]string{"job", "purge-content-events", extra}, &stderr); code != 2 {
+			if code := run(t.Context(), []string{"job", "purge-content-events", extra}, &stderr); code != 2 {
 				t.Fatalf("exit code = %d, want 2", code)
 			}
 			out := stderr.String()
@@ -82,7 +82,7 @@ func TestRunJobRejectsExtraArguments(t *testing.T) {
 
 func TestRunJobHelp(t *testing.T) {
 	var stderr strings.Builder
-	if code := run([]string{"job", "purge-content-events", "--help"}, &stderr); code != 0 {
+	if code := run(t.Context(), []string{"job", "purge-content-events", "--help"}, &stderr); code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
 	if want := "\nUsage: publiractl job purge-content-events\n\nDelete content_events rows past their retention window\n"; stderr.String() != want {
@@ -95,7 +95,7 @@ func TestRunJobHelp(t *testing.T) {
 func TestRunJobLogsItsFailureToStdout(t *testing.T) {
 	t.Setenv("PUBLIRA_CONTENT_EVENTS_PURGE_DRY_RUN", "maybe")
 	var stdout, stderr bytes.Buffer
-	if code := runGroup(&jobGroup, []string{"purge-content-events"}, pipedConsole("", &stderr), &stdout); code != 1 {
+	if code := runGroup(t.Context(), &jobGroup, []string{"purge-content-events"}, pipedConsole("", &stderr), &stdout); code != 1 {
 		t.Fatalf("exit code = %d, want 1\nstdout: %s\nstderr: %s", code, stdout.String(), stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "invalid dry-run flag") {

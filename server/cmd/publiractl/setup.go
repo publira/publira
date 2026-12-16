@@ -261,7 +261,7 @@ func (r *setupRun) databaseSteps(ctx context.Context) error {
 		return err
 	}
 	defer closeMigrations(r.env.logger, m)
-	from, to, err := migrateUp(m, func(version) {})
+	from, to, err := migrateUp(ctx, m, func(version) {})
 	if err != nil {
 		return fmt.Errorf("db migrate: %w", err)
 	}
@@ -330,18 +330,22 @@ func (r *setupRun) anyGiven(names ...string) bool {
 }
 
 // ask prints label with def offered and reads one line, def when it is blank.
-func (r *setupRun) ask(label, def string) (string, error) {
+func (r *setupRun) ask(ctx context.Context, label, def string) (string, error) {
 	prompt := label
 	if def != "" {
 		prompt += " [" + def + "]"
 	}
 	_, _ = fmt.Fprintf(r.env.console.stderr, "%s: ", prompt)
-	line, err := r.in.ReadString('\n')
+	line, err := awaitInput(ctx, func() (string, error) { return r.in.ReadString('\n') })
 	switch {
 	case err == nil, errors.Is(err, io.EOF) && line != "":
 	case errors.Is(err, io.EOF):
 		_, _ = io.WriteString(r.env.console.stderr, "\n")
 		return "", fmt.Errorf("stdin closed before %q was answered", label)
+	case ctx.Err() != nil:
+		// The line was never ended, so the report of the interrupt starts one.
+		_, _ = io.WriteString(r.env.console.stderr, "\n")
+		return "", err
 	default:
 		return "", err
 	}
@@ -352,13 +356,13 @@ func (r *setupRun) ask(label, def string) (string, error) {
 }
 
 // confirm asks a yes or no question, def when the answer is blank.
-func (r *setupRun) confirm(label string, def bool) (bool, error) {
+func (r *setupRun) confirm(ctx context.Context, label string, def bool) (bool, error) {
 	options := "y/N"
 	if def {
 		options = "Y/n"
 	}
 	for {
-		answer, err := r.ask(label+" ["+options+"]", "")
+		answer, err := r.ask(ctx, label+" ["+options+"]", "")
 		if err != nil {
 			return false, err
 		}
@@ -377,7 +381,7 @@ func (r *setupRun) confirm(label string, def bool) (bool, error) {
 // value is the value of the flag name when it was given, else the terminal's
 // answer with def offered, else def. A required value that is still empty is
 // asked for again, or missing where there is no terminal to ask on.
-func (r *setupRun) value(name, label, flagValue, def string, required bool) (string, error) {
+func (r *setupRun) value(ctx context.Context, name, label, flagValue, def string, required bool) (string, error) {
 	if r.given[name] {
 		return flagValue, nil
 	}
@@ -388,7 +392,7 @@ func (r *setupRun) value(name, label, flagValue, def string, required bool) (str
 		return def, nil
 	}
 	for {
-		answer, err := r.ask(label, def)
+		answer, err := r.ask(ctx, label, def)
 		if err != nil || answer != "" || !required {
 			return answer, err
 		}
@@ -398,11 +402,11 @@ func (r *setupRun) value(name, label, flagValue, def string, required bool) (str
 
 // readSecret reads s from its flag, else asks for it on the terminal, and
 // reports it missing where there is neither.
-func (r *setupRun) readSecret(s *secret) (string, error) {
+func (r *setupRun) readSecret(ctx context.Context, s *secret) (string, error) {
 	if !s.given() && !r.interactive {
 		return "", &missingValueError{flags: s.flags()}
 	}
-	return s.read(r.env.console)
+	return s.read(ctx, r.env.console)
 }
 
 // named names the setup flag behind what a package refused, from flags, which
@@ -429,13 +433,13 @@ func (r *setupRun) platformStep(ctx context.Context) error {
 		defLocale, defTimezone, defCurrency = stored.DefaultLocale, stored.DefaultTimezone, stored.DefaultCurrency
 	}
 	params := platformconfig.SaveParams{}
-	if params.DefaultLocale, err = r.value("default-locale", "Default locale ("+strings.Join(locale.Supported, ", ")+")", r.flags.defaultLocale, defLocale, true); err != nil {
+	if params.DefaultLocale, err = r.value(ctx, "default-locale", "Default locale ("+strings.Join(locale.Supported, ", ")+")", r.flags.defaultLocale, defLocale, true); err != nil {
 		return err
 	}
-	if params.DefaultTimezone, err = r.value("default-timezone", "Default time zone", r.flags.defaultTimezone, defTimezone, true); err != nil {
+	if params.DefaultTimezone, err = r.value(ctx, "default-timezone", "Default time zone", r.flags.defaultTimezone, defTimezone, true); err != nil {
 		return err
 	}
-	if params.DefaultCurrency, err = r.value("default-currency", "Default currency (ISO 4217)", r.flags.defaultCurrency, defCurrency, true); err != nil {
+	if params.DefaultCurrency, err = r.value(ctx, "default-currency", "Default currency (ISO 4217)", r.flags.defaultCurrency, defCurrency, true); err != nil {
 		return err
 	}
 	saved, err := platformconfig.Save(ctx, r.db, r.env.logger, auditlog.SystemPlatformActor, params, revalidate.RecordSiteDrop)
@@ -469,27 +473,27 @@ func (r *setupRun) storageStep(ctx context.Context) error {
 		base = storagesettings.FromConfig(stored)
 	}
 	flags, settings := r.flags, base.Settings
-	if settings.Bucket, err = r.value("bucket", "Bucket", flags.storage.Bucket, base.Settings.Bucket, true); err != nil {
+	if settings.Bucket, err = r.value(ctx, "bucket", "Bucket", flags.storage.Bucket, base.Settings.Bucket, true); err != nil {
 		return err
 	}
-	if settings.Region, err = r.value("region", "Region", flags.storage.Region, base.Settings.Region, true); err != nil {
+	if settings.Region, err = r.value(ctx, "region", "Region", flags.storage.Region, base.Settings.Region, true); err != nil {
 		return err
 	}
-	if settings.Endpoint, err = r.value("endpoint", "Endpoint (blank for Amazon S3)", flags.storage.Endpoint, base.Settings.Endpoint, false); err != nil {
+	if settings.Endpoint, err = r.value(ctx, "endpoint", "Endpoint (blank for Amazon S3)", flags.storage.Endpoint, base.Settings.Endpoint, false); err != nil {
 		return err
 	}
 	switch {
 	case r.given["force-path-style"]:
 		settings.ForcePathStyle = flags.storage.ForcePathStyle
 	case r.interactive:
-		if settings.ForcePathStyle, err = r.confirm("Address the bucket in the URL path, as most self-hosted stores need?", base.Settings.ForcePathStyle); err != nil {
+		if settings.ForcePathStyle, err = r.confirm(ctx, "Address the bucket in the URL path, as most self-hosted stores need?", base.Settings.ForcePathStyle); err != nil {
 			return err
 		}
 	}
-	if settings.PublicBaseURL, err = r.value("public-base-url", "Public base URL (blank when nothing serves stored objects directly)", flags.storage.PublicBaseURL, base.Settings.PublicBaseURL, false); err != nil {
+	if settings.PublicBaseURL, err = r.value(ctx, "public-base-url", "Public base URL (blank when nothing serves stored objects directly)", flags.storage.PublicBaseURL, base.Settings.PublicBaseURL, false); err != nil {
 		return err
 	}
-	accessKeyID, err := r.value("access-key-id", "Access key ID (blank signs with each process's own AWS credential)", flags.accessKeyID, base.AccessKeyID, false)
+	accessKeyID, err := r.value(ctx, "access-key-id", "Access key ID (blank signs with each process's own AWS credential)", flags.accessKeyID, base.AccessKeyID, false)
 	if err != nil {
 		return err
 	}
@@ -505,7 +509,7 @@ func (r *setupRun) storageStep(ctx context.Context) error {
 	case !secret.given() && base.HasSecretAccessKey && base.AccessKeyID == params.AccessKeyID:
 		params.SecretMode = secretupdate.Unchanged
 	default:
-		if params.SecretAccessKey, err = r.readSecret(secret); err != nil {
+		if params.SecretAccessKey, err = r.readSecret(ctx, secret); err != nil {
 			return err
 		}
 		params.SecretMode = secretupdate.Replace
@@ -585,7 +589,7 @@ func (r *setupRun) searchStep(ctx context.Context) error {
 	}
 
 	flags, settings := r.flags, base.Settings
-	engine, err := r.value("engine", "Search engine ("+engineNames()+")", flags.searchEngine, string(base.Engine), true)
+	engine, err := r.value(ctx, "engine", "Search engine ("+engineNames()+")", flags.searchEngine, string(base.Engine), true)
 	if err != nil {
 		return err
 	}
@@ -598,13 +602,13 @@ func (r *setupRun) searchStep(ctx context.Context) error {
 	}
 	params := platformsearch.SaveParams{SecretMode: secretupdate.Clear}
 	if settings.Engine.HasIndex() {
-		if settings.URL, err = r.value("url", "Search engine URL", flags.search.URL, base.URL, true); err != nil {
+		if settings.URL, err = r.value(ctx, "url", "Search engine URL", flags.search.URL, base.URL, true); err != nil {
 			return err
 		}
-		if settings.Index, err = r.value("index", "Index alias", flags.search.Index, orDefault(base.Index, opensearchbackend.DefaultIndex), false); err != nil {
+		if settings.Index, err = r.value(ctx, "index", "Index alias", flags.search.Index, orDefault(base.Index, opensearchbackend.DefaultIndex), false); err != nil {
 			return err
 		}
-		if settings.Username, err = r.value("search-username", "Search engine username (blank reaches it without credentials)", flags.search.Username, base.Username, false); err != nil {
+		if settings.Username, err = r.value(ctx, "search-username", "Search engine username (blank reaches it without credentials)", flags.search.Username, base.Username, false); err != nil {
 			return err
 		}
 		settings.Username = strings.TrimSpace(settings.Username)
@@ -618,7 +622,7 @@ func (r *setupRun) searchStep(ctx context.Context) error {
 		case !password.given() && base.HasPassword && base.Username == settings.Username && base.URL == strings.TrimSpace(settings.URL):
 			params.SecretMode = secretupdate.Unchanged
 		default:
-			if params.Password, err = r.readSecret(password); err != nil {
+			if params.Password, err = r.readSecret(ctx, password); err != nil {
 				return err
 			}
 			params.SecretMode = secretupdate.Replace
@@ -702,10 +706,10 @@ func (r *setupRun) smtpStep(ctx context.Context) error {
 		port = strconv.Itoa(int(stored.Port))
 	}
 	flags, settings := r.flags, base
-	if settings.Host, err = r.value("host", "SMTP host", flags.smtp.Host, base.Host, true); err != nil {
+	if settings.Host, err = r.value(ctx, "host", "SMTP host", flags.smtp.Host, base.Host, true); err != nil {
 		return err
 	}
-	if port, err = r.value("port", "SMTP port", flags.smtpPort, port, true); err != nil {
+	if port, err = r.value(ctx, "port", "SMTP port", flags.smtpPort, port, true); err != nil {
 		return err
 	}
 	parsed, err := strconv.ParseInt(strings.TrimSpace(port), 10, 32)
@@ -713,17 +717,17 @@ func (r *setupRun) smtpStep(ctx context.Context) error {
 		return fmt.Errorf("--port: %w", errNotAWholeNumber)
 	}
 	settings.Port = int32(parsed)
-	if settings.Encryption, err = r.value("encryption", "SMTP encryption (tls, starttls, none)", flags.smtp.Encryption, base.Encryption, true); err != nil {
+	if settings.Encryption, err = r.value(ctx, "encryption", "SMTP encryption (tls, starttls, none)", flags.smtp.Encryption, base.Encryption, true); err != nil {
 		return err
 	}
-	if settings.Username, err = r.value("username", "SMTP username (blank sends without signing in)", flags.smtp.Username, base.Username, false); err != nil {
+	if settings.Username, err = r.value(ctx, "username", "SMTP username (blank sends without signing in)", flags.smtp.Username, base.Username, false); err != nil {
 		return err
 	}
 	settings.Username = strings.TrimSpace(settings.Username)
-	if settings.FromAddress, err = r.value("from-address", "Address mail is sent from", flags.smtp.FromAddress, base.FromAddress, true); err != nil {
+	if settings.FromAddress, err = r.value(ctx, "from-address", "Address mail is sent from", flags.smtp.FromAddress, base.FromAddress, true); err != nil {
 		return err
 	}
-	if settings.ReplyTo, err = r.value("reply-to", "Address replies go to (blank for the sender)", flags.smtp.ReplyTo, base.ReplyTo, false); err != nil {
+	if settings.ReplyTo, err = r.value(ctx, "reply-to", "Address replies go to (blank for the sender)", flags.smtp.ReplyTo, base.ReplyTo, false); err != nil {
 		return err
 	}
 
@@ -745,7 +749,7 @@ func (r *setupRun) smtpStep(ctx context.Context) error {
 	case settings.Username == "":
 		params.PasswordMode = secretupdate.Clear
 	case password.given() || !found || !platformsmtp.HasPassword(stored) || !emailsettings.SameServer(settings, savedServer):
-		if params.Password, err = r.readSecret(password); err != nil {
+		if params.Password, err = r.readSecret(ctx, password); err != nil {
 			return err
 		}
 		params.PasswordMode = secretupdate.Replace
@@ -763,7 +767,7 @@ func (r *setupRun) smtpStep(ctx context.Context) error {
 
 	// A test message is sent only for settings this run saved, so a run on a
 	// finished install sends nothing.
-	to, err := r.value("smtp-test-to", "Send a test message to (blank skips it)", flags.smtpTestTo, "", false)
+	to, err := r.value(ctx, "smtp-test-to", "Send a test message to (blank skips it)", flags.smtpTestTo, "", false)
 	if err != nil {
 		return err
 	}
@@ -792,7 +796,7 @@ func (r *setupRun) webPushStep(ctx context.Context) error {
 	}
 	setUp := r.given["subject"]
 	if !setUp && r.interactive {
-		if setUp, err = r.confirm("Set up Web Push, the browser notifications the platform sends?", false); err != nil {
+		if setUp, err = r.confirm(ctx, "Set up Web Push, the browser notifications the platform sends?", false); err != nil {
 			return err
 		}
 	}
@@ -800,7 +804,7 @@ func (r *setupRun) webPushStep(ctx context.Context) error {
 		r.done("Web Push", outcomeSkipped, "publiractl webpush init turns it on")
 		return nil
 	}
-	subject, err := r.value("subject", "Web Push subject (a mailto: URI or an https: URL)", r.flags.subject, "", true)
+	subject, err := r.value(ctx, "subject", "Web Push subject (a mailto: URI or an https: URL)", r.flags.subject, "", true)
 	if err != nil {
 		return err
 	}
@@ -829,7 +833,7 @@ func (r *setupRun) tenantStep(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	domain, err := r.value("domain", "Tenant site domain", r.flags.domain, sole.Domain, true)
+	domain, err := r.value(ctx, "domain", "Tenant site domain", r.flags.domain, sole.Domain, true)
 	if err != nil {
 		return err
 	}
@@ -844,16 +848,16 @@ func (r *setupRun) tenantStep(ctx context.Context) error {
 	}
 
 	params := platformtenants.CreateParams{Domain: domain}
-	if params.Name, err = r.value("tenant-name", "Tenant name", r.flags.tenantName, "", true); err != nil {
+	if params.Name, err = r.value(ctx, "tenant-name", "Tenant name", r.flags.tenantName, "", true); err != nil {
 		return err
 	}
-	if params.AdminDomain, err = r.value("admin-domain", "Tenant console domain (blank for admin."+strings.TrimSpace(domain)+")", r.flags.adminDomain, "", false); err != nil {
+	if params.AdminDomain, err = r.value(ctx, "admin-domain", "Tenant console domain (blank for admin."+strings.TrimSpace(domain)+")", r.flags.adminDomain, "", false); err != nil {
 		return err
 	}
-	if params.Timezone, err = r.value("tenant-timezone", "Tenant time zone", r.flags.tenantTimezone, r.platformTimezone, false); err != nil {
+	if params.Timezone, err = r.value(ctx, "tenant-timezone", "Tenant time zone", r.flags.tenantTimezone, r.platformTimezone, false); err != nil {
 		return err
 	}
-	if params.DefaultLocale, err = r.value("tenant-default-locale", "Tenant default locale", r.flags.tenantDefaultLocale, r.platformLocale, true); err != nil {
+	if params.DefaultLocale, err = r.value(ctx, "tenant-default-locale", "Tenant default locale", r.flags.tenantDefaultLocale, r.platformLocale, true); err != nil {
 		return err
 	}
 	creation, err := params.Validate()
@@ -899,7 +903,7 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 			return r.printSummary()
 		}
 	}
-	email, err := r.value("admin-email", "Administrator email", r.flags.adminEmail, "", true)
+	email, err := r.value(ctx, "admin-email", "Administrator email", r.flags.adminEmail, "", true)
 	if err != nil {
 		return err
 	}
@@ -924,10 +928,10 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 	}
 
 	params := tenantmembers.AccountParams{TenantID: r.tenant.ID, Email: email, Role: auth.RoleTenantAdmin}
-	if params.Name, err = r.value("admin-name", "Administrator name", r.flags.adminName, "", true); err != nil {
+	if params.Name, err = r.value(ctx, "admin-name", "Administrator name", r.flags.adminName, "", true); err != nil {
 		return err
 	}
-	if params.Password, err = r.adminPassword(); err != nil {
+	if params.Password, err = r.adminPassword(ctx); err != nil {
 		return err
 	}
 	if err := params.Validate(); err != nil {
@@ -955,7 +959,7 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 
 // adminPassword is the new administrator's password: generated, read from
 // its flag, or typed twice at the terminal.
-func (r *setupRun) adminPassword() (string, error) {
+func (r *setupRun) adminPassword(ctx context.Context) (string, error) {
 	flags := r.flags
 	generate := flags.generateAdminPassword
 	if !generate && !flags.adminPassword.given() {
@@ -963,7 +967,7 @@ func (r *setupRun) adminPassword() (string, error) {
 			return "", &missingValueError{flags: "--admin-password-file, --admin-password-stdin, --generate-admin-password, or --admin-password-env"}
 		}
 		var err error
-		if generate, err = r.confirm("Generate the administrator's password?", true); err != nil {
+		if generate, err = r.confirm(ctx, "Generate the administrator's password?", true); err != nil {
 			return "", err
 		}
 	}
@@ -972,12 +976,12 @@ func (r *setupRun) adminPassword() (string, error) {
 		r.generatedPassword = password
 		return password, err
 	}
-	password, err := flags.adminPassword.read(r.env.console)
+	password, err := flags.adminPassword.read(ctx, r.env.console)
 	if err != nil || flags.adminPassword.given() {
 		return password, err
 	}
 	again := &secret{name: flags.adminPassword.name, label: "administrator password again"}
-	repeated, err := again.read(r.env.console)
+	repeated, err := again.read(ctx, r.env.console)
 	if err != nil {
 		return "", err
 	}

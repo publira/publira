@@ -21,7 +21,7 @@ import (
 func policyCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&policyGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &policyGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

@@ -44,7 +44,7 @@ func startSetupEnv(t *testing.T) *setupEnv {
 func runSetup(t *testing.T, con console, args ...string) (code int, stdout string) {
 	t.Helper()
 	var out bytes.Buffer
-	code = runGroup(&rootGroup, append([]string{"setup"}, args...), con, &out)
+	code = runGroup(t.Context(), &rootGroup, append([]string{"setup"}, args...), con, &out)
 	return code, out.String()
 }
 
@@ -55,6 +55,7 @@ func terminalConsole(stderr *bytes.Buffer, answers string, passwords ...string) 
 		stdin:      strings.NewReader(answers),
 		stderr:     stderr,
 		isTerminal: func() bool { return true },
+		maskEcho:   untouchedTerminal,
 		readPassword: func() ([]byte, error) {
 			if len(passwords) == 0 {
 				return nil, errors.New("no password left to type")

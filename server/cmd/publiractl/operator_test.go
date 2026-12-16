@@ -13,7 +13,7 @@ import (
 func operatorCommand(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&operatorGroup, args, pipedConsole("", &errOut), &out)
+	code = runGroup(t.Context(), &operatorGroup, args, pipedConsole("", &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 

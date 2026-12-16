@@ -91,7 +91,7 @@ func rolePasswords(ctx context.Context, db *sql.DB, con console, interactive boo
 				return nil, &missingValueError{flags: s.flags()}
 			}
 		}
-		password, err := s.read(con)
+		password, err := s.read(ctx, con)
 		if err != nil {
 			return nil, err
 		}

@@ -17,7 +17,7 @@ import (
 func searchCommand(t *testing.T, stdin string, args ...string) (int, string, string) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := runGroup(&searchGroup, args, pipedConsole(stdin, &stderr), &stdout)
+	code := runGroup(t.Context(), &searchGroup, args, pipedConsole(stdin, &stderr), &stdout)
 	return code, stdout.String(), stderr.String()
 }
 

@@ -23,7 +23,7 @@ import (
 func smtpCommand(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = runGroup(&smtpGroup, args, pipedConsole(stdin, &errOut), &out)
+	code = runGroup(t.Context(), &smtpGroup, args, pipedConsole(stdin, &errOut), &out)
 	return code, out.String(), errOut.String()
 }
 
@@ -444,7 +444,7 @@ func TestSMTPSetWithoutAUsernameClearsTheSavedPassword(t *testing.T) {
 
 	// No password is left to type, so a prompt would fail the save.
 	var out, errOut bytes.Buffer
-	if code := runGroup(&smtpGroup, smtpRelayArgs(relay), terminalConsole(&errOut, ""), &out); code != 0 {
+	if code := runGroup(t.Context(), &smtpGroup, smtpRelayArgs(relay), terminalConsole(&errOut, ""), &out); code != 0 {
 		t.Fatalf("set without --username: exit code = %d\n%s", code, errOut.String())
 	}
 	if strings.Contains(errOut.String(), "SMTP password") {

@@ -18,7 +18,7 @@ func TestTenantCreateWritesTheTenantAsTheSystemActor(t *testing.T) {
 	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
 	var stdout, stderr bytes.Buffer
 
-	code := runGroup(&tenantGroup, []string{
+	code := runGroup(t.Context(), &tenantGroup, []string{
 		"create",
 		"--name", "Example Comics",
 		"--domain", "comics.example.com",
@@ -86,7 +86,7 @@ func TestTenantCreateNamesTheRefusedFlag(t *testing.T) {
 	valid := []string{"--name", "Example Comics", "--domain", "comics.example.com", "--default-locale", "en"}
 
 	var stdout, stderr bytes.Buffer
-	if code := runGroup(&tenantGroup, append([]string{"create"}, valid...), pipedConsole("", &stderr), &stdout); code != 0 {
+	if code := runGroup(t.Context(), &tenantGroup, append([]string{"create"}, valid...), pipedConsole("", &stderr), &stdout); code != 0 {
 		t.Fatalf("first create: exit code = %d\n%s", code, stderr.String())
 	}
 
@@ -106,7 +106,7 @@ func TestTenantCreateNamesTheRefusedFlag(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := runGroup(&tenantGroup, append([]string{"create"}, tc.args...), pipedConsole("", &stderr), &stdout)
+			code := runGroup(t.Context(), &tenantGroup, append([]string{"create"}, tc.args...), pipedConsole("", &stderr), &stdout)
 			if code != 1 {
 				t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
 			}
@@ -127,7 +127,7 @@ func TestTenantCreateNamesTheRefusedFlag(t *testing.T) {
 
 func TestTenantCreateHelpListsItsFlags(t *testing.T) {
 	var stderr bytes.Buffer
-	if code := run([]string{"tenant", "create", "-h"}, &stderr); code != 0 {
+	if code := run(t.Context(), []string{"tenant", "create", "-h"}, &stderr); code != 0 {
 		t.Fatalf("exit code = %d, want 0\n%s", code, stderr.String())
 	}
 	for _, want := range []string{"Usage: publiractl tenant create [flags]", "--domain", "--admin-domain", "--image-domain", "--default-locale", "--supported-locale", "--timezone", "--initial-admin-email"} {
@@ -158,7 +158,7 @@ func TestTenantCreateStartsOnTheTimeZoneGiven(t *testing.T) {
 	} {
 		var stdout, stderr bytes.Buffer
 		args := append([]string{"create", "--name", "Example", "--domain", tc.domain, "--default-locale", "en"}, tc.extra...)
-		if code := runGroup(&tenantGroup, args, pipedConsole("", &stderr), &stdout); code != 0 {
+		if code := runGroup(t.Context(), &tenantGroup, args, pipedConsole("", &stderr), &stdout); code != 0 {
 			t.Fatalf("create %s: exit code = %d\n%s", tc.domain, code, stderr.String())
 		}
 		var timezone string
@@ -190,7 +190,7 @@ func TestTenantCreateOffersTheLanguagesGiven(t *testing.T) {
 	} {
 		var stdout, stderr bytes.Buffer
 		args := append([]string{"create", "--name", "Example", "--domain", tc.domain, "--default-locale", "en"}, tc.extra...)
-		if code := runGroup(&tenantGroup, args, pipedConsole("", &stderr), &stdout); code != 0 {
+		if code := runGroup(t.Context(), &tenantGroup, args, pipedConsole("", &stderr), &stdout); code != 0 {
 			t.Fatalf("create %s: exit code = %d\n%s", tc.domain, code, stderr.String())
 		}
 		var stored string
@@ -216,7 +216,7 @@ func TestTenantDeleteMarksASuspendedTenantForTheWorker(t *testing.T) {
 
 	run := func(args ...string) (int, string, string) {
 		var stdout, stderr bytes.Buffer
-		code := runGroup(&tenantGroup, args, pipedConsole("", &stderr), &stdout)
+		code := runGroup(t.Context(), &tenantGroup, args, pipedConsole("", &stderr), &stdout)
 		return code, stdout.String(), stderr.String()
 	}
 	if code, _, stderr := run("delete", "--tenant", "TENANTAAAAAA", "--name", "Tenant A"); code != 1 || stderr != "publiractl: only a suspended tenant can be deleted\n" {

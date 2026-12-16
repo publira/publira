@@ -81,7 +81,7 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 				return err
 			}
 			secrets = manager
-			if params.SecretAccessKey, err = secret.read(env.console); err != nil {
+			if params.SecretAccessKey, err = secret.read(ctx, env.console); err != nil {
 				return err
 			}
 			params.SecretMode = secretupdate.Unchanged

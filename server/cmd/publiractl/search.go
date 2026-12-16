@@ -130,7 +130,7 @@ func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
 				return err
 			}
 			secrets = manager
-			if params.Password, err = password.read(env.console); err != nil {
+			if params.Password, err = password.read(ctx, env.console); err != nil {
 				return err
 			}
 			params.SecretMode = secretupdate.Unchanged
