@@ -99,22 +99,31 @@ func TestListEndUsersUnauthenticated(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// TestGetEndUser asserts that a reader is reported as an account the
+// moderation RPCs act on.
 func TestGetEndUser(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
 	endUserID := uuid.Must(uuid.NewV7())
+	endUserTenantID := uuid.Must(uuid.NewV7())
 
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDAcrossTenants)).
 		WithArgs("EUSER00001").
 		WillReturnRows(sqlmock.NewRows(endUserGetByPublicIDColumns()).
-			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", nil, now))
+			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, now))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByUserIDAcrossTenants)).
 		WithArgs(endUserID).
-		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()))
+		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()).
+			AddRow(endUserTenantID, "TENANT0001", "Example Tenant", now))
+
+	// The user holds no tenant role.
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
+		WithArgs(endUserTenantID, endUserID).
+		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
 	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00001"})
 	if err != nil {
@@ -122,6 +131,44 @@ func TestGetEndUser(t *testing.T) {
 	}
 	if resp.User.PublicId != "EUSER00001" {
 		t.Fatalf("public_id = %v, want EUSER00001", resp.User.PublicId)
+	}
+	if resp.User.TenantMember {
+		t.Fatal("tenant_member = true, want false for a reader")
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// TestGetEndUserTenantMember asserts that an account holding a tenant role is
+// reported as one the moderation RPCs refuse.
+func TestGetEndUserTenantMember(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	now := time.Now()
+	userID := uuid.Must(uuid.NewV7())
+	endUserID := uuid.Must(uuid.NewV7())
+	endUserTenantID := uuid.Must(uuid.NewV7())
+
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDAcrossTenants)).
+		WithArgs("EUSER00002").
+		WillReturnRows(sqlmock.NewRows(endUserGetByPublicIDColumns()).
+			AddRow(endUserID, "EUSER00002", "Tenant Admin", "admin@example.com", "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, now))
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByUserIDAcrossTenants)).
+		WithArgs(endUserID).
+		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()).
+			AddRow(endUserTenantID, "TENANT0001", "Example Tenant", now))
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
+		WithArgs(endUserTenantID, endUserID).
+		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
+
+	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00002"})
+	if err != nil {
+		t.Fatalf("GetEndUser: %v", err)
+	}
+	if !resp.User.TenantMember {
+		t.Fatal("tenant_member = false, want true for a tenant member")
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }

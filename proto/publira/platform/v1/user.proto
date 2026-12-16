@@ -19,6 +19,11 @@ message EndUser {
   // The user's primary key, which every request that changes a user addresses
   // it by.
   string id = 8;
+  // True when the account holds a role on its tenant. Only the tenant manages
+  // such an account: SuspendEndUser, UnsuspendEndUser, and DeleteEndUser
+  // refuse it with permission_denied. ListEndUsers leaves these accounts out,
+  // so it is false on every account the list returns.
+  bool tenant_member = 9;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
