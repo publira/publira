@@ -129,7 +129,8 @@ export const tenantPurchasesTag = (tenantId: string) =>
  * The private reads of the Author pages: the Authors the signed-in reader is
  * linked to, their figures, their closed statements, and the comments on their
  * episodes. Nothing this app does changes the first three, so no Action clears
- * it; the comments carry {@link tenantCreatorCommentsTag} as well.
+ * it and the reads declare `OUTSIDE_CHANGE_CACHE_LIFE`; the comments carry
+ * {@link tenantCreatorCommentsTag} as well.
  */
 export const tenantCreatorPagesTag = (tenantId: string) =>
   `tenant:${normalized(tenantId)}:creator-pages`;

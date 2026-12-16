@@ -9,11 +9,13 @@ import { createInitialUser, isSetupCompleted } from "./setup";
 import { platformSetupStatusCacheTag } from "./setup-status";
 
 const {
+  mockCacheLife,
   mockCacheTag,
   mockCheckSetupStatus,
   mockCreateInitialUser,
   mockDropFailedCacheEntry,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockCheckSetupStatus: vi.fn(),
   mockCreateInitialUser: vi.fn(),
@@ -21,6 +23,7 @@ const {
 }));
 
 vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -45,6 +48,7 @@ vi.mock("@publira/utils/cached-read", () => ({
 
 describe("isSetupCompleted", () => {
   beforeEach(() => {
+    mockCacheLife.mockReset();
     mockDropFailedCacheEntry.mockReset();
   });
 
@@ -60,6 +64,9 @@ describe("isSetupCompleted", () => {
     });
     expect(platformSetupStatusCacheTag).toBe("platform:setup-status");
     expect(mockCacheTag).toHaveBeenCalledWith(platformSetupStatusCacheTag);
+    // publiractl saves the default locale without this console, so a browser
+    // asks again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("returns false when the API returns setup_completed=false", async () => {

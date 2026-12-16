@@ -7,7 +7,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import {
   apiClient,
@@ -16,7 +16,7 @@ import {
 } from "./api-client";
 import { isUnauthenticatedError } from "./auth-shared";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
 export interface PlatformAuditLogSummary {
@@ -64,7 +64,11 @@ export type ListPlatformAuditLogsResult =
       requiresSignIn: boolean;
     };
 
-/** The tag the audit log read is filed under, cleared by every write the API records. */
+/**
+ * The tag the audit log read is filed under, cleared by every write the API
+ * records. `publiractl` records its changes without this console, so the read
+ * also declares `OUTSIDE_CHANGE_CACHE_LIFE`.
+ */
 export const platformAuditLogsCacheTag = "platform:audit-logs";
 
 const listPlatformAuditLogsForSession = async (
@@ -73,6 +77,7 @@ const listPlatformAuditLogsForSession = async (
 ): Promise<CachedRead<ListPlatformAuditLogsResult>> => {
   "use cache: private";
   cacheTag(platformAuditLogsCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   if (!sid) {
     dropFailedCacheEntry();

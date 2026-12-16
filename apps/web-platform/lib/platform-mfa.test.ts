@@ -100,7 +100,10 @@ describe("getPlatformMfaStatus", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(PLATFORM_MFA_STATUS_CACHE_TAG);
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    // publiractl resets an operator's factor without this console, so a
+    // browser asks again once its copy is a minute old; nothing drops the
+    // entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("asks for a fresh sign-in and drops the cache entry when there is no session", async () => {

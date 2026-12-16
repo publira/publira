@@ -6,7 +6,7 @@ import {
 import type { PlatformWebPushSettings as RawPlatformWebPushSettingsMessage } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import {
   apiClient,
@@ -18,7 +18,7 @@ import {
   rethrowUnauthenticatedRpcError,
 } from "./auth-shared";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
 /** What the console shows of the Web Push identity; never the private key. */
@@ -38,7 +38,11 @@ export type UpdatePlatformWebPushSubjectResult =
   | { ok: true; settings: PlatformWebPushSettings }
   | { message: string; ok: false };
 
-/** The tag the Web Push settings read is filed under, and a save clears. */
+/**
+ * The tag the Web Push settings read is filed under, and a save clears.
+ * `publiractl` saves the subject without this console, so the read also
+ * declares `OUTSIDE_CHANGE_CACHE_LIFE`.
+ */
 export const platformWebPushSettingsCacheTag = "platform:webpush-settings";
 
 export const toPlatformWebPushSettings = (
@@ -58,6 +62,7 @@ const getPlatformWebPushSettingsForSession = async (
 ): Promise<CachedRead<GetPlatformWebPushSettingsResult>> => {
   "use cache: private";
   cacheTag(platformWebPushSettingsCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   if (!sessionId) {
     dropFailedCacheEntry();

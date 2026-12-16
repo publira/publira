@@ -3,7 +3,7 @@ import {
   ConnectError,
   isUnauthenticatedRpcError,
 } from "@publira/api-client/errors";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tenantAnnouncementsTag } from "./cache-tags";
@@ -103,6 +103,9 @@ describe("web-storefront announcements", () => {
       ok: true,
       previousToken: "",
     });
+    // The tenant console publishes announcements without this storefront, so
+    // a browser asks again once its copy is a minute old.
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("listMyAnnouncements: drops a link that would leave the site, and keeps a path and an http(s) URL", async () => {
@@ -283,6 +286,9 @@ describe("web-storefront announcements", () => {
       expect.anything()
     );
     expect(mockListAnnouncements).not.toHaveBeenCalled();
+    // The tenant console publishes announcements without this storefront, so
+    // a browser asks again once its copy is a minute old.
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("getMyAnnouncement: Remove leading and trailing spaces and pass to RPC", async () => {

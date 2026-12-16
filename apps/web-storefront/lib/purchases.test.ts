@@ -9,14 +9,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tenantPurchasesTag } from "./cache-tags";
 import { findMyEpisodePurchase, listMyPurchases } from "./purchases";
 
-const { mockCacheTag, mockListMyPurchases, mockResolveAccessToken } =
-  vi.hoisted(() => ({
-    mockCacheTag: vi.fn(),
-    mockListMyPurchases: vi.fn(),
-    mockResolveAccessToken: vi.fn(),
-  }));
+const {
+  mockCacheLife,
+  mockCacheTag,
+  mockListMyPurchases,
+  mockResolveAccessToken,
+} = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
+  mockListMyPurchases: vi.fn(),
+  mockResolveAccessToken: vi.fn(),
+}));
 
 vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -35,6 +41,7 @@ const ACCESS_TOKEN = "session-token";
 
 describe("listMyPurchases", () => {
   beforeEach(() => {
+    mockCacheLife.mockReset();
     mockCacheTag.mockReset();
     mockResolveAccessToken.mockResolvedValue(ACCESS_TOKEN);
     mockListMyPurchases.mockResolvedValue({
@@ -63,6 +70,9 @@ describe("listMyPurchases", () => {
     await listMyPurchases(TENANT_ID, { locale: "en" });
 
     expect(mockCacheTag).toHaveBeenCalledWith(tenantPurchasesTag(TENANT_ID));
+    // A payment provider's notification records a purchase without this
+    // storefront, so a browser asks again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("keeps the currency each purchase was paid in beside its price", async () => {

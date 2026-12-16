@@ -2,12 +2,14 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  mockCacheLife,
   mockCountUnreadNotificationsApi,
   mockListNotificationsApi,
   mockMarkAllNotificationsAsReadApi,
   mockMarkNotificationAsReadApi,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockCountUnreadNotificationsApi: vi.fn(),
   mockListNotificationsApi: vi.fn(),
   mockMarkAllNotificationsAsReadApi: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock("./api-client", () => ({
 }));
 
 vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
   cacheTag: vi.fn(),
 }));
 
@@ -83,6 +86,9 @@ describe("notification lib", () => {
       ok: true,
       previousToken: "previous-page",
     });
+    // The server adds notifications without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("fetches the first page with an empty token and default limit", async () => {
@@ -230,6 +236,9 @@ describe("notification lib", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result).toEqual({ ok: true, unreadCount: 3 });
+    // The server adds notifications without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("returns an empty bell when loading the unread count fails", async () => {

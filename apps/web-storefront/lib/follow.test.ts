@@ -12,11 +12,13 @@ import {
 } from "./follow";
 
 const {
+  mockCacheLife,
   mockFollow,
   mockGetMyFollowStatus,
   mockResolveAccessToken,
   mockUnfollow,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockFollow: vi.fn(),
   mockGetMyFollowStatus: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -35,6 +37,11 @@ vi.mock("./api-client", () => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
   resolveAccessToken: mockResolveAccessToken,
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
+  cacheTag: vi.fn(),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -105,6 +112,9 @@ describe("getMyFollowStatus", () => {
       ok: true,
       signedIn: true,
     });
+    // The mobile app follows without this storefront, so a browser asks again
+    // once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("Treat expired sessions as non-logged-in sessions and do not reveal their existence", async () => {

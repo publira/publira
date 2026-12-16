@@ -19,6 +19,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantPurchasesTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
 const defaultPurchasePageSize = 20;
@@ -276,8 +277,8 @@ const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
  * that record them clear {@link tenantPurchasesTag}. Every other checkout
  * Action only hands the reader to the payment provider, and the purchase is
  * recorded when the provider's notification reaches the API, so such a
- * purchase shows in the library once the private entry goes stale, or on a
- * reload.
+ * purchase shows in the library once the private entry is a minute old
+ * (`OUTSIDE_CHANGE_CACHE_LIFE`), or on a reload.
  */
 const readPurchaseList = async (
   tenantId: string,
@@ -287,6 +288,7 @@ const readPurchaseList = async (
   "use cache: private";
 
   applyCacheTag(tenantPurchasesTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { locale } = input;
   const t = await getMessagesFor(locale);

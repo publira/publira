@@ -11,9 +11,10 @@ import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import type { ResolvedLocaleState } from "@publira/utils/resolved-locale";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildInitialSetupHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { passwordRefusalMessage } from "./password-refusal";
 import { platformSetupStatusCacheTag } from "./setup-status";
@@ -66,6 +67,7 @@ export type SetupStatus =
 export const isSetupCompleted = async (): Promise<SetupStatus> => {
   "use cache: private";
   cacheTag(platformSetupStatusCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   try {
     const { completed } = await readSetupStatus();

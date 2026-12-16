@@ -17,6 +17,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantEpisodeRatingsTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import type { EpisodeReactionMode } from "./episode-rating-state";
 import { MAX_EPISODE_REACTION_SCORE } from "./episode-rating-state";
 import { getMessagesFor } from "./messages";
@@ -34,7 +35,9 @@ export type {
 
 /**
  * Tag the private reaction-status read carries, so `updateTag` in the Server
- * Action refreshes only this member's reaction island.
+ * Action refreshes only this member's reaction island. The mobile app rates
+ * without this storefront, so the read also declares
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const episodeRatingsCacheTag = tenantEpisodeRatingsTag;
 
@@ -95,6 +98,7 @@ const readMyEpisodeRating = async (
 ): Promise<CachedEpisodeRatingStatusResult> => {
   "use cache: private";
   applyCacheTag(episodeRatingsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   if (!sessionId) {
     return {

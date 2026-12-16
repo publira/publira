@@ -1,13 +1,16 @@
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 
 /**
  * The tag both `CheckSetupStatus` reads carry, cleared by the setup Action and
- * by a save of the default locale, which that RPC also reports.
+ * by a save of the default locale, which that RPC also reports. `publiractl`
+ * saves the default locale without this console, so both reads also declare
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const platformSetupStatusCacheTag = "platform:setup-status";
 
@@ -27,6 +30,7 @@ export const platformSetupStatusCacheTag = "platform:setup-status";
 export const readSetupDefaultLocale = async (): Promise<Locale | null> => {
   "use cache: private";
   cacheTag(platformSetupStatusCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   try {
     const response = await apiClient.setup.checkSetupStatus({});

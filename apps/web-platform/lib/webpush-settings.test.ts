@@ -65,6 +65,9 @@ describe("getPlatformWebPushSettings", () => {
       },
     });
     expect(mockCacheTag).toHaveBeenCalledWith("platform:webpush-settings");
+    // publiractl saves the subject without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("reads a platform with no subject as not configured", async () => {
