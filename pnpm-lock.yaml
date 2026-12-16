@@ -300,8 +300,8 @@ importers:
         specifier: runtime:26.15.0
         version: runtime:26.15.0
       opentype.js:
-        specifier: 2.0.1
-        version: 2.0.1
+        specifier: 2.0.2
+        version: 2.0.2
       oxfmt:
         specifier: 0.82.0
         version: 0.82.0
@@ -5249,8 +5249,8 @@ packages:
     resolution: {integrity: sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ==}
     engines: {node: '>=18'}
 
-  opentype.js@2.0.1:
-    resolution: {integrity: sha512-P4rQdJ4EY09DSqRk41cFK6Qo25bPVIZXOi23g4E9iJCTFXMsalX+QQfsaSepDAdGDmbO3LzYyF/ksiFDB9E+5Q==}
+  opentype.js@2.0.2:
+    resolution: {integrity: sha512-LliKRkSHBh8+muxnIv+d+C09WDH8KOJWttdsbRDpekgfSet0KkhbVVFPci+W8D+ijV52VhPvTipL+6FuYL0F+w==}
     hasBin: true
 
   optionator@0.9.4:
@@ -9815,7 +9815,7 @@ snapshots:
     dependencies:
       mimic-function: 5.0.1
 
-  opentype.js@2.0.1: {}
+  opentype.js@2.0.2: {}
 
   optionator@0.9.4:
     dependencies:
