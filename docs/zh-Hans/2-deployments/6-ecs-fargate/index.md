@@ -2,8 +2,8 @@
 title: Fargate上的Amazon ECS
 description: 在CloudFront和Application Load Balancer之后，以AWS Fargate上的Amazon ECS服务运行安装实例，从其参数和任务定义，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 本页将安装实例从一个已准备好托管服务的VPC，一直带到首次登录租户控制台；其中每个进程都是AWS Fargate上的一个Amazon ECS服务，边缘则是位于Application Load Balancer前方的CloudFront。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲ECS和Fargate特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。
@@ -91,7 +91,7 @@ done
 | 参数 | 读取方 | 作为 |
 | --- | --- | --- |
 | `secret-encryption-keys` | `publira-server`、`publira-worker`和`publiractl setup` | `PUBLIRA_SECRET_ENCRYPTION_KEYS` |
-| `auth-jwt-secret` | `publira-server` | `PUBLIRA_AUTH_JWT_SECRET` |
+| `auth-jwt-secret` | `publira-server`和`publira-worker` | `PUBLIRA_AUTH_JWT_SECRET` |
 | `storefront-auth-secret`、`admin-auth-secret` | `web-storefront`和`web-admin`，各用一个 | `PUBLIRA_AUTH_SECRET` |
 | `revalidate-token` | `publira-server`、`publira-worker`、`web-storefront`和`web-admin` | `PUBLIRA_REVALIDATE_TOKEN` |
 | `web-service-token` | `publira-server`和`web-admin` | `PUBLIRA_WEB_SERVICE_TOKEN` |
@@ -568,6 +568,10 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         {
           "name": "PUBLIRA_SECRET_ENCRYPTION_KEYS",
           "valueFrom": "/publira/secret-encryption-keys"
+        },
+        {
+          "name": "PUBLIRA_AUTH_JWT_SECRET",
+          "valueFrom": "/publira/auth-jwt-secret"
         },
         {
           "name": "PUBLIRA_REVALIDATE_TOKEN",

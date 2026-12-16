@@ -31,6 +31,11 @@ type EmailHandlerConfig struct {
 	// read once by [PlatformAppURLFromEnv]. A Platform Console mail handled
 	// without one waits as [Blocked].
 	PlatformAppURL *url.URL
+	// Unsubscribe signs the one-click unsubscribe URL of a notification mail.
+	// A notification mail handled without one names the notification
+	// settings page as its List-Unsubscribe, with no one click, until #7613
+	// makes it required.
+	Unsubscribe EmailUnsubscribeSigner
 }
 
 // require reports a dependency the process was started without. It is
@@ -76,13 +81,14 @@ func deliverEmail(
 // mailHeaders are the headers one mail names for itself instead of taking them
 // from the tenant's settings or leaving them to the relay: who the answer goes
 // to, where the mail sits in a thread, and where the recipient stops mail like
-// it.
+// it, and whether a POST there stops it in one click.
 type mailHeaders struct {
-	ReplyTo         string
-	MessageID       string
-	InReplyTo       string
-	References      []string
-	ListUnsubscribe string
+	ReplyTo             string
+	MessageID           string
+	InReplyTo           string
+	References          []string
+	ListUnsubscribe     string
+	ListUnsubscribePost bool
 }
 
 // deliverEmailWithHeaders is deliverEmail for a mail that names headers of its
@@ -107,6 +113,7 @@ func deliverEmailWithHeaders(
 	email.InReplyTo = headers.InReplyTo
 	email.References = headers.References
 	email.ListUnsubscribe = headers.ListUnsubscribe
+	email.ListUnsubscribePost = headers.ListUnsubscribePost
 	if cfg.Renderer != nil {
 		rendered, err := cfg.Renderer.Render(ctx, request)
 		switch {

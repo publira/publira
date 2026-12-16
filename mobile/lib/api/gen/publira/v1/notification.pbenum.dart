@@ -69,5 +69,57 @@ class PushTokenType extends $pb.ProtobufEnum {
   const PushTokenType._(super.value, super.name);
 }
 
+/// Which email cell of NotificationPreferences a notification mail answers to,
+/// named after the category of its cells there.
+class NotificationEmailCategory extends $pb.ProtobufEnum {
+  static const NotificationEmailCategory
+      NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED = NotificationEmailCategory._(
+          0, _omitEnumNames ? '' : 'NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED');
+
+  /// followed_episodes_email_enabled
+  static const NotificationEmailCategory
+      NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES =
+      NotificationEmailCategory._(
+          1,
+          _omitEnumNames
+              ? ''
+              : 'NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES');
+
+  /// followed_creators_email_enabled
+  static const NotificationEmailCategory
+      NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS =
+      NotificationEmailCategory._(
+          2,
+          _omitEnumNames
+              ? ''
+              : 'NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS');
+
+  /// comments_email_enabled
+  static const NotificationEmailCategory NOTIFICATION_EMAIL_CATEGORY_COMMENTS =
+      NotificationEmailCategory._(
+          3, _omitEnumNames ? '' : 'NOTIFICATION_EMAIL_CATEGORY_COMMENTS');
+
+  /// announcements_email_enabled
+  static const NotificationEmailCategory
+      NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS = NotificationEmailCategory._(
+          4, _omitEnumNames ? '' : 'NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS');
+
+  static const $core.List<NotificationEmailCategory> values =
+      <NotificationEmailCategory>[
+    NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED,
+    NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES,
+    NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS,
+    NOTIFICATION_EMAIL_CATEGORY_COMMENTS,
+    NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS,
+  ];
+
+  static final $core.List<NotificationEmailCategory?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static NotificationEmailCategory? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const NotificationEmailCategory._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

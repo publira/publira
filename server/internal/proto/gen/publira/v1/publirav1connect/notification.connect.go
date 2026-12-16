@@ -42,6 +42,9 @@ const (
 	// NotificationServiceUnregisterPushDeviceProcedure is the procedure name of the
 	// NotificationService's UnregisterPushDevice RPC.
 	NotificationServiceUnregisterPushDeviceProcedure = "/publira.v1.NotificationService/UnregisterPushDevice"
+	// NotificationServiceUnsubscribeNotificationEmailProcedure is the procedure name of the
+	// NotificationService's UnsubscribeNotificationEmail RPC.
+	NotificationServiceUnsubscribeNotificationEmailProcedure = "/publira.v1.NotificationService/UnsubscribeNotificationEmail"
 )
 
 var (
@@ -87,6 +90,13 @@ var (
 			Procedure:  NotificationServiceUnregisterPushDeviceProcedure,
 		}
 	})
+	notificationServiceUnsubscribeNotificationEmailSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_notification_proto.Services().ByName("NotificationService").Methods().ByName("UnsubscribeNotificationEmail"),
+			Procedure:  NotificationServiceUnsubscribeNotificationEmailProcedure,
+		}
+	})
 )
 
 // NotificationServiceClient is a client for the publira.v1.NotificationService service.
@@ -97,6 +107,17 @@ type NotificationServiceClient interface {
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)
+	// Turns off the email cell of NotificationPreferences that the token names,
+	// for the reader it names, without a session: the token is what a mail
+	// client's RFC 8058 one-click unsubscribe carries. The effect can only turn
+	// mail off, so a token presented again turns off what is already off and
+	// answers the same.
+	//
+	// A token that does not verify, that has expired, or that names another
+	// tenant is unauthenticated. A reader the token names who no longer has an
+	// account is not_found. resource_exhausted once the reader has spent the
+	// allowance UpdateNotificationSettings spends as well.
+	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
 }
 
 // NewNotificationServiceClient constructs a client for the publira.v1.NotificationService service.
@@ -113,6 +134,17 @@ type NotificationServiceHandler interface {
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)
+	// Turns off the email cell of NotificationPreferences that the token names,
+	// for the reader it names, without a session: the token is what a mail
+	// client's RFC 8058 one-click unsubscribe carries. The effect can only turn
+	// mail off, so a token presented again turns off what is already off and
+	// answers the same.
+	//
+	// A token that does not verify, that has expired, or that names another
+	// tenant is unauthenticated. A reader the token names who no longer has an
+	// account is not_found. resource_exhausted once the reader has spent the
+	// allowance UpdateNotificationSettings spends as well.
+	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
 }
 
 // RegisterNotificationServiceHandler registers svc as the publira.v1.NotificationService
@@ -126,6 +158,7 @@ func RegisterNotificationServiceHandler(server *connect.Server, svc Notification
 		connect.Method{Spec: notificationServiceMarkAllNotificationsAsReadSpec(), Handler: adapter.markAllNotificationsAsRead},
 		connect.Method{Spec: notificationServiceRegisterPushDeviceSpec(), Handler: adapter.registerPushDevice},
 		connect.Method{Spec: notificationServiceUnregisterPushDeviceSpec(), Handler: adapter.unregisterPushDevice},
+		connect.Method{Spec: notificationServiceUnsubscribeNotificationEmailSpec(), Handler: adapter.unsubscribeNotificationEmail},
 	)
 }
 
@@ -154,6 +187,10 @@ func (UnimplementedNotificationServiceHandler) RegisterPushDevice(context.Contex
 
 func (UnimplementedNotificationServiceHandler) UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.NotificationService.UnregisterPushDevice is not implemented")
+}
+
+func (UnimplementedNotificationServiceHandler) UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.NotificationService.UnsubscribeNotificationEmail is not implemented")
 }
 
 type notificationServiceClient struct {
@@ -203,6 +240,14 @@ func (c *notificationServiceClient) RegisterPushDevice(ctx context.Context, req 
 func (c *notificationServiceClient) UnregisterPushDevice(ctx context.Context, req *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error) {
 	var res v1.UnregisterPushDeviceResponse
 	if err := c.client.CallUnary(ctx, notificationServiceUnregisterPushDeviceSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *notificationServiceClient) UnsubscribeNotificationEmail(ctx context.Context, req *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error) {
+	var res v1.UnsubscribeNotificationEmailResponse
+	if err := c.client.CallUnary(ctx, notificationServiceUnsubscribeNotificationEmailSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -276,6 +321,18 @@ func (h notificationServiceHandler) unregisterPushDevice(ctx context.Context, _ 
 		return err
 	}
 	res, err := h.svc.UnregisterPushDevice(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h notificationServiceHandler) unsubscribeNotificationEmail(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UnsubscribeNotificationEmailRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UnsubscribeNotificationEmail(ctx, &req)
 	if err != nil {
 		return err
 	}

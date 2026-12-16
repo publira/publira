@@ -63,6 +63,13 @@ const (
 	// left open is unlikely to come with one.
 	StepUpTokenTTL = 15 * time.Minute
 
+	// EmailUnsubscribeTokenTTL is how long the unsubscribe URL of a
+	// notification mail keeps working. A reader unsubscribes from a mail long
+	// after it arrived, so it is far past the 30 days CAN-SPAM asks an
+	// unsubscribe to work for; a mail older than that still links the
+	// notification settings page.
+	EmailUnsubscribeTokenTTL = 365 * 24 * time.Hour
+
 	JWTIssuer = "publira"
 
 	AudiencePublic   = "public"
@@ -120,6 +127,11 @@ const (
 	// from the admin one so a re-authentication one console earned admits
 	// nothing at the other.
 	AudiencePlatformStepUp = "platform-step-up"
+	// AudienceEmailUnsubscribe marks the token a notification mail's
+	// unsubscribe URL carries, which turns off one of its reader's email cells
+	// without a session. It is presented in place of a session to that one
+	// RPC alone, and nothing that takes a session accepts it.
+	AudienceEmailUnsubscribe = "email-unsubscribe"
 )
 
 // AccessTokenClaims are the claims embedded in API access tokens.
@@ -134,6 +146,10 @@ type AccessTokenClaims struct {
 	// BoundSessionID names, on an AudienceAdminStepUp or AudiencePlatformStepUp
 	// token, the `jti` of the session it was earned on. Every other token leaves it empty.
 	BoundSessionID string `json:"sid,omitempty"`
+	// EmailCategory names, on an AudienceEmailUnsubscribe token, the
+	// notification category whose email cell it turns off. Every other token
+	// leaves it empty.
+	EmailCategory string `json:"cat,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -432,6 +448,53 @@ func (m *TokenManager) verifyStepUpToken(audience string, token string, session 
 		return errors.New("the step-up token predates a credentials change")
 	}
 	return nil
+}
+
+// IssueEmailUnsubscribeToken signs the token of the unsubscribe URL a
+// notification mail to the reader subjectPublicID names carries: what turns
+// off the email cell of category for that reader, on that tenant, without a
+// session. It carries no credentials version, because a password change says
+// nothing about which mail the reader wants.
+func (m *TokenManager) IssueEmailUnsubscribeToken(
+	subjectPublicID string,
+	tenantID string,
+	category string,
+	now time.Time,
+) (token string, expiresAt time.Time, err error) {
+	subjectPublicID = strings.TrimSpace(subjectPublicID)
+	if subjectPublicID == "" {
+		return "", time.Time{}, errors.New("subject is required")
+	}
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == "" {
+		return "", time.Time{}, errors.New("tenant is required")
+	}
+	category = strings.TrimSpace(category)
+	if category == "" {
+		return "", time.Time{}, errors.New("category is required")
+	}
+	return m.sign(AccessTokenClaims{
+		TenantID:      tenantID,
+		EmailCategory: category,
+	}, subjectPublicID, AudienceEmailUnsubscribe, "", EmailUnsubscribeTokenTTL, now)
+}
+
+// VerifyEmailUnsubscribeToken answers the claims of token when it is an
+// unsubscribe token this deployment signed and has not expired. Its subject,
+// tenant, and category are all present; which tenant and category they are is
+// the caller's to check.
+func (m *TokenManager) VerifyEmailUnsubscribeToken(token string) (*AccessTokenClaims, error) {
+	claims, err := m.verify(token, AudienceEmailUnsubscribe)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case strings.TrimSpace(claims.TenantID) == "":
+		return nil, errors.New("the unsubscribe token names no tenant")
+	case strings.TrimSpace(claims.EmailCategory) == "":
+		return nil, errors.New("the unsubscribe token names no category")
+	}
+	return claims, nil
 }
 
 func (m *TokenManager) issueScopedMediaToken(

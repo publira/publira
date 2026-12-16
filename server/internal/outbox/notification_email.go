@@ -37,6 +37,29 @@ const EventTypeDataExportReadyEmail = "data_export_ready_email"
 // notifications reach them on, linked from every notification mail.
 const notificationSettingsPath = "/settings/notifications"
 
+// unsubscribePath is the storefront route a notification mail's
+// List-Unsubscribe names, with the token that says whose email cell it turns
+// off. A mail client posts List-Unsubscribe=One-Click to it, which the route
+// hands to NotificationService.UnsubscribeNotificationEmail.
+const unsubscribePath = "/api/v1/unsubscribe"
+
+// emailCellCategories are the categories a reader's notification settings
+// keep an email cell for, which a mail's unsubscribe URL turns off. A row of
+// any other category is mailed whatever the reader's settings say, so its mail
+// offers no way out.
+var emailCellCategories = map[NotificationCategory]bool{
+	NotificationCategoryFollowedEpisodes: true,
+	NotificationCategoryFollowedCreators: true,
+	NotificationCategoryComments:         true,
+	NotificationCategoryAnnouncements:    true,
+}
+
+// EmailUnsubscribeSigner signs the token of a notification mail's unsubscribe
+// URL, as [auth.TokenManager] does.
+type EmailUnsubscribeSigner interface {
+	IssueEmailUnsubscribeToken(subjectPublicID, tenantID, category string, now time.Time) (string, time.Time, error)
+}
+
 // announcementsPath is where a mailed announcement takes the reader: the inbox,
 // as the bell's row does, because the row names no announcement of its own.
 const announcementsPath = "/announcements"
@@ -103,10 +126,37 @@ func queueNotificationEmailAs(ctx context.Context, q notificationEmailQueuer, ev
 }
 
 // notificationEmailLinks are the storefront links every notification mail
-// carries: the one its button opens, and the reader's notification settings.
+// carries: the one its button opens, the reader's notification settings, and
+// the URL that turns the mail off.
 type notificationEmailLinks struct {
 	tenant   dbmodels.Tenant
 	settings string
+	signer   EmailUnsubscribeSigner
+	now      time.Time
+}
+
+// unsubscribe answers the mail's List-Unsubscribe for row's reader: the URL
+// that turns off the email cell row's mail answers to, which a mail client
+// posts to in one click. Without a signer it answers the notification
+// settings page, where the reader signs in to turn the cell off, and no one
+// click. A row whose category has no email cell is a fault in the composer
+// that asked.
+func (l notificationEmailLinks) unsubscribe(row dbmodels.ListNotificationEmailRecipientsRow) (link string, oneClick bool, err error) {
+	if !emailCellCategories[NotificationCategory(row.Category)] {
+		return "", false, Permanent(fmt.Errorf("notification category %q has no email cell to unsubscribe from", row.Category))
+	}
+	if l.signer == nil {
+		return l.settings, false, nil
+	}
+	token, _, err := l.signer.IssueEmailUnsubscribeToken(row.UserPublicID, l.tenant.ID.String(), row.Category, l.now)
+	if err != nil {
+		return "", false, Permanent(fmt.Errorf("sign unsubscribe token: %w", err))
+	}
+	link, err = tenantSiteTokenURL(l.tenant, unsubscribePath, token)
+	if err != nil {
+		return "", false, fmt.Errorf("build unsubscribe url: %w", err)
+	}
+	return link, true, nil
 }
 
 func (l notificationEmailLinks) site(path string) (string, error) {
@@ -121,11 +171,14 @@ func (l notificationEmailLinks) site(path string) (string, error) {
 type notificationEmail struct {
 	template string
 	data     map[string]any
-	// unsubscribe is the notification settings page when a setting there
-	// would have kept the mail out, sent as the mail's List-Unsubscribe so a
-	// mail client can offer the way out beside the sender. Empty for a mail
-	// no setting keeps out, which names no way out it does not have.
+	// unsubscribe is where the email cell that would have kept the mail out
+	// is turned off, sent as the mail's List-Unsubscribe so a mail client can
+	// offer the way out beside the sender. Empty for a mail no setting keeps
+	// out, which names no way out it does not have.
 	unsubscribe string
+	// oneClick says unsubscribe takes the RFC 8058 one-click POST, without
+	// the reader signing in, so the mail carries List-Unsubscribe-Post too.
+	oneClick bool
 }
 
 // notificationEmailComposer words one recipient's mail from their row.
@@ -150,6 +203,10 @@ func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, link
 	if err != nil {
 		return notificationEmail{}, err
 	}
+	unsubscribe, oneClick, err := links.unsubscribe(row)
+	if err != nil {
+		return notificationEmail{}, err
+	}
 	return notificationEmail{
 		template: "reader_episode_published",
 		data: map[string]any{
@@ -158,7 +215,8 @@ func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, link
 			"series_title":  body.SeriesTitle,
 			"settings_url":  links.settings,
 		},
-		unsubscribe: links.settings,
+		unsubscribe: unsubscribe,
+		oneClick:    oneClick,
 	}, nil
 }
 
@@ -183,8 +241,13 @@ func announcementPostedEmail(row dbmodels.ListNotificationEmailRecipientsRow, li
 		},
 	}
 	if !everyone {
+		unsubscribe, oneClick, err := links.unsubscribe(row)
+		if err != nil {
+			return notificationEmail{}, err
+		}
 		email.data["settings_url"] = links.settings
-		email.unsubscribe = links.settings
+		email.unsubscribe = unsubscribe
+		email.oneClick = oneClick
 	}
 	return email, nil
 }
@@ -198,6 +261,10 @@ func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links
 	if err != nil {
 		return notificationEmail{}, err
 	}
+	unsubscribe, oneClick, err := links.unsubscribe(row)
+	if err != nil {
+		return notificationEmail{}, err
+	}
 	return notificationEmail{
 		template: "reader_comment_approved",
 		data: map[string]any{
@@ -206,7 +273,8 @@ func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links
 			"series_title":  body.SeriesTitle,
 			"settings_url":  links.settings,
 		},
-		unsubscribe: links.settings,
+		unsubscribe: unsubscribe,
+		oneClick:    oneClick,
 	}, nil
 }
 
@@ -320,7 +388,7 @@ func newNotificationEmailHandler(
 		if err != nil {
 			return fmt.Errorf("build notification settings url: %w", err)
 		}
-		links := notificationEmailLinks{tenant: delivery.tenant, settings: settingsURL}
+		links := notificationEmailLinks{tenant: delivery.tenant, settings: settingsURL, signer: cfg.Unsubscribe, now: time.Now()}
 
 		cursor, err := parseNotificationEmailCursor(event.ProgressCursor)
 		if err != nil {
@@ -470,7 +538,7 @@ func sendNotificationEmail(
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
-		mailHeaders{ListUnsubscribe: email.unsubscribe})
+		mailHeaders{ListUnsubscribe: email.unsubscribe, ListUnsubscribePost: email.oneClick})
 }
 
 // notificationEmailRequest brands one recipient's mail with the tenant it is

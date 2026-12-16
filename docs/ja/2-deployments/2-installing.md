@@ -2,8 +2,8 @@
 title: インストール
 description: 依存するサービスを用意するところから、最初の管理者がテナント管理画面にログインするまでの、Publiraを空の状態から稼働させる手順を説明します。
 published: 2026-10-29
-updated: 2026-12-14
-source_updated: 2026-12-14
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 このページでは、何もない状態から始めて、最初の管理者がテナント管理画面にログインできるようになるまでを説明します。手順は実行する順に並べ、それぞれの手順で何が決まるのかを添えています。各プロセスが読む環境変数の一覧と`publiractl`のすべてのフラグは、各手順からリンクしているリファレンスを参照してください。
@@ -53,7 +53,7 @@ Publiraには、自分だけが持つシークレットがいくつか必要で�
 | シークレット | 生成方法 | 設定先 | 保護するもの |
 | --- | --- | --- | --- |
 | シークレットの暗号化キー | `PUBLIRA_SECRET_ENCRYPTION_KEYS`に`k1:$(openssl rand -base64 32)`を、`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`に`k1`を設定 | `publira server`、`publira worker`、`publiractl` | Publiraが保存するすべての認証情報。SMTPのパスワード、オブジェクトストレージのシークレットキー、検索エンジンのパスワード、Web Pushの秘密鍵と、各テナントの決済、プッシュ通知、ログインの認証情報です |
-| アクセストークンの署名キー | `openssl rand -base64 32`の値を`PUBLIRA_AUTH_JWT_SECRET`に設定 | `publira server` | ログイン中のすべてのセッション。このキーを持つ人は、任意のユーザーのトークンに署名して、そのユーザーとしてすべてのAPIを呼び出せます |
+| アクセストークンの署名キー | `openssl rand -base64 32`の値を`PUBLIRA_AUTH_JWT_SECRET`に設定 | `publira server`、`publira worker` | ログイン中のすべてのセッションと、すべての通知メールの配信停止リンク。このキーを持つ人は、任意のユーザーのトークンに署名して、そのユーザーとしてすべてのAPIを呼び出せます |
 | Webアプリごとのセッションキー | `openssl rand -base64 32`の値を各アプリの`PUBLIRA_AUTH_SECRET`に設定 | `web-storefront`と`web-admin`に1つずつ | ユーザーのアクセストークンを入れるセッションCookie。2つのアプリで同じ値を使っても、別々の値にしても構いません |
 | キャッシュ再検証トークン | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`、`web-admin`の`PUBLIRA_REVALIDATE_TOKEN` | データが変わったあと、Webアプリのキャッシュ済みページを破棄させるためにサーバーが呼び出すエンドポイント。このトークンがないとサーバーは何も送らず、Webアプリは変更前にキャッシュした内容を返し続けます。32バイト未満のトークンでは、`publira server`と`publira worker`が起動時にエラーで停止します |
 | Webサービストークン | `openssl rand -base64 32`の値を`PUBLIRA_WEB_SERVICE_TOKEN`に設定 | `publira server`と`web-admin` | 管理画面がスタッフ個人としてではなく管理画面自身として行う読み取り。どのスタッフにも同じ内容を表示するカタログの一覧などがこれにあたり、全員分を1回のキャッシュで済ませられます。このトークンがないと`web-admin`は起動しません。`publira server`は32バイト未満のトークンを受け付けず、起動時にエラーで停止します |

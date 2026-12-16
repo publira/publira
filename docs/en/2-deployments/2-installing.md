@@ -2,7 +2,7 @@
 title: Installing
 description: Bring an empty install into service, from the services it depends on to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 This page takes an install from nothing to a tenant console its first administrator signs in to. It follows the order the steps have to run in and explains what each one decides; the full list of variables each process reads, and every flag of `publiractl`, stay in the reference linked from each step.
@@ -36,7 +36,7 @@ An install needs a handful of secrets that only you hold. Generate a fresh set f
 | Secret | Generate it with | Set on | What it protects |
 | --- | --- | --- | --- |
 | The secret encryption keys | `k1:$(openssl rand -base64 32)` as `PUBLIRA_SECRET_ENCRYPTION_KEYS`, and `k1` as `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `publira server`, `publira worker`, `publiractl` | Every credential the install stores: the SMTP password, the object store's secret key, the search engine's password, the Web Push private key, and each tenant's payment, push, and sign-in credentials |
-| The access token signing key | `openssl rand -base64 32` as `PUBLIRA_AUTH_JWT_SECRET` | `publira server` | Every signed-in session. Whoever holds it can sign a token for any user and call every API as them |
+| The access token signing key | `openssl rand -base64 32` as `PUBLIRA_AUTH_JWT_SECRET` | `publira server` and `publira worker` | Every signed-in session, and the unsubscribe link in every notification mail. Whoever holds it can sign a token for any user and call every API as them |
 | Each web app's session key | `openssl rand -base64 32` as that app's `PUBLIRA_AUTH_SECRET` | `web-storefront` and `web-admin`, one each | The session cookie, which carries the user's access token. The two apps may share one, but need not |
 | The cache revalidation token | `openssl rand -hex 32` | `publira server`, `publira worker`, `web-storefront`, and `web-admin` as `PUBLIRA_REVALIDATE_TOKEN` | The endpoint the servers call to drop a web app's cached pages after a change. Without it the servers send nothing, and the web apps keep serving what they cached before the change. `publira server` and `publira worker` do not start on one shorter than 32 bytes |
 | The web service token | `openssl rand -base64 32` as `PUBLIRA_WEB_SERVICE_TOKEN` | `publira server` and `web-admin` | The reads the console makes as itself rather than as one of its staff, such as the catalog lists every staff member sees alike, so it can cache them once for all of them. `web-admin` does not start without it, and `publira server` does not start on one shorter than 32 bytes |

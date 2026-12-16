@@ -2,8 +2,8 @@
 title: セキュリティ
 description: Publiraがテナント同士と認証情報をどう分けているか、各シークレットをどこに置いてよいか、脆弱性をどう報告するかを説明します。
 published: 2026-10-29
-updated: 2026-12-10
-source_updated: 2026-12-10
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 Publiraには、すべてのテナントの決済プロバイダとメールサーバーの認証情報、すべての読者の個人情報、それらを暗号化する鍵が保存されています。このページでは、これらを守るオペレーターに向けて、Publiraが何によってデータを分けているかと、各シークレットをどこに置いてよいかを説明します。シークレットの入れ替え方、2段階認証と監査ログで得られるもの、前段に置くWAFとレート制限の設定は、[このセクションのページ](#このセクションの内容)で説明します。
@@ -35,7 +35,7 @@ Publiraには、すべてのテナントの決済プロバイダとメールサ�
 | シークレット | 設定する場所 | 設定してはいけない場所 | 持っている者にできること |
 | --- | --- | --- | --- |
 | シークレットの暗号化キー | `publira server`、`publira worker`、`publiractl` | Webアプリ | データベースのコピーがあれば、保存されているすべての認証情報を復号できる |
-| アクセストークンの署名キー (`PUBLIRA_AUTH_JWT_SECRET`) | `publira server` | それ以外のすべて | どの読者、スタッフ、オペレーターのセッションにも署名できる |
+| アクセストークンの署名キー (`PUBLIRA_AUTH_JWT_SECRET`) | `publira server`、`publira worker` | それ以外のすべて | どの読者、スタッフ、オペレーターのセッションにも署名できる |
 | 各Webアプリのセッションキー (`PUBLIRA_AUTH_SECRET`) | そのWebアプリ | `publira server`、`publira worker` | そのアプリのセッションCookieを読み取ったり偽造したりできる。セッションCookieにはユーザーのアクセストークンが入っている |
 | キャッシュ再検証トークン | `publira server`、`publira worker`、すべてのWebアプリ | `publiractl` | キャッシュされたどのページでも、何度でも破棄できる |
 | Webサービストークン | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | 非公開のシリーズを含むすべてのテナントの作品を読み取れる |

@@ -184,10 +184,44 @@ func TestBuildMessageWritesTheUnsubscribeURLAMailNames(t *testing.T) {
 	if got, want := parsed.Header.Get("List-Unsubscribe"), "<https://aoto.example.test/settings/notifications>"; got != want {
 		t.Errorf("List-Unsubscribe = %q, want %q", got, want)
 	}
-	// The settings page asks the reader to sign in, which is not the POST
-	// RFC 8058 promises a mail client will unsubscribe with by itself.
+	// A URL that asks for a page in between is not the POST RFC 8058 promises
+	// a mail client will unsubscribe with by itself.
 	if got := parsed.Header.Get("List-Unsubscribe-Post"); got != "" {
 		t.Errorf("List-Unsubscribe-Post = %q, want no one-click header", got)
+	}
+}
+
+func TestBuildMessageWritesTheOneClickUnsubscribeAMailOffers(t *testing.T) {
+	const unsubscribe = "https://aoto.example.test/api/v1/unsubscribe?token=a.b.c"
+	tests := map[string]struct {
+		email RenderedEmail
+		want  string
+	}{
+		"one click with its url": {
+			email: RenderedEmail{ListUnsubscribe: unsubscribe, ListUnsubscribePost: true},
+			want:  "List-Unsubscribe=One-Click",
+		},
+		"one click without a url": {
+			email: RenderedEmail{ListUnsubscribePost: true},
+			want:  "",
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			tc.email.Subject = "New episode"
+			tc.email.Text = "Read it now."
+			message, err := buildMessage(emailsettings.SMTPSettings{FromAddress: "from@example.com"}, "to@example.com", tc.email)
+			if err != nil {
+				t.Fatalf("buildMessage: %v", err)
+			}
+			parsed, err := mail.ReadMessage(strings.NewReader(message))
+			if err != nil {
+				t.Fatalf("ReadMessage: %v", err)
+			}
+			if got := parsed.Header.Get("List-Unsubscribe-Post"); got != tc.want {
+				t.Errorf("List-Unsubscribe-Post = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 

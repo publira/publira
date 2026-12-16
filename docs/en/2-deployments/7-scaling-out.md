@@ -2,7 +2,7 @@
 title: Scaling out
 description: What to run more of when an install outgrows what it started on, what every copy has to share, and the parts that do not scale out.
 published: 2026-10-22
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 
 An install that has become slow, or is about to grow, gets more of the processes it already runs: more copies of the busy ones, `publira server` split by the traffic it answers, and `publira worker` split by the work it does. This page says which processes can run more than once and what has to be in place before they do, where the load of an install goes, how far `publira server` can be split, how `publira worker` is split, what the database has to accept as the copies multiply, how the readers' catalog reads and the worker's daily rebuilds move to a replica of the database, and which parts no number of copies relieves. It applies on any platform: [Kubernetes](./5-kubernetes/index.md) and [Amazon ECS on Fargate](./6-ecs-fargate/index.md) have the manifests and commands.
@@ -12,7 +12,7 @@ An install that has become slow, or is about to grow, gets more of the processes
 Every long-lived process may run any number of copies: `publira server`, `publira worker`, `web-storefront`, `web-admin`, `web-platform`, and `email-renderer`. None of them keeps state of its own that a second copy would need:
 
 - **What an install stores is in PostgreSQL and the object store.** Every row is in the database and every uploaded image in the bucket, so a copy started anywhere serves the same install.
-- **A session is a cookie.** A web app seals the reader's or the staff member's session into an encrypted cookie the browser sends back with every request, and the API checks the access token inside it on every call. Any copy of the app opens a session another copy issued, so the edge needs no sticky sessions. Every copy of one app therefore needs the same `PUBLIRA_AUTH_SECRET`, and every copy of `publira server` the same `PUBLIRA_AUTH_JWT_SECRET` and secret encryption keys.
+- **A session is a cookie.** A web app seals the reader's or the staff member's session into an encrypted cookie the browser sends back with every request, and the API checks the access token inside it on every call. Any copy of the app opens a session another copy issued, so the edge needs no sticky sessions. Every copy of one app therefore needs the same `PUBLIRA_AUTH_SECRET`, and every copy of `publira server` the same `PUBLIRA_AUTH_JWT_SECRET` and secret encryption keys. Every copy of `publira worker` takes the same `PUBLIRA_AUTH_JWT_SECRET` as well, since the server verifies the unsubscribe links the worker signs into notification mail.
 - **The settings are read from the database, not from the process.** A saved platform policy reaches every running copy of `publira server` within ten seconds, and a saved object store or search engine reaches every copy of the server and the worker within 30 seconds. Saving a setting therefore needs no restart, and no copy is left on the old value.
 - **What the copies share at run time is in Valkey.** The rate limit counters, the converted images, and the web apps' page cache are kept there rather than in a process's memory, as [What has to be shared first](#what-has-to-be-shared-first) describes.
 

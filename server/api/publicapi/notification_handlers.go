@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/push"
@@ -509,4 +511,87 @@ func notificationMarkedCount(marked int64) (int32, error) {
 		return 0, connect.NewError(connect.CodeInternal, "internal server error")
 	}
 	return int32(marked), nil
+}
+
+// notificationEmailCategories maps the category an unsubscribe token names to
+// the email cell it turns off, and to the name the response gives that cell.
+var notificationEmailCategories = map[outbox.NotificationCategory]publirav1.NotificationEmailCategory{
+	outbox.NotificationCategoryFollowedEpisodes: publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES,
+	outbox.NotificationCategoryFollowedCreators: publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS,
+	outbox.NotificationCategoryComments:         publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_COMMENTS,
+	outbox.NotificationCategoryAnnouncements:    publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS,
+}
+
+// unsubscribeEmailCells is the update that turns category's email cell off and
+// leaves every other cell as it is stored.
+func unsubscribeEmailCells(category publirav1.NotificationEmailCategory) notificationEmailCells {
+	off := sql.NullBool{Bool: false, Valid: true}
+	var cells notificationEmailCells
+	switch category {
+	case publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES:
+		cells.followedEpisodes = off
+	case publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS:
+		cells.followedCreators = off
+	case publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_COMMENTS:
+		cells.comments = off
+	case publirav1.NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS:
+		cells.announcements = off
+	}
+	return cells
+}
+
+// UnsubscribeNotificationEmail turns off the email cell a notification mail's
+// unsubscribe token names, for the reader it names, without a session. The
+// token is the whole of the credential, so it is verified, and held to the
+// tenant the request was made on, before anything is read about the reader.
+// The update writes the one cell and nothing else, so a token presented again
+// writes the same off and cannot turn anything on.
+func (s *apiServer) UnsubscribeNotificationEmail(
+	ctx context.Context,
+	req *publirav1.UnsubscribeNotificationEmailRequest,
+) (*publirav1.UnsubscribeNotificationEmailResponse, error) {
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	invalidToken := connect.NewError(connect.CodeUnauthenticated, "the unsubscribe token is not valid")
+	if s.tokens == nil {
+		return nil, invalidToken
+	}
+	claims, err := s.tokens.VerifyEmailUnsubscribeToken(req.GetToken())
+	if err != nil || claims.TenantID != tenant.ID.String() {
+		return nil, invalidToken
+	}
+	category, ok := notificationEmailCategories[outbox.NotificationCategory(claims.EmailCategory)]
+	if !ok {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("the unsubscribe token names category %q, which has no email cell", claims.EmailCategory))
+	}
+	user, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
+		PublicID: claims.Subject,
+		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, connect.NewError(connect.CodeNotFound, "reader not found")
+	}
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to get user by public id", err, "tenant_id", tenant.ID.String(), "public_id", claims.Subject)
+	}
+	if err := s.chargeReaderAction(ctx, actionUpdateNotificationSettings, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
+	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+		return nil, err
+	}
+	cells := unsubscribeEmailCells(category)
+	if _, err := s.queriesFor(ctx).UpsertUserNotificationSettings(ctx, dbmodels.UpsertUserNotificationSettingsParams{
+		TenantID:                     tenant.ID,
+		UserID:                       user.ID,
+		FollowedEpisodesEmailEnabled: cells.followedEpisodes,
+		FollowedCreatorsEmailEnabled: cells.followedCreators,
+		CommentsEmailEnabled:         cells.comments,
+		AnnouncementsEmailEnabled:    cells.announcements,
+	}); err != nil {
+		return nil, s.internalDBError(ctx, "failed to unsubscribe from notification email", err, "user_id", user.ID.String())
+	}
+	return &publirav1.UnsubscribeNotificationEmailResponse{Category: category}, nil
 }

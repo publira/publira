@@ -18,6 +18,7 @@ import (
 
 	"github.com/publira/publira/server/api/publicapi"
 	"github.com/publira/publira/server/internal/appstore"
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/fcmsettings"
@@ -33,6 +34,7 @@ import (
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/redisurl"
 	"github.com/publira/publira/server/internal/revalidate"
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -197,6 +199,9 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 
 	var webhookAllowedAddresses, smtpAllowedAddresses []netip.Prefix
 	var platformAppURL *url.URL
+	// Declared as the interface and set only from a manager that was built,
+	// the typed-nil guard the cache recorder below has as well.
+	var unsubscribe outbox.EmailUnsubscribeSigner
 	if queues.outbox {
 		// The Outbox drain builds the links in the mail it sends, so a value no
 		// link can be built on is refused here rather than by every mail event
@@ -222,6 +227,28 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		smtpAllowedAddresses, err = publicaddr.ParseAllowed(os.Getenv("PUBLIRA_SMTP_ALLOWED_ADDRESSES"))
 		if err != nil {
 			return half{}, failed("PUBLIRA_SMTP_ALLOWED_ADDRESSES is invalid", err)
+		}
+		// A notification mail a reader can turn off carries a one-click
+		// unsubscribe URL that the server verifies, so the drain signs it with
+		// the server's key. An install upgraded from a release whose worker
+		// never read the key keeps starting without it, and its mail names the
+		// notification settings page instead, until #7613 requires it; a key
+		// that is set is held to what the server holds it to.
+		secret, lookupErr := secretenv.Lookup("PUBLIRA_AUTH_JWT_SECRET")
+		if lookupErr != nil {
+			return half{}, failed("failed to load the access token signing key", lookupErr)
+		}
+		if secret == "" {
+			logger.Warn("notification mail offers no one-click unsubscribe",
+				"reason", "PUBLIRA_AUTH_JWT_SECRET is not set",
+			)
+		} else {
+			var tokens *auth.TokenManager
+			tokens, err = auth.NewTokenManagerFromEnv()
+			if err != nil {
+				return half{}, failed("failed to load the access token signing key", err)
+			}
+			unsubscribe = tokens
 		}
 	}
 
@@ -387,6 +414,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		Renderer:  resolveEmailRenderer(logger),
 
 		PlatformAppURL: platformAppURL,
+		Unsubscribe:    unsubscribe,
 	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},

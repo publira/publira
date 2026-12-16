@@ -2,8 +2,8 @@
 title: 横向扩展
 description: 当安装实例超出最初的规模时应增加哪些进程、所有副本必须共享什么，以及哪些部分无法横向扩展。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 安装实例变慢或即将增长时，要增加的是它已经在运行的进程：为繁忙的进程增加副本，按所响应的流量拆分`publira server`，按所做的工作拆分`publira worker`。本页说明哪些进程可以运行多个副本以及在此之前必须准备好什么、安装实例的负载落在哪里、`publira server`可以拆分到什么程度、`publira worker`如何拆分、随着副本增加数据库必须能接受什么、读者的目录读取和worker进程的每日重建如何转到数据库的只读副本上，以及哪些部分无论增加多少副本都无法缓解。本页适用于任何平台：[Kubernetes](./5-kubernetes/index.md)和[Fargate上的Amazon ECS](./6-ecs-fargate/index.md)给出了清单和命令。
@@ -13,7 +13,7 @@ source_updated: 2026-12-08
 每个常驻进程都可以运行任意数量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`和`email-renderer`。它们都不在自身保存第二个副本会需要的状态：
 
 - **安装实例存储的内容都在PostgreSQL和对象存储中**。每一行数据都在数据库中，每一张上传的图片都在存储桶中，因此在任何地方启动的副本都服务于同一个安装实例。
-- **会话是一个Cookie**。Web应用把读者或工作人员的会话封装进一个加密的Cookie，浏览器在每次请求时都会将其发回，API在每次调用时都会检查其中的访问令牌。应用的任何副本都能打开另一个副本签发的会话，因此边缘不需要会话粘滞。所以同一个应用的每个副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每个副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`和密钥加密密钥。
+- **会话是一个Cookie**。Web应用把读者或工作人员的会话封装进一个加密的Cookie，浏览器在每次请求时都会将其发回，API在每次调用时都会检查其中的访问令牌。应用的任何副本都能打开另一个副本签发的会话，因此边缘不需要会话粘滞。所以同一个应用的每个副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每个副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`和密钥加密密钥。`publira worker`的每个副本也需要相同的`PUBLIRA_AUTH_JWT_SECRET`，因为`publira server`要验证`publira worker`签名并放入通知邮件的退订链接。
 - **设置从数据库读取，而不是从进程读取**。保存的平台策略会在十秒内到达`publira server`的每个运行中的副本，保存的对象存储或搜索引擎设置会在30秒内到达服务器和worker进程的每个副本。因此保存设置无需重启，也不会有副本停留在旧值上。
 - **副本在运行时共享的内容都在Valkey中**。速率限制计数器、转换后的图片以及Web应用的页面缓存都保存在那里，而不是保存在进程的内存中，详见[必须先共享的内容](#必须先共享的内容)。
 

@@ -402,6 +402,38 @@ func TestWorkerRefusesAPlatformAppURLThatIsNotOne(t *testing.T) {
 	}
 }
 
+// A worker upgraded from a release that never gave it PUBLIRA_AUTH_JWT_SECRET
+// keeps starting without it, and says that its notification mail offers no
+// one-click unsubscribe, until #7613 makes the key required.
+func TestWorkerStartsWithoutTheAccessTokenSigningKey(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	secrets := testutil.DeploymentSecrets()
+	delete(secrets, "PUBLIRA_AUTH_JWT_SECRET")
+	p := testutil.StartMain(t, testutil.Env(secrets, map[string]string{
+		"PUBLIRA_WORKER_DB_URL":        pg.OutboxURL,
+		"PUBLIRA_TICKER_DB_URL":        pg.TickerURL,
+		"PUBLIRA_CONTENT_STATS_DB_URL": pg.ContentStatsURL,
+		"PUBLIRA_WORKER_ADDR":          anyLoopbackPort,
+	}, revalidationWithoutPlatformConsole()), "worker")
+	p.WaitReady(t, listenerURL(t, p, "worker")+"/readyz")
+	p.WaitOutput(t, regexp.MustCompile(`level=WARN msg="notification mail offers no one-click unsubscribe".*PUBLIRA_AUTH_JWT_SECRET is not set`))
+}
+
+// A key that is set is held to what the server holds it to, so a worker given
+// one too short to sign with refuses to start rather than mailing without it.
+func TestWorkerRefusesAnAccessTokenSigningKeyItCannotSignWith(t *testing.T) {
+	code, output := testutil.RunMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+		"PUBLIRA_AUTH_JWT_SECRET": "too-short",
+	}, revalidationWithoutPlatformConsole()), "worker")
+	if code == 0 {
+		t.Fatalf("exit code = 0, want a failure; output:\n%s", output)
+	}
+	if !strings.Contains(output, "PUBLIRA_AUTH_JWT_SECRET") {
+		t.Fatalf("output does not name PUBLIRA_AUTH_JWT_SECRET:\n%s", output)
+	}
+}
+
 // The worker starts on the same footing. Object storage is not among what it
 // needs either: the orphan image sweep is the only job that needs a bucket,
 // and it resolves one from the platform's settings when a run starts.

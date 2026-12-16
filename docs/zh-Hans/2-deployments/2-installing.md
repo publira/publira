@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-14
-source_updated: 2026-12-14
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -37,7 +37,7 @@ source_updated: 2026-12-14
 | 密钥 | 生成方式 | 设置在 | 保护的内容 |
 | --- | --- | --- | --- |
 | 密钥加密密钥 | `k1:$(openssl rand -base64 32)`作为`PUBLIRA_SECRET_ENCRYPTION_KEYS`，`k1`作为`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` | `publira server`、`publira worker`、`publiractl` | 安装实例存储的所有凭据：SMTP密码、对象存储的私有密钥、搜索引擎的密码、Web Push私钥，以及每个租户的支付、推送和登录凭据 |
-| 访问令牌签名密钥 | `openssl rand -base64 32`作为`PUBLIRA_AUTH_JWT_SECRET` | `publira server` | 每个已登录的会话。持有它的人可以为任意用户签发令牌，并以该用户的身份调用所有API |
+| 访问令牌签名密钥 | `openssl rand -base64 32`作为`PUBLIRA_AUTH_JWT_SECRET` | `publira server`和`publira worker` | 每个已登录的会话，以及每封通知邮件中的退订链接。持有它的人可以为任意用户签发令牌，并以该用户的身份调用所有API |
 | 每个Web应用的会话密钥 | `openssl rand -base64 32`作为该应用的`PUBLIRA_AUTH_SECRET` | `web-storefront`和`web-admin`，各一个 | 携带用户访问令牌的会话Cookie。两个应用可以共用一个，但不是必须 |
 | 缓存重新验证令牌 | `openssl rand -hex 32` | `publira server`、`publira worker`、`web-storefront`和`web-admin`，作为`PUBLIRA_REVALIDATE_TOKEN` | 服务器在发生更改后调用、用于丢弃Web应用已缓存页面的端点。没有它，服务器不会发送任何请求，Web应用会继续提供更改前缓存的内容。短于32字节时，`publira server`和`publira worker`不会启动 |
 | Web服务令牌 | `openssl rand -base64 32`作为`PUBLIRA_WEB_SERVICE_TOKEN` | `publira server`和`web-admin` | 控制台以自身身份而不是以某位工作人员的身份进行的读取，例如所有工作人员看到的都相同的目录列表，这样它就可以为所有人只缓存一次。没有它，`web-admin`不会启动；短于32字节时，`publira server`不会启动 |
