@@ -58,6 +58,21 @@ func TestStripQuoted(t *testing.T) {
 			want: "Here is what I see:",
 		},
 		{
+			name: "a line ending in a colon below a line of the reader's own that holds an address",
+			text: "My account is reader@example.com\nThis is what I see:\n> Error: could not load the episode",
+			want: "My account is reader@example.com\nThis is what I see:",
+		},
+		{
+			name: "an attribution that names no address",
+			text: "It works now.\n\nOn 10/5/26 18:30, Example wrote:\n> Please try again.",
+			want: "It works now.",
+		},
+		{
+			name: "a forwarded message separator",
+			text: "See the mail below.\n\n---------- Forwarded message ---------\nFrom: Example <contact@reply.example.com>\nDate: Mon, Oct 5, 2026\n\nPlease try again.",
+			want: "See the mail below.",
+		},
+		{
 			name: "nothing but a quotation",
 			text: "> Please try again.",
 			want: "",
