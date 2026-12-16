@@ -642,6 +642,7 @@
         "coin_pack_created": "코인 팩 생성",
         "coin_pack_updated": "코인 팩 수정",
         "coin_pack_retired": "코인 팩 판매 종료",
+        "coin_packs_reordered": "코인 팩 순서 변경",
         "promotion_code_created": "프로모션 코드 생성",
         "promotion_code_updated": "프로모션 코드 수정",
         "promotion_code_paused": "프로모션 코드 일시 중지",

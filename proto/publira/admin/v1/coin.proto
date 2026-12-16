@@ -188,6 +188,27 @@ message RetireCoinPackRequest {
 
 message RetireCoinPackResponse {}
 
+// Writes the order the tenant sells its packs in, and only that: each pack's
+// sort_order becomes its position in coin_pack_ids, counted from 1, and every
+// other field of every pack stays as it is. Either every pack moves or none
+// does, and an order the same as expected_coin_pack_ids writes nothing.
+message ReorderCoinPacksRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Desired order after the write, by primary key. Must be a permutation of
+  // expected_coin_pack_ids.
+  repeated string coin_pack_ids = 2;
+  // The order the client read before composing coin_pack_ids: every pack the
+  // tenant has not retired, as ListCoinPacks lists them. The RPC locks those
+  // packs, re-reads the current order, and rejects the write with
+  // failed_precondition when this no longer matches.
+  repeated string expected_coin_pack_ids = 3;
+}
+
+// Every pack the tenant has not retired, in their new order.
+message ReorderCoinPacksResponse {
+  repeated CoinPack packs = 1;
+}
+
 service AdminCoinService {
   // Minimum role: tenant_auditor.
   rpc GetTenantCoinSettings(GetTenantCoinSettingsRequest) returns (GetTenantCoinSettingsResponse) {}
@@ -201,4 +222,6 @@ service AdminCoinService {
   rpc UpdateCoinPack(UpdateCoinPackRequest) returns (UpdateCoinPackResponse) {}
   // Minimum role: tenant_admin.
   rpc RetireCoinPack(RetireCoinPackRequest) returns (RetireCoinPackResponse) {}
+  // Minimum role: tenant_admin.
+  rpc ReorderCoinPacks(ReorderCoinPacksRequest) returns (ReorderCoinPacksResponse) {}
 }

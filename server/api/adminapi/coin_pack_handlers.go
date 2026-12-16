@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"math"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -321,4 +322,93 @@ func (s *adminServer) RetireCoinPack(
 	}
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.RetireCoinPackResponse{}, nil
+}
+
+func (s *adminServer) ReorderCoinPacks(
+	ctx context.Context,
+	req *publiraadminv1.ReorderCoinPacksRequest,
+) (*publiraadminv1.ReorderCoinPacksResponse, error) {
+	session, err := s.requireTenantAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	order, expected, err := reorderIDs(
+		reorderList{req.CoinPackIds, "coin_pack_ids"},
+		reorderList{req.ExpectedCoinPackIds, "expected_coin_pack_ids"},
+		"coin pack",
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin reorder coin packs transaction", err, "tenant_id", tenant.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+	queries := s.queriesFor(txCtx)
+
+	// Locking the tenant as a create does keeps a pack created meanwhile from
+	// joining the list after the comparison below, and locking every pack
+	// keeps an update or a retire from moving one or taking it away.
+	if _, err := queries.LockTenantForCoinPacks(txCtx, tenant.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock the tenant for a coin pack reorder", err, "tenant_id", tenant.ID.String())
+	}
+	if err := queries.LockCoinPacksForTenant(txCtx, tenant.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock coin packs for reorder", err, "tenant_id", tenant.ID.String())
+	}
+	current, err := queries.ListCoinPacksForTenant(txCtx, tenant.ID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list coin packs for reorder", err, "tenant_id", tenant.ID.String())
+	}
+	currentOrder := make([]string, 0, len(current))
+	for _, row := range current {
+		currentOrder = append(currentOrder, row.ID.String())
+	}
+	if !slices.Equal(currentOrder, expected) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "coin pack order has changed")
+	}
+	// An order that moves nothing writes nothing: like an update that stores
+	// nothing new, it is not a change to answer for in the audit log.
+	var owed revalidate.Owed
+	if !slices.Equal(order, expected) {
+		for index, key := range order {
+			if err := queries.UpdateCoinPackSortOrder(txCtx, dbmodels.UpdateCoinPackSortOrderParams{
+				TenantID:  tenant.ID,
+				ID:        uuid.MustParse(key),
+				SortOrder: int32(index + 1),
+			}); err != nil {
+				return nil, s.internalDBError(ctx, "failed to update coin pack sort order", err, "tenant_id", tenant.ID.String(), "coin_pack_id", key)
+			}
+		}
+		if err := s.writeTenantSettingAuditOn(txCtx, tenant, session, "coin_packs_reordered", "coin_pack", tenant.PublicID); err != nil {
+			return nil, err
+		}
+		if owed, err = s.reval.Record(txCtx, queries, tenant.ID, coinSettingsRevalidateTags(tenant.ID)); err != nil {
+			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for a coin pack reorder", err, "tenant_id", tenant.ID.String())
+		}
+	}
+	rows, err := queries.ListCoinPacksForTenant(txCtx, tenant.ID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list coin packs", err, "tenant_id", tenant.ID.String())
+	}
+	currency, err := s.tenantCurrency(txCtx, tenant.ID)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit reorder coin packs", err, "tenant_id", tenant.ID.String())
+	}
+	s.reval.Send(ctx, owed)
+
+	packs := make([]*publiraadminv1.CoinPack, 0, len(rows))
+	for _, row := range rows {
+		packs = append(packs, coinPackToProto(row, currency))
+	}
+	return &publiraadminv1.ReorderCoinPacksResponse{Packs: packs}, nil
 }

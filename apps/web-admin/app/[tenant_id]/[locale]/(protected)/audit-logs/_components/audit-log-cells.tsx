@@ -524,6 +524,10 @@ const coinActionName = (action: string) => {
       return <Message message="admin.audit.actions.coin_pack_retired" />;
     }
 
+    case "coin_packs_reordered": {
+      return <Message message="admin.audit.actions.coin_packs_reordered" />;
+    }
+
     default: {
       return null;
     }

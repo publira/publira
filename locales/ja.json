@@ -642,6 +642,7 @@
         "coin_pack_created": "コインパック作成",
         "coin_pack_updated": "コインパック更新",
         "coin_pack_retired": "コインパック販売終了",
+        "coin_packs_reordered": "コインパックの並べ替え",
         "promotion_code_created": "プロモーションコード作成",
         "promotion_code_updated": "プロモーションコード更新",
         "promotion_code_paused": "プロモーションコード一時停止",

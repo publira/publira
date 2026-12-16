@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"connectrpc.com/connect/v2/connectproto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
@@ -670,6 +671,22 @@ func TestDBCoinPackWritesDropTheCachedCoins(t *testing.T) {
 		})
 	}
 
+	another := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, Price: 480, SortOrder: 3, OnSale: true})
+	env.takeRevalidatedTags(t, f.admin.Tenant)
+	order := []string{pack.GetId(), another.GetId()}
+	if _, err := f.reorderPacks(order, order); err != nil {
+		t.Fatalf("reorder the packs to the order they have: %v", err)
+	}
+	if got := env.takeRevalidatedTags(t, f.admin.Tenant); len(got) != 0 {
+		t.Fatalf("invalidations recorded by an unchanged order = %v, want none", got)
+	}
+	if _, err := f.reorderPacks([]string{another.GetId(), pack.GetId()}, order); err != nil {
+		t.Fatalf("ReorderCoinPacks: %v", err)
+	}
+	if got := env.takeRevalidatedTags(t, f.admin.Tenant); !slices.Equal(got, want) {
+		t.Fatalf("invalidations recorded by a reorder = %v, want %v", got, want)
+	}
+
 	if _, err := env.coinClient().RetireCoinPack(f.ctx(), &publiraadminv1.RetireCoinPackRequest{Tenant: f.admin.tenantContext(), CoinPackId: pack.GetId()}); err != nil {
 		t.Fatalf("RetireCoinPack: %v", err)
 	}
@@ -704,4 +721,190 @@ func TestDBCoinPackWritesRefuseAnotherTenantsPack(t *testing.T) {
 			return err
 		})
 	})
+}
+
+func (f *coinFixture) reorderPacks(order, expected []string) ([]*publiraadminv1.CoinPack, error) {
+	reordered, err := f.env.coinClient().ReorderCoinPacks(f.ctx(), &publiraadminv1.ReorderCoinPacksRequest{
+		Tenant:              f.admin.tenantContext(),
+		CoinPackIds:         order,
+		ExpectedCoinPackIds: expected,
+	})
+	return reordered.GetPacks(), err
+}
+
+func coinPackIDs(packs []*publiraadminv1.CoinPack) []string {
+	ids := make([]string, 0, len(packs))
+	for _, pack := range packs {
+		ids = append(ids, pack.GetId())
+	}
+	return ids
+}
+
+// A reorder writes each pack's position and nothing else, a sold pack's
+// included, and is one entry in the audit log however many packs it moves.
+func TestDBReorderCoinPacksWritesOnlyThePositions(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	small := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, Price: 100, SortOrder: 1, OnSale: true})
+	medium := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, BonusCoins: 20, Price: 480, SortOrder: 5, OnSale: false})
+	large := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 1000, BonusCoins: 100, Price: 900, SortOrder: 9, OnSale: true})
+	if _, err := f.env.PG.DB.ExecContext(context.Background(), `UPDATE tenant_coin_packs SET first_sold_at = now() WHERE id = $1`, large.GetId()); err != nil {
+		t.Fatalf("record a sale of the large pack: %v", err)
+	}
+	before := f.listPacks(t)
+
+	order := []string{large.GetId(), small.GetId(), medium.GetId()}
+	reordered, err := f.reorderPacks(order, coinPackIDs(before))
+	if err != nil {
+		t.Fatalf("ReorderCoinPacks: %v", err)
+	}
+	if got := coinPackIDs(reordered); !slices.Equal(got, order) {
+		t.Fatalf("answered order = %v, want %v", got, order)
+	}
+	listed := f.listPacks(t)
+	if got := coinPackIDs(listed); !slices.Equal(got, order) {
+		t.Fatalf("listed order = %v, want %v", got, order)
+	}
+	for index, pack := range listed {
+		if pack.GetSortOrder() != int32(index+1) {
+			t.Fatalf("pack %s sort_order = %d, want %d", pack.GetId(), pack.GetSortOrder(), index+1)
+		}
+		var was *publiraadminv1.CoinPack
+		for _, candidate := range before {
+			if candidate.GetId() == pack.GetId() {
+				was = candidate
+			}
+		}
+		want := proto.Clone(was).(*publiraadminv1.CoinPack)
+		want.SortOrder = pack.GetSortOrder()
+		if !proto.Equal(pack, want) {
+			t.Fatalf("pack after the reorder = %v, want %v with only its sort order changed", pack, was)
+		}
+	}
+
+	if got := f.auditCount(t, "coin_packs_reordered"); got != 1 {
+		t.Fatalf("coin_packs_reordered entries = %d, want 1", got)
+	}
+	if got := f.auditCount(t, "coin_pack_updated"); got != 0 {
+		t.Fatalf("coin_pack_updated entries = %d, want 0", got)
+	}
+
+	// The order it already has moves nothing, and is no change to record.
+	if _, err := f.reorderPacks(order, order); err != nil {
+		t.Fatalf("ReorderCoinPacks to the same order: %v", err)
+	}
+	if got := f.auditCount(t, "coin_packs_reordered"); got != 1 {
+		t.Fatalf("coin_packs_reordered entries after an unchanged order = %d, want 1", got)
+	}
+}
+
+// An order composed from a list that has changed since, or one that is not a
+// rearrangement of the list the client read, moves no pack.
+func TestDBReorderCoinPacksRefusesAStaleOrAMismatchedOrder(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	first := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, Price: 100, SortOrder: 1, OnSale: true})
+	second := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, Price: 480, SortOrder: 2, OnSale: true})
+	read := []string{first.GetId(), second.GetId()}
+	added := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 1000, Price: 900, SortOrder: 3, OnSale: true})
+
+	for _, tc := range []struct {
+		name     string
+		order    []string
+		expected []string
+		want     connect.Code
+	}{
+		{name: "a pack created since the read", order: []string{second.GetId(), first.GetId()}, expected: read, want: connect.CodeFailedPrecondition},
+		{name: "the packs in another order than they are", order: []string{added.GetId(), first.GetId(), second.GetId()}, expected: []string{second.GetId(), first.GetId(), added.GetId()}, want: connect.CodeFailedPrecondition},
+		{name: "a pack missing from the order", order: []string{second.GetId(), first.GetId()}, expected: []string{first.GetId(), second.GetId(), added.GetId()}, want: connect.CodeInvalidArgument},
+		{name: "a pack named twice", order: []string{second.GetId(), second.GetId(), first.GetId()}, expected: []string{first.GetId(), second.GetId(), added.GetId()}, want: connect.CodeInvalidArgument},
+		{name: "a malformed id", order: []string{"not-an-id"}, expected: []string{first.GetId()}, want: connect.CodeInvalidArgument},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f.env.assertLeavesTenantAsItWas(t, f.admin, func() {
+				_, err := f.reorderPacks(tc.order, tc.expected)
+				assertConnectCode(t, tc.name, err, tc.want)
+			})
+		})
+	}
+
+	// A retired pack has left the list the client reads, so an order that
+	// still names it is stale too.
+	if _, err := f.env.coinClient().RetireCoinPack(f.ctx(), &publiraadminv1.RetireCoinPackRequest{Tenant: f.admin.tenantContext(), CoinPackId: added.GetId()}); err != nil {
+		t.Fatalf("RetireCoinPack: %v", err)
+	}
+	f.env.assertLeavesTenantAsItWas(t, f.admin, func() {
+		_, err := f.reorderPacks([]string{added.GetId(), second.GetId(), first.GetId()}, []string{first.GetId(), second.GetId(), added.GetId()})
+		assertConnectCode(t, "an order naming a retired pack", err, connect.CodeFailedPrecondition)
+	})
+}
+
+// Only an admin reorders the packs, and another tenant's admin cannot move
+// this tenant's.
+func TestDBReorderCoinPacksIsAnAdminsOwnTenantsWrite(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	first := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, Price: 100, SortOrder: 1, OnSale: true})
+	second := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, Price: 480, SortOrder: 2, OnSale: true})
+	request := func(tenant adminDBTenant) error {
+		_, err := f.env.coinClient().ReorderCoinPacks(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReorderCoinPacksRequest{
+			Tenant:              tenant.tenantContext(),
+			CoinPackIds:         []string{second.GetId(), first.GetId()},
+			ExpectedCoinPackIds: []string{first.GetId(), second.GetId()},
+		})
+		return err
+	}
+
+	editor := f.admin.as(f.env.PG.SeedTenantUser(t, f.admin.Tenant.ID, "TAEDITOR01", "editor@tenant-a.example.com", "Tenant A Editor", auth.RoleTenantEditor))
+	f.env.assertLeavesTenantAsItWas(t, f.admin, func() {
+		assertConnectCode(t, "an editor reordering the packs", request(editor), connect.CodePermissionDenied)
+	})
+	other := f.env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBADMIN01", "admin@tenant-b.example.com")
+	f.env.assertRefusedAcrossTenants(t, f.admin, connect.CodeFailedPrecondition, func() error {
+		return request(other)
+	})
+}
+
+// A pack another write moves while the reorder waits for its lock is read in
+// the place it was moved to, so an order composed before that move is stale.
+func TestDBReorderCoinPacksSeesAMoveItWaitedFor(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	first := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, Price: 100, SortOrder: 1, OnSale: true})
+	second := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, Price: 480, SortOrder: 2, OnSale: true})
+	third := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 1000, Price: 900, SortOrder: 3, OnSale: true})
+
+	ctx := context.Background()
+	holder, err := f.env.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the move: %v", err)
+	}
+	defer holder.Rollback() //nolint:errcheck
+	if _, err := holder.ExecContext(ctx, `UPDATE tenant_coin_packs SET sort_order = 9 WHERE id = $1`, first.GetId()); err != nil {
+		t.Fatalf("move the first pack to the end: %v", err)
+	}
+
+	var reorderErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, reorderErr = f.reorderPacks(
+			[]string{third.GetId(), second.GetId(), first.GetId()},
+			[]string{first.GetId(), second.GetId(), third.GetId()},
+		)
+	}()
+	f.env.waitForBlockedBackend(t)
+	if err := holder.Commit(); err != nil {
+		t.Fatalf("commit the move: %v", err)
+	}
+	<-done
+
+	assertConnectCode(t, "an order composed before a move it waited for", reorderErr, connect.CodeFailedPrecondition)
+	if got, want := coinPackIDs(f.listPacks(t)), []string{second.GetId(), third.GetId(), first.GetId()}; !slices.Equal(got, want) {
+		t.Fatalf("packs = %v, want the order the move left, %v", got, want)
+	}
 }

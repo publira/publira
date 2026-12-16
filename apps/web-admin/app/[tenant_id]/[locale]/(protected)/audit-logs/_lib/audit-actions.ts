@@ -99,6 +99,7 @@ export const auditActions = [
   "coin_pack_created",
   "coin_pack_updated",
   "coin_pack_retired",
+  "coin_packs_reordered",
   "promotion_code_created",
   "promotion_code_updated",
   "promotion_code_paused",

@@ -16,6 +16,19 @@ WHERE tenant_id = $1
     AND retired_at IS NULL
 FOR UPDATE;
 
+-- name: LockCoinPacksForTenant :exec
+-- Locks every pack the tenant has not retired, so no concurrent write can move
+-- one or take it away before the caller's transaction ends. It answers no
+-- order: at READ COMMITTED, a row that another write moved while this waited
+-- for its lock keeps the place the sort gave it before the wait, so the order
+-- is read by a statement of its own once every lock is held.
+SELECT id
+FROM tenant_coin_packs
+WHERE tenant_id = $1
+    AND retired_at IS NULL
+ORDER BY id
+FOR UPDATE;
+
 -- name: LockTenantForCoinPacks :one
 -- Serializes the creates of one tenant, so two of them cannot both count one
 -- short of the cap and both be stored. NO KEY UPDATE rather than UPDATE, so it
@@ -67,6 +80,12 @@ SET coins = sqlc.arg('coins'),
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
 RETURNING *;
+
+-- name: UpdateCoinPackSortOrder :exec
+UPDATE tenant_coin_packs
+SET sort_order = sqlc.arg('sort_order')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: RetireCoinPack :exec
 UPDATE tenant_coin_packs

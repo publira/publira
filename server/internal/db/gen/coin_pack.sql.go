@@ -218,6 +218,25 @@ func (q *Queries) LockCoinPackForTenant(ctx context.Context, arg LockCoinPackFor
 	return i, err
 }
 
+const LockCoinPacksForTenant = `-- name: LockCoinPacksForTenant :exec
+SELECT id
+FROM tenant_coin_packs
+WHERE tenant_id = $1
+    AND retired_at IS NULL
+ORDER BY id
+FOR UPDATE
+`
+
+// Locks every pack the tenant has not retired, so no concurrent write can move
+// one or take it away before the caller's transaction ends. It answers no
+// order: at READ COMMITTED, a row that another write moved while this waited
+// for its lock keeps the place the sort gave it before the wait, so the order
+// is read by a statement of its own once every lock is held.
+func (q *Queries) LockCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, LockCoinPacksForTenant, tenantID)
+	return err
+}
+
 const LockTenantForCoinPacks = `-- name: LockTenantForCoinPacks :one
 SELECT id
 FROM tenants
@@ -304,4 +323,22 @@ func (q *Queries) UpdateCoinPack(ctx context.Context, arg UpdateCoinPackParams) 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const UpdateCoinPackSortOrder = `-- name: UpdateCoinPackSortOrder :exec
+UPDATE tenant_coin_packs
+SET sort_order = $1
+WHERE tenant_id = $2
+    AND id = $3
+`
+
+type UpdateCoinPackSortOrderParams struct {
+	SortOrder int32     `json:"sort_order"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	ID        uuid.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateCoinPackSortOrder(ctx context.Context, arg UpdateCoinPackSortOrderParams) error {
+	_, err := q.db.ExecContext(ctx, UpdateCoinPackSortOrder, arg.SortOrder, arg.TenantID, arg.ID)
+	return err
 }
