@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { returnToFormSchema, tenantIdSchema } from "./auth-input";
 import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
-import { tenantSeriesDetailTag, tenantSeriesTag } from "./cache-tags";
+import { tenantSeriesTag } from "./cache-tags";
 import { assertSameOrigin } from "./csrf";
 import {
   episodeRatingsCacheTag,
@@ -79,9 +79,6 @@ export const rateEpisodeAction = async (
   }
 
   updateTag(episodeRatingsCacheTag(tenantId));
-  // The public episode read carries the headcount, so other readers see the
-  // new tally once this press lands rather than when the catalog entry ages.
-  updateTag(tenantSeriesDetailTag(tenantId));
   updateTag(tenantSeriesTag(tenantId, seriesPublicId));
 
   return {
