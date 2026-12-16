@@ -75,8 +75,10 @@ func lastUnquoted(lines []string) int {
 // there is one. An attribution ends in a colon and names the sender's address
 // or says they wrote, which tells it from a line of the reader's own that
 // introduces what they quote. A client that wraps a long one (Gmail wraps at
-// 78 characters) moves the end of it to a line of its own, so the line above
-// is part of the attribution when the address is there.
+// 78 characters) moves the end of it, the part that says they wrote, to a line
+// of its own, so the line above is part of the attribution when that line
+// says so and the address is above it. A colon line that does not say so is
+// the reader's own, whatever the line above it holds.
 func withoutAttribution(lines []string, quote int) int {
 	i := quote - 1
 	for i >= 0 && strings.TrimSpace(lines[i]) == "" {
@@ -92,16 +94,16 @@ func withoutAttribution(lines []string, quote int) int {
 	if strings.Contains(last, "@") {
 		return i
 	}
+	if !wrotePattern.MatchString(last) {
+		return quote
+	}
 	if i > 0 {
 		previous := strings.TrimSpace(lines[i-1])
 		if strings.Contains(previous, "@") && !isQuoted(previous) {
 			return i - 1
 		}
 	}
-	if wrotePattern.MatchString(last) {
-		return i
-	}
-	return quote
+	return i
 }
 
 func nextNonBlank(lines []string, start int) string {
