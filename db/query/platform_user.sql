@@ -222,6 +222,28 @@ LIMIT 1;
 DELETE FROM platform_user_roles
 WHERE platform_user_id = $1;
 
+-- name: LockPlatformOperators :exec
+-- Serializes, for the rest of the transaction, every change to an existing
+-- operator's role or status, so two super admins taking the role or the
+-- account away from each other at once cannot both count the other one as
+-- left.
+SELECT pg_advisory_xact_lock(hashtextextended('platform_operators', 0));
+
+-- name: CountOtherActivePlatformSuperAdmins :one
+-- Counts the active platform_super_admin operators other than one: who is
+-- left to add operators and change their roles once that one is demoted,
+-- suspended, or deactivated.
+SELECT COUNT(*)::int
+FROM platform_users pu
+WHERE pu.id <> sqlc.arg('platform_user_id')::uuid
+    AND pu.status = 'active'
+    AND EXISTS (
+        SELECT 1
+        FROM platform_user_roles pur
+        WHERE pur.platform_user_id = pu.id
+            AND pur.role = 'platform_super_admin'
+    );
+
 -- name: ListRecentPlatformEventsAcrossTenants :many
 SELECT event_type,
     action,

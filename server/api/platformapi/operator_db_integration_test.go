@@ -3,7 +3,10 @@ package platformapi
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -385,6 +388,73 @@ func TestDBOperatorStatusChangesRejectSelf(t *testing.T) {
 	}
 	if stored.CredentialsVersion != superAdmin.CredentialsVersion {
 		t.Fatalf("credentials_version = %d, want it untouched at %d", stored.CredentialsVersion, superAdmin.CredentialsVersion)
+	}
+}
+
+// operatorRemovals are the changes that take a super admin's role or account
+// away, keyed by the RPC that makes them.
+var operatorRemovals = map[string]func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error{
+	"UpdateOperatorRole": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{OperatorId: target.String(), Role: auth.RolePlatformOperator})
+		return err
+	},
+	"SuspendOperator": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{OperatorId: target.String()})
+		return err
+	},
+	"DeactivateOperator": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{OperatorId: target.String()})
+		return err
+	},
+}
+
+// TestDBOperatorChangesKeepAnActiveSuperAdmin has the only two super admins
+// take each other's role or account away at the same moment, in every pairing
+// of the three changes that can: each request targets someone else, so only
+// the count under the operator lock can refuse the second one.
+func TestDBOperatorChangesKeepAnActiveSuperAdmin(t *testing.T) {
+	t.Parallel()
+
+	for _, first := range slices.Sorted(maps.Keys(operatorRemovals)) {
+		for _, second := range slices.Sorted(maps.Keys(operatorRemovals)) {
+			t.Run(first+"/"+second, func(t *testing.T) {
+				t.Parallel()
+
+				ts, pg, a := newDBIntegrationSuperAdminServer(t)
+				b := pg.SeedPlatformSuperAdmin(t, "PLATADMIN002", "other-superadmin@example.com", "Other Super Admin")
+				client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+
+				var wg sync.WaitGroup
+				errs := make([]error, 2)
+				wg.Go(func() {
+					errs[0] = operatorRemovals[first](testutil.WithBearer(context.Background(), issueDBIntegrationToken(a)), client, b.ID)
+				})
+				wg.Go(func() {
+					errs[1] = operatorRemovals[second](testutil.WithBearer(context.Background(), issueDBIntegrationToken(b)), client, a.ID)
+				})
+				wg.Wait()
+
+				if got := countRows(t, pg, `
+					SELECT COUNT(*)
+					FROM platform_users pu
+					WHERE pu.status = 'active'
+						AND EXISTS (
+							SELECT 1 FROM platform_user_roles pur
+							WHERE pur.platform_user_id = pu.id AND pur.role = $1
+						)`, auth.RolePlatformSuperAdmin); got != 1 {
+					t.Fatalf("active super admins = %d, want 1 (errors: %v)", got, errs)
+				}
+				accepted := 0
+				for _, err := range errs {
+					if err == nil {
+						accepted++
+					}
+				}
+				if accepted != 1 {
+					t.Fatalf("accepted %d of the two changes, want 1 (errors: %v)", accepted, errs)
+				}
+			})
+		}
 	}
 }
 

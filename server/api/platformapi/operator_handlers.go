@@ -167,6 +167,44 @@ func ensurePlatformSuperAdmin(role string) error {
 	return nil
 }
 
+// lockOperator takes the platform's operator lock for the rest of the
+// transaction and only then reads the operator, so the role and status a
+// change acts on are the ones every earlier change committed, and two super
+// admins demoting, suspending, or deactivating each other at once cannot both
+// see the other one left.
+func (s *platformServer) lockOperator(ctx context.Context, txq *dbmodels.Queries, operatorID uuid.UUID) (dbmodels.GetPlatformOperatorByIDRow, error) {
+	if err := txq.LockPlatformOperators(ctx); err != nil {
+		return dbmodels.GetPlatformOperatorByIDRow{}, s.internalDBError(ctx, "failed to lock operators", err)
+	}
+	operator, err := txq.GetPlatformOperatorByID(ctx, operatorID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return dbmodels.GetPlatformOperatorByIDRow{}, connect.NewError(connect.CodeNotFound, "operator not found")
+		}
+		return dbmodels.GetPlatformOperatorByIDRow{}, s.internalDBError(ctx, "failed to get operator", err, "platform_user_id", operatorID.String())
+	}
+	return operator, nil
+}
+
+// keepASuperAdminBeside refuses a change that takes the operator's role or
+// account away when the operator is the last active platform_super_admin.
+// Adding operators and giving them roles needs a super admin, and nothing
+// outside the Platform Console can make one, so a platform left without one
+// cannot recover. The caller holds the lock lockOperator takes.
+func (s *platformServer) keepASuperAdminBeside(ctx context.Context, txq *dbmodels.Queries, operator dbmodels.GetPlatformOperatorByIDRow) error {
+	if operator.Role != rolePlatformSuperAdmin || operator.Status != userStatusActive {
+		return nil
+	}
+	others, err := txq.CountOtherActivePlatformSuperAdmins(ctx, operator.ID)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to count the other active super admins", err, "platform_user_id", operator.ID.String())
+	}
+	if others == 0 {
+		return connect.NewError(connect.CodeFailedPrecondition, "the platform must keep an active super admin")
+	}
+	return nil
+}
+
 func (s *platformServer) ListOperators(
 	ctx context.Context,
 	req *publirasplatformv1.ListOperatorsRequest,
@@ -441,15 +479,17 @@ func (s *platformServer) UpdateOperatorRole(
 
 	txq := dbmodels.New(tx)
 
-	operator, err := txq.GetPlatformOperatorByID(ctx, operatorID)
+	operator, err := s.lockOperator(ctx, txq, operatorID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "operator not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get operator", err, "platform_user_id", operatorID.String())
+		return nil, err
 	}
 	if operator.ID == actor.UserID && role != rolePlatformSuperAdmin {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "cannot demote yourself")
+	}
+	if role != rolePlatformSuperAdmin {
+		if err := s.keepASuperAdminBeside(ctx, txq, operator); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := txq.DeletePlatformUserRolesByPlatformUserID(ctx, operator.ID); err != nil {
@@ -506,18 +546,18 @@ func (s *platformServer) SuspendOperator(
 
 	txq := dbmodels.New(tx)
 
-	operator, err := txq.GetPlatformOperatorByID(ctx, operatorID)
+	operator, err := s.lockOperator(ctx, txq, operatorID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "operator not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get operator", err, "platform_user_id", operatorID.String())
+		return nil, err
 	}
 	if operator.ID == actor.UserID {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "cannot suspend yourself")
 	}
 	if operator.Status != userStatusActive {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "operator is not active")
+	}
+	if err := s.keepASuperAdminBeside(ctx, txq, operator); err != nil {
+		return nil, err
 	}
 
 	updatedUser, err := txq.UpdatePlatformUserStatusByID(ctx, dbmodels.UpdatePlatformUserStatusByIDParams{
@@ -573,12 +613,9 @@ func (s *platformServer) UnsuspendOperator(
 
 	txq := dbmodels.New(tx)
 
-	operator, err := txq.GetPlatformOperatorByID(ctx, operatorID)
+	operator, err := s.lockOperator(ctx, txq, operatorID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "operator not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get operator", err, "platform_user_id", operatorID.String())
+		return nil, err
 	}
 	if operator.Status != userStatusSuspended {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "operator is not suspended")
@@ -634,18 +671,18 @@ func (s *platformServer) DeactivateOperator(
 
 	txq := dbmodels.New(tx)
 
-	operator, err := txq.GetPlatformOperatorByID(ctx, operatorID)
+	operator, err := s.lockOperator(ctx, txq, operatorID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "operator not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get operator", err, "platform_user_id", operatorID.String())
+		return nil, err
 	}
 	if operator.ID == actor.UserID {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "cannot deactivate yourself")
 	}
 	if operator.Status == userStatusInactive {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "operator is already inactive")
+	}
+	if err := s.keepASuperAdminBeside(ctx, txq, operator); err != nil {
+		return nil, err
 	}
 
 	updatedUser, err := txq.UpdatePlatformUserStatusByID(ctx, dbmodels.UpdatePlatformUserStatusByIDParams{
