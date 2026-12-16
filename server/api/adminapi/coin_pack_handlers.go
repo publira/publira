@@ -359,13 +359,16 @@ func (s *adminServer) ReorderCoinPacks(
 	if _, err := queries.LockTenantForCoinPacks(txCtx, tenant.ID); err != nil {
 		return nil, s.internalDBError(ctx, "failed to lock the tenant for a coin pack reorder", err, "tenant_id", tenant.ID.String())
 	}
-	locked, err := queries.LockCoinPacksForTenant(txCtx, tenant.ID)
-	if err != nil {
+	if err := queries.LockCoinPacksForTenant(txCtx, tenant.ID); err != nil {
 		return nil, s.internalDBError(ctx, "failed to lock coin packs for reorder", err, "tenant_id", tenant.ID.String())
 	}
-	currentOrder := make([]string, 0, len(locked))
-	for _, id := range locked {
-		currentOrder = append(currentOrder, id.String())
+	current, err := queries.ListCoinPacksForTenant(txCtx, tenant.ID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list coin packs for reorder", err, "tenant_id", tenant.ID.String())
+	}
+	currentOrder := make([]string, 0, len(current))
+	for _, row := range current {
+		currentOrder = append(currentOrder, row.ID.String())
 	}
 	if !slices.Equal(currentOrder, expected) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "coin pack order has changed")

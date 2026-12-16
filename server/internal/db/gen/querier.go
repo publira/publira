@@ -4095,10 +4095,12 @@ type Querier interface {
 	LockCoinGrant(ctx context.Context, arg LockCoinGrantParams) (LockCoinGrantRow, error)
 	// A pack the tenant has not retired, locked for the write that follows.
 	LockCoinPackForTenant(ctx context.Context, arg LockCoinPackForTenantParams) (TenantCoinPack, error)
-	// Locks every pack the tenant has not retired and hands back the order they
-	// are in now, so a reorder can check the client's expected order against a
-	// list no concurrent write can move underneath it.
-	LockCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
+	// Locks every pack the tenant has not retired, so no concurrent write can move
+	// one or take it away before the caller's transaction ends. It answers no
+	// order: at READ COMMITTED, a row that another write moved while this waited
+	// for its lock keeps the place the sort gave it before the wait, so the order
+	// is read by a statement of its own once every lock is held.
+	LockCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) error
 	// Serializes, for the rest of the caller's transaction, the spends of one
 	// reader, so a request sent twice and two payments of the same episode each
 	// see what the other committed before they check what the reader holds.

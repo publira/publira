@@ -867,3 +867,44 @@ func TestDBReorderCoinPacksIsAnAdminsOwnTenantsWrite(t *testing.T) {
 		return request(other)
 	})
 }
+
+// A pack another write moves while the reorder waits for its lock is read in
+// the place it was moved to, so an order composed before that move is stale.
+func TestDBReorderCoinPacksSeesAMoveItWaitedFor(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	first := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 100, Price: 100, SortOrder: 1, OnSale: true})
+	second := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 500, Price: 480, SortOrder: 2, OnSale: true})
+	third := f.createPack(t, &publiraadminv1.CoinPackInput{Coins: 1000, Price: 900, SortOrder: 3, OnSale: true})
+
+	ctx := context.Background()
+	holder, err := f.env.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the move: %v", err)
+	}
+	defer holder.Rollback() //nolint:errcheck
+	if _, err := holder.ExecContext(ctx, `UPDATE tenant_coin_packs SET sort_order = 9 WHERE id = $1`, first.GetId()); err != nil {
+		t.Fatalf("move the first pack to the end: %v", err)
+	}
+
+	var reorderErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, reorderErr = f.reorderPacks(
+			[]string{third.GetId(), second.GetId(), first.GetId()},
+			[]string{first.GetId(), second.GetId(), third.GetId()},
+		)
+	}()
+	f.env.waitForBlockedBackend(t)
+	if err := holder.Commit(); err != nil {
+		t.Fatalf("commit the move: %v", err)
+	}
+	<-done
+
+	assertConnectCode(t, "an order composed before a move it waited for", reorderErr, connect.CodeFailedPrecondition)
+	if got, want := coinPackIDs(f.listPacks(t)), []string{second.GetId(), third.GetId(), first.GetId()}; !slices.Equal(got, want) {
+		t.Fatalf("packs = %v, want the order the move left, %v", got, want)
+	}
+}
