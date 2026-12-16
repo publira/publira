@@ -615,6 +615,20 @@ func newPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	return pg, seedPublishTestEnv(t, pg)
+}
+
+// newIsolatedPublishTestEnv is newPublishTestEnv on a database of the test's
+// own, for a test that calls t.Parallel.
+func newIsolatedPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
+	t.Helper()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	return pg, seedPublishTestEnv(t, pg)
+}
+
+func seedPublishTestEnv(t *testing.T, pg *testutil.PostgresEnv) publishTestEnv {
+	t.Helper()
 
 	tenant := pg.SeedTenant(t, "TENANTFAIL01", "fail.example.com", "Failed Tenant")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
@@ -649,7 +663,7 @@ func newPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
 	// the follows it is interested in instead.
 	env.followSeries(t, env.follower.ID)
 
-	return pg, env
+	return env
 }
 
 func (env publishTestEnv) followSeries(t *testing.T, userID uuid.UUID) {

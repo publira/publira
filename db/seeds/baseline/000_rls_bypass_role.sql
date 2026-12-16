@@ -686,17 +686,19 @@ GRANT UPDATE (tenant_id) ON tenant_coin_config TO publira_public;
 -- when someone puts it in this list, and a job that starts reading a table it
 -- was never granted fails in its integration test rather than in production.
 --
--- Reads: the due listings, whether their tenant requires review before one
--- is published, and whether each has a page to publish, series, windows,
--- pinned and campaign banners, campaign prices, the free-after-publication rules, the catalog rows the log
--- lines name, the recipients each notification fans out to and the
--- preferences that decide whether it is
--- listed in their inbox, and the views that decide whether a published
--- episode is announced at all. A security_invoker view reads its tables with this role's own rights,
--- so the views it is built on are granted alongside it.
+-- Reads: the due listings, whether their tenant requires review before one is
+-- published, and whether each has a page with a stored rendition to publish,
+-- series, windows, pinned and campaign banners, campaign prices, the
+-- free-after-publication rules, the catalog rows the log lines name, the
+-- recipients each notification fans out to and the preferences that decide
+-- whether it is listed in their inbox, and the views that decide whether a
+-- published episode is announced at all. A security_invoker view reads its
+-- tables with this role's own rights, so the views it is built on are granted
+-- alongside it.
 GRANT SELECT ON
     episode_listings,
     episode_images,
+    episode_image_variants,
     announcements,
     episodes,
     episode_translations,

@@ -25,7 +25,8 @@ func (env publishTestEnv) removePages(t *testing.T) {
 // published nor reported as a failure, and is published on the first run
 // after its first page is there.
 func TestPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
-	pg, env := newPublishTestEnv(t)
+	t.Parallel()
+	pg, env := newIsolatedPublishTestEnv(t)
 	env.removePages(t)
 	var logs bytes.Buffer
 	r := New(pg.DB, dbmodels.New(pg.DB), nil, slog.New(slog.NewTextHandler(&logs, nil)), 0)
@@ -51,10 +52,37 @@ func TestPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
 	}
 }
 
+// A page whose upload failed before any of its renditions was stored leaves
+// its row behind, and readers are shown no such page, so the row alone does
+// not make the episode due.
+func TestPublishHoldsAnEpisodeWhosePageHasNoRendition(t *testing.T) {
+	t.Parallel()
+	pg, env := newIsolatedPublishTestEnv(t)
+	env.removePages(t)
+	if _, err := pg.DB.ExecContext(context.Background(), `
+		INSERT INTO episode_images (id, tenant_id, episode_id, display_order)
+		VALUES (uuidv7(), $1, $2, 1)
+	`, env.tenant.ID, env.episode.ID); err != nil {
+		t.Fatalf("insert a page row with no rendition: %v", err)
+	}
+	r := env.runner()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	r.RunOnce(ctx)
+
+	if got := listingStatus(t, pg, env.episode.ID); got != testutil.EpisodeStatusScheduled {
+		t.Fatalf("listing status = %q, want %s", got, testutil.EpisodeStatusScheduled)
+	}
+	assertNotificationCounts(t, pg, notificationCounts{})
+}
+
 // An episode listed as due and left with no pages before the job promotes it
 // is left as the console saved it, as one taken back to a draft is.
 func TestPublishLeavesAnEpisodeWhosePagesWereRemovedAfterItWasListed(t *testing.T) {
-	pg, env := newPublishTestEnv(t)
+	t.Parallel()
+	pg, env := newIsolatedPublishTestEnv(t)
 	r := env.runner()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
