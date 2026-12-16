@@ -1261,13 +1261,26 @@ type Querier interface {
 	// for an episode.
 	GetLastPaidVolumeCheckoutID(ctx context.Context, arg GetLastPaidVolumeCheckoutIDParams) (string, error)
 	// The newest snapshot of one surface for one ranking key and entity type,
-	// ranking every age rating together, whichever period and algorithm version
-	// produced it. This is the order the recommendation list is built on, which
-	// lists the whole catalogue rather than the leaderboard of one rating. A reader on a request path cannot know
-	// which day the last batch run covered, so it asks for the most recently
-	// computed row instead of naming period bounds. A bumped algorithm_version
-	// files its snapshots beside the old ones rather than replacing them, and wins
-	// here because it was computed later.
+	// ranking every age rating together, whichever algorithm version produced it.
+	// This is the order the recommendation list is built on, which lists the whole
+	// catalogue rather than the leaderboard of one rating. A reader on a request
+	// path cannot know which day the last batch run covered, so it asks for the
+	// newest period instead of naming period bounds.
+	//
+	// The order is by period, as in ListLatestContentRankingSnapshots: a backfill
+	// recomputing an older period is written after the current one, and must not
+	// become the latest ranking. computed_at then decides between computations of
+	// the newest period, so a bumped algorithm_version, which files its snapshots
+	// beside the old ones rather than replacing them, wins there because it was
+	// computed later; id breaks a tie between two written in the same instant.
+	//
+	// No index serves the order. Both idx_content_ranking_snapshots_unique and
+	// idx_content_ranking_snapshots_tenant_leaderboard_computed hold every column
+	// of the predicate, so either narrows the scan to this one leaderboard, and
+	// what is left is the periods purge-content-rankings has not yet dropped — a
+	// sort over days, not over rows. The unique index leads with ranking_key and
+	// the period, so the planner can walk it backwards and stop at the newest
+	// period.
 	GetLatestContentRankingSnapshot(ctx context.Context, arg GetLatestContentRankingSnapshotParams) (ContentRankingSnapshot, error)
 	// The Stripe customer the reader last subscribed as, and the provider that
 	// bills it, which a later checkout and the billing portal name, so the
@@ -2032,7 +2045,9 @@ type Querier interface {
 	//   GetContentRankingSnapshot
 	//     -> idx_content_ranking_snapshots_unique
 	//   GetLatestContentRankingSnapshot
-	//     -> idx_content_ranking_snapshots_tenant_leaderboard_computed
+	//     -> idx_content_ranking_snapshots_unique or
+	//        idx_content_ranking_snapshots_tenant_leaderboard_computed for the
+	//        scan, then a sort by period (see the note there)
 	//   GetContentRankingSnapshotByID
 	//     -> content_ranking_snapshots_pkey
 	//   ListLatestContentRankingSnapshots

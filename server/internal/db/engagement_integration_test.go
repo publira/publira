@@ -448,11 +448,16 @@ func TestContentEventsExplainUsesExpectedIndexes(t *testing.T) {
 
 // The public recommendation list asks for the newest tenant-wide snapshot of
 // one ranking key and entity type, so the genre and all three columns have to
-// be in the index ahead of computed_at. With any of them left out, the scan
-// walks past other rankings' snapshots before it can honour LIMIT 1.
-func TestContentRankingSnapshotExplainUsesTenantKeyEntityIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+// be in the index the scan uses. With any of them left out, the scan reads
+// other rankings' snapshots and discards them before it sorts by period.
+//
+// Which index that is is the planner's choice: no index serves the order by
+// period, and both idx_content_ranking_snapshots_unique and
+// idx_content_ranking_snapshots_tenant_leaderboard_computed hold every column
+// of the predicate.
+func TestGetLatestContentRankingSnapshotExplainFiltersInTheIndex(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -483,11 +488,8 @@ func TestContentRankingSnapshotExplainUsesTenantKeyEntityIndex(t *testing.T) {
 		t.Fatalf("disable seqscan: %v", err)
 	}
 
-	rows, err := tx.QueryContext(ctx, `
-		EXPLAIN SELECT * FROM content_ranking_snapshots
-		WHERE tenant_id = $1 AND genre_id IS NULL AND surface = 'web' AND age_rating IS NULL AND ranking_key = 'weekly' AND entity_type = 'series'
-		ORDER BY computed_at DESC LIMIT 1
-	`, seed.tenantID)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN "+dbmodels.GetLatestContentRankingSnapshot,
+		seed.tenantID, "web", "weekly", "series")
 	if err != nil {
 		t.Fatalf("explain: %v", err)
 	}
@@ -507,15 +509,74 @@ func TestContentRankingSnapshotExplainUsesTenantKeyEntityIndex(t *testing.T) {
 		t.Fatalf("close explain: %v", err)
 	}
 
-	const index = "idx_content_ranking_snapshots_tenant_leaderboard_computed"
-	if !strings.Contains(plan.String(), index) {
-		t.Fatalf("plan did not use %s:\n%s", index, plan.String())
+	if !strings.Contains(plan.String(), "Index Scan") {
+		t.Fatalf("plan did not scan an index:\n%s", plan.String())
 	}
 	// An index that stops before entity_type still shows up in the plan, so the
-	// filter has to be gone from it too: a Filter line means rows are read and
-	// discarded before LIMIT 1.
+	// filter has to be gone from it too: a Filter line means rows of other
+	// rankings are read and discarded before the sort.
 	if strings.Contains(plan.String(), "Filter:") {
 		t.Fatalf("plan filters rows the index should have excluded:\n%s", plan.String())
+	}
+}
+
+// A backfill recomputes a past period after the current one, so it is the
+// most recently computed row. The recommendation list still has to read the
+// current period, while a recomputation of the current period under a bumped
+// algorithm version replaces the one before it.
+func TestGetLatestContentRankingSnapshotReadsTheNewestPeriod(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	seed := seedEngagementCatalog(t, ctx, pg.DB, "LATRNK01")
+	q := dbmodels.New(pg.DB)
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	computedAt := time.Now().UTC().Truncate(time.Microsecond)
+	upsert := func(periodEnd time.Time, algorithmVersion int32, at time.Time) uuid.UUID {
+		t.Helper()
+		row, err := q.UpsertContentRankingSnapshot(ctx, dbmodels.UpsertContentRankingSnapshotParams{
+			ID:               uuid.Must(uuid.NewV7()),
+			TenantID:         seed.tenantID,
+			RankingKey:       "weekly",
+			PeriodStart:      periodEnd.Add(-6 * 24 * time.Hour),
+			PeriodEnd:        periodEnd,
+			EntityType:       "series",
+			Surface:          sql.NullString{String: "web", Valid: true},
+			Items:            json.RawMessage(`[{"entity_id":"` + seed.seriesID.String() + `","score":1,"rank":1}]`),
+			AlgorithmVersion: algorithmVersion,
+			ComputedAt:       at,
+		})
+		if err != nil {
+			t.Fatalf("upsert snapshot ending %s: %v", periodEnd.Format(time.DateOnly), err)
+		}
+		return row.ID
+	}
+	latest := func() uuid.UUID {
+		t.Helper()
+		got, err := q.GetLatestContentRankingSnapshot(ctx, dbmodels.GetLatestContentRankingSnapshotParams{
+			TenantID:   seed.tenantID,
+			Surface:    "web",
+			RankingKey: "weekly",
+			EntityType: "series",
+		})
+		if err != nil {
+			t.Fatalf("GetLatestContentRankingSnapshot: %v", err)
+		}
+		return got.ID
+	}
+
+	current := upsert(today, 1, computedAt)
+	upsert(today.Add(-14*24*time.Hour), 1, computedAt.Add(time.Hour))
+	if got := latest(); got != current {
+		t.Fatalf("after a backfill of a past period, latest = %s, want the current period %s", got, current)
+	}
+
+	recomputed := upsert(today, 2, computedAt.Add(2*time.Hour))
+	if got := latest(); got != recomputed {
+		t.Fatalf("after a recomputation under a new algorithm version, latest = %s, want %s", got, recomputed)
 	}
 }
 
