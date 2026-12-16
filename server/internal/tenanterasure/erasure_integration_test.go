@@ -286,6 +286,82 @@ func TestDBRunPendingLeavesATenantNoOneAskedToDelete(t *testing.T) {
 	}
 }
 
+// A partitioned table repeats every ctid in each of its partitions, so a
+// tenant's row and another tenant's row in a second partition can sit at the
+// same position. Erasing the one leaves the other where it was.
+func TestDBRunPendingLeavesOtherTenantsRowsInAPartitionedTable(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	applySeeds(ctx, t, pg.DB)
+	deleteSeedTenantAsAnOperator(ctx, t, pg)
+	seedID := tenantID(ctx, t, pg.DB, "SeedTNNTAAA1")
+	keptID := keptTenantID(ctx, t, pg.DB)
+
+	if _, err := pg.DB.ExecContext(ctx, `
+		CREATE TABLE public.erasure_partitioned_probe (
+			shelf text NOT NULL,
+			tenant_id uuid NOT NULL
+		) PARTITION BY LIST (shelf);
+		CREATE TABLE public.erasure_partitioned_probe_a PARTITION OF public.erasure_partitioned_probe FOR VALUES IN ('a');
+		CREATE TABLE public.erasure_partitioned_probe_b PARTITION OF public.erasure_partitioned_probe FOR VALUES IN ('b');
+		GRANT SELECT, DELETE ON public.erasure_partitioned_probe TO publira_content_stats;
+	`); err != nil {
+		t.Fatalf("create the partitioned table: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO public.erasure_partitioned_probe (shelf, tenant_id)
+		SELECT 'a', $1::uuid FROM generate_series(1, 5)
+		UNION ALL
+		SELECT 'b', $2::uuid FROM generate_series(1, 5)
+	`, seedID, keptID); err != nil {
+		t.Fatalf("fill the partitioned table: %v", err)
+	}
+	var shared int
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT count(*)
+		FROM public.erasure_partitioned_probe erased
+		JOIN public.erasure_partitioned_probe kept
+			ON kept.ctid = erased.ctid AND kept.tableoid <> erased.tableoid
+		WHERE erased.tenant_id = $1 AND kept.tenant_id = $2
+	`, seedID, keptID).Scan(&shared); err != nil {
+		t.Fatalf("compare the rows' positions: %v", err)
+	}
+	if shared == 0 {
+		t.Fatal("no row of the kept tenant shares a ctid with a row of the erased one")
+	}
+
+	summary, err := tenanterasure.RunPending(ctx, tenanterasure.Deps{DB: pg.OpenContentStatsDB(t), Logger: discard()})
+	if err != nil || summary.Erased != 1 {
+		t.Fatalf("RunPending = (%+v, %v), want the seed tenant erased", summary, err)
+	}
+	counts := map[uuid.UUID]int{}
+	rows, err := pg.DB.QueryContext(ctx, `SELECT tenant_id, count(*) FROM public.erasure_partitioned_probe GROUP BY tenant_id`)
+	if err != nil {
+		t.Fatalf("count the partitioned table's rows: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	for rows.Next() {
+		var id uuid.UUID
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			t.Fatalf("scan a count: %v", err)
+		}
+		counts[id] = n
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("count the partitioned table's rows: %v", err)
+	}
+	if counts[seedID] != 0 {
+		t.Errorf("the erased tenant still holds %d rows in the partitioned table, want none", counts[seedID])
+	}
+	if counts[keptID] != 5 {
+		t.Errorf("the kept tenant holds %d rows in the partitioned table, want all 5 it had", counts[keptID])
+	}
+}
+
 // applySeeds loads the development seed and every scenario, as the E2E stack
 // does, but for the role definitions and their passwords, which the cluster's
 // other databases share and the template has already applied.
