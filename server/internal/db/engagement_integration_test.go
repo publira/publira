@@ -456,8 +456,8 @@ func TestContentEventsExplainUsesExpectedIndexes(t *testing.T) {
 // idx_content_ranking_snapshots_tenant_leaderboard_computed hold every column
 // of the predicate.
 func TestGetLatestContentRankingSnapshotExplainFiltersInTheIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -525,8 +525,8 @@ func TestGetLatestContentRankingSnapshotExplainFiltersInTheIndex(t *testing.T) {
 // current period, while a recomputation of the current period under a bumped
 // algorithm version replaces the one before it.
 func TestGetLatestContentRankingSnapshotReadsTheNewestPeriod(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
