@@ -186,7 +186,7 @@ describe("webhooks", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:webhook-deliveries"
     );
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
   });
 
   it("asks for every delivery when no status is named", async () => {

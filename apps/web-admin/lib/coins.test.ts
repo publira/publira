@@ -122,7 +122,7 @@ describe("coins", () => {
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
     // The platform's allowance changes in the Platform Console, which clears
     // no tag of this app.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
   });
 
   it("names the readers still holding coins when turning coins off is refused", async () => {

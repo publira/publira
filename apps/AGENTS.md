@@ -151,6 +151,8 @@ A shared read says nothing about who is looking, so it cannot be what notices a 
 
 A shared entry is refreshed only when something clears its tag or its `cacheLife` runs out, and the default profile keeps it for a quarter of an hour. A read whose answer changes without a write through this app — `publiractl` writing a settings row or a tenant straight to Postgres, an end user signing up on the storefront, a tenant admin changing their members, an invitation expiring — and whose tag `publira server` does not revalidate declares `cacheLife("minutes")`, so the entry is refetched once it is a minute old. A value only this app's Actions change keeps the default and relies on its tag.
 
+A private entry is the other way round. No server keeps it, so the only thing that bounds its age is `stale`: how long the browser's router reuses it across client navigations. Every built-in profile has the same five-minute `stale`, so `cacheLife("minutes")` on a private read changes nothing. A private read whose answer changes without a write through this app — a checkout on the storefront, a payment provider's notification, the worker, the other console — declares its `stale` as a number (`cacheLife({ stale: 60 })`, kept as one constant in the app's `lib/cached-read.ts`), and so does any other private read whose age matters, rather than naming a profile. A `stale` under 30 seconds leaves the entry out of prefetches.
+
 No lint covers this.
 
 ## A private read takes the session as an argument

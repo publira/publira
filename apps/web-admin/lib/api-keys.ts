@@ -16,7 +16,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -94,7 +94,7 @@ export type RevokeApiKeyResult =
 /**
  * The tag the key list carries. A request made with a key moves its
  * `last_used_at` without this console, so the list also declares
- * `cacheLife("minutes")`.
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const apiKeysCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:api-keys`;
@@ -145,7 +145,7 @@ const listApiKeysForSession = async (
   }
 
   cacheTag(apiKeysCacheTag(normalizedTenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   try {
     const response = await apiClient.apiKeys.listApiKeys(

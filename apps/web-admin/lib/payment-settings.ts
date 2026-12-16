@@ -22,7 +22,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type {
   PaymentProvider,
@@ -250,7 +250,7 @@ const listTenantPaymentProvidersForSession = async (
   "use cache: private";
   // As for the single-provider settings: the default currency and its lock
   // change without this app.
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
   const normalizedTenantId = tenantId.trim();
@@ -321,10 +321,9 @@ const getTenantPaymentSettingsForSession = async (
   "use cache: private";
   // The currency of a tenant that has saved no settings is the platform's
   // default, which publira server and publiractl change without this app, and
-  // the currency locks once a reader buys on the storefront, so the entry is
-  // refetched once it is a minute old rather than kept for the default quarter
-  // of an hour.
-  cacheLife("minutes");
+  // the currency locks once a reader buys on the storefront, so a browser asks
+  // again once its copy is a minute old.
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
   const normalizedTenantId = tenantId.trim();

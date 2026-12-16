@@ -24,7 +24,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -207,7 +207,7 @@ export const webhookEndpointsCacheTag = (tenantId: string): string =>
 
 /**
  * The tag the delivery list carries. The worker moves a delivery on without
- * this console, so the list also declares `cacheLife("minutes")`.
+ * this console, so the list also declares `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const webhookDeliveriesCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:webhook-deliveries`;
@@ -373,7 +373,7 @@ const listWebhookDeliveriesForSession = async (
   }
 
   cacheTag(webhookDeliveriesCacheTag(normalizedTenantId));
-  cacheLife("minutes");
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   try {
     const response = await apiClient.webhooks.listWebhookDeliveries(

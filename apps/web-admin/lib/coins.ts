@@ -27,7 +27,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { readCurrency } from "./price";
@@ -271,9 +271,9 @@ const getCoinSettingsForSession = async (
 ): Promise<CachedRead<CoinSettingsResult>> => {
   "use cache: private";
   // Whether the platform allows tenant coins is the Platform Console's to
-  // change, and nothing in this app clears this tag when it does, so the entry
-  // is refetched once it is a minute old.
-  cacheLife("minutes");
+  // change, and nothing in this app clears this tag when it does, so a browser
+  // asks again once its copy is a minute old.
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
   const normalizedTenantId = tenantId.trim();
