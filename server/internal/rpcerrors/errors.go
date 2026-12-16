@@ -25,7 +25,9 @@ const (
 	// The refusals of an account an administrator suspended, and of one that
 	// is not active yet or whose address or password its owner has not
 	// proved: giving it a console role without an invitation, and signing in
-	// to it on the site with a password or a passkey that verified.
+	// to it on the site with a password or a passkey that verified. A
+	// provider's ID token that verified confirms the address it vouches for,
+	// so signing in with one is refused for a suspension alone.
 	ReasonAccountSuspended   = "ACCOUNT_SUSPENDED"
 	ReasonAccountUnconfirmed = "ACCOUNT_UNCONFIRMED"
 

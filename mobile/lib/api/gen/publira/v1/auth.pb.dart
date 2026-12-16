@@ -8770,6 +8770,10 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, LoginRequest request) =>
       _client.invoke<LoginResponse>(
           ctx, 'AuthService', 'Login', request, LoginResponse());
+
+  /// Signs in with an Apple or Google ID token. An account an administrator
+  /// suspended is refused with failed_precondition and the ErrorInfo reason
+  /// ACCOUNT_SUSPENDED, as Login refuses it.
   $async.Future<LoginWithIdTokenResponse> loginWithIdToken(
           $pb.ClientContext? ctx, LoginWithIdTokenRequest request) =>
       _client.invoke<LoginWithIdTokenResponse>(ctx, 'AuthService',

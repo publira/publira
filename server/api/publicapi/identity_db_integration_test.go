@@ -281,6 +281,25 @@ func TestDBLoginWithIdTokenRefusesAProviderTheTenantHasNotEnabled(t *testing.T) 
 	}
 }
 
+// A suspended reader is told the account is suspended, with the reason Login
+// gives, so a client does not take the refusal for a provider the tenant has
+// turned off and send them to sign in with their address instead.
+func TestDBLoginWithIdTokenRefusesASuspendedAccountForTheSuspension(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityDBEnv(t)
+	env.enableProviders(t)
+	google := publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+	env.mustSignIn(t, google, env.googleToken(t, "google-subject", "reader@example.com", "nonce-1"), "nonce-1")
+	reader := env.userByEmail(t, "reader@example.com")
+	if _, err := env.PG.DB.ExecContext(context.Background(), `UPDATE users SET status = 'suspended' WHERE id = $1`, reader.ID); err != nil {
+		t.Fatalf("suspend the account: %v", err)
+	}
+
+	_, err := env.signIn(google, env.googleToken(t, "google-subject", "reader@example.com", "nonce-2"), "nonce-2")
+	assertFailedPreconditionReason(t, "LoginWithIdToken", err, rpcerrors.ReasonAccountSuspended)
+}
+
 func TestDBLoginWithIdTokenLinksTheAccountHoldingTheVouchedAddress(t *testing.T) {
 	t.Parallel()
 

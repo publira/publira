@@ -998,6 +998,9 @@ service AuthService {
   // whose address has not been confirmed: only the latter is lifted by the
   // mail RequestEmailVerification sends.
   rpc Login(LoginRequest) returns (LoginResponse) {}
+  // Signs in with an Apple or Google ID token. An account an administrator
+  // suspended is refused with failed_precondition and the ErrorInfo reason
+  // ACCOUNT_SUSPENDED, as Login refuses it.
   rpc LoginWithIdToken(LoginWithIdTokenRequest) returns (LoginWithIdTokenResponse) {}
   rpc ListMyIdentities(ListMyIdentitiesRequest) returns (ListMyIdentitiesResponse) {}
   rpc UnlinkIdentity(UnlinkIdentityRequest) returns (UnlinkIdentityResponse) {}
