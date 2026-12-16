@@ -146,7 +146,7 @@ VALUES (
     sqlc.narg('list_price')::integer,
     sqlc.narg('promotion_code_id')::uuid
 )
-ON CONFLICT (provider, provider_checkout_id) DO NOTHING
+ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
 RETURNING *;
 
 -- name: CreateVolumePurchaseEpisodes :exec

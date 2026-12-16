@@ -265,7 +265,7 @@ VALUES (
     $14::integer,
     $15::uuid
 )
-ON CONFLICT (provider, provider_checkout_id) DO NOTHING
+ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
 RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
 `
 
@@ -290,7 +290,10 @@ type CreatePurchaseFromProviderCheckoutParams struct {
 // Every checkout the provider reports paid is a purchase of its own, even for a
 // reader who already holds one for the episode: the payment was taken, so it is
 // a sale to report and to match a refund against. A redelivery of the same
-// checkout is no row.
+// checkout is no row. Only the tenant's own purchases are looked at for it,
+// since a checkout id names a checkout of one tenant: a row of another tenant
+// under row-level security is one this insert cannot see, and taking it for a
+// redelivery would accept the payment and record nothing.
 func (q *Queries) CreatePurchaseFromProviderCheckout(ctx context.Context, arg CreatePurchaseFromProviderCheckoutParams) (Purchase, error) {
 	row := q.db.QueryRowContext(ctx, CreatePurchaseFromProviderCheckout,
 		arg.ID,

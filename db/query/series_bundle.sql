@@ -211,5 +211,5 @@ VALUES (
         'purchase',
         sqlc.narg('provider_promotion_code_id')::text,
         sqlc.narg('list_price')::integer
-    ) ON CONFLICT (provider, provider_checkout_id) DO NOTHING
+    ) ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
 RETURNING *;
