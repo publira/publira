@@ -243,15 +243,17 @@ func TestFailureReason(err error) string {
 	if errors.Is(err, publicaddr.ErrRestricted) {
 		return rpcerrors.ReasonSMTPTestRestrictedAddress
 	}
+	var stage Stage
+	if stageErr, ok := errors.AsType[*StageError](err); ok {
+		stage = stageErr.Stage
+	}
 	if _, ok := errors.AsType[*RecipientRefusedError](err); ok {
-		return rpcerrors.ReasonSMTPTestRecipient
+		stage = StageRcpt
 	}
-	stageErr, ok := errors.AsType[*StageError](err)
-	if !ok {
+	reply, replied := errors.AsType[*textproto.Error](err)
+	switch stage {
+	case "":
 		return rpcerrors.ReasonSMTPTestUnknown
-	}
-	reply, replied := errors.AsType[*textproto.Error](stageErr)
-	switch stageErr.Stage {
 	case StageConnect, StageGreeting:
 		return rpcerrors.ReasonSMTPTestConnection
 	case StageTLS:
@@ -259,7 +261,7 @@ func TestFailureReason(err error) string {
 	case StageSTARTTLS:
 		// A reply is the server refusing the command; anything else failed
 		// the handshake after the server agreed to it.
-		if replied || errors.Is(stageErr, ErrSTARTTLSNotOffered) {
+		if replied || errors.Is(err, ErrSTARTTLSNotOffered) {
 			return rpcerrors.ReasonSMTPTestStartTLS
 		}
 		return rpcerrors.ReasonSMTPTestTLS
@@ -272,12 +274,12 @@ func TestFailureReason(err error) string {
 	case replied && reply.Code == 530:
 		// RFC 4954's reply to a command that needs a sign-in first.
 		return rpcerrors.ReasonSMTPTestAuthentication
-	case !replied && lostConnection(stageErr):
+	case !replied && lostConnection(err):
 		return rpcerrors.ReasonSMTPTestConnection
-	case stageErr.Stage == StageAuth:
+	case stage == StageAuth:
 		// A refused AUTH, or net/smtp refusing to send the credentials at all.
 		return rpcerrors.ReasonSMTPTestAuthentication
-	case stageErr.Stage == StageRcpt:
+	case stage == StageRcpt:
 		return rpcerrors.ReasonSMTPTestRecipient
 	default:
 		return rpcerrors.ReasonSMTPTestUnknown
