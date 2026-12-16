@@ -667,7 +667,9 @@ export const reorderCoinPacksAction = async (
     reorderCoinPacks({ expectedIds, ids, tenantId }, locale)
   );
 
-  // A reorder that failed part of the way has still moved some packs.
+  // Dropped on a refusal too: a refused order was composed from a list that
+  // has changed since, and a server of the release before can have moved some
+  // packs before one of its writes failed.
   updateTag(coinsCacheTag(tenantId));
 
   return result.ok ? { ok: true } : { message: result.message, ok: false };

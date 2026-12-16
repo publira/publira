@@ -6,6 +6,8 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
+  isRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
@@ -786,13 +788,13 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((id, index) => id === b[index]);
 
 /**
- * Puts the packs in the order `ids` names. The API keeps a sort order on each
- * pack rather than taking a whole order, so every pack whose position moved is
- * saved with the position it now holds, and its other fields as stored.
- * `expectedIds` is the order the screen was showing: a list someone else has
- * changed in the meantime is refused rather than merged.
+ * The reorder of a server of the release before, which has no
+ * `ReorderCoinPacks`: every pack whose position moved is saved with the
+ * position it now holds, and its other fields as stored. Nothing holds the
+ * packs between the comparison and the writes, and a write that fails leaves
+ * the others made.
  */
-export const reorderCoinPacks = async (
+const reorderCoinPacksOneByOne = async (
   input: { tenantId: string; ids: string[]; expectedIds: string[] },
   locale: Locale
 ): Promise<RetireCoinPackResult> => {
@@ -844,6 +846,57 @@ export const reorderCoinPacks = async (
   }
 
   return { ok: true };
+};
+
+/**
+ * Puts the packs in the order `ids` names, in one write that changes only
+ * their positions. `expectedIds` is the order the screen was showing: the API
+ * locks the packs, re-reads their order, and refuses with a failed
+ * precondition when it no longer matches, so a list someone else has changed
+ * in the meantime is reported rather than merged.
+ */
+export const reorderCoinPacks = async (
+  input: { tenantId: string; ids: string[]; expectedIds: string[] },
+  locale: Locale
+): Promise<RetireCoinPackResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  const tenantId = input.tenantId.trim();
+
+  if (!tenantId || !sessionId) {
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  }
+
+  try {
+    await apiClient.coins.reorderCoinPacks(
+      {
+        coinPackIds: input.ids,
+        expectedCoinPackIds: input.expectedIds,
+        tenant: { tenantId },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    return { ok: true };
+  } catch (error) {
+    if (isRpcError(error, Code.Unimplemented)) {
+      return reorderCoinPacksOneByOne(input, locale);
+    }
+
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: rpcErrorMessage(error, t("admin.coins.packs.reorder_failed"), {
+        locale,
+        overrides: { precondition: t("admin.coins.packs.reorder_changed") },
+      }),
+      ok: false,
+    };
+  }
 };
 
 export const retireCoinPack = async (
