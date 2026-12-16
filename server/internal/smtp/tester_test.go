@@ -3,6 +3,7 @@ package smtp
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +12,10 @@ import (
 	"net"
 	"net/mail"
 	"net/netip"
+	"net/textproto"
 	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -27,28 +30,66 @@ func TestMain(m *testing.M) {
 	os.Exit(testutil.MainTrustingSMTPServers(m))
 }
 
+// The reason follows the stage that failed and the type of its error, so
+// words that happen to appear in a host name, a port, or the server's reply
+// do not change it.
 func TestTestFailureReasonClassifiesSMTPFailures(t *testing.T) {
+	refusedAt := func(address string) error {
+		addr, err := net.ResolveTCPAddr("tcp", address)
+		if err != nil {
+			t.Fatalf("resolve %s: %v", address, err)
+		}
+		return &net.OpError{Op: "dial", Net: "tcp", Addr: addr, Err: &os.SyscallError{Syscall: "connect", Err: syscall.ECONNREFUSED}}
+	}
+	reply := func(code int, msg string) error { return &textproto.Error{Code: code, Msg: msg} }
+	certificate := &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}
+
 	tests := []struct {
 		name string
 		err  error
 		want string
 	}{
-		{name: "timeout", err: context.DeadlineExceeded, want: rpcerrors.ReasonSMTPTestTimeout},
-		{name: "authentication", err: errors.New("535 authentication failed"), want: rpcerrors.ReasonSMTPTestAuthentication},
-		{name: "starttls", err: errors.New("STARTTLS is not available"), want: rpcerrors.ReasonSMTPTestStartTLS},
-		{name: "tls", err: errors.New("TLS certificate is invalid"), want: rpcerrors.ReasonSMTPTestTLS},
-		{name: "connection", err: errors.New("connection refused"), want: rpcerrors.ReasonSMTPTestConnection},
-		{name: "recipient", err: errors.New("recipient mailbox rejected"), want: rpcerrors.ReasonSMTPTestRecipient},
-		{name: "restricted address", err: fmt.Errorf("dial: %w", publicaddr.ErrRestricted), want: rpcerrors.ReasonSMTPTestRestrictedAddress},
-		{name: "unknown", err: errors.New("unexpected failure"), want: rpcerrors.ReasonSMTPTestUnknown},
+		{name: "the deadline", err: context.DeadlineExceeded, want: rpcerrors.ReasonSMTPTestTimeout},
+		{name: "a restricted address", err: &StageError{Stage: StageConnect, Err: fmt.Errorf("dial: %w", publicaddr.ErrRestricted)}, want: rpcerrors.ReasonSMTPTestRestrictedAddress},
+		{name: "a refused connection on a port containing 535", err: &StageError{Stage: StageConnect, Err: refusedAt("10.0.0.5:5350")}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a host name containing tls that does not resolve", err: &StageError{Stage: StageConnect, Err: &net.DNSError{Err: "no such host", Name: "tls.example.com", IsNotFound: true}}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a greeting refusing service", err: &StageError{Stage: StageGreeting, Err: reply(554, "5.3.2 mailbox server busy")}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a certificate error on implicit TLS", err: &StageError{Stage: StageTLS, Err: certificate}, want: rpcerrors.ReasonSMTPTestTLS},
+		{name: "a certificate error after STARTTLS", err: &StageError{Stage: StageSTARTTLS, Err: certificate}, want: rpcerrors.ReasonSMTPTestTLS},
+		{name: "STARTTLS left out of the EHLO reply", err: &StageError{Stage: StageSTARTTLS, Err: ErrSTARTTLSNotOffered}, want: rpcerrors.ReasonSMTPTestStartTLS},
+		{name: "STARTTLS refused", err: &StageError{Stage: StageSTARTTLS, Err: reply(454, "4.7.0 TLS not available")}, want: rpcerrors.ReasonSMTPTestStartTLS},
+		{name: "a 535 reply to AUTH", err: &StageError{Stage: StageAuth, Err: reply(535, "5.7.8 credentials invalid")}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "AUTH left out of the EHLO reply", err: &StageError{Stage: StageAuth, Err: ErrAuthNotOffered}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "an unencrypted connection refusal", err: &StageError{Stage: StageAuth, Err: errors.New("unencrypted connection")}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "the connection lost during AUTH", err: &StageError{Stage: StageAuth, Err: io.EOF}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a sender that has to sign in first", err: &StageError{Stage: StageMail, Err: reply(530, "5.7.0 Authentication required")}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "a refused sender naming a mailbox", err: &StageError{Stage: StageMail, Err: reply(553, "5.7.1 mailbox name not allowed")}, want: rpcerrors.ReasonSMTPTestUnknown},
+		{name: "a refused recipient", err: &RecipientRefusedError{Code: 550, Err: reply(550, "5.1.1 No such user")}, want: rpcerrors.ReasonSMTPTestRecipient},
+		{name: "a recipient that has to sign in first", err: &RecipientRefusedError{Code: 530, Err: reply(530, "5.7.0 Authentication required")}, want: rpcerrors.ReasonSMTPTestAuthentication},
+		{name: "a server closing the connection at RCPT", err: &RecipientRefusedError{Code: 421, Err: reply(421, "4.3.2 Service shutting down")}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "the connection lost during RCPT", err: &StageError{Stage: StageRcpt, Err: io.ErrUnexpectedEOF}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a server closing the connection at DATA", err: &StageError{Stage: StageData, Err: reply(421, "4.3.2 Service shutting down")}, want: rpcerrors.ReasonSMTPTestConnection},
+		{name: "a refused message", err: &StageError{Stage: StageData, Err: reply(554, "5.6.0 tls certificate authentication recipient")}, want: rpcerrors.ReasonSMTPTestUnknown},
+		{name: "an error of no stage", err: errors.New("535 authentication failed over tls"), want: rpcerrors.ReasonSMTPTestUnknown},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			if got := TestFailureReason(test.err); got != test.want {
-				t.Fatalf("TestFailureReason() = %q, want %q", got, test.want)
+				t.Fatalf("TestFailureReason(%v) = %q, want %q", test.err, got, test.want)
 			}
 		})
+	}
+}
+
+// A refused connection is reported as one by the error a send returns, not
+// only by an error built for the classification.
+func TestSendTestEmailReportsARefusedConnection(t *testing.T) {
+	// Nothing listens on the loopback's port 1, so the connection is refused.
+	settings := emailsettings.SMTPSettings{Host: "127.0.0.1", Port: 1, Encryption: "starttls", FromAddress: "from@example.com", Platform: true}
+	err := NewClient().SendTestEmail(t.Context(), settings, "to@example.com")
+	if got := TestFailureReason(err); got != rpcerrors.ReasonSMTPTestConnection {
+		t.Fatalf("a test send to a closed port = %v, read as %q; want %q", err, got, rpcerrors.ReasonSMTPTestConnection)
 	}
 }
 

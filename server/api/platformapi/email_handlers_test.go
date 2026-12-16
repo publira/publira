@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/textproto"
 	"regexp"
 	"testing"
 	"time"
@@ -24,6 +25,7 @@ import (
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -406,7 +408,7 @@ func TestPlatformEmailSettingsRPCsNameTheRefusedField(t *testing.T) {
 // explain, and recorded as a failed attempt.
 func TestSendPlatformSmtpTestEmailReportsTheFailureReason(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
-	server.tester = &smtpTesterStub{err: errors.New("535 5.7.8 authentication failed")}
+	server.tester = &smtpTesterStub{err: &internalsmtp.StageError{Stage: internalsmtp.StageAuth, Err: &textproto.Error{Code: 535, Msg: "5.7.8 authentication failed"}}}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
 	expectOperatorAuditLogInsert(mock, "platform_smtp_test_email_sent", "smtp_config", "platform")
 
