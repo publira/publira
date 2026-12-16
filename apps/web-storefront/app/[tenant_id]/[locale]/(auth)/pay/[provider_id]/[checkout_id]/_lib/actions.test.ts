@@ -30,7 +30,6 @@ const formData = (values: Record<string, string> = {}): FormData => {
 
   for (const [name, value] of Object.entries({
     checkoutId,
-    familyName: "Yamada",
     locale: "en",
     paymentId: "pay_0001",
     provider: "paidy",
@@ -69,13 +68,20 @@ describe("completeBrowserCheckoutAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(tenantPurchasesTag(tenantId));
   });
 
-  it("says a payment the server refuses was not taken", async () => {
-    mockCompleteBrowserCheckout.mockRejectedValueOnce(
+  it.each([
+    [
+      "a payment that is not the checkout's",
       new ConnectError(
         "the payment does not match its checkout",
         Code.InvalidArgument
-      )
-    );
+      ),
+    ],
+    [
+      "a second payment of a checkout already paid",
+      new ConnectError("checkout not found", Code.NotFound),
+    ],
+  ])("says %s was not taken", async (_name, error) => {
+    mockCompleteBrowserCheckout.mockRejectedValueOnce(error);
 
     const { completeBrowserCheckoutAction } = await import("./actions");
     const result = await completeBrowserCheckoutAction(formData());

@@ -94,8 +94,14 @@ describe("readBrowserCheckout", () => {
     ["a payload that is not JSON", { payload: "{" }],
     ["a payload that is not an object", { payload: "[1]" }],
     [
-      "a return URL the page could not navigate to safely",
+      "a success URL the page could not navigate to safely",
       { successUrl: "data:text/html,checkout" },
+    ],
+    [
+      "a cancel URL the page could not navigate to safely",
+      // Assembled rather than written out, because `no-script-url` refuses the
+      // literal even in the test that proves it is refused here too.
+      { cancelUrl: `java${"script"}:alert(document.cookie)` },
     ],
   ])("refuses %s", async (_name, override) => {
     mockGetBrowserCheckout.mockResolvedValueOnce({ ...response, ...override });
