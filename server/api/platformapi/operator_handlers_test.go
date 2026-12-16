@@ -456,6 +456,7 @@ func TestUpdateOperatorRoleSuccess(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -525,6 +526,7 @@ func TestSuspendOperatorSuccess(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -562,6 +564,7 @@ func TestUnsuspendOperatorRejectsInvalidState(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -583,6 +586,7 @@ func TestDeactivateOperatorSuccess(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -632,6 +636,7 @@ func TestDeactivateOperatorSelfDeactivationForbidden(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(adminID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -653,6 +658,7 @@ func TestDeactivateOperatorAlreadyInactiveRejected(t *testing.T) {
 	token := expectOperatorAuth(mock, adminID, auth.RolePlatformSuperAdmin, now)
 
 	mock.ExpectBegin()
+	expectOperatorLock(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
@@ -666,6 +672,67 @@ func TestDeactivateOperatorAlreadyInactiveRejected(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// TestOperatorChangesRefuseToTakeTheLastActiveSuperAdminAway covers each
+// change that would leave the platform without an active super admin: the
+// count runs under the operator lock, after the target is read, and a refusal
+// writes nothing.
+func TestOperatorChangesRefuseToTakeTheLastActiveSuperAdminAway(t *testing.T) {
+	tests := []struct {
+		name string
+		call func(ctx context.Context, server *platformServer, targetID uuid.UUID) error
+	}{
+		{
+			name: "UpdateOperatorRole",
+			call: func(ctx context.Context, server *platformServer, targetID uuid.UUID) error {
+				_, err := server.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{
+					OperatorId: targetID.String(),
+					Role:       auth.RolePlatformOperator,
+				})
+				return err
+			},
+		},
+		{
+			name: "SuspendOperator",
+			call: func(ctx context.Context, server *platformServer, targetID uuid.UUID) error {
+				_, err := server.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{OperatorId: targetID.String()})
+				return err
+			},
+		},
+		{
+			name: "DeactivateOperator",
+			call: func(ctx context.Context, server *platformServer, targetID uuid.UUID) error {
+				_, err := server.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})
+				return err
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, mock := newOperatorHandlerTestServer(t)
+			now := time.Now()
+			targetID := uuid.Must(uuid.NewV7())
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformSuperAdmin, now)
+
+			mock.ExpectBegin()
+			expectOperatorLock(mock)
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformOperatorByID)).
+				WithArgs(targetID).
+				WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
+					AddRow(targetID, "PLATUSER007", "admin7@example.com", "Admin Seven", auth.RolePlatformSuperAdmin, "active", now))
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountOtherActivePlatformSuperAdmins)).
+				WithArgs(targetID).
+				WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
+			mock.ExpectRollback()
+
+			err := tt.call(bearerHandlerContext(t, token), server, targetID)
+			if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("%s code = %v, want failed_precondition (err=%v)", tt.name, connect.CodeOf(err), err)
+			}
+			assertOperatorHandlerExpectations(t, mock)
+		})
+	}
+}
+
 func TestSuspendOperatorRejectsMalformedOperatorID(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -677,4 +744,11 @@ func TestSuspendOperatorRejectsMalformedOperatorID(t *testing.T) {
 		t.Fatalf("SuspendOperator code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	assertOperatorHandlerExpectations(t, mock)
+}
+
+// expectOperatorLock expects the operator lock every change to an existing
+// operator's role or status takes before it reads the operator.
+func expectOperatorLock(mock sqlmock.Sqlmock) {
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.LockPlatformOperators)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 }

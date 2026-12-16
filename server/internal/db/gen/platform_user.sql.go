@@ -36,6 +36,29 @@ func (q *Queries) BumpPlatformUserCredentialsVersion(ctx context.Context, id uui
 	return i, err
 }
 
+const CountOtherActivePlatformSuperAdmins = `-- name: CountOtherActivePlatformSuperAdmins :one
+SELECT COUNT(*)::int
+FROM platform_users pu
+WHERE pu.id <> $1::uuid
+    AND pu.status = 'active'
+    AND EXISTS (
+        SELECT 1
+        FROM platform_user_roles pur
+        WHERE pur.platform_user_id = pu.id
+            AND pur.role = 'platform_super_admin'
+    )
+`
+
+// Counts the active platform_super_admin operators other than one: who is
+// left to add operators and change their roles once that one is demoted,
+// suspended, or deactivated.
+func (q *Queries) CountOtherActivePlatformSuperAdmins(ctx context.Context, platformUserID uuid.UUID) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountOtherActivePlatformSuperAdmins, platformUserID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const CountPlatformUsers = `-- name: CountPlatformUsers :one
 SELECT COUNT(*)::int
 FROM platform_users
@@ -654,6 +677,19 @@ SELECT pg_advisory_xact_lock(hashtextextended('platform_initial_setup', 0))
 // waits here until the first commits, then counts its operator and stops.
 func (q *Queries) LockPlatformInitialSetup(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, LockPlatformInitialSetup)
+	return err
+}
+
+const LockPlatformOperators = `-- name: LockPlatformOperators :exec
+SELECT pg_advisory_xact_lock(hashtextextended('platform_operators', 0))
+`
+
+// Serializes, for the rest of the transaction, every change to an existing
+// operator's role or status, so two super admins taking the role or the
+// account away from each other at once cannot both count the other one as
+// left.
+func (q *Queries) LockPlatformOperators(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, LockPlatformOperators)
 	return err
 }
 

@@ -231,6 +231,10 @@ type Querier interface {
 	CountInReviewEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// How many of the labels a plan is saved with belong to the tenant.
 	CountLabelsForSubscriptionPlan(ctx context.Context, arg CountLabelsForSubscriptionPlanParams) (int32, error)
+	// Counts the active platform_super_admin operators other than one: who is
+	// left to add operators and change their roles once that one is demoted,
+	// suspended, or deactivated.
+	CountOtherActivePlatformSuperAdmins(ctx context.Context, platformUserID uuid.UUID) (int32, error)
 	// CountOtherActiveTenantAdmins counts the active tenant_admin members of a
 	// tenant other than one user: who is left to sign in to the console once that
 	// user is removed or demoted.
@@ -4243,6 +4247,11 @@ type Querier interface {
 	// Serializes initial setup for the rest of the transaction. A second setup
 	// waits here until the first commits, then counts its operator and stops.
 	LockPlatformInitialSetup(ctx context.Context) error
+	// Serializes, for the rest of the transaction, every change to an existing
+	// operator's role or status, so two super admins taking the role or the
+	// account away from each other at once cannot both count the other one as
+	// left.
+	LockPlatformOperators(ctx context.Context) error
 	// Reads the policy row for update, so the revision a save compares against
 	// cannot change between the comparison and the write.
 	LockPlatformPolicyConfig(ctx context.Context) (PlatformPolicyConfig, error)
