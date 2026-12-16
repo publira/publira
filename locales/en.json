@@ -9164,6 +9164,7 @@
       "delete_description": "This cannot be undone. The user account will be permanently deleted.",
       "delete_title": "Delete this account?",
       "detail_description": "Review this user's profile and tenants, and manage account status.",
+      "detail_description_tenant_member": "Review this user's profile and tenants. This account is a tenant member, so it is managed from its tenant's console and cannot be suspended or deleted here.",
       "detail_metadata": "User",
       "detail_title": "User: {$name}",
       "empty": "No users have been registered yet.",

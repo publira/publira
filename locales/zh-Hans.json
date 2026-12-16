@@ -9164,6 +9164,7 @@
       "delete_description": "此操作无法撤销。该用户账户将被永久删除。",
       "delete_title": "删除此账户？",
       "detail_description": "查看该用户的基本信息和所属租户，并管理账户状态。",
+      "detail_description_tenant_member": "查看该用户的基本信息和所属租户。此账户是租户成员，由其租户的控制台管理，无法在此暂停或删除。",
       "detail_metadata": "用户",
       "detail_title": "用户：{$name}",
       "empty": "尚未注册任何用户。",

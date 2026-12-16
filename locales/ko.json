@@ -9164,6 +9164,7 @@
       "delete_description": "이 작업은 되돌릴 수 없습니다. 해당 사용자 계정이 완전히 삭제됩니다.",
       "delete_title": "이 계정을 삭제할까요?",
       "detail_description": "이 사용자의 기본 정보와 소속 테넌트를 확인하고 계정 상태를 관리합니다.",
+      "detail_description_tenant_member": "이 사용자의 기본 정보와 소속 테넌트를 확인합니다. 이 계정은 테넌트 멤버이므로 테넌트의 콘솔에서 관리되며, 여기에서는 정지하거나 삭제할 수 없습니다.",
       "detail_metadata": "사용자 상세",
       "detail_title": "사용자: {$name}",
       "empty": "아직 등록된 사용자가 없습니다.",

@@ -2,7 +2,7 @@
 title: Users
 description: Find a reader's account across every tenant, and suspend or delete it from the Platform Console.
 published: 2026-10-06
-updated: 2026-11-15
+updated: 2026-12-16
 ---
 
 **Users**, under **Governance** in the Platform Console's sidebar, lists the readers of every tenant in one place. It exists for what a single tenant cannot handle alone: a complaint or a legal request that reaches the operator rather than the publisher, or an account a tenant's administrators cannot reach. Day to day, each tenant's administrators look after their own readers from **Readers** in the tenant console. There is no `publiractl` equivalent.
@@ -30,6 +30,6 @@ An Operator or a Super admin can act on an account from its page. An Auditor see
 
 ![The top of a suspended reader's page: Back to list, Unsuspend, and Delete.](./users-suspended.png)
 
-Neither can be done to an account that holds a console role: take the role away first, from the tenant's **Members**.
+Neither can be done to an account that holds a console role. The list leaves such an account out, but its page still opens from an entry in **Audit logs** or on the dashboard: it shows no buttons, and says under its title that the account is managed from its tenant's console. Take the role away first, from the tenant's **Members**.
 
 Each action is recorded in **Audit logs**, with the operator who took it.

@@ -280,18 +280,39 @@ describe("getPlatformEndUser", () => {
         publicId: "USER000001",
         status: "active",
         tenantIds: ["tenant_a"],
+        tenantMember: false,
         tenantName: "Tenant A",
       },
     });
 
     await expect(getPlatformEndUser(" USER000001 ")).resolves.toMatchObject({
       ok: true,
-      user: { publicId: "USER000001" },
+      user: { publicId: "USER000001", tenantMember: false },
     });
     expect(mockGetEndUser).toHaveBeenCalledWith(
       { publicId: "USER000001" },
       serviceHeaders
     );
+  });
+
+  it("reports an account that holds a role on its tenant as a tenant member", async () => {
+    mockGetEndUser.mockResolvedValueOnce({
+      user: {
+        createdAt: "2026-03-02T00:00:00Z",
+        email: "staff@example.com",
+        name: "Staff",
+        publicId: "USER000002",
+        status: "active",
+        tenantIds: ["tenant_a"],
+        tenantMember: true,
+        tenantName: "Tenant A",
+      },
+    });
+
+    await expect(getPlatformEndUser("USER000002")).resolves.toMatchObject({
+      ok: true,
+      user: { publicId: "USER000002", tenantMember: true },
+    });
   });
 
   it("leaves the API uncalled when the session is rejected", async () => {
