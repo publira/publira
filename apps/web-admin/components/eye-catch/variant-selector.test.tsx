@@ -40,8 +40,6 @@ const renderSelector = (variants: EyeCatchVariantItem[]) =>
     <EyeCatchVariantSelector
       localPreviewUrl=""
       onImageClick={vi.fn()}
-      onSelectVariantType={vi.fn()}
-      selectedVariantType={null}
       variants={variants}
     />
   );

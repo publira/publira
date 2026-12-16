@@ -3,6 +3,7 @@
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { cn } from "@publira/utils";
+import Image from "next/image";
 import type { ChangeEventHandler, RefObject } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
@@ -19,14 +20,14 @@ interface EyeCatchImageFieldProps {
    * the form submits.
    */
   disabled?: boolean;
+  /** The name of the file picked, empty until one is. */
+  fileName: string;
   fileInputRef: RefObject<HTMLInputElement | null>;
   hasVariants: boolean;
   localPreviewUrl: string;
   onDeleteToggle: () => void;
   onImageFileChange: ChangeEventHandler<HTMLInputElement>;
   onVariantImageClick: () => void;
-  onVariantTypeChange: (typeKey: string) => void;
-  selectedVariantType: string | null;
   variants: EyeCatchVariantItem[];
 }
 
@@ -34,14 +35,13 @@ export const EyeCatchImageField = ({
   clearable,
   clearEyeCatchImage,
   disabled = false,
+  fileName,
   fileInputRef,
   hasVariants,
   localPreviewUrl,
   onDeleteToggle,
   onImageFileChange,
   onVariantImageClick,
-  onVariantTypeChange,
-  selectedVariantType,
   variants,
 }: EyeCatchImageFieldProps) => {
   const t = useClientMessages();
@@ -61,24 +61,41 @@ export const EyeCatchImageField = ({
               onClick={onVariantImageClick}
               type="button"
             >
-              <div className="flex h-full items-center justify-center">
-                <p className="text-sm text-muted-foreground">
-                  {clearEyeCatchImage
-                    ? t("admin.eye_catch.pending_delete")
-                    : t("admin.eye_catch.select_prompt")}
-                </p>
-              </div>
+              {clearEyeCatchImage ? (
+                <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  <ClientMessage message="admin.eye_catch.pending_delete" />
+                </span>
+              ) : null}
+              {!clearEyeCatchImage && localPreviewUrl ? (
+                // The button's own label names it; the picture only shows
+                // what it will upload.
+                <Image
+                  alt=""
+                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 480px"
+                  src={localPreviewUrl}
+                  unoptimized
+                />
+              ) : null}
+              {clearEyeCatchImage || localPreviewUrl ? null : (
+                <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  <ClientMessage message="admin.eye_catch.select_prompt" />
+                </span>
+              )}
             </button>
           ) : (
             <EyeCatchVariantSelector
               disabled={disabled}
               localPreviewUrl={localPreviewUrl}
               onImageClick={onVariantImageClick}
-              onSelectVariantType={onVariantTypeChange}
-              selectedVariantType={selectedVariantType}
               variants={variants}
             />
           )}
+
+          {fileName && !clearEyeCatchImage ? (
+            <p className="truncate text-sm text-muted-foreground">{fileName}</p>
+          ) : null}
 
           {clearable && hasVariants ? (
             <div className="pt-1">
@@ -93,9 +110,11 @@ export const EyeCatchImageField = ({
                 onClick={onDeleteToggle}
                 type="button"
               >
-                {clearEyeCatchImage
-                  ? t("admin.eye_catch.undo_delete")
-                  : t("admin.eye_catch.delete_current")}
+                {clearEyeCatchImage ? (
+                  <ClientMessage message="admin.eye_catch.undo_delete" />
+                ) : (
+                  <ClientMessage message="admin.eye_catch.delete_current" />
+                )}
               </button>
             </div>
           ) : null}
