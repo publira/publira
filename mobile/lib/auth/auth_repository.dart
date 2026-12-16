@@ -100,8 +100,8 @@ abstract class AuthRepository {
   ///
   /// Throws [AuthFailure]: [AuthFailureKind.invalidCredentials] for a passkey
   /// the site does not take, as for a wrong password, and
-  /// [AuthFailureKind.emailNotVerified] for an account [signIn] refuses the
-  /// same way.
+  /// [AuthFailureKind.accountSuspended] or [AuthFailureKind.emailNotVerified]
+  /// for an account [signIn] refuses the same way.
   Future<AuthSession> signInWithPasskey(String credentialJson);
 
   /// The passkeys of the reader behind [session], oldest first.

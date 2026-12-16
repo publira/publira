@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/two_step_verification.dart';
+import 'package:publira/contact/contact_repository.dart';
 import 'package:publira/forms/email_input.dart';
 import 'package:publira/forms/password_field.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -22,7 +23,8 @@ import 'package:publira/typography/autospaced_text.dart';
 /// Creating an account and resetting a password are screens of their own,
 /// which this form leads to. `AuthService/Login` refuses an account whose
 /// address is unconfirmed, and the form then offers a fresh link for the
-/// address it was given.
+/// address it was given. It refuses a suspended account too, which no link
+/// lets in, and the form then leads to the contact form instead.
 ///
 /// The form is set against the tenant's [SignInPanel]: above it in a narrow
 /// window, beside it once the window has room for two halves.
@@ -124,6 +126,11 @@ class _SignInScreenState extends State<SignInScreen> {
     context.pushInTab(
       AppRoutes.resendVerificationPath(email: _emailController.text.trim()),
     );
+  }
+
+  /// The contact form, which a guest can send too.
+  void _openContact() {
+    context.openInTab(AppRoutes.accountContact);
   }
 
   @override
@@ -241,6 +248,15 @@ class _SignInScreenState extends State<SignInScreen> {
               child: AutospacedText(messages.authResendVerification),
             ),
           ],
+          if (failure == AuthFailureKind.accountSuspended &&
+              ContactScope.maybeOf(context) != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton(
+              key: const ValueKey('sign-in-contact'),
+              onPressed: _openContact,
+              child: AutospacedText(messages.contactTitle),
+            ),
+          ],
           ProviderSignInButtons(returnTo: widget.returnTo),
           const SizedBox(height: 24),
           AutospacedText(
@@ -262,6 +278,7 @@ class _SignInScreenState extends State<SignInScreen> {
     return switch (failure) {
       AuthFailureKind.invalidCredentials => messages.signInInvalidCredentials,
       AuthFailureKind.emailNotVerified => messages.signInEmailNotVerified,
+      AuthFailureKind.accountSuspended => messages.signInAccountSuspended,
       AuthFailureKind.network => messages.errorsRpcUnavailable,
       AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
       AuthFailureKind.sessionExpired ||

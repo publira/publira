@@ -7896,6 +7896,7 @@
       "volumes_heading": "巻"
     },
     "sign_in": {
+      "account_suspended": "このアカウントは停止されているため、サインインできません。詳しくはこのサイトの運営者にお問い合わせください。",
       "continue_with_apple": "Appleで続ける",
       "continue_with_google": "Googleで続ける",
       "divider": "または",

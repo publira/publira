@@ -7896,6 +7896,7 @@
       "volumes_heading": "卷"
     },
     "sign_in": {
+      "account_suspended": "此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。",
       "continue_with_apple": "透過Apple繼續",
       "continue_with_google": "透過Google繼續",
       "divider": "或",

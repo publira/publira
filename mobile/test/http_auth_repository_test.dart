@@ -28,6 +28,10 @@ void main() {
   late ConnectFixtureServer server;
   late HttpAuthRepository auth;
 
+  Matcher failsWith(AuthFailureKind kind) => throwsA(
+    isA<AuthFailure>().having((failure) => failure.kind, 'kind', kind),
+  );
+
   setUp(() async {
     server = ConnectFixtureServer();
     await server.start();
@@ -68,6 +72,32 @@ void main() {
         ),
       ),
     );
+  });
+
+  group('signIn refused once the password verified', () {
+    Future<void> signIn() => auth.signIn(
+      email: ConnectFixtureServer.memberEmail,
+      password: ConnectFixtureServer.memberPassword,
+    );
+
+    test('is accountSuspended for a suspended account', () async {
+      server.memberSignInRefusal = 'ACCOUNT_SUSPENDED';
+
+      await expectLater(signIn(), failsWith(AuthFailureKind.accountSuspended));
+    });
+
+    test('is emailNotVerified for an unconfirmed address', () async {
+      server.memberSignInRefusal = 'ACCOUNT_UNCONFIRMED';
+
+      await expectLater(signIn(), failsWith(AuthFailureKind.emailNotVerified));
+    });
+
+    test('is emailNotVerified without a reason, as the previous release '
+        'refuses either', () async {
+      server.memberSignInRefusal = '';
+
+      await expectLater(signIn(), failsWith(AuthFailureKind.emailNotVerified));
+    });
   });
 
   test('signIn maps a refusal for too many attempts to rateLimited', () async {
@@ -776,10 +806,6 @@ void main() {
       ),
     );
   });
-
-  Matcher failsWith(AuthFailureKind kind) => throwsA(
-    isA<AuthFailure>().having((failure) => failure.kind, 'kind', kind),
-  );
 
   test('updateName renames the account and the session with it', () async {
     final updated = await auth.updateName(stored, 'Renamed Reader');

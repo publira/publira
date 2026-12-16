@@ -12,6 +12,7 @@ import 'package:publira/typography/autospaced_snack_bar_action.dart';
 
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_contact_repository.dart';
 import 'support/pump_until.dart';
 import 'support/tap.dart';
 
@@ -43,6 +44,7 @@ void main() {
         router: router = createAppRouter(initialLocation: initialLocation),
         catalog: catalog,
         auth: auth,
+        contact: FakeContactRepository(),
       ),
     );
     await tester.pump();
@@ -117,6 +119,53 @@ void main() {
     );
     expect(auth.isSignedIn, isFalse);
     expect(find.byKey(const ValueKey('sign-in-submit')), findsOneWidget);
+  });
+
+  group('an account refused once its password verified', () {
+    final resend = find.byKey(const ValueKey('sign-in-resend-verification'));
+    final contact = find.byKey(const ValueKey('sign-in-contact'));
+
+    testWidgets('a suspended account is led to the contact form and offered '
+        'no new link', (tester) async {
+      repository.signInFailure = const AuthFailure(
+        AuthFailureKind.accountSuspended,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.signIn);
+
+      await submitCredentials(tester);
+      await pumpUntilFound(tester, contact);
+
+      expect(
+        find.text(
+          'This account has been suspended and cannot sign in. Contact the '
+          'people who run this site for details.',
+        ),
+        findsOneWidget,
+      );
+      expect(resend, findsNothing);
+      expect(auth.isSignedIn, isFalse);
+
+      await tapVisible(tester, contact);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('contact-submit')),
+      );
+
+      expect(router.state.uri.path, AppRoutes.accountContact);
+    });
+
+    testWidgets('an unconfirmed address is offered a new link and not the '
+        'contact form', (tester) async {
+      repository.signInFailure = const AuthFailure(
+        AuthFailureKind.emailNotVerified,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.signIn);
+
+      await submitCredentials(tester);
+      await pumpUntilFound(tester, resend);
+
+      expect(contact, findsNothing);
+    });
   });
 
   testWidgets('a refusal for too many attempts says to wait', (tester) async {

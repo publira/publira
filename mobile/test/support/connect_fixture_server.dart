@@ -909,6 +909,14 @@ class ConnectFixtureServer {
   /// once too many have failed for the address or the network.
   bool loginLimited = false;
 
+  /// The ErrorInfo reason `Login` and `FinishPasskeyLogin` refuse the member
+  /// with under `failed_precondition` once the password or the passkey
+  /// verified, as the API refuses a suspended account (`ACCOUNT_SUSPENDED`)
+  /// and an unconfirmed one (`ACCOUNT_UNCONFIRMED`). An empty reason refuses
+  /// without one, as the previous release's API refuses both. `null` signs
+  /// the member in.
+  String? memberSignInRefusal;
+
   /// The member's name as `GetMe` reports it, which `UpdateMe` replaces.
   String memberCurrentName = memberName;
 
@@ -2194,6 +2202,10 @@ class ConnectFixtureServer {
           'unauthenticated',
           'the passkey was not accepted',
         );
+        return;
+      }
+      if (memberSignInRefusal case final reason?) {
+        await _writeSignInRefusal(request, reason);
         return;
       }
       await _writeMessage(
@@ -4217,9 +4229,10 @@ class ConnectFixtureServer {
   /// `Login` for the seed member and for an account a test signed up here.
   ///
   /// An account whose address is still unconfirmed is refused the way the API
-  /// refuses one, with `failed_precondition` rather than `unauthenticated`,
-  /// because that is what tells the reader to open their mail rather than to
-  /// check their password.
+  /// refuses one, with `failed_precondition` and `ACCOUNT_UNCONFIRMED` rather
+  /// than `unauthenticated`, because that is what tells the reader to open
+  /// their mail rather than to check their password. The member is refused
+  /// with [memberSignInRefusal] where it is set.
   Future<void> _writeLogin(HttpRequest request, pb.LoginRequest body) async {
     if (loginLimited) {
       request.response.headers.set(HttpHeaders.retryAfterHeader, '60');
@@ -4236,6 +4249,10 @@ class ConnectFixtureServer {
     if (!memberDeleted &&
         email == memberEmail &&
         password == memberCurrentPassword) {
+      if (memberSignInRefusal case final reason?) {
+        await _writeSignInRefusal(request, reason);
+        return;
+      }
       if (memberMfaEnabled) {
         await _writeMessage(
           request,
@@ -4271,12 +4288,7 @@ class ConnectFixtureServer {
       return;
     }
     if (!signup.verified) {
-      await _writeError(
-        request,
-        HttpStatus.badRequest,
-        'failed_precondition',
-        'email address is not verified',
-      );
+      await _writeSignInRefusal(request, 'ACCOUNT_UNCONFIRMED');
       return;
     }
     _signedUpSession = (email: email, signup: signup);
@@ -4293,6 +4305,19 @@ class ConnectFixtureServer {
       ),
     );
   }
+
+  /// The `failed_precondition` a sign-in whose password or passkey verified
+  /// is refused with, carrying [reason] unless it is empty.
+  Future<void> _writeSignInRefusal(HttpRequest request, String reason) =>
+      _writeError(
+        request,
+        HttpStatus.badRequest,
+        'failed_precondition',
+        reason == 'ACCOUNT_SUSPENDED'
+            ? 'the account is suspended'
+            : 'email is not verified',
+        details: [if (reason.isNotEmpty) errorInfoDetail(reason)],
+      );
 
   pb.MfaChallenge _issueMfaChallenge() {
     mfaChallengeSpent = false;

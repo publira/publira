@@ -4159,6 +4159,11 @@ final class AppMessages {
     return _format('mobile.share.text', {'creators': creators, 'title': title});
   }
 
+  /// `mobile.sign_in.account_suspended`
+  String get signInAccountSuspended {
+    return _format('mobile.sign_in.account_suspended');
+  }
+
   /// `mobile.sign_in.continue_with_apple`
   String get signInContinueWithApple {
     return _format('mobile.sign_in.continue_with_apple');
@@ -5865,6 +5870,8 @@ const _jaSources = <String, String>{
   'mobile.share.action': '共有',
   'mobile.share.aria': '「{\$title}」を共有',
   'mobile.share.text': '{\$title} ({\$creators})',
+  'mobile.sign_in.account_suspended':
+      'このアカウントは停止されているため、サインインできません。詳しくはこのサイトの運営者にお問い合わせください。',
   'mobile.sign_in.continue_with_apple': 'Appleで続ける',
   'mobile.sign_in.continue_with_google': 'Googleで続ける',
   'mobile.sign_in.divider': 'または',
@@ -7109,6 +7116,8 @@ const _enSources = <String, String>{
   'mobile.share.action': 'Share',
   'mobile.share.aria': 'Share “{\$title}”',
   'mobile.share.text': '{\$title} by {\$creators}',
+  'mobile.sign_in.account_suspended':
+      'This account has been suspended and cannot sign in. Contact the people who run this site for details.',
   'mobile.sign_in.continue_with_apple': 'Continue with Apple',
   'mobile.sign_in.continue_with_google': 'Continue with Google',
   'mobile.sign_in.divider': 'or',
@@ -8242,6 +8251,8 @@ const _koSources = <String, String>{
   'mobile.share.action': '공유',
   'mobile.share.aria': '“{\$title}” 공유',
   'mobile.share.text': '{\$title} ({\$creators})',
+  'mobile.sign_in.account_suspended':
+      '이 계정은 정지되어 로그인할 수 없습니다. 자세한 내용은 이 사이트 운영자에게 문의해 주세요.',
   'mobile.sign_in.continue_with_apple': 'Apple로 계속하기',
   'mobile.sign_in.continue_with_google': 'Google로 계속하기',
   'mobile.sign_in.divider': '또는',
@@ -9246,6 +9257,7 @@ const _zhHansSources = <String, String>{
   'mobile.share.action': '分享',
   'mobile.share.aria': '分享“{\$title}”',
   'mobile.share.text': '{\$title}（{\$creators}）',
+  'mobile.sign_in.account_suspended': '此账户已被暂停，无法登录。详情请联系本站点的运营者。',
   'mobile.sign_in.continue_with_apple': '通过Apple继续',
   'mobile.sign_in.continue_with_google': '通过Google继续',
   'mobile.sign_in.divider': '或',
@@ -10231,6 +10243,7 @@ const _zhHantSources = <String, String>{
   'mobile.share.action': '分享',
   'mobile.share.aria': '分享「{\$title}」',
   'mobile.share.text': '{\$title}（{\$creators}）',
+  'mobile.sign_in.account_suspended': '此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。',
   'mobile.sign_in.continue_with_apple': '透過Apple繼續',
   'mobile.sign_in.continue_with_google': '透過Google繼續',
   'mobile.sign_in.divider': '或',

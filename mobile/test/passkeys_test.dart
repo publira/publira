@@ -14,6 +14,7 @@ import 'package:publira/router.dart';
 
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_contact_repository.dart';
 import 'support/pump_until.dart';
 import 'support/tap.dart';
 
@@ -55,6 +56,7 @@ void main() {
         auth: auth,
         passkeyAuthenticator: withPasskeys ? passkeys : null,
         providerSignIn: providerSignIn,
+        contact: FakeContactRepository(),
       ),
     );
     await tester.pump();
@@ -186,6 +188,43 @@ void main() {
         findsOneWidget,
       );
       expect(auth.isSignedIn, isFalse);
+    });
+
+    testWidgets('a suspended account is led to the contact form', (
+      tester,
+    ) async {
+      repository.passkeySignInFailure = const AuthFailure(
+        AuthFailureKind.accountSuspended,
+      );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, passkeyButton);
+
+      await tapVisible(tester, passkeyButton);
+      await pumpUntilFound(tester, signInError);
+
+      expect(
+        find.text(
+          'This account has been suspended and cannot sign in. Contact the '
+          'people who run this site for details.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('sign-in-resend-verification')),
+        findsNothing,
+      );
+      expect(auth.isSignedIn, isFalse);
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('provider-sign-in-contact')),
+      );
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('contact-submit')),
+      );
+
+      expect(router.state.uri.path, AppRoutes.accountContact);
     });
   });
 
