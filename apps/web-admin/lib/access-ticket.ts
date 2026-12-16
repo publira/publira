@@ -1,6 +1,8 @@
 import type { AdminAccessTicket } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
+  isRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
@@ -61,6 +63,8 @@ export type ListAccessTicketsOptions = CursorPageOptions & {
 export type ListAccessTicketsResult = CursorPageTokens & {
   message?: string;
   ok: boolean;
+  /** The server refused the page token the request carried. */
+  rejectedToken?: boolean;
   /** The API rejected the session — the page raises the login redirect. */
   requiresSignIn?: boolean;
   tickets: AccessTicketItem[];
@@ -225,6 +229,8 @@ const listAccessTicketsForSession = async (
         locale
       ),
       ok: false,
+      rejectedToken:
+        Boolean(options.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
       tickets: [],
       unexpected: rpcErrorDisposition(error) === "unexpected",

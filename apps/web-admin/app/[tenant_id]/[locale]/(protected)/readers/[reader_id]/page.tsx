@@ -31,6 +31,7 @@ import { listComments } from "#lib/comment";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import type { ListFilterIdentifiers } from "#lib/list-filter-target";
+import { readListPageByIssuedIdentity } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
@@ -285,12 +286,16 @@ const ReaderTicketsContent = async ({
 
   const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
 
-  const result = await listAccessTickets(tenantId, locale, {
-    limit: DEFAULT_PAGE_SIZE,
-    token: cursors.tickets_token,
-    userId: reader.id,
-    userPublicId: reader.publicId,
-  });
+  const result = await readListPageByIssuedIdentity(
+    reader,
+    ({ id, publicId }) =>
+      listAccessTickets(tenantId, locale, {
+        limit: DEFAULT_PAGE_SIZE,
+        token: cursors.tickets_token,
+        userId: id,
+        userPublicId: publicId,
+      })
+  );
 
   await redirectToLoginIfSessionRejected(readerResult, result);
 
@@ -357,12 +362,16 @@ const ReaderCommentsContent = async ({
 
   const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
 
-  const result = await listComments(tenantId, locale, {
-    authorId: reader.id,
-    authorPublicId: reader.publicId,
-    limit: DEFAULT_PAGE_SIZE,
-    token: cursors.token,
-  });
+  const result = await readListPageByIssuedIdentity(
+    reader,
+    ({ id, publicId }) =>
+      listComments(tenantId, locale, {
+        authorId: id,
+        authorPublicId: publicId,
+        limit: DEFAULT_PAGE_SIZE,
+        token: cursors.token,
+      })
+  );
 
   await redirectToLoginIfSessionRejected(readerResult, result);
 

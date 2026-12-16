@@ -60,6 +60,33 @@ export const listFilterIdentifiers = (
   return { id: value, publicId: entity?.publicId || publicId };
 };
 
+/**
+ * Reads one page of a list narrowed to an entity named by key and `public_id`,
+ * and reads it again naming the entity by its `public_id` alone when the
+ * server refuses the page token. A page link the previous console wrote
+ * carries a token issued for a request that named the entity that way, and
+ * the server keeps paging the list a token was issued for.
+ */
+export const readListPageByIssuedIdentity = async <
+  R extends { ok: boolean; rejectedToken?: boolean },
+>(
+  identifiers: ListFilterIdentifiers,
+  read: (identifiers: ListFilterIdentifiers) => Promise<R>
+): Promise<R> => {
+  const result = await read(identifiers);
+
+  if (
+    result.ok ||
+    !result.rejectedToken ||
+    !identifiers.id ||
+    !identifiers.publicId
+  ) {
+    return result;
+  }
+
+  return read({ id: "", publicId: identifiers.publicId });
+};
+
 /** The option a filter value names, by either of its identifiers. */
 const findOption = <T extends ListFilterIdentifiers>(
   options: readonly T[],

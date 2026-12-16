@@ -216,6 +216,21 @@ describe("listAccessTickets", () => {
     });
   });
 
+  it("says when the server refuses the page token the request carried", async () => {
+    mockListAccessTickets.mockRejectedValue(
+      new ConnectError(
+        "token was issued for another filter",
+        Code.InvalidArgument
+      )
+    );
+
+    const { listAccessTickets } = await import("./access-ticket");
+
+    expect(
+      await listAccessTickets("TENANT001", "en", { token: "issued-elsewhere" })
+    ).toMatchObject({ ok: false, rejectedToken: true });
+  });
+
   // The cache fill itself must not throw, or the request fails before any
   // boundary can render; the exported read throws once outside the scope.
   it("throws an error it cannot classify only outside the cache scope", async () => {

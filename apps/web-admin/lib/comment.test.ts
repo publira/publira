@@ -205,6 +205,25 @@ describe("comment lib", () => {
     expect(result.comments[0]?.hiddenReason).toBe("unknown");
   });
 
+  it("says when the server refuses the page token the request carried", async () => {
+    mockListComments.mockRejectedValue(
+      new ConnectError(
+        "token was issued for another filter",
+        Code.InvalidArgument
+      )
+    );
+
+    const { listComments } = await import("./comment");
+
+    expect(
+      await listComments("TENANT001", "en", { token: "issued-elsewhere" })
+    ).toMatchObject({ ok: false, rejectedToken: true });
+    expect(await listComments("TENANT001", "en")).toMatchObject({
+      ok: false,
+      rejectedToken: false,
+    });
+  });
+
   it("reports a rejected session as a value so the page can raise the redirect", async () => {
     mockListComments.mockRejectedValue(
       new ConnectError("no session", Code.Unauthenticated)

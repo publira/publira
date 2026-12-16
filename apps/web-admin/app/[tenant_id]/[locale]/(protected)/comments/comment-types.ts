@@ -140,6 +140,8 @@ export type ListCommentsResult = CursorPageTokens &
         comments: CommentItem[];
         message: string;
         ok: false;
+        /** The server refused the page token the request carried. */
+        rejectedToken?: boolean;
         /** The API rejected the session — the page raises the login redirect. */
         requiresSignIn: boolean;
       }

@@ -344,6 +344,8 @@ export const listComments = async (
         locale,
       }),
       ok: false,
+      rejectedToken:
+        Boolean(filters.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
     };
   }

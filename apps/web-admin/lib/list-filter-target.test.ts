@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isPrimaryKey,
   listFilterIdentifiers,
+  readListPageByIssuedIdentity,
   resolveReaderFilter,
   resolveSeriesEpisodeFilter,
 } from "./list-filter-target";
@@ -271,5 +272,46 @@ describe("resolveReaderFilter", () => {
     });
     expect(mockListReaders).not.toHaveBeenCalled();
     expect(mockGetReader).not.toHaveBeenCalled();
+  });
+});
+
+describe("readListPageByIssuedIdentity", () => {
+  const identifiers = { id: READER_ID, publicId: "READER001" };
+
+  it("reads the page by both ids", async () => {
+    const read = vi.fn(() => Promise.resolve({ ok: true }));
+
+    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
+      ok: true,
+    });
+    expect(read).toHaveBeenCalledOnce();
+    expect(read).toHaveBeenCalledWith(identifiers);
+  });
+
+  // A page link the previous console wrote carries a token issued for the
+  // public_id, which the server keeps paging.
+  it("reads a page whose token the server refuses again by the public_id alone", async () => {
+    const read = vi
+      .fn<
+        (
+          ids: typeof identifiers
+        ) => Promise<{ ok: boolean; rejectedToken?: boolean }>
+      >()
+      .mockResolvedValueOnce({ ok: false, rejectedToken: true })
+      .mockResolvedValueOnce({ ok: true });
+
+    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
+      ok: true,
+    });
+    expect(read).toHaveBeenLastCalledWith({ id: "", publicId: "READER001" });
+  });
+
+  it("reports any other failure as it came", async () => {
+    const read = vi.fn(() => Promise.resolve({ ok: false }));
+
+    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
+      ok: false,
+    });
+    expect(read).toHaveBeenCalledOnce();
   });
 });
