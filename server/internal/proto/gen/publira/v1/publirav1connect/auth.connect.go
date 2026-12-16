@@ -493,12 +493,19 @@ var (
 
 // AuthServiceClient is a client for the publira.v1.AuthService service.
 type AuthServiceClient interface {
+	// Signs in with an address and its password. Once the password verifies,
+	// failed_precondition with the ErrorInfo reason ACCOUNT_SUSPENDED refuses an
+	// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
+	// whose address has not been confirmed: only the latter is lifted by the
+	// mail RequestEmailVerification sends.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
+	// Signs in with a passkey's assertion. Once it verifies, the account is
+	// refused as Login refuses it, with the same reasons.
 	FinishPasskeyLogin(context.Context, *v1.FinishPasskeyLoginRequest) (*v1.FinishPasskeyLoginResponse, error)
 	BeginPasskeyRegistration(context.Context, *v1.BeginPasskeyRegistrationRequest) (*v1.BeginPasskeyRegistrationResponse, error)
 	FinishPasskeyRegistration(context.Context, *v1.FinishPasskeyRegistrationRequest) (*v1.FinishPasskeyRegistrationResponse, error)
@@ -626,12 +633,19 @@ func (s AuthServiceDownloadMyDataExportClientStream) Close() error {
 
 // AuthServiceHandler is an implementation of the publira.v1.AuthService service.
 type AuthServiceHandler interface {
+	// Signs in with an address and its password. Once the password verifies,
+	// failed_precondition with the ErrorInfo reason ACCOUNT_SUSPENDED refuses an
+	// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
+	// whose address has not been confirmed: only the latter is lifted by the
+	// mail RequestEmailVerification sends.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
+	// Signs in with a passkey's assertion. Once it verifies, the account is
+	// refused as Login refuses it, with the same reasons.
 	FinishPasskeyLogin(context.Context, *v1.FinishPasskeyLoginRequest) (*v1.FinishPasskeyLoginResponse, error)
 	BeginPasskeyRegistration(context.Context, *v1.BeginPasskeyRegistrationRequest) (*v1.BeginPasskeyRegistrationResponse, error)
 	FinishPasskeyRegistration(context.Context, *v1.FinishPasskeyRegistrationRequest) (*v1.FinishPasskeyRegistrationResponse, error)

@@ -1,9 +1,14 @@
 package publicapi
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"io"
+	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -87,22 +92,93 @@ func TestDBLoginRejectsWrongPasswordAndUnknownEmail(t *testing.T) {
 	}
 }
 
-// Signup leaves the account inactive until the address is confirmed, and the
-// password alone must not get past that.
-func TestDBLoginRejectsUnverifiedAccount(t *testing.T) {
-	t.Parallel()
+// recordSignInAudit sends the audit records of sign-ins to a buffer for the
+// rest of the test, and answers what was written since it last answered. It
+// swaps the slog default, so a test that calls it cannot run in parallel.
+func recordSignInAudit(t *testing.T) func() string {
+	t.Helper()
+	var (
+		mu  sync.Mutex
+		buf bytes.Buffer
+	)
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&lockedWriter{mu: &mu, w: &buf}, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		defer buf.Reset()
+		return buf.String()
+	}
+}
 
+type lockedWriter struct {
+	mu *sync.Mutex
+	w  io.Writer
+}
+
+func (w *lockedWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.w.Write(p)
+}
+
+// assertSignInAudited fails unless records hold a failed action for user,
+// recorded with reason.
+func assertSignInAudited(t *testing.T, records, action string, user testutil.TenantUser, reason string) {
+	t.Helper()
+	want := fmt.Sprintf("action=%s outcome=failure tenant_public_id=", action)
+	for line := range strings.Lines(records) {
+		if strings.Contains(line, want) && strings.Contains(line, " user_public_id="+user.PublicID+" reason="+reason+" ") {
+			return
+		}
+	}
+	t.Fatalf("audit records = %q, want %s refused for %s with %s", records, action, user.PublicID, reason)
+}
+
+// unverifyAddress leaves user active with an address that is not confirmed.
+func (e *publicDBEnv) unverifyAddress(t *testing.T, user testutil.TenantUser) {
+	t.Helper()
+	if _, err := e.PG.DB.ExecContext(context.Background(),
+		"UPDATE users SET status = 'active', email_verified_at = NULL WHERE id = $1", user.ID); err != nil {
+		t.Fatalf("unverify the address: %v", err)
+	}
+}
+
+// Signup leaves the account inactive until the address is confirmed, and the
+// password alone must not get past that, nor past a suspension. A suspended
+// reader is told so rather than sent to confirm an address that is already
+// confirmed, and the audit tells the two apart.
+func TestDBLoginRefusesAnAccountThatCannotSignIn(t *testing.T) {
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	pending := env.PG.SeedUnverifiedEndUser(t, tenant.ID, "ENDUSERA0002", "pending@tenant-a.example.com", "Pending Member")
+	suspended := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "suspended@tenant-a.example.com", "Suspended Member")
+	env.suspendUser(t, suspended)
+	inactive := env.PG.SeedUnverifiedEndUser(t, tenant.ID, "ENDUSERA0002", "pending@tenant-a.example.com", "Pending Member")
+	unverified := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0003", "unverified@tenant-a.example.com", "Unverified Member")
+	env.unverifyAddress(t, unverified)
+	audit := recordSignInAudit(t)
 
-	_, err := env.authClient().Login(context.Background(), &publirav1.LoginRequest{
-		Tenant:   tenantContext(tenant),
-		Email:    pending.Email,
-		Password: testutil.SeededPassword,
-	})
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("Login code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	cases := []struct {
+		name        string
+		user        testutil.TenantUser
+		reason      string
+		auditReason string
+	}{
+		{"suspended", suspended, rpcerrors.ReasonAccountSuspended, "account_suspended"},
+		{"inactive", inactive, rpcerrors.ReasonAccountUnconfirmed, "email_not_verified"},
+		{"unverified", unverified, rpcerrors.ReasonAccountUnconfirmed, "email_not_verified"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := env.authClient().Login(context.Background(), &publirav1.LoginRequest{
+				Tenant:   tenantContext(tenant),
+				Email:    tc.user.Email,
+				Password: testutil.SeededPassword,
+			})
+			assertFailedPreconditionReason(t, "Login", err, tc.reason)
+			assertSignInAudited(t, audit(), "login", tc.user, tc.auditReason)
+		})
 	}
 }
 

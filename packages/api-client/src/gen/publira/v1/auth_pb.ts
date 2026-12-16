@@ -3148,6 +3148,12 @@ export const DataExportStateSchema: GenEnum<DataExportState> = /*@__PURE__*/
  */
 export const AuthService: GenService<{
   /**
+   * Signs in with an address and its password. Once the password verifies,
+   * failed_precondition with the ErrorInfo reason ACCOUNT_SUSPENDED refuses an
+   * account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
+   * whose address has not been confirmed: only the latter is lifted by the
+   * mail RequestEmailVerification sends.
+   *
    * @generated from rpc publira.v1.AuthService.Login
    */
   login: {
@@ -3196,6 +3202,9 @@ export const AuthService: GenService<{
     output: typeof BeginPasskeyLoginResponseSchema;
   },
   /**
+   * Signs in with a passkey's assertion. Once it verifies, the account is
+   * refused as Login refuses it, with the same reasons.
+   *
    * @generated from rpc publira.v1.AuthService.FinishPasskeyLogin
    */
   finishPasskeyLogin: {

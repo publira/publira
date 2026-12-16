@@ -8761,6 +8761,11 @@ class AuthServiceApi {
 
   AuthServiceApi(this._client);
 
+  /// Signs in with an address and its password. Once the password verifies,
+  /// failed_precondition with the ErrorInfo reason ACCOUNT_SUSPENDED refuses an
+  /// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
+  /// whose address has not been confirmed: only the latter is lifted by the
+  /// mail RequestEmailVerification sends.
   $async.Future<LoginResponse> login(
           $pb.ClientContext? ctx, LoginRequest request) =>
       _client.invoke<LoginResponse>(
@@ -8785,6 +8790,9 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, BeginPasskeyLoginRequest request) =>
       _client.invoke<BeginPasskeyLoginResponse>(ctx, 'AuthService',
           'BeginPasskeyLogin', request, BeginPasskeyLoginResponse());
+
+  /// Signs in with a passkey's assertion. Once it verifies, the account is
+  /// refused as Login refuses it, with the same reasons.
   $async.Future<FinishPasskeyLoginResponse> finishPasskeyLogin(
           $pb.ClientContext? ctx, FinishPasskeyLoginRequest request) =>
       _client.invoke<FinishPasskeyLoginResponse>(ctx, 'AuthService',

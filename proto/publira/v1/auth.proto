@@ -992,12 +992,19 @@ message DownloadMyDataExportResponse {
 }
 
 service AuthService {
+  // Signs in with an address and its password. Once the password verifies,
+  // failed_precondition with the ErrorInfo reason ACCOUNT_SUSPENDED refuses an
+  // account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
+  // whose address has not been confirmed: only the latter is lifted by the
+  // mail RequestEmailVerification sends.
   rpc Login(LoginRequest) returns (LoginResponse) {}
   rpc LoginWithIdToken(LoginWithIdTokenRequest) returns (LoginWithIdTokenResponse) {}
   rpc ListMyIdentities(ListMyIdentitiesRequest) returns (ListMyIdentitiesResponse) {}
   rpc UnlinkIdentity(UnlinkIdentityRequest) returns (UnlinkIdentityResponse) {}
   rpc LinkIdentity(LinkIdentityRequest) returns (LinkIdentityResponse) {}
   rpc BeginPasskeyLogin(BeginPasskeyLoginRequest) returns (BeginPasskeyLoginResponse) {}
+  // Signs in with a passkey's assertion. Once it verifies, the account is
+  // refused as Login refuses it, with the same reasons.
   rpc FinishPasskeyLogin(FinishPasskeyLoginRequest) returns (FinishPasskeyLoginResponse) {}
   rpc BeginPasskeyRegistration(BeginPasskeyRegistrationRequest) returns (BeginPasskeyRegistrationResponse) {}
   rpc FinishPasskeyRegistration(FinishPasskeyRegistrationRequest) returns (FinishPasskeyRegistrationResponse) {}
