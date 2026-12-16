@@ -326,10 +326,12 @@ func TestContactMessageReplyEmailDropsAnAnswerThatIsGone(t *testing.T) {
 // stores answers, and no retry turns the entry into one, so the event fails
 // for good and the reader is not mailed their own words.
 func TestContactMessageReplyEmailRefusesAnEntryThatIsNotAStaffAnswer(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXRP009", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP009", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL09",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -354,10 +356,12 @@ func TestContactMessageReplyEmailRefusesAnEntryThatIsNotAStaffAnswer(t *testing.
 // A tenant deleted before the send leaves nobody to send the answer as, and no
 // retry brings it back, so the event fails for good.
 func TestContactMessageReplyEmailFailsPermanentlyForATenantThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXRP010", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP010", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL10",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -383,10 +387,12 @@ func TestContactMessageReplyEmailFailsPermanentlyForATenantThatIsGone(t *testing
 // It is refused before the SMTP settings are read, so a platform with none,
 // which fails retriably, does not disguise it as an error a retry could clear.
 func TestContactMessageReplyEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXRP011", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP011", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL11",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",

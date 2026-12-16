@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // configureInbound saves the tenant's inbound email settings for SendGrid on
@@ -172,10 +173,12 @@ func TestContactMessageStaffEmailAnnouncesAReaderReply(t *testing.T) {
 // in the notice of another, and no retry makes the pair agree, so the event
 // fails for good and nobody is mailed.
 func TestContactMessageStaffEmailRefusesAReplyToAnotherMessage(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXIN003", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXIN003", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "ContactInb03",
 		ReplyToEmail: "reader@example.test",
 		Body:         "Episode 3 is still locked.",

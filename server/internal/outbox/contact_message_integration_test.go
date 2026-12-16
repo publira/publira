@@ -313,10 +313,12 @@ func TestContactMessageStaffEmailRetriesAFailedSend(t *testing.T) {
 // other tenant's admins about their message under this tenant's event, so the
 // event fails for good and nobody is mailed.
 func TestContactMessageStaffEmailRefusesAPayloadNamingAnotherTenant(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnv(t, ctx, "OUTBOXCT008", "outbox-contact8.example.com", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXCT008", "outbox-contact8.example.com", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTMSG08",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
