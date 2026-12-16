@@ -167,6 +167,52 @@ func TestContactMessageStaffEmailAnnouncesAReaderReply(t *testing.T) {
 	}
 }
 
+// A reader reply to another message of the same tenant is not the reply the
+// event announces. Mailing it under this message would put one thread's words
+// in the notice of another, and no retry makes the pair agree, so the event
+// fails for good and nobody is mailed.
+func TestContactMessageStaffEmailRefusesAReplyToAnotherMessage(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnv(t, ctx, "OUTBOXIN003", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "ContactInb03",
+		ReplyToEmail: "reader@example.test",
+		Body:         "Episode 3 is still locked.",
+	})
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXINS03", "staff@aoto.example.test", "Staff")
+	other, err := env.queries.CreateContactMessage(ctx, dbmodels.CreateContactMessageParams{
+		ID:           uuid.Must(uuid.NewV7()),
+		TenantID:     env.tenantID,
+		PublicID:     "ContactInb04",
+		ReplyToEmail: "another.reader@example.test",
+		Body:         "My payment failed.",
+	})
+	if err != nil {
+		t.Fatalf("CreateContactMessage: %v", err)
+	}
+	reply, err := env.queries.CreateReaderContactMessageEntry(ctx, dbmodels.CreateReaderContactMessageEntryParams{
+		ID:               uuid.Must(uuid.NewV7()),
+		TenantID:         env.tenantID,
+		ContactMessageID: other.ID,
+		Body:             "It went through on the second try.",
+		MessageID:        sql.NullString{String: "reply-2@example.net", Valid: true},
+		FromEmail:        sql.NullString{String: "another.reader@example.test", Valid: true},
+	})
+	if err != nil {
+		t.Fatalf("CreateReaderContactMessageEntry: %v", err)
+	}
+
+	mailer := &recordingMailer{}
+	err = env.handler(mailer)(ctx, env.entryEvent(t, reply.ID))
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error for another message's reply = %v, want a permanent one", err)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+}
+
 func (e contactMessageEnv) entryEvent(t *testing.T, entryID uuid.UUID) dbmodels.OutboxEvent {
 	t.Helper()
 
