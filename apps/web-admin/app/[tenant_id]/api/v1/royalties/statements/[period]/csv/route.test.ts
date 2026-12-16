@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockApi, mockGetAccessToken, mockRedirect } = vi.hoisted(() => ({
@@ -41,6 +45,23 @@ const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 const CSV = new TextEncoder().encode(
   "\uFEFFperiod,creator_id,creator_name\r\n2026-08,,Aki\r\n"
 );
+
+const exportTooLarge = () =>
+  new ConnectError(
+    "the export would hold more than 100000 rows: narrow what it covers",
+    Code.FailedPrecondition,
+    undefined,
+    [
+      {
+        desc: ErrorInfoSchema,
+        value: {
+          domain: "publira",
+          metadata: { max_rows: "100000" },
+          reason: "EXPORT_TOO_LARGE",
+        },
+      },
+    ]
+  );
 
 const SESSION = { headers: { Authorization: "Bearer session-token" } };
 
@@ -122,6 +143,17 @@ describe("GET /api/v1/royalties/statements/[period]/csv", () => {
     await expect(download()).rejects.toThrow("NEXT_REDIRECT");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/login?next=%2Froyalties%2Fstatements%2F2026-08&reason=session_revoked"
+    );
+  });
+
+  it("brings a statement with more lines than a file holds back to the statement, with the bound", async () => {
+    mockApi.royalties.exportRoyaltyStatement.mockRejectedValueOnce(
+      exportTooLarge()
+    );
+
+    await expect(download()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/royalties/statements/2026-08?export_too_large=100000"
     );
   });
 });

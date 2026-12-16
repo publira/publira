@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -130,7 +130,7 @@ A deleted account leaves its row and every count over it at once. The reading an
 
 ### Downloading a report as CSV
 
-**Download CSV**, beside the table of **Revenue**, **Audience**, and **Drop-off**, downloads that table's report over the period the screen shows: by day, by series, or by episode, as the table is. The file holds every row of the report, whatever the table's sort, in the order the report keeps: the days in order, the series or episodes of **Revenue** by net sales and the series of **Audience** by followers, highest first, and the pages of a drop-off in order. **Read-through** on **Episodes** and **Cohorts** have no download. A file holds at most 100,000 rows, so a report by series or by episode over a period that has more cannot be downloaded until you narrow the period.
+**Download CSV**, beside the table of **Revenue**, **Audience**, and **Drop-off**, downloads that table's report over the period the screen shows: by day, by series, or by episode, as the table is. The file holds every row of the report, whatever the table's sort, in the order the report keeps: the days in order, the series or episodes of **Revenue** by net sales and the series of **Audience** by followers, highest first, and the pages of a drop-off in order. **Read-through** on **Episodes** and **Cohorts** have no download. A file holds at most 100,000 rows, so a report by series or by episode over a period that has more cannot be downloaded until you narrow the period. **Download CSV** then leaves the report on screen, with a message saying how many rows a file holds.
 
 The file is named after the report, the tenant, and the period, such as `revenue-by-series-<tenant>-2025-03-03--2025-03-09.csv`, and for a drop-off `drop-off-<tenant>-<episode>-<from>--<to>.csv`. It is UTF-8, with a byte order mark so that Excel reads it correctly, one row for each row of the report under a header row, and no total row. Its columns are:
 
@@ -301,7 +301,7 @@ Once closed, a statement keeps each Author's, series', episode's, and role's nam
 
 ### Exporting a statement as CSV
 
-**Download CSV** downloads a closed statement: on the **Statement** itself, or on its row in **Closed statements**. An open month cannot be downloaded, since its figures are still changing. A statement of more than 100,000 lines cannot be downloaded; its lines are read on the **Statement** instead.
+**Download CSV** downloads a closed statement: on the **Statement** itself, or on its row in **Closed statements**. An open month cannot be downloaded, since its figures are still changing. A statement of more than 100,000 lines cannot be downloaded: **Download CSV** opens its **Statement** with a message saying so, and its lines are read there instead.
 
 The file is named `royalties-<tenant>-<YYYY-MM>.csv`. It is UTF-8, with a byte order mark so that Excel reads it correctly, one row for each line of the statement under a header row, and no total row. A statement that states [tax or withholding](#tax-and-withholding) also has a row for each Author's subtotal after the lines, in the order of **Payouts by author**. Its columns are:
 

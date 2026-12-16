@@ -1,5 +1,9 @@
 import { StatsExportKind } from "@publira/api-client/admin/engagement";
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockApi, mockGetAccessToken, mockRedirect } = vi.hoisted(() => ({
@@ -38,6 +42,24 @@ vi.mock("next/navigation", () => ({
 const { GET } = await import("./route");
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
+
+const exportTooLarge = () =>
+  new ConnectError(
+    "the export would hold more than 100000 rows: narrow what it covers",
+    Code.FailedPrecondition,
+    undefined,
+    [
+      {
+        desc: ErrorInfoSchema,
+        value: {
+          domain: "publira",
+          metadata: { max_rows: "100000" },
+          reason: "EXPORT_TOO_LARGE",
+        },
+      },
+    ]
+  );
+
 const SESSION = { headers: { Authorization: "Bearer session-token" } };
 
 const download = (query = "?from=2025-03-03&to=2025-03-09") =>
@@ -105,6 +127,15 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
         next: "/analytics/episodes/SER001/EP001?from=2025-03-03&to=2025-03-09",
         reason: "session_revoked",
       })}`
+    );
+  });
+
+  it("brings a drop-off with more rows than a file holds back to the episode's drop-off, with the bound", async () => {
+    mockApi.engagement.exportStats.mockRejectedValueOnce(exportTooLarge());
+
+    await expect(download()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/analytics/episodes/SER001/EP001?from=2025-03-03&to=2025-03-09&export_too_large=100000"
     );
   });
 });

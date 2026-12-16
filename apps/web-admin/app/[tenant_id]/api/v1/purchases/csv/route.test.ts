@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockApi, mockGetAccessToken, mockRedirect } = vi.hoisted(() => ({
@@ -41,6 +45,23 @@ const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 const CSV = new TextEncoder().encode(
   "﻿row_type,purchase_id,occurred_at,purchased_at,amount,currency,kind,item_type,item_id,provider,provider_checkout_id,provider_payment_id,store,store_transaction_id,test\r\n"
 );
+
+const exportTooLarge = () =>
+  new ConnectError(
+    "the export would hold more than 100000 rows: narrow what it covers",
+    Code.FailedPrecondition,
+    undefined,
+    [
+      {
+        desc: ErrorInfoSchema,
+        value: {
+          domain: "publira",
+          metadata: { max_rows: "100000" },
+          reason: "EXPORT_TOO_LARGE",
+        },
+      },
+    ]
+  );
 
 const SESSION = { headers: { Authorization: "Bearer session-token" } };
 
@@ -140,6 +161,19 @@ describe("GET /api/v1/purchases/csv", () => {
         next: "/purchases?from=2026-01-01&to=2026-01-31",
         reason: "session_revoked",
       })}`
+    );
+  });
+
+  it("brings a period with more rows than a file holds back to Purchases over the same period, with the bound", async () => {
+    mockApi.paymentReconciliations.exportPurchases.mockRejectedValueOnce(
+      exportTooLarge()
+    );
+
+    await expect(download("?from=2026-01-01&to=2026-01-31")).rejects.toThrow(
+      "NEXT_REDIRECT"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/purchases?from=2026-01-01&to=2026-01-31&export_too_large=100000"
     );
   });
 });

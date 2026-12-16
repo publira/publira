@@ -533,7 +533,8 @@
       },
       "export": {
         "button": "下載CSV",
-        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。"
+        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。",
+        "too_large": "此次下載超過{$max_rows :integer}筆，無法放入一個檔案。縮小期間或篩選條件後即可下載。"
       },
       "actions": {
         "all": "全部",
@@ -5185,7 +5186,8 @@
         "definition": "期間內建立帳戶且帳戶仍存在的讀者，以及其中閱讀或購買了章節的讀者、註冊後7天內和30天內首次購買的讀者、購買過的讀者的人數。所有比例皆相對於註冊的讀者。購買在發生時即計入，包含已退款的購買；在商店沙盒或支付服務測試模式下的購買不計入。"
       },
       "export": {
-        "button": "下載CSV"
+        "button": "下載CSV",
+        "too_large": "此次下載超過{$max_rows :integer}列，無法放入一個檔案。縮小期間後即可下載。"
       }
     },
     "royalties": {
@@ -5305,7 +5307,8 @@
       "export": {
         "button": "下載CSV",
         "row_label": "下載{$period}的CSV",
-        "open_month_note": "該月結算後即可下載CSV。"
+        "open_month_note": "該月結算後即可下載CSV。",
+        "too_large": "此明細超過{$max_rows :integer}列，無法放入一個檔案，因此無法下載為CSV。請在本頁查看明細列。"
       }
     },
     "purchases": {
@@ -5370,7 +5373,8 @@
       "export": {
         "button": "下載CSV",
         "period_only": "檔案包含該期間內的所有購買與退款，不套用其他篩選條件。",
-        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。"
+        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。",
+        "too_large": "該期間的購買與退款超過{$max_rows :integer}筆，無法放入一個檔案。縮小期間後即可下載。"
       },
       "expires_at": "可閱讀至",
       "expires_never": "無期限",
@@ -8477,7 +8481,8 @@
       "empty_filtered": "沒有符合這些篩選條件的稽核記錄。",
       "export": {
         "button": "下載CSV",
-        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。"
+        "period_invalid": "可下載為CSV的期間最長366天，且開始日期不晚於結束日期。縮小期間後即可下載。",
+        "too_large": "此次下載超過{$max_rows :integer}筆，無法放入一個檔案。縮小期間或篩選條件後即可下載。"
       },
       "heading": "稽核記錄",
       "list_failed": "無法載入稽核記錄。請稍後再試。",

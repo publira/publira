@@ -5,6 +5,7 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
   rethrowUnclassifiedRpcError,
@@ -333,7 +334,8 @@ export interface AuditLogExport {
 
 export type ExportAuditLogsResult =
   | { ok: true; csv: Uint8Array<ArrayBuffer> }
-  | { ok: false; reason: "missing" | "signedOut" };
+  | { ok: false; reason: "missing" | "signedOut" }
+  | { maxRows: number; ok: false; reason: "tooLarge" };
 
 const auditLogExportQuery = (request: AuditLogExport): string =>
   buildQueryString({
@@ -357,7 +359,8 @@ export const auditLogCsvPath = (request: AuditLogExport): string =>
 /**
  * Every entry of a period as the CSV the API encodes, byte for byte. A period
  * the API refuses is answered like a caller below tenant admin: there is no
- * such file.
+ * such file. One that holds more entries than a file may is told apart, with
+ * the bound, so the operator can be told to narrow it.
  */
 export const exportAuditLogs = async (
   tenantId: string,
@@ -385,6 +388,12 @@ export const exportAuditLogs = async (
   } catch (error) {
     if (isUnauthenticatedError(error)) {
       return { ok: false, reason: "signedOut" };
+    }
+
+    const maxRows = exportTooLargeMaxRows(error);
+
+    if (maxRows !== null) {
+      return { maxRows, ok: false, reason: "tooLarge" };
     }
 
     if (

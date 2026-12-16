@@ -4,6 +4,7 @@ import { CloseIcon } from "@publira/icons";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { Badge } from "@publira/ui-components/badge";
 import { Button, LinkButton } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
@@ -34,6 +35,10 @@ import type {
   PlatformAuditLogSummary,
 } from "#lib/audit-logs";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
+import {
+  EXPORT_TOO_LARGE_PARAM,
+  parseExportTooLarge,
+} from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
 import { DEFAULT_LIST_PAGE_SIZE } from "#lib/list-pagination";
 import { getLocale } from "#lib/locale";
@@ -498,6 +503,7 @@ const AuditLogsContent = async ({
   await redirectToLoginIfSessionRejected(result);
 
   const exportPeriod = resolveAuditLogExportPeriod(filters, timeZone);
+  const exportTooLarge = parseExportTooLarge(search[EXPORT_TOO_LARGE_PARAM]);
 
   const previousHref = result.previousToken
     ? buildAuditLogsPath(filters, result.previousToken)
@@ -538,6 +544,17 @@ const AuditLogsContent = async ({
           </p>
         )}
       </div>
+
+      {exportTooLarge ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message
+              message="platform.audit.export.too_large"
+              values={{ max_rows: exportTooLarge }}
+            />
+          </Suspense>
+        </FormMessage>
+      ) : null}
 
       {result.ok ? null : (
         <SectionError.Root>

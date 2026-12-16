@@ -2,6 +2,7 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -27,6 +28,10 @@ import {
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
 import { resolveExportPeriod } from "#lib/export-period";
+import {
+  EXPORT_TOO_LARGE_PARAM,
+  parseExportTooLarge,
+} from "#lib/export-too-large";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { buildQueryString } from "#lib/query-string";
@@ -133,6 +138,7 @@ const AuditLogsContent = async ({
   );
 
   const exportPeriod = resolveExportPeriod(filters, timeZone);
+  const exportTooLarge = parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM]);
 
   const previousHref = result.previousToken
     ? buildQueryString({
@@ -212,6 +218,16 @@ const AuditLogsContent = async ({
             </p>
           )}
         </div>
+        {exportTooLarge ? (
+          <FormMessage variant="destructive">
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message
+                message="admin.audit.export.too_large"
+                values={{ max_rows: exportTooLarge }}
+              />
+            </Suspense>
+          </FormMessage>
+        ) : null}
         <form className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <Field.Root>
             <Field.Label>

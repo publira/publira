@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { buildRejectedSessionLoginPath } from "#lib/auth-session";
+import { exportTooLargeHref } from "#lib/export-too-large";
 import { exportRoyaltyStatement } from "#lib/royalties";
 import { royaltyPeriodSchema } from "#lib/royalty-period";
 import { getTenantForSession } from "#lib/tenant-detail";
@@ -19,6 +20,9 @@ const notFound = () => new NextResponse("Not Found", { status: 404 });
 /**
  * A closed month's statement as a CSV attachment. A rejected session returns to
  * the statement after login, because a download cannot be the page login lands on.
+ * A statement with more lines than a file may returns to the statement too,
+ * whichever screen the download was on: it cannot be narrowed, and its lines
+ * are read there a page at a time.
  */
 export const GET = async (
   _request: Request,
@@ -38,15 +42,17 @@ export const GET = async (
     exportRoyaltyStatement(path.data.tenantId, path.data.period),
   ]);
 
+  const statementHref = `/royalties/statements/${path.data.period}`;
+
   if (
     (!tenant.ok && tenant.requiresSignIn) ||
     (!statement.ok && statement.reason === "signedOut")
   ) {
-    redirect(
-      await buildRejectedSessionLoginPath(
-        `/royalties/statements/${path.data.period}`
-      )
-    );
+    redirect(await buildRejectedSessionLoginPath(statementHref));
+  }
+
+  if (tenant.ok && !statement.ok && statement.reason === "tooLarge") {
+    redirect(exportTooLargeHref(statementHref, statement.maxRows));
   }
 
   if (!(tenant.ok && statement.ok)) {

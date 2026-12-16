@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -478,7 +478,7 @@ Payments made in the provider's test mode or the stores' sandboxes are matched o
 
 ### Downloading the purchases
 
-**Download CSV** on **Payments** › **Purchases** saves the purchases of the period the **From** and **To** filters name as a CSV for your accounting: one row for each purchase made in the period, and one for each refund dated in it, each with the provider's and the store's IDs the purchase carries. A file covers at most 366 days, so without **To** it ends today, and without **From** it starts 366 days before its end. The reader, the series, and the episode filters are not applied to it. A refund in full is dated when it reached the install; a refund in part carries no date of its own, so it is listed with the period its purchase was made in. A purchase paid with coins, or granted without a payment, charged the reader nothing, and is not in the file. Each download is recorded in **Audit logs**. A file holds at most 100,000 purchases, so a period that holds more cannot be downloaded until you narrow it.
+**Download CSV** on **Payments** › **Purchases** saves the purchases of the period the **From** and **To** filters name as a CSV for your accounting: one row for each purchase made in the period, and one for each refund dated in it, each with the provider's and the store's IDs the purchase carries. A file covers at most 366 days, so without **To** it ends today, and without **From** it starts 366 days before its end. The reader, the series, and the episode filters are not applied to it. A refund in full is dated when it reached the install; a refund in part carries no date of its own, so it is listed with the period its purchase was made in. A purchase paid with coins, or granted without a payment, charged the reader nothing, and is not in the file. Each download is recorded in **Audit logs**. A file holds at most 100,000 purchases, so a period that holds more cannot be downloaded until you narrow it. **Download CSV** then leaves you on **Purchases** with a message saying so.
 
 ## Testing before going live
 

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { buildAuditLogsPath, exportPlatformAuditLogs } from "#lib/audit-logs";
 import { getPlatformCurrentOperator } from "#lib/auth";
 import { buildRejectedSessionLoginPath } from "#lib/auth-session";
+import { exportTooLargeHref } from "#lib/export-too-large";
 import { getPlatformTenantForCookieLocale } from "#lib/tenants";
 
 /**
@@ -31,7 +32,8 @@ const notFound = () => new NextResponse("Not Found", { status: 404 });
  * The platform's audit log over a period, narrowed by the list's filters, as
  * a CSV attachment. A session the API rejects returns to the list it was
  * downloaded from after login, because a download cannot be the page login
- * lands on.
+ * lands on, and so does a period that holds more entries than a file may, to
+ * be narrowed.
  */
 export const GET = async (request: Request) => {
   const query = exportQuerySchema.safeParse(
@@ -87,6 +89,10 @@ export const GET = async (request: Request) => {
   if (!file.ok) {
     if (file.reason === "signedOut") {
       redirect(loginPath);
+    }
+
+    if (file.reason === "tooLarge") {
+      redirect(exportTooLargeHref(buildAuditLogsPath(filters), file.maxRows));
     }
 
     return notFound();

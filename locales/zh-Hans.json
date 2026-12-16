@@ -533,7 +533,8 @@
       },
       "export": {
         "button": "下载CSV",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
+        "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
       },
       "actions": {
         "all": "全部",
@@ -5185,7 +5186,8 @@
         "definition": "期间内创建账户且账户仍存在的读者，以及其中阅读或购买了章节的读者、注册后7天内和30天内首次购买的读者、购买过的读者的人数。所有比例均相对于注册的读者。购买在发生时即计入，包括已退款的购买；在商店沙盒或支付服务测试模式下的购买不计入。"
       },
       "export": {
-        "button": "下载CSV"
+        "button": "下载CSV",
+        "too_large": "此次下载超过{$max_rows :integer}行，无法放入一个文件。缩小期间后即可下载。"
       }
     },
     "royalties": {
@@ -5305,7 +5307,8 @@
       "export": {
         "button": "下载CSV",
         "row_label": "下载{$period}的CSV",
-        "open_month_note": "该月结算后即可下载CSV。"
+        "open_month_note": "该月结算后即可下载CSV。",
+        "too_large": "此明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。"
       }
     },
     "purchases": {
@@ -5370,7 +5373,8 @@
       "export": {
         "button": "下载CSV",
         "period_only": "文件包含该期间内的所有购买和退款，不应用其他筛选条件。",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
+        "too_large": "该期间的购买和退款超过{$max_rows :integer}条，无法放入一个文件。缩小期间后即可下载。"
       },
       "expires_at": "可阅读至",
       "expires_never": "无期限",
@@ -8477,7 +8481,8 @@
       "empty_filtered": "没有符合这些筛选条件的审计日志。",
       "export": {
         "button": "下载CSV",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
+        "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
       },
       "heading": "审计日志",
       "list_failed": "无法加载审计日志。请稍后再试。",

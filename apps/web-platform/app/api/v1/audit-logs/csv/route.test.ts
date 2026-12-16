@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -52,6 +56,23 @@ const { GET } = await import("./route");
 const CSV = new TextEncoder().encode(
   "﻿time,actor_public_id,actor_name,actor_role,action,outcome,reason,target_type,target_id,client_ip,tenant_public_id,tenant_name,target_public_id,target_name\r\n"
 );
+
+const exportTooLarge = () =>
+  new ConnectError(
+    "the export would hold more than 100000 rows: narrow what it covers",
+    Code.FailedPrecondition,
+    undefined,
+    [
+      {
+        desc: ErrorInfoSchema,
+        value: {
+          domain: "publira",
+          metadata: { max_rows: "100000" },
+          reason: "EXPORT_TOO_LARGE",
+        },
+      },
+    ]
+  );
 
 const SESSION = { headers: { Authorization: "Bearer session-token" } };
 
@@ -197,5 +218,18 @@ describe("GET /api/v1/audit-logs/csv", () => {
     );
     expect(mockGetPlatformTenant).not.toHaveBeenCalled();
     expect(mockExportAuditLogs).not.toHaveBeenCalled();
+  });
+
+  it("brings a period with more entries than a file holds back to the same list, with the bound", async () => {
+    mockExportAuditLogs.mockRejectedValueOnce(exportTooLarge());
+
+    await expect(
+      download(
+        "?action=tenant_created&created_from=2026-01-01&created_to=2026-01-31"
+      )
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/audit-logs?action=tenant_created&created_from=2026-01-01&created_to=2026-01-31&export_too_large=100000"
+    );
   });
 });

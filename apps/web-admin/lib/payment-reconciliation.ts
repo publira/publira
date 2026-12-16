@@ -13,6 +13,7 @@ import {
   isMissingResourceRpcError,
   isRpcError,
   Code,
+  exportTooLargeMaxRows,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
@@ -157,7 +158,8 @@ export type StartPaymentReconciliationResult =
 
 export type ExportPurchasesResult =
   | { csv: Uint8Array<ArrayBuffer>; ok: true }
-  | { ok: false; reason: "refused" | "signedOut" };
+  | { ok: false; reason: "refused" | "signedOut" }
+  | { maxRows: number; ok: false; reason: "tooLarge" };
 
 const statusValues: Record<
   PaymentReconciliationStatus,
@@ -486,7 +488,8 @@ export const purchasesCsvPath = (period: PurchasesExportPeriod): string =>
 /**
  * The purchases and refunds of a period as the CSV the API encodes, byte for
  * byte, which the API records in the audit log. A period it refuses is
- * answered as no such file.
+ * answered as no such file, except one that holds more rows than a file may,
+ * which is told apart with the bound so the operator can be told to narrow it.
  */
 export const exportPurchases = async (
   tenantId: string,
@@ -512,6 +515,12 @@ export const exportPurchases = async (
   } catch (error) {
     if (isUnauthenticatedError(error)) {
       return { ok: false, reason: "signedOut" };
+    }
+
+    const maxRows = exportTooLargeMaxRows(error);
+
+    if (maxRows !== null) {
+      return { maxRows, ok: false, reason: "tooLarge" };
     }
 
     if (

@@ -37,6 +37,7 @@ import { buildQueryString } from "#lib/query-string";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
+import { ExportTooLargeNotice } from "../_components/export-too-large-notice";
 import { PeriodForm } from "../_components/period-form";
 import { SortHead } from "../_components/sort-head";
 import { formatCount } from "../_lib/format";
@@ -669,6 +670,7 @@ const RevenueContent = async ({
             </LinkButton>
           </ConsoleSection.Actions>
         </ConsoleSection.Header>
+        <ExportTooLargeNotice searchParams={sp} />
         {rows.ok ? (
           <RevenueTable
             currency={daily.currency}
