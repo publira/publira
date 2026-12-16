@@ -1058,10 +1058,6 @@
         "description": "状態、シリーズ、エピソードで絞り込みます。日時はテナントのタイムゾーン ({$time_zone}) で表示します。",
         "status": "状態",
         "status_all": "すべての状態",
-        "series": "シリーズのpublic_id",
-        "series_placeholder": "SeedSERSAAA1",
-        "episode": "エピソードのpublic_id",
-        "episode_placeholder": "SeedEPSDAAA1",
         "apply": "適用",
         "reset": "リセット"
       },
@@ -2211,6 +2207,19 @@
         "query_too_long": "検索語は{$count}文字以内で入力してください。",
         "tenant_missing": "テナントIDが見つかりません。"
       }
+    },
+    "list_filter": {
+      "series": "シリーズ",
+      "series_all": "すべてのシリーズ",
+      "series_placeholder": "シリーズ名で検索",
+      "series_empty": "一致するシリーズが見つかりません。",
+      "episode": "エピソード",
+      "episode_all": "すべてのエピソード",
+      "episode_placeholder": "エピソード名で検索",
+      "episode_loading": "読み込み中…",
+      "episode_needs_series": "先にシリーズを選択してください。",
+      "episode_empty": "一致するエピソードが見つかりません。",
+      "option": "{$title} ({$id})"
     },
     "series": {
       "detail_error": "シリーズを表示できませんでした",
@@ -4978,11 +4987,8 @@
         "actions": "操作"
       },
       "filter": {
-        "description": "ユーザー、エピソード、状態で発行済みチケットを探せます。",
-        "user": "ユーザーpublic_id",
-        "user_placeholder": "SeedMMBRAAA1",
-        "episode": "エピソードpublic_id",
-        "episode_placeholder": "SeedEPSDAAA1",
+        "description": "読者、エピソード、状態で発行済みチケットを探せます。",
+        "user": "読者",
         "status": "状態",
         "status_all": "すべて",
         "status_active_only": "有効のみ",
@@ -5358,10 +5364,6 @@
         "description": "読者のメールアドレス、シリーズ、エピソード、購入日で購入を探します。日付はテナントのタイムゾーン ({$time_zone}) の暦日として解釈します。",
         "email": "読者のメールアドレス",
         "email_placeholder": "reader@example.com",
-        "series": "シリーズのpublic_id",
-        "series_placeholder": "SeedSERSAAA1",
-        "episode": "エピソードのpublic_id",
-        "episode_placeholder": "SeedEPSDAAA1",
         "from": "開始日",
         "to": "終了日",
         "apply": "適用",

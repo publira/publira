@@ -2,7 +2,7 @@
 title: Access tickets
 description: Open a paid episode to one reader without payment with an access ticket, and revoke it.
 published: 2026-10-21
-updated: 2026-10-24
+updated: 2026-12-16
 ---
 
 An access ticket opens one episode to one reader without payment, on the site and in the app, until it expires or is revoked. Use one where the reader should read without buying: a reviewer or a member of the press, a prize, or a reader whose purchase went wrong and who should not have to wait for a refund and a new purchase. Only a Tenant admin sees **Access tickets**.
@@ -35,8 +35,8 @@ A reader and an episode have one ticket from the staff at a time:
 
 The list holds the tickets the staff issued, and only those. The tickets readers take themselves through [**Free if you wait**](../4-selling-episodes.md#free-reading-periods-and-free-if-you-wait) are not in it and cannot be revoked here: each is a free read the reader was entitled to by the series' rule, not something the staff gave out, and a staff ticket for the same reader and episode is issued beside it rather than replacing it.
 
-The list shows each ticket's **Status**, **User**, **Episode**, **Note**, **Expires**, and **Created**, newest first, twenty to a page. **Status** is **Active**, **Expired**, or **Revoked**, and the filter's **Active only** leaves out both the expired and the revoked. **User public_id** and **Episode public_id** take a whole public ID, copied from the reader's page or the episode's address in the console; part of an ID or a name finds nothing.
+The list shows each ticket's **Status**, **User**, **Episode**, **Note**, **Expires**, and **Created**, newest first, twenty to a page. **Status** is **Active**, **Expired**, or **Revoked**, and the filter's **Active only** leaves out both the expired and the revoked. **Reader** finds a reader by part of their name or email address, whatever their status, so the tickets of an **Inactive** or **Suspended** reader can still be found. **Episode** offers the episodes of the series chosen in **Series** beside it, each with its title and public ID; the series only chooses which episodes are offered, and the list is narrowed by the episode.
 
-![The Access tickets list: Issue a ticket at the top, the User public_id, Episode public_id, and Status filters, and an active ticket with its user, episode, note, expiry, and creation time, and Revoke.](./access-tickets-list.png)
+![The Access tickets list: Issue a ticket at the top, the Reader, Series, Episode, and Status filters, and an active ticket with its user, episode, note, expiry, and creation time, and Revoke.](./access-tickets-list.png)
 
 Issuing and revoking are recorded in the audit log as **Access ticket issued** and **Access ticket revoked**.

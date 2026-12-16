@@ -78,10 +78,12 @@ describe("listAccessTickets", () => {
     expect(mockListAccessTickets).toHaveBeenCalledWith(
       {
         activeOnly: false,
+        episodeId: "",
         episodePublicId: "",
         limit: 20,
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
+        userId: "",
         userPublicId: "",
       },
       { headers: { Authorization: "Bearer session-token" } }
@@ -103,10 +105,12 @@ describe("listAccessTickets", () => {
     expect(mockListAccessTickets).toHaveBeenCalledWith(
       {
         activeOnly: false,
+        episodeId: "",
         episodePublicId: "",
         limit: 20,
         tenant: { tenantId: "TENANT001" },
         token: "",
+        userId: "",
         userPublicId: "",
       },
       { headers: { Authorization: "Bearer session-token" } }
@@ -120,24 +124,28 @@ describe("listAccessTickets", () => {
     });
   });
 
-  it("passes activeOnly together with the pagination", async () => {
+  it("passes activeOnly and each filter under both of its ids together with the pagination", async () => {
     mockListAccessTickets.mockResolvedValue({ tickets: [] });
 
     const { listAccessTickets } = await import("./access-ticket");
     await listAccessTickets("TENANT001", "en", {
       activeOnly: true,
+      episodeId: "018f0f90-0001-7000-8000-0000000e0001",
       episodePublicId: "EPISODE001",
       token: "current-page",
+      userId: "018f0f90-0001-7000-8000-00000000a0a1",
       userPublicId: "USER001",
     });
 
     expect(mockListAccessTickets).toHaveBeenCalledWith(
       {
         activeOnly: true,
+        episodeId: "018f0f90-0001-7000-8000-0000000e0001",
         episodePublicId: "EPISODE001",
         limit: 20,
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
+        userId: "018f0f90-0001-7000-8000-00000000a0a1",
         userPublicId: "USER001",
       },
       { headers: { Authorization: "Bearer session-token" } }

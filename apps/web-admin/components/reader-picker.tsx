@@ -21,6 +21,13 @@ import { useTenantId } from "#lib/use-tenant-id";
 const READER_SEARCH_DELAY_MS = 300;
 
 interface ReaderPickerProps {
+  /** The reader chosen when the picker first renders, such as a filter's. */
+  defaultReader?: ReaderOption;
+  /**
+   * Offers readers in every state rather than only the active ones, for a
+   * filter of what readers did rather than a choice of who gets something.
+   */
+  everyStatus?: boolean;
   /** The form field the chosen reader's primary key is submitted as. */
   name: string;
   /** Called with the chosen reader's primary key, or `""` once it is cleared. */
@@ -28,17 +35,22 @@ interface ReaderPickerProps {
 }
 
 /**
- * Finds one of the tenant's active readers by name or email as the operator
- * types, and submits the chosen reader's primary key under `name`.
+ * Finds one of the tenant's readers by name or email as the operator types,
+ * and submits the chosen reader's primary key under `name`.
  */
-export const ReaderPicker = ({ name, onValueChange }: ReaderPickerProps) => {
+export const ReaderPicker = ({
+  defaultReader,
+  everyStatus = false,
+  name,
+  onValueChange,
+}: ReaderPickerProps) => {
   const locale = useAdminLocale();
   const t = useClientMessages();
   const tenantId = useTenantId();
   const [isPending, startTransition] = useTransition();
-  const [readerId, setReaderId] = useState("");
+  const [readerId, setReaderId] = useState(defaultReader?.id ?? "");
   const [readers, setReaders] = useState<ReaderOption[]>([]);
-  const [selectedReader, setSelectedReader] = useState<ReaderOption>();
+  const [selectedReader, setSelectedReader] = useState(defaultReader);
   const [errorMessage, setErrorMessage] = useState<string>();
   const requestIdRef = useRef(0);
   const searchTimerRef = useRef(0);
@@ -80,7 +92,12 @@ export const ReaderPicker = ({ name, onValueChange }: ReaderPickerProps) => {
       // Typing an address would otherwise search every prefix of it.
       searchTimerRef.current = window.setTimeout(() => {
         startTransition(async () => {
-          const result = await listReaderOptionsAction(tenantId, query, locale);
+          const result = await listReaderOptionsAction(
+            tenantId,
+            query,
+            locale,
+            everyStatus
+          );
 
           if (requestId !== requestIdRef.current) {
             return;
@@ -91,7 +108,7 @@ export const ReaderPicker = ({ name, onValueChange }: ReaderPickerProps) => {
         });
       }, READER_SEARCH_DELAY_MS);
     },
-    [locale, tenantId]
+    [everyStatus, locale, tenantId]
   );
 
   const handleValueChange = useCallback(

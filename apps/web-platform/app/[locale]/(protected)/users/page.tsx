@@ -25,7 +25,10 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
-import type { GetPlatformTenantResult } from "#lib/tenants";
+import type {
+  GetPlatformTenantResult,
+  PlatformTenantDetail,
+} from "#lib/tenants";
 import { getPlatformTenant } from "#lib/tenants";
 import { getEndUserStatusLabel, getEndUserStatusTone } from "#lib/user-labels";
 import {
@@ -43,7 +46,11 @@ import { emptyListCause } from "./_lib/empty-list";
 import type { EmptyListCause } from "./_lib/empty-list";
 import { buildUsersPath, parseUsersFilters } from "./_lib/search-params";
 import type { UsersFilters } from "./_lib/search-params";
-import { resolveTenantFilter, resolvedTenantId } from "./_lib/tenant-filter";
+import {
+  isTenantPrimaryKey,
+  resolveTenantFilter,
+  resolvedTenantId,
+} from "./_lib/tenant-filter";
 import type { TenantFilterResolution } from "./_lib/tenant-filter";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -159,13 +166,18 @@ const buildEmptyMessage = async (
   return t(emptyListMessageKeys[cause]);
 };
 
+/**
+ * The tenants the select offers: the search's, or else the one the address
+ * names. A tenant named by a key with no search beside it has no read that
+ * answers its name, so it is offered under the key.
+ */
 const buildTenantFilterItems = ({
-  selectedName,
+  selectedTenant,
   tenantId,
   tenantQuery,
   tenantSearch,
 }: {
-  selectedName: string;
+  selectedTenant: PlatformTenantDetail | null;
   tenantId: string;
   tenantQuery: string;
   tenantSearch: SearchPlatformTenantFilterOptionsResult;
@@ -174,13 +186,18 @@ const buildTenantFilterItems = ({
     return tenantSearch.tenants;
   }
 
-  if (tenantId) {
+  if (selectedTenant) {
     return [
       {
-        name: selectedName || tenantId,
-        publicId: tenantId,
+        id: selectedTenant.id,
+        name: selectedTenant.name.trim() || selectedTenant.publicId,
+        publicId: selectedTenant.publicId,
       },
     ];
+  }
+
+  if (tenantId) {
+    return [{ id: tenantId, name: tenantId, publicId: "" }];
   }
 
   return [];
@@ -294,7 +311,7 @@ const UsersFilterForm = async ({
             defaultValue={tenantId || undefined}
             items={tenantItems.map((tenant) => ({
               label: tenant.name,
-              value: tenant.publicId,
+              value: tenant.id,
             }))}
             name="tenant_id"
             placeholder={t("platform.users.select_tenant")}
@@ -488,7 +505,9 @@ const UsersContent = async ({
     filters.tenantQuery
       ? searchPlatformTenantFilterOptions(filters.tenantQuery)
       : Promise.resolve(emptyTenantSearch),
-    filters.tenantId
+    // Only the public ID an older link carries can be read back; the key
+    // the filter writes has no read of its own.
+    filters.tenantId && !isTenantPrimaryKey(filters.tenantId)
       ? getPlatformTenant(filters.tenantId)
       : Promise.resolve(emptySelectedTenant),
     getPlatformDisplayTimeZone(),
@@ -498,21 +517,29 @@ const UsersContent = async ({
     ? selectedTenantResult.tenant
     : null;
 
+  // The tenant the address names, by the key an older link's public ID reads
+  // back to. One that cannot be read back still narrows the list by itself.
+  const addressTenantId = selectedTenant?.id ?? filters.tenantId;
+
   const tenantItems = buildTenantFilterItems({
-    selectedName: selectedTenant?.name.trim() ?? "",
-    tenantId: filters.tenantId,
+    tenantId: addressTenantId,
     tenantQuery: filters.tenantQuery,
+    selectedTenant,
     tenantSearch,
   });
 
   const resolution = resolveTenantFilter({
     matches: tenantItems,
     searchOk: tenantSearch.ok,
-    tenantId: filters.tenantId,
+    tenantId: addressTenantId,
     tenantQuery: filters.tenantQuery,
   });
 
   const tenantId = resolvedTenantId(resolution);
+
+  const tenantPublicId =
+    tenantItems.find((tenant) => tenant.id === tenantId)?.publicId ?? "";
+
   const pendingTenantPick = !shouldListUsers(resolution);
 
   const listFilters = {
@@ -535,7 +562,9 @@ const UsersContent = async ({
         email: filters.email || undefined,
         limit: filters.limit,
         status: filters.status || undefined,
-        tenantId: tenantId || undefined,
+        ...(isTenantPrimaryKey(tenantId)
+          ? { tenantId, tenantPublicId }
+          : { tenantPublicId: tenantId }),
         token: filters.token || undefined,
       });
 

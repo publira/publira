@@ -148,10 +148,20 @@ test.describe("admin episode deletion", () => {
         "This episode cannot be deleted: an access ticket has been issued for it, counting revoked and expired ones. Take it off the site instead."
       )
     ).toBeVisible();
-    await expect(
-      dialog.getByRole("link", { name: "View its access tickets" })
-    ).toHaveAttribute("href", `/access-tickets?episode=${episodeId}`);
+
+    const ticketsLink = dialog.getByRole("link", {
+      name: "View its access tickets",
+    });
+
+    // The link names the episode, and the series whose episodes the list's
+    // picker offers, by primary key.
+    await expect(ticketsLink).toHaveAttribute(
+      "href",
+      /^\/access-tickets\?episode=[\da-f-]{36}&series=[\da-f-]{36}$/u
+    );
     expect(new URL(page.url()).pathname).toBe(editPath);
+
+    const ticketsHref = await ticketsLink.getAttribute("href");
 
     // The episode is still there once the dialog is closed.
     await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -159,6 +169,16 @@ test.describe("admin episode deletion", () => {
     await expect(
       page.getByRole("button", { name: "Delete this episode" })
     ).toBeVisible();
+
+    // The link opens the ticket list narrowed to the episode, with the
+    // episode shown in its filter.
+    await page.goto(`${WEB_ADMIN_BASE_URL}${ticketsHref}`);
+    await expect(page.getByRole("combobox", { name: /Episode/u })).toHaveValue(
+      `${title} (${episodeId})`
+    );
+    await expect(
+      page.getByRole("row").filter({ hasText: "Episode deletion E2E" })
+    ).toHaveCount(1);
   });
 
   test("offers an editor no deletion", async ({ page }) => {

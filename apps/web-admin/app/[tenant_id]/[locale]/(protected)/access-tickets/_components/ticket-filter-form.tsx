@@ -1,12 +1,17 @@
 import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReaderPicker } from "#components/reader-picker";
+import { SeriesEpisodeFilterFields } from "#components/series-episode-filter-fields";
+import type {
+  ReaderFilterTarget,
+  SeriesEpisodeFilterTarget,
+} from "#lib/list-filter-target";
 import { getMessagesFor } from "#lib/messages";
 
 import type { AccessTicketFilters } from "../_lib/search-params";
@@ -14,11 +19,25 @@ import type { AccessTicketFilters } from "../_lib/search-params";
 interface TicketFilterFormProps {
   filters: AccessTicketFilters;
   locale: Locale;
+  /** The reader the address names, read back for the picker. */
+  readerTarget: ReaderFilterTarget;
+  /** The series and the episode the address names, read back for the pickers. */
+  target: SeriesEpisodeFilterTarget;
+  tenantId: string;
 }
 
+/**
+ * Narrows the ticket list to a reader, an episode, or the active tickets. The
+ * reader and the episode are picked from what the console reads rather than
+ * typed, and submitted by primary key; the series only says whose episodes are
+ * offered, since a ticket list cannot be narrowed to a series.
+ */
 export const TicketFilterForm = async ({
   filters,
   locale,
+  readerTarget,
+  target,
+  tenantId,
 }: TicketFilterFormProps) => {
   const t = await getMessagesFor(locale);
 
@@ -37,30 +56,20 @@ export const TicketFilterForm = async ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <Input
-              defaultValue={filters.user}
+            <ReaderPicker
+              defaultReader={readerTarget.selectedReader}
+              everyStatus
+              key={readerTarget.selectedReader?.id ?? ""}
               name="user"
-              placeholder={t("admin.access_tickets.filter.user_placeholder")}
-              type="text"
             />
           </Field.Content>
         </Field.Root>
 
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.access_tickets.filter.episode" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={filters.episode}
-              name="episode"
-              placeholder={t("admin.access_tickets.filter.episode_placeholder")}
-              type="text"
-            />
-          </Field.Content>
-        </Field.Root>
+        <SeriesEpisodeFilterFields
+          filter={target}
+          seriesNarrows={false}
+          tenantId={tenantId}
+        />
 
         <Field.Root>
           <Field.Label>

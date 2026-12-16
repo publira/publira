@@ -269,12 +269,20 @@ const mapCommentReport = (item: RawCommentReport): CommentReportItem => ({
   status: toCommentReportStatus(item.status ?? ""),
 });
 
+/**
+ * The filters ListComments takes. Each entity is named by its primary key,
+ * and by its `public_id` twin as well while the previous release's server,
+ * which reads only the twin, may answer.
+ */
 export interface ListCommentsFilters extends CursorPageOptions {
   /** Only the comments one reader wrote. */
+  authorId?: string;
   authorPublicId?: string;
-  /** Empty lists every state, which is the whole history in one list. */
+  episodeId?: string;
   episodePublicId?: string;
+  seriesId?: string;
   seriesPublicId?: string;
+  /** Empty lists every state, which is the whole history in one list. */
   status?: string;
 }
 
@@ -309,8 +317,11 @@ export const listComments = async (
     const response = await apiClient.comments.listComments(
       {
         ...cursorPageRequest(filters),
+        authorId: filters.authorId?.trim() ?? "",
         authorPublicId: filters.authorPublicId?.trim() ?? "",
+        episodeId: filters.episodeId?.trim() ?? "",
         episodePublicId: filters.episodePublicId?.trim() ?? "",
+        seriesId: filters.seriesId?.trim() ?? "",
         seriesPublicId: filters.seriesPublicId?.trim() ?? "",
         status: filters.status?.trim() ?? "",
         tenant: { tenantId },

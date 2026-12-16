@@ -121,7 +121,8 @@ describe("ReaderPicker", () => {
       expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
         "one",
-        "en"
+        "en",
+        false
       );
     });
     expect(
@@ -151,7 +152,8 @@ describe("ReaderPicker", () => {
       expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
         "one",
-        "en"
+        "en",
+        false
       );
     } finally {
       vi.useRealTimers();
@@ -188,5 +190,34 @@ describe("ReaderPicker", () => {
     const form = container.querySelector("form");
     expect(form && new FormData(form).get("reader_id")).toBe(readerOne.id);
     expect(onValueChange).toHaveBeenCalledWith(readerOne.id);
+  });
+
+  it("starts from the reader it is given, offered under that reader's name", () => {
+    const { container } = render(
+      <form>
+        <ReaderPicker defaultReader={readerOne} name="user" />
+      </form>
+    );
+
+    const form = container.querySelector("form");
+    expect(form && new FormData(form).get("user")).toBe(readerOne.id);
+    expect(
+      screen.getByRole("option", { name: "Reader One (one@example.com)" })
+    ).toBeDefined();
+  });
+
+  it("searches readers in every state when it narrows a list", async () => {
+    render(<ReaderPicker everyStatus name="user" />);
+
+    fireEvent.change(readerCombobox(), { target: { value: "one" } });
+
+    await waitFor(() => {
+      expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
+        "TENANT001",
+        "one",
+        "en",
+        true
+      );
+    });
   });
 });

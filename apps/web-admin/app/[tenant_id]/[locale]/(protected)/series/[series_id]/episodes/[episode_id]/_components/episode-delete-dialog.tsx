@@ -28,15 +28,23 @@ interface EpisodeDeleteDialogProps {
   title: string;
 }
 
-/** The list a refusal points to, filtered to this episode. */
+/**
+ * The list a refusal points to, filtered to this episode. The series rides
+ * along because the list's episode picker offers the episodes of a series.
+ */
 const ReferenceLink = ({
-  episodePublicId,
+  episodeId,
   reference,
+  seriesId,
 }: {
-  episodePublicId: string;
+  episodeId: string;
   reference: EpisodeDeletionReference;
+  seriesId: string;
 }) => {
-  const query = new URLSearchParams({ episode: episodePublicId }).toString();
+  const query = new URLSearchParams({
+    episode: episodeId,
+    series: seriesId,
+  }).toString();
 
   return reference === "purchases" ? (
     <Link
@@ -155,8 +163,9 @@ export const EpisodeDeleteDialog = ({
                           <>
                             {" "}
                             <ReferenceLink
-                              episodePublicId={episodePublicId}
+                              episodeId={episodeId}
                               reference={state.reference}
+                              seriesId={seriesId}
                             />
                           </>
                         ) : null}

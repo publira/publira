@@ -210,11 +210,11 @@ describe("listSubscriptionPlans", () => {
 });
 
 describe("listSubscriptionPlanNames", () => {
-  it("reads the tenant's plans by name with the operator's session, under the plan tag", async () => {
+  it("reads the tenant's plans by name and both ids with the operator's session, under the plan tag", async () => {
     mockListSubscriptionPlanNames.mockResolvedValueOnce({
       plans: [
-        { name: "Monthly pass", publicId: "PLAN0001" },
-        { name: "Yearly pass", publicId: "PLAN0002" },
+        { id: "PLAN-ID-1", name: "Monthly pass", publicId: "PLAN0001" },
+        { id: "PLAN-ID-2", name: "Yearly pass", publicId: "PLAN0002" },
       ],
     });
 
@@ -224,8 +224,8 @@ describe("listSubscriptionPlanNames", () => {
     expect(result).toEqual({
       ok: true,
       plans: [
-        { name: "Monthly pass", publicId: "PLAN0001" },
-        { name: "Yearly pass", publicId: "PLAN0002" },
+        { id: "PLAN-ID-1", name: "Monthly pass", publicId: "PLAN0001" },
+        { id: "PLAN-ID-2", name: "Yearly pass", publicId: "PLAN0002" },
       ],
     });
     expect(mockListSubscriptionPlanNames).toHaveBeenCalledWith(

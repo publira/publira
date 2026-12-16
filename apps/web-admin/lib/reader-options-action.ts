@@ -20,6 +20,7 @@ const listReaderOptionsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
+    everyStatus: z.boolean(),
     query: z
       .string()
       .trim()
@@ -38,17 +39,19 @@ const listReaderOptionsSchema = async (locale: Locale) => {
 /**
  * The tenant's active readers whose name or email contains `query`. Only an
  * active reader can be granted a ticket or linked to an author, so the others
- * are never offered.
+ * are offered only with `everyStatus`, by a picker that narrows a list to
+ * what a reader did whatever state their account is in now.
  */
 export const listReaderOptionsAction = async (
   tenantId: string,
   query: string,
-  locale: Locale
+  locale: Locale,
+  everyStatus = false
 ): Promise<ListReaderOptionsResult> => {
   // This Server Action only reads reader options; the same-origin check
   // applies to mutations.
   const schema = await listReaderOptionsSchema(locale);
-  const parsed = schema.safeParse({ query, tenantId });
+  const parsed = schema.safeParse({ everyStatus, query, tenantId });
 
   if (!parsed.success) {
     return {
@@ -61,7 +64,7 @@ export const listReaderOptionsAction = async (
   const result = await listReaders(parsed.data.tenantId, locale, {
     limit: READER_OPTION_LIMIT,
     query: parsed.data.query,
-    status: "active",
+    status: parsed.data.everyStatus ? "" : "active",
   });
 
   await redirectToLoginIfSessionRejected(result);

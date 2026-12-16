@@ -38,6 +38,18 @@ describe("listReaderOptionsAction", () => {
     });
   });
 
+  it("searches readers in every state for a picker that asks for them", async () => {
+    const { listReaderOptionsAction } = await import("./reader-options-action");
+
+    await listReaderOptionsAction("TENANT001", "one", "en", true);
+
+    expect(mockListReaders).toHaveBeenCalledWith("TENANT001", "en", {
+      limit: 20,
+      query: "one",
+      status: "",
+    });
+  });
+
   it("refuses a query longer than an email address before it is searched", async () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 

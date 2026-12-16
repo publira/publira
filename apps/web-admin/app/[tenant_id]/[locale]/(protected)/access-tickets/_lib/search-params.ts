@@ -9,13 +9,21 @@ import { z } from "zod";
 interface ParseAccessTicketFiltersInput {
   active?: SearchParamValue;
   episode?: SearchParamValue;
+  series?: SearchParamValue;
   token?: SearchParamValue;
   user?: SearchParamValue;
 }
 
+/**
+ * The filters as the address carries them. The console writes each entity's
+ * primary key; a link made before it did carries a `public_id`, which the page
+ * reads back as well. `series` names whose episodes the episode picker offers,
+ * since the list itself has no series filter.
+ */
 export interface AccessTicketFilters {
   active: boolean;
   episode: string;
+  series: string;
   token: string;
   user: string;
 }
@@ -28,6 +36,7 @@ export interface AccessTicketFilters {
 const accessTicketFiltersSchema = z.object({
   active: searchParamBoolean({ fallback: false }),
   episode: searchParamString({ fallback: "" }),
+  series: searchParamString({ fallback: "" }),
   token: searchParamCursorToken(),
   user: searchParamString({ fallback: "" }),
 });

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { signInAsAdmin } from "../src/admin";
+import { selectComboboxOption, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
 import {
@@ -139,11 +139,21 @@ test.describe("Purchases", () => {
       PURCHASES_READERS.one.name
     );
 
-    await fillField(
-      page.getByLabel("Episode public_id"),
-      PURCHASES_EPISODES.second.publicId
+    // The episode is picked from the episodes of the series picked first.
+    await selectComboboxOption(
+      page,
+      page.getByRole("combobox", { name: /Series/u }),
+      `${PURCHASES_SERIES.title} (${PURCHASES_SERIES.publicId})`,
+      PURCHASES_SERIES.title
+    );
+    await selectComboboxOption(
+      page,
+      page.getByRole("combobox", { name: /Episode/u }),
+      `${PURCHASES_EPISODES.second.title} (${PURCHASES_EPISODES.second.publicId})`,
+      PURCHASES_EPISODES.second.title
     );
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
+    await expect(page).toHaveURL(/episode=[\da-f-]{36}/u);
     await expect(rows(page)).toHaveCount(2);
     await expect(rows(page).nth(1)).toContainText(
       PURCHASES_EPISODES.second.title
@@ -154,9 +164,11 @@ test.describe("Purchases", () => {
     await expect(page).toHaveURL(/\/purchases$/u);
     await expect(rows(page)).toHaveCount(4);
 
-    await fillField(
-      page.getByLabel("Series public_id"),
-      PURCHASES_SERIES.publicId
+    await selectComboboxOption(
+      page,
+      page.getByRole("combobox", { name: /Series/u }),
+      `${PURCHASES_SERIES.title} (${PURCHASES_SERIES.publicId})`,
+      PURCHASES_SERIES.title
     );
     await fillField(page.getByLabel("From"), PURCHASES.googlePlay.purchasedOn);
     await fillField(page.getByLabel("To"), PURCHASES.stripe.purchasedOn);

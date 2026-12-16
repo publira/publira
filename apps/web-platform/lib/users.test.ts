@@ -134,6 +134,7 @@ describe("listPlatformEndUsers", () => {
         email: "",
         limit: 20,
         status: "",
+        tenantId: "",
         tenantPublicId: "",
         token: "",
         userIds: [],
@@ -143,7 +144,7 @@ describe("listPlatformEndUsers", () => {
     expect(mockListTenants).not.toHaveBeenCalled();
   });
 
-  it("passes the tenant filter as tenantPublicId to ListEndUsers", async () => {
+  it("passes the tenant filter by primary key with its public_id beside it", async () => {
     mockListEndUsers.mockResolvedValueOnce({
       users: [
         {
@@ -161,7 +162,8 @@ describe("listPlatformEndUsers", () => {
     await expect(
       listPlatformEndUsers({
         limit: 20,
-        tenantId: "tenant_a",
+        tenantId: "018f0f90-0001-7000-8000-00000000a001",
+        tenantPublicId: "tenant_a",
       })
     ).resolves.toEqual({
       nextToken: "",
@@ -188,6 +190,7 @@ describe("listPlatformEndUsers", () => {
         email: "",
         limit: 20,
         status: "",
+        tenantId: "018f0f90-0001-7000-8000-00000000a001",
         tenantPublicId: "tenant_a",
         token: "",
         userIds: [],
@@ -226,6 +229,7 @@ describe("listPlatformEndUsers", () => {
         email: "",
         limit: 10,
         status: "",
+        tenantId: "",
         tenantPublicId: "",
         token: "page-2",
         userIds: [],
@@ -250,6 +254,7 @@ describe("listPlatformEndUsers", () => {
         email: "John+news@Example.com",
         limit: 20,
         status: "suspended",
+        tenantId: "",
         tenantPublicId: "",
         token: "",
         userIds: [],

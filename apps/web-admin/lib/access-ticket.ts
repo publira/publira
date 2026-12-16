@@ -44,9 +44,17 @@ export interface AccessTicketItem {
   userPublicId: string;
 }
 
+/**
+ * The filters ListAccessTickets takes. The previous release's server reads
+ * only the `public_id` twins, and a filter it ignores answers the whole list,
+ * so a filter is sent under both of its identifiers while that server may
+ * answer.
+ */
 export type ListAccessTicketsOptions = CursorPageOptions & {
   activeOnly?: boolean;
+  episodeId?: string;
   episodePublicId?: string;
+  userId?: string;
   userPublicId?: string;
 };
 
@@ -192,8 +200,10 @@ const listAccessTicketsForSession = async (
       {
         ...cursorPageRequest(options),
         activeOnly: options.activeOnly ?? false,
+        episodeId: options.episodeId ?? "",
         episodePublicId: options.episodePublicId ?? "",
         tenant: { tenantId },
+        userId: options.userId ?? "",
         userPublicId: options.userPublicId ?? "",
       },
       withSessionHeaders(sessionId)

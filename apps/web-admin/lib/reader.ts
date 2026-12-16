@@ -78,6 +78,8 @@ export const mapReader = (item: RawReader): ReaderItem => ({
 export interface ListReadersFilters extends CursorPageOptions {
   /** A case-insensitive substring of the name or the email. */
   query?: string;
+  /** Only the readers these primary keys name; empty lists every reader. */
+  readerIds?: readonly string[];
   /** Empty lists every state. */
   status?: string;
 }
@@ -108,6 +110,7 @@ export const listReaders = async (
       {
         ...cursorPageRequest(filters),
         query: filters.query?.trim() ?? "",
+        readerIds: [...(filters.readerIds ?? [])],
         status: filters.status?.trim() ?? "",
         tenant: { tenantId },
       },

@@ -1058,10 +1058,6 @@
         "description": "Narrow the list by state, series, or episode. Times are shown in the tenant time zone ({$time_zone}).",
         "status": "State",
         "status_all": "Every state",
-        "series": "Series public_id",
-        "series_placeholder": "e.g. SeedSERSAAA1",
-        "episode": "Episode public_id",
-        "episode_placeholder": "e.g. SeedEPSDAAA1",
         "apply": "Apply",
         "reset": "Reset"
       },
@@ -2211,6 +2207,19 @@
         "query_too_long": "Shorten the search to {$count} characters or fewer.",
         "tenant_missing": "The tenant ID is missing."
       }
+    },
+    "list_filter": {
+      "series": "Series",
+      "series_all": "All series",
+      "series_placeholder": "Search by series title",
+      "series_empty": "No series matches.",
+      "episode": "Episode",
+      "episode_all": "All episodes",
+      "episode_placeholder": "Search by episode title",
+      "episode_loading": "Loading…",
+      "episode_needs_series": "Pick a series first.",
+      "episode_empty": "No episode matches.",
+      "option": "{$title} ({$id})"
     },
     "series": {
       "detail_error": "Could not display the series",
@@ -4978,11 +4987,8 @@
         "actions": "Actions"
       },
       "filter": {
-        "description": "Find issued tickets by user, episode, or status.",
-        "user": "User public_id",
-        "user_placeholder": "e.g. SeedMMBRAAA1",
-        "episode": "Episode public_id",
-        "episode_placeholder": "e.g. SeedEPSDAAA1",
+        "description": "Find issued tickets by reader, episode, or status.",
+        "user": "Reader",
         "status": "Status",
         "status_all": "All",
         "status_active_only": "Active only",
@@ -5358,10 +5364,6 @@
         "description": "Find purchases by the reader's email address, the series, the episode, or the days they were made on. Days are read in the tenant's time zone ({$time_zone}).",
         "email": "Reader's email address",
         "email_placeholder": "reader@example.com",
-        "series": "Series public_id",
-        "series_placeholder": "e.g. SeedSERSAAA1",
-        "episode": "Episode public_id",
-        "episode_placeholder": "e.g. SeedEPSDAAA1",
         "from": "From",
         "to": "To",
         "apply": "Apply",

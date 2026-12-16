@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolveTenantFilter } from "./tenant-filter";
 
-const matches = [{ publicId: "tenant_a" }, { publicId: "tenant_b" }] as const;
+const matches = [{ id: "tenant_a" }, { id: "tenant_b" }] as const;
 
 describe("resolveTenantFilter", () => {
   it("uses the tenant_id from the URL when there is no query", () => {
@@ -52,7 +52,7 @@ describe("resolveTenantFilter", () => {
   it("selects the only candidate", () => {
     expect(
       resolveTenantFilter({
-        matches: [{ publicId: "tenant_a" }],
+        matches: [{ id: "tenant_a" }],
         searchOk: true,
         tenantId: "",
         tenantQuery: "Press",

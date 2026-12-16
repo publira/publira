@@ -6,7 +6,9 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { SeriesEpisodeFilterFields } from "#components/series-episode-filter-fields";
 import type { ExportPeriod } from "#lib/export-period";
+import type { SeriesEpisodeFilterTarget } from "#lib/list-filter-target";
 import { getMessagesFor } from "#lib/messages";
 import { purchasesCsvPath } from "#lib/payment-reconciliation";
 
@@ -17,6 +19,9 @@ interface PurchaseFilterFormProps {
   exportPeriod: ExportPeriod;
   filters: PurchaseFilters;
   locale: Locale;
+  /** The series and the episode the address names, read back for the pickers. */
+  target: SeriesEpisodeFilterTarget;
+  tenantId: string;
   timeZone: string;
 }
 
@@ -34,6 +39,8 @@ export const PurchaseFilterForm = async ({
   exportPeriod,
   filters,
   locale,
+  target,
+  tenantId,
   timeZone,
 }: PurchaseFilterFormProps) => {
   const t = await getMessagesFor(locale);
@@ -97,37 +104,11 @@ export const PurchaseFilterForm = async ({
           </Field.Content>
         </Field.Root>
 
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.purchases.filter.series" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={filters.series}
-              name="series"
-              placeholder={t("admin.purchases.filter.series_placeholder")}
-              type="text"
-            />
-          </Field.Content>
-        </Field.Root>
-
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.purchases.filter.episode" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={filters.episode}
-              name="episode"
-              placeholder={t("admin.purchases.filter.episode_placeholder")}
-              type="text"
-            />
-          </Field.Content>
-        </Field.Root>
+        <SeriesEpisodeFilterFields
+          filter={target}
+          seriesNarrows
+          tenantId={tenantId}
+        />
 
         <Field.Root>
           <Field.Label>

@@ -15,13 +15,18 @@ export type AnnouncementSubscriptionStateValue = "active" | "ended";
 /**
  * One condition of a targeted announcement's audience. Each type appears at
  * most once in an audience, and a reader has to meet every one.
+ *
+ * A series or a plan is held by the primary key the requests name it by, and
+ * by its `public_id` beside it: the previous release's server reads and
+ * answers only that, so it is sent and read back while that server may answer.
  */
 export type AnnouncementAudienceCondition =
-  | { type: "follows_series"; seriesPublicId: string }
-  | { type: "bought_series_episode"; seriesPublicId: string }
+  | { type: "follows_series"; seriesId: string; seriesPublicId: string }
+  | { type: "bought_series_episode"; seriesId: string; seriesPublicId: string }
   | {
       type: "subscription";
-      /** Empty for a subscription to any plan. */
+      /** Empty, with {@link planPublicId}, for a subscription to any plan. */
+      planId: string;
       planPublicId: string;
       state: AnnouncementSubscriptionStateValue;
     }

@@ -131,9 +131,12 @@ describe("comment lib", () => {
     const { listComments } = await import("./comment");
 
     const result = await listComments("TENANT001", "en", {
+      authorId: " 018f0f90-0001-7000-8000-00000000a0a1 ",
       authorPublicId: " USER001 ",
+      episodeId: " 018f0f90-0001-7000-8000-0000000e0001 ",
       episodePublicId: " EPISODE001 ",
       limit: 10,
+      seriesId: " 018f0f90-0001-7000-8000-0000000500a1 ",
       seriesPublicId: " SERIES001 ",
       status: "hidden",
       // The screen's own parser has already trimmed the cursor; only the
@@ -143,9 +146,12 @@ describe("comment lib", () => {
 
     expect(mockListComments).toHaveBeenCalledWith(
       {
+        authorId: "018f0f90-0001-7000-8000-00000000a0a1",
         authorPublicId: "USER001",
+        episodeId: "018f0f90-0001-7000-8000-0000000e0001",
         episodePublicId: "EPISODE001",
         limit: 10,
+        seriesId: "018f0f90-0001-7000-8000-0000000500a1",
         seriesPublicId: "SERIES001",
         status: "hidden",
         tenant: { tenantId: "TENANT001" },
