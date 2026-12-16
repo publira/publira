@@ -43,6 +43,18 @@ vi.mock("#lib/tenant-members", () => ({
   tenantMembersCacheTag: (tenantId: string) => `tenant-members-${tenantId}`,
 }));
 
+vi.mock("#lib/purchase", () => ({
+  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+}));
+
+vi.mock("#lib/promotion-code", () => ({
+  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+}));
+
+vi.mock("#lib/access-ticket", () => ({
+  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+}));
+
 const READER_ID = "01920000-0000-7000-8000-000000000001";
 
 const readerForm = (): FormData => {
@@ -72,9 +84,8 @@ describe("reader moderation actions", () => {
       "unsuspend",
       "/readers/READER00001?unsuspended=1",
     ],
-    ["deleteReaderAction", "delete", "/readers?deleted=1"],
   ] as const)(
-    "%s clears the member list a staff account appears in",
+    "%s clears only the member list a staff account appears in",
     async (name, action, destination) => {
       mockModerateReader.mockResolvedValueOnce({ ok: true });
       const actions = await import("./actions");
@@ -85,10 +96,29 @@ describe("reader moderation actions", () => {
         { action, readerId: READER_ID, tenantId: "TENANT001" },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant-members-TENANT001");
+      expect(mockUpdateTag.mock.calls).toEqual([["tenant-members-TENANT001"]]);
       expect(mockRedirect).toHaveBeenCalledWith(destination);
     }
   );
+
+  it("deleteReaderAction also clears the purchases, promotion codes, and access tickets that named the reader", async () => {
+    mockModerateReader.mockResolvedValueOnce({ ok: true });
+    const { deleteReaderAction } = await import("./actions");
+
+    await deleteReaderAction(null, readerForm());
+
+    expect(mockModerateReader).toHaveBeenCalledWith(
+      { action: "delete", readerId: READER_ID, tenantId: "TENANT001" },
+      "en"
+    );
+    expect(mockUpdateTag.mock.calls).toEqual([
+      ["tenant-members-TENANT001"],
+      ["purchases-TENANT001"],
+      ["promotion-codes-TENANT001"],
+      ["access-tickets-TENANT001"],
+    ]);
+    expect(mockRedirect).toHaveBeenCalledWith("/readers?deleted=1");
+  });
 
   it("leaves the member list alone when the API refused", async () => {
     mockModerateReader.mockResolvedValueOnce({

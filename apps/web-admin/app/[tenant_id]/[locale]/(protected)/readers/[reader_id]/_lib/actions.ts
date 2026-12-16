@@ -8,6 +8,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
@@ -17,6 +18,8 @@ import {
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
+import { promotionCodesCacheTag } from "#lib/promotion-code";
+import { purchasesCacheTag } from "#lib/purchase";
 import {
   moderateReader,
   removeReaderIcon,
@@ -105,6 +108,15 @@ const moderate = async (
   // The account may be a staff member's, whose state and presence the members
   // screen lists.
   updateTag(tenantMembersCacheTag(tenantId));
+
+  // A deletion keeps the reader's purchases, code redemptions, and access
+  // tickets but drops who they were, so the reads that name the reader on
+  // them are cleared too.
+  if (action === "delete") {
+    updateTag(purchasesCacheTag(tenantId));
+    updateTag(promotionCodesCacheTag(tenantId));
+    updateTag(accessTicketsCacheTag(tenantId));
+  }
 
   return { publicId: parsed.data.publicId };
 };
