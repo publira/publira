@@ -183,6 +183,86 @@ func TestDBAdminListReadersBindsTokensToTheFilters(t *testing.T) {
 	}
 }
 
+func TestDBAdminListReadersNarrowsToTheReadersItsIDsName(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "RIDTENANT001", "reader-ids.example.com", "Ids", "RIDADMIN0001", "admin@reader-ids.example.com")
+	first := env.PG.SeedEndUser(t, admin.Tenant.ID, "RIDFIRST0001", "first@reader-ids.example.com", "First")
+	env.PG.SeedEndUser(t, admin.Tenant.ID, "RIDSKIPPED01", "skipped@reader-ids.example.com", "Skipped")
+	third := env.PG.SeedEndUser(t, admin.Tenant.ID, "RIDTHIRD0001", "third@reader-ids.example.com", "Third")
+	other := env.seedTenantWithAdmin(t, "RIOTENANT001", "reader-ids-other.example.com", "Other", "RIOADMIN0001", "admin@reader-ids-other.example.com")
+	outsider := env.PG.SeedEndUser(t, other.Tenant.ID, "RIOREADER001", "reader@reader-ids-other.example.com", "Outsider")
+
+	// A repeated id counts once, and an id of another tenant's reader or of no
+	// account at all names nobody here.
+	ids := []string{first.ID.String(), third.ID.String(), outsider.ID.String(), uuid.NewString(), first.ID.String()}
+	named := env.listReaders(t, admin, &publiraadminv1.ListReadersRequest{ReaderIds: ids})
+	if got := adminReaderPublicIDs(named.Readers); !slices.Equal(got, []string{third.PublicID, first.PublicID}) {
+		t.Fatalf("readers by id = %v, want %s and %s", got, third.PublicID, first.PublicID)
+	}
+	if named.Readers[1].Id != first.ID.String() {
+		t.Fatalf("listed reader id = %q, want %s", named.Readers[1].Id, first.ID)
+	}
+
+	// The ids compose with the other filters.
+	byName := env.listReaders(t, admin, &publiraadminv1.ListReadersRequest{ReaderIds: ids, Query: "first"})
+	if got := adminReaderPublicIDs(byName.Readers); !slices.Equal(got, []string{first.PublicID}) {
+		t.Fatalf("readers by id and name = %v, want %s", got, first.PublicID)
+	}
+
+	// A token pages the set of ids it was issued for, in whatever order the
+	// ids are sent, and no other set.
+	page := env.listReaders(t, admin, &publiraadminv1.ListReadersRequest{ReaderIds: ids[:2], Limit: 1})
+	if got := adminReaderPublicIDs(page.Readers); !slices.Equal(got, []string{third.PublicID}) {
+		t.Fatalf("first page by id = %v, want %s", got, third.PublicID)
+	}
+	next := env.listReaders(t, admin, &publiraadminv1.ListReadersRequest{
+		ReaderIds: []string{third.ID.String(), first.ID.String()},
+		Limit:     1,
+		Token:     page.NextToken,
+	})
+	if got := adminReaderPublicIDs(next.Readers); !slices.Equal(got, []string{first.PublicID}) {
+		t.Fatalf("second page by id = %v, want %s", got, first.PublicID)
+	}
+	for _, readerIDs := range [][]string{nil, {first.ID.String()}} {
+		_, err := env.userClient().ListReaders(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.ListReadersRequest{
+			Tenant:    admin.tenantContext(),
+			ReaderIds: readerIDs,
+			Limit:     1,
+			Token:     page.NextToken,
+		})
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("ListReaders reader_ids=%v with another set's token error = %v, want invalid_argument", readerIDs, err)
+		}
+	}
+}
+
+func TestDBAdminListReadersRefusesReaderIDsItCannotRead(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "RIRTENANT001", "reader-ids-refused.example.com", "Refused", "RIRADMIN0001", "admin@reader-ids-refused.example.com")
+
+	tooMany := make([]string, 0, maxReaderIDsFilter+1)
+	for range maxReaderIDsFilter + 1 {
+		tooMany = append(tooMany, uuid.NewString())
+	}
+	for name, readerIDs := range map[string][]string{
+		"a public id": {admin.User.PublicID},
+		"an empty id": {""},
+		"too many":    tooMany,
+	} {
+		_, err := env.userClient().ListReaders(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.ListReadersRequest{
+			Tenant:    admin.tenantContext(),
+			ReaderIds: readerIDs,
+		})
+		t.Run(name, func(t *testing.T) {
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "reader_ids", "")
+		})
+	}
+}
+
 func TestDBAdminListReadersRejectsAnUnknownStatus(t *testing.T) {
 	t.Parallel()
 

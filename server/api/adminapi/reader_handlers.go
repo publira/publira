@@ -57,6 +57,7 @@ func normalizeReaderStatusFilter(raw string) (sql.NullString, error) {
 // readerListFilters holds the optional narrowing of the reader list in the
 // shape the keyset queries accept.
 type readerListFilters struct {
+	ids    []uuid.UUID
 	query  sql.NullString
 	status sql.NullString
 }
@@ -66,7 +67,45 @@ type readerListFilters struct {
 func (filters readerListFilters) key() pagination.ListKey {
 	return pagination.NewListKey("created_at_desc").
 		Value("query", filters.query.String).
-		Value("status", filters.status.String)
+		Value("status", filters.status.String).
+		Values("reader_ids", uuidStrings(filters.ids))
+}
+
+// maxReaderIDsFilter bounds the reader_ids filter at the most readers one
+// page answers, which is as many as a screen reads back at once.
+const maxReaderIDsFilter = int(maxReaderListLimit)
+
+// readerIDsFilter reads the reader_ids filter, refusing a value that is not a
+// primary key rather than matching nothing for it. Repeated ids count once.
+func readerIDsFilter(values []string) ([]uuid.UUID, error) {
+	if len(values) > maxReaderIDsFilter {
+		return nil, rpcerrors.NewFieldViolationError(
+			connect.CodeInvalidArgument,
+			fmt.Errorf("reader_ids names more than %d readers", maxReaderIDsFilter),
+			"reader_ids",
+		)
+	}
+	ids := make([]uuid.UUID, 0, len(values))
+	seen := make(map[uuid.UUID]struct{}, len(values))
+	for _, value := range values {
+		id, err := uuid.Parse(strings.TrimSpace(value))
+		if err != nil {
+			return nil, rpcerrors.NewFieldViolationError(
+				connect.CodeInvalidArgument,
+				errors.New("reader_ids contains a value that is not an identifier"),
+				"reader_ids",
+			)
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return ids, nil
 }
 
 // adminReader projects one account for the readers screen, with the icon it
@@ -108,6 +147,7 @@ func (s *adminServer) readerPage(
 		TenantID:        uuid.NullUUID{UUID: tenantID, Valid: true},
 		Query:           filters.query,
 		Status:          filters.status,
+		Ids:             filters.ids,
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,
 		CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
@@ -155,8 +195,13 @@ func (s *adminServer) ListReaders(
 	if err != nil {
 		return nil, err
 	}
+	ids, err := readerIDsFilter(req.ReaderIds)
+	if err != nil {
+		return nil, err
+	}
 	query := strings.TrimSpace(req.Query)
 	filters := readerListFilters{
+		ids:    ids,
 		query:  sql.NullString{String: query, Valid: query != ""},
 		status: status,
 	}
