@@ -403,10 +403,18 @@ func processReaderEmailVerification(
 // The token deletes that follow lock only the rows they find, so two requests
 // for one address would each leave a live link behind; the account row is what
 // they have in common, and locking it puts them in order.
+//
+// The account is found by the inbox the address reaches, as a sign-up finds
+// it: the sign-up attempt notice sends the reader here with the address the
+// sign-up typed, tag and all, and an exact match would answer that address as
+// no account. The link still goes to the address the account holds, so a tag
+// reaches no one the account's own inbox does not. The address is normalized
+// first because the query prefers the account holding it exactly, and every
+// stored address is lowercased.
 func lockUserByEmail(ctx context.Context, queries *dbmodels.Queries, tenantID uuid.UUID, email string) (dbmodels.User, error) {
-	found, err := queries.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
+	found, err := queries.GetUserByCanonicalEmailForTenant(ctx, dbmodels.GetUserByCanonicalEmailForTenantParams{
 		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
-		Email:    email,
+		Email:    emailaddress.Normalize(email),
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
