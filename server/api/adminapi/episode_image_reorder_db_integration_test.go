@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -57,7 +58,7 @@ func TestDBReorderEpisodeImagesConcurrentReordersLeaveOneOrder(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, next := range candidates {
 		wg.Go(func() {
-			_, err := client.ReorderEpisodeImages(ctx, &publiraadminv1.ReorderEpisodeImagesRequest{
+			_, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReorderEpisodeImagesRequest{
 				Tenant:    tenant.tenantContext(),
 				EpisodeId: episodeID,
 				ImageIds:  next,
@@ -189,7 +190,6 @@ func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	client := env.seriesClient()
-	ctx := testutil.WithBearer(context.Background(), tenant.token())
 	episodeID, _ := pagedDBEpisode(t, env, tenant)
 
 	for round := range 10 {
@@ -197,14 +197,14 @@ func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) 
 		var reorderErr, replaceErr error
 		var wg sync.WaitGroup
 		wg.Go(func() {
-			_, reorderErr = client.ReorderEpisodeImages(ctx, &publiraadminv1.ReorderEpisodeImagesRequest{
+			_, reorderErr = client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReorderEpisodeImagesRequest{
 				Tenant:    tenant.tenantContext(),
 				EpisodeId: episodeID,
 				ImageIds:  []string{pages[2], pages[1], pages[0]},
 			})
 		})
 		wg.Go(func() {
-			_, replaceErr = client.ReplaceEpisodeImage(ctx, &publiraadminv1.ReplaceEpisodeImageRequest{
+			_, replaceErr = client.ReplaceEpisodeImage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReplaceEpisodeImageRequest{
 				Tenant:      tenant.tenantContext(),
 				EpisodeId:   episodeID,
 				ImageId:     pages[1],
@@ -219,6 +219,67 @@ func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) 
 			t.Fatalf("round %d: ReplaceEpisodeImage: %v", round, replaceErr)
 		}
 		// The reorder names the replaced page, so after the replacement it is
+		// refused for that; it never fails for any other reason.
+		switch connect.CodeOf(reorderErr) {
+		case connect.CodeInvalidArgument, connect.CodeFailedPrecondition:
+		default:
+			if reorderErr != nil {
+				t.Fatalf("round %d: ReorderEpisodeImages: %v", round, reorderErr)
+			}
+		}
+	}
+}
+
+// A delete from an approved episode of a tenant that requires review reopens
+// the review, which inserts a round checked against the episode, so it takes
+// the episode lock before it deletes the page, as a reorder does; otherwise
+// the two deadlock and one of them answers an internal error.
+func TestDBReorderEpisodeImagesAndAConcurrentDeleteThatReopensTheReviewDoNotDeadlock(t *testing.T) {
+	t.Parallel()
+
+	const rounds = 5
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVORD")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	for page := range rounds + 2 {
+		env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, uuid.MustParse(f.episodeID), int32(page+1))
+	}
+	env.approveScheduledEpisode(t, f)
+	client := env.seriesClient()
+
+	for round := range rounds {
+		if round > 0 {
+			if _, err := client.ApproveEpisode(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.ApproveEpisodeRequest{
+				Tenant: f.admin.tenantContext(), EpisodeId: f.episodeID,
+			}); err != nil {
+				t.Fatalf("round %d: ApproveEpisode: %v", round, err)
+			}
+		}
+		pages := episodePageIDs(t, env, f.editor, f.episodeID)
+		reversed := slices.Clone(pages)
+		slices.Reverse(reversed)
+		var reorderErr, deleteErr error
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			_, reorderErr = client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.ReorderEpisodeImagesRequest{
+				Tenant:    f.editor.tenantContext(),
+				EpisodeId: f.episodeID,
+				ImageIds:  reversed,
+			})
+		})
+		wg.Go(func() {
+			_, deleteErr = client.DeleteEpisodeImage(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.DeleteEpisodeImageRequest{
+				Tenant:    f.editor.tenantContext(),
+				EpisodeId: f.episodeID,
+				ImageId:   pages[1],
+			})
+		})
+		wg.Wait()
+
+		if deleteErr != nil {
+			t.Fatalf("round %d: DeleteEpisodeImage: %v", round, deleteErr)
+		}
+		// The reorder names the deleted page, so after the delete it is
 		// refused for that; it never fails for any other reason.
 		switch connect.CodeOf(reorderErr) {
 		case connect.CodeInvalidArgument, connect.CodeFailedPrecondition:

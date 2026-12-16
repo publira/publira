@@ -532,6 +532,7 @@ func TestDeleteEpisodeImageRevalidatesTheSeriesDetail(t *testing.T) {
 	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
 	expectPublishedEpisodeLookup(mock, tenantID, nil)
 	mock.ExpectBegin()
+	expectEpisodeLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.DeleteEpisodeImageByIDForEpisode)).
 		WithArgs(tenantID, deletedID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"display_order"}).AddRow(int32(1)))

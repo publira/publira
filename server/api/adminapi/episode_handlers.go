@@ -1092,6 +1092,15 @@ func (s *adminServer) DeleteEpisodeImage(
 	// The viewer shows the pages that are left, so the delete and the drop of
 	// the pages the site holds commit together.
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+		// Taken before the delete for the reason ReplaceEpisodeImage takes it:
+		// reopening the review inserts a round, whose foreign key check needs a
+		// share lock on the episode.
+		if _, err := s.queriesFor(txCtx).LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episode.ID}); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, connect.NewError(connect.CodeNotFound, "episode not found")
+			}
+			return nil, s.internalDBError(ctx, "failed to lock episode for delete image", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		}
 		if _, err := s.queriesFor(txCtx).DeleteEpisodeImageByIDForEpisode(txCtx, dbmodels.DeleteEpisodeImageByIDForEpisodeParams{
 			TenantID:  tenant.ID,
 			ID:        imageID,

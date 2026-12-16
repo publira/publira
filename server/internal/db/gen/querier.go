@@ -5504,9 +5504,10 @@ type Querier interface {
 	UpdateCreatorRoleDisplayPriority(ctx context.Context, arg UpdateCreatorRoleDisplayPriorityParams) error
 	// NULL returns the episode to following its series.
 	UpdateEpisodeAvailabilityByIDForTenant(ctx context.Context, arg UpdateEpisodeAvailabilityByIDForTenantParams) error
-	// Answers the rows it moved, so a reorder notices a page deleted after it
-	// listed the pages: the delete does not take the episode lock the reorder
-	// holds, and the update finds no row once it commits.
+	// Answers the rows it moved, so a reorder that finds a page gone is refused
+	// rather than writing an order with the page missing. The page handlers take
+	// the episode lock the reorder holds before they delete a page, but a delete
+	// that does not take it is only seen here.
 	UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) (int64, error)
 	// Both overrides are written together, and NULL returns a value to following
 	// the series.
