@@ -4123,14 +4123,23 @@ type Querier interface {
 	// with the whole list, and nothing in this transaction changes them.
 	LockCreatorRolesForTenant(ctx context.Context, tenantID uuid.UUID) ([]LockCreatorRolesForTenantRow, error)
 	// Lock the episode row so two calls that rewrite a set hanging off it — its
-	// credits — serialize. Locking the credit rows themselves would not do it: a
-	// replacement deletes and recreates the whole set, so an episode credited to
-	// nobody has no row to lock and two replacements would both write.
+	// credits, or the order of its pages — serialize. Locking the credit rows
+	// themselves would not do it: a replacement deletes and recreates the whole
+	// set, so an episode credited to nobody has no row to lock and two
+	// replacements would both write.
 	//
 	// The read of the current credits must be a separate statement, for the reason
 	// the series lock's is: READ COMMITTED freezes a statement's snapshot at its
 	// start, so a read that waited for the lock inside the same statement would
 	// still answer from before the wait.
+	//
+	// FOR NO KEY UPDATE, because no holder changes the episode's keys. It still
+	// serializes the holders, and it leaves alone the share lock that a foreign
+	// key check takes on the episode when a row referencing it is inserted — a
+	// page, or a review round. FOR UPDATE would make such an insert wait for the
+	// holder, and deadlock with a transaction that locked the episode and then
+	// waits for a row the inserting one already holds, as a page reorder waits for
+	// the listing that a review submission holds while it inserts its round.
 	LockEpisodeByIDForTenant(ctx context.Context, arg LockEpisodeByIDForTenantParams) (LockEpisodeByIDForTenantRow, error)
 	// Serializes the writes that move one comment's open report count, and runs
 	// before every RefreshEpisodeCommentOpenReportCount, in a statement of its own.
@@ -5505,7 +5514,11 @@ type Querier interface {
 	UpdateCreatorRoleDisplayPriority(ctx context.Context, arg UpdateCreatorRoleDisplayPriorityParams) error
 	// NULL returns the episode to following its series.
 	UpdateEpisodeAvailabilityByIDForTenant(ctx context.Context, arg UpdateEpisodeAvailabilityByIDForTenantParams) error
-	UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) error
+	// Answers the rows it moved, so a reorder that finds a page gone is refused
+	// rather than writing an order with the page missing. The page handlers take
+	// the episode lock the reorder holds before they delete a page, but a delete
+	// that does not take it is only seen here.
+	UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) (int64, error)
 	// Both overrides are written together, and NULL returns a value to following
 	// the series.
 	UpdateEpisodeLayoutByIDForTenant(ctx context.Context, arg UpdateEpisodeLayoutByIDForTenantParams) error

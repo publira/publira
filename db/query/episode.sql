@@ -210,20 +210,29 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
 
 -- name: LockEpisodeByIDForTenant :one
 -- Lock the episode row so two calls that rewrite a set hanging off it — its
--- credits — serialize. Locking the credit rows themselves would not do it: a
--- replacement deletes and recreates the whole set, so an episode credited to
--- nobody has no row to lock and two replacements would both write.
+-- credits, or the order of its pages — serialize. Locking the credit rows
+-- themselves would not do it: a replacement deletes and recreates the whole
+-- set, so an episode credited to nobody has no row to lock and two
+-- replacements would both write.
 --
 -- The read of the current credits must be a separate statement, for the reason
 -- the series lock's is: READ COMMITTED freezes a statement's snapshot at its
 -- start, so a read that waited for the lock inside the same statement would
 -- still answer from before the wait.
+--
+-- FOR NO KEY UPDATE, because no holder changes the episode's keys. It still
+-- serializes the holders, and it leaves alone the share lock that a foreign
+-- key check takes on the episode when a row referencing it is inserted — a
+-- page, or a review round. FOR UPDATE would make such an insert wait for the
+-- holder, and deadlock with a transaction that locked the episode and then
+-- waits for a row the inserting one already holds, as a page reorder waits for
+-- the listing that a review submission holds while it inserts its round.
 SELECT id,
     public_id
 FROM episodes
 WHERE tenant_id = $1
     AND id = $2
-FOR UPDATE;
+FOR NO KEY UPDATE;
 
 -- name: LockEpisodesByIDsForTenantAndSeries :many
 -- The episodes a range edit names, resolved and locked in one statement. The
@@ -246,7 +255,7 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND s.id = sqlc.arg('series_id')
     AND e.id = ANY(sqlc.arg('ids')::uuid[])
 ORDER BY e.id
-FOR UPDATE OF e;
+FOR NO KEY UPDATE OF e;
 
 -- name: HoldEpisodeForNotification :one
 -- The episode's listing, held against deletion for the transaction that files

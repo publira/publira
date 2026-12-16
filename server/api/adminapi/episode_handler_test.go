@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -756,16 +757,13 @@ func TestReorderEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
-		WithArgs(tenantID, testEpisodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-			AddRow(episodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "draft", nil, nil, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+	mock.ExpectBegin()
+	expectEpisodeLock(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows(imageColumns).
 			AddRow(image1ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
 			AddRow(image2ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
 		WithArgs(int32(1), tenantID, image2ID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -799,6 +797,108 @@ func TestReorderEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 	}
 	assertAdminMediaToken(t, resp.Images[0].ImageUrl, tenantID, episodeID, 1)
 	assertAdminMediaToken(t, resp.Images[1].ImageUrl, tenantID, episodeID, 1)
+	assertExpectations(t, mock)
+}
+
+// An image id is read as an identifier, so the same page in upper case is
+// the page, as it is in every other admin RPC.
+func TestReorderEpisodeImagesReadsAnUpperCaseImageID(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	episodeID := testEpisodeID
+	image1ID := uuid.Must(uuid.NewV7())
+	image2ID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+
+	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
+	mock.ExpectBegin()
+	expectEpisodeLock(mock, tenantID)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows(imageColumns).
+			AddRow(image1ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
+			AddRow(image2ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
+		WithArgs(int32(1), tenantID, image2ID, episodeID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
+		WithArgs(int32(2), tenantID, image1ID, episodeID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	expectNoEpisodeReviewReopened(mock, tenantID)
+	mock.ExpectCommit()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows(imageColumns).
+			AddRow(image2ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
+			AddRow(image1ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
+
+	if _, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
+		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		EpisodeId: testEpisodeID.String(),
+		ImageIds:  []string{strings.ToUpper(image2ID.String()), image1ID.String()},
+	}); err != nil {
+		t.Fatalf("ReorderEpisodeImages: %v", err)
+	}
+	assertExpectations(t, mock)
+}
+
+// The same page named twice, once in upper case, is a duplicate rather than
+// two pages.
+func TestReorderEpisodeImagesRefusesAPageNamedTwiceInDifferentCase(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	imageID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+
+	_, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
+		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		EpisodeId: testEpisodeID.String(),
+		ImageIds:  []string{strings.ToUpper(imageID.String()), imageID.String()},
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ReorderEpisodeImages code = %v, want %v (err=%v)", connect.CodeOf(err), connect.CodeInvalidArgument, err)
+	}
+	assertExpectations(t, mock)
+}
+
+// A page deleted after the reorder listed the pages leaves its update with
+// no row, and the reorder is refused and rolled back rather than writing an
+// order with the page missing.
+func TestReorderEpisodeImagesRefusesWhenAPageIsGoneBeforeItsUpdate(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	episodeID := testEpisodeID
+	image1ID := uuid.Must(uuid.NewV7())
+	image2ID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+
+	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
+	mock.ExpectBegin()
+	expectEpisodeLock(mock, tenantID)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows(imageColumns).
+			AddRow(image1ID, tenantID, episodeID, int32(1), now, "image/jpeg", int64(2048), int32(1600), int32(900)).
+			AddRow(image2ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
+		WithArgs(int32(1), tenantID, image2ID, episodeID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeImageDisplayOrderByIDForEpisode)).
+		WithArgs(int32(2), tenantID, image1ID, episodeID).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectRollback()
+
+	_, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
+		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		EpisodeId: testEpisodeID.String(),
+		ImageIds:  []string{image2ID.String(), image1ID.String()},
+	})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("ReorderEpisodeImages code = %v, want %v (err=%v)", connect.CodeOf(err), connect.CodeFailedPrecondition, err)
+	}
 	assertExpectations(t, mock)
 }
 

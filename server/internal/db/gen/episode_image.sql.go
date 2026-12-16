@@ -754,7 +754,7 @@ func (q *Queries) ListEpisodePreviewPagesByEpisodeID(ctx context.Context, arg Li
 	return items, nil
 }
 
-const UpdateEpisodeImageDisplayOrderByIDForEpisode = `-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
+const UpdateEpisodeImageDisplayOrderByIDForEpisode = `-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :execrows
 UPDATE episode_images
 SET display_order = $1
 WHERE tenant_id = $2
@@ -769,12 +769,19 @@ type UpdateEpisodeImageDisplayOrderByIDForEpisodeParams struct {
 	EpisodeID    uuid.UUID `json:"episode_id"`
 }
 
-func (q *Queries) UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode,
+// Answers the rows it moved, so a reorder that finds a page gone is refused
+// rather than writing an order with the page missing. The page handlers take
+// the episode lock the reorder holds before they delete a page, but a delete
+// that does not take it is only seen here.
+func (q *Queries) UpdateEpisodeImageDisplayOrderByIDForEpisode(ctx context.Context, arg UpdateEpisodeImageDisplayOrderByIDForEpisodeParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, UpdateEpisodeImageDisplayOrderByIDForEpisode,
 		arg.DisplayOrder,
 		arg.TenantID,
 		arg.ID,
 		arg.EpisodeID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

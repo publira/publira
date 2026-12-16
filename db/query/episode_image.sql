@@ -300,7 +300,11 @@ FROM episode_images
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND episode_id = sqlc.arg('episode_id');
 
--- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :exec
+-- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :execrows
+-- Answers the rows it moved, so a reorder that finds a page gone is refused
+-- rather than writing an order with the page missing. The page handlers take
+-- the episode lock the reorder holds before they delete a page, but a delete
+-- that does not take it is only seen here.
 UPDATE episode_images
 SET display_order = sqlc.arg('display_order')
 WHERE tenant_id = sqlc.arg('tenant_id')
