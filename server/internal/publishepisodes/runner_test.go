@@ -628,6 +628,7 @@ func newPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, episode.ID, 1)
 	creator := pg.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFAIL1", Name: "Credited Creator"})
 	pg.SeedSeriesCreator(t, tenant.ID, series.ID, creator.ID, "")
 	pg.SeedEpisodeCreator(t, tenant.ID, episode.ID, creator.ID, "")

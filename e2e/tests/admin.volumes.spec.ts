@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import {
   createEpisodeViaUi,
+  publishEpisodeViaUi,
   createSeriesViaUi,
   selectComboboxOption,
   signInAsSeedAdmin,
@@ -79,22 +80,23 @@ test.describe("admin volumes", () => {
     });
 
     createdSeriesIds.push(seriesId);
+
     const firstEpisode = `E2E Volume Episode A ${suffix}`;
     const secondEpisode = `E2E Volume Episode B ${suffix}`;
-    // One page drives both forms, so the episodes are created one after the
-    // other.
-    await createEpisodeViaUi(page, {
-      price: 300,
-      publishAt: publishedAtOneHourAgo(),
-      seriesPublicId: seriesId,
-      title: firstEpisode,
-    });
-    await createEpisodeViaUi(page, {
-      price: 300,
-      publishAt: publishedAtOneHourAgo(),
-      seriesPublicId: seriesId,
-      title: secondEpisode,
-    });
+
+    // One page drives every form, so the episodes are created and published
+    // one after the other.
+    for (const title of [firstEpisode, secondEpisode]) {
+      // oxlint-disable-next-line no-await-in-loop -- one page drives both forms
+      const episodeId = await createEpisodeViaUi(page, {
+        price: 300,
+        seriesPublicId: seriesId,
+        title,
+      });
+
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await publishEpisodeViaUi(page, seriesId, episodeId);
+    }
 
     await page.goto(adminUrl(`/series/${seriesId}`));
     await page.getByRole("link", { exact: true, name: "Volumes" }).click();

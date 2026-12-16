@@ -54,7 +54,9 @@ func TestDBEpisodeWritesQueueTheirSeriesSearchSync(t *testing.T) {
 		queued += got
 	}
 
-	step("CreateEpisode published at once", 1, func() error {
+	// A new episode has no pages, so a time that has passed schedules it and
+	// leaves its series' search document as it was.
+	step("CreateEpisode with a time that has passed", 0, func() error {
 		_, err := client.CreateEpisode(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CreateEpisodeRequest{
 			Tenant:      tenant.tenantContext(),
 			SeriesId:    seriesID,

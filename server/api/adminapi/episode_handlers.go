@@ -29,7 +29,6 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/publishepisodes"
-	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
@@ -638,10 +637,6 @@ func (s *adminServer) CreateEpisode(
 		return nil, err
 	}
 	scheduledAt.Time = scheduledAt.Time.UTC()
-	// A time that has already passed publishes the episode as it is created,
-	// the way a series is public from the moment a past time is saved.
-	now := time.Now().UTC()
-	publishNow := scheduledAt.Valid && !scheduledAt.Time.After(now)
 	availability, err := protomapper.SurfaceAvailabilityOverrideToStored(req.Availability)
 	if err != nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "availability")
@@ -674,16 +669,13 @@ func (s *adminServer) CreateEpisode(
 		return nil, s.internalDBError(ctx, "failed to lock series for create episode", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
 	// While the tenant requires review, a time saves the episode in review
-	// rather than scheduling it on its own or publishing it.
+	// rather than scheduling it on its own.
 	reviewing := false
 	if scheduledAt.Valid {
 		reviewing, err = s.episodeReviewRequired(txCtx, tenant.ID)
 		if err != nil {
 			return nil, err
 		}
-	}
-	if reviewing {
-		publishNow = false
 	}
 
 	// An unset order_index means "append". Resolving it here keeps the client
@@ -741,13 +733,11 @@ func (s *adminServer) CreateEpisode(
 	if err := s.upsertEpisodeTranslation(txCtx, tenant.ID, base.ID, translationLocale, req.Title); err != nil {
 		return nil, err
 	}
+	// A time schedules the episode even when it has already passed: a new
+	// episode has no pages, and none is published before its first page is
+	// there, so the scheduled publication job publishes it then.
 	status := "draft"
-	publishedAt := sql.NullTime{}
-	switch {
-	case publishNow:
-		status = "published"
-		publishedAt = sql.NullTime{Time: now, Valid: true}
-	case scheduledAt.Valid:
+	if scheduledAt.Valid {
 		status = "scheduled"
 	}
 	if err := s.checkPriceCurrency(ctx, q, tenant.ID, req.Price, req.Currency); err != nil {
@@ -756,7 +746,7 @@ func (s *adminServer) CreateEpisode(
 	listing, err := q.UpsertEpisodeListing(ctx, dbmodels.UpsertEpisodeListingParams{
 		EpisodeID:          base.ID,
 		Price:              req.Price,
-		PublishedAt:        publishedAt,
+		PublishedAt:        sql.NullTime{},
 		ReadingPeriodHours: sql.NullInt32{Int32: req.ReadingPeriodHours, Valid: req.ReadingPeriodHours > 0},
 		RentalPrice:        rentalPrice,
 		RentalPeriodHours:  rentalPeriodHours,
@@ -792,16 +782,6 @@ func (s *adminServer) CreateEpisode(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to resolve created episode purchase availability", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
-	var owed revalidate.Owed
-	if publishNow {
-		if err := recordEpisodePublication(txCtx, q, tenant.ID, seriesID, base.ID); err != nil {
-			return nil, s.internalDBError(ctx, "failed to record the publication of the created episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
-		}
-		owed, err = s.recordRevalidation(txCtx, tenant.ID, publishepisodes.RevalidateTags(tenant.ID))
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to record a next cache invalidation", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
-		}
-	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
@@ -835,7 +815,6 @@ func (s *adminServer) CreateEpisode(
 			ClientIP:    clientip.FromContext(ctx),
 		})
 	}
-	s.reval.Send(ctx, owed)
 	translations, err := s.episodeTranslations(ctx, tenant.ID, base.ID)
 	if err != nil {
 		return nil, err
@@ -1319,9 +1298,10 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 		return nil, err
 	}
 	scheduledAt.Time = scheduledAt.Time.UTC()
-	// A time that has already passed publishes the episode now, the way
-	// CreateEpisode publishes one created with it, rather than leaving it for
-	// the scheduled publication job to reach.
+	// A time that has already passed publishes the episode now rather than
+	// leaving it for the scheduled publication job to reach, unless it has no
+	// pages yet: then the time is saved as a schedule, and the job publishes
+	// the episode once its first page is there.
 	publishNow := scheduledAt.Valid && !scheduledAt.Time.After(time.Now())
 	episodeID, err := parseRecordID(req.EpisodeId, "episode_id")
 	if err != nil {
@@ -1334,7 +1314,7 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 		if err != nil {
 			return nil, err
 		}
-		published := false
+		published, alreadyPublished := false, false
 		var saved dbmodels.UpdateEpisodePublishScheduleByIDForTenantRow
 		switch {
 		case reviewing:
@@ -1347,11 +1327,14 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 				return nil, err
 			}
 		case publishNow:
-			rows, err := q.PublishEpisodeNowByIDForTenant(txCtx, dbmodels.PublishEpisodeNowByIDForTenantParams{TenantID: tenant.ID, ID: episodeID, ScheduledAt: scheduledAt.Time})
-			if err != nil {
+			// No row is an episode already published, which a time that has
+			// passed leaves as it is.
+			published, err = q.PublishEpisodeNowByIDForTenant(txCtx, dbmodels.PublishEpisodeNowByIDForTenantParams{TenantID: tenant.ID, ID: episodeID, ScheduledAt: scheduledAt.Time})
+			if errors.Is(err, sql.ErrNoRows) {
+				alreadyPublished = true
+			} else if err != nil {
 				return nil, s.internalDBError(ctx, "failed to publish episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 			}
-			published = rows > 0
 		default:
 			if saved, err = s.saveEpisodePublishSchedule(txCtx, tenant.ID, episodeID, scheduledAt); err != nil {
 				return nil, err
@@ -1377,9 +1360,9 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 			if err := recordEpisodePublication(txCtx, q, tenant.ID, row.SeriesID, episodeID); err != nil {
 				return nil, s.internalDBError(ctx, "failed to record the publication of the episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 			}
-		case publishNow && !reviewing:
-			// The episode was already published, and a time that has passed
-			// leaves it as it is: nothing a reader sees has changed.
+		case alreadyPublished:
+			// A time that has passed leaves a published episode as it is:
+			// nothing a reader sees has changed.
 			return nil, nil
 		default:
 			// A schedule saved over a published episode takes it down, which can

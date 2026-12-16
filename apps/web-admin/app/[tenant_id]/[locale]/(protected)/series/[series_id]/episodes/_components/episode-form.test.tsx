@@ -216,7 +216,7 @@ it("starts the rental period at the series' and leaves the rental price blank", 
   ).toHaveProperty("value", "48");
 });
 
-it("says that a publication time already passed publishes the episode as it is created", async () => {
+it("says that a publication time already passed publishes the episode once its pages are added", async () => {
   await renderForm({
     action,
     currency: "JPY",
@@ -229,7 +229,7 @@ it("says that a publication time already passed publishes the episode as it is c
 
   expect(
     screen.getByText(
-      /time zone \(Asia\/Tokyo\).*already passed publishes it as soon as it is created/u
+      /time zone \(Asia\/Tokyo\).*already passed publishes it as soon as its pages are added/u
     )
   ).toBeTruthy();
 });

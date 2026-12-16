@@ -1,12 +1,15 @@
 -- name: ListEpisodesReadyToPublishAcrossTenants :many
 -- An episode its tenant's review has not cleared is not due, however long ago
--- its time passed: it waits for a Tenant admin rather than failing.
+-- its time passed: it waits for a Tenant admin rather than failing. One with
+-- no pages waits the same way, for its first page, so that no reader is told
+-- about an episode with nothing to read.
 SELECT el.episode_id
 FROM episode_listings el
 WHERE el.status = 'scheduled'
     AND el.scheduled_at IS NOT NULL
     AND el.scheduled_at <= NOW()
-    AND episode_review_cleared(el.tenant_id, el.review_approved_at);
+    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id);
 
 -- name: ListEpisodesReadyToPublishWithTenantInfoAcrossTenants :many
 SELECT el.episode_id,
@@ -28,7 +31,8 @@ FROM episode_listings el
 WHERE el.status = 'scheduled'
     AND el.scheduled_at IS NOT NULL
     AND el.scheduled_at <= NOW()
-    AND episode_review_cleared(el.tenant_id, el.review_approved_at);
+    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id);
 
 -- name: GetPublishedEpisodeForFollowerNotification :one
 -- Worker read: what the episode_published notification of an episode the
@@ -51,8 +55,9 @@ WHERE e.tenant_id = $1
 -- name: MarkEpisodePublished :execrows
 -- The scheduled publication job's promotion of an episode it listed as due.
 -- The job lists before it publishes, so the listing is matched again here: one
--- the console published, took back to a draft, moved later, or sent back to
--- review in between counts no row and is left as the console saved it.
+-- the console published, took back to a draft, moved later, sent back to
+-- review, or took the last page of in between counts no row and is left as the
+-- console saved it.
 UPDATE episode_listings
 SET status = 'published',
     published_at = NOW()
@@ -60,7 +65,8 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND episode_id = sqlc.arg('episode_id')
     AND status = 'scheduled'
     AND scheduled_at <= NOW()
-    AND episode_review_cleared(tenant_id, review_approved_at);
+    AND episode_review_cleared(tenant_id, review_approved_at)
+    AND episode_has_pages(tenant_id, episode_id);
 
 -- name: LockEpisodeListingForScheduleSave :exec
 -- Locks the listing a save of its publish schedule is about to replace, in the
@@ -118,22 +124,34 @@ WHERE el.episode_id = e.id
 RETURNING (old.status = 'published')::boolean AS withdraws_publication,
     old.published_at AS withdrawn_published_at;
 
--- name: PublishEpisodeNowByIDForTenant :execrows
+-- name: PublishEpisodeNowByIDForTenant :one
 -- The console's publication of an episode given a time that has already
 -- passed: what MarkEpisodePublished does once the time is reached, done in the
--- write that saves it. An episode already published is left as it is, its
--- published_at included, so it counts no row, as an id naming no episode does;
--- the count is what tells the caller its followers have news.
+-- write that saves it. An episode with no pages is scheduled for that time
+-- instead, as a time still ahead would schedule it, and the scheduled
+-- publication job publishes it once its first page is there.
+--
+-- published answers whether this write published the episode, which is what
+-- tells the caller its followers have news. An episode already published is
+-- left as it is, its published_at included, so it answers no row, as an id
+-- naming no episode does.
 UPDATE episode_listings el
-SET status = 'published',
+SET status = CASE
+        WHEN episode_has_pages(el.tenant_id, el.episode_id) THEN 'published'
+        ELSE 'scheduled'
+    END,
     scheduled_at = sqlc.arg('scheduled_at')::timestamptz,
-    published_at = NOW()
+    published_at = CASE
+        WHEN episode_has_pages(el.tenant_id, el.episode_id) THEN NOW()
+        ELSE el.published_at
+    END
 FROM episodes e
     JOIN series s ON s.id = e.series_id
 WHERE el.episode_id = e.id
     AND s.tenant_id = sqlc.arg('tenant_id')
     AND e.id = sqlc.arg('id')
-    AND el.status <> 'published';
+    AND el.status <> 'published'
+RETURNING (el.status = 'published')::boolean AS published;
 
 -- name: OweEpisodeAnnouncementWhileSeriesHidden :exec
 -- Run in the transaction that publishes the episode, by the scheduled

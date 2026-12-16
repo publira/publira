@@ -7,6 +7,7 @@ import { signInAsAdmin } from "../src/admin";
 import { uniqueCommentBody } from "../src/comments";
 import { applyScenarioSql, runSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { noisePng } from "../src/page-archive";
 import {
   nudgeScheduledEpisodeReady,
   waitUntilEpisodePublishedInDb,
@@ -96,10 +97,18 @@ const textOf = async (locator: Locator): Promise<string> =>
   ((await locator.textContent()) ?? "").trim();
 
 /** What the admin API answers `procedure` for the tenant with `key`. */
+/**
+ * A Connect JSON request body: string fields, and lists of messages whose
+ * fields are strings, as the uploads' bytes travel in base64.
+ */
+type AdminApiBody = Readonly<
+  Record<string, string | readonly Readonly<Record<string, string>>[]>
+>;
+
 const callAdminApi = (
   key: string,
   procedure: string,
-  body: Readonly<Record<string, string>> = {},
+  body: AdminApiBody = {},
   tenantId = TENANT_UUID
 ): Promise<Response> =>
   fetch(`${PUBLIC_API_BASE_URL}/publira.admin.v1.${procedure}`, {
@@ -126,7 +135,7 @@ const adminApiStatus = async (
 const adminApiJson = async <T>(
   key: string,
   procedure: string,
-  body: Readonly<Record<string, string>>
+  body: AdminApiBody
 ): Promise<T> => {
   const response = await callAdminApi(key, procedure, body);
 
@@ -141,6 +150,48 @@ const adminApiJson = async <T>(
 interface CreatedEpisode {
   episode: { id: string; publicId: string; status: string };
 }
+
+/**
+ * Creates an episode with one page through the admin API and publishes it at
+ * once with a time that has passed. An episode is never published while it
+ * has no pages, so a time given on creation would only schedule it.
+ */
+const publishEpisodeWithKey = async (
+  key: string,
+  seriesId: string,
+  title: string
+): Promise<CreatedEpisode> => {
+  const created = await adminApiJson<CreatedEpisode>(
+    key,
+    "AdminSeriesService/CreateEpisode",
+    { seriesId, title }
+  );
+
+  await addPageWithKey(key, created.episode.id);
+
+  return adminApiJson<CreatedEpisode>(
+    key,
+    "AdminSeriesService/UpdateEpisodePublishSchedule",
+    { episodeId: created.episode.id, scheduledAt: "2000-01-01T00:00:00Z" }
+  );
+};
+
+/** Uploads one page image to the episode through the admin API. */
+const addPageWithKey = async (
+  key: string,
+  episodeId: string
+): Promise<void> => {
+  await adminApiJson(key, "AdminSeriesService/UploadEpisodeImages", {
+    episodeId,
+    images: [
+      {
+        contentType: "image/png",
+        data: noisePng(240, 320).toString("base64"),
+        filename: "page-1.png",
+      },
+    ],
+  });
+};
 
 /** Whether the admin API answers `ListLabels` for the tenant with `key`. */
 const listLabelsWith = (key: string): Promise<number> =>
@@ -546,15 +597,12 @@ test.describe("API keys and webhooks", () => {
         { title: "Announced series" }
       );
 
-      // A time that has already passed publishes the episode as it is created.
-      const atOnce = await adminApiJson<CreatedEpisode>(
+      // A time that has already passed publishes an episode with pages at
+      // once.
+      const atOnce = await publishEpisodeWithKey(
         key,
-        "AdminSeriesService/CreateEpisode",
-        {
-          scheduledAt: "2000-01-01T00:00:00Z",
-          seriesId: series.id,
-          title: "Published at once",
-        }
+        series.id,
+        "Published at once"
       );
 
       expect(atOnce.episode.status).toBe("published");
@@ -572,6 +620,7 @@ test.describe("API keys and webhooks", () => {
       );
 
       expect(scheduled.episode.status).toBe("scheduled");
+      await addPageWithKey(key, scheduled.episode.id);
       nudgeScheduledEpisodeReady(scheduled.episode.publicId);
       await waitUntilEpisodePublishedInDb(scheduled.episode.publicId);
 
@@ -661,11 +710,7 @@ test.describe("API keys and webhooks", () => {
       );
 
       const publish = (title: string): Promise<CreatedEpisode> =>
-        adminApiJson<CreatedEpisode>(key, "AdminSeriesService/CreateEpisode", {
-          scheduledAt: "2000-01-01T00:00:00Z",
-          seriesId: series.id,
-          title,
-        });
+        publishEpisodeWithKey(key, series.id, title);
 
       const draftAgain = await publish("Taken back to a draft");
       const hidden = await publish("Hidden with its series");
@@ -778,15 +823,7 @@ test.describe("API keys and webhooks", () => {
           }
         );
 
-        return adminApiJson<CreatedEpisode>(
-          key,
-          "AdminSeriesService/CreateEpisode",
-          {
-            scheduledAt: "2000-01-01T00:00:00Z",
-            seriesId: series.id,
-            title: "Commented episode",
-          }
-        );
+        return publishEpisodeWithKey(key, series.id, "Commented episode");
       };
 
       const immediate = await commentedEpisode("COMMENT_MODE_IMMEDIATE");

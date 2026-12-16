@@ -399,15 +399,20 @@ func (s *adminServer) ApproveEpisode(
 		}
 		// An episode whose time passed while it waited is published now, the
 		// way UpdateEpisodePublishSchedule publishes one given a time that has
-		// passed, rather than on the scheduled publication job's next pass.
+		// passed, rather than on the scheduled publication job's next pass. One
+		// with no pages yet stays scheduled, for the job to publish once its
+		// first page is there.
 		if listing.Status != "scheduled" || !listing.ScheduledAt.Valid || listing.ScheduledAt.Time.After(time.Now()) {
 			return nil, nil
 		}
-		rows, err := q.PublishEpisodeNowByIDForTenant(txCtx, dbmodels.PublishEpisodeNowByIDForTenantParams{TenantID: tenant.ID, ID: episodeID, ScheduledAt: listing.ScheduledAt.Time})
+		published, err := q.PublishEpisodeNowByIDForTenant(txCtx, dbmodels.PublishEpisodeNowByIDForTenantParams{TenantID: tenant.ID, ID: episodeID, ScheduledAt: listing.ScheduledAt.Time})
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to publish the approved episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
-		if rows == 0 {
+		if !published {
 			return nil, nil
 		}
 		if err := recordEpisodePublication(txCtx, q, tenant.ID, listing.SeriesID, episodeID); err != nil {

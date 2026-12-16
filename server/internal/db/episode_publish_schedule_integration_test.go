@@ -98,6 +98,7 @@ func TestUpdateEpisodePublishScheduleTakesBackAPublicationCommittedWhileItWaits(
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().UTC().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, due.ID, 1)
 
 	job, err := pg.DB.BeginTx(ctx, nil)
 	if err != nil {

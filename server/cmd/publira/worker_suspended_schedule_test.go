@@ -49,6 +49,7 @@ func TestWorkerFilesASuspendedTenantsScheduledWorkInTheInboxes(t *testing.T) {
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, scheduled.ID, 1)
 
 	hidden := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
 		PublicID:    "SUSHIDDEN001",

@@ -1,8 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-import { fillField, fillInstantInput, statusMessage } from "./forms";
+import {
+  attachFiles,
+  fillField,
+  fillInstantInput,
+  statusMessage,
+} from "./forms";
 import { recordIssuedSessionCookies } from "./known-secrets";
+import { noisePng } from "./page-archive";
 import { answerReauthentication } from "./reauthentication";
 import {
   SEED_ADMIN,
@@ -478,6 +484,49 @@ export const createEpisodeViaUi = async (
   }
 
   return publicId;
+};
+
+/**
+ * Add one page image to an episode from its edit screen. An episode is never
+ * published while it has no pages, so a spec that publishes one adds a page
+ * first.
+ */
+export const addEpisodePageViaUi = async (
+  page: Page,
+  seriesPublicId: string,
+  episodePublicId: string
+): Promise<void> => {
+  await page.goto(
+    `${WEB_ADMIN_BASE_URL}/series/${seriesPublicId}/episodes/${episodePublicId}`
+  );
+  await attachFiles(
+    page.locator('input[name="pages"]'),
+    [{ buffer: noisePng(240, 320), mimeType: "image/png", name: "page-1.png" }],
+    page.getByText("page-1.png")
+  );
+  await page.getByRole("button", { name: "Add page images" }).click();
+  await expect(page.getByText("Page images added.")).toBeVisible({
+    timeout: 60_000,
+  });
+};
+
+/**
+ * Add a page to an episode and publish it at once from its edit screen, with a
+ * time that has already passed.
+ */
+export const publishEpisodeViaUi = async (
+  page: Page,
+  seriesPublicId: string,
+  episodePublicId: string
+): Promise<void> => {
+  await addEpisodePageViaUi(page, seriesPublicId, episodePublicId);
+  await fillPublishAt(page, Temporal.Now.instant().subtract({ hours: 1 }));
+  await page
+    .getByRole("button", { name: "Update publication date and time" })
+    .click();
+  await expect(
+    page.getByText("Publication date and time updated.")
+  ).toBeVisible();
 };
 
 export interface LabelFormFields {

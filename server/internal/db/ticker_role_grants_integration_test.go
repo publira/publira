@@ -49,6 +49,7 @@ func TestTickerRoleRunsPublishEpisodes(t *testing.T) {
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, episode.ID, 1)
 	if _, err := pg.DB.ExecContext(ctx,
 		"INSERT INTO series_follows (tenant_id, user_id, series_id) VALUES ($1, $2, $3)",
 		tenant.ID, follower.ID, series.ID,
@@ -148,6 +149,7 @@ func TestTickerRoleListsTheStaffCopyOfAFollowedEpisode(t *testing.T) {
 		Status:      testutil.EpisodeStatusScheduled,
 		ScheduledAt: time.Now().Add(-time.Minute),
 	})
+	pg.SeedEpisodeImage(t, tenant.ID, episode.ID, 1)
 	if _, err := pg.DB.ExecContext(ctx,
 		"INSERT INTO series_follows (tenant_id, user_id, series_id) VALUES ($1, $2, $3)",
 		tenant.ID, admin.ID, series.ID,

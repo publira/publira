@@ -2486,7 +2486,7 @@
         "pages_error": "Could not display the page upload",
         "schedule_error": "Could not display publishing settings",
         "schedule_title": "Publishing settings",
-        "schedule_description": "A time that has passed publishes the episode now, a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then.",
+        "schedule_description": "A time that has passed publishes the episode now (once its pages are added, if it has none yet), a time ahead schedules it, and leaving the field blank makes it a draft. A published episode stays published with a time that has passed, but a blank field takes it off the site, and a time ahead takes it off until then.",
         "schedule_publish_at_description": "The date and time are interpreted as wall-clock time in the tenant time zone ({$time_zone}).",
         "schedule_update": "Update publication date and time",
         "published_admin_only": "This episode is published and the tenant requires review, so only a Tenant admin can change its pages, title, price, layout, cover image, credits, or where it is shown and sold. To change them yourself, take it off the site by leaving its time blank under Publishing settings, or give it a time still ahead, which puts it back in review.",
@@ -2552,7 +2552,7 @@
           "preview_page_count_free": "A free episode opens all its pages, so it needs no preview pages.",
           "preview_page_count_past_pages": ".input {$count :integer}\n.match $count\n0 {{The episode has no pages yet. Pages open as they are added, up to this number.}}\none {{The episode has 1 page now, so only that page opens until more are added.}}\n* {{The episode has {$count} pages now, so only those open until more are added.}}",
           "publish_at": "Publication date and time",
-          "publish_at_description": "Leave blank to create as a draft. The date and time are interpreted as wall-clock time in the tenant time zone ({$time_zone}) and the episode will be published at or after that time; a time that has already passed publishes it as soon as it is created."
+          "publish_at_description": "Leave blank to create as a draft. The date and time are interpreted as wall-clock time in the tenant time zone ({$time_zone}) and the episode will be published at or after that time once it has pages; a time that has already passed publishes it as soon as its pages are added."
         },
         "validation": {
           "creator_credits_invalid": "Every author credit needs an author and a role.",

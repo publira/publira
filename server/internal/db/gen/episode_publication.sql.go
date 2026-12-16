@@ -288,10 +288,13 @@ WHERE el.status = 'scheduled'
     AND el.scheduled_at IS NOT NULL
     AND el.scheduled_at <= NOW()
     AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id)
 `
 
 // An episode its tenant's review has not cleared is not due, however long ago
-// its time passed: it waits for a Tenant admin rather than failing.
+// its time passed: it waits for a Tenant admin rather than failing. One with
+// no pages waits the same way, for its first page, so that no reader is told
+// about an episode with nothing to read.
 func (q *Queries) ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublishAcrossTenants)
 	if err != nil {
@@ -336,6 +339,7 @@ WHERE el.status = 'scheduled'
     AND el.scheduled_at IS NOT NULL
     AND el.scheduled_at <= NOW()
     AND episode_review_cleared(el.tenant_id, el.review_approved_at)
+    AND episode_has_pages(el.tenant_id, el.episode_id)
 `
 
 type ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow struct {
@@ -418,6 +422,7 @@ WHERE tenant_id = $1
     AND status = 'scheduled'
     AND scheduled_at <= NOW()
     AND episode_review_cleared(tenant_id, review_approved_at)
+    AND episode_has_pages(tenant_id, episode_id)
 `
 
 type MarkEpisodePublishedParams struct {
@@ -427,8 +432,9 @@ type MarkEpisodePublishedParams struct {
 
 // The scheduled publication job's promotion of an episode it listed as due.
 // The job lists before it publishes, so the listing is matched again here: one
-// the console published, took back to a draft, moved later, or sent back to
-// review in between counts no row and is left as the console saved it.
+// the console published, took back to a draft, moved later, sent back to
+// review, or took the last page of in between counts no row and is left as the
+// console saved it.
 func (q *Queries) MarkEpisodePublished(ctx context.Context, arg MarkEpisodePublishedParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, MarkEpisodePublished, arg.TenantID, arg.EpisodeID)
 	if err != nil {
@@ -475,17 +481,24 @@ func (q *Queries) OweEpisodeAnnouncementWhileSeriesHidden(ctx context.Context, a
 	return err
 }
 
-const PublishEpisodeNowByIDForTenant = `-- name: PublishEpisodeNowByIDForTenant :execrows
+const PublishEpisodeNowByIDForTenant = `-- name: PublishEpisodeNowByIDForTenant :one
 UPDATE episode_listings el
-SET status = 'published',
+SET status = CASE
+        WHEN episode_has_pages(el.tenant_id, el.episode_id) THEN 'published'
+        ELSE 'scheduled'
+    END,
     scheduled_at = $1::timestamptz,
-    published_at = NOW()
+    published_at = CASE
+        WHEN episode_has_pages(el.tenant_id, el.episode_id) THEN NOW()
+        ELSE el.published_at
+    END
 FROM episodes e
     JOIN series s ON s.id = e.series_id
 WHERE el.episode_id = e.id
     AND s.tenant_id = $2
     AND e.id = $3
     AND el.status <> 'published'
+RETURNING (el.status = 'published')::boolean AS published
 `
 
 type PublishEpisodeNowByIDForTenantParams struct {
@@ -496,15 +509,19 @@ type PublishEpisodeNowByIDForTenantParams struct {
 
 // The console's publication of an episode given a time that has already
 // passed: what MarkEpisodePublished does once the time is reached, done in the
-// write that saves it. An episode already published is left as it is, its
-// published_at included, so it counts no row, as an id naming no episode does;
-// the count is what tells the caller its followers have news.
-func (q *Queries) PublishEpisodeNowByIDForTenant(ctx context.Context, arg PublishEpisodeNowByIDForTenantParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, PublishEpisodeNowByIDForTenant, arg.ScheduledAt, arg.TenantID, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
+// write that saves it. An episode with no pages is scheduled for that time
+// instead, as a time still ahead would schedule it, and the scheduled
+// publication job publishes it once its first page is there.
+//
+// published answers whether this write published the episode, which is what
+// tells the caller its followers have news. An episode already published is
+// left as it is, its published_at included, so it answers no row, as an id
+// naming no episode does.
+func (q *Queries) PublishEpisodeNowByIDForTenant(ctx context.Context, arg PublishEpisodeNowByIDForTenantParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, PublishEpisodeNowByIDForTenant, arg.ScheduledAt, arg.TenantID, arg.ID)
+	var published bool
+	err := row.Scan(&published)
+	return published, err
 }
 
 const RedateEpisodesForSeriesPublication = `-- name: RedateEpisodesForSeriesPublication :many

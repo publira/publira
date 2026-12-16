@@ -100,11 +100,11 @@ func TestCreateEpisodeSuccess(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-// A scheduled_at that has already passed publishes the episode as it is
-// created, and the same transaction owes the storefront's cache drop and the
-// followers' notice the scheduled publication job would otherwise write.
-func TestCreateEpisodePublishesAtOnceWhenScheduledAtHasPassed(t *testing.T) {
-	revalidations := newRevalidateRecorder(t)
+// A scheduled_at that has already passed schedules the episode rather than
+// publishing it as it is created: a new episode has no pages yet, so nothing
+// is announced and nothing on the site changes until the scheduled
+// publication job publishes it once a page is there.
+func TestCreateEpisodeSchedulesAnEpisodeWhoseTimeHasPassed(t *testing.T) {
 	testServer, mock := newTestAdminServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
@@ -124,15 +124,11 @@ func TestCreateEpisodePublishesAtOnceWhenScheduledAtHasPassed(t *testing.T) {
 	expectEpisodeOrderIndexTaken(mock, tenantID, seriesID, 1, false)
 	expectCreateEpisodeBaseInsert(mock, seriesID, episodeID, tenantID, "Episode 1", int32(1), now, "EP001")
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertEpisodeListing)).
-		WithArgs(episodeID, int32(0), sql.NullInt32{}, sql.NullInt32{}, sql.NullInt32{}, int32(0), "published", sql.NullTime{Time: scheduledAt, Valid: true}, sqlmock.AnyArg(), tenantID).
+		WithArgs(episodeID, int32(0), sql.NullInt32{}, sql.NullInt32{}, sql.NullInt32{}, int32(0), "scheduled", sql.NullTime{Time: scheduledAt, Valid: true}, sql.NullTime{}, tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"episode_id", "price", "reading_period_hours", "status", "scheduled_at", "published_at", "tenant_id", "announcement_owed", "rental_price", "rental_period_hours", "preview_page_count", "review_state", "review_approved_at"}).
-			AddRow(episodeID, int32(0), nil, "published", scheduledAt, now, tenantID, false, nil, nil, int32(0), nil, nil))
+			AddRow(episodeID, int32(0), nil, "scheduled", scheduledAt, nil, tenantID, false, nil, nil, int32(0), nil, nil))
 	expectBakeSeriesCreatorsOntoEpisode(mock, tenantID, seriesID, episodeID)
 	expectResolvedEpisodePurchaseAvailability(mock, tenantID, episodeID, "all")
-	expectEpisodePublishedNotification(mock, tenantID, episodeID, now)
-	expectCatalogIndexSync(mock, tenantID, "series", seriesID)
-	expectNoEpisodePublishedWebhooks(mock, tenantID)
-	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertAuditLog)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -152,18 +148,15 @@ func TestCreateEpisodePublishesAtOnceWhenScheduledAtHasPassed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateEpisode: %v", err)
 	}
-	if resp.Episode.Status != "published" {
-		t.Fatalf("episode status = %q, want published", resp.Episode.Status)
+	if resp.Episode.Status != "scheduled" {
+		t.Fatalf("episode status = %q, want scheduled", resp.Episode.Status)
 	}
-	if resp.Episode.PublishedAt == "" {
-		t.Fatal("episode published_at is empty")
+	if resp.Episode.PublishedAt != "" {
+		t.Fatalf("episode published_at = %q, want none", resp.Episode.PublishedAt)
 	}
 	if resp.Episode.ScheduledAt != scheduledAt.Format(time.RFC3339) {
 		t.Fatalf("episode scheduled_at = %q, want %q", resp.Episode.ScheduledAt, scheduledAt.Format(time.RFC3339))
 	}
-	// Publishing the episode changes the series lists as well as its series'
-	// page: their order by latest update, and their free-episode counts.
-	revalidations.waitForTags(t, wantEpisodePublicationRevalidateTags(tenantID))
 	assertExpectations(t, mock)
 }
 
@@ -1228,9 +1221,9 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
 		WithArgs(scheduledAt, tenantID, testEpisodeID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		WillReturnRows(sqlmock.NewRows([]string{"published"}).AddRow(true))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
@@ -1258,6 +1251,46 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 	assertExpectations(t, mock)
 }
 
+// A time that has passed schedules an episode that has no pages rather than
+// publishing it, so its followers are not told about an episode with nothing
+// to read: the scheduled publication job publishes it once a page is there.
+func TestUpdateEpisodePublishScheduleSchedulesAnEpisodeWithNoPagesWhenTheTimeHasPassed(t *testing.T) {
+	newRevalidateRecorder(t)
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	scheduledAt := now.Add(-time.Hour).Truncate(time.Second)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+
+	mock.ExpectBegin()
+	expectEpisodeReviewNotRequired(mock, tenantID)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
+		WithArgs(scheduledAt, tenantID, testEpisodeID).
+		WillReturnRows(sqlmock.NewRows([]string{"published"}).AddRow(false))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
+		WithArgs(tenantID, testEpisodeID).
+		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
+			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "scheduled", scheduledAt, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
+	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
+	expectRevalidationRecord(mock, tenantID)
+	mock.ExpectCommit()
+	expectAdminAuditLogInsert(mock)
+
+	expectNoEpisodeDetails(mock, tenantID)
+	resp, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		EpisodeId:   testEpisodeID.String(),
+		ScheduledAt: scheduledAt.Format(time.RFC3339),
+	})
+	if err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	if resp.Episode.Status != "scheduled" || resp.Episode.PublishedAt != "" {
+		t.Fatalf("status, published_at = %q, %q, want scheduled and no time", resp.Episode.Status, resp.Episode.PublishedAt)
+	}
+	assertExpectations(t, mock)
+}
+
 // A time that has passed leaves an episode that is already published as it
 // is, so its followers are not told about it again and nothing is owed.
 func TestUpdateEpisodePublishScheduleLeavesAPublishedEpisodeWhenTheTimeHasPassed(t *testing.T) {
@@ -1270,9 +1303,9 @@ func TestUpdateEpisodePublishScheduleLeavesAPublishedEpisodeWhenTheTimeHasPassed
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
 		WithArgs(scheduledAt, tenantID, testEpisodeID).
-		WillReturnResult(sqlmock.NewResult(0, 0))
+		WillReturnRows(sqlmock.NewRows([]string{"published"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
@@ -1306,9 +1339,9 @@ func TestUpdateEpisodePublishScheduleWithAPastTimeReportsAMissingEpisode(t *test
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.PublishEpisodeNowByIDForTenant)).
 		WithArgs(scheduledAt, tenantID, testEpisodeID).
-		WillReturnResult(sqlmock.NewResult(0, 0))
+		WillReturnRows(sqlmock.NewRows([]string{"published"}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnError(sql.ErrNoRows)

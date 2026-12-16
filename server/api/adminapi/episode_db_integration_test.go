@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -433,10 +434,10 @@ func TestDBListEpisodesOfAnotherTenantsSeriesIsEmpty(t *testing.T) {
 	}
 }
 
-// A time that has already passed publishes a draft or a scheduled episode in
-// the write that saves it, as the console's tenant role, and leaves the
-// followers' notice to the worker. Saving another past time over the
-// published episode leaves it as it is, its notice included.
+// A time that has already passed publishes a draft or a scheduled episode
+// that has a page in the write that saves it, as the console's tenant role,
+// and leaves the followers' notice to the worker. Saving another past time
+// over the published episode leaves it as it is, its notice included.
 func TestDBUpdateEpisodePublishScheduleWithAPastTimePublishesTheEpisode(t *testing.T) {
 	t.Parallel()
 
@@ -465,6 +466,7 @@ func TestDBUpdateEpisodePublishScheduleWithAPastTimePublishesTheEpisode(t *testi
 			if created.Episode.Status != tc.status {
 				t.Fatalf("created status = %q, want %q", created.Episode.Status, tc.status)
 			}
+			env.PG.SeedEpisodeImage(t, tenant.Tenant.ID, uuid.MustParse(created.Episode.Id), 1)
 
 			updated, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 				Tenant:      tenant.tenantContext(),
@@ -512,10 +514,47 @@ func TestDBUpdateEpisodePublishScheduleWithAPastTimePublishesTheEpisode(t *testi
 	}
 }
 
-// A publication time that has already passed publishes the episode in the
-// write that creates it, as the console's tenant role, and leaves the
-// followers' notice to the worker.
-func TestDBCreateEpisodeWithPastScheduledAtPublishesIt(t *testing.T) {
+// A time that has already passed schedules an episode that has no pages
+// rather than publishing it, so no notice tells its followers about an episode
+// with nothing to read. The scheduled publication job passes over it until its
+// first page is there, and then publishes it.
+func TestDBUpdateEpisodePublishScheduleWithAPastTimeSchedulesAnEpisodeWithNoPages(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	seriesPublicID := createDBSeries(t, client, tenant, "Publish Now Host Series")
+
+	created, err := client.CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
+		Tenant:   tenant.tenantContext(),
+		SeriesId: env.seriesID(t, seriesPublicID),
+		Title:    "Episode Without Pages",
+	})
+	if err != nil {
+		t.Fatalf("CreateEpisode: %v", err)
+	}
+
+	updated, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      tenant.tenantContext(),
+		EpisodeId:   created.Episode.Id,
+		ScheduledAt: "2000-01-01T00:00:00Z",
+	})
+	if err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	if updated.Episode.Status != "scheduled" || updated.Episode.ScheduledAt != "2000-01-01T00:00:00Z" || updated.Episode.PublishedAt != "" {
+		t.Fatalf("status, scheduled_at, published_at = %q, %q, %q, want scheduled at 2000-01-01T00:00:00Z and unpublished",
+			updated.Episode.Status, updated.Episode.ScheduledAt, updated.Episode.PublishedAt)
+	}
+	env.assertEpisodeWaitsForItsFirstPage(t, tenant, created.Episode.Id)
+}
+
+// A publication time that has already passed schedules the episode it
+// creates rather than publishing it: a new episode has no pages, so nothing
+// is announced until the scheduled publication job publishes it once its
+// first page is there.
+func TestDBCreateEpisodeWithPastScheduledAtSchedulesIt(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -526,27 +565,55 @@ func TestDBCreateEpisodeWithPastScheduledAtPublishesIt(t *testing.T) {
 	created, err := client.CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
 		Tenant:      tenant.tenantContext(),
 		SeriesId:    env.seriesID(t, seriesPublicID),
-		Title:       "Published Episode",
+		Title:       "Episode Due Already",
 		ScheduledAt: "2000-01-01T00:00:00Z",
 	})
 	if err != nil {
 		t.Fatalf("CreateEpisode: %v", err)
 	}
-	if created.Episode.Status != "published" || created.Episode.PublishedAt == "" {
-		t.Fatalf("status, published_at = %q, %q, want published and a time", created.Episode.Status, created.Episode.PublishedAt)
+	if created.Episode.Status != "scheduled" || created.Episode.ScheduledAt != "2000-01-01T00:00:00Z" || created.Episode.PublishedAt != "" {
+		t.Fatalf("status, scheduled_at, published_at = %q, %q, %q, want scheduled at 2000-01-01T00:00:00Z and unpublished",
+			created.Episode.Status, created.Episode.ScheduledAt, created.Episode.PublishedAt)
+	}
+	env.assertEpisodeWaitsForItsFirstPage(t, tenant, created.Episode.Id)
+}
+
+// assertEpisodeWaitsForItsFirstPage checks that an episode whose time has
+// passed is neither published nor announced while it has no pages, and that
+// the scheduled publication job lists it as due once a page is added.
+func (e *adminDBEnv) assertEpisodeWaitsForItsFirstPage(t *testing.T, tenant adminDBTenant, episodeID string) {
+	t.Helper()
+
+	if count := e.countRows(t,
+		"SELECT count(*) FROM outbox_events WHERE event_type = $1 AND idempotency_key = $2",
+		outbox.EventTypeEpisodePublishedNotification, outbox.EpisodePublishedIdempotencyKey(uuid.MustParse(episodeID)),
+	); count != 0 {
+		t.Fatalf("episode published notification events = %d, want 0", count)
+	}
+	if due := e.dueEpisodeIDs(t); slices.Contains(due, episodeID) {
+		t.Fatalf("episodes due = %v, want the episode with no pages left out", due)
 	}
 
-	if count := env.countRows(t,
-		"SELECT count(*) FROM episode_listings WHERE status = 'published' AND published_at IS NOT NULL AND scheduled_at = '2000-01-01T00:00:00Z'",
-	); count != 1 {
-		t.Fatalf("published listings = %d, want 1", count)
+	e.PG.SeedEpisodeImage(t, tenant.Tenant.ID, uuid.MustParse(episodeID), 1)
+	if due := e.dueEpisodeIDs(t); !slices.Contains(due, episodeID) {
+		t.Fatalf("episodes due = %v, want %s once it has a page", due, episodeID)
 	}
-	if count := env.countRows(t,
-		"SELECT count(*) FROM outbox_events WHERE event_type = $1 AND idempotency_key = $2",
-		outbox.EventTypeEpisodePublishedNotification, outbox.EpisodePublishedIdempotencyKey(uuid.MustParse(created.Episode.Id)),
-	); count != 1 {
-		t.Fatalf("episode published notification events = %d, want 1", count)
+}
+
+// dueEpisodeIDs answers the episodes the scheduled publication job would
+// publish on its next pass, across every tenant.
+func (e *adminDBEnv) dueEpisodeIDs(t *testing.T) []string {
+	t.Helper()
+
+	ids, err := dbmodels.New(e.PG.DB).ListEpisodesReadyToPublishAcrossTenants(t.Context())
+	if err != nil {
+		t.Fatalf("ListEpisodesReadyToPublishAcrossTenants: %v", err)
 	}
+	due := make([]string, 0, len(ids))
+	for _, id := range ids {
+		due = append(due, id.String())
+	}
+	return due
 }
 
 func TestDBGetEpisodeReturnsDraftAndScheduled(t *testing.T) {

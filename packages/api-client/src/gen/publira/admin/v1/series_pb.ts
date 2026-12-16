@@ -1662,10 +1662,12 @@ export type CreateEpisodeRequest = Message<"publira.admin.v1.CreateEpisodeReques
   readingPeriodHours: number;
 
   /**
-   * RFC 3339. Empty creates a draft, a future time schedules the episode, and
-   * a time at or before the request publishes it as it is created. While the
-   * tenant requires review, any time schedules the episode and submits it for
-   * review, as UpdateEpisodePublishSchedule does.
+   * RFC 3339. Empty creates a draft, and any time schedules the episode. An
+   * episode is never published while it has no pages, and a new one has none,
+   * so a time at or before the request schedules it too: the scheduled
+   * publication job publishes it once its first page is uploaded. While the
+   * tenant requires review, a time also submits it for review, as
+   * UpdateEpisodePublishSchedule does.
    *
    * @generated from field: string scheduled_at = 7;
    */
@@ -2242,7 +2244,8 @@ export const SubmitEpisodeForReviewResponseSchema: GenMessage<SubmitEpisodeForRe
 /**
  * Approves the episode's open round. An episode whose time has already passed
  * is published at once, as UpdateEpisodePublishSchedule publishes one, and the
- * rest at their time.
+ * rest at their time. One with no pages stays scheduled, and is published once
+ * its first page is uploaded.
  *
  * @generated from message publira.admin.v1.ApproveEpisodeRequest
  */
@@ -4880,8 +4883,10 @@ export const AdminSeriesService: GenService<{
    * An empty scheduled_at takes the episode back to a draft, and a time still
    * ahead schedules it, taking it off the site until then if it is published.
    * A time that has passed publishes a draft or scheduled episode at once and
-   * tells its followers, as CreateEpisode does, and leaves an episode already
-   * published as it is.
+   * tells its followers, and leaves an episode already published as it is. An
+   * episode with no pages is never published: a time that has passed schedules
+   * it instead, and the scheduled publication job publishes it once its first
+   * page is uploaded.
    *
    * While the tenant requires review, a time schedules the episode and submits
    * it for review instead, whether it has passed or not, unless the episode is

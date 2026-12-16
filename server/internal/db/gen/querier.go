@@ -2812,7 +2812,9 @@ type Querier interface {
 	// statement, so the handler refuses first and names them.
 	ListEpisodesHoldingBothEpisodeCredits(ctx context.Context, arg ListEpisodesHoldingBothEpisodeCreditsParams) ([]uuid.UUID, error)
 	// An episode its tenant's review has not cleared is not due, however long ago
-	// its time passed: it waits for a Tenant admin rather than failing.
+	// its time passed: it waits for a Tenant admin rather than failing. One with
+	// no pages waits the same way, for its first page, so that no reader is told
+	// about an episode with nothing to read.
 	ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
 	ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, error)
 	// Every follow, of a series, an episode, or an Author, oldest first.
@@ -4596,8 +4598,9 @@ type Querier interface {
 	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, arg MarkEpisodeFreeWindowStartRevalidatedParams) error
 	// The scheduled publication job's promotion of an episode it listed as due.
 	// The job lists before it publishes, so the listing is matched again here: one
-	// the console published, took back to a draft, moved later, or sent back to
-	// review in between counts no row and is left as the console saved it.
+	// the console published, took back to a draft, moved later, sent back to
+	// review, or took the last page of in between counts no row and is left as the
+	// console saved it.
 	MarkEpisodePublished(ctx context.Context, arg MarkEpisodePublishedParams) (int64, error)
 	MarkNotificationAsRead(ctx context.Context, arg MarkNotificationAsReadParams) (NotificationRead, error)
 	// Worker mail: records that a row's recipient was mailed about it, once the
@@ -4848,10 +4851,15 @@ type Querier interface {
 	ProviderPaymentMayBeTenants(ctx context.Context, arg ProviderPaymentMayBeTenantsParams) (bool, error)
 	// The console's publication of an episode given a time that has already
 	// passed: what MarkEpisodePublished does once the time is reached, done in the
-	// write that saves it. An episode already published is left as it is, its
-	// published_at included, so it counts no row, as an id naming no episode does;
-	// the count is what tells the caller its followers have news.
-	PublishEpisodeNowByIDForTenant(ctx context.Context, arg PublishEpisodeNowByIDForTenantParams) (int64, error)
+	// write that saves it. An episode with no pages is scheduled for that time
+	// instead, as a time still ahead would schedule it, and the scheduled
+	// publication job publishes it once its first page is there.
+	//
+	// published answers whether this write published the episode, which is what
+	// tells the caller its followers have news. An episode already published is
+	// left as it is, its published_at included, so it answers no row, as an id
+	// naming no episode does.
+	PublishEpisodeNowByIDForTenant(ctx context.Context, arg PublishEpisodeNowByIDForTenantParams) (bool, error)
 	// require_agreement asks every reader to agree to the page again from this
 	// publication on; without it the version keeps whatever request an earlier
 	// publication of it made, which is already older than this one.

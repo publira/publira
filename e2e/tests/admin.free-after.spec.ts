@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import {
   createEpisodeViaUi,
+  publishEpisodeViaUi,
   createSeriesViaUi,
   signInAsSeedAdmin,
 } from "../src/admin";
@@ -157,10 +158,11 @@ test.describe("admin free-after-publication settings", () => {
 
     const episodeId = await createEpisodeViaUi(page, {
       price: 100,
-      publishAt: publishedAtOneHourAgo(),
       seriesPublicId: seriesId,
       title: `E2E Free After Episode ${suffix}`,
     });
+
+    await publishEpisodeViaUi(page, seriesId, episodeId);
 
     // A rule of one day has reached it.
     publishTwoDaysAgo(episodeId);
