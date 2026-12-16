@@ -15,7 +15,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -446,6 +445,8 @@ func TestReaderEmailVerificationRequestIssuesALinkOnlyForAnUnconfirmedAccount(t 
 // the account the notice was about, and the link goes to the address that
 // account holds rather than to the one typed.
 func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name        string
 		requestType string
@@ -477,8 +478,9 @@ func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *test
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(tenantorigin.SchemeEnv, "")
-			env := newReaderRequestEnv(t)
+			t.Parallel()
+
+			env := newIsolatedReaderRequestEnv(t)
 			encryptor := newInvitationEncryptor(t)
 			seedPlatformSMTPConfig(t, env.pg, encryptor)
 			reader := tc.seed(t, env.pg, env.tenant.ID)
@@ -500,7 +502,9 @@ func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *test
 // An inbox a tenant already holds under several tags is reached through the
 // account holding the address exactly as typed, not through the oldest one.
 func TestReaderPasswordResetRequestPrefersTheAccountHoldingTheTypedAddress(t *testing.T) {
-	env := newReaderRequestEnv(t)
+	t.Parallel()
+
+	env := newIsolatedReaderRequestEnv(t)
 	plain := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
 	tagged := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU02", "john+a@reader-request.example.com", "John A")
 
