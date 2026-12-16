@@ -182,3 +182,9 @@ export type CountPendingCommentsResult =
 export interface CommentModerationState extends ActionForm.Result {
   moved?: boolean;
 }
+
+/**
+ * The longest moderation reason the console sends. The field stops at it and
+ * the Action refuses past it, so a reason never reaches the audit log cut off.
+ */
+export const COMMENT_REASON_MAX_LENGTH = 1000;

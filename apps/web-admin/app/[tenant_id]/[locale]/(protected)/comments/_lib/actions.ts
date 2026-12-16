@@ -19,7 +19,10 @@ import {
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 
-import { COMMENT_REPORT_RESOLUTIONS } from "../comment-types";
+import {
+  COMMENT_REASON_MAX_LENGTH,
+  COMMENT_REPORT_RESOLUTIONS,
+} from "../comment-types";
 import type {
   CommentModerationState,
   CommentReportResolution,
@@ -36,7 +39,12 @@ const moderationSchema = async (locale: Locale) => {
 
   return z.object({
     commentId: requiredRecordId(t("admin.comments.validation.target_missing")),
-    reason: optionalTrimmedString(1000),
+    reason: optionalTrimmedString(
+      COMMENT_REASON_MAX_LENGTH,
+      t("admin.comments.validation.reason_too_long", {
+        count: COMMENT_REASON_MAX_LENGTH,
+      })
+    ),
     tenantId: requiredTrimmedString(
       t("admin.comments.validation.tenant_missing")
     ),

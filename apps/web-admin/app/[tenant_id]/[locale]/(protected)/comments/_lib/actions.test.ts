@@ -136,6 +136,24 @@ describe("the moderation Actions", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
+  it.each(["hideCommentAction", "purgeCommentAction"] as const)(
+    "%s refuses a reason over the limit in the catalog's words",
+    async (name) => {
+      const actions = await import("./actions");
+
+      const result = await actions[name](
+        null,
+        moderationFormData({ reason: "x".repeat(1001) })
+      );
+
+      expect(result).toEqual({
+        message: "Keep the reason to 1,000 characters or fewer.",
+        ok: false,
+      });
+      expect(mockModerateComment).not.toHaveBeenCalled();
+    }
+  );
+
   it("passes on what the API refused and re-renders nothing", async () => {
     mockModerateComment.mockResolvedValueOnce({
       message: "The request was refused.",

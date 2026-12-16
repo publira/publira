@@ -378,10 +378,21 @@ test.describe("web-admin comment moderation", () => {
         purgeDialog.getByText(/this cannot be undone/u)
       ).toBeVisible();
 
-      await fillField(
-        purgeDialog.getByRole("textbox", { name: "Reason" }),
-        "Personal information in the text."
-      );
+      // Spaces pass the field's `required` and are refused by the Action,
+      // which has to leave the dialog open on what was written.
+      const reasonField = purgeDialog.getByRole("textbox", { name: "Reason" });
+      await fillField(reasonField, "   ");
+      await purgeDialog
+        .getByRole("button", { exact: true, name: "Purge" })
+        .click();
+      await expect(
+        purgeDialog.getByText(
+          "Write why the comment is being purged. It is the only record left once the row is gone."
+        )
+      ).toBeVisible();
+      await expect(reasonField).toHaveValue("   ");
+
+      await fillField(reasonField, "Personal information in the text.");
       await purgeDialog
         .getByRole("button", { exact: true, name: "Purge" })
         .click();

@@ -1068,7 +1068,8 @@
       "validation": {
         "target_missing": "无法确定这项操作对应哪条评论。请重新加载列表后再试。",
         "tenant_missing": "无法确定这项操作对应哪个租户。请重新加载列表后再试。",
-        "reason_required": "请填写彻底删除该评论的理由。数据被删除后，它是唯一留下的记录。"
+        "reason_required": "请填写彻底删除该评论的理由。数据被删除后，它是唯一留下的记录。",
+        "reason_too_long": "理由请控制在{$count}个字符以内。"
       }
     },
     "auth": {
