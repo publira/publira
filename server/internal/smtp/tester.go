@@ -138,26 +138,26 @@ func (c *Client) converse(ctx context.Context, settings emailsettings.SMTPSettin
 	// dropped, so a misconfigured relay does not silently take mail unauthenticated.
 	if settings.Username != "" {
 		if ok, _ := client.Extension("AUTH"); !ok {
-			return errors.New("authentication is not supported by smtp server")
+			return &StageError{Stage: StageAuth, Err: ErrAuthNotOffered}
 		}
 		if err := client.Auth(smtp.PlainAuth("", settings.Username, settings.Password, settings.Host)); err != nil {
-			return err
+			return &StageError{Stage: StageAuth, Err: err}
 		}
 	}
 
 	if err := client.Mail(settings.FromAddress); err != nil {
-		return err
+		return &StageError{Stage: StageMail, Err: err}
 	}
 	if err := client.Rcpt(recipient); err != nil {
 		if reply, ok := errors.AsType[*textproto.Error](err); ok {
 			return &RecipientRefusedError{Code: reply.Code, Err: err}
 		}
-		return err
+		return &StageError{Stage: StageRcpt, Err: err}
 	}
 
 	bodyWriter, err := client.Data()
 	if err != nil {
-		return err
+		return &StageError{Stage: StageData, Err: err}
 	}
 
 	message, err := buildMessage(settings, recipient, email)
@@ -166,10 +166,10 @@ func (c *Client) converse(ctx context.Context, settings emailsettings.SMTPSettin
 	}
 	if _, err := io.WriteString(bodyWriter, message); err != nil {
 		_ = bodyWriter.Close()
-		return err
+		return &StageError{Stage: StageData, Err: err}
 	}
 	if err := bodyWriter.Close(); err != nil {
-		return err
+		return &StageError{Stage: StageData, Err: err}
 	}
 
 	return nil
@@ -191,7 +191,48 @@ func (e *RecipientRefusedError) Unwrap() error { return e.Err }
 // repeat the same way.
 func (e *RecipientRefusedError) Permanent() bool { return e.Code >= 500 }
 
-// TestFailureReason classifies an SMTP test failure into a stable API reason.
+// Stage is the step of an SMTP conversation an error came from.
+type Stage string
+
+const (
+	// StageConnect is reaching the server: resolving its host and dialling it.
+	StageConnect Stage = "connect"
+	// StageTLS is the handshake of a connection encrypted from its first byte.
+	StageTLS Stage = "tls"
+	// StageGreeting is reading the server's greeting.
+	StageGreeting Stage = "greeting"
+	// StageSTARTTLS is the STARTTLS command and the handshake that follows it.
+	StageSTARTTLS Stage = "starttls"
+	StageAuth     Stage = "auth"
+	StageMail     Stage = "mail"
+	StageRcpt     Stage = "rcpt"
+	StageData     Stage = "data"
+)
+
+var (
+	// ErrSTARTTLSNotOffered is a server that leaves STARTTLS out of its EHLO
+	// reply to settings that ask for it.
+	ErrSTARTTLSNotOffered = errors.New("starttls is not supported by smtp server")
+	// ErrAuthNotOffered is a server that leaves AUTH out of its EHLO reply to
+	// settings that carry a username.
+	ErrAuthNotOffered = errors.New("authentication is not supported by smtp server")
+)
+
+// StageError is an error of one stage of an SMTP conversation. Its message is
+// the error's own, so a reply the server gave reads as the server gave it.
+type StageError struct {
+	Stage Stage
+	Err   error
+}
+
+func (e *StageError) Error() string { return e.Err.Error() }
+
+func (e *StageError) Unwrap() error { return e.Err }
+
+// TestFailureReason classifies an SMTP test failure into a stable API reason,
+// by the stage that failed and by the type of its error and the server's reply
+// code, never by the error's text: that carries the host, the port, and the
+// server's own words, which can contain anything.
 func TestFailureReason(err error) string {
 	if err == nil {
 		return ""
@@ -202,21 +243,54 @@ func TestFailureReason(err error) string {
 	if errors.Is(err, publicaddr.ErrRestricted) {
 		return rpcerrors.ReasonSMTPTestRestrictedAddress
 	}
-	lower := strings.ToLower(err.Error())
-	switch {
-	case strings.Contains(lower, "authentication") || strings.Contains(lower, "535"):
-		return rpcerrors.ReasonSMTPTestAuthentication
-	case strings.Contains(lower, "starttls"):
-		return rpcerrors.ReasonSMTPTestStartTLS
-	case strings.Contains(lower, "tls") || strings.Contains(lower, "certificate"):
-		return rpcerrors.ReasonSMTPTestTLS
-	case strings.Contains(lower, "no such host") || strings.Contains(lower, "connection refused") || strings.Contains(lower, "timeout") || strings.Contains(lower, "deadline exceeded"):
+	if _, ok := errors.AsType[*RecipientRefusedError](err); ok {
+		return rpcerrors.ReasonSMTPTestRecipient
+	}
+	stageErr, ok := errors.AsType[*StageError](err)
+	if !ok {
+		return rpcerrors.ReasonSMTPTestUnknown
+	}
+	reply, replied := errors.AsType[*textproto.Error](stageErr)
+	switch stageErr.Stage {
+	case StageConnect, StageGreeting:
 		return rpcerrors.ReasonSMTPTestConnection
-	case strings.Contains(lower, "rcpt") || strings.Contains(lower, "recipient") || strings.Contains(lower, "mailbox"):
+	case StageTLS:
+		return rpcerrors.ReasonSMTPTestTLS
+	case StageSTARTTLS:
+		// A reply is the server refusing the command; anything else failed
+		// the handshake after the server agreed to it.
+		if replied || errors.Is(stageErr, ErrSTARTTLSNotOffered) {
+			return rpcerrors.ReasonSMTPTestStartTLS
+		}
+		return rpcerrors.ReasonSMTPTestTLS
+	}
+	switch {
+	case replied && reply.Code == 421:
+		// RFC 5321's reply for a server closing the connection, whatever the
+		// command was.
+		return rpcerrors.ReasonSMTPTestConnection
+	case replied && reply.Code == 530:
+		// RFC 4954's reply to a command that needs a sign-in first.
+		return rpcerrors.ReasonSMTPTestAuthentication
+	case !replied && lostConnection(stageErr):
+		return rpcerrors.ReasonSMTPTestConnection
+	case stageErr.Stage == StageAuth:
+		// A refused AUTH, or net/smtp refusing to send the credentials at all.
+		return rpcerrors.ReasonSMTPTestAuthentication
+	case stageErr.Stage == StageRcpt:
 		return rpcerrors.ReasonSMTPTestRecipient
 	default:
 		return rpcerrors.ReasonSMTPTestUnknown
 	}
+}
+
+// lostConnection reports whether err is the connection failing rather than
+// the server answering.
+func lostConnection(err error) bool {
+	if _, ok := errors.AsType[net.Error](err); ok {
+		return true
+	}
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
 }
 
 func buildMessage(settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) (string, error) {
@@ -447,7 +521,7 @@ func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr 
 	}
 	raw, err := dial(connectCtx, "tcp", addr)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, &StageError{Stage: StageConnect, Err: err}
 	}
 	release := bindToContext(ctx, raw)
 	fail := func(err error) (*smtp.Client, net.Conn, func(), error) {
@@ -460,20 +534,20 @@ func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr 
 	if settings.Encryption == "tls" {
 		tlsConn := tls.Client(raw, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host})
 		if err := tlsConn.HandshakeContext(connectCtx); err != nil {
-			return fail(err)
+			return fail(&StageError{Stage: StageTLS, Err: err})
 		}
 		conn = tlsConn
 	}
 	client, err := smtp.NewClient(conn, settings.Host)
 	if err != nil {
-		return fail(err)
+		return fail(&StageError{Stage: StageGreeting, Err: err})
 	}
 	if settings.Encryption == "starttls" {
 		if ok, _ := client.Extension("STARTTLS"); !ok {
-			return fail(errors.New("starttls is not supported by smtp server"))
+			return fail(&StageError{Stage: StageSTARTTLS, Err: ErrSTARTTLSNotOffered})
 		}
 		if err := client.StartTLS(&tls.Config{MinVersion: tls.VersionTLS12, ServerName: settings.Host}); err != nil {
-			return fail(err)
+			return fail(&StageError{Stage: StageSTARTTLS, Err: err})
 		}
 	}
 	return client, conn, release, nil
