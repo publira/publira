@@ -6,6 +6,8 @@
 --     -> episode_comments_tenant_id_id_key
 --   CreateEpisodeCommentReport
 --     -> episode_comment_reports_tenant_comment_reporter_key for the conflict
+--   LockEpisodeCommentForReportCount
+--     -> episode_comments_tenant_id_id_key
 --   RefreshEpisodeCommentOpenReportCount
 --     -> episode_comments_tenant_id_id_key, then
 --        episode_comment_reports_tenant_comment_reporter_key for the count
@@ -94,9 +96,31 @@ INSERT INTO episode_comment_reports (
 ON CONFLICT (tenant_id, comment_id, reporter_user_id) DO NOTHING
 RETURNING *;
 
+-- name: LockEpisodeCommentForReportCount :exec
+-- Serializes the writes that move one comment's open report count, and runs
+-- before every RefreshEpisodeCommentOpenReportCount, in a statement of its own.
+--
+-- The recount cannot take this lock itself. READ COMMITTED freezes a
+-- statement's snapshot at its start, so a recount that waited for another
+-- transaction's lock on the comment would go on counting the reports as they
+-- were before that transaction committed, and two readers reporting at once
+-- would leave the counter one short. Waiting here instead means the recount
+-- starts after the other transaction has committed, and counts its report.
+--
+-- NO KEY UPDATE, the lock the recount's own UPDATE takes, rather than UPDATE:
+-- the report each of them has just inserted holds a KEY SHARE lock on this row
+-- through its foreign key, which FOR UPDATE would wait on, so two reports
+-- would each wait for the other.
+SELECT id
+FROM episode_comments
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('comment_id')
+FOR NO KEY UPDATE;
+
 -- name: RefreshEpisodeCommentOpenReportCount :one
 -- Recomputes the counter from the reports themselves, in the transaction that
--- just changed one of them.
+-- just changed one of them, after LockEpisodeCommentForReportCount: that lock
+-- is what makes the count include every report committed before it.
 --
 -- Recomputing rather than adding one is what makes the counter answer the same
 -- question after a resolution as after a report: staff deciding on a report
@@ -120,8 +144,11 @@ RETURNING c.open_report_count;
 -- in the transaction that moved it.
 --
 -- The threshold is read and compared inside the statement rather than fetched
--- and checked around it: two readers reporting the same comment at once would
--- otherwise both read a count below the threshold and neither would hide it.
+-- and checked around it, against the count RefreshEpisodeCommentOpenReportCount
+-- has just written under the comment's lock. Of two readers reporting the same
+-- comment at once, the second waits for the first's lock and recounts after it
+-- commits, so the second sees both reports and hides the comment when the two
+-- of them reach the threshold.
 -- No row comes back when the comment is still short of the threshold, which is
 -- how the caller tells a report that removed a comment from one that did not.
 --

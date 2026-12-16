@@ -3,6 +3,7 @@ package dbtest
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -283,6 +284,127 @@ func TestDeletingAReporterTakesTheirReportsWithIt(t *testing.T) {
 	}
 	if count := mustRefreshOpenReportCount(t, ctx, queries, seed.tenantID, comment.ID); count != 1 {
 		t.Fatalf("open report count after the deletion = %d, want 1", count)
+	}
+}
+
+// Two readers reporting one comment at once both count. The second report's
+// transaction waits on the comment the first one locked, and recounts only once
+// the first has committed, so the counter ends at the number of open reports
+// and the two of them together reach the tenant's threshold.
+func TestSimultaneousReportsBothCountTowardsTheThreshold(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	queries := dbmodels.New(pg.DB)
+	seed := seedCommentTenant(t, ctx, pg.DB, "RPH")
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO tenant_config (tenant_id, comment_auto_hide_report_threshold)
+		VALUES ($1, 2)
+	`, seed.tenantID); err != nil {
+		t.Fatalf("set the auto-hide threshold: %v", err)
+	}
+	comment := mustCreateComment(t, ctx, queries, seed, "published", "RPHCOMMENT1")
+	firstReporter := mustInsertUser(t, ctx, pg.DB, seed.tenantID, "RPHREPORT01", "rph-reporter-1@example.com", "Reporter One")
+	secondReporter := mustInsertUser(t, ctx, pg.DB, seed.tenantID, "RPHREPORT02", "rph-reporter-2@example.com", "Reporter Two")
+
+	// report writes what ReportEpisodeComment writes, in the same order.
+	report := func(q *dbmodels.Queries, reporter uuid.UUID) (bool, error) {
+		if _, err := q.CreateEpisodeCommentReport(ctx, newReportParams(seed.tenantID, comment.ID, reporter)); err != nil {
+			return false, err
+		}
+		if err := q.LockEpisodeCommentForReportCount(ctx, dbmodels.LockEpisodeCommentForReportCountParams{TenantID: seed.tenantID, CommentID: comment.ID}); err != nil {
+			return false, err
+		}
+		if _, err := q.RefreshEpisodeCommentOpenReportCount(ctx, dbmodels.RefreshEpisodeCommentOpenReportCountParams{TenantID: seed.tenantID, CommentID: comment.ID}); err != nil {
+			return false, err
+		}
+		_, err := q.AutoHideEpisodeCommentAtReportThreshold(ctx, dbmodels.AutoHideEpisodeCommentAtReportThresholdParams{TenantID: seed.tenantID, CommentID: comment.ID})
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+
+	first, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the first report: %v", err)
+	}
+	defer func() { _ = first.Rollback() }()
+	if hidden, err := report(dbmodels.New(first), firstReporter); err != nil || hidden {
+		t.Fatalf("first report = hidden %t, %v; want the comment left up by one report", hidden, err)
+	}
+
+	second, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the second report: %v", err)
+	}
+	defer func() { _ = second.Rollback() }()
+	var secondPID int
+	if err := second.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&secondPID); err != nil {
+		t.Fatalf("read the second report's backend: %v", err)
+	}
+	type result struct {
+		hidden bool
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		hidden, err := report(dbmodels.New(second), secondReporter)
+		done <- result{hidden: hidden, err: err}
+	}()
+
+	// The first report commits only once the second is waiting on the comment.
+	for {
+		var waiting bool
+		if err := pg.DB.QueryRowContext(ctx, `
+			SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = $1 AND wait_event_type = 'Lock')
+		`, secondPID).Scan(&waiting); err != nil {
+			t.Fatalf("read whether the second report waits: %v", err)
+		}
+		if waiting {
+			break
+		}
+		select {
+		case got := <-done:
+			t.Fatalf("the second report finished before the first committed: %+v", got)
+		case <-ctx.Done():
+			t.Fatal("the second report never waited on the first")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if err := first.Commit(); err != nil {
+		t.Fatalf("commit the first report: %v", err)
+	}
+
+	got := <-done
+	if got.err != nil {
+		t.Fatalf("second report: %v", got.err)
+	}
+	if !got.hidden {
+		t.Fatal("second report left the comment up, want it hidden at the threshold of 2")
+	}
+	if err := second.Commit(); err != nil {
+		t.Fatalf("commit the second report: %v", err)
+	}
+
+	var (
+		count        int32
+		status       string
+		hiddenReason sql.NullString
+	)
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT open_report_count, status, hidden_reason FROM episode_comments WHERE id = $1
+	`, comment.ID).Scan(&count, &status, &hiddenReason); err != nil {
+		t.Fatalf("read the reported comment: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("open report count = %d, want 2", count)
+	}
+	if status != "hidden" || hiddenReason.String != "auto_reports" {
+		t.Fatalf("comment status = %q with reason %q, want hidden by auto_reports", status, hiddenReason.String)
 	}
 }
 

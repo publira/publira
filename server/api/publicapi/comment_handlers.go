@@ -904,6 +904,12 @@ func (s *apiServer) ReportEpisodeComment(
 		return nil, s.internalDBError(ctx, "failed to create comment report", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 
+	if err := txq.LockEpisodeCommentForReportCount(ctx, dbmodels.LockEpisodeCommentForReportCountParams{
+		TenantID:  tenant.ID,
+		CommentID: comment.ID,
+	}); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock comment for its open report count", err, "tenant_id", tenant.ID.String(), "comment_id", comment.ID.String())
+	}
 	if _, err := txq.RefreshEpisodeCommentOpenReportCount(ctx, dbmodels.RefreshEpisodeCommentOpenReportCountParams{
 		TenantID:  tenant.ID,
 		CommentID: comment.ID,
