@@ -218,6 +218,42 @@ func (q *Queries) LockCoinPackForTenant(ctx context.Context, arg LockCoinPackFor
 	return i, err
 }
 
+const LockCoinPacksForTenant = `-- name: LockCoinPacksForTenant :many
+SELECT id
+FROM tenant_coin_packs
+WHERE tenant_id = $1
+    AND retired_at IS NULL
+ORDER BY sort_order,
+    id
+FOR UPDATE
+`
+
+// Locks every pack the tenant has not retired and hands back the order they
+// are in now, so a reorder can check the client's expected order against a
+// list no concurrent write can move underneath it.
+func (q *Queries) LockCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, LockCoinPacksForTenant, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockTenantForCoinPacks = `-- name: LockTenantForCoinPacks :one
 SELECT id
 FROM tenants
@@ -304,4 +340,22 @@ func (q *Queries) UpdateCoinPack(ctx context.Context, arg UpdateCoinPackParams) 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const UpdateCoinPackSortOrder = `-- name: UpdateCoinPackSortOrder :exec
+UPDATE tenant_coin_packs
+SET sort_order = $1
+WHERE tenant_id = $2
+    AND id = $3
+`
+
+type UpdateCoinPackSortOrderParams struct {
+	SortOrder int32     `json:"sort_order"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	ID        uuid.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateCoinPackSortOrder(ctx context.Context, arg UpdateCoinPackSortOrderParams) error {
+	_, err := q.db.ExecContext(ctx, UpdateCoinPackSortOrder, arg.SortOrder, arg.TenantID, arg.ID)
+	return err
 }

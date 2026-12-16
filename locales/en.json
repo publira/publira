@@ -642,6 +642,7 @@
         "coin_pack_created": "Coin pack created",
         "coin_pack_updated": "Coin pack updated",
         "coin_pack_retired": "Coin pack retired",
+        "coin_packs_reordered": "Coin packs reordered",
         "promotion_code_created": "Promotion code created",
         "promotion_code_updated": "Promotion code updated",
         "promotion_code_paused": "Promotion code paused",

@@ -642,6 +642,7 @@
         "coin_pack_created": "建立了代幣包",
         "coin_pack_updated": "更新了代幣包",
         "coin_pack_retired": "停售了代幣包",
+        "coin_packs_reordered": "調整了代幣包順序",
         "promotion_code_created": "建立了促銷代碼",
         "promotion_code_updated": "更新了促銷代碼",
         "promotion_code_paused": "暫停了促銷代碼",

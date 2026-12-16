@@ -431,6 +431,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "coin_pack_retired",
             },
             {
+              label: t("admin.audit.actions.coin_packs_reordered"),
+              value: "coin_packs_reordered",
+            },
+            {
               label: t("admin.audit.actions.promotion_code_created"),
               value: "promotion_code_created",
             },

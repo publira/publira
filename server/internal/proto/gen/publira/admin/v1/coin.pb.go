@@ -1090,6 +1090,121 @@ func (*RetireCoinPackResponse) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_coin_proto_rawDescGZIP(), []int{15}
 }
 
+// Writes the order the tenant sells its packs in, and only that: each pack's
+// sort_order becomes its position in coin_pack_ids, counted from 1, and every
+// other field of every pack stays as it is. Either every pack moves or none
+// does, and an order the same as expected_coin_pack_ids writes nothing.
+type ReorderCoinPacksRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Desired order after the write, by primary key. Must be a permutation of
+	// expected_coin_pack_ids.
+	CoinPackIds []string `protobuf:"bytes,2,rep,name=coin_pack_ids,json=coinPackIds,proto3" json:"coin_pack_ids,omitempty"`
+	// The order the client read before composing coin_pack_ids: every pack the
+	// tenant has not retired, as ListCoinPacks lists them. The RPC locks those
+	// packs, re-reads the current order, and rejects the write with
+	// failed_precondition when this no longer matches.
+	ExpectedCoinPackIds []string `protobuf:"bytes,3,rep,name=expected_coin_pack_ids,json=expectedCoinPackIds,proto3" json:"expected_coin_pack_ids,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *ReorderCoinPacksRequest) Reset() {
+	*x = ReorderCoinPacksRequest{}
+	mi := &file_publira_admin_v1_coin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReorderCoinPacksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReorderCoinPacksRequest) ProtoMessage() {}
+
+func (x *ReorderCoinPacksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_coin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReorderCoinPacksRequest.ProtoReflect.Descriptor instead.
+func (*ReorderCoinPacksRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_coin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ReorderCoinPacksRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *ReorderCoinPacksRequest) GetCoinPackIds() []string {
+	if x != nil {
+		return x.CoinPackIds
+	}
+	return nil
+}
+
+func (x *ReorderCoinPacksRequest) GetExpectedCoinPackIds() []string {
+	if x != nil {
+		return x.ExpectedCoinPackIds
+	}
+	return nil
+}
+
+// Every pack the tenant has not retired, in their new order.
+type ReorderCoinPacksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Packs         []*CoinPack            `protobuf:"bytes,1,rep,name=packs,proto3" json:"packs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReorderCoinPacksResponse) Reset() {
+	*x = ReorderCoinPacksResponse{}
+	mi := &file_publira_admin_v1_coin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReorderCoinPacksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReorderCoinPacksResponse) ProtoMessage() {}
+
+func (x *ReorderCoinPacksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_coin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReorderCoinPacksResponse.ProtoReflect.Descriptor instead.
+func (*ReorderCoinPacksResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_coin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ReorderCoinPacksResponse) GetPacks() []*CoinPack {
+	if x != nil {
+		return x.Packs
+	}
+	return nil
+}
+
 var File_publira_admin_v1_coin_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_coin_proto_rawDesc = "" +
@@ -1174,14 +1289,21 @@ const file_publira_admin_v1_coin_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12 \n" +
 	"\fcoin_pack_id\x18\x02 \x01(\tR\n" +
 	"coinPackId\"\x18\n" +
-	"\x16RetireCoinPackResponse2\xad\x05\n" +
+	"\x16RetireCoinPackResponse\"\xab\x01\n" +
+	"\x17ReorderCoinPacksRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\"\n" +
+	"\rcoin_pack_ids\x18\x02 \x03(\tR\vcoinPackIds\x123\n" +
+	"\x16expected_coin_pack_ids\x18\x03 \x03(\tR\x13expectedCoinPackIds\"L\n" +
+	"\x18ReorderCoinPacksResponse\x120\n" +
+	"\x05packs\x18\x01 \x03(\v2\x1a.publira.admin.v1.CoinPackR\x05packs2\x9a\x06\n" +
 	"\x10AdminCoinService\x12z\n" +
 	"\x15GetTenantCoinSettings\x12..publira.admin.v1.GetTenantCoinSettingsRequest\x1a/.publira.admin.v1.GetTenantCoinSettingsResponse\"\x00\x12\x83\x01\n" +
 	"\x18UpdateTenantCoinSettings\x121.publira.admin.v1.UpdateTenantCoinSettingsRequest\x1a2.publira.admin.v1.UpdateTenantCoinSettingsResponse\"\x00\x12b\n" +
 	"\rListCoinPacks\x12&.publira.admin.v1.ListCoinPacksRequest\x1a'.publira.admin.v1.ListCoinPacksResponse\"\x00\x12e\n" +
 	"\x0eCreateCoinPack\x12'.publira.admin.v1.CreateCoinPackRequest\x1a(.publira.admin.v1.CreateCoinPackResponse\"\x00\x12e\n" +
 	"\x0eUpdateCoinPack\x12'.publira.admin.v1.UpdateCoinPackRequest\x1a(.publira.admin.v1.UpdateCoinPackResponse\"\x00\x12e\n" +
-	"\x0eRetireCoinPack\x12'.publira.admin.v1.RetireCoinPackRequest\x1a(.publira.admin.v1.RetireCoinPackResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
+	"\x0eRetireCoinPack\x12'.publira.admin.v1.RetireCoinPackRequest\x1a(.publira.admin.v1.RetireCoinPackResponse\"\x00\x12k\n" +
+	"\x10ReorderCoinPacks\x12).publira.admin.v1.ReorderCoinPacksRequest\x1a*.publira.admin.v1.ReorderCoinPacksResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
 
 var (
 	file_publira_admin_v1_coin_proto_rawDescOnce sync.Once
@@ -1195,7 +1317,7 @@ func file_publira_admin_v1_coin_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_coin_proto_rawDescData
 }
 
-var file_publira_admin_v1_coin_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_publira_admin_v1_coin_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_publira_admin_v1_coin_proto_goTypes = []any{
 	(*CoinNameTranslation)(nil),              // 0: publira.admin.v1.CoinNameTranslation
 	(*TenantCoinSettings)(nil),               // 1: publira.admin.v1.TenantCoinSettings
@@ -1213,41 +1335,47 @@ var file_publira_admin_v1_coin_proto_goTypes = []any{
 	(*UpdateCoinPackResponse)(nil),           // 13: publira.admin.v1.UpdateCoinPackResponse
 	(*RetireCoinPackRequest)(nil),            // 14: publira.admin.v1.RetireCoinPackRequest
 	(*RetireCoinPackResponse)(nil),           // 15: publira.admin.v1.RetireCoinPackResponse
-	(*v1.TenantContext)(nil),                 // 16: publira.types.v1.TenantContext
+	(*ReorderCoinPacksRequest)(nil),          // 16: publira.admin.v1.ReorderCoinPacksRequest
+	(*ReorderCoinPacksResponse)(nil),         // 17: publira.admin.v1.ReorderCoinPacksResponse
+	(*v1.TenantContext)(nil),                 // 18: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_coin_proto_depIdxs = []int32{
 	0,  // 0: publira.admin.v1.TenantCoinSettings.names:type_name -> publira.admin.v1.CoinNameTranslation
-	16, // 1: publira.admin.v1.GetTenantCoinSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 1: publira.admin.v1.GetTenantCoinSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	1,  // 2: publira.admin.v1.GetTenantCoinSettingsResponse.settings:type_name -> publira.admin.v1.TenantCoinSettings
-	16, // 3: publira.admin.v1.UpdateTenantCoinSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 3: publira.admin.v1.UpdateTenantCoinSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	1,  // 4: publira.admin.v1.UpdateTenantCoinSettingsRequest.settings:type_name -> publira.admin.v1.TenantCoinSettings
 	1,  // 5: publira.admin.v1.UpdateTenantCoinSettingsResponse.settings:type_name -> publira.admin.v1.TenantCoinSettings
-	16, // 6: publira.admin.v1.ListCoinPacksRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 6: publira.admin.v1.ListCoinPacksRequest.tenant:type_name -> publira.types.v1.TenantContext
 	6,  // 7: publira.admin.v1.ListCoinPacksResponse.packs:type_name -> publira.admin.v1.CoinPack
-	16, // 8: publira.admin.v1.CreateCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 8: publira.admin.v1.CreateCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
 	7,  // 9: publira.admin.v1.CreateCoinPackRequest.pack:type_name -> publira.admin.v1.CoinPackInput
 	6,  // 10: publira.admin.v1.CreateCoinPackResponse.pack:type_name -> publira.admin.v1.CoinPack
-	16, // 11: publira.admin.v1.UpdateCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 11: publira.admin.v1.UpdateCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
 	7,  // 12: publira.admin.v1.UpdateCoinPackRequest.pack:type_name -> publira.admin.v1.CoinPackInput
 	6,  // 13: publira.admin.v1.UpdateCoinPackResponse.pack:type_name -> publira.admin.v1.CoinPack
-	16, // 14: publira.admin.v1.RetireCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 15: publira.admin.v1.AdminCoinService.GetTenantCoinSettings:input_type -> publira.admin.v1.GetTenantCoinSettingsRequest
-	4,  // 16: publira.admin.v1.AdminCoinService.UpdateTenantCoinSettings:input_type -> publira.admin.v1.UpdateTenantCoinSettingsRequest
-	8,  // 17: publira.admin.v1.AdminCoinService.ListCoinPacks:input_type -> publira.admin.v1.ListCoinPacksRequest
-	10, // 18: publira.admin.v1.AdminCoinService.CreateCoinPack:input_type -> publira.admin.v1.CreateCoinPackRequest
-	12, // 19: publira.admin.v1.AdminCoinService.UpdateCoinPack:input_type -> publira.admin.v1.UpdateCoinPackRequest
-	14, // 20: publira.admin.v1.AdminCoinService.RetireCoinPack:input_type -> publira.admin.v1.RetireCoinPackRequest
-	3,  // 21: publira.admin.v1.AdminCoinService.GetTenantCoinSettings:output_type -> publira.admin.v1.GetTenantCoinSettingsResponse
-	5,  // 22: publira.admin.v1.AdminCoinService.UpdateTenantCoinSettings:output_type -> publira.admin.v1.UpdateTenantCoinSettingsResponse
-	9,  // 23: publira.admin.v1.AdminCoinService.ListCoinPacks:output_type -> publira.admin.v1.ListCoinPacksResponse
-	11, // 24: publira.admin.v1.AdminCoinService.CreateCoinPack:output_type -> publira.admin.v1.CreateCoinPackResponse
-	13, // 25: publira.admin.v1.AdminCoinService.UpdateCoinPack:output_type -> publira.admin.v1.UpdateCoinPackResponse
-	15, // 26: publira.admin.v1.AdminCoinService.RetireCoinPack:output_type -> publira.admin.v1.RetireCoinPackResponse
-	21, // [21:27] is the sub-list for method output_type
-	15, // [15:21] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	18, // 14: publira.admin.v1.RetireCoinPackRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 15: publira.admin.v1.ReorderCoinPacksRequest.tenant:type_name -> publira.types.v1.TenantContext
+	6,  // 16: publira.admin.v1.ReorderCoinPacksResponse.packs:type_name -> publira.admin.v1.CoinPack
+	2,  // 17: publira.admin.v1.AdminCoinService.GetTenantCoinSettings:input_type -> publira.admin.v1.GetTenantCoinSettingsRequest
+	4,  // 18: publira.admin.v1.AdminCoinService.UpdateTenantCoinSettings:input_type -> publira.admin.v1.UpdateTenantCoinSettingsRequest
+	8,  // 19: publira.admin.v1.AdminCoinService.ListCoinPacks:input_type -> publira.admin.v1.ListCoinPacksRequest
+	10, // 20: publira.admin.v1.AdminCoinService.CreateCoinPack:input_type -> publira.admin.v1.CreateCoinPackRequest
+	12, // 21: publira.admin.v1.AdminCoinService.UpdateCoinPack:input_type -> publira.admin.v1.UpdateCoinPackRequest
+	14, // 22: publira.admin.v1.AdminCoinService.RetireCoinPack:input_type -> publira.admin.v1.RetireCoinPackRequest
+	16, // 23: publira.admin.v1.AdminCoinService.ReorderCoinPacks:input_type -> publira.admin.v1.ReorderCoinPacksRequest
+	3,  // 24: publira.admin.v1.AdminCoinService.GetTenantCoinSettings:output_type -> publira.admin.v1.GetTenantCoinSettingsResponse
+	5,  // 25: publira.admin.v1.AdminCoinService.UpdateTenantCoinSettings:output_type -> publira.admin.v1.UpdateTenantCoinSettingsResponse
+	9,  // 26: publira.admin.v1.AdminCoinService.ListCoinPacks:output_type -> publira.admin.v1.ListCoinPacksResponse
+	11, // 27: publira.admin.v1.AdminCoinService.CreateCoinPack:output_type -> publira.admin.v1.CreateCoinPackResponse
+	13, // 28: publira.admin.v1.AdminCoinService.UpdateCoinPack:output_type -> publira.admin.v1.UpdateCoinPackResponse
+	15, // 29: publira.admin.v1.AdminCoinService.RetireCoinPack:output_type -> publira.admin.v1.RetireCoinPackResponse
+	17, // 30: publira.admin.v1.AdminCoinService.ReorderCoinPacks:output_type -> publira.admin.v1.ReorderCoinPacksResponse
+	24, // [24:31] is the sub-list for method output_type
+	17, // [17:24] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_coin_proto_init() }
@@ -1261,7 +1389,7 @@ func file_publira_admin_v1_coin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_coin_proto_rawDesc), len(file_publira_admin_v1_coin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

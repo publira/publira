@@ -42,6 +42,9 @@ const (
 	// AdminCoinServiceRetireCoinPackProcedure is the procedure name of the AdminCoinService's
 	// RetireCoinPack RPC.
 	AdminCoinServiceRetireCoinPackProcedure = "/publira.admin.v1.AdminCoinService/RetireCoinPack"
+	// AdminCoinServiceReorderCoinPacksProcedure is the procedure name of the AdminCoinService's
+	// ReorderCoinPacks RPC.
+	AdminCoinServiceReorderCoinPacksProcedure = "/publira.admin.v1.AdminCoinService/ReorderCoinPacks"
 )
 
 var (
@@ -87,6 +90,13 @@ var (
 			Procedure:  AdminCoinServiceRetireCoinPackProcedure,
 		}
 	})
+	adminCoinServiceReorderCoinPacksSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_coin_proto.Services().ByName("AdminCoinService").Methods().ByName("ReorderCoinPacks"),
+			Procedure:  AdminCoinServiceReorderCoinPacksProcedure,
+		}
+	})
 )
 
 // AdminCoinServiceClient is a client for the publira.admin.v1.AdminCoinService service.
@@ -103,6 +113,8 @@ type AdminCoinServiceClient interface {
 	UpdateCoinPack(context.Context, *v1.UpdateCoinPackRequest) (*v1.UpdateCoinPackResponse, error)
 	// Minimum role: tenant_admin.
 	RetireCoinPack(context.Context, *v1.RetireCoinPackRequest) (*v1.RetireCoinPackResponse, error)
+	// Minimum role: tenant_admin.
+	ReorderCoinPacks(context.Context, *v1.ReorderCoinPacksRequest) (*v1.ReorderCoinPacksResponse, error)
 }
 
 // NewAdminCoinServiceClient constructs a client for the publira.admin.v1.AdminCoinService service.
@@ -125,6 +137,8 @@ type AdminCoinServiceHandler interface {
 	UpdateCoinPack(context.Context, *v1.UpdateCoinPackRequest) (*v1.UpdateCoinPackResponse, error)
 	// Minimum role: tenant_admin.
 	RetireCoinPack(context.Context, *v1.RetireCoinPackRequest) (*v1.RetireCoinPackResponse, error)
+	// Minimum role: tenant_admin.
+	ReorderCoinPacks(context.Context, *v1.ReorderCoinPacksRequest) (*v1.ReorderCoinPacksResponse, error)
 }
 
 // RegisterAdminCoinServiceHandler registers svc as the publira.admin.v1.AdminCoinService
@@ -138,6 +152,7 @@ func RegisterAdminCoinServiceHandler(server *connect.Server, svc AdminCoinServic
 		connect.Method{Spec: adminCoinServiceCreateCoinPackSpec(), Handler: adapter.createCoinPack},
 		connect.Method{Spec: adminCoinServiceUpdateCoinPackSpec(), Handler: adapter.updateCoinPack},
 		connect.Method{Spec: adminCoinServiceRetireCoinPackSpec(), Handler: adapter.retireCoinPack},
+		connect.Method{Spec: adminCoinServiceReorderCoinPacksSpec(), Handler: adapter.reorderCoinPacks},
 	)
 }
 
@@ -166,6 +181,10 @@ func (UnimplementedAdminCoinServiceHandler) UpdateCoinPack(context.Context, *v1.
 
 func (UnimplementedAdminCoinServiceHandler) RetireCoinPack(context.Context, *v1.RetireCoinPackRequest) (*v1.RetireCoinPackResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminCoinService.RetireCoinPack is not implemented")
+}
+
+func (UnimplementedAdminCoinServiceHandler) ReorderCoinPacks(context.Context, *v1.ReorderCoinPacksRequest) (*v1.ReorderCoinPacksResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminCoinService.ReorderCoinPacks is not implemented")
 }
 
 type adminCoinServiceClient struct {
@@ -215,6 +234,14 @@ func (c *adminCoinServiceClient) UpdateCoinPack(ctx context.Context, req *v1.Upd
 func (c *adminCoinServiceClient) RetireCoinPack(ctx context.Context, req *v1.RetireCoinPackRequest) (*v1.RetireCoinPackResponse, error) {
 	var res v1.RetireCoinPackResponse
 	if err := c.client.CallUnary(ctx, adminCoinServiceRetireCoinPackSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminCoinServiceClient) ReorderCoinPacks(ctx context.Context, req *v1.ReorderCoinPacksRequest) (*v1.ReorderCoinPacksResponse, error) {
+	var res v1.ReorderCoinPacksResponse
+	if err := c.client.CallUnary(ctx, adminCoinServiceReorderCoinPacksSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -288,6 +315,18 @@ func (h adminCoinServiceHandler) retireCoinPack(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.RetireCoinPack(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminCoinServiceHandler) reorderCoinPacks(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ReorderCoinPacksRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ReorderCoinPacks(ctx, &req)
 	if err != nil {
 		return err
 	}

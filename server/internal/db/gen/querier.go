@@ -4095,6 +4095,10 @@ type Querier interface {
 	LockCoinGrant(ctx context.Context, arg LockCoinGrantParams) (LockCoinGrantRow, error)
 	// A pack the tenant has not retired, locked for the write that follows.
 	LockCoinPackForTenant(ctx context.Context, arg LockCoinPackForTenantParams) (TenantCoinPack, error)
+	// Locks every pack the tenant has not retired and hands back the order they
+	// are in now, so a reorder can check the client's expected order against a
+	// list no concurrent write can move underneath it.
+	LockCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	// Serializes, for the rest of the caller's transaction, the spends of one
 	// reader, so a request sent twice and two payments of the same episode each
 	// see what the other committed before they check what the reader holds.
@@ -5500,6 +5504,7 @@ type Querier interface {
 	UpdateCampaignBanner(ctx context.Context, arg UpdateCampaignBannerParams) error
 	UpdateCampaignBannerDisplayOrder(ctx context.Context, arg UpdateCampaignBannerDisplayOrderParams) error
 	UpdateCoinPack(ctx context.Context, arg UpdateCoinPackParams) (TenantCoinPack, error)
+	UpdateCoinPackSortOrder(ctx context.Context, arg UpdateCoinPackSortOrderParams) error
 	UpdateCreator(ctx context.Context, arg UpdateCreatorParams) error
 	UpdateCreatorRole(ctx context.Context, arg UpdateCreatorRoleParams) error
 	UpdateCreatorRoleDisplayPriority(ctx context.Context, arg UpdateCreatorRoleDisplayPriorityParams) error
