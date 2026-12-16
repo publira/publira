@@ -146,7 +146,9 @@ func (s *apiServer) storeContactMessage(
 // A session is optional. A reader who cannot sign in is one of the people who
 // needs to reach the tenant, so a guest may write; a reader who is signed in
 // has their account attached, which is what lets staff tell a question about an
-// account from one about the site.
+// account from one about the site. A session the API rejects sends the message
+// as a guest's rather than refusing it: an expired session or a suspended
+// account is often what the reader is writing about.
 func (s *apiServer) SubmitContactMessage(
 	ctx context.Context,
 	req *publirav1.SubmitContactMessageRequest,

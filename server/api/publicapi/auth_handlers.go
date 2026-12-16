@@ -166,11 +166,14 @@ func (s *apiServer) currentUserFromSession(
 // optionalReaderFromSession names the caller when the request carries a bearer
 // token and answers a guest when it does not.
 //
-// An announcement is the tenant's word to everyone who opens the site, so the
-// rows themselves do not depend on knowing who is asking — only the read state
-// on them does. A session that is rejected therefore reads as a guest too,
-// rather than closing a page that is open to a first-time visitor; an Internal
-// failure is still one, because that is a fault rather than an answer.
+// Its callers answer a guest in full, and a session only adds to that: an
+// announcement is the tenant's word to everyone who opens the site, so knowing
+// the reader adds only the read state on it, and a contact message is how a
+// reader who cannot sign in reaches the tenant, so knowing the reader adds only
+// the account it is about. A session that is rejected — expired, signed out,
+// or a suspended reader's — therefore makes the caller a guest too, rather than
+// refusing what a first-time visitor would be given; an Internal failure is
+// still one, because that is a fault rather than an answer.
 func (s *apiServer) optionalReaderFromSession(
 	ctx context.Context,
 	tenantCtx *publirattypesv1.TenantContext,
@@ -196,7 +199,12 @@ func (s *apiServer) optionalReaderFromSession(
 	if err != nil {
 		return dbmodels.Tenant{}, uuid.NullUUID{}, err
 	}
-	slog.InfoContext(ctx, "announcements: bearer session rejected, continuing without it",
+	var procedure string
+	if info, ok := connect.CallInfoForServerContext(ctx); ok {
+		procedure = info.Spec.Procedure
+	}
+	slog.InfoContext(ctx, "bearer session rejected, continuing as a guest",
+		"procedure", procedure,
 		"tenant_id", tenant.ID.String(),
 		"code", connect.CodeOf(authErr).String(),
 	)
