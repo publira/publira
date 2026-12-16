@@ -1092,9 +1092,7 @@ func (s *adminServer) DeleteEpisodeImage(
 	// The viewer shows the pages that are left, so the delete and the drop of
 	// the pages the site holds commit together.
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		// Taken before the delete for the reason ReplaceEpisodeImage takes it:
-		// reopening the review inserts a round, whose foreign key check needs a
-		// share lock on the episode.
+		// Taken before the delete for the reason ReplaceEpisodeImage takes it.
 		if _, err := s.queriesFor(txCtx).LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episode.ID}); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, connect.NewError(connect.CodeNotFound, "episode not found")
@@ -1175,11 +1173,9 @@ func (s *adminServer) ReplaceEpisodeImage(
 	// holds commits with them.
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		q := s.queriesFor(txCtx)
-		// Taken before the delete, in the order ReorderEpisodeImages takes it.
-		// The insert's foreign key check needs a share lock on the episode, so
-		// a replacement that held the deleted page while it waited for the
-		// episode would deadlock with a reorder that holds the episode and
-		// waits for that page.
+		// Taken before the delete, so a reorder that waited for the episode
+		// lists the pages this leaves rather than finding one gone under its
+		// update.
 		if _, err := q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episode.ID}); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, connect.NewError(connect.CodeNotFound, "episode not found")

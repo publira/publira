@@ -181,9 +181,10 @@ func TestDBReorderEpisodeImagesRefusesAPageDeletedAfterItsListing(t *testing.T) 
 	}
 }
 
-// A replacement deletes the page it replaces before its insert checks the
-// episode, so it takes the episode lock first, as a reorder does; otherwise
-// the two deadlock and one of them answers an internal error.
+// A replacement inserts its page, checked against the episode, after it
+// deletes the page it replaces, which a reorder holding the episode may be
+// waiting for. Neither may wait for the other, or the two deadlock and one of
+// them answers an internal error.
 func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) {
 	t.Parallel()
 
@@ -231,9 +232,10 @@ func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) 
 }
 
 // A delete from an approved episode of a tenant that requires review reopens
-// the review, which inserts a round checked against the episode, so it takes
-// the episode lock before it deletes the page, as a reorder does; otherwise
-// the two deadlock and one of them answers an internal error.
+// the review, inserting a round checked against the episode while it holds
+// the deleted page, which a reorder holding the episode may be waiting for.
+// Neither may wait for the other, or the two deadlock and one of them answers
+// an internal error.
 func TestDBReorderEpisodeImagesAndAConcurrentDeleteThatReopensTheReviewDoNotDeadlock(t *testing.T) {
 	t.Parallel()
 
@@ -287,6 +289,60 @@ func TestDBReorderEpisodeImagesAndAConcurrentDeleteThatReopensTheReviewDoNotDead
 			if reorderErr != nil {
 				t.Fatalf("round %d: ReorderEpisodeImages: %v", round, reorderErr)
 			}
+		}
+	}
+}
+
+// Submitting a returned episode for review holds its listing while it inserts
+// the round, checked against the episode, and a reorder holding the episode
+// waits for that listing before it writes. The insert must not wait for the
+// reorder, or the two deadlock and one of them answers an internal error.
+func TestDBReorderEpisodeImagesAndAConcurrentReviewSubmissionDoNotDeadlock(t *testing.T) {
+	t.Parallel()
+
+	const rounds = 5
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVSUB")
+	env.setEpisodeReviewRequired(t, f.admin, true)
+	for page := range 3 {
+		env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, uuid.MustParse(f.episodeID), int32(page+1))
+	}
+	client := env.seriesClient()
+	if _, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, ScheduledAt: time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("schedule: %v", err)
+	}
+
+	for round := range rounds {
+		if err := env.decideEpisode(f, episodeReviewReturned, f.episodeID); err != nil {
+			t.Fatalf("round %d: ReturnEpisode: %v", round, err)
+		}
+		pages := episodePageIDs(t, env, f.editor, f.episodeID)
+		reversed := slices.Clone(pages)
+		slices.Reverse(reversed)
+		var reorderErr, submitErr error
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			_, reorderErr = client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.ReorderEpisodeImagesRequest{
+				Tenant:    f.editor.tenantContext(),
+				EpisodeId: f.episodeID,
+				ImageIds:  reversed,
+			})
+		})
+		wg.Go(func() {
+			_, submitErr = client.SubmitEpisodeForReview(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.SubmitEpisodeForReviewRequest{
+				Tenant:    f.editor.tenantContext(),
+				EpisodeId: f.episodeID,
+			})
+		})
+		wg.Wait()
+
+		if reorderErr != nil {
+			t.Fatalf("round %d: ReorderEpisodeImages: %v", round, reorderErr)
+		}
+		if submitErr != nil {
+			t.Fatalf("round %d: SubmitEpisodeForReview: %v", round, submitErr)
 		}
 	}
 }

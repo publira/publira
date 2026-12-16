@@ -1694,7 +1694,7 @@ SELECT id,
 FROM episodes
 WHERE tenant_id = $1
     AND id = $2
-FOR UPDATE
+FOR NO KEY UPDATE
 `
 
 type LockEpisodeByIDForTenantParams struct {
@@ -1717,6 +1717,14 @@ type LockEpisodeByIDForTenantRow struct {
 // the series lock's is: READ COMMITTED freezes a statement's snapshot at its
 // start, so a read that waited for the lock inside the same statement would
 // still answer from before the wait.
+//
+// FOR NO KEY UPDATE, because no holder changes the episode's keys. It still
+// serializes the holders, and it leaves alone the share lock that a foreign
+// key check takes on the episode when a row referencing it is inserted — a
+// page, or a review round. FOR UPDATE would make such an insert wait for the
+// holder, and deadlock with a transaction that locked the episode and then
+// waits for a row the inserting one already holds, as a page reorder waits for
+// the listing that a review submission holds while it inserts its round.
 func (q *Queries) LockEpisodeByIDForTenant(ctx context.Context, arg LockEpisodeByIDForTenantParams) (LockEpisodeByIDForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, LockEpisodeByIDForTenant, arg.TenantID, arg.ID)
 	var i LockEpisodeByIDForTenantRow
@@ -1733,7 +1741,7 @@ WHERE e.tenant_id = $1
     AND s.id = $2
     AND e.id = ANY($3::uuid[])
 ORDER BY e.id
-FOR UPDATE OF e
+FOR NO KEY UPDATE OF e
 `
 
 type LockEpisodesByIDsForTenantAndSeriesParams struct {

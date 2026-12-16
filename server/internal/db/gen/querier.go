@@ -4130,6 +4130,14 @@ type Querier interface {
 	// the series lock's is: READ COMMITTED freezes a statement's snapshot at its
 	// start, so a read that waited for the lock inside the same statement would
 	// still answer from before the wait.
+	//
+	// FOR NO KEY UPDATE, because no holder changes the episode's keys. It still
+	// serializes the holders, and it leaves alone the share lock that a foreign
+	// key check takes on the episode when a row referencing it is inserted — a
+	// page, or a review round. FOR UPDATE would make such an insert wait for the
+	// holder, and deadlock with a transaction that locked the episode and then
+	// waits for a row the inserting one already holds, as a page reorder waits for
+	// the listing that a review submission holds while it inserts its round.
 	LockEpisodeByIDForTenant(ctx context.Context, arg LockEpisodeByIDForTenantParams) (LockEpisodeByIDForTenantRow, error)
 	// Serializes the writes that move one comment's open report count, and runs
 	// before every RefreshEpisodeCommentOpenReportCount, in a statement of its own.
