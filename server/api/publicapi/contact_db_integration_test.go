@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -230,6 +231,59 @@ func TestDBContactMessageFromASignedInReaderCarriesTheAccount(t *testing.T) {
 	}
 	if message.ReplyToEmail != "elsewhere@example.test" {
 		t.Errorf("reply_to_email = %q", message.ReplyToEmail)
+	}
+}
+
+// A session the API rejects sends the message as a guest's: the reader is not
+// refused, and the message names no account the API could not confirm.
+func TestDBContactMessageWithARejectedSessionIsSentAsAGuest(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACT13", "contact13.example.com", "Aoto Press")
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF13", "staff@contact13.example.com", "Staff")
+	expired := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRD13A", "expired@contact13.example.com", "Rin Amagai")
+	suspended := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRD13B", "suspended@contact13.example.com", "Sora Kiyose")
+
+	expiredToken, _, err := testutil.TokenManager().Issue(
+		expired.PublicID,
+		auth.AudiencePublic,
+		tenant.ID.String(),
+		expired.Role,
+		expired.CredentialsVersion,
+		time.Now().Add(-auth.AccessTokenTTL-time.Minute),
+	)
+	if err != nil {
+		t.Fatalf("issue an expired access token: %v", err)
+	}
+	suspendedToken := tokenFor(t, tenant, suspended)
+	env.suspendUser(t, suspended)
+
+	for _, sent := range []struct {
+		token string
+		body  string
+	}{
+		{token: expiredToken, body: "My session ended before I could send this."},
+		{token: suspendedToken, body: "Why was my account suspended?"},
+	} {
+		if _, err := env.contactClient().SubmitContactMessage(testutil.WithBearer(context.Background(), sent.token), &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: "reader@example.test",
+			Body:         sent.body,
+		}); err != nil {
+			t.Fatalf("SubmitContactMessage(%q): %v", sent.body, err)
+		}
+	}
+
+	console := env.openAdminContactConsole(t, tenant, staff)
+	listed := console.list(t, "", 20, "")
+	if len(listed.Messages) != 2 {
+		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
+	}
+	for _, message := range listed.Messages {
+		if message.SenderPublicId != "" || message.SenderName != "" {
+			t.Errorf("%q was attributed to %q / %q, want a guest", message.Body, message.SenderPublicId, message.SenderName)
+		}
 	}
 }
 
