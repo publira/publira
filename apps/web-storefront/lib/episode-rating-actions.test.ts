@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 describe("rateEpisodeAction", () => {
-  it("records the presses and clears the reader's reaction and the series' public reads", async () => {
+  it("records the presses and clears the reader's reaction and the rated series' reads, not every series of the tenant", async () => {
     mockRateEpisode.mockResolvedValueOnce({
       mode: "multiple",
       ok: true,
@@ -91,7 +91,6 @@ describe("rateEpisodeAction", () => {
     });
     expect(mockUpdateTag.mock.calls).toEqual([
       [`tenant:${tenantId}:episode-ratings`],
-      [`tenant:${tenantId}:series:detail`],
       [`tenant:${tenantId}:series:SERIES01`],
     ]);
   });
