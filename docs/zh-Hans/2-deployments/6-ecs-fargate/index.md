@@ -2,8 +2,8 @@
 title: Fargate上的Amazon ECS
 description: 在CloudFront和Application Load Balancer之后，以AWS Fargate上的Amazon ECS服务运行安装实例，从其参数和任务定义，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 本页将安装实例从一个已准备好托管服务的VPC，一直带到首次登录租户控制台；其中每个进程都是AWS Fargate上的一个Amazon ECS服务，边缘则是位于Application Load Balancer前方的CloudFront。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲ECS和Fargate特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。

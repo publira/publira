@@ -2,8 +2,8 @@
 title: Amazon ECS (Fargate)
 description: CloudFrontとApplication Load Balancerの背後で、PubliraをAWS Fargate上のAmazon ECSサービスとして動かす手順を、パラメーターとタスク定義の用意からテナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 このページでは、マネージドサービスを用意したVPCから始めて、テナント管理画面に初めてログインするまでを説明します。プロセスはすべてAWS Fargate上のAmazon ECSサービスとして動かし、CloudFrontとApplication Load Balancerをリバースプロキシにします。手順は[インストール](../2-installing.md)と同じです。各手順がなぜ必要か、シークレットがそれぞれ何を守るか、データベースロールがそれぞれどこまで触れられるかは、そちらで説明しています。リバースプロキシは[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)の要件どおりに置きます。このページで扱うのはECSとFargateに固有のことで、Publiraの各部分をどのAWSリソースにするか、2つのページの要件をそのリソースでどう満たすかです。

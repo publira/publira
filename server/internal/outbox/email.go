@@ -32,7 +32,9 @@ type EmailHandlerConfig struct {
 	// without one waits as [Blocked].
 	PlatformAppURL *url.URL
 	// Unsubscribe signs the one-click unsubscribe URL of a notification mail.
-	// A notification mail handled without one waits as [Blocked].
+	// A notification mail handled without one names the notification
+	// settings page as its List-Unsubscribe, with no one click, until #7613
+	// makes it required.
 	Unsubscribe EmailUnsubscribeSigner
 }
 

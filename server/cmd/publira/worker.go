@@ -34,6 +34,7 @@ import (
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/redisurl"
 	"github.com/publira/publira/server/internal/revalidate"
+	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -227,15 +228,28 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		if err != nil {
 			return half{}, failed("PUBLIRA_SMTP_ALLOWED_ADDRESSES is invalid", err)
 		}
-		// Every notification mail a reader can turn off carries a one-click
+		// A notification mail a reader can turn off carries a one-click
 		// unsubscribe URL that the server verifies, so the drain signs it with
-		// the server's key and refuses to start without it, as the server does.
-		var tokens *auth.TokenManager
-		tokens, err = auth.NewTokenManagerFromEnv()
-		if err != nil {
-			return half{}, failed("failed to load the access token signing key", err)
+		// the server's key. An install upgraded from a release whose worker
+		// never read the key keeps starting without it, and its mail names the
+		// notification settings page instead, until #7613 requires it; a key
+		// that is set is held to what the server holds it to.
+		secret, lookupErr := secretenv.Lookup("PUBLIRA_AUTH_JWT_SECRET")
+		if lookupErr != nil {
+			return half{}, failed("failed to load the access token signing key", lookupErr)
 		}
-		unsubscribe = tokens
+		if secret == "" {
+			logger.Warn("notification mail offers no one-click unsubscribe",
+				"reason", "PUBLIRA_AUTH_JWT_SECRET is not set",
+			)
+		} else {
+			var tokens *auth.TokenManager
+			tokens, err = auth.NewTokenManagerFromEnv()
+			if err != nil {
+				return half{}, failed("failed to load the access token signing key", err)
+			}
+			unsubscribe = tokens
+		}
 	}
 
 	// How the jobs are paced is read before a pool is opened too, so a value

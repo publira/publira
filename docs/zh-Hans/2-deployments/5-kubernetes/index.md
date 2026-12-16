@@ -2,8 +2,8 @@
 title: Kubernetes
 description: 在Kubernetes集群上运行安装实例，从Secret、Deployment以及位于其前方的Gateway或Ingress，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-16
+source_updated: 2026-12-16
 ---
 
 本页将安装实例从Kubernetes集群上的一个空命名空间，一直带到首次登录租户控制台。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲集群特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。

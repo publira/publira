@@ -361,6 +361,9 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 				}
 				return
 			}
+			if !email.oneClick {
+				t.Fatalf("unsubscribe %q offers no one click", email.unsubscribe)
+			}
 			claims := unsubscribeClaims(t, email.unsubscribe)
 			if claims.Subject != row.UserPublicID || claims.TenantID != tenantID.String() || claims.EmailCategory != string(tc.cell) {
 				t.Fatalf("unsubscribe token names (%q, %q, %q), want (%q, %q, %q)",
@@ -394,10 +397,11 @@ func TestNotificationEmailHandsTheRelayEachReadersOneClickUnsubscribe(t *testing
 	}
 }
 
-// A worker started without the key that signs the unsubscribe URL leaves the
-// mail owed until it is started with one, rather than mailing a way out that
-// does not work.
-func TestNotificationEmailWaitsForTheUnsubscribeSigner(t *testing.T) {
+// A worker started without the key that signs the unsubscribe URL still
+// mails, naming the notification settings page as the way out as the release
+// before it did, and offers no one click it cannot sign.
+func TestNotificationEmailNamesTheSettingsPageWithoutTheUnsubscribeSigner(t *testing.T) {
+	t.Setenv(tenantorigin.SchemeEnv, "https")
 	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
 	mailer := &failingRecipientMailer{}
 	resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
@@ -405,12 +409,18 @@ func TestNotificationEmailWaitsForTheUnsubscribeSigner(t *testing.T) {
 	}
 	handler := newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer}, queries, resolve, defaultNotificationEmailPaging)
 
-	err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil))
-	if !IsBlocked(err) {
-		t.Fatalf("handler = %v, want it blocked", err)
+	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+		t.Fatalf("handler: %v", err)
 	}
-	if len(mailer.attempted) != 0 {
-		t.Fatalf("mailed %v, want nobody", mailer.attempted)
+	if len(mailer.mails) != 1 {
+		t.Fatalf("mailed %d mails, want 1", len(mailer.mails))
+	}
+	mail := mailer.mails[0]
+	if want := "https://aoto.example.test/settings/notifications"; mail.ListUnsubscribe != want {
+		t.Fatalf("List-Unsubscribe = %q, want %q", mail.ListUnsubscribe, want)
+	}
+	if mail.ListUnsubscribePost {
+		t.Fatal("mail offers a one-click unsubscribe it has no URL for")
 	}
 }
 

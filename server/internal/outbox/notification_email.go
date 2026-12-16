@@ -135,23 +135,28 @@ type notificationEmailLinks struct {
 	now      time.Time
 }
 
-// unsubscribe answers the URL that turns off the email cell row's mail answers
-// to, for row's reader: the mail's List-Unsubscribe, which a mail client
-// posts to in one click. A row whose category has no email cell is a fault in
-// the composer that asked.
-func (l notificationEmailLinks) unsubscribe(row dbmodels.ListNotificationEmailRecipientsRow) (string, error) {
+// unsubscribe answers the mail's List-Unsubscribe for row's reader: the URL
+// that turns off the email cell row's mail answers to, which a mail client
+// posts to in one click. Without a signer it answers the notification
+// settings page, where the reader signs in to turn the cell off, and no one
+// click. A row whose category has no email cell is a fault in the composer
+// that asked.
+func (l notificationEmailLinks) unsubscribe(row dbmodels.ListNotificationEmailRecipientsRow) (link string, oneClick bool, err error) {
 	if !emailCellCategories[NotificationCategory(row.Category)] {
-		return "", Permanent(fmt.Errorf("notification category %q has no email cell to unsubscribe from", row.Category))
+		return "", false, Permanent(fmt.Errorf("notification category %q has no email cell to unsubscribe from", row.Category))
+	}
+	if l.signer == nil {
+		return l.settings, false, nil
 	}
 	token, _, err := l.signer.IssueEmailUnsubscribeToken(row.UserPublicID, l.tenant.ID.String(), row.Category, l.now)
 	if err != nil {
-		return "", Permanent(fmt.Errorf("sign unsubscribe token: %w", err))
+		return "", false, Permanent(fmt.Errorf("sign unsubscribe token: %w", err))
 	}
-	link, err := tenantSiteTokenURL(l.tenant, unsubscribePath, token)
+	link, err = tenantSiteTokenURL(l.tenant, unsubscribePath, token)
 	if err != nil {
-		return "", fmt.Errorf("build unsubscribe url: %w", err)
+		return "", false, fmt.Errorf("build unsubscribe url: %w", err)
 	}
-	return link, nil
+	return link, true, nil
 }
 
 func (l notificationEmailLinks) site(path string) (string, error) {
@@ -166,12 +171,14 @@ func (l notificationEmailLinks) site(path string) (string, error) {
 type notificationEmail struct {
 	template string
 	data     map[string]any
-	// unsubscribe is the URL that turns off the email cell that would have
-	// kept the mail out, sent as the mail's List-Unsubscribe with the RFC 8058
-	// one-click header, so a mail client can offer the way out beside the
-	// sender and take it without the reader signing in. Empty for a mail no
-	// setting keeps out, which names no way out it does not have.
+	// unsubscribe is where the email cell that would have kept the mail out
+	// is turned off, sent as the mail's List-Unsubscribe so a mail client can
+	// offer the way out beside the sender. Empty for a mail no setting keeps
+	// out, which names no way out it does not have.
 	unsubscribe string
+	// oneClick says unsubscribe takes the RFC 8058 one-click POST, without
+	// the reader signing in, so the mail carries List-Unsubscribe-Post too.
+	oneClick bool
 }
 
 // notificationEmailComposer words one recipient's mail from their row.
@@ -196,7 +203,7 @@ func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, link
 	if err != nil {
 		return notificationEmail{}, err
 	}
-	unsubscribe, err := links.unsubscribe(row)
+	unsubscribe, oneClick, err := links.unsubscribe(row)
 	if err != nil {
 		return notificationEmail{}, err
 	}
@@ -209,6 +216,7 @@ func episodePublishedEmail(row dbmodels.ListNotificationEmailRecipientsRow, link
 			"settings_url":  links.settings,
 		},
 		unsubscribe: unsubscribe,
+		oneClick:    oneClick,
 	}, nil
 }
 
@@ -233,12 +241,13 @@ func announcementPostedEmail(row dbmodels.ListNotificationEmailRecipientsRow, li
 		},
 	}
 	if !everyone {
-		unsubscribe, err := links.unsubscribe(row)
+		unsubscribe, oneClick, err := links.unsubscribe(row)
 		if err != nil {
 			return notificationEmail{}, err
 		}
 		email.data["settings_url"] = links.settings
 		email.unsubscribe = unsubscribe
+		email.oneClick = oneClick
 	}
 	return email, nil
 }
@@ -252,7 +261,7 @@ func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links
 	if err != nil {
 		return notificationEmail{}, err
 	}
-	unsubscribe, err := links.unsubscribe(row)
+	unsubscribe, oneClick, err := links.unsubscribe(row)
 	if err != nil {
 		return notificationEmail{}, err
 	}
@@ -265,6 +274,7 @@ func commentApprovedEmail(row dbmodels.ListNotificationEmailRecipientsRow, links
 			"settings_url":  links.settings,
 		},
 		unsubscribe: unsubscribe,
+		oneClick:    oneClick,
 	}, nil
 }
 
@@ -351,9 +361,6 @@ func newNotificationEmailHandler(
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if err := cfg.require("notification email"); err != nil {
 			return err
-		}
-		if cfg.Unsubscribe == nil {
-			return Blocked(errors.New("notification email handler unsubscribe signer is not configured"))
 		}
 		var payload NotificationEmailPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
@@ -531,7 +538,7 @@ func sendNotificationEmail(
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
-		mailHeaders{ListUnsubscribe: email.unsubscribe, ListUnsubscribePost: email.unsubscribe != ""})
+		mailHeaders{ListUnsubscribe: email.unsubscribe, ListUnsubscribePost: email.oneClick})
 }
 
 // notificationEmailRequest brands one recipient's mail with the tenant it is
