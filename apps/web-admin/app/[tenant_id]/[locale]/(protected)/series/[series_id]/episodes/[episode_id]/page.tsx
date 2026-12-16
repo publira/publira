@@ -547,6 +547,7 @@ const EpisodeScheduleSection = async ({ params }: EditEpisodeSectionProps) => {
       action={updateEpisodeScheduleAction}
       episodeId={episode.id}
       episodePublicId={context.episodeId}
+      key={`${context.episodeId}:schedule:${episode.scheduledAt}:${timeZone ?? ""}`}
       reviewRequired={reviewRequired}
       scheduledAt={episode.scheduledAt}
       seriesPublicId={context.seriesId}
@@ -761,6 +762,8 @@ const EpisodeFreeWindowsSectionData = async ({
     );
   }
 
+  // The form keeps its dates as typed, so the windows are in the key: a
+  // window it created, or one added or deleted elsewhere, starts it over.
   return (
     <EpisodeFreeWindowsSection
       createAction={createEpisodeFreeWindowAction}
@@ -768,6 +771,7 @@ const EpisodeFreeWindowsSectionData = async ({
       episodeId={episodeResult.episode.id}
       episodePublicId={context.episodeId}
       freeWindows={freeWindowsResult.freeWindows}
+      key={`${context.episodeId}:free-windows:${timeZone ?? ""}:${freeWindowsResult.freeWindows.map(({ id }) => id).join(",")}`}
       locale={context.locale}
       now={Temporal.Now.instant()}
       seriesPublicId={context.seriesId}
@@ -833,7 +837,9 @@ const EpisodeCampaignPricesSectionData = async ({
 
   // The price input is uncontrolled, so the currency is in the key for the
   // reason the pricing form's is: a refresh that brings another currency
-  // starts the form over in it.
+  // starts the form over in it. The dates are kept as typed, so the campaigns
+  // are in it too: a campaign the form created, or one added or deleted
+  // elsewhere, starts it over.
   return (
     <EpisodeCampaignPricesSection
       campaignPrices={campaignPricesResult.campaignPrices}
@@ -843,7 +849,7 @@ const EpisodeCampaignPricesSectionData = async ({
       episodeId={episodeResult.episode.id}
       episodePrice={episodeResult.episode.price}
       episodePublicId={context.episodeId}
-      key={`${context.episodeId}:campaign:${currency}`}
+      key={`${context.episodeId}:campaign:${currency}:${timeZone ?? ""}:${campaignPricesResult.campaignPrices.map(({ id }) => id).join(",")}`}
       locale={context.locale}
       now={Temporal.Now.instant()}
       seriesPublicId={context.seriesId}
@@ -887,6 +893,9 @@ const EpisodeCreditsSection = async ({ params }: EditEpisodeSectionProps) => {
     );
   }
 
+  // The form keeps its rows as typed, so the saved credits are in the key: a
+  // save starts it over from what the server stored, the source of each
+  // credit included.
   return (
     <EpisodeCreatorCreditsForm
       action={replaceEpisodeCreditsAction}
@@ -895,6 +904,12 @@ const EpisodeCreditsSection = async ({ params }: EditEpisodeSectionProps) => {
       episodeId={episodeResult.episode.id}
       episodePublicId={context.episodeId}
       initialCredits={creditsResult.credits}
+      key={`${context.episodeId}:credits:${creditsResult.credits
+        .map(
+          ({ creatorId, roleId, shareBps, source }) =>
+            `${creatorId}/${roleId}/${shareBps}/${source}`
+        )
+        .join(",")}`}
       seriesPublicId={context.seriesId}
       sharesLocked={sharesLocked}
       tenantId={tenantId}

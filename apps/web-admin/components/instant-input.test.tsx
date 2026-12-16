@@ -156,4 +156,93 @@ describe("InstantInput", () => {
     expect(wallClock(form)).toHaveProperty("disabled", false);
     expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
   });
+  it("posts the stored instant untouched after a render brings another zone", () => {
+    const { container, rerender } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="America/Los_Angeles"
+        />
+      </form>
+    );
+
+    rerender(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="Asia/Tokyo"
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    // JST (UTC+9) — 17:00Z is 02:00 the next day in Tokyo.
+    expect(wallClock(form)).toHaveProperty("value", "2099-06-02T02:00");
+    expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
+  });
+
+  it("opens on the instant a later render brings as the stored one", () => {
+    const { container, rerender } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="UTC"
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    fireEvent.change(wallClock(form), {
+      target: { value: "2099-06-01T18:00" },
+    });
+
+    rerender(
+      <form>
+        <InstantInput
+          initialValue="2099-07-01T09:00:30Z"
+          name="publish_at"
+          timeZone="UTC"
+        />
+      </form>
+    );
+
+    expect(wallClock(form)).toHaveProperty("value", "2099-07-01T09:00");
+    expect(posted(form, "publish_at")).toBe("2099-07-01T09:00:30Z");
+  });
+
+  it("keeps a typed wall clock through a render with the same stored instant and zone", () => {
+    const { container, rerender } = render(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="UTC"
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    fireEvent.change(wallClock(form), {
+      target: { value: "2099-06-01T18:00" },
+    });
+
+    rerender(
+      <form>
+        <InstantInput
+          initialValue="2099-06-01T17:00:00Z"
+          name="publish_at"
+          timeZone="UTC"
+        />
+      </form>
+    );
+
+    expect(wallClock(form)).toHaveProperty("value", "2099-06-01T18:00");
+    expect(posted(form, "publish_at")).toBe("2099-06-01T18:00:00Z");
+  });
 });

@@ -92,6 +92,13 @@ const OpenInstantInput = ({
  * and the closed field are two components, so a zone that arrives in a later
  * render mounts the open one afresh, starting from the stored instant rather
  * than from the empty wall clock the closed one showed.
+ *
+ * The open field is keyed by the stored instant and the zone for the same
+ * reason: a render that brings either one anew, such as a refresh after
+ * another tab changed the tenant zone, starts the wall clock over from it. A
+ * wall clock kept from the earlier render would no longer match the one the
+ * new props name, and would be posted as if typed in the new zone, moving a
+ * time nobody touched.
  */
 export const InstantInput = ({
   initialValue = "",
@@ -102,6 +109,7 @@ export const InstantInput = ({
     <OpenInstantInput
       {...props}
       initialValue={initialValue}
+      key={`${timeZone}:${initialValue}`}
       timeZone={timeZone}
     />
   ) : (
