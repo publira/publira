@@ -10,7 +10,6 @@ import (
 	"connectrpc.com/connect/v2"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -21,22 +20,7 @@ func pagedDBEpisode(t *testing.T, env *adminDBEnv, tenant adminDBTenant) (string
 
 	seriesPublicID := createDBSeries(t, env.seriesClient(), tenant, "Page Reorder Host Series")
 	episodeID := env.episodeID(t, createDBEpisodeWithPages(t, env, tenant, seriesPublicID, 3))
-	listed, err := env.seriesClient().ListEpisodeImages(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodeImagesRequest{
-		Tenant:    tenant.tenantContext(),
-		EpisodeId: episodeID,
-	})
-	if err != nil {
-		t.Fatalf("ListEpisodeImages: %v", err)
-	}
-	return episodeID, episodeImageIDs(listed.Images)
-}
-
-func episodeImageIDs(images []*publirattypesv1.EpisodeImage) []string {
-	ids := make([]string, 0, len(images))
-	for _, image := range images {
-		ids = append(ids, image.Id)
-	}
-	return ids
+	return episodeID, episodePageIDs(t, env, tenant, episodeID)
 }
 
 // waitForEpisodeImageLockWait returns once a statement of the server is
@@ -96,7 +80,7 @@ func TestDBReorderEpisodeImagesConcurrentReordersLeaveOneOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListEpisodeImages: %v", err)
 	}
-	got := episodeImageIDs(listed.Images)
+	got := imageIDs(listed.Images)
 	if !slices.Equal(got, candidates[0]) && !slices.Equal(got, candidates[1]) {
 		t.Fatalf("pages after both reorders = %v, want %v or %v", got, candidates[0], candidates[1])
 	}
@@ -191,7 +175,57 @@ func TestDBReorderEpisodeImagesRefusesAPageDeletedAfterItsListing(t *testing.T) 
 	if err != nil {
 		t.Fatalf("ListEpisodeImages: %v", err)
 	}
-	if got, want := episodeImageIDs(listed.Images), []string{pages[0], pages[2]}; !slices.Equal(got, want) {
+	if got, want := imageIDs(listed.Images), []string{pages[0], pages[2]}; !slices.Equal(got, want) {
 		t.Fatalf("pages after the refused reorder = %v, want %v", got, want)
+	}
+}
+
+// A replacement deletes the page it replaces before its insert checks the
+// episode, so it takes the episode lock first, as a reorder does; otherwise
+// the two deadlock and one of them answers an internal error.
+func TestDBReorderEpisodeImagesAndAConcurrentReplaceDoNotDeadlock(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	episodeID, _ := pagedDBEpisode(t, env, tenant)
+
+	for round := range 10 {
+		pages := episodePageIDs(t, env, tenant, episodeID)
+		var reorderErr, replaceErr error
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			_, reorderErr = client.ReorderEpisodeImages(ctx, &publiraadminv1.ReorderEpisodeImagesRequest{
+				Tenant:    tenant.tenantContext(),
+				EpisodeId: episodeID,
+				ImageIds:  []string{pages[2], pages[1], pages[0]},
+			})
+		})
+		wg.Go(func() {
+			_, replaceErr = client.ReplaceEpisodeImage(ctx, &publiraadminv1.ReplaceEpisodeImageRequest{
+				Tenant:      tenant.tenantContext(),
+				EpisodeId:   episodeID,
+				ImageId:     pages[1],
+				Filename:    "002.png",
+				ContentType: "image/png",
+				Data:        oneByOnePNG,
+			})
+		})
+		wg.Wait()
+
+		if replaceErr != nil {
+			t.Fatalf("round %d: ReplaceEpisodeImage: %v", round, replaceErr)
+		}
+		// The reorder names the replaced page, so after the replacement it is
+		// refused for that; it never fails for any other reason.
+		switch connect.CodeOf(reorderErr) {
+		case connect.CodeInvalidArgument, connect.CodeFailedPrecondition:
+		default:
+			if reorderErr != nil {
+				t.Fatalf("round %d: ReorderEpisodeImages: %v", round, reorderErr)
+			}
+		}
 	}
 }

@@ -4121,9 +4121,10 @@ type Querier interface {
 	// with the whole list, and nothing in this transaction changes them.
 	LockCreatorRolesForTenant(ctx context.Context, tenantID uuid.UUID) ([]LockCreatorRolesForTenantRow, error)
 	// Lock the episode row so two calls that rewrite a set hanging off it — its
-	// credits — serialize. Locking the credit rows themselves would not do it: a
-	// replacement deletes and recreates the whole set, so an episode credited to
-	// nobody has no row to lock and two replacements would both write.
+	// credits, or the order of its pages — serialize. Locking the credit rows
+	// themselves would not do it: a replacement deletes and recreates the whole
+	// set, so an episode credited to nobody has no row to lock and two
+	// replacements would both write.
 	//
 	// The read of the current credits must be a separate statement, for the reason
 	// the series lock's is: READ COMMITTED freezes a statement's snapshot at its

@@ -1166,6 +1166,17 @@ func (s *adminServer) ReplaceEpisodeImage(
 	// holds commits with them.
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		q := s.queriesFor(txCtx)
+		// Taken before the delete, in the order ReorderEpisodeImages takes it.
+		// The insert's foreign key check needs a share lock on the episode, so
+		// a replacement that held the deleted page while it waited for the
+		// episode would deadlock with a reorder that holds the episode and
+		// waits for that page.
+		if _, err := q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episode.ID}); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, connect.NewError(connect.CodeNotFound, "episode not found")
+			}
+			return nil, s.internalDBError(ctx, "failed to lock episode for replace image", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		}
 		displayOrder, err := q.DeleteEpisodeImageByIDForEpisode(txCtx, dbmodels.DeleteEpisodeImageByIDForEpisodeParams{
 			TenantID:  tenant.ID,
 			ID:        imageID,
