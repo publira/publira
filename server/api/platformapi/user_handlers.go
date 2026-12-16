@@ -33,16 +33,17 @@ func tenantIDs(publicID string) []string {
 	return []string{publicID}
 }
 
-func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenantPublicID, tenantName string) *publirasplatformv1.EndUser {
+func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenantPublicID, tenantName string, tenantMember bool) *publirasplatformv1.EndUser {
 	return &publirasplatformv1.EndUser{
-		Id:         id.String(),
-		PublicId:   publicID,
-		Name:       name,
-		Email:      email,
-		Status:     status,
-		CreatedAt:  createdAt.UTC().Format("2006-01-02T15:04:05Z"),
-		TenantIds:  tenantIDs(tenantPublicID),
-		TenantName: tenantName,
+		Id:           id.String(),
+		PublicId:     publicID,
+		Name:         name,
+		Email:        email,
+		Status:       status,
+		CreatedAt:    createdAt.UTC().Format("2006-01-02T15:04:05Z"),
+		TenantIds:    tenantIDs(tenantPublicID),
+		TenantName:   tenantName,
+		TenantMember: tenantMember,
 	}
 }
 
@@ -83,8 +84,10 @@ func endUserPageFromAsc(row dbmodels.ListEndUsersAscAcrossTenantsRow) endUserPag
 	}
 }
 
+// endUserFromListRow builds the list's EndUser, which is never a tenant
+// member: the list query leaves those accounts out.
 func endUserFromListRow(u endUserPageRow) *publirasplatformv1.EndUser {
-	return newEndUser(u.id, u.publicID, u.name, u.email, u.status, u.createdAt, u.tenantPublicID, u.tenantName)
+	return newEndUser(u.id, u.publicID, u.name, u.email, u.status, u.createdAt, u.tenantPublicID, u.tenantName, false)
 }
 
 func (s *platformServer) endUserTenant(ctx context.Context, userID uuid.UUID) (publicID, name string, err error) {
@@ -142,15 +145,29 @@ func (s *platformServer) ensureManageableEndUser(ctx context.Context, userID uui
 		return dbmodels.User{}, connect.NewError(connect.CodeNotFound, "user not found")
 	}
 
-	tenantRoles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: user.TenantID.UUID, UserID: user.ID})
+	member, err := s.isTenantMember(ctx, user.TenantID, user.ID)
 	if err != nil {
-		return dbmodels.User{}, s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", user.ID.String())
+		return dbmodels.User{}, err
 	}
-	if len(tenantRoles) > 0 {
+	if member {
 		return dbmodels.User{}, connect.NewError(connect.CodePermissionDenied, "cannot operate tenant member users")
 	}
 
 	return user, nil
+}
+
+// isTenantMember reports whether the user holds a role on tenantID, which
+// makes the account one that only the tenant manages. EndUser.tenant_member
+// reports it from here, so it answers what ensureManageableEndUser refuses.
+func (s *platformServer) isTenantMember(ctx context.Context, tenantID uuid.NullUUID, userID uuid.UUID) (bool, error) {
+	if !tenantID.Valid {
+		return false, nil
+	}
+	tenantRoles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID.UUID, UserID: userID})
+	if err != nil {
+		return false, s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", userID.String())
+	}
+	return len(tenantRoles) > 0, nil
 }
 
 // parseUserIDs reads the user_ids filter, refusing a value that is not a
@@ -376,9 +393,13 @@ func (s *platformServer) GetEndUser(
 	if err != nil {
 		return nil, err
 	}
+	member, err := s.isTenantMember(ctx, user.TenantID, user.ID)
+	if err != nil {
+		return nil, err
+	}
 
 	return &publirasplatformv1.GetEndUserResponse{
-		User: newEndUser(user.ID, user.PublicID, user.Name, user.Email, user.Status, user.CreatedAt, tenantPublicID, tenantName),
+		User: newEndUser(user.ID, user.PublicID, user.Name, user.Email, user.Status, user.CreatedAt, tenantPublicID, tenantName, member),
 	}, nil
 }
 
@@ -434,7 +455,9 @@ func (s *platformServer) SuspendEndUser(
 	}
 
 	return &publirasplatformv1.SuspendEndUserResponse{
-		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName),
+		// ensureManageableEndUser let the account through, so it holds no
+		// tenant role.
+		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName, false),
 	}, nil
 }
 
@@ -484,7 +507,9 @@ func (s *platformServer) UnsuspendEndUser(
 	}
 
 	return &publirasplatformv1.UnsuspendEndUserResponse{
-		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName),
+		// ensureManageableEndUser let the account through, so it holds no
+		// tenant role.
+		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName, false),
 	}, nil
 }
 

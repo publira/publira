@@ -36,7 +36,12 @@ type EndUser struct {
 	TenantName string `protobuf:"bytes,7,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
 	// The user's primary key, which every request that changes a user addresses
 	// it by.
-	Id            string `protobuf:"bytes,8,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,8,opt,name=id,proto3" json:"id,omitempty"`
+	// True when the account holds a role on its tenant. Only the tenant manages
+	// such an account: SuspendEndUser, UnsuspendEndUser, and DeleteEndUser
+	// refuse it with permission_denied. ListEndUsers leaves these accounts out,
+	// so it is false on every account the list returns.
+	TenantMember  bool `protobuf:"varint,9,opt,name=tenant_member,json=tenantMember,proto3" json:"tenant_member,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,6 +130,13 @@ func (x *EndUser) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *EndUser) GetTenantMember() bool {
+	if x != nil {
+		return x.TenantMember
+	}
+	return false
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -672,7 +684,7 @@ var File_publira_platform_v1_user_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xd7\x01\n" +
+	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xfc\x01\n" +
 	"\aEndUser\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -684,7 +696,8 @@ const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"tenant_ids\x18\x06 \x03(\tR\ttenantIds\x12\x1f\n" +
 	"\vtenant_name\x18\a \x01(\tR\n" +
 	"tenantName\x12\x0e\n" +
-	"\x02id\x18\b \x01(\tR\x02id\"\xc1\x02\n" +
+	"\x02id\x18\b \x01(\tR\x02id\x12#\n" +
+	"\rtenant_member\x18\t \x01(\bR\ftenantMember\"\xc1\x02\n" +
 	"\x13ListEndUsersRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12#\n" +
 	"\rcreated_after\x18\x03 \x01(\tR\fcreatedAfter\x12\x16\n" +
