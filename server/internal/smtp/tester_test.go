@@ -160,10 +160,62 @@ func TestBuildMessageFallsBackToTheSettingsReplyTo(t *testing.T) {
 	if got := parsed.Header.Get("Reply-To"); got != "desk@example.com" {
 		t.Errorf("Reply-To = %q, want the settings' address", got)
 	}
-	for _, name := range []string{"Message-ID", "In-Reply-To", "References", "List-Unsubscribe"} {
+	for _, name := range []string{"In-Reply-To", "References", "List-Unsubscribe"} {
 		if got := parsed.Header.Get(name); got != "" {
 			t.Errorf("%s = %q, want no header for a mail that names none", name, got)
 		}
+	}
+}
+
+func TestBuildMessageWritesADateAndAMessageIDOnEveryMail(t *testing.T) {
+	tests := map[string]struct {
+		from       string
+		wantDomain string
+	}{
+		"an ascii domain":   {from: "from@aoto.example.test", wantDomain: "@aoto.example.test>"},
+		"a unicode domain":  {from: "from@例え.テスト", wantDomain: "@xn--r8jz45g.xn--zckzah>"},
+		"a domain literal":  {from: "from@[192.0.2.1]", wantDomain: "@[192.0.2.1]>"},
+		"a quoted local at": {from: `"a@b"@aoto.example.test`, wantDomain: "@aoto.example.test>"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			settings := emailsettings.SMTPSettings{FromAddress: tc.from}
+			email := RenderedEmail{Subject: "Verify your email", Text: "Open the link."}
+			before := time.Now().Truncate(time.Second)
+			message, err := buildMessage(settings, "to@example.com", email)
+			if err != nil {
+				t.Fatalf("buildMessage: %v", err)
+			}
+			after := time.Now()
+
+			parsed, err := mail.ReadMessage(strings.NewReader(message))
+			if err != nil {
+				t.Fatalf("ReadMessage: %v", err)
+			}
+			date, err := parsed.Header.Date()
+			if err != nil {
+				t.Fatalf("Date = %q: %v", parsed.Header.Get("Date"), err)
+			}
+			if date.Before(before) || date.After(after) {
+				t.Errorf("Date = %v, want the time the mail was built", date)
+			}
+			id := parsed.Header.Get("Message-ID")
+			if !strings.HasPrefix(id, "<") || !strings.HasSuffix(id, tc.wantDomain) || !ValidMessageID(strings.Trim(id, "<>")) {
+				t.Fatalf("Message-ID = %q, want a msg-id ending in %q", id, tc.wantDomain)
+			}
+
+			again, err := buildMessage(settings, "to@example.com", email)
+			if err != nil {
+				t.Fatalf("buildMessage: %v", err)
+			}
+			parsedAgain, err := mail.ReadMessage(strings.NewReader(again))
+			if err != nil {
+				t.Fatalf("ReadMessage: %v", err)
+			}
+			if got := parsedAgain.Header.Get("Message-ID"); got == id {
+				t.Errorf("Message-ID = %q on two mails, want one of its own on each", got)
+			}
+		})
 	}
 }
 

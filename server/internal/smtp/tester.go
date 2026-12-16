@@ -20,6 +20,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/idna"
+
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -47,9 +49,10 @@ type RenderedEmail struct {
 	// of the SMTP settings in charge, which is every mail that names none.
 	ReplyTo string
 	// MessageID, InReplyTo and References place the mail in a thread. Each is
-	// an RFC 5322 msg-id without its angle brackets, and an empty one leaves its
-	// header out: the server that relays a mail with no Message-ID adds one of
-	// its own, which nobody here can answer to.
+	// an RFC 5322 msg-id without its angle brackets. An empty InReplyTo or
+	// References leaves its header out, and an empty MessageID gets one
+	// generated under the From address's domain, which nothing stores and so
+	// no answer can be matched to.
 	MessageID  string
 	InReplyTo  string
 	References []string
@@ -235,10 +238,22 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 	if settings.FromName != "" {
 		from = (&mail.Address{Name: settings.FromName, Address: settings.FromAddress}).String()
 	}
+	messageID := email.MessageID
+	if messageID == "" {
+		if messageID, err = newMessageID(settings.FromAddress); err != nil {
+			return "", err
+		}
+	}
+	// Date and Message-ID are written for every mail rather than left to the
+	// relay: RFC 5322 requires the first and recommends the second, receivers'
+	// filters score a mail without them down, and whether a relay adds them is
+	// its configuration's choice, which for a tenant's own server is not ours.
 	headers := []string{
+		fmt.Sprintf("Date: %s", time.Now().Format(time.RFC1123Z)),
 		fmt.Sprintf("From: %s", from),
 		fmt.Sprintf("To: %s", recipient),
 		fmt.Sprintf("Subject: %s", mime.QEncoding.Encode("UTF-8", email.Subject)),
+		fmt.Sprintf("Message-ID: <%s>", messageID),
 		"MIME-Version: 1.0",
 	}
 	switch {
@@ -246,9 +261,6 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 		headers = append(headers, fmt.Sprintf("Reply-To: %s", email.ReplyTo))
 	case settings.ReplyTo != "":
 		headers = append(headers, fmt.Sprintf("Reply-To: %s", settings.ReplyTo))
-	}
-	if email.MessageID != "" {
-		headers = append(headers, fmt.Sprintf("Message-ID: <%s>", email.MessageID))
 	}
 	if email.InReplyTo != "" {
 		headers = append(headers, fmt.Sprintf("In-Reply-To: <%s>", email.InReplyTo))
@@ -293,6 +305,30 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 		"",
 	}
 	return strings.Join(headers, "\r\n") + "\r\n\r\n" + strings.Join(parts, "\r\n"), nil
+}
+
+// newMessageID generates a msg-id, without its angle brackets, under the
+// domain of from, so the id is unique to a host the sender answers for as RFC
+// 5322 recommends. A domain in Unicode is written in its ASCII form, since a
+// msg-id is ASCII.
+func newMessageID(from string) (string, error) {
+	at := strings.LastIndexByte(from, '@')
+	if at < 0 {
+		return "", fmt.Errorf("%q has no domain to generate a message id under", from)
+	}
+	domain := from[at+1:]
+	if ascii, err := idna.Lookup.ToASCII(domain); err == nil {
+		domain = ascii
+	}
+	raw := make([]byte, 16)
+	if _, err := crand.Read(raw); err != nil {
+		return "", err
+	}
+	id := hex.EncodeToString(raw) + "@" + domain
+	if !ValidMessageID(id) {
+		return "", fmt.Errorf("%q has no domain to generate a message id under", from)
+	}
+	return id, nil
 }
 
 // validateMailHeaders refuses a per-mail header that would break the header

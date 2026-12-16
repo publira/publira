@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/publira/publira/server/internal/auditlog"
@@ -43,6 +44,19 @@ func settingsFor(server *testutil.SMTPServer) emailsettings.SMTPSettings {
 		FromAddress: "no-reply@example.com",
 		ReplyTo:     "support@example.com",
 	}
+}
+
+// withoutPerMailHeaders drops the Date and Message-ID lines from message,
+// which every mail gets one of its own of.
+func withoutPerMailHeaders(message string) string {
+	lines := strings.Split(message, "\r\n")
+	kept := lines[:0]
+	for _, line := range lines {
+		if !strings.HasPrefix(line, "Date: ") && !strings.HasPrefix(line, "Message-ID: ") {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\r\n")
 }
 
 // The Platform Console tests the settings on its form, and publiractl smtp test
@@ -87,7 +101,7 @@ func TestTheConsoleAndTheSavedSettingsSendTheSameTestMessage(t *testing.T) {
 	if len(messages) != 2 {
 		t.Fatalf("messages = %d, want 2", len(messages))
 	}
-	if messages[0] != messages[1] {
+	if withoutPerMailHeaders(messages[0]) != withoutPerMailHeaders(messages[1]) {
 		t.Fatalf("the console sent\n%q\nand the saved settings sent\n%q", messages[0], messages[1])
 	}
 
