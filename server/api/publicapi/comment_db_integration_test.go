@@ -582,6 +582,64 @@ func TestDBWithdrawEpisodeCommentIsTheAuthorsOwn(t *testing.T) {
 	}
 }
 
+// A post or a withdrawal that changes an episode's public comment list owes the
+// drop of the storefront's cached copy of it, whichever client made the call:
+// the storefront's own actions drop the tag, and the mobile app calls this API
+// directly. A post held for approval and the withdrawal of a comment that was
+// not on the list leave the list as it was, and owe nothing.
+//
+// Not parallel: recording invalidations reads a web app's URL from the
+// environment.
+func TestDBCommentWritesOweTheCommentListDropOnlyWhenTheListChanges(t *testing.T) {
+	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, db *sql.DB) {
+		api.reval = recordingRequester(t, db)
+	})
+	fixture := seedCommentFixture(t, env, "RVL")
+	tenant, author, episode := fixture.tenant, fixture.member, fixture.episode
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "RVLSTAFF", "rvl-staff@example.com", "Moderator")
+
+	tag := commentListRevalidateTags(tenant.ID, episode.PublicID)[0]
+	withdraw := func(commentID string) {
+		t.Helper()
+		if _, err := env.commentClient().WithdrawEpisodeComment(testutil.WithBearer(context.Background(), tokenFor(t, tenant, author)), &publirav1.WithdrawEpisodeCommentRequest{
+			Tenant:    tenantContext(tenant),
+			CommentId: commentID,
+		}); err != nil {
+			t.Fatalf("WithdrawEpisodeComment %s: %v", commentID, err)
+		}
+	}
+
+	env.setCommentMode(t, tenant.ID, "approval_required")
+	pending := env.mustPostComment(t, tenant, author, episode.ID.String(), "Wait for a moderator.")
+	if got := env.revalidatedTagCount(t, tenant, tag); got != 0 {
+		t.Fatalf("invalidations of %s after a post awaiting approval = %d, want 0", tag, got)
+	}
+	withdraw(pending.Id)
+	if got := env.revalidatedTagCount(t, tenant, tag); got != 0 {
+		t.Fatalf("invalidations of %s after withdrawing a comment awaiting approval = %d, want 0", tag, got)
+	}
+
+	env.setCommentMode(t, tenant.ID, "immediate")
+	published := env.mustPostComment(t, tenant, author, episode.ID.String(), "Read this right away.")
+	if got := env.revalidatedTagCount(t, tenant, tag); got != 1 {
+		t.Fatalf("invalidations of %s after a published post = %d, want 1", tag, got)
+	}
+	withdraw(published.Id)
+	if got := env.revalidatedTagCount(t, tenant, tag); got != 2 {
+		t.Fatalf("invalidations of %s after withdrawing a published comment = %d, want 2", tag, got)
+	}
+
+	// A comment staff removed was published once, and is off the list all the
+	// same, so its withdrawal owes nothing either.
+	removed := env.mustPostComment(t, tenant, author, episode.ID.String(), "This one is taken down.")
+	env.hideComment(t, tenant, staff, removed.PublicId)
+	before := env.revalidatedTagCount(t, tenant, tag)
+	withdraw(removed.Id)
+	if got := env.revalidatedTagCount(t, tenant, tag); got != before {
+		t.Fatalf("invalidations of %s after withdrawing a removed comment = %d, want %d", tag, got, before)
+	}
+}
+
 func TestDBEpisodeCommentsAreTenantIsolated(t *testing.T) {
 	t.Parallel()
 

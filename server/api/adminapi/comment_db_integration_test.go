@@ -107,7 +107,7 @@ func (f commentModerationFixture) seedComment(t *testing.T, publicID, status str
 
 // withdrawComment takes a comment down as its own author does, which is the one
 // transition no moderator can make and the one no moderator can undo.
-func (f commentModerationFixture) withdrawComment(t *testing.T, commentID uuid.UUID) dbmodels.EpisodeComment {
+func (f commentModerationFixture) withdrawComment(t *testing.T, commentID uuid.UUID) dbmodels.WithdrawEpisodeCommentForUserRow {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
