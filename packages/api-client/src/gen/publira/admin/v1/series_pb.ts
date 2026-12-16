@@ -2244,8 +2244,9 @@ export const SubmitEpisodeForReviewResponseSchema: GenMessage<SubmitEpisodeForRe
 /**
  * Approves the episode's open round. An episode whose time has already passed
  * is published at once, as UpdateEpisodePublishSchedule publishes one, and the
- * rest at their time. One with no pages stays scheduled, and is published once
- * its first page is uploaded.
+ * rest at their time. One with no pages stays scheduled, and since uploading
+ * a page to an approved episode takes the approval back, as any change after
+ * approval does, it needs approving again once its pages are there.
  *
  * @generated from message publira.admin.v1.ApproveEpisodeRequest
  */

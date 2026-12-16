@@ -4079,8 +4079,9 @@ func (x *SubmitEpisodeForReviewResponse) GetEpisode() *v1.Episode {
 
 // Approves the episode's open round. An episode whose time has already passed
 // is published at once, as UpdateEpisodePublishSchedule publishes one, and the
-// rest at their time. One with no pages stays scheduled, and is published once
-// its first page is uploaded.
+// rest at their time. One with no pages stays scheduled, and since uploading
+// a page to an approved episode takes the approval back, as any change after
+// approval does, it needs approving again once its pages are there.
 type ApproveEpisodeRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
