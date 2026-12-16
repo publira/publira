@@ -18,6 +18,7 @@ import {
 } from "#components/tenant-role-gate";
 import {
   auditLogCsvPath,
+  findAuditActor,
   listAuditActorCandidates,
   listAuditLogs,
 } from "#lib/audit";
@@ -108,24 +109,28 @@ const AuditLogsContent = async ({
   const filters = parseAuditLogFilters(sp, allowedActionValues);
   const locale = await getLocale();
 
-  const [t, result, actorCandidatesResult, timeZone] = await Promise.all([
-    getMessagesFor(locale),
-    listAuditLogs(tenantId, locale, {
-      action: filters.action,
-      actorUserPublicId: filters.actor,
-      createdFrom: filters.from,
-      createdTo: filters.to,
-      limit: pageSize,
-      token: filters.token,
-    }),
-    listAuditActorCandidates(tenantId, locale, {
-      limit: 100,
-      query: filters.actor,
-    }),
-    getTenantDisplayTimeZone(tenantId),
-  ]);
+  const [result, actorCandidatesResult, appliedActorResult, timeZone] =
+    await Promise.all([
+      listAuditLogs(tenantId, locale, {
+        action: filters.action,
+        actorUserPublicId: filters.actor,
+        createdFrom: filters.from,
+        createdTo: filters.to,
+        limit: pageSize,
+        token: filters.token,
+      }),
+      listAuditActorCandidates(tenantId, locale, { limit: 100 }),
+      filters.actor
+        ? findAuditActor(tenantId, locale, filters.actor)
+        : undefined,
+      getTenantDisplayTimeZone(tenantId),
+    ]);
 
-  await redirectToLoginIfSessionRejected(result, actorCandidatesResult);
+  await redirectToLoginIfSessionRejected(
+    result,
+    actorCandidatesResult,
+    ...(appliedActorResult ? [appliedActorResult] : [])
+  );
 
   const exportPeriod = resolveExportPeriod(filters, timeZone);
 
@@ -149,17 +154,26 @@ const AuditLogsContent = async ({
       })
     : "";
 
-  const actorItems = actorCandidatesResult.ok
-    ? actorCandidatesResult.actors.map((actor) => ({
-        label: actor.name
-          ? t("admin.audit.actor_option", {
-              id: actor.publicId,
-              name: actor.name,
-            })
-          : actor.publicId,
-        value: actor.publicId,
-      }))
-    : [];
+  // An actor who is no longer a member is still named by the entries the
+  // filter found, and by the public ID alone when it found none.
+  const appliedActor = filters.actor
+    ? (appliedActorResult?.actor ?? {
+        name:
+          result.auditLogs.find(
+            (item) => item.actorUserPublicId === filters.actor
+          )?.actorName ?? "",
+        publicId: filters.actor,
+        role: "",
+      })
+    : undefined;
+
+  let actorLoadErrorMessage: string | undefined;
+
+  if (!actorCandidatesResult.ok) {
+    actorLoadErrorMessage = actorCandidatesResult.message;
+  } else if (appliedActorResult && !appliedActorResult.ok) {
+    actorLoadErrorMessage = appliedActorResult.message;
+  }
 
   return (
     <ConsoleSection.Stack>
@@ -231,8 +245,10 @@ const AuditLogsContent = async ({
             </Field.Label>
             <Field.Content>
               <ActorFilterCombobox
-                defaultValue={filters.actor}
-                items={actorItems}
+                candidates={actorCandidatesResult.actors}
+                defaultActor={appliedActor}
+                key={filters.actor}
+                loadErrorMessage={actorLoadErrorMessage}
               />
             </Field.Content>
           </Field.Root>

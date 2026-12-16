@@ -507,6 +507,7 @@
       },
       "list_failed": "Could not load the audit log. Please try again later.",
       "filter_invalid": "One of the filters is not valid. Check what you entered.",
+      "actor_list_failed": "Could not load the actors to choose from. Please try again later.",
       "columns": {
         "created_at": "Date and time",
         "actor": "Actor",
@@ -521,9 +522,14 @@
         "actor": "Actor",
         "actor_placeholder": "Search actors",
         "actor_empty": "No actor matches.",
+        "actor_searching": "Searching…",
         "apply": "Apply",
         "reset": "Reset",
-        "actor_remove": "Remove actor"
+        "actor_remove": "Remove actor",
+        "validation": {
+          "actor_query_too_long": "Shorten the search to {$count} characters or fewer.",
+          "tenant_missing": "The tenant ID is missing."
+        }
       },
       "export": {
         "button": "Download CSV",

@@ -7,11 +7,13 @@ const {
   mockGetAccessToken,
   mockGetTenantDisplayTimeZone,
   mockListAuditLogs,
+  mockListTenantUsers,
 } = vi.hoisted(() => ({
   mockExportAuditLogs: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetTenantDisplayTimeZone: vi.fn(),
   mockListAuditLogs: vi.fn(),
+  mockListTenantUsers: vi.fn(),
 }));
 
 vi.mock("./session", () => ({
@@ -27,6 +29,9 @@ vi.mock("./api", () => ({
     audit: {
       exportAuditLogs: mockExportAuditLogs,
       listAuditLogs: mockListAuditLogs,
+    },
+    users: {
+      listTenantUsers: mockListTenantUsers,
     },
   },
   withSessionHeaders: (sessionId: string) => ({
@@ -283,6 +288,68 @@ describe("exportAuditLogs", () => {
 
     await expect(exportAuditLogs("TENANT001", january)).rejects.toThrow(
       "database down"
+    );
+  });
+});
+
+describe("findAuditActor", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("answers the member whose public ID it is, not one whose name merely holds it", async () => {
+    mockListTenantUsers.mockResolvedValueOnce({
+      users: [
+        { name: "Fan of USER001", publicId: "USER777", role: "tenant_editor" },
+        { name: "Member One", publicId: "USER001", role: "tenant_admin" },
+      ],
+    });
+
+    const { findAuditActor } = await import("./audit");
+
+    await expect(findAuditActor("TENANT001", "en", "USER001")).resolves.toEqual(
+      {
+        actor: {
+          name: "Member One",
+          publicId: "USER001",
+          role: "tenant_admin",
+        },
+        ok: true,
+      }
+    );
+    expect(mockListTenantUsers).toHaveBeenCalledWith(
+      { limit: 100, query: "USER001", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("answers no member for a public ID no current member holds", async () => {
+    mockListTenantUsers.mockResolvedValueOnce({ users: [] });
+
+    const { findAuditActor } = await import("./audit");
+
+    await expect(findAuditActor("TENANT001", "en", "GONE001")).resolves.toEqual(
+      { actor: undefined, ok: true }
+    );
+  });
+
+  it("reports a read the API refused as a failure, not as no member", async () => {
+    mockListTenantUsers.mockRejectedValueOnce(
+      new ConnectError("not set up", Code.FailedPrecondition)
+    );
+
+    const { findAuditActor } = await import("./audit");
+
+    await expect(findAuditActor("TENANT001", "en", "USER001")).resolves.toEqual(
+      {
+        actor: undefined,
+        message:
+          "Could not load the actors to choose from. Please try again later.",
+        ok: false,
+        requiresSignIn: false,
+      }
     );
   });
 });

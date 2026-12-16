@@ -507,6 +507,7 @@
       },
       "list_failed": "감사 로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "filter_invalid": "필터 조건에 잘못된 값이 있습니다. 입력한 내용을 확인해 주세요.",
+      "actor_list_failed": "선택할 수 있는 실행자를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "columns": {
         "created_at": "일시",
         "actor": "실행자",
@@ -521,9 +522,14 @@
         "actor": "실행자",
         "actor_placeholder": "실행자 검색",
         "actor_empty": "일치하는 실행자가 없습니다.",
+        "actor_searching": "검색 중…",
         "apply": "적용",
         "reset": "초기화",
-        "actor_remove": "실행자 선택 해제"
+        "actor_remove": "실행자 선택 해제",
+        "validation": {
+          "actor_query_too_long": "검색어는 {$count}자 이내로 입력하세요.",
+          "tenant_missing": "테넌트 ID를 찾을 수 없습니다."
+        }
       },
       "export": {
         "button": "CSV 다운로드",

@@ -92,3 +92,60 @@ describe("Combobox onSearch", () => {
     expect(onSearch).toHaveBeenCalledWith("app");
   });
 });
+
+const SearchingMulti = ({
+  onSearch,
+  searchItems,
+}: {
+  onSearch: (query: string) => void;
+  searchItems: readonly MultiCombobox.Item[];
+}) => (
+  <MultiCombobox.Root
+    items={searchItems}
+    onSearch={onSearch}
+    onValueChange={vi.fn()}
+    value={[]}
+  >
+    <MultiCombobox.InputGroup>
+      <MultiCombobox.Chips>
+        {() => <MultiCombobox.Input aria-label="Actors" />}
+      </MultiCombobox.Chips>
+    </MultiCombobox.InputGroup>
+    <MultiCombobox.Popup>
+      <MultiCombobox.Empty>No matching items.</MultiCombobox.Empty>
+      <MultiCombobox.Items />
+    </MultiCombobox.Popup>
+  </MultiCombobox.Root>
+);
+
+describe("MultiCombobox onSearch", () => {
+  it("passes the typed text to onSearch", () => {
+    const onSearch = vi.fn();
+    render(<SearchingMulti onSearch={onSearch} searchItems={items} />);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Actors" }), {
+      target: { value: "app" },
+    });
+
+    expect(onSearch).toHaveBeenCalledWith("app");
+  });
+
+  it("offers what the search found even when its label does not hold the text", async () => {
+    render(
+      <SearchingMulti
+        onSearch={vi.fn()}
+        searchItems={[{ label: "Ada (USER001)", value: "USER001" }]}
+      />
+    );
+
+    const input = screen.getByRole("combobox", { name: "Actors" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.change(input, {
+      target: { value: "ada@example.com" },
+    });
+
+    expect(
+      await screen.findByRole("option", { name: "Ada (USER001)" })
+    ).toBeTruthy();
+  });
+});

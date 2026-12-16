@@ -157,6 +157,21 @@ const mapAuditActorCandidate = (
   role: item.role,
 });
 
+const mapActorCandidatesErrorToMessage = async (
+  cause: unknown,
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  return rpcErrorMessage(cause, t("admin.audit.actor_list_failed"), {
+    locale,
+  });
+};
+
+/**
+ * The tenant's members the actor filter offers, newest first, narrowed to
+ * those whose public ID, name, or email contains `query` when it is not empty.
+ */
 export const listAuditActorCandidates = async (
   tenantId: string,
   locale: Locale,
@@ -199,11 +214,53 @@ export const listAuditActorCandidates = async (
 
     return {
       actors: [],
-      message: await mapErrorToMessage(error, locale),
+      message: await mapActorCandidatesErrorToMessage(error, locale),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
     };
   }
+};
+
+export type FindAuditActorResult =
+  | { ok: true; actor: AuditActorCandidate | undefined }
+  | {
+      ok: false;
+      actor: undefined;
+      message: string;
+      /** The API rejected the session — the page raises the login redirect. */
+      requiresSignIn: boolean;
+    };
+
+/**
+ * The member whose public ID is `publicId`, or `undefined` when nobody of the
+ * tenant's current members holds it — a former member, or a deleted account,
+ * whose entries the log still keeps.
+ *
+ * The search also matches names and email addresses that merely contain the
+ * ID, so the one member it names is picked out by an exact match.
+ */
+export const findAuditActor = async (
+  tenantId: string,
+  locale: Locale,
+  publicId: string
+): Promise<FindAuditActorResult> => {
+  const result = await listAuditActorCandidates(tenantId, locale, {
+    query: publicId,
+  });
+
+  if (!result.ok) {
+    return {
+      actor: undefined,
+      message: result.message,
+      ok: false,
+      requiresSignIn: result.requiresSignIn,
+    };
+  }
+
+  return {
+    actor: result.actors.find((actor) => actor.publicId === publicId),
+    ok: true,
+  };
 };
 
 export const listAuditLogs = async (

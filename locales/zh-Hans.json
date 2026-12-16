@@ -507,6 +507,7 @@
       },
       "list_failed": "无法加载审计日志。请稍后再试。",
       "filter_invalid": "某个筛选条件无效。请检查您输入的内容。",
+      "actor_list_failed": "无法加载可选择的操作者。请稍后再试。",
       "columns": {
         "created_at": "日期和时间",
         "actor": "操作者",
@@ -521,9 +522,14 @@
         "actor": "操作者",
         "actor_placeholder": "搜索操作者",
         "actor_empty": "没有匹配的操作者。",
+        "actor_searching": "正在搜索…",
         "apply": "应用",
         "reset": "重置",
-        "actor_remove": "移除操作者"
+        "actor_remove": "移除操作者",
+        "validation": {
+          "actor_query_too_long": "搜索内容请控制在{$count}个字符以内。",
+          "tenant_missing": "缺少租户ID。"
+        }
       },
       "export": {
         "button": "下载CSV",
