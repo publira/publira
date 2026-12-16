@@ -2,7 +2,6 @@
 
 import { cn } from "@publira/utils";
 import Image from "next/image";
-import { useCallback } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
 
@@ -17,33 +16,22 @@ interface EyeCatchVariantSelectorProps {
   disabled?: boolean;
   localPreviewUrl: string;
   onImageClick: () => void;
-  onSelectVariantType: (typeKey: string) => void;
-  selectedVariantType: string | null;
   variants: EyeCatchVariantItem[];
 }
 
+/**
+ * The saved eye-catch in each of its ratios, as one button that picks the
+ * file replacing all of them: the form saves one image for every ratio, so no
+ * single ratio is offered on its own here. Replacing one ratio alone is
+ * `EyeCatchAspectImages`.
+ */
 export const EyeCatchVariantSelector = ({
   disabled = false,
   localPreviewUrl,
   onImageClick,
-  onSelectVariantType,
-  selectedVariantType,
   variants,
 }: EyeCatchVariantSelectorProps) => {
   const t = useClientMessages();
-
-  const handleButtonClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      const { typeKey } = event.currentTarget.dataset;
-
-      if (typeKey) {
-        onSelectVariantType(typeKey);
-      }
-
-      onImageClick();
-    },
-    [onImageClick, onSelectVariantType]
-  );
 
   const variantsByType = new Map<string, typeof variants>();
 
@@ -72,9 +60,14 @@ export const EyeCatchVariantSelector = ({
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <button
+      aria-label={t("admin.eye_catch.select_aria")}
+      className="group grid w-full cursor-pointer gap-3 disabled:pointer-events-none disabled:opacity-50 sm:grid-cols-2"
+      disabled={disabled}
+      onClick={onImageClick}
+      type="button"
+    >
       {displayGroups.map(([typeKey, typeVariants]) => {
-        const isSelected = selectedVariantType === typeKey;
         const aspectName = eyeCatchAspectName(t, typeKey);
 
         const variantAlt = t("admin.eye_catch.variant_alt", {
@@ -90,26 +83,15 @@ export const EyeCatchVariantSelector = ({
         const sourcesToRender = typeVariants.slice(0, -1).toReversed();
 
         return (
-          <button
-            className={cn(
-              "grid cursor-pointer gap-2 border p-2 transition-colors duration-state ease-state",
-              isSelected
-                ? "border-blue-500 bg-blue-50"
-                : "border-border/60 hover:border-blue-300",
-              "disabled:pointer-events-none disabled:opacity-50"
-            )}
-            data-type-key={typeKey}
-            disabled={disabled}
+          <span
+            className="grid gap-2 border border-border/60 p-2 transition-colors duration-state ease-state group-hover:border-blue-300"
             key={typeKey}
-            onClick={handleButtonClick}
-            type="button"
           >
-            <p className="text-xs text-muted-foreground">{aspectName}</p>
-            <div
+            <span className="text-xs text-muted-foreground">{aspectName}</span>
+            <span
               className={cn(
-                "relative overflow-hidden rounded-surface border bg-muted/40",
-                eyeCatchAspectClassName(typeKey),
-                isSelected ? "border-blue-500" : "border-border/50"
+                "relative block overflow-hidden rounded-surface border border-border/50 bg-muted/40",
+                eyeCatchAspectClassName(typeKey)
               )}
             >
               {localPreviewUrl ? (
@@ -146,10 +128,10 @@ export const EyeCatchVariantSelector = ({
                   />
                 </picture>
               )}
-            </div>
-          </button>
+            </span>
+          </span>
         );
       })}
-    </div>
+    </button>
   );
 };

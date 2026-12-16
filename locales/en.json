@@ -1566,8 +1566,8 @@
       "pending_delete": "Marked for deletion. Selecting an image replaces it.",
       "delete_current": "Delete the current cover image",
       "undo_delete": "Undo the deletion",
-      "description": "Click a variant image to replace it. Choosing delete leaves the image unset. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px.",
-      "description_required": "Click a variant image to replace it. A banner always keeps an image, so there is no removing it. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 1600x900px.",
+      "description": "Click the image to choose a new one; saving it replaces every ratio. Choosing delete leaves the image unset. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px.",
+      "description_required": "Click the image to choose a new one; saving it replaces every ratio. A banner always keeps an image, so there is no removing it. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 1600x900px.",
       "variants_empty": "No image has been registered yet.",
       "variant_alt": "{$aspect} image",
       "aspect": {

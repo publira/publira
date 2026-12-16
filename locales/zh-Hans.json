@@ -1566,8 +1566,8 @@
       "pending_delete": "已标记为删除。选择图片即可替换它。",
       "delete_current": "删除当前的封面图",
       "undo_delete": "撤销删除",
-      "description": "点击某个比例的图片即可替换它。选择删除后，图片将变为未设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片。",
-      "description_required": "点击变体图片即可替换。横幅必须始终有图片，因此无法删除。请选择不超过10MB、至少1600x900px的JPEG、PNG或WebP图片。",
+      "description": "点击图片即可选择新图片，保存后将替换全部比例。选择删除后，图片将变为未设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片。",
+      "description_required": "点击图片即可选择新图片，保存后将替换全部比例。横幅必须始终有图片，因此无法删除。请选择不超过10MB、至少1600x900px的JPEG、PNG或WebP图片。",
       "variants_empty": "尚未登记任何图片。",
       "variant_alt": "{$aspect}图片",
       "aspect": {

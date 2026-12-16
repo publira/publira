@@ -22,7 +22,7 @@ interface EyeCatchFormFieldProps {
 
 /**
  * The stateful part of a form that replaces or removes a whole eye-catch: the
- * picked file's preview, the delete toggle, and the ratio that was clicked.
+ * picked file's preview and name, and the delete toggle.
  * The form around it is composed on the server, and every control here closes
  * while its save is in flight, since the Action carries what they held.
  */
@@ -33,11 +33,14 @@ export const EyeCatchFormField = ({
 }: EyeCatchFormFieldProps) => {
   const { pending } = useFormStatus();
   const [clearEyeCatchImage, setClearEyeCatchImage] = useState(false);
-  const { show: showPreview, url: localPreviewUrl } = useObjectUrl();
 
-  const [selectedVariantType, setSelectedVariantType] = useState<string | null>(
-    null
-  );
+  const {
+    clear: clearPreview,
+    show: showPreview,
+    url: localPreviewUrl,
+  } = useObjectUrl();
+
+  const [fileName, setFileName] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -53,10 +56,14 @@ export const EyeCatchFormField = ({
 
       if (file) {
         showPreview(file);
+        setFileName(file.name);
         setClearEyeCatchImage(false);
+      } else {
+        clearPreview();
+        setFileName("");
       }
     },
-    [showPreview]
+    [clearPreview, showPreview]
   );
 
   const handleDeleteToggle = useCallback(() => {
@@ -74,14 +81,13 @@ export const EyeCatchFormField = ({
         clearable={clearable}
         clearEyeCatchImage={clearEyeCatchImage}
         disabled={pending}
+        fileName={fileName}
         fileInputRef={fileInputRef}
         hasVariants={variants.length > 0}
         localPreviewUrl={localPreviewUrl}
         onDeleteToggle={handleDeleteToggle}
         onImageFileChange={handleImageFileChange}
         onVariantImageClick={handleVariantImageClick}
-        onVariantTypeChange={setSelectedVariantType}
-        selectedVariantType={selectedVariantType}
         variants={variants}
       />
     </>

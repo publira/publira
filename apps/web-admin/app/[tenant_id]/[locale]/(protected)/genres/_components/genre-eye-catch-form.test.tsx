@@ -77,7 +77,9 @@ afterEach(() => {
 
 const imageControls = () => [
   screen.getByLabelText<HTMLInputElement>("Cover image"),
-  screen.getByRole<HTMLButtonElement>("button", { name: /Square \(1:1\)/u }),
+  screen.getByRole<HTMLButtonElement>("button", {
+    name: "Select a cover image",
+  }),
   screen.getByRole<HTMLButtonElement>("button", {
     name: "Delete the current cover image",
   }),
