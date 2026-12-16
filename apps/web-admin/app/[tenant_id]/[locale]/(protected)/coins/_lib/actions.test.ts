@@ -329,7 +329,7 @@ describe("coin settings actions", () => {
     );
   });
 
-  it("writes a new order and drops the tag even when the write failed part of the way", async () => {
+  it("writes a new order and drops the tag even when the write was refused", async () => {
     mockReorderCoinPacks.mockResolvedValueOnce({
       message: "Could not change the order of the packs.",
       ok: false,
