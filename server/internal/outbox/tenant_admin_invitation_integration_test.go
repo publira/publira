@@ -343,8 +343,8 @@ func TestTenantAdminInvitationEmailLinksTheDeploymentOrigin(t *testing.T) {
 // The handler reads the invitation within the event's tenant, so another
 // tenant's invitation is one it does not find.
 func TestTenantAdminInvitationEmailDropsAnInvitationItMustNotSend(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
 
