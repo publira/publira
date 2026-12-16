@@ -50,14 +50,6 @@ catalog:
 # the window that guards against a freshly published release.
 minimumReleaseAgeExclude:
   - "@publira/*"
-  # oxlint 1.97.0 throws in every JS plugin that calls getNodeByRangeIndex on a
-  # file with `declare global` (oxc-project/oxc#30960), which fails `pnpm check`,
-  # and 1.98.0 with the fix was published on 2026-12-14. oxlint is a lint-only
-  # development tool that ships in no build, so its fix is not held back for the
-  # window. Drop these three entries with the next oxlint update.
-  - "@oxlint/binding-*@1.98.0"
-  - "@oxlint/plugins@1.98.0"
-  - oxlint@1.98.0
 
 # @typescript-eslint/typescript-estree and eslint-plugin-sonarjs still ask for
 # minimatch ^10, and the globparts amplification in GHSA-g3hv-75wg-m249 is fixed
