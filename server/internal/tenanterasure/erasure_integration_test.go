@@ -210,6 +210,46 @@ func TestDBRunPendingFinishesAnErasureAFailedPassLeftHalfDone(t *testing.T) {
 	}
 }
 
+// An adjustment line references the line it adjusts in the same table, and
+// that foreign key takes no action on a delete, so a batch smaller than the
+// seed tenant's lines must never take an adjusted line while an adjustment of
+// it is left.
+func TestDBRunPendingErasesAdjustedRoyaltyLinesAtAnyBatchSize(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	applySeeds(ctx, t, pg.DB)
+	deleteSeedTenantAsAnOperator(ctx, t, pg)
+	seedID := tenantIDsMarked(ctx, t, pg.DB)
+	var adjustments int
+	if err := pg.DB.QueryRowContext(ctx, `
+		SELECT count(*) FROM royalty_statement_lines
+		WHERE tenant_id = ANY($1) AND adjusted_statement_id IS NOT NULL
+	`, pq.Array(seedID)).Scan(&adjustments); err != nil {
+		t.Fatalf("count the seed tenant's adjustment lines: %v", err)
+	}
+	if adjustments == 0 {
+		t.Fatal("the seed tenant has no adjustment lines, so the erasure meets no adjusted line")
+	}
+
+	summary, err := tenanterasure.RunPending(ctx, tenanterasure.Deps{
+		DB:        pg.OpenContentStatsDB(t),
+		Search:    &recordingSearch{},
+		Logger:    discard(),
+		BatchSize: 2,
+	})
+	if err != nil || summary.Erased != 1 || summary.Failed != 0 {
+		t.Fatalf("RunPending with a batch of 2 = (%+v, %v), want the seed tenant erased", summary, err)
+	}
+	for table, n := range rowCounts(ctx, t, pg.DB, seedID...) {
+		if n != 0 {
+			t.Errorf("%s still holds %d rows of the seed tenant", table, n)
+		}
+	}
+}
+
 // A pass that finds a build of the search index running leaves the tenant
 // marked without calling it a failure: no operator is told, and the pass
 // after the build erases it.
