@@ -60,9 +60,22 @@ describe("isPrimaryKey", () => {
 });
 
 describe("listFilterIdentifiers", () => {
-  it("names a found entity by both of its ids", () => {
-    expect(listFilterIdentifiers("SERIES001", series)).toEqual({
+  it("names an entity a key finds by both of its ids", () => {
+    expect(listFilterIdentifiers(SERIES_ID, series)).toEqual({
       id: SERIES_ID,
+      publicId: "SERIES001",
+    });
+    expect(listFilterIdentifiers(SERIES_ID, undefined, "SERIES001")).toEqual({
+      id: SERIES_ID,
+      publicId: "SERIES001",
+    });
+  });
+
+  // The server keys a page token by the field the filter was named with, so
+  // the token an older address carries keeps paging its list.
+  it("names an older address's public_id alone, as the console that wrote it did", () => {
+    expect(listFilterIdentifiers("SERIES001", series)).toEqual({
+      id: "",
       publicId: "SERIES001",
     });
   });
@@ -106,19 +119,17 @@ describe("resolveSeriesEpisodeFilter", () => {
     });
   });
 
-  it("reads back the public_ids an older link carries to their keys", async () => {
+  it("shows the series and the episode an older link names by public_id, and narrows by those", async () => {
     const result = await resolveSeriesEpisodeFilter({
       episode: "EPISODE001",
       series: "SERIES001",
     });
 
-    expect(result.seriesFilter).toEqual({
-      id: SERIES_ID,
-      publicId: "SERIES001",
-    });
-    expect(result.episodeFilter).toEqual({
-      id: EPISODE_ID,
-      publicId: "EPISODE001",
+    expect(result).toMatchObject({
+      episodeFilter: { id: "", publicId: "EPISODE001" },
+      selectedEpisode: episode,
+      selectedSeries: series,
+      seriesFilter: { id: "", publicId: "SERIES001" },
     });
   });
 
@@ -189,7 +200,44 @@ describe("resolveReaderFilter", () => {
         email: "reader@example.com",
         id: READER_ID,
         name: "Reader One",
+        publicId: "READER001",
       },
+    });
+  });
+
+  it("reads back the reader through the public_id beside the key from a server that has no key filter", async () => {
+    mockListReaders.mockResolvedValue({
+      ok: true,
+      readers: [{ ...reader, id: "018f0f90-0001-7000-8000-00000000a0a2" }],
+    });
+    mockGetReader.mockResolvedValue({ ok: true, reader });
+
+    const result = await resolveReaderFilter(
+      "TENANT001",
+      "en",
+      READER_ID,
+      "READER001"
+    );
+
+    expect(mockGetReader).toHaveBeenCalledWith("TENANT001", "en", "READER001");
+    expect(result).toMatchObject({
+      filter: { id: READER_ID, publicId: "READER001" },
+      selectedReader: { id: READER_ID },
+    });
+  });
+
+  it("keeps narrowing by the key and its twin when neither reads a reader back", async () => {
+    mockListReaders.mockResolvedValue({ ok: true, readers: [] });
+    mockGetReader.mockResolvedValue({
+      message: "The reader could not be read.",
+      ok: false,
+    });
+
+    expect(
+      await resolveReaderFilter("TENANT001", "en", READER_ID, "READER001")
+    ).toEqual({
+      filter: { id: READER_ID, publicId: "READER001" },
+      selectedReader: undefined,
     });
   });
 
@@ -205,13 +253,16 @@ describe("resolveReaderFilter", () => {
     });
   });
 
-  it("reads back the public_id an older link carries through GetReader", async () => {
+  it("shows the reader an older link names by public_id, and narrows by that", async () => {
     mockGetReader.mockResolvedValue({ ok: true, reader });
 
     const result = await resolveReaderFilter("TENANT001", "en", "READER001");
 
     expect(mockGetReader).toHaveBeenCalledWith("TENANT001", "en", "READER001");
-    expect(result.filter).toEqual({ id: READER_ID, publicId: "READER001" });
+    expect(result).toMatchObject({
+      filter: { id: "", publicId: "READER001" },
+      selectedReader: { id: READER_ID },
+    });
   });
 
   it("narrows by nothing when the address names no reader", async () => {

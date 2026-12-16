@@ -86,6 +86,7 @@ const readerOne = {
   email: "one@example.com",
   id: "018f0e6a-5000-7000-8000-000000000001",
   name: "Reader One",
+  publicId: "READER001",
 };
 
 const render = (ui: ReactNode) =>
@@ -200,7 +201,9 @@ describe("ReaderPicker", () => {
     );
 
     const form = container.querySelector("form");
-    expect(form && new FormData(form).get("user")).toBe(readerOne.id);
+    expect(form && [...new FormData(form).entries()]).toEqual([
+      ["user", readerOne.id],
+    ]);
     expect(
       screen.getByRole("option", { name: "Reader One (one@example.com)" })
     ).toBeDefined();
@@ -218,6 +221,24 @@ describe("ReaderPicker", () => {
         "en",
         true
       );
+    });
+  });
+
+  it("submits the chosen reader's public_id beside the key when asked to", () => {
+    const { container } = render(
+      <form>
+        <ReaderPicker
+          defaultReader={readerOne}
+          name="user"
+          publicIdName="user_public_id"
+        />
+      </form>
+    );
+
+    const form = container.querySelector("form");
+    expect(form && Object.fromEntries(new FormData(form).entries())).toEqual({
+      user: readerOne.id,
+      user_public_id: "READER001",
     });
   });
 });

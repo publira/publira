@@ -79,6 +79,7 @@ export const listReaderOptionsAction = async (
       email: reader.email,
       id: reader.id,
       name: reader.name,
+      publicId: reader.publicId,
     })),
   };
 };

@@ -38,6 +38,35 @@ describe("listReaderOptionsAction", () => {
     });
   });
 
+  it("offers each reader found by both of its ids", async () => {
+    mockListReaders.mockResolvedValue({
+      ok: true,
+      readers: [
+        {
+          email: "one@example.com",
+          id: "018f0e6a-5000-7000-8000-000000000001",
+          name: "Reader One",
+          publicId: "READER001",
+          status: "active",
+        },
+      ],
+    });
+
+    const { listReaderOptionsAction } = await import("./reader-options-action");
+
+    expect(await listReaderOptionsAction("TENANT001", "one", "en")).toEqual({
+      ok: true,
+      readers: [
+        {
+          email: "one@example.com",
+          id: "018f0e6a-5000-7000-8000-000000000001",
+          name: "Reader One",
+          publicId: "READER001",
+        },
+      ],
+    });
+  });
+
   it("searches readers in every state for a picker that asks for them", async () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 

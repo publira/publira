@@ -11,6 +11,7 @@ describe("parseAccessTicketFilters", () => {
         series: " SERIES001 ",
         token: " page-token ",
         user: " USER001 ",
+        user_public_id: " READER001 ",
       })
     ).toEqual({
       active: true,
@@ -18,6 +19,7 @@ describe("parseAccessTicketFilters", () => {
       series: "SERIES001",
       token: "page-token",
       user: "USER001",
+      userPublicId: "READER001",
     });
   });
 
@@ -36,6 +38,7 @@ describe("parseAccessTicketFilters", () => {
       series: "",
       token: "",
       user: "",
+      userPublicId: "",
     });
   });
 
@@ -46,6 +49,7 @@ describe("parseAccessTicketFilters", () => {
       series: "",
       token: "",
       user: "",
+      userPublicId: "",
     });
   });
 });

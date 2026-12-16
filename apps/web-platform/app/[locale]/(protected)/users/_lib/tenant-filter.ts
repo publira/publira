@@ -47,3 +47,44 @@ export const resolveTenantFilter = ({
 
 export const resolvedTenantId = (resolution: TenantFilterResolution): string =>
   resolution.kind === "resolved" ? resolution.tenantId : "";
+
+/**
+ * How the list request and the page links name the tenant the filter resolved
+ * to. A key goes with the tenant's public ID beside it, for the previous
+ * release's server, which reads only the public ID. An older link's public ID
+ * keeps naming the tenant alone, in the request and in the links, as the
+ * console that wrote it did: the server keys a page token by the field the
+ * request named the filter with, so the token the link carries keeps paging.
+ */
+export const tenantRequestFilter = ({
+  addressTenantId,
+  filterTenantId,
+  tenantId,
+  tenantItems,
+}: {
+  addressTenantId: string;
+  filterTenantId: string;
+  tenantId: string;
+  tenantItems: readonly { id: string; publicId: string }[];
+}) => {
+  const legacy =
+    !isTenantPrimaryKey(filterTenantId) && tenantId === addressTenantId;
+
+  if (!tenantId || legacy || !isTenantPrimaryKey(tenantId)) {
+    const publicId = legacy ? filterTenantId : tenantId;
+
+    return {
+      addressTenantId: publicId,
+      request: { tenantPublicId: publicId },
+    };
+  }
+
+  return {
+    addressTenantId: tenantId,
+    request: {
+      tenantId,
+      tenantPublicId:
+        tenantItems.find((tenant) => tenant.id === tenantId)?.publicId ?? "",
+    },
+  };
+};

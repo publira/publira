@@ -63,6 +63,7 @@ const accessTicketFilterQuery = (
     episode: filters.episode,
     series: filters.series,
     user: filters.user,
+    user_public_id: filters.userPublicId,
     token,
   });
 
@@ -82,7 +83,7 @@ const TicketManagerData = async ({
       episode: filters.episode,
       series: filters.series,
     }),
-    resolveReaderFilter(tenantId, locale, filters.user),
+    resolveReaderFilter(tenantId, locale, filters.user, filters.userPublicId),
     getTenantDisplayTimeZone(tenantId),
   ]);
 

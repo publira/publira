@@ -61,6 +61,7 @@ export const TicketFilterForm = async ({
               everyStatus
               key={readerTarget.selectedReader?.id ?? ""}
               name="user"
+              publicIdName="user_public_id"
             />
           </Field.Content>
         </Field.Root>

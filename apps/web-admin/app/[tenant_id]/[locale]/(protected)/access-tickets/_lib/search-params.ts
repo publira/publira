@@ -12,6 +12,7 @@ interface ParseAccessTicketFiltersInput {
   series?: SearchParamValue;
   token?: SearchParamValue;
   user?: SearchParamValue;
+  user_public_id?: SearchParamValue;
 }
 
 /**
@@ -26,6 +27,12 @@ export interface AccessTicketFilters {
   series: string;
   token: string;
   user: string;
+  /**
+   * The reader's `public_id`, which the reader picker writes beside the key:
+   * the previous release's server has no read of a reader by key, and reads
+   * the list's reader filter by the `public_id` alone.
+   */
+  userPublicId: string;
 }
 
 /**
@@ -39,8 +46,14 @@ const accessTicketFiltersSchema = z.object({
   series: searchParamString({ fallback: "" }),
   token: searchParamCursorToken(),
   user: searchParamString({ fallback: "" }),
+  user_public_id: searchParamString({ fallback: "" }),
 });
 
 export const parseAccessTicketFilters = (
   input: ParseAccessTicketFiltersInput
-): AccessTicketFilters => accessTicketFiltersSchema.parse(input);
+): AccessTicketFilters => {
+  const { user_public_id: userPublicId, ...filters } =
+    accessTicketFiltersSchema.parse(input);
+
+  return { ...filters, userPublicId };
+};

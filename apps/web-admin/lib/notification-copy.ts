@@ -227,8 +227,11 @@ export const notificationDisplay = async (
         "admin.notifications.events.comments_awaiting_approval_description",
         { subject }
       ),
+      // The episode filter finds an episode among its series' episodes, so
+      // the link names the series too.
       href: `/comments${buildQueryString({
         episode: payload.episode_id,
+        series: payload.series_id,
         status: "pending",
       })}`,
       title: t("admin.notifications.events.comments_awaiting_approval_title"),

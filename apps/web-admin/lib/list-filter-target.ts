@@ -36,25 +36,28 @@ export const isPrimaryKey = (value: string): boolean =>
   z.guid().safeParse(value).success;
 
 /**
- * The identifiers a filter value names: both of the entity's when it was
- * found, and otherwise the value alone, under the identifier its shape says it
- * is, so the list still narrows to it.
+ * The identifiers a list request names a filter value by.
+ *
+ * A primary key goes with the `public_id` of the entity it was found as, or
+ * with `publicId` when the caller knows it some other way. A `public_id` goes
+ * alone, as the console that wrote the address sent it: the server keys a page
+ * token by the field the request named the filter with, so the page token the
+ * same address carries keeps paging the list it was issued for.
  */
 export const listFilterIdentifiers = (
   value: string,
-  entity: ListFilterIdentifiers | undefined
+  entity: ListFilterIdentifiers | undefined,
+  publicId = ""
 ): ListFilterIdentifiers => {
-  if (entity) {
-    return { id: entity.id, publicId: entity.publicId };
-  }
-
   if (!value) {
     return noFilter;
   }
 
-  return isPrimaryKey(value)
-    ? { id: value, publicId: "" }
-    : { id: "", publicId: value };
+  if (!isPrimaryKey(value)) {
+    return { id: "", publicId: value };
+  }
+
+  return { id: value, publicId: entity?.publicId || publicId };
 };
 
 /** The option a filter value names, by either of its identifiers. */
@@ -136,42 +139,72 @@ export interface ReaderFilterTarget {
   selectedReader?: ReaderOption;
 }
 
+const readerByKey = async (
+  tenantId: string,
+  locale: Locale,
+  readerId: string
+) => {
+  const result = await listReaders(tenantId, locale, {
+    limit: 1,
+    readerIds: [readerId],
+  });
+
+  // A server that does not know the filter answers every reader, so only the
+  // one the key names is taken.
+  return result.readers.find((item) => item.id === readerId);
+};
+
+const readerByPublicId = async (
+  tenantId: string,
+  locale: Locale,
+  publicId: string
+) => {
+  const result = await getReader(tenantId, locale, publicId);
+
+  return result.ok ? result.reader : undefined;
+};
+
 /**
  * Reads back the reader a list's query string names: by primary key through
  * ListReaders, and by the `public_id` an older link carries through GetReader.
- * A reader that cannot be read back still narrows the list by the value the
- * address carries.
+ *
+ * `publicId` is the twin the reader picker writes beside the key. The previous
+ * release's server knows neither the key filter nor a read by key, so the twin
+ * is what both narrows its list and reads the reader back. A reader that
+ * cannot be read back still narrows the list by what the address carries.
  */
 export const resolveReaderFilter = async (
   tenantId: string,
   locale: Locale,
-  value: string
+  value: string,
+  publicId = ""
 ): Promise<ReaderFilterTarget> => {
   if (!value) {
     return { filter: noFilter };
   }
 
-  let reader: (ReaderOption & { publicId: string }) | undefined;
+  const byKey = isPrimaryKey(value)
+    ? await readerByKey(tenantId, locale, value)
+    : undefined;
 
-  if (isPrimaryKey(value)) {
-    const result = await listReaders(tenantId, locale, {
-      limit: 1,
-      readerIds: [value],
-    });
+  const lookup = isPrimaryKey(value) ? publicId : value;
 
-    // A server that does not know the filter answers every reader, so only
-    // the one the key names is taken.
-    reader = result.readers.find((item) => item.id === value);
-  } else {
-    const result = await getReader(tenantId, locale, value);
+  const reader =
+    byKey ??
+    (lookup ? await readerByPublicId(tenantId, locale, lookup) : undefined);
 
-    reader = result.ok ? result.reader : undefined;
-  }
+  // A twin that reads back another reader than the key names is not its twin.
+  const found = reader && (!isPrimaryKey(value) || reader.id === value);
 
   return {
-    filter: listFilterIdentifiers(value, reader),
-    selectedReader: reader
-      ? { email: reader.email, id: reader.id, name: reader.name }
+    filter: listFilterIdentifiers(value, found ? reader : undefined, publicId),
+    selectedReader: found
+      ? {
+          email: reader.email,
+          id: reader.id,
+          name: reader.name,
+          publicId: reader.publicId,
+        }
       : undefined,
   };
 };

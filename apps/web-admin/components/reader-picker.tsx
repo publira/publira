@@ -30,6 +30,12 @@ interface ReaderPickerProps {
   everyStatus?: boolean;
   /** The form field the chosen reader's primary key is submitted as. */
   name: string;
+  /**
+   * The form field the chosen reader's `public_id` is submitted as, for a list
+   * filter whose request carries it beside the key while the previous
+   * release's server, which reads only the `public_id`, may answer.
+   */
+  publicIdName?: string;
   /** Called with the chosen reader's primary key, or `""` once it is cleared. */
   onValueChange?: (readerId: string) => void;
 }
@@ -43,6 +49,7 @@ export const ReaderPicker = ({
   everyStatus = false,
   name,
   onValueChange,
+  publicIdName,
 }: ReaderPickerProps) => {
   const locale = useAdminLocale();
   const t = useClientMessages();
@@ -143,6 +150,13 @@ export const ReaderPicker = ({
         </Combobox.Popup>
       </Combobox.Root>
       <input name={name} type="hidden" value={readerId} />
+      {publicIdName && selectedReader ? (
+        <input
+          name={publicIdName}
+          type="hidden"
+          value={selectedReader.publicId}
+        />
+      ) : null}
       {errorMessage ? (
         <FormMessage variant="destructive">{errorMessage}</FormMessage>
       ) : null}

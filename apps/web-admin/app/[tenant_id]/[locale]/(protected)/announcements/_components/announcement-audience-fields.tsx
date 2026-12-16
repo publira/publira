@@ -383,6 +383,13 @@ const AudienceSeriesField = ({
   );
 };
 
+/**
+ * The value a plan is chosen by: its key, or its `public_id` where the previous
+ * release's server answered the plans without their keys.
+ */
+const planValue = ({ id, publicId }: { id: string; publicId: string }) =>
+  id || publicId;
+
 /** The plan and the state a subscription condition asks for. */
 const AudienceSubscriptionFields = ({
   errorMessage,
@@ -402,15 +409,17 @@ const AudienceSubscriptionFields = ({
       label: t("admin.announcements.form.audience_any_plan"),
       value: ANY_PLAN,
     },
-    ...plans.map((plan) => ({ label: plan.name, value: plan.id })),
+    ...plans.map((plan) => ({ label: plan.name, value: planValue(plan) })),
   ];
+
+  const rowValue = planValue({ id: row.planId, publicId: row.planPublicId });
 
   // A stored plan the list could not name is still the one the condition
   // holds, so it stays selectable under its id rather than reading as "any".
-  if (row.planId && !plans.some(({ id }) => id === row.planId)) {
+  if (rowValue && !plans.some((plan) => planValue(plan) === rowValue)) {
     planItems.push({
       label: row.planPublicId || row.planId,
-      value: row.planId,
+      value: rowValue,
     });
   }
 
@@ -424,18 +433,17 @@ const AudienceSubscriptionFields = ({
           <Select
             items={planItems}
             onValueChange={(value) => {
-              const planId = value === ANY_PLAN ? "" : value;
+              const plan = plans.find((item) => planValue(item) === value);
 
-              onChange({
-                planId,
-                // A stored plan the list could not name keeps the twin it
-                // was read back with.
-                planPublicId:
-                  plans.find(({ id }) => id === planId)?.publicId ??
-                  (planId === row.planId ? row.planPublicId : ""),
-              });
+              if (plan) {
+                onChange({ planId: plan.id, planPublicId: plan.publicId });
+              } else if (value === ANY_PLAN || value !== rowValue) {
+                onChange({ planId: "", planPublicId: "" });
+              }
+              // A stored plan the list could not name keeps the ids it was
+              // read back with.
             }}
-            value={row.planId || ANY_PLAN}
+            value={rowValue || ANY_PLAN}
           />
           <input
             name="audience_subscription_plan"

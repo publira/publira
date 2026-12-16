@@ -649,6 +649,42 @@ describe("AnnouncementForm on a scheduled announcement", () => {
     );
   });
 
+  // The previous release's server answers the plans and the condition
+  // without the plan's key, so the plan is chosen and saved by its public_id.
+  it("keeps a plan the server answered without its key", async () => {
+    const action = vi.fn<CreateAnnouncementAction>(() =>
+      Promise.resolve<CreateAnnouncementActionState>(null)
+    );
+
+    await renderForm({
+      action,
+      announcement: {
+        ...scheduled,
+        audience: [
+          {
+            planId: "",
+            planPublicId: "PLAN002",
+            state: "active",
+            type: "subscription",
+          },
+        ],
+      },
+      plans: [
+        { id: "", name: "Monthly pass", publicId: "PLAN001" },
+        { id: "", name: "Yearly pass", publicId: "PLAN002" },
+      ],
+    });
+
+    expect(screen.getByText("Yearly pass")).toBeDefined();
+
+    const formData = await submit(action, "Save");
+
+    expect(formData.get("audience_subscription_plan")).toBe("");
+    expect(formData.get("audience_subscription_plan_public_id")).toBe(
+      "PLAN002"
+    );
+  });
+
   // An empty time delivers the announcement now, which cannot be withdrawn,
   // so the button has to say that rather than Save.
   it("names the button after the delivery it makes once the time is cleared", async () => {

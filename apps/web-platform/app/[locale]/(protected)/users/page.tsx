@@ -48,6 +48,7 @@ import { buildUsersPath, parseUsersFilters } from "./_lib/search-params";
 import type { UsersFilters } from "./_lib/search-params";
 import {
   isTenantPrimaryKey,
+  tenantRequestFilter,
   resolveTenantFilter,
   resolvedTenantId,
 } from "./_lib/tenant-filter";
@@ -537,14 +538,18 @@ const UsersContent = async ({
 
   const tenantId = resolvedTenantId(resolution);
 
-  const tenantPublicId =
-    tenantItems.find((tenant) => tenant.id === tenantId)?.publicId ?? "";
+  const tenantFilter = tenantRequestFilter({
+    filterTenantId: filters.tenantId,
+    addressTenantId,
+    tenantId,
+    tenantItems,
+  });
 
   const pendingTenantPick = !shouldListUsers(resolution);
 
   const listFilters = {
     ...filters,
-    tenantId,
+    tenantId: tenantFilter.addressTenantId,
   };
 
   const tenantMessages = await buildTenantFilterMessages({
@@ -562,9 +567,7 @@ const UsersContent = async ({
         email: filters.email || undefined,
         limit: filters.limit,
         status: filters.status || undefined,
-        ...(isTenantPrimaryKey(tenantId)
-          ? { tenantId, tenantPublicId }
-          : { tenantPublicId: tenantId }),
+        ...tenantFilter.request,
         token: filters.token || undefined,
       });
 

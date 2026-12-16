@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveTenantFilter } from "./tenant-filter";
+import { resolveTenantFilter, tenantRequestFilter } from "./tenant-filter";
 
 const matches = [{ id: "tenant_a" }, { id: "tenant_b" }] as const;
 
@@ -80,5 +80,65 @@ describe("resolveTenantFilter", () => {
         tenantQuery: "Tenant",
       })
     ).toEqual({ kind: "ambiguous" });
+  });
+});
+
+describe("tenantRequestFilter", () => {
+  const TENANT_KEY = "018f0f90-0001-7000-8000-00000000a001";
+  const tenantItems = [{ id: TENANT_KEY, publicId: "tenant_a" }];
+
+  it("names a tenant chosen by key with its public ID beside it", () => {
+    expect(
+      tenantRequestFilter({
+        addressTenantId: TENANT_KEY,
+        filterTenantId: TENANT_KEY,
+        tenantId: TENANT_KEY,
+        tenantItems,
+      })
+    ).toEqual({
+      addressTenantId: TENANT_KEY,
+      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+    });
+  });
+
+  // The server keys a page token by the field the request named the filter
+  // with, so the token an older link carries keeps paging its list.
+  it("keeps naming the tenant by the public ID an older link carries", () => {
+    expect(
+      tenantRequestFilter({
+        addressTenantId: TENANT_KEY,
+        filterTenantId: "tenant_a",
+        tenantId: TENANT_KEY,
+        tenantItems,
+      })
+    ).toEqual({
+      addressTenantId: "tenant_a",
+      request: { tenantPublicId: "tenant_a" },
+    });
+  });
+
+  it("names the tenant a search picks by key, whatever the address held", () => {
+    expect(
+      tenantRequestFilter({
+        addressTenantId: "",
+        filterTenantId: "",
+        tenantId: TENANT_KEY,
+        tenantItems,
+      })
+    ).toEqual({
+      addressTenantId: TENANT_KEY,
+      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+    });
+  });
+
+  it("names no tenant when none is chosen", () => {
+    expect(
+      tenantRequestFilter({
+        addressTenantId: "",
+        filterTenantId: "",
+        tenantId: "",
+        tenantItems: [],
+      })
+    ).toEqual({ addressTenantId: "", request: { tenantPublicId: "" } });
   });
 });
