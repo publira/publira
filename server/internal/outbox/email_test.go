@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/textproto"
 	"strings"
 	"testing"
 
@@ -234,6 +235,52 @@ func TestDeliverEmailEndsAMailItsRecipientCannotReceive(t *testing.T) {
 			}
 			if mailer.sends != testCase.wantSends {
 				t.Errorf("sends = %d, want %d", mailer.sends, testCase.wantSends)
+			}
+		})
+	}
+}
+
+// A server that wants a sign-in before it relays refuses every mail the
+// settings send, so the mail waits for the settings to be fixed instead of
+// ending as a bounce. A 530 reply to RCPT TO answers for the server too; a
+// 550 one still answers for the mailbox.
+func TestDeliverEmailBlocksOnAServerWantingASignIn(t *testing.T) {
+	signIn := &textproto.Error{Code: 530, Msg: "5.7.0 Authentication required"}
+	for _, testCase := range []struct {
+		name              string
+		refusal           error
+		wantBlocked       bool
+		wantUndeliverable bool
+	}{
+		{
+			name:        "530 to RCPT TO",
+			refusal:     &internalsmtp.StageError{Stage: internalsmtp.StageRcpt, Err: signIn},
+			wantBlocked: true,
+		},
+		{
+			name:        "530 to MAIL FROM",
+			refusal:     &internalsmtp.StageError{Stage: internalsmtp.StageMail, Err: signIn},
+			wantBlocked: true,
+		},
+		{
+			name:              "550 5.1.1 to RCPT TO",
+			refusal:           &internalsmtp.RecipientRefusedError{Code: 550, Err: &textproto.Error{Code: 550, Msg: "5.1.1 No such user"}},
+			wantUndeliverable: true,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := deliverEmail(
+				t.Context(),
+				EmailHandlerConfig{Mailer: &refusingMailer{err: testCase.refusal}},
+				emailsettings.SMTPSettings{},
+				"reader@example.com",
+				passwordResetRequest(),
+			)
+			if got := IsBlocked(err); got != testCase.wantBlocked {
+				t.Errorf("IsBlocked(%v) = %t, want %t", err, got, testCase.wantBlocked)
+			}
+			if got := IsUndeliverable(err); got != testCase.wantUndeliverable {
+				t.Errorf("IsUndeliverable(%v) = %t, want %t", err, got, testCase.wantUndeliverable)
 			}
 		})
 	}

@@ -149,7 +149,9 @@ func (c *Client) converse(ctx context.Context, settings emailsettings.SMTPSettin
 		return &StageError{Stage: StageMail, Err: err}
 	}
 	if err := client.Rcpt(recipient); err != nil {
-		if reply, ok := errors.AsType[*textproto.Error](err); ok {
+		// A 530 answers for the server, which wants a sign-in before it relays
+		// anything, rather than for the recipient's mailbox.
+		if reply, ok := errors.AsType[*textproto.Error](err); ok && !AuthenticationRequired(err) {
 			return &RecipientRefusedError{Code: reply.Code, Err: err}
 		}
 		return &StageError{Stage: StageRcpt, Err: err}
@@ -190,6 +192,15 @@ func (e *RecipientRefusedError) Unwrap() error { return e.Err }
 // Permanent reports whether the reply is a 5yz one, which RFC 5321 says not to
 // repeat the same way.
 func (e *RecipientRefusedError) Permanent() bool { return e.Code >= 500 }
+
+// AuthenticationRequired reports whether err carries RFC 4954's 530 reply: the
+// server refusing a command until the client signs in. Only the settings that
+// are sending can clear it, whichever command it answered and whoever the
+// mail was for.
+func AuthenticationRequired(err error) bool {
+	reply, ok := errors.AsType[*textproto.Error](err)
+	return ok && reply.Code == 530
+}
 
 // Stage is the step of an SMTP conversation an error came from.
 type Stage string
@@ -271,8 +282,7 @@ func TestFailureReason(err error) string {
 		// RFC 5321's reply for a server closing the connection, whatever the
 		// command was.
 		return rpcerrors.ReasonSMTPTestConnection
-	case replied && reply.Code == 530:
-		// RFC 4954's reply to a command that needs a sign-in first.
+	case AuthenticationRequired(err):
 		return rpcerrors.ReasonSMTPTestAuthentication
 	case !replied && lostConnection(err):
 		return rpcerrors.ReasonSMTPTestConnection

@@ -67,7 +67,8 @@ func (cfg EmailHandlerConfig) require(kind string) error {
 // A recipient that is not an address, or that the SMTP server refuses with a
 // 5yz reply, is [Undeliverable]: the same mail to the same address can never
 // go through. A 4yz refusal is the server asking for another try, and is an
-// ordinary failure.
+// ordinary failure. A 530 reply is the server wanting a sign-in the settings do
+// not give, whatever the recipient, so the mail is [Blocked] until they do.
 func deliverEmail(
 	ctx context.Context,
 	cfg EmailHandlerConfig,
@@ -138,6 +139,9 @@ func deliverEmailWithHeaders(
 
 	if err := cfg.Mailer.SendRenderedEmail(ctx, settings, recipient, email); err != nil {
 		err = fmt.Errorf("send %s email: %w", request.Template, err)
+		if internalsmtp.AuthenticationRequired(err) {
+			return Blocked(err)
+		}
 		if refusal, ok := errors.AsType[*internalsmtp.RecipientRefusedError](err); ok && refusal.Permanent() {
 			return Undeliverable(err)
 		}
