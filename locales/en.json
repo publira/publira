@@ -1068,7 +1068,8 @@
       "validation": {
         "target_missing": "Could not tell which comment this applies to. Reload the list and try again.",
         "tenant_missing": "Could not tell which tenant this applies to. Reload the list and try again.",
-        "reason_required": "Write why the comment is being purged. It is the only record left once the row is gone."
+        "reason_required": "Write why the comment is being purged. It is the only record left once the row is gone.",
+        "reason_too_long": "Keep the reason to {$count} characters or fewer."
       }
     },
     "auth": {

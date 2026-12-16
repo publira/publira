@@ -1068,7 +1068,8 @@
       "validation": {
         "target_missing": "無法確定這項操作對應哪則留言。請重新載入列表後再試。",
         "tenant_missing": "無法確定這項操作對應哪個租戶。請重新載入列表後再試。",
-        "reason_required": "請填寫永久刪除該留言的理由。資料被刪除後，它是唯一留下的記錄。"
+        "reason_required": "請填寫永久刪除該留言的理由。資料被刪除後，它是唯一留下的記錄。",
+        "reason_too_long": "理由請控制在{$count}個字元以內。"
       }
     },
     "auth": {

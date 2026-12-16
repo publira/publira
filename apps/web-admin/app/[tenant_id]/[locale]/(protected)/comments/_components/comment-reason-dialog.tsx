@@ -10,7 +10,9 @@ import { SettledToast } from "#components/settled-toast";
 
 import { hideCommentAction, purgeCommentAction } from "../_lib/actions";
 import { CommentMovedToast } from "./comment-moved-toast";
+import { CommentReasonDialogRoot } from "./comment-reason-dialog-root";
 import { CommentReasonInput } from "./comment-reason-input";
+import { CommentReasonRefusal } from "./comment-reason-refusal";
 
 /**
  * The two moderation actions that take a written reason.
@@ -39,8 +41,8 @@ export const CommentReasonDialog = ({
 
   return (
     // The form wraps the dialog rather than sitting in its popup, and the
-    // reason field joins it through `form=`, so confirming submits a form that
-    // is still mounted while the popup is being torn down.
+    // reason field joins it through `form=`, so the row's button, its message,
+    // and the toasts outlast the popup, which closes once the Action settles.
     <ActionForm.Root
       action={action === "hide" ? hideCommentAction : purgeCommentAction}
       className="grid gap-1"
@@ -52,7 +54,7 @@ export const CommentReasonDialog = ({
       <SettledToast />
       <CommentMovedToast />
       <ActionForm.Fieldset className="grid">
-        <Dialog.Root>
+        <CommentReasonDialogRoot>
           <Dialog.Trigger
             render={
               <Button
@@ -121,10 +123,15 @@ export const CommentReasonDialog = ({
                   </Field.Label>
                   <Field.Content>
                     <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-                      <CommentReasonInput formId={formId} />
+                      <CommentReasonInput
+                        formId={formId}
+                        required={action === "purge"}
+                      />
                     </Suspense>
                   </Field.Content>
                 </Field.Root>
+
+                <CommentReasonRefusal />
 
                 <Dialog.Footer>
                   <Dialog.Close
@@ -134,28 +141,37 @@ export const CommentReasonDialog = ({
                       <Message message="admin.common.cancel" />
                     </Suspense>
                   </Dialog.Close>
-                  <Dialog.Close
+                  <ActionForm.Submit
                     form={formId}
-                    render={
-                      <Button
-                        variant={action === "purge" ? "destructive" : "default"}
-                      />
-                    }
-                    type="submit"
+                    variant={action === "purge" ? "destructive" : "default"}
                   >
                     <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
                       {action === "hide" ? (
-                        <Message message="admin.comments.hide_confirm_action" />
+                        <>
+                          <ActionForm.Idle>
+                            <Message message="admin.comments.hide_confirm_action" />
+                          </ActionForm.Idle>
+                          <ActionForm.Pending>
+                            <Message message="admin.comments.hiding" />
+                          </ActionForm.Pending>
+                        </>
                       ) : (
-                        <Message message="admin.comments.purge_confirm_action" />
+                        <>
+                          <ActionForm.Idle>
+                            <Message message="admin.comments.purge_confirm_action" />
+                          </ActionForm.Idle>
+                          <ActionForm.Pending>
+                            <Message message="admin.comments.purging" />
+                          </ActionForm.Pending>
+                        </>
                       )}
                     </Suspense>
-                  </Dialog.Close>
+                  </ActionForm.Submit>
                 </Dialog.Footer>
               </Dialog.Popup>
             </Dialog.Viewport>
           </Dialog.Portal>
-        </Dialog.Root>
+        </CommentReasonDialogRoot>
       </ActionForm.Fieldset>
     </ActionForm.Root>
   );
