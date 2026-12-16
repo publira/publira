@@ -169,9 +169,14 @@ func (e *AnalysisRefusedError) Error() string {
 }
 
 // scratchIndexInfix names the index CheckAnalysis creates after the alias, so
-// it sits beside the catalog's own indices and the cleanup that deletes them
-// deletes it too.
+// it sits beside the catalog's own indices, and the start of a rebuild deletes
+// one whose own delete failed together with the indices earlier builds left
+// behind.
 const scratchIndexInfix = "-analysis-check-"
+
+// scratchSuffixBytes is how many random bytes follow scratchIndexInfix, in
+// hexadecimal, so two checks at once never ask for the same index.
+const scratchSuffixBytes = 8
 
 // CheckAnalysis creates an empty index beside cfg's alias with cfg's analysis
 // and the catalog mapping, and deletes it again, which is how a definition is
@@ -187,7 +192,7 @@ func CheckAnalysis(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	suffix := make([]byte, 8)
+	suffix := make([]byte, scratchSuffixBytes)
 	_, _ = rand.Read(suffix)
 	name := cfg.Index + scratchIndexInfix + hex.EncodeToString(suffix)
 
@@ -203,23 +208,29 @@ func CheckAnalysis(ctx context.Context, cfg Config) error {
 		return fmt.Errorf("opensearchbackend: create the scratch index %q: %w", name, err)
 	}
 	// Deleted with a plain request too, so an answer that is not the
-	// engine's is left out of the error as the one before is.
+	// engine's is left out of the error as the one before is. One already
+	// gone was deleted by a rebuild starting meanwhile, which takes it for
+	// one a failed check left behind.
 	req, err = http.NewRequestWithContext(context.WithoutCancel(ctx), http.MethodDelete, "/"+name, nil)
 	if err != nil {
 		return fmt.Errorf("opensearchbackend: %w", err)
 	}
-	if err := checkAnswer(client, req, false); err != nil {
+	if err := checkAnswer(client, req, false); err != nil && !errors.Is(err, errIndexNotFound) {
 		return fmt.Errorf("opensearchbackend: the analysis definition was accepted, but deleting the scratch index %q failed: %w", name, err)
 	}
 	return nil
 }
+
+// errIndexNotFound is the engine answering 404 to a request checkAnswer did
+// not let it refuse.
+var errIndexNotFound = errors.New("status 404")
 
 // checkAnswer sends req. Where refusable, a 4xx the engine answers with an
 // error of its own, other than one about the credentials, is an
 // [*AnalysisRefusedError]. Any other answer that is not a 2xx is reported by
 // its status, with the engine's reason only when the answer is an engine's
 // error: a host that is not an engine answers with a body that is no reason
-// for anything.
+// for anything. An engine's 404 that is not refusable is [errIndexNotFound].
 func checkAnswer(client *opensearchapi.Client, req *http.Request, refusable bool) error {
 	resp, err := client.Client.Request(req)
 	if err != nil {
@@ -239,6 +250,8 @@ func checkAnswer(client *opensearchapi.Client, req *http.Request, refusable bool
 		return fmt.Errorf("status %d, with an answer that is not a search engine's error", resp.StatusCode)
 	case refusable && resp.StatusCode/100 == 4 && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden:
 		return &AnalysisRefusedError{Reason: reason}
+	case resp.StatusCode == http.StatusNotFound:
+		return fmt.Errorf("%w: %s", errIndexNotFound, reason)
 	default:
 		return fmt.Errorf("status %d: %s", resp.StatusCode, reason)
 	}

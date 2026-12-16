@@ -40,7 +40,15 @@ const rebuildIndexTime = "20060102150405.000"
 // with for its language. An alias that names nothing yet, such as that of a
 // language the catalog had no index for, gets one too, and the swap gives it
 // its first.
+//
+// It first deletes the indices earlier builds and analysis checks left
+// behind, which no alias names, so the caller must hold whatever keeps a
+// second build of the same aliases from running at once: that build's indices
+// are named by no alias until its swap.
 func (b *Backend) StartRebuild(ctx context.Context) (*Rebuild, error) {
+	if err := b.deleteLeftovers(ctx); err != nil {
+		return nil, err
+	}
 	suffix := "-" + strings.Replace(time.Now().UTC().Format(rebuildIndexTime), ".", "", 1)
 	rebuild := &Rebuild{backend: b, indices: map[string]string{}, previous: map[string][]string{}, concrete: map[string]bool{}}
 	for _, t := range b.targets() {
@@ -90,6 +98,72 @@ func (b *Backend) aliasIndices(ctx context.Context, alias string) ([]string, err
 		return nil, fmt.Errorf("opensearchbackend: look up alias %q: %w", alias, err)
 	}
 	return slices.Sorted(maps.Keys(resp.Entries)), nil
+}
+
+// deleteLeftovers deletes every index that no alias names and that has a name
+// this package gives the indices it creates behind the backend's aliases:
+// those of a rebuild killed while it filled them, those a swap or an abort
+// failed to delete, and the scratch indices of analysis checks whose delete
+// failed. Only names of exactly that form are deleted, so an index of another
+// alias whose name merely starts like one of these stays.
+func (b *Backend) deleteLeftovers(ctx context.Context) error {
+	patterns := []string{b.index + scratchIndexInfix + "*"}
+	for _, t := range b.targets() {
+		patterns = append(patterns, t.alias+"-*")
+	}
+	resp, err := b.client.Indices.GetAlias(ctx, &opensearchapi.IndicesGetAliasReq{
+		Indices: patterns,
+		Params:  &opensearchapi.IndicesGetAliasParams{ExpandWildcards: []opensearchapi.ExpandWildcard{opensearchapi.ExpandWildcardOpen, opensearchapi.ExpandWildcardClosed}},
+	})
+	if resp != nil && resp.Inspect().Response != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("opensearchbackend: list the indices behind %q: %w", b.index, err)
+	}
+	var leftovers []string
+	for index, entry := range resp.Entries {
+		if len(entry.Aliases) == 0 && b.createdBehindAlias(index) {
+			leftovers = append(leftovers, index)
+		}
+	}
+	if len(leftovers) == 0 {
+		return nil
+	}
+	slices.Sort(leftovers)
+	if _, err := b.client.Indices.Delete(ctx, &opensearchapi.IndicesDeleteReq{Indices: leftovers}); err != nil {
+		return fmt.Errorf("opensearchbackend: delete %v, which earlier builds of %q left behind: %w", leftovers, b.index, err)
+	}
+	return nil
+}
+
+// createdBehindAlias reports whether index has a name this package gives an
+// index it creates behind one of the backend's aliases: a rebuilt one, the
+// first one, or an analysis check's scratch index.
+func (b *Backend) createdBehindAlias(index string) bool {
+	if suffix, ok := strings.CutPrefix(index, b.index+scratchIndexInfix); ok {
+		return len(suffix) == 2*scratchSuffixBytes && isLowerHex(suffix)
+	}
+	for _, t := range b.targets() {
+		if index == t.alias+initialIndexSuffix {
+			return true
+		}
+		// A rebuilt index is named after its start time with the point
+		// taken out.
+		suffix, ok := strings.CutPrefix(index, t.alias+"-")
+		if ok && len(suffix) == len(rebuildIndexTime)-1 && isDigits(suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+func isDigits(s string) bool {
+	return strings.Trim(s, "0123456789") == ""
+}
+
+func isLowerHex(s string) bool {
+	return strings.Trim(s, "0123456789abcdef") == ""
 }
 
 // Indices are the names of the indices being filled, in name order.

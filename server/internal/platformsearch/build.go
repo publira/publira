@@ -22,7 +22,8 @@ var ErrBuildRunning = errors.New("another build of the catalog index is running"
 
 // buildLockKey names the session advisory lock one build holds, so the
 // worker's pass and a publiractl rebuild never fill and swap the same alias at
-// once.
+// once, and neither deletes the indices the other is filling as ones an
+// earlier build left behind.
 const buildLockKey = "platform_search_build"
 
 // maxBuildError bounds the error a failed build records.
