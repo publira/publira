@@ -121,8 +121,8 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 }
 
 func TestRunDeletesExpiredOneTimeLinksButAnEmailChangeItsNoticeStillNeeds(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	cutoff := time.Date(2026, time.December, 16, 12, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "LINKPURGETN1", "link-purge.example.com", "Link Purge Tenant")
