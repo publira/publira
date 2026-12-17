@@ -160,6 +160,41 @@ describe("SMTP settings actions", () => {
     expect(mockUpdatePlatformEmailSettings).not.toHaveBeenCalled();
   });
 
+  it.each(["0", "70000"])(
+    "refuses port %s with the port message without calling the API",
+    async (port) => {
+      const formData = smtpFormData();
+      formData.set("port", port);
+
+      const { updatePlatformEmailSettingsAction } = await import("./actions");
+
+      await expect(
+        updatePlatformEmailSettingsAction(null, formData)
+      ).resolves.toEqual({
+        message: "Enter an integer port between 1 and 65535.",
+        ok: false,
+      });
+      expect(mockUpdatePlatformEmailSettings).not.toHaveBeenCalled();
+    }
+  );
+
+  it("saves port 587 when the port is left blank", async () => {
+    mockUpdatePlatformEmailSettings.mockResolvedValueOnce({
+      ok: true,
+      settings: {},
+    });
+    const formData = smtpFormData();
+    formData.set("port", "");
+
+    const { updatePlatformEmailSettingsAction } = await import("./actions");
+
+    await updatePlatformEmailSettingsAction(null, formData);
+
+    expect(mockUpdatePlatformEmailSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ port: 587 })
+    );
+  });
+
   it("clears nothing when the save fails", async () => {
     mockUpdatePlatformEmailSettings.mockResolvedValueOnce({
       message: "Could not save the settings.",
