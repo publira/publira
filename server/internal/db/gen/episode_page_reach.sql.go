@@ -12,9 +12,42 @@ import (
 	"github.com/google/uuid"
 )
 
+const GetEpisodePageCountByID = `-- name: GetEpisodePageCountByID :one
+SELECT e.id,
+    e.public_id,
+    (
+        SELECT count(*)
+        FROM episode_images ei
+        WHERE ei.episode_id = e.id
+    )::integer AS page_count
+FROM episodes e
+WHERE e.tenant_id = $1
+    AND e.id = $2
+`
+
+type GetEpisodePageCountByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+type GetEpisodePageCountByIDRow struct {
+	ID        uuid.UUID `json:"id"`
+	PublicID  string    `json:"public_id"`
+	PageCount int32     `json:"page_count"`
+}
+
+// GetEpisodePageCountByPublicID for an episode named by its primary key.
+func (q *Queries) GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error) {
+	row := q.db.QueryRowContext(ctx, GetEpisodePageCountByID, arg.TenantID, arg.ID)
+	var i GetEpisodePageCountByIDRow
+	err := row.Scan(&i.ID, &i.PublicID, &i.PageCount)
+	return i, err
+}
+
 const GetEpisodePageCountByPublicID = `-- name: GetEpisodePageCountByPublicID :one
 
 SELECT e.id,
+    e.public_id,
     (
         SELECT count(*)
         FROM episode_images ei
@@ -32,6 +65,7 @@ type GetEpisodePageCountByPublicIDParams struct {
 
 type GetEpisodePageCountByPublicIDRow struct {
 	ID        uuid.UUID `json:"id"`
+	PublicID  string    `json:"public_id"`
 	PageCount int32     `json:"page_count"`
 }
 
@@ -43,7 +77,7 @@ type GetEpisodePageCountByPublicIDRow struct {
 func (q *Queries) GetEpisodePageCountByPublicID(ctx context.Context, arg GetEpisodePageCountByPublicIDParams) (GetEpisodePageCountByPublicIDRow, error) {
 	row := q.db.QueryRowContext(ctx, GetEpisodePageCountByPublicID, arg.TenantID, arg.PublicID)
 	var i GetEpisodePageCountByPublicIDRow
-	err := row.Scan(&i.ID, &i.PageCount)
+	err := row.Scan(&i.ID, &i.PublicID, &i.PageCount)
 	return i, err
 }
 

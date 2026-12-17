@@ -6,8 +6,8 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 
 import "publira/types/v1/types.proto";
 
-// An entry's actor is a member, named by actor_user_public_id and actor_name
-// under the role they held; one of the tenant's API keys, under the role
+// An entry's actor is a member, named by actor_user_id, actor_user_public_id,
+// and actor_name under the role they held; one of the tenant's API keys, under the role
 // "api_key", named by actor_api_key_id, actor_api_key_prefix, and actor_name,
 // the key's name; or the platform itself, under "system", named by none.
 message AdminAuditLog {
@@ -33,6 +33,10 @@ message AdminAuditLog {
   // That key's ApiKey.prefix, "pbk_" and twelve characters; empty for any
   // other actor.
   string actor_api_key_prefix = 12;
+  // The member's primary key, which ListAuditLogsRequest.actor_user_id narrows
+  // the list by. Empty for any other actor, and for a member whose account has
+  // since been deleted: the entry keeps only its public ID and name.
+  string actor_user_id = 13;
 }
 
 message ListAuditLogsRequest {
@@ -41,12 +45,18 @@ message ListAuditLogsRequest {
 
   publira.types.v1.TenantContext tenant = 1;
   int32 limit = 2;
-  string actor_user_public_id = 4;
+  // Replaced by actor_user_id, which wins over it when set.
+  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
   string created_from = 6;
   string created_to = 7;
   // Opaque token from a previous response. Empty for the first page.
   string token = 8;
+  // Only the entries this member filed, by primary key (AdminTenantUser.id).
+  // Empty is no filter, and one naming nobody of the tenant is an empty list.
+  // A deleted member's entries no longer carry the key, so it reaches none of
+  // them.
+  string actor_user_id = 9;
 }
 
 message ListAuditLogsResponse {
@@ -69,8 +79,9 @@ message ExportAuditLogsRequest {
   string end_date = 3;
   // Narrow the file the way ListAuditLogsRequest's fields of the same names
   // narrow the list. Empty leaves the file unnarrowed.
-  string actor_user_public_id = 4;
+  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
+  string actor_user_id = 6;
 }
 
 message ExportAuditLogsResponse {

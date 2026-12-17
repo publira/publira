@@ -29,7 +29,11 @@ func (s *platformServer) ExportAuditLogs(
 	if err := actor.requirePerson(); err != nil {
 		return nil, err
 	}
-	tenantID, err := tenantIDFilter(req.TenantId)
+	tenantID, err := idFilter(req.TenantId, "tenant_id")
+	if err != nil {
+		return nil, err
+	}
+	actorUserID, err := idFilter(req.ActorUserId, "actor_user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +52,8 @@ func (s *platformServer) ExportAuditLogs(
 	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 		FilterTenantID:          tenantID,
-		FilterActorUserPublicID: nullStringFilter(req.ActorUserPublicId),
+		FilterActorUserID:       actorUserID,
+		FilterActorUserPublicID: actorUserPublicIDFilter(actorUserID, req.ActorUserPublicId), //nolint:staticcheck // read the deprecated field for requests from the previous release
 		FilterAction:            nullStringFilter(req.Action),
 		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
 		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},

@@ -6,6 +6,7 @@
 -- name: GetEpisodePageCountByPublicID :one
 -- The episode a report names, and the pages it has now.
 SELECT e.id,
+    e.public_id,
     (
         SELECT count(*)
         FROM episode_images ei
@@ -14,6 +15,19 @@ SELECT e.id,
 FROM episodes e
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.public_id = sqlc.arg('public_id');
+
+-- name: GetEpisodePageCountByID :one
+-- GetEpisodePageCountByPublicID for an episode named by its primary key.
+SELECT e.id,
+    e.public_id,
+    (
+        SELECT count(*)
+        FROM episode_images ei
+        WHERE ei.episode_id = e.id
+    )::integer AS page_count
+FROM episodes e
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = sqlc.arg('id');
 
 -- name: ListEpisodePageReach :many
 -- Every page from the first through the episode's last, page_count - 1, or

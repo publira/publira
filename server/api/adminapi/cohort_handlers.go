@@ -30,7 +30,7 @@ func (s *adminServer) GetRetentionCohorts(
 	if err != nil {
 		return nil, err
 	}
-	report, err := s.audienceReportFor(ctx, tenant, period, req.SeriesPublicId)
+	report, err := s.audienceReportFor(ctx, tenant, period, req.SeriesId, req.SeriesPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	if err != nil {
 		return nil, err
 	}

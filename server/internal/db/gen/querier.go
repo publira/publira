@@ -1173,6 +1173,8 @@ type Querier interface {
 	// publish or price gate.
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg GetEpisodeImageByIDForTenantParams) (GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg GetEpisodeImagePublicAccessByIDForTenantParams) (GetEpisodeImagePublicAccessByIDForTenantRow, error)
+	// GetEpisodePageCountByPublicID for an episode named by its primary key.
+	GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error)
 	// The console's drop-off report: how far into one episode its readers got over
 	// a period of the tenant's days, from the episode_page_reach_stats rows
 	// aggregate-content-stats rebuilds. Those rows are already tenant days, so the
@@ -2419,9 +2421,11 @@ type Querier interface {
 	// ASC rows back into display order. A parameterized ORDER BY cannot be read in
 	// index order, so each scan direction gets its own query.
 	// The actor is read through the account while it exists and from what the
-	// entry kept of it once it is deleted, for the filter as for the columns, so a
-	// deleted member's entries are still listed under their public ID. An entry
-	// filed under an API key is named by the key, which is never deleted.
+	// entry kept of it once it is deleted, for the public ID filter as for the
+	// columns, so a deleted member's entries are still listed under their public
+	// ID. The primary key filter reaches only the entries whose account exists,
+	// since deleting the account clears the key from them. An entry filed under
+	// an API key is named by the key, which is never deleted.
 	// cursor rules: proto/README.md.
 	ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLogsByTenantDescParams) ([]ListAuditLogsByTenantDescRow, error)
 	// Every tenant that chose automatic closing, for the maintenance pass that

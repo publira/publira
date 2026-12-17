@@ -3,6 +3,7 @@ package platformapi
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 
 type platformAuditLogPageRow struct {
 	id             uuid.UUID
+	actorUserID    uuid.NullUUID
 	actorPublicID  string
 	actorName      string
 	actorRole      string
@@ -41,6 +43,7 @@ type platformAuditLogPageRow struct {
 func platformAuditLogPageFromDesc(row dbmodels.ListPlatformAuditLogsDescAcrossTenantsRow) platformAuditLogPageRow {
 	return platformAuditLogPageRow{
 		id:                row.ID,
+		actorUserID:       row.ActorPlatformUserID,
 		actorPublicID:     row.ActorPublicID,
 		actorName:         row.ActorName,
 		actorRole:         row.ActorRole,
@@ -63,6 +66,7 @@ func platformAuditLogPageFromDesc(row dbmodels.ListPlatformAuditLogsDescAcrossTe
 func platformAuditLogPageFromAsc(row dbmodels.ListPlatformAuditLogsAscAcrossTenantsRow) platformAuditLogPageRow {
 	return platformAuditLogPageRow{
 		id:                row.ID,
+		actorUserID:       row.ActorPlatformUserID,
 		actorPublicID:     row.ActorPublicID,
 		actorName:         row.ActorName,
 		actorRole:         row.ActorRole,
@@ -95,6 +99,9 @@ func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.Pl
 		TenantDomain:      row.tenantDomain,
 		TenantAdminDomain: row.tenantAdminDomain,
 	}
+	if row.actorUserID.Valid {
+		item.ActorUserId = row.actorUserID.UUID.String()
+	}
 	if row.tenantPublicID != "" {
 		item.TenantPublicId = row.tenantPublicID
 	}
@@ -116,6 +123,15 @@ func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.Pl
 	return item
 }
 
+// actorUserPublicIDFilter reads the deprecated twin of actor_user_id, which
+// the previous release's console sends alone, only while the key is empty.
+func actorUserPublicIDFilter(actorUserID uuid.NullUUID, publicID string) sql.NullString {
+	if actorUserID.Valid {
+		return sql.NullString{}
+	}
+	return nullStringFilter(publicID)
+}
+
 func nullStringFilter(value string) sql.NullString {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
@@ -124,25 +140,25 @@ func nullStringFilter(value string) sql.NullString {
 	return sql.NullString{String: trimmed, Valid: true}
 }
 
-// tenantIDKey is a tenant filter as a list key's value: empty while the filter
-// is off.
-func tenantIDKey(id uuid.NullUUID) string {
+// idFilterKey is a primary key filter as a list key's value: empty while the
+// filter is off.
+func idFilterKey(id uuid.NullUUID) string {
 	if !id.Valid {
 		return ""
 	}
 	return id.UUID.String()
 }
 
-// tenantIDFilter reads the tenant a request narrows a list to by primary key,
-// answering NULL for an empty one.
-func tenantIDFilter(raw string) (uuid.NullUUID, error) {
+// idFilter reads the record a request's field narrows a list to by primary
+// key, answering NULL for an empty one.
+func idFilter(raw, field string) (uuid.NullUUID, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return uuid.NullUUID{}, nil
 	}
 	parsed, err := uuid.Parse(trimmed)
 	if err != nil {
-		return uuid.NullUUID{}, connect.NewError(connect.CodeInvalidArgument, "tenant_id is not an identifier")
+		return uuid.NullUUID{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", field), field)
 	}
 	return uuid.NullUUID{UUID: parsed, Valid: true}, nil
 }
@@ -163,6 +179,7 @@ func auditTimeFilter(name, value string) (sql.NullTime, error) {
 
 type platformAuditLogQueryFilters struct {
 	tenantID          uuid.NullUUID
+	actorUserID       uuid.NullUUID
 	actorUserPublicID sql.NullString
 	action            sql.NullString
 	createdFrom       sql.NullTime
@@ -180,6 +197,7 @@ func (s *platformServer) platformAuditLogPage(
 	if direction == pagination.Backward {
 		rows, err := queries.ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 			FilterTenantID:          filters.tenantID,
+			FilterActorUserID:       filters.actorUserID,
 			FilterActorUserPublicID: filters.actorUserPublicID,
 			FilterAction:            filters.action,
 			FilterCreatedFrom:       filters.createdFrom,
@@ -198,6 +216,7 @@ func (s *platformServer) platformAuditLogPage(
 
 	rows, err := queries.ListPlatformAuditLogsDescAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsDescAcrossTenantsParams{
 		FilterTenantID:          filters.tenantID,
+		FilterActorUserID:       filters.actorUserID,
 		FilterActorUserPublicID: filters.actorUserPublicID,
 		FilterAction:            filters.action,
 		FilterCreatedFrom:       filters.createdFrom,
@@ -231,7 +250,11 @@ func (s *platformServer) ListAuditLogs(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	tenantID, err := tenantIDFilter(req.TenantId)
+	tenantID, err := idFilter(req.TenantId, "tenant_id")
+	if err != nil {
+		return nil, err
+	}
+	actorUserID, err := idFilter(req.ActorUserId, "actor_user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -248,17 +271,21 @@ func (s *platformServer) ListAuditLogs(
 	}
 	filters := platformAuditLogQueryFilters{
 		tenantID:          tenantID,
-		actorUserPublicID: nullStringFilter(req.ActorUserPublicId),
+		actorUserID:       actorUserID,
+		actorUserPublicID: actorUserPublicIDFilter(actorUserID, req.ActorUserPublicId), //nolint:staticcheck // read the deprecated field for requests from the previous release
 		action:            nullStringFilter(req.Action),
 		createdFrom:       createdFrom,
 		createdTo:         createdTo,
 	}
+	// Each filter is keyed the way the request named it, so a token the
+	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
-		Value("tenant_id", tenantIDKey(tenantID)).
+		Value("tenant_id", idFilterKey(tenantID)).
 		Value("actor_user_public_id", filters.actorUserPublicID.String).
 		Value("action", filters.action.String).
 		Time("created_from", createdFrom.Time, createdFrom.Valid).
-		Time("created_to", createdTo.Time, createdTo.Valid)
+		Time("created_to", createdTo.Time, createdTo.Valid).
+		Value("actor_user_id", idFilterKey(actorUserID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)

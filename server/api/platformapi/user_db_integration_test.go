@@ -39,8 +39,11 @@ func TestDBListEndUsersExcludesTenantMembers(t *testing.T) {
 	if !slices.Equal(publicIDs, []string{reader.PublicID}) {
 		t.Fatalf("listed public IDs = %v, want only the end user %q", publicIDs, reader.PublicID)
 	}
-	if got := listResp.Users[0].TenantIds; !slices.Equal(got, []string{"TENANT000001"}) {
+	if got := listResp.Users[0].TenantIds; !slices.Equal(got, []string{"TENANT000001"}) { //nolint:staticcheck // the previous release's console reads only this field
 		t.Fatalf("tenant_ids = %v, want the tenant the user belongs to", got)
+	}
+	if got := listResp.Users[0]; got.TenantId != tenantID.String() || got.TenantPublicId != "TENANT000001" {
+		t.Fatalf("tenant = %q / %q, want %s / TENANT000001", got.TenantId, got.TenantPublicId, tenantID)
 	}
 	if got := listResp.Users[0].TenantName; got != "Readers" {
 		t.Fatalf("tenant_name = %q, want Readers", got)

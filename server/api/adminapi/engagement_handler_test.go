@@ -28,6 +28,7 @@ func episodeReadThroughColumns() *sqlmock.Rows {
 		"member_view_count",
 		"episode_public_id",
 		"episode_title",
+		"series_id",
 		"series_public_id",
 		"series_title",
 	})
@@ -66,6 +67,7 @@ func TestListEpisodeReadThroughReturnsCountsAndTotals(t *testing.T) {
 
 	firstEpisodeID := uuid.Must(uuid.NewV7())
 	secondEpisodeID := uuid.Must(uuid.NewV7())
+	seriesID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeReadThroughTotals)).
 		WithArgs(tenantID, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"complete_count", "member_view_count"}).
@@ -81,8 +83,8 @@ func TestListEpisodeReadThroughReturnsCountsAndTotals(t *testing.T) {
 			sqlmock.AnyArg(),
 		).
 		WillReturnRows(episodeReadThroughColumns().
-			AddRow(firstEpisodeID, int64(7), int64(20), "EPISODE1", "First", "SERIES1", "Series One").
-			AddRow(secondEpisodeID, int64(2), int64(10), "EPISODE2", "Second", "SERIES1", "Series One"))
+			AddRow(firstEpisodeID, int64(7), int64(20), "EPISODE1", "First", seriesID, "SERIES1", "Series One").
+			AddRow(secondEpisodeID, int64(2), int64(10), "EPISODE2", "Second", seriesID, "SERIES1", "Series One"))
 
 	resp, err := client.ListEpisodeReadThrough(testutil.WithBearer(context.Background(), sessionToken), newEpisodeReadThroughRequest(tenantID, ""))
 	if err != nil {
@@ -90,6 +92,9 @@ func TestListEpisodeReadThroughReturnsCountsAndTotals(t *testing.T) {
 	}
 	if len(resp.Episodes) != 2 {
 		t.Fatalf("episodes count = %d, want 2", len(resp.Episodes))
+	}
+	if got := resp.Episodes[0]; got.EpisodeId != firstEpisodeID.String() || got.SeriesId != seriesID.String() {
+		t.Fatalf("first episode = %s of %s, want %s of %s", got.EpisodeId, got.SeriesId, firstEpisodeID, seriesID)
 	}
 	if got := resp.Episodes[0].CompleteCount; got != 7 {
 		t.Fatalf("first complete_count = %d, want 7", got)
@@ -135,8 +140,8 @@ func TestListEpisodeReadThroughPagesOnTheCompletionKeyset(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeReadThroughDesc)).
 		WithArgs(tenantID, uuid.NullUUID{}, false, sql.NullInt64{}, int32(2), sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(episodeReadThroughColumns().
-			AddRow(boundaryID, int64(5), int64(12), "EPISODE1", "First", "SERIES1", "Series One").
-			AddRow(uuid.Must(uuid.NewV7()), int64(2), int64(8), "EPISODE2", "Second", "SERIES1", "Series One"))
+			AddRow(boundaryID, int64(5), int64(12), "EPISODE1", "First", uuid.Must(uuid.NewV7()), "SERIES1", "Series One").
+			AddRow(uuid.Must(uuid.NewV7()), int64(2), int64(8), "EPISODE2", "Second", uuid.Must(uuid.NewV7()), "SERIES1", "Series One"))
 
 	req := newEpisodeReadThroughRequest(tenantID, "")
 	req.Limit = 1

@@ -29,8 +29,12 @@ type EndUser struct {
 	Email    string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	// One of active, suspended, inactive. Every other field that names where
 	// an account stands points here.
-	Status    string   `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	CreatedAt string   `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Status    string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// The public ID of the user's tenant, alone in a list, or empty when the
+	// user has no tenant. Replaced by tenant_id and tenant_public_id.
+	//
+	// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
 	TenantIds []string `protobuf:"bytes,6,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	// Display name of the user's tenant. Empty when the user has no tenant.
 	TenantName string `protobuf:"bytes,7,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
@@ -41,9 +45,13 @@ type EndUser struct {
 	// such an account: SuspendEndUser, UnsuspendEndUser, and DeleteEndUser
 	// refuse it with permission_denied. ListEndUsers leaves these accounts out,
 	// so it is false on every account the list returns.
-	TenantMember  bool `protobuf:"varint,9,opt,name=tenant_member,json=tenantMember,proto3" json:"tenant_member,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TenantMember bool `protobuf:"varint,9,opt,name=tenant_member,json=tenantMember,proto3" json:"tenant_member,omitempty"`
+	// The user's tenant, by primary key and by the public ID its page address
+	// carries. Both are empty when the user has no tenant.
+	TenantId       string `protobuf:"bytes,10,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	TenantPublicId string `protobuf:"bytes,11,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EndUser) Reset() {
@@ -111,6 +119,7 @@ func (x *EndUser) GetCreatedAt() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
 func (x *EndUser) GetTenantIds() []string {
 	if x != nil {
 		return x.TenantIds
@@ -137,6 +146,20 @@ func (x *EndUser) GetTenantMember() bool {
 		return x.TenantMember
 	}
 	return false
+}
+
+func (x *EndUser) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *EndUser) GetTenantPublicId() string {
+	if x != nil {
+		return x.TenantPublicId
+	}
+	return ""
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -684,20 +707,23 @@ var File_publira_platform_v1_user_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xfc\x01\n" +
+	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xc7\x02\n" +
 	"\aEndUser\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12!\n" +
 	"\n" +
-	"tenant_ids\x18\x06 \x03(\tR\ttenantIds\x12\x1f\n" +
+	"tenant_ids\x18\x06 \x03(\tB\x02\x18\x01R\ttenantIds\x12\x1f\n" +
 	"\vtenant_name\x18\a \x01(\tR\n" +
 	"tenantName\x12\x0e\n" +
 	"\x02id\x18\b \x01(\tR\x02id\x12#\n" +
-	"\rtenant_member\x18\t \x01(\bR\ftenantMember\"\xc1\x02\n" +
+	"\rtenant_member\x18\t \x01(\bR\ftenantMember\x12\x1b\n" +
+	"\ttenant_id\x18\n" +
+	" \x01(\tR\btenantId\x12(\n" +
+	"\x10tenant_public_id\x18\v \x01(\tR\x0etenantPublicId\"\xc1\x02\n" +
 	"\x13ListEndUsersRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12#\n" +
 	"\rcreated_after\x18\x03 \x01(\tR\fcreatedAfter\x12\x16\n" +

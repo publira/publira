@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/publira/publira/server/internal/auditexport"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
@@ -40,12 +42,18 @@ func (s *adminServer) ExportAuditLogs(
 		return nil, err
 	}
 
+	actorUserID, actorUserPublicID, err := listFilterID(req.ActorUserId, req.ActorUserPublicId, "actor_user_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+
 	// One statement reads the whole period, so the file is a single snapshot
 	// of the log rather than pages read at different moments, and it reads
 	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListAuditLogsByTenantAsc(ctx, dbmodels.ListAuditLogsByTenantAscParams{
 		TenantID:                tenant.ID,
-		FilterActorUserPublicID: nullableString(req.ActorUserPublicId),
+		FilterActorUserID:       uuid.NullUUID{UUID: actorUserID, Valid: actorUserID != uuid.Nil},
+		FilterActorUserPublicID: nullableString(actorUserPublicID),
 		FilterAction:            nullableString(req.Action),
 		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
 		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},

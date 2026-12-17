@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformconfig"
@@ -38,33 +39,73 @@ func (s *adminServer) GetEpisodeDropOff(
 		return nil, err
 	}
 
-	return s.episodeDropOff(ctx, tenant, req.EpisodePublicId, period)
+	episode, err := s.dropOffEpisodeFor(ctx, tenant, req.EpisodeId, req.EpisodePublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if err != nil {
+		return nil, err
+	}
+	return s.episodeDropOff(ctx, tenant, episode, period)
 }
 
-// episodeDropOff reads the page reach of the tenant's episode episodePublicID
-// names over the period.
+// dropOffEpisode is the episode a drop-off report is read for, by both of its
+// identifiers, and the pages it has now.
+type dropOffEpisode struct {
+	id        uuid.UUID
+	publicID  string
+	pageCount int32
+}
+
+// dropOffEpisodeFor resolves the tenant's episode a request names by rawID,
+// or by rawPublicID while that is empty. Naming none is not_found, as naming
+// one the tenant does not have is.
+func (s *adminServer) dropOffEpisodeFor(
+	ctx context.Context,
+	tenant dbmodels.Tenant,
+	rawID, rawPublicID string,
+) (dropOffEpisode, error) {
+	id, publicID, err := listFilterID(rawID, rawPublicID, "episode_id")
+	if err != nil {
+		return dropOffEpisode{}, err
+	}
+	queries := s.queriesFor(ctx)
+	var episode dropOffEpisode
+	field := "episode_id"
+	if id != uuid.Nil {
+		var row dbmodels.GetEpisodePageCountByIDRow
+		row, err = queries.GetEpisodePageCountByID(ctx, dbmodels.GetEpisodePageCountByIDParams{
+			TenantID: tenant.ID,
+			ID:       id,
+		})
+		episode = dropOffEpisode{id: row.ID, publicID: row.PublicID, pageCount: row.PageCount}
+	} else {
+		field = "episode_public_id"
+		var row dbmodels.GetEpisodePageCountByPublicIDRow
+		row, err = queries.GetEpisodePageCountByPublicID(ctx, dbmodels.GetEpisodePageCountByPublicIDParams{
+			TenantID: tenant.ID,
+			PublicID: publicID,
+		})
+		episode = dropOffEpisode{id: row.ID, publicID: row.PublicID, pageCount: row.PageCount}
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return dropOffEpisode{}, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errDropOffEpisodeNotFound, field)
+	}
+	if err != nil {
+		return dropOffEpisode{}, s.internalDBError(ctx, "failed to resolve episode for drop-off", err, "tenant_id", tenant.ID.String())
+	}
+	return episode, nil
+}
+
+// episodeDropOff reads the page reach of the tenant's episode over the period.
 func (s *adminServer) episodeDropOff(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
-	episodePublicID string,
+	episode dropOffEpisode,
 	period statsPeriod,
 ) (*publiraadminv1.GetEpisodeDropOffResponse, error) {
 	queries := s.queriesFor(ctx)
-	episode, err := queries.GetEpisodePageCountByPublicID(ctx, dbmodels.GetEpisodePageCountByPublicIDParams{
-		TenantID: tenant.ID,
-		PublicID: episodePublicID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errDropOffEpisodeNotFound, "episode_public_id")
-	}
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to resolve episode for drop-off", err, "tenant_id", tenant.ID.String())
-	}
-
 	reach, err := queries.ListEpisodePageReach(ctx, dbmodels.ListEpisodePageReachParams{
 		TenantID:  tenant.ID,
-		EpisodeID: episode.ID,
-		PageCount: episode.PageCount,
+		EpisodeID: episode.id,
+		PageCount: episode.pageCount,
 		StartDate: period.start,
 		EndDate:   period.end,
 	})
@@ -81,7 +122,7 @@ func (s *adminServer) episodeDropOff(
 	}
 	return &publiraadminv1.GetEpisodeDropOffResponse{
 		Pages:     pages,
-		PageCount: episode.PageCount,
+		PageCount: episode.pageCount,
 		StartDate: period.start.Format(time.DateOnly),
 		EndDate:   period.end.Format(time.DateOnly),
 		TimeZone:  tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),

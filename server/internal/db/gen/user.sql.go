@@ -860,6 +860,7 @@ SELECT u.id,
     u.email,
     u.status,
     u.created_at,
+    u.tenant_id,
     COALESCE(t.public_id, ''::text) AS tenant_public_id,
     COALESCE(t.name, ''::text) AS tenant_name
 FROM users u
@@ -917,14 +918,15 @@ type ListEndUsersAscAcrossTenantsParams struct {
 }
 
 type ListEndUsersAscAcrossTenantsRow struct {
-	ID             uuid.UUID `json:"id"`
-	PublicID       string    `json:"public_id"`
-	Name           string    `json:"name"`
-	Email          string    `json:"email"`
-	Status         string    `json:"status"`
-	CreatedAt      time.Time `json:"created_at"`
-	TenantPublicID string    `json:"tenant_public_id"`
-	TenantName     string    `json:"tenant_name"`
+	ID             uuid.UUID     `json:"id"`
+	PublicID       string        `json:"public_id"`
+	Name           string        `json:"name"`
+	Email          string        `json:"email"`
+	Status         string        `json:"status"`
+	CreatedAt      time.Time     `json:"created_at"`
+	TenantID       uuid.NullUUID `json:"tenant_id"`
+	TenantPublicID string        `json:"tenant_public_id"`
+	TenantName     string        `json:"tenant_name"`
 }
 
 func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndUsersAscAcrossTenantsParams) ([]ListEndUsersAscAcrossTenantsRow, error) {
@@ -955,6 +957,7 @@ func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndU
 			&i.Email,
 			&i.Status,
 			&i.CreatedAt,
+			&i.TenantID,
 			&i.TenantPublicID,
 			&i.TenantName,
 		); err != nil {
@@ -978,6 +981,7 @@ SELECT u.id,
     u.email,
     u.status,
     u.created_at,
+    u.tenant_id,
     COALESCE(t.public_id, ''::text) AS tenant_public_id,
     COALESCE(t.name, ''::text) AS tenant_name
 FROM users u
@@ -1035,14 +1039,15 @@ type ListEndUsersDescAcrossTenantsParams struct {
 }
 
 type ListEndUsersDescAcrossTenantsRow struct {
-	ID             uuid.UUID `json:"id"`
-	PublicID       string    `json:"public_id"`
-	Name           string    `json:"name"`
-	Email          string    `json:"email"`
-	Status         string    `json:"status"`
-	CreatedAt      time.Time `json:"created_at"`
-	TenantPublicID string    `json:"tenant_public_id"`
-	TenantName     string    `json:"tenant_name"`
+	ID             uuid.UUID     `json:"id"`
+	PublicID       string        `json:"public_id"`
+	Name           string        `json:"name"`
+	Email          string        `json:"email"`
+	Status         string        `json:"status"`
+	CreatedAt      time.Time     `json:"created_at"`
+	TenantID       uuid.NullUUID `json:"tenant_id"`
+	TenantPublicID string        `json:"tenant_public_id"`
+	TenantName     string        `json:"tenant_name"`
 }
 
 // ListEndUsers lists the end users (the ones that hold no tenant_user_roles
@@ -1080,6 +1085,7 @@ func (q *Queries) ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEnd
 			&i.Email,
 			&i.Status,
 			&i.CreatedAt,
+			&i.TenantID,
 			&i.TenantPublicID,
 			&i.TenantName,
 		); err != nil {

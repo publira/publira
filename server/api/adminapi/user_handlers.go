@@ -135,6 +135,7 @@ func (s *adminServer) ListTenantUsers(
 	users := make([]*publiraadminv1.AdminTenantUser, 0, len(rows))
 	for _, row := range rows {
 		users = append(users, &publiraadminv1.AdminTenantUser{
+			Id:       row.id.String(),
 			PublicId: row.publicID,
 			Name:     row.name,
 			Role:     row.role,

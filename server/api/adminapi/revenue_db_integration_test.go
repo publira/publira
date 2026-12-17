@@ -197,8 +197,8 @@ func TestDBAdminRevenueBySeriesAndEpisodeCreditsTheParts(t *testing.T) {
 		{"RVGSERIES01", revenueFigures{3, 1600, 600, 1000}},
 		{"RVGSERIES02", revenueFigures{1, 200, 200, 0}},
 	})
-	if got := bySeries.Rows[0].SeriesTitle; got != "Royalty Series" {
-		t.Fatalf("series title = %q, want Royalty Series", got)
+	if got := bySeries.Rows[0]; got.SeriesTitle != "Royalty Series" || got.SeriesId != f.series.ID.String() {
+		t.Fatalf("series = %q (%s), want Royalty Series (%s)", got.SeriesTitle, got.SeriesId, f.series.ID)
 	}
 	assertRevenueTotals(t, "by series", bySeries.Totals, revenueFigures{4, 1800, 800, 1000})
 
@@ -208,8 +208,11 @@ func TestDBAdminRevenueBySeriesAndEpisodeCreditsTheParts(t *testing.T) {
 		{"RVGEPISODE2", revenueFigures{1, 225, 37, 188}},
 		{"RVGOTHEREP1", revenueFigures{1, 200, 200, 0}},
 	})
-	if row := byEpisode.Rows[1]; row.EpisodeTitle != "Episode 2" || row.SeriesPublicId != "RVGSERIES01" {
-		t.Fatalf("second episode row = %s of %s, want Episode 2 of RVGSERIES01", row.EpisodeTitle, row.SeriesPublicId)
+	if row := byEpisode.Rows[1]; row.EpisodeTitle != "Episode 2" || row.SeriesPublicId != "RVGSERIES01" || row.SeriesId != f.series.ID.String() {
+		t.Fatalf("second episode row = %s of %s (%s), want Episode 2 of RVGSERIES01 (%s)", row.EpisodeTitle, row.SeriesPublicId, row.SeriesId, f.series.ID)
+	}
+	if row := byEpisode.Rows[0]; row.EpisodeId != f.episode.ID.String() {
+		t.Fatalf("first episode row = %s, want %s", row.EpisodeId, f.episode.ID)
 	}
 	assertRevenueTotals(t, "by episode", byEpisode.Totals, revenueFigures{4, 1800, 800, 1000})
 }

@@ -26,79 +26,85 @@ const (
 	userStatusInactive  = "inactive"
 )
 
-func tenantIDs(publicID string) []string {
-	if publicID == "" {
-		return []string{}
-	}
-	return []string{publicID}
+// endUserTenant is the tenant an end user belongs to, all zero for a user
+// with none.
+type endUserTenant struct {
+	id       uuid.NullUUID
+	publicID string
+	name     string
 }
 
-func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenantPublicID, tenantName string, tenantMember bool) *publirasplatformv1.EndUser {
-	return &publirasplatformv1.EndUser{
-		Id:           id.String(),
-		PublicId:     publicID,
-		Name:         name,
-		Email:        email,
-		Status:       status,
-		CreatedAt:    createdAt.UTC().Format("2006-01-02T15:04:05Z"),
-		TenantIds:    tenantIDs(tenantPublicID),
-		TenantName:   tenantName,
-		TenantMember: tenantMember,
+func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenant endUserTenant, tenantMember bool) *publirasplatformv1.EndUser {
+	user := &publirasplatformv1.EndUser{
+		Id:             id.String(),
+		PublicId:       publicID,
+		Name:           name,
+		Email:          email,
+		Status:         status,
+		CreatedAt:      createdAt.UTC().Format("2006-01-02T15:04:05Z"),
+		TenantIds:      []string{}, //nolint:staticcheck // the previous release's console reads only this field
+		TenantName:     tenant.name,
+		TenantMember:   tenantMember,
+		TenantPublicId: tenant.publicID,
 	}
+	if tenant.publicID != "" {
+		user.TenantIds = []string{tenant.publicID} //nolint:staticcheck // the previous release's console reads only this field
+	}
+	if tenant.id.Valid {
+		user.TenantId = tenant.id.UUID.String()
+	}
+	return user
 }
 
 type endUserPageRow struct {
-	id             uuid.UUID
-	publicID       string
-	name           string
-	email          string
-	status         string
-	createdAt      time.Time
-	tenantPublicID string
-	tenantName     string
+	id        uuid.UUID
+	publicID  string
+	name      string
+	email     string
+	status    string
+	createdAt time.Time
+	tenant    endUserTenant
 }
 
 func endUserPageFromDesc(row dbmodels.ListEndUsersDescAcrossTenantsRow) endUserPageRow {
 	return endUserPageRow{
-		id:             row.ID,
-		publicID:       row.PublicID,
-		name:           row.Name,
-		email:          row.Email,
-		status:         row.Status,
-		createdAt:      row.CreatedAt,
-		tenantPublicID: row.TenantPublicID,
-		tenantName:     row.TenantName,
+		id:        row.ID,
+		publicID:  row.PublicID,
+		name:      row.Name,
+		email:     row.Email,
+		status:    row.Status,
+		createdAt: row.CreatedAt,
+		tenant:    endUserTenant{id: row.TenantID, publicID: row.TenantPublicID, name: row.TenantName},
 	}
 }
 
 func endUserPageFromAsc(row dbmodels.ListEndUsersAscAcrossTenantsRow) endUserPageRow {
 	return endUserPageRow{
-		id:             row.ID,
-		publicID:       row.PublicID,
-		name:           row.Name,
-		email:          row.Email,
-		status:         row.Status,
-		createdAt:      row.CreatedAt,
-		tenantPublicID: row.TenantPublicID,
-		tenantName:     row.TenantName,
+		id:        row.ID,
+		publicID:  row.PublicID,
+		name:      row.Name,
+		email:     row.Email,
+		status:    row.Status,
+		createdAt: row.CreatedAt,
+		tenant:    endUserTenant{id: row.TenantID, publicID: row.TenantPublicID, name: row.TenantName},
 	}
 }
 
 // endUserFromListRow builds the list's EndUser, which is never a tenant
 // member: the list query leaves those accounts out.
 func endUserFromListRow(u endUserPageRow) *publirasplatformv1.EndUser {
-	return newEndUser(u.id, u.publicID, u.name, u.email, u.status, u.createdAt, u.tenantPublicID, u.tenantName, false)
+	return newEndUser(u.id, u.publicID, u.name, u.email, u.status, u.createdAt, u.tenant, false)
 }
 
-func (s *platformServer) endUserTenant(ctx context.Context, userID uuid.UUID) (publicID, name string, err error) {
+func (s *platformServer) endUserTenant(ctx context.Context, userID uuid.UUID) (endUserTenant, error) {
 	tenant, err := s.queriesFor(ctx).GetTenantByUserIDAcrossTenants(ctx, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", "", nil
+			return endUserTenant{}, nil
 		}
-		return "", "", s.internalDBError(ctx, "failed to get tenant by user id", err, "user_id", userID.String())
+		return endUserTenant{}, s.internalDBError(ctx, "failed to get tenant by user id", err, "user_id", userID.String())
 	}
-	return tenant.PublicID, tenant.Name, nil
+	return endUserTenant{id: uuid.NullUUID{UUID: tenant.ID, Valid: true}, publicID: tenant.PublicID, name: tenant.Name}, nil
 }
 
 // writeEndUserEntry files action on the end user under actor and the user's
@@ -299,7 +305,7 @@ func (s *platformServer) ListEndUsers(
 		return nil, err
 	}
 	filterStatus := strings.TrimSpace(req.Status)
-	filterTenantID, err := tenantIDFilter(req.TenantId)
+	filterTenantID, err := idFilter(req.TenantId, "tenant_id")
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +332,7 @@ func (s *platformServer) ListEndUsers(
 		Values("user_ids", uuidStrings(userIDs)).
 		Value("tenant_public_id", filterTenantPublicID).
 		Value("email", filterEmail).
-		Value("tenant_id", tenantIDKey(filterTenantID))
+		Value("tenant_id", idFilterKey(filterTenantID))
 	var keys pagination.TimeUUIDKeys
 	if !cursor.IsZero() {
 		keys, err = listKey.DecodeTimeUUID(cursor)
@@ -389,7 +395,7 @@ func (s *platformServer) GetEndUser(
 		return nil, s.internalDBError(ctx, "failed to get end user", err, "public_id", publicID)
 	}
 
-	tenantPublicID, tenantName, err := s.endUserTenant(ctx, user.ID)
+	tenant, err := s.endUserTenant(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -399,7 +405,7 @@ func (s *platformServer) GetEndUser(
 	}
 
 	return &publirasplatformv1.GetEndUserResponse{
-		User: newEndUser(user.ID, user.PublicID, user.Name, user.Email, user.Status, user.CreatedAt, tenantPublicID, tenantName, member),
+		User: newEndUser(user.ID, user.PublicID, user.Name, user.Email, user.Status, user.CreatedAt, tenant, member),
 	}, nil
 }
 
@@ -449,7 +455,7 @@ func (s *platformServer) SuspendEndUser(
 		return nil, s.internalDBError(ctx, "failed to commit end user suspension", err, "user_id", updated.ID.String())
 	}
 
-	tenantPublicID, tenantName, err := s.endUserTenant(ctx, updated.ID)
+	tenant, err := s.endUserTenant(ctx, updated.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -457,7 +463,7 @@ func (s *platformServer) SuspendEndUser(
 	return &publirasplatformv1.SuspendEndUserResponse{
 		// ensureManageableEndUser let the account through, so it holds no
 		// tenant role.
-		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName, false),
+		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenant, false),
 	}, nil
 }
 
@@ -501,7 +507,7 @@ func (s *platformServer) UnsuspendEndUser(
 		return nil, s.internalDBError(ctx, "failed to commit end user unsuspension", err, "user_id", updated.ID.String())
 	}
 
-	tenantPublicID, tenantName, err := s.endUserTenant(ctx, updated.ID)
+	tenant, err := s.endUserTenant(ctx, updated.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -509,7 +515,7 @@ func (s *platformServer) UnsuspendEndUser(
 	return &publirasplatformv1.UnsuspendEndUserResponse{
 		// ensureManageableEndUser let the account through, so it holds no
 		// tenant role.
-		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenantPublicID, tenantName, false),
+		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenant, false),
 	}, nil
 }
 
