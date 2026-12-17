@@ -94,6 +94,10 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.coinPaymentPerDay,
             perMinute: data.coinPaymentPerMinute,
           },
+          commentWithdrawal: {
+            perDay: data.commentWithdrawalPerDay,
+            perMinute: data.commentWithdrawalPerMinute,
+          },
           contentViewPerClient: {
             perDay: data.contentViewPerClientPerDay,
             perMinute: data.contentViewPerClientPerMinute,
@@ -103,6 +107,10 @@ export const updatePlatformSecurityPolicyAction = async (
             perHour: data.dataExportPerHour,
           },
           disposableEmailDomainsUrl: data.disposableEmailDomainsUrl,
+          follow: {
+            perDay: data.followPerDay,
+            perMinute: data.followPerMinute,
+          },
           iconChange: {
             perDay: data.iconChangePerDay,
             perMinute: data.iconChangePerMinute,
@@ -139,6 +147,10 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.mailPerSourcePerDay,
             perHour: data.mailPerSourcePerHour,
           },
+          markAsRead: {
+            perDay: data.markAsReadPerDay,
+            perMinute: data.markAsReadPerMinute,
+          },
           mfaRequiredForPlatformOperator: data.mfaRequiredForPlatformOperator,
           mfaRequiredForTenantAdmin: data.mfaRequiredForTenantAdmin,
           passkey: {
@@ -153,6 +165,10 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.paymentWebhookPerClientPerDay,
             perMinute: data.paymentWebhookPerClientPerMinute,
           },
+          profileUpdate: {
+            perDay: data.profileUpdatePerDay,
+            perMinute: data.profileUpdatePerMinute,
+          },
           promotionCodeAttempt: {
             perDay: data.promotionCodeAttemptPerDay,
             perMinute: data.promotionCodeAttemptPerMinute,
@@ -164,6 +180,10 @@ export const updatePlatformSecurityPolicyAction = async (
           pushDevice: {
             perDay: data.pushDevicePerDay,
             perMinute: data.pushDevicePerMinute,
+          },
+          readingProgress: {
+            perDay: data.readingProgressPerDay,
+            perMinute: data.readingProgressPerMinute,
           },
           seriesRemainderCheckout: {
             perDay: data.seriesRemainderCheckoutPerDay,

@@ -230,6 +230,96 @@ export const SecurityPolicyForm = ({
             </Suspense>
           </PolicyLimitField>
           <PolicyLimitField
+            defaultValue={values.follow.perMinute}
+            disabled={Boolean(loadErrorMessage)}
+            name="follow_per_minute"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.follow_per_minute" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.follow.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="follow_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.follow_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.profileUpdate.perMinute}
+            disabled={Boolean(loadErrorMessage)}
+            name="profile_update_per_minute"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.profile_update_per_minute" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.profileUpdate.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="profile_update_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.profile_update_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.markAsRead.perMinute}
+            disabled={Boolean(loadErrorMessage)}
+            name="mark_as_read_per_minute"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.mark_as_read_per_minute" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.markAsRead.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="mark_as_read_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.mark_as_read_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.readingProgress.perMinute}
+            disabled={Boolean(loadErrorMessage)}
+            name="reading_progress_per_minute"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.reading_progress_per_minute" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.readingProgress.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="reading_progress_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.reading_progress_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.commentWithdrawal.perMinute}
+            disabled={Boolean(loadErrorMessage)}
+            name="comment_withdrawal_per_minute"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.comment_withdrawal_per_minute" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
+            defaultValue={values.commentWithdrawal.perDay}
+            disabled={Boolean(loadErrorMessage)}
+            name="comment_withdrawal_per_day"
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="platform.policy.security.comment_withdrawal_per_day" />
+            </Suspense>
+          </PolicyLimitField>
+          <PolicyLimitField
             defaultValue={values.seriesRemainderCheckout.perMinute}
             disabled={Boolean(loadErrorMessage)}
             name="series_remainder_checkout_per_minute"

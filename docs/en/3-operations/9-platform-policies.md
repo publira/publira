@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -94,6 +94,11 @@ Each limit is a count per minute or per hour, with a second count per day, and t
 | **Icon changes per reader per minute** and **per day** | The times one reader uploads, picks, or removes their icon |
 | **Passkey actions per reader per minute** and **per day** | The times one reader begins registering a passkey or confirming a request with one, or renames or removes one |
 | **Push notification registrations and removals per reader per minute** and **per day** | The times one reader turns notifications on or off in a browser or in the tenant's app, opens the **Notifications** tab of their settings in a browser that has them on, which registers that browser to them again, or signs out, counted together. A reader keeps at most 20 browsers and devices registered, and one more replaces the one registered longest ago, so this bounds how fast one account can replace them |
+| **Follows and unfollows per reader per minute** and **per day** | The times one reader follows or unfollows an episode, an Author, or a series, counted together |
+| **Profile changes per reader per minute** and **per day** | The times one reader changes their name or birth date |
+| **Marks as read per reader per minute** and **per day** | The times one reader marks an announcement or a notification as read, one at a time or all at once, counted together. A reader opening their notifications one after another marks each one, so the limit leaves room for a reader working through their inbox |
+| **Reading progress saves per reader per minute** and **per day** | The times one reader records an episode as read or has the page they rest on saved, counted together. The tenant's site saves the page a reader rests on as they read, and the app sends what it recorded offline in one go once it is back online, so this is the widest of the per-reader limits |
+| **Comment withdrawals per reader per minute** and **per day** | The comments one reader deletes |
 | **Checkouts of the rest of a series per reader per minute** and **per day** | The checkouts of the rest of a series one reader starts |
 | **Subscriptions started per reader per minute** and **per day** | The subscriptions one reader starts, through a checkout on the site or through the store in the tenant's app, counted together with the times the reader's subscription is read again from Stripe or the store because the period it was paid for has passed |
 | **Coin payments per reader per minute** and **per day** | The episodes one reader pays for with coins |

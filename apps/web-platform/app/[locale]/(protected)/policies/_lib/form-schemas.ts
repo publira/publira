@@ -131,6 +131,14 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "coin_payment_per_minute",
   },
+  commentWithdrawalPerDay: {
+    kind: "value",
+    name: "comment_withdrawal_per_day",
+  },
+  commentWithdrawalPerMinute: {
+    kind: "value",
+    name: "comment_withdrawal_per_minute",
+  },
   contentViewPerClientPerDay: {
     kind: "value",
     name: "content_view_per_client_per_day",
@@ -150,6 +158,14 @@ export const securityPolicyFormFields = {
   disposableEmailDomainsUrl: {
     kind: "value",
     name: "disposable_email_domains_url",
+  },
+  followPerDay: {
+    kind: "value",
+    name: "follow_per_day",
+  },
+  followPerMinute: {
+    kind: "value",
+    name: "follow_per_minute",
   },
   iconChangePerDay: {
     kind: "value",
@@ -223,6 +239,14 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "mail_requests_per_source_per_hour",
   },
+  markAsReadPerDay: {
+    kind: "value",
+    name: "mark_as_read_per_day",
+  },
+  markAsReadPerMinute: {
+    kind: "value",
+    name: "mark_as_read_per_minute",
+  },
   mfaRequiredForPlatformOperator: {
     kind: "value",
     name: "mfa_required_for_platform_operator",
@@ -255,6 +279,14 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "payment_webhook_per_client_per_minute",
   },
+  profileUpdatePerDay: {
+    kind: "value",
+    name: "profile_update_per_day",
+  },
+  profileUpdatePerMinute: {
+    kind: "value",
+    name: "profile_update_per_minute",
+  },
   promotionCodeAttemptPerDay: {
     kind: "value",
     name: "promotion_code_attempt_per_day",
@@ -278,6 +310,14 @@ export const securityPolicyFormFields = {
   pushDevicePerMinute: {
     kind: "value",
     name: "push_device_per_minute",
+  },
+  readingProgressPerDay: {
+    kind: "value",
+    name: "reading_progress_per_day",
+  },
+  readingProgressPerMinute: {
+    kind: "value",
+    name: "reading_progress_per_minute",
   },
   revision: { kind: "value", name: "revision" },
   seriesRemainderCheckoutPerDay: {
@@ -349,6 +389,18 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
 
   const pushDevice = t("platform.policy.security.push_device_title");
 
+  const follow = t("platform.policy.security.follow_title");
+
+  const profileUpdate = t("platform.policy.security.profile_update_title");
+
+  const markAsRead = t("platform.policy.security.mark_as_read_title");
+
+  const readingProgress = t("platform.policy.security.reading_progress_title");
+
+  const commentWithdrawal = t(
+    "platform.policy.security.comment_withdrawal_title"
+  );
+
   const seriesRemainderCheckout = t(
     "platform.policy.security.series_remainder_checkout_title"
   );
@@ -412,6 +464,8 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       apiKeyRequestPerMinute: limitSchema(t, apiKeyRequest),
       coinPaymentPerDay: limitSchema(t, coinPayment),
       coinPaymentPerMinute: limitSchema(t, coinPayment),
+      commentWithdrawalPerDay: limitSchema(t, commentWithdrawal),
+      commentWithdrawalPerMinute: limitSchema(t, commentWithdrawal),
       contentViewPerClientPerDay: limitSchema(t, contentViewPerClient),
       contentViewPerClientPerMinute: limitSchema(t, contentViewPerClient),
       dataExportPerDay: limitSchema(t, dataExport),
@@ -422,6 +476,8 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       )
         .refine(fitsListUrlBytes, listUrlInvalid)
         .refine(isListUrl, listUrlInvalid),
+      followPerDay: limitSchema(t, follow),
+      followPerMinute: limitSchema(t, follow),
       iconChangePerDay: limitSchema(t, iconChange),
       iconChangePerMinute: limitSchema(t, iconChange),
       identityLinkPerDay: limitSchema(t, identityLink),
@@ -452,6 +508,8 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       mailPerAddressPerHour: limitSchema(t, perAddress),
       mailPerSourcePerDay: limitSchema(t, perSource),
       mailPerSourcePerHour: limitSchema(t, perSource),
+      markAsReadPerDay: limitSchema(t, markAsRead),
+      markAsReadPerMinute: limitSchema(t, markAsRead),
       mfaRequiredForPlatformOperator: z.preprocess(
         (value) => value === "on",
         z.boolean()
@@ -466,12 +524,16 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       passwordVerificationPerMinute: limitSchema(t, password),
       paymentWebhookPerClientPerDay: limitSchema(t, paymentWebhookPerClient),
       paymentWebhookPerClientPerMinute: limitSchema(t, paymentWebhookPerClient),
+      profileUpdatePerDay: limitSchema(t, profileUpdate),
+      profileUpdatePerMinute: limitSchema(t, profileUpdate),
       promotionCodeAttemptPerDay: limitSchema(t, promotionCodeAttempt),
       promotionCodeAttemptPerMinute: limitSchema(t, promotionCodeAttempt),
       purchaseCheckoutPerDay: limitSchema(t, purchaseCheckout),
       purchaseCheckoutPerMinute: limitSchema(t, purchaseCheckout),
       pushDevicePerDay: limitSchema(t, pushDevice),
       pushDevicePerMinute: limitSchema(t, pushDevice),
+      readingProgressPerDay: limitSchema(t, readingProgress),
+      readingProgressPerMinute: limitSchema(t, readingProgress),
       revision: revisionFormSchema(t("platform.policy.revision_invalid")),
       seriesRemainderCheckoutPerDay: limitSchema(t, seriesRemainderCheckout),
       seriesRemainderCheckoutPerMinute: limitSchema(t, seriesRemainderCheckout),
@@ -562,6 +624,41 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
             setting: pushDevice,
           }),
           short: "pushDevicePerMinute",
+        },
+        {
+          day: "followPerDay",
+          message: t("platform.policy.day_below_minute", {
+            setting: follow,
+          }),
+          short: "followPerMinute",
+        },
+        {
+          day: "profileUpdatePerDay",
+          message: t("platform.policy.day_below_minute", {
+            setting: profileUpdate,
+          }),
+          short: "profileUpdatePerMinute",
+        },
+        {
+          day: "markAsReadPerDay",
+          message: t("platform.policy.day_below_minute", {
+            setting: markAsRead,
+          }),
+          short: "markAsReadPerMinute",
+        },
+        {
+          day: "readingProgressPerDay",
+          message: t("platform.policy.day_below_minute", {
+            setting: readingProgress,
+          }),
+          short: "readingProgressPerMinute",
+        },
+        {
+          day: "commentWithdrawalPerDay",
+          message: t("platform.policy.day_below_minute", {
+            setting: commentWithdrawal,
+          }),
+          short: "commentWithdrawalPerMinute",
         },
         {
           day: "seriesRemainderCheckoutPerDay",

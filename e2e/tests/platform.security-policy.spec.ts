@@ -95,6 +95,36 @@ const SAVED_LIMITS = [
     window: "minute",
   },
   {
+    column: "follow_limit",
+    label: "Follows and unfollows per reader",
+    shorter: 31,
+    window: "minute",
+  },
+  {
+    column: "profile_update_limit",
+    label: "Profile changes per reader",
+    shorter: 11,
+    window: "minute",
+  },
+  {
+    column: "mark_as_read_limit",
+    label: "Marks as read per reader",
+    shorter: 61,
+    window: "minute",
+  },
+  {
+    column: "reading_progress_limit",
+    label: "Reading progress saves per reader",
+    shorter: 61,
+    window: "minute",
+  },
+  {
+    column: "comment_withdrawal_limit",
+    label: "Comment withdrawals per reader",
+    shorter: 11,
+    window: "minute",
+  },
+  {
     column: "series_remainder_checkout_limit",
     label: "Checkouts of the rest of a series per reader",
     shorter: 13,
