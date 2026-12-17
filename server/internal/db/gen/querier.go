@@ -4590,6 +4590,10 @@ type Querier interface {
 	// Candidates for the sweep: the tags of this tenant no series carries. Locked
 	// in id order so two saves sweeping at once queue up rather than deadlock.
 	LockUnusedTagsForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
+	// Holds the change request for the rest of the transaction that completes it.
+	// The purge of expired requests then either deleted it first, which this finds,
+	// or skips it until the notice the completion writes keeps it.
+	LockUserEmailChangeToken(ctx context.Context, arg LockUserEmailChangeTokenParams) (LockUserEmailChangeTokenRow, error)
 	// Serialises, for the rest of the transaction, every change to an account's
 	// second factors and to the recovery codes that stand in for them. Whether a
 	// change issues codes or deletes them depends on what else the account holds,
