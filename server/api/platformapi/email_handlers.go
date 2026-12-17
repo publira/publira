@@ -32,7 +32,8 @@ func platformEmailSettingsToProto(config dbmodels.PlatformSmtpConfig) *publirasp
 }
 
 // emailSettingsError maps what platformsmtp refuses to this API's codes,
-// naming the request field when the refusal has one.
+// naming the request field when the refusal has one. Missing encryption keys
+// are a precondition an operator can fix, not an internal fault.
 func (s *platformServer) emailSettingsError(ctx context.Context, err error) error {
 	if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {
 		return connectErr
@@ -41,6 +42,8 @@ func (s *platformServer) emailSettingsError(ctx context.Context, err error) erro
 	switch {
 	case errors.Is(err, platformsmtp.ErrConflict):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+		return connect.NewError(connect.CodeFailedPrecondition, "smtp password encryption is not configured").WithCause(err)
 	case errors.As(err, &failure):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("smtp connection test failed"), failure.Reason)
 	}

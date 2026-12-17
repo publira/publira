@@ -3,8 +3,10 @@
 // PlatformEmailSettingsService and publiractl smtp are adapters over it.
 //
 // A refusal of what the caller asked for is a [*fielderr.Invalid] naming the
-// field at fault, [ErrConflict], [ErrNotSaved], or a [*TestFailure]; any other
-// error is the database's.
+// field at fault, [ErrConflict], [ErrNotSaved], or a [*TestFailure].
+// [emailsettings.ErrSecretManagerUnavailable] is a server started without the
+// secret encryption keys, which no request can put right; any other error is
+// the database's or the encryptor's.
 package platformsmtp
 
 import (
@@ -233,16 +235,21 @@ func configParams(p SaveParams, current dbmodels.PlatformSmtpConfig, encryptor e
 	}, nil
 }
 
-// passwordError names the field behind a password that could not be resolved,
-// unless err names one already.
+// passwordError names the field behind a password the caller stated wrongly.
+// A server without the encryption keys is passed on as it is, and a failure to
+// encrypt or decrypt is not the caller's to fix.
 func passwordError(err error) error {
-	if fielderr.Field(err) != "" {
+	switch {
+	case fielderr.Field(err) != "":
+		return err
+	case errors.Is(err, secretupdate.ErrInvalidMode):
+		return &fielderr.Invalid{Field: FieldPasswordUpdateMode, Err: err}
+	case errors.Is(err, emailsettings.ErrPasswordRequired):
+		return &fielderr.Invalid{Field: emailsettings.FieldPassword, Err: err}
+	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
 		return err
 	}
-	if errors.Is(err, secretupdate.ErrInvalidMode) {
-		return &fielderr.Invalid{Field: FieldPasswordUpdateMode, Err: err}
-	}
-	return &fielderr.Invalid{Field: emailsettings.FieldPassword, Err: err}
+	return fmt.Errorf("resolve platform smtp password: %w", err)
 }
 
 // TestFailure is a test message the SMTP server did not take. Reason

@@ -213,6 +213,81 @@ func TestUpdatePlatformEmailSettingsReportsALostInsertRaceAsAConflict(t *testing
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// A server started without the encryption keys cannot store any password, so
+// the save is refused as a precondition the operator fixes, not as a password
+// the caller could state differently.
+func TestUpdatePlatformEmailSettingsWithoutSecretManagerIsAFailedPrecondition(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
+
+	req := emailUpdateRequest(0)
+	req.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.Password = "new-secret"
+	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("UpdatePlatformEmailSettings code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+type failingEncryptor struct{}
+
+func (failingEncryptor) EncryptString(secretcrypto.Binding, string) (string, error) {
+	return "", errors.New("encryptor failed")
+}
+
+func (failingEncryptor) DecryptString(secretcrypto.Binding, string) (string, error) {
+	return "", errors.New("encryptor failed")
+}
+
+func TestUpdatePlatformEmailSettingsEncryptorFailureIsInternal(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	server.encryptor = failingEncryptor{}
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
+
+	req := emailUpdateRequest(0)
+	req.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.Password = "new-secret"
+	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("UpdatePlatformEmailSettings code = %v, want internal (err=%v)", connect.CodeOf(err), err)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+func TestSendPlatformSmtpTestEmailDecryptionFailureIsInternal(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	server.encryptor = failingEncryptor{}
+	tester := &smtpTesterStub{}
+	server.tester = tester
+	now := time.Now()
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).
+		WillReturnRows(sqlmock.NewRows(platformSMTPColumns()).
+			AddRow(true, "smtp.example.com", 587, "mailer", "enc:v1:k1:nonce:ciphertext", "starttls", "no-reply@example.com", "reply@example.com", now, now, 1))
+
+	_, err := server.SendPlatformSmtpTestEmail(newEmailSettingsActorContext(), &publirasplatformv1.SendPlatformSmtpTestEmailRequest{
+		RecipientType:      publirasplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		Host:               "smtp.example.com",
+		Port:               587,
+		Username:           "mailer",
+		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		Encryption:         "starttls",
+		FromAddress:        "no-reply@example.com",
+	})
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("SendPlatformSmtpTestEmail code = %v, want internal (err=%v)", connect.CodeOf(err), err)
+	}
+	if tester.recipient != "" {
+		t.Fatalf("tester.recipient = %q, want nothing sent", tester.recipient)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
 func TestUpdatePlatformEmailSettingsRejectsANegativeRevision(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
@@ -224,7 +299,7 @@ func TestUpdatePlatformEmailSettingsRejectsANegativeRevision(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-func TestSendPlatformSmtpTestEmailWithoutSecretManagerReportsUnavailable(t *testing.T) {
+func TestSendPlatformSmtpTestEmailWithoutSecretManagerIsAFailedPrecondition(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	server.tester = &smtpTesterStub{}
 	now := time.Now()
@@ -248,8 +323,8 @@ func TestSendPlatformSmtpTestEmailWithoutSecretManagerReportsUnavailable(t *test
 		Encryption:         "starttls",
 		FromAddress:        "no-reply@example.com",
 	})
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("SendPlatformSmtpTestEmail code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("SendPlatformSmtpTestEmail code = %v, want %v", connect.CodeOf(err), connect.CodeFailedPrecondition)
 	}
 	if !errors.Is(err, emailsettings.ErrSecretManagerUnavailable) {
 		t.Fatalf("SendPlatformSmtpTestEmail error = %v, want ErrSecretManagerUnavailable", err)
