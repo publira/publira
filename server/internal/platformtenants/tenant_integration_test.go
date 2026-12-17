@@ -65,6 +65,38 @@ func TestFindNamesATenantByPublicIDOrDomain(t *testing.T) {
 	}
 }
 
+// A domain is found as it is given before it is found in its normalized form,
+// which another tenant can hold beside a row stored before hosts were
+// normalized.
+func TestFindPrefersTheDomainAsItIsGiven(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	normalized := pg.SeedTenant(t, "TENANTLOWER", "taken.example.com", "Lower")
+	legacy := pg.SeedTenant(t, "TENANTUPPER", "upper.example.com", "Upper")
+	if _, err := pg.DB.ExecContext(context.Background(),
+		`UPDATE tenants SET domain = 'Taken.example.com' WHERE id = $1`, legacy.ID); err != nil {
+		t.Fatalf("store the legacy domain: %v", err)
+	}
+	q := dbmodels.New(pg.DB)
+
+	for _, tc := range []struct {
+		ref  string
+		want testutil.Tenant
+	}{
+		{ref: "Taken.example.com", want: legacy},
+		{ref: "taken.example.com", want: normalized},
+		{ref: "TAKEN.example.com.", want: normalized},
+	} {
+		tenant, err := Find(context.Background(), q, tc.ref)
+		if err != nil {
+			t.Fatalf("Find(%q): %v", tc.ref, err)
+		}
+		if tenant.ID != tc.want.ID {
+			t.Fatalf("Find(%q) = %s, want %s", tc.ref, tenant.PublicID, tc.want.PublicID)
+		}
+	}
+}
+
 func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

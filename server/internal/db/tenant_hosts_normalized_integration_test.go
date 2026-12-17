@@ -16,8 +16,9 @@ const tenantHostsNormalizedVersion = 20261217061919
 // The migration before it.
 const beforeTenantHostsNormalizedVersion = 20261217023636
 
-// Every host is lowered and loses its trailing dot, except those of a tenant
-// that would then serve a host another tenant serves, which stay as stored.
+// Every host is lowered and keeps its trailing dot, except those of a tenant
+// that would then serve a host another tenant serves, or one host as two of
+// its own, which stay as stored.
 func TestTenantHostsNormalizedMigration(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -51,9 +52,21 @@ func TestTenantHostsNormalizedMigration(t *testing.T) {
 	}{
 		{
 			publicID: "HOSTSUPPER",
-			name:     "every host in upper case and with a trailing dot",
+			name:     "every host in upper case, some with a trailing dot",
 			given:    hosts{domain: "Shop.Example.com.", adminDomain: host("Console.Shop.Example.com"), imageDomain: host("Images.Shop.Example.com.")},
-			want:     hosts{domain: "shop.example.com", adminDomain: host("console.shop.example.com"), imageDomain: host("images.shop.example.com")},
+			want:     hosts{domain: "shop.example.com.", adminDomain: host("console.shop.example.com"), imageDomain: host("images.shop.example.com.")},
+		},
+		{
+			publicID: "HOSTSOWN",
+			name:     "a domain that would become its own console host",
+			given:    hosts{domain: "Own.example.com", adminDomain: host("own.example.com")},
+			want:     hosts{domain: "Own.example.com", adminDomain: host("own.example.com")},
+		},
+		{
+			publicID: "HOSTSOWNIMG",
+			name:     "an image host that would become its own domain",
+			given:    hosts{domain: "pictures.example.com", imageDomain: host("Pictures.example.com.")},
+			want:     hosts{domain: "pictures.example.com", imageDomain: host("Pictures.example.com.")},
 		},
 		{
 			publicID: "HOSTSPORT",

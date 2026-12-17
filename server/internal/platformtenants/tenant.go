@@ -91,11 +91,11 @@ func Find(ctx context.Context, q dbmodels.Querier, ref string) (dbmodels.Tenant,
 		}
 	}
 	// A domain written in another form than the one it is stored in names it
-	// too; the form given is tried as well, for a row stored before hosts were
-	// normalized.
+	// too. The form given is tried first: a row stored before hosts were
+	// normalized can hold it while another tenant holds the normalized one.
 	domains := []string{ref}
 	if host, err := normalizeHost(ref); err == nil && host != ref {
-		domains = []string{host, ref}
+		domains = append(domains, host)
 	}
 	return found(q.GetTenantByDomains(ctx, domains))
 }
