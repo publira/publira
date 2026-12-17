@@ -33,9 +33,8 @@ message CreateInitialUserRequest {
   string default_locale = 4;
   // ISO 4217 code of the currency every tenant that has saved no payment
   // settings of its own sells in, as UpdatePlatformSettingsRequest takes it:
-  // three letters that name no currency are INVALID_ARGUMENT and create
-  // nothing. Empty keeps the stored currency, which is USD on a platform that
-  // has saved none.
+  // a code it refuses is INVALID_ARGUMENT and creates nothing. Empty keeps
+  // the stored currency, which is USD on a platform that has saved none.
   string default_currency = 5;
   // IANA time zone every tenant created without one starts on, as
   // UpdatePlatformSettingsRequest takes it: a name that is not a usable zone is

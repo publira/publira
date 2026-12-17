@@ -132,9 +132,8 @@ type CreateInitialUserRequest struct {
 	DefaultLocale string `protobuf:"bytes,4,opt,name=default_locale,json=defaultLocale,proto3" json:"default_locale,omitempty"`
 	// ISO 4217 code of the currency every tenant that has saved no payment
 	// settings of its own sells in, as UpdatePlatformSettingsRequest takes it:
-	// three letters that name no currency are INVALID_ARGUMENT and create
-	// nothing. Empty keeps the stored currency, which is USD on a platform that
-	// has saved none.
+	// a code it refuses is INVALID_ARGUMENT and creates nothing. Empty keeps
+	// the stored currency, which is USD on a platform that has saved none.
 	DefaultCurrency string `protobuf:"bytes,5,opt,name=default_currency,json=defaultCurrency,proto3" json:"default_currency,omitempty"`
 	// IANA time zone every tenant created without one starts on, as
 	// UpdatePlatformSettingsRequest takes it: a name that is not a usable zone is

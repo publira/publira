@@ -93,9 +93,8 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
   /**
    * ISO 4217 code of the currency every tenant that has saved no payment
    * settings of its own sells in, as UpdatePlatformSettingsRequest takes it:
-   * three letters that name no currency are INVALID_ARGUMENT and create
-   * nothing. Empty keeps the stored currency, which is USD on a platform that
-   * has saved none.
+   * a code it refuses is INVALID_ARGUMENT and creates nothing. Empty keeps
+   * the stored currency, which is USD on a platform that has saved none.
    *
    * @generated from field: string default_currency = 5;
    */
