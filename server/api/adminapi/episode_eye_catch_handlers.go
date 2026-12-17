@@ -150,11 +150,13 @@ func (s *adminServer) UploadEpisodeEyeCatchAspectImage(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "episode", locked.PublicID, "episode_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordEyeCatchAspectAudit(ctx, tenant.ID, "episode", current.PublicID, "episode_eye_catch_aspect_image_uploaded", aspect.VariantType)
 
 	episode, err := s.episodeAfterEyeCatchWrite(ctx, tenant.ID, episodeID)
 	if err != nil {

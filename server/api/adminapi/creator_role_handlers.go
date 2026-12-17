@@ -59,15 +59,16 @@ func creatorRoleRevalidateTags(tenantID string) []string {
 	}
 }
 
-// recordCreatorRoleChange files the audit entry for one role write. A role
+// writeCreatorRoleChange writes the audit entry for one role write on the
+// querier txCtx carries, so it commits with the write or not at all. A role
 // orders and names the credits on every series, so all of the writes are
 // recorded, not only the destructive one.
-func (s *adminServer) recordCreatorRoleChange(ctx context.Context, tenantID uuid.UUID, action, targetID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+func (s *adminServer) writeCreatorRoleChange(txCtx context.Context, tenantID uuid.UUID, action, targetID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -75,7 +76,7 @@ func (s *adminServer) recordCreatorRoleChange(ctx context.Context, tenantID uuid
 		TargetType:  "creator_role",
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -267,12 +268,13 @@ func (s *adminServer) CreateCreatorRole(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created creator role", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeCreatorRoleChange(txCtx, tenant.ID, "creator_role_created", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create creator role", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordCreatorRoleChange(ctx, tenant.ID, "creator_role_created", created.PublicID)
 
 	return &publiraadminv1.CreateCreatorRoleResponse{
 		CreatorRole: &publirattypesv1.CreatorRole{Id: created.ID.String(), PublicId: created.PublicID, Name: created.Name},
@@ -325,12 +327,13 @@ func (s *adminServer) UpdateCreatorRole(
 			}
 			return nil, s.internalDBError(ctx, "failed to update creator role", err, "tenant_id", tenant.ID.String(), "creator_role_id", current.ID.String())
 		}
+		if err := s.writeCreatorRoleChange(txCtx, tenant.ID, "creator_role_updated", current.PublicID); err != nil {
+			return nil, err
+		}
 		return creatorRoleRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordCreatorRoleChange(ctx, tenant.ID, "creator_role_updated", current.PublicID)
 
 	return &publiraadminv1.UpdateCreatorRoleResponse{
 		CreatorRole: &publirattypesv1.CreatorRole{Id: current.ID.String(), PublicId: current.PublicID, Name: name},
@@ -398,12 +401,13 @@ func (s *adminServer) ReorderCreatorRoles(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the creator role order", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeCreatorRoleChange(txCtx, tenant.ID, "creator_roles_reordered", tenant.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit reorder creator roles", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordCreatorRoleChange(ctx, tenant.ID, "creator_roles_reordered", tenant.PublicID)
 
 	return &publiraadminv1.ReorderCreatorRolesResponse{CreatorRoles: creatorRoles}, nil
 }
@@ -459,12 +463,13 @@ func (s *adminServer) DeleteCreatorRole(
 			}
 			return nil, s.internalDBError(ctx, "failed to delete creator role", err, "tenant_id", tenant.ID.String(), "creator_role_id", current.ID.String())
 		}
+		if err := s.writeCreatorRoleChange(txCtx, tenant.ID, "creator_role_deleted", current.PublicID); err != nil {
+			return nil, err
+		}
 		return creatorRoleRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordCreatorRoleChange(ctx, tenant.ID, "creator_role_deleted", current.PublicID)
 
 	return &publiraadminv1.DeleteCreatorRoleResponse{}, nil
 }

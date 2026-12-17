@@ -294,15 +294,16 @@ func (s *adminServer) recordCampaignBannerRevalidation(ctx context.Context, tena
 	return s.recordRevalidation(ctx, tenantID, campaignbanners.RevalidateTags(tenantID))
 }
 
-// recordCampaignBannerChange files the audit entry for one banner write. A
-// banner is what every reader sees first on the storefront, so every write is
+// writeCampaignBannerChange writes the audit entry for one banner write on the
+// querier txCtx carries, so it commits with the write or not at all. A banner
+// is what every reader sees first on the storefront, so every write is
 // recorded, not only the destructive one.
-func (s *adminServer) recordCampaignBannerChange(ctx context.Context, tenantID uuid.UUID, action, targetID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+func (s *adminServer) writeCampaignBannerChange(txCtx context.Context, tenantID uuid.UUID, action, targetID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -310,7 +311,7 @@ func (s *adminServer) recordCampaignBannerChange(ctx context.Context, tenantID u
 		TargetType:  "campaign_banner",
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -459,12 +460,13 @@ func (s *adminServer) CreateCampaignBanner(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created campaign banner", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeCampaignBannerChange(txCtx, tenant.ID, "campaign_banner_created", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create campaign banner", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordCampaignBannerChange(ctx, tenant.ID, "campaign_banner_created", created.PublicID)
 
 	banner, err := s.campaignBannerMessageByID(ctx, tenant.ID, created.ID)
 	if err != nil {
@@ -554,12 +556,13 @@ func (s *adminServer) UpdateCampaignBanner(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated campaign banner", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", current.ID.String())
 	}
+	if err := s.writeCampaignBannerChange(txCtx, tenant.ID, "campaign_banner_updated", current.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update campaign banner", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", current.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordCampaignBannerChange(ctx, tenant.ID, "campaign_banner_updated", current.PublicID)
 
 	banner, err := s.campaignBannerMessageByID(ctx, tenant.ID, current.ID)
 	if err != nil {
@@ -614,14 +617,15 @@ func (s *adminServer) ReorderCampaignBanners(
 				return nil, s.internalDBError(ctx, "failed to update campaign banner display order", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", key)
 			}
 		}
+		if err := s.writeCampaignBannerChange(txCtx, tenant.ID, "campaign_banners_reordered", tenant.PublicID); err != nil {
+			return nil, err
+		}
 		// The order is what the band shows its banners in, so the drop is owed
 		// whichever of them are showing now.
 		return campaignbanners.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordCampaignBannerChange(ctx, tenant.ID, "campaign_banners_reordered", tenant.PublicID)
 
 	banners, err := s.campaignBannersOfTenant(ctx, tenant.ID)
 	if err != nil {
@@ -646,7 +650,6 @@ func (s *adminServer) DeleteCampaignBanner(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		if err := s.lockCampaignBannerByID(txCtx, tenant.ID, id); err != nil {
 			return nil, err
@@ -655,12 +658,14 @@ func (s *adminServer) DeleteCampaignBanner(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if _, err := s.queriesFor(txCtx).DeleteCampaignBanner(txCtx, dbmodels.DeleteCampaignBannerParams{
 			TenantID: tenant.ID,
 			ID:       current.ID,
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete campaign banner", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", current.ID.String())
+		}
+		if err := s.writeCampaignBannerChange(txCtx, tenant.ID, "campaign_banner_deleted", current.PublicID); err != nil {
+			return nil, err
 		}
 		if !current.IsPublished {
 			return nil, nil
@@ -669,8 +674,6 @@ func (s *adminServer) DeleteCampaignBanner(
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordCampaignBannerChange(ctx, tenant.ID, "campaign_banner_deleted", publicID)
 
 	return &publiraadminv1.DeleteCampaignBannerResponse{}, nil
 }
@@ -741,12 +744,13 @@ func (s *adminServer) UploadCampaignBannerAspectImage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the campaign banner aspect upload", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", locked.ID.String())
 	}
+	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "campaign_banner", locked.PublicID, "campaign_banner_aspect_image_uploaded", aspect.VariantType); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit campaign banner aspect upload", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", locked.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordEyeCatchAspectAudit(ctx, tenant.ID, "campaign_banner", locked.PublicID, "campaign_banner_aspect_image_uploaded", aspect.VariantType)
 
 	banner, err := s.campaignBannerMessageByID(ctx, tenant.ID, locked.ID)
 	if err != nil {

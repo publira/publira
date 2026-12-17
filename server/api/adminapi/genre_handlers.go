@@ -73,15 +73,16 @@ func genreRevalidateTags(tenantID string) []string {
 	}
 }
 
-// recordGenreChange files the audit entry for one genre write. Every genre RPC
+// writeGenreChange writes the audit entry for one genre write on the querier
+// txCtx carries, so it commits with the write or not at all. Every genre RPC
 // changes the classification every series is read through, so all of them are
 // recorded, not only the destructive one.
-func (s *adminServer) recordGenreChange(ctx context.Context, tenantID uuid.UUID, action, targetID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+func (s *adminServer) writeGenreChange(txCtx context.Context, tenantID uuid.UUID, action, targetID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -89,7 +90,7 @@ func (s *adminServer) recordGenreChange(ctx context.Context, tenantID uuid.UUID,
 		TargetType:  "genre",
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -425,12 +426,13 @@ func (s *adminServer) CreateGenre(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created genre", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeGenreChange(txCtx, tenant.ID, "genre_created", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create genre", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordGenreChange(ctx, tenant.ID, "genre_created", created.PublicID)
 
 	genre, err := s.genreWithEyeCatch(ctx, tenant.ID, created.ID)
 	if err != nil {
@@ -565,12 +567,13 @@ func (s *adminServer) UpdateGenre(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated genre", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
 	}
+	if err := s.writeGenreChange(txCtx, tenant.ID, "genre_updated", current.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update genre", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordGenreChange(ctx, tenant.ID, "genre_updated", current.PublicID)
 
 	genre, err := s.genreWithEyeCatch(ctx, tenant.ID, id)
 	if err != nil {
@@ -647,12 +650,13 @@ func (s *adminServer) ReorderGenres(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the genre order", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeGenreChange(txCtx, tenant.ID, "genres_reordered", tenant.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit reorder genres", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordGenreChange(ctx, tenant.ID, "genres_reordered", tenant.PublicID)
 
 	genres, err := s.genreMessages(ctx, tenant.ID, reordered)
 	if err != nil {
@@ -700,12 +704,13 @@ func (s *adminServer) DeleteGenre(
 			}
 			return nil, s.internalDBError(ctx, "failed to delete genre", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
 		}
+		if err := s.writeGenreChange(txCtx, tenant.ID, "genre_deleted", current.PublicID); err != nil {
+			return nil, err
+		}
 		return genreRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordGenreChange(ctx, tenant.ID, "genre_deleted", current.PublicID)
 
 	return &publiraadminv1.DeleteGenreResponse{}, nil
 }
@@ -791,7 +796,6 @@ func (s *adminServer) DeleteGenreTranslation(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		// The lock keeps two deletions from each seeing the other's name still
@@ -803,7 +807,6 @@ func (s *adminServer) DeleteGenreTranslation(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		count, err := queries.CountGenreTranslations(txCtx, dbmodels.CountGenreTranslationsParams{TenantID: tenant.ID, GenreID: id})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to count genre translations", err, "tenant_id", tenant.ID.String(), "genre_id", id.String())
@@ -818,12 +821,13 @@ func (s *adminServer) DeleteGenreTranslation(
 		if count <= 1 {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, "a genre must keep at least one name")
 		}
+		if err := s.writeGenreChange(txCtx, tenant.ID, "genre_translation_deleted", current.PublicID); err != nil {
+			return nil, err
+		}
 		return genreRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordGenreChange(ctx, tenant.ID, "genre_translation_deleted", publicID)
 
 	genre, err := s.genreWithEyeCatch(ctx, tenant.ID, id)
 	if err != nil {

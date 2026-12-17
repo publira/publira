@@ -161,12 +161,13 @@ func (s *adminServer) UploadSeriesEyeCatchAspectImage(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the series eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 		}
 	}
+	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "series", current.PublicID, "series_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit series eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordEyeCatchAspectAudit(ctx, tenant.ID, "series", current.PublicID, "series_eye_catch_aspect_image_uploaded", aspect.VariantType)
 
 	series, err := s.seriesWithEyeCatchVariants(ctx, tenant.ID, current.ID)
 	if err != nil {
@@ -270,12 +271,13 @@ func (s *adminServer) UploadLabelEyeCatchAspectImage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the label eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}
+	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "label", current.PublicID, "label_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit label eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordEyeCatchAspectAudit(ctx, tenant.ID, "label", current.PublicID, "label_eye_catch_aspect_image_uploaded", aspect.VariantType)
 
 	label, err := s.labelWithEyeCatchVariants(ctx, tenant.ID, id)
 	if err != nil {
@@ -300,14 +302,16 @@ func (s *adminServer) labelWithEyeCatchVariants(ctx context.Context, tenantID, i
 	return adminLabel(row.ID, protomapper.LabelWithImage(row.PublicID, row.Name, row.EyeCatchImageUpdatedAt, variants)), nil
 }
 
-// recordEyeCatchAspectAudit files the change under the entity it belongs to,
-// with the ratio in the target so a reader can tell which slot moved.
-func (s *adminServer) recordEyeCatchAspectAudit(ctx context.Context, tenantID uuid.UUID, targetType, entityPublicID, action, variantType string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeEyeCatchAspectAudit writes the entry of a ratio upload on the querier
+// txCtx carries, so it commits with the upload or not at all. The change is
+// filed under the entity it belongs to, with the ratio in the target so a
+// reader can tell which slot moved.
+func (s *adminServer) writeEyeCatchAspectAudit(txCtx context.Context, tenantID uuid.UUID, targetType, entityPublicID, action, variantType string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -315,7 +319,7 @@ func (s *adminServer) recordEyeCatchAspectAudit(ctx context.Context, tenantID uu
 		TargetType:  targetType,
 		TargetID:    fmt.Sprintf("%s/%s", entityPublicID, variantType),
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -388,12 +392,13 @@ func (s *adminServer) UploadGenreEyeCatchAspectImage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the genre eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
 	}
+	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "genre", current.PublicID, "genre_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit genre eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordEyeCatchAspectAudit(ctx, tenant.ID, "genre", current.PublicID, "genre_eye_catch_aspect_image_uploaded", aspect.VariantType)
 
 	genre, err := s.genreWithEyeCatch(ctx, tenant.ID, id)
 	if err != nil {

@@ -423,12 +423,12 @@ func TestCreateCreatorValidationAndSuccess(t *testing.T) {
 					WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id"}).
 						AddRow(uuid.Must(uuid.NewV7()), tenantID, "CREATOR001", "Creator One", "profile", now, nil))
 				expectPublicIDAttemptReleased(mock)
+				expectAdminAuditLogInsert(mock)
 				mock.ExpectCommit()
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByPublicIDForTenant)).
 					WithArgs(tenantID, "CREATOR001").
 					WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 						AddRow(uuid.Must(uuid.NewV7()), tenantID, "CREATOR001", "Creator One", "profile", now, nil, nil, int64(0), int32(0), int32(0)))
-				expectAdminAuditLogInsert(mock)
 			},
 		},
 		{
@@ -509,12 +509,12 @@ func TestUpdateCreatorSuccess(t *testing.T) {
 		WithArgs("After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}, tenantID, creatorID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "creator", creatorID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByIDForTenant)).
 		WithArgs(tenantID, creatorID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 			AddRow(creatorID, tenantID, "CREATOR001", "After", "new", now, nil, nil, int64(0), int32(0), int32(0)))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateCreatorRequest{
@@ -1140,12 +1140,12 @@ func TestCreateLabelValidationAndSuccess(t *testing.T) {
 					WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id"}).
 						AddRow(uuid.Must(uuid.NewV7()), tenantID, "LABEL001", "Weekly", now, nil))
 				expectPublicIDAttemptReleased(mock)
+				expectAdminAuditLogInsert(mock)
 				mock.ExpectCommit()
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByPublicIDForTenant)).
 					WithArgs(tenantID, "LABEL001").
 					WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 						AddRow(uuid.Must(uuid.NewV7()), tenantID, "LABEL001", "Weekly", now, nil, nil))
-				expectAdminAuditLogInsert(mock)
 			},
 		},
 	}
@@ -1213,12 +1213,12 @@ func TestUpdateLabelSuccess(t *testing.T) {
 		WithArgs("After", uuid.NullUUID{}, tenantID, labelID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "label", labelID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByIDForTenant)).
 		WithArgs(tenantID, labelID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 			AddRow(labelID, tenantID, "LABEL001", "After", now, nil, nil))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateLabelRequest{
@@ -1309,12 +1309,12 @@ func TestCreateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), tenantID, "LABEL001", "Weekly", now, nil))
 	expectPublicIDAttemptReleased(mock)
 	expectRevalidationRecord(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByPublicIDForTenant)).
 		WithArgs(tenantID, "LABEL001").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 			AddRow(uuid.Must(uuid.NewV7()), tenantID, "LABEL001", "Weekly", now, nil, nil))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateLabelRequest{
@@ -1352,12 +1352,12 @@ func TestUpdateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "label", labelID)
 	expectRevalidationRecord(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByIDForTenant)).
 		WithArgs(tenantID, labelID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 			AddRow(labelID, tenantID, "LABEL001", "After", now, nil, nil))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateLabelRequest{
@@ -1411,12 +1411,12 @@ func TestCreateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), tenantID, "CREATOR001", "Creator One", nil, now, nil))
 	expectPublicIDAttemptReleased(mock)
 	expectRevalidationRecord(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByPublicIDForTenant)).
 		WithArgs(tenantID, "CREATOR001").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 			AddRow(uuid.Must(uuid.NewV7()), tenantID, "CREATOR001", "Creator One", nil, now, nil, nil, int64(0), int32(0), int32(0)))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateCreatorRequest{
@@ -1454,12 +1454,12 @@ func TestUpdateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "creator", creatorID)
 	expectRevalidationRecord(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByIDForTenant)).
 		WithArgs(tenantID, creatorID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 			AddRow(creatorID, tenantID, "CREATOR001", "After", "new", now, nil, nil, int64(0), int32(0), int32(0)))
-	expectAdminAuditLogInsert(mock)
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateCreatorRequest{
