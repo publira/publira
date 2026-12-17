@@ -451,6 +451,7 @@ type EpisodeGrant struct {
 	EpisodeID    uuid.UUID      `json:"episode_id"`
 	Kind         string         `json:"kind"`
 	PurchaseKind sql.NullString `json:"purchase_kind"`
+	EndsAt       sql.NullTime   `json:"ends_at"`
 }
 
 type EpisodeImage struct {

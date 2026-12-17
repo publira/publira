@@ -1108,6 +1108,7 @@ func (s *apiServer) GetEpisodeDetail(
 	}
 
 	entitlementSource := publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED
+	entitlementEndsAt := ""
 	includeImages := false
 	mediaToken := ""
 
@@ -1160,6 +1161,13 @@ func (s *apiServer) GetEpisodeDetail(
 			return nil, s.internalError(ctx, "episode grant holds a kind this build does not know", sourceErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
 		entitlementSource = source
+		endsAt, endErr := s.episodeGrantEnd(ctx, tenant.ID, reader.ID, row.ID)
+		if endErr != nil {
+			return nil, endErr
+		}
+		if endsAt.Valid {
+			entitlementEndsAt = endsAt.Time.UTC().Format(time.RFC3339)
+		}
 		includeImages = true
 		// The reader fetches these images from image-server with an <img>,
 		// which cannot carry the bearer this RPC was called with. The token
@@ -1260,6 +1268,7 @@ func (s *apiServer) GetEpisodeDetail(
 		NextFreeEpisode:   nextFreeEpisode,
 		PublishedLocales:  row.PublishedLocales,
 		PreviewPages:      make([]*publirattypesv1.EpisodeImage, 0),
+		EntitlementEndsAt: entitlementEndsAt,
 	}
 	res.FreeUntil = episode.FreeUntil
 	if includeImages {

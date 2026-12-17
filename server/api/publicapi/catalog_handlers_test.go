@@ -1312,6 +1312,11 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeEntitlementSource)).
 					WithArgs(tenantID, userID, episodeID).
 					WillReturnRows(grantRows)
+				if tc.grantKind != "" {
+					mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeGrantEnd)).
+						WithArgs(tenantID, userID, episodeID).
+						WillReturnRows(sqlmock.NewRows([]string{"ends_at"}).AddRow(nil))
+				}
 			} else if tc.invalidBearer {
 				// Token verify fails after tenant re-lookup; no content-access or images queries.
 				expectTenantLookup(mock, tenantID, "TENANT", now)

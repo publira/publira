@@ -36,6 +36,25 @@ func (s *apiServer) episodeGrantKind(ctx context.Context, tenantID, userID, epis
 	return kind, nil
 }
 
+// episodeGrantEnd answers when the reader's grants on the episode stop opening
+// it, as GetEpisodeGrantEnd works it out. It is NULL when one of them has no
+// end, and when the reader holds none.
+func (s *apiServer) episodeGrantEnd(ctx context.Context, tenantID, userID, episodeID uuid.UUID) (sql.NullTime, error) {
+	endsAt, err := s.queriesFor(ctx).GetEpisodeGrantEnd(ctx, dbmodels.GetEpisodeGrantEndParams{
+		TenantID:  tenantID,
+		UserID:    userID,
+		EpisodeID: episodeID,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return sql.NullTime{}, nil
+	}
+	if err != nil {
+		return sql.NullTime{}, s.internalDBError(ctx, "failed to get the end of the reader's episode grants", err,
+			"tenant_id", tenantID.String(), "user_id", userID.String(), "episode_id", episodeID.String())
+	}
+	return endsAt, nil
+}
+
 // readerCreditedOnEpisodeError refuses a sale or a rating of the reader's own
 // episode, which would count the creator's reading as a reader's.
 func readerCreditedOnEpisodeError() error {

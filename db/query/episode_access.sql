@@ -83,3 +83,15 @@ SELECT EXISTS (
         AND g.episode_id = sqlc.arg('episode_id')
         AND g.kind = 'staff'
 ) AS is_staff;
+
+-- name: GetEpisodeGrantEnd :one
+-- When the reader's hold on the episode ends: the latest ends_at among the
+-- grants that open it, or NULL when any of them has none, since that one keeps
+-- the episode open after the others are over. No row means no grant.
+SELECT g.ends_at
+FROM episode_grants g
+WHERE g.tenant_id = sqlc.arg('tenant_id')
+    AND g.user_id = sqlc.arg('user_id')::uuid
+    AND g.episode_id = sqlc.arg('episode_id')
+ORDER BY g.ends_at DESC NULLS FIRST
+LIMIT 1;

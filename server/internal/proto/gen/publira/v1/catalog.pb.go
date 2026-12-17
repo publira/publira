@@ -1936,9 +1936,19 @@ type GetEpisodeDetailResponse struct {
 	// entitlement_source says so only of a priced episode. A tip is paid on the
 	// site through StartTipCheckout, and in an app that sells through the stores
 	// as the product `tip_` followed by the amount, through StartStoreTip.
-	TipAmounts    []int32 `protobuf:"varint,13,rep,packed,name=tip_amounts,json=tipAmounts,proto3" json:"tip_amounts,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TipAmounts []int32 `protobuf:"varint,13,rep,packed,name=tip_amounts,json=tipAmounts,proto3" json:"tip_amounts,omitempty"`
+	// RFC3339 instant at which the reader stops being entitled to the episode,
+	// so a client that keeps the body for reading offline knows when to stop
+	// opening it: the end of a rental (MyPurchase.expires_at), of a wait-for-free
+	// or other access ticket, of a bundle's reading period, or of the period a
+	// subscription set to cancel was paid for. A reader holding several grants
+	// is entitled until the last of them ends, so it is empty when any of them
+	// has no end: a permanent purchase, a creator's credit, the staff grant, or a
+	// subscription that renews. Set only when access is EPISODE_ACCESS_ENTITLED,
+	// and empty otherwise; a free body's window is free_until.
+	EntitlementEndsAt string `protobuf:"bytes,14,opt,name=entitlement_ends_at,json=entitlementEndsAt,proto3" json:"entitlement_ends_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetEpisodeDetailResponse) Reset() {
@@ -2060,6 +2070,13 @@ func (x *GetEpisodeDetailResponse) GetTipAmounts() []int32 {
 		return x.TipAmounts
 	}
 	return nil
+}
+
+func (x *GetEpisodeDetailResponse) GetEntitlementEndsAt() string {
+	if x != nil {
+		return x.EntitlementEndsAt
+	}
+	return ""
 }
 
 // A creator that currently has at least one published series.
@@ -10374,7 +10391,7 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x06locale\x18\b \x01(\tR\x06locale\x12%\n" +
 	"\x0ecampaign_price\x18\t \x01(\x05R\rcampaignPrice\x12(\n" +
 	"\x10campaign_ends_at\x18\n" +
-	" \x01(\tR\x0ecampaignEndsAt\"\x8b\x06\n" +
+	" \x01(\tR\x0ecampaignEndsAt\"\xbb\x06\n" +
 	"\x18GetEpisodeDetailResponse\x123\n" +
 	"\aepisode\x18\x01 \x01(\v2\x19.publira.types.v1.EpisodeR\aepisode\x120\n" +
 	"\x06series\x18\x02 \x01(\v2\x18.publira.types.v1.SeriesR\x06series\x126\n" +
@@ -10391,7 +10408,8 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x11published_locales\x18\v \x03(\tR\x10publishedLocales\x12C\n" +
 	"\rpreview_pages\x18\f \x03(\v2\x1e.publira.types.v1.EpisodeImageR\fpreviewPages\x12\x1f\n" +
 	"\vtip_amounts\x18\r \x03(\x05R\n" +
-	"tipAmounts\"\xc1\x02\n" +
+	"tipAmounts\x12.\n" +
+	"\x13entitlement_ends_at\x18\x0e \x01(\tR\x11entitlementEndsAt\"\xc1\x02\n" +
 	"\x10PublishedCreator\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +

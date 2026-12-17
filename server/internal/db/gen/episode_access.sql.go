@@ -7,6 +7,7 @@ package dbmodels
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
@@ -48,6 +49,32 @@ func (q *Queries) GetEpisodeEntitlementSource(ctx context.Context, arg GetEpisod
 	var kind string
 	err := row.Scan(&kind)
 	return kind, err
+}
+
+const GetEpisodeGrantEnd = `-- name: GetEpisodeGrantEnd :one
+SELECT g.ends_at
+FROM episode_grants g
+WHERE g.tenant_id = $1
+    AND g.user_id = $2::uuid
+    AND g.episode_id = $3
+ORDER BY g.ends_at DESC NULLS FIRST
+LIMIT 1
+`
+
+type GetEpisodeGrantEndParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	EpisodeID uuid.UUID `json:"episode_id"`
+}
+
+// When the reader's hold on the episode ends: the latest ends_at among the
+// grants that open it, or NULL when any of them has none, since that one keeps
+// the episode open after the others are over. No row means no grant.
+func (q *Queries) GetEpisodeGrantEnd(ctx context.Context, arg GetEpisodeGrantEndParams) (sql.NullTime, error) {
+	row := q.db.QueryRowContext(ctx, GetEpisodeGrantEnd, arg.TenantID, arg.UserID, arg.EpisodeID)
+	var ends_at sql.NullTime
+	err := row.Scan(&ends_at)
+	return ends_at, err
 }
 
 const ListPublishedEpisodeAccessInSeries = `-- name: ListPublishedEpisodeAccessInSeries :many
