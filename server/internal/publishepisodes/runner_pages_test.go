@@ -29,7 +29,7 @@ func TestPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
 	pg, env := newIsolatedPublishTestEnv(t)
 	env.removePages(t)
 	var logs bytes.Buffer
-	r := New(pg.DB, dbmodels.New(pg.DB), nil, slog.New(slog.NewTextHandler(&logs, nil)), 0)
+	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(&logs, nil)), 0)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

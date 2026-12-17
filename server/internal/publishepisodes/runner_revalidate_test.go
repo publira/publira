@@ -30,14 +30,14 @@ func TestPublishRecordsTheDropOfTheSeriesDetailAndLists(t *testing.T) {
 	}
 	reval := revalidate.NewRequester(revalidate.RequesterConfig{
 		Client:  client,
-		Queries: dbmodels.New(pg.DB),
+		Queries: dbmodels.New(env.ticker),
 		Logger:  logger,
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	New(pg.DB, dbmodels.New(pg.DB), reval, logger, 0).RunOnce(ctx)
+	New(env.ticker, dbmodels.New(env.ticker), reval, logger, 0).RunOnce(ctx)
 
 	rows, err := pg.DB.QueryContext(ctx,
 		"SELECT payload FROM outbox_events WHERE event_type = $1", outbox.EventTypeNextCacheRevalidation)

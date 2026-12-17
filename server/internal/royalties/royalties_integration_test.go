@@ -2,6 +2,7 @@ package royalties
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/tenantconn"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -19,6 +21,11 @@ type royaltyTenant struct {
 	id      uuid.UUID
 	reader  uuid.UUID
 	episode uuid.UUID
+	// db hands the close and the preview a connection of a role they run as in
+	// production, so a missing grant or a row-level security policy that
+	// hides a row fails a test. pg.DB, the superuser, only seeds and reads
+	// back. The caller gives the connection back with release.
+	db func(t *testing.T) (db TxBeginner, release func())
 }
 
 // seedRoyaltyTenant names the tenant's rows after prefix, which is ten
@@ -33,8 +40,44 @@ func seedRoyaltyTenant(t *testing.T, pg *testutil.PostgresEnv, prefix, timeZone 
 		Status:   testutil.EpisodeStatusPublished,
 	})
 	reader := pg.SeedEndUser(t, tenant.ID, prefix+"RD", "reader@"+prefix+".example.com", "Reader")
+	admin := pg.OpenAdminDB(t)
 	f := royaltyTenant{pg: pg, id: tenant.ID, reader: reader.ID, episode: episode.ID}
+	f.db = func(t *testing.T) (TxBeginner, func()) { return tenantConn(t, admin, f.id) }
 	f.setTimeZone(t, timeZone)
+	return f
+}
+
+// tenantConn is a connection of db bound to the tenant, which is what the
+// admin API hands the close and the preview for each request: publira_admin
+// sees only the rows of the tenant app.current_tenant_id names. It is a
+// connection of its own each time, as two requests are, so a close made while
+// another is open does not wait for that one's transaction.
+func tenantConn(t *testing.T, db *sql.DB, tenantID uuid.UUID) (*sql.Conn, func()) {
+	t.Helper()
+	conn, release, err := tenantconn.Acquire(context.Background(), db, tenantID, nil)
+	if err != nil {
+		t.Fatalf("bind a connection to tenant %s: %v", tenantID, err)
+	}
+	return conn, release
+}
+
+// conn is a connection f.db hands out, given back when the test ends, for a
+// test that calls CloseStatement or PreviewStatement itself.
+func (f royaltyTenant) conn(t *testing.T) TxBeginner {
+	t.Helper()
+	db, release := f.db(t)
+	t.Cleanup(release)
+	return db
+}
+
+// onMaintenancePool is f with the close and the preview run as
+// publira_content_stats, the login of the maintenance job that closes a
+// month on a tenant's close day, which reaches every tenant without binding a
+// connection to one.
+func (f royaltyTenant) onMaintenancePool(t *testing.T) royaltyTenant {
+	t.Helper()
+	maintenance := f.pg.OpenContentStatsDB(t)
+	f.db = func(*testing.T) (TxBeginner, func()) { return maintenance, func() {} }
 	return f
 }
 
@@ -79,7 +122,9 @@ func (f royaltyTenant) month(period string, timeZone string) Month {
 
 func (f royaltyTenant) close(t *testing.T, month Month) dbmodels.RoyaltyStatement {
 	t.Helper()
-	statement, err := CloseStatement(context.Background(), f.pg.DB, month, uuid.NullUUID{}, nil)
+	db, release := f.db(t)
+	defer release()
+	statement, err := CloseStatement(context.Background(), db, month, uuid.NullUUID{}, nil)
 	if err != nil {
 		t.Fatalf("close %s in %s: %v", FormatPeriod(month.Period), month.TimeZone, err)
 	}
@@ -88,7 +133,9 @@ func (f royaltyTenant) close(t *testing.T, month Month) dbmodels.RoyaltyStatemen
 
 func (f royaltyTenant) preview(t *testing.T, month Month, now time.Time) Computation {
 	t.Helper()
-	computation, err := PreviewStatement(context.Background(), f.pg.DB, month, now)
+	db, release := f.db(t)
+	defer release()
+	computation, err := PreviewStatement(context.Background(), db, month, now)
 	if err != nil {
 		t.Fatalf("preview %s in %s: %v", FormatPeriod(month.Period), month.TimeZone, err)
 	}
@@ -115,7 +162,7 @@ func TestDBMonthEndsAtTheNextMidnightInItsZone(t *testing.T) {
 	july := f.month("2026-07", "Asia/Seoul")
 	endOfJulyInSeoul := utc(2026, time.July, 31, 15)
 
-	if _, err := PreviewStatement(context.Background(), pg.DB, july, utc(2026, time.June, 30, 15).Add(-time.Second)); !errors.Is(err, ErrNotStarted) {
+	if _, err := PreviewStatement(context.Background(), f.conn(t), july, utc(2026, time.June, 30, 15).Add(-time.Second)); !errors.Is(err, ErrNotStarted) {
 		t.Fatalf("preview a second before the Seoul month starts error = %v, want ErrNotStarted", err)
 	}
 	statement := f.close(t, july)
@@ -229,7 +276,7 @@ func TestDBAdjacentMonthsClosedAtOnceShareTheirBoundary(t *testing.T) {
 
 	var april dbmodels.RoyaltyStatement
 	attempts := 0
-	march, err := CloseStatement(context.Background(), pg.DB, f.month("2026-03", "Asia/Tokyo"), uuid.NullUUID{},
+	march, err := CloseStatement(context.Background(), f.conn(t), f.month("2026-03", "Asia/Tokyo"), uuid.NullUUID{},
 		func(context.Context, *dbmodels.Queries, dbmodels.RoyaltyStatement) error {
 			attempts++
 			if attempts == 1 {
@@ -310,7 +357,7 @@ func TestDBRefundCarriedByTwoClosesAtOnceIsTakenBackOnce(t *testing.T) {
 
 	var april dbmodels.RoyaltyStatement
 	attempts := 0
-	february, err := CloseStatement(context.Background(), pg.DB, f.month("2026-02", "UTC"), uuid.NullUUID{},
+	february, err := CloseStatement(context.Background(), f.conn(t), f.month("2026-02", "UTC"), uuid.NullUUID{},
 		func(context.Context, *dbmodels.Queries, dbmodels.RoyaltyStatement) error {
 			attempts++
 			if attempts == 1 {
@@ -358,9 +405,10 @@ func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
 		}
 	}
 
+	db := f.conn(t)
 	closed := make(chan error, 1)
 	go func() {
-		_, err := CloseStatement(ctx, pg.DB, f.month("2026-03", "UTC"), uuid.NullUUID{}, nil)
+		_, err := CloseStatement(ctx, db, f.month("2026-03", "UTC"), uuid.NullUUID{}, nil)
 		closed <- err
 	}()
 
@@ -426,7 +474,7 @@ func TestDBMonthIsOverAFewMinutesAfterItEndsOnTheDatabaseClock(t *testing.T) {
 				t.Fatalf("write August as closed: %v", err)
 			}
 
-			_, err := CloseStatement(ctx, pg.DB, f.month("2026-07", "UTC"), uuid.NullUUID{}, nil)
+			_, err := CloseStatement(ctx, f.conn(t), f.month("2026-07", "UTC"), uuid.NullUUID{}, nil)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("close July error = %v, want %v", err, tc.want)
 			}
@@ -438,14 +486,43 @@ func TestDBMonthIsOverAFewMinutesAfterItEndsOnTheDatabaseClock(t *testing.T) {
 // the month was closed is in no statement of that month. The next close of a
 // later month counts it with its own sales, on the line of the episode's
 // credit, and no close after that counts it again: a refund of it is taken
-// back from the line that counted it.
+// back from the line that counted it. The admin API and the maintenance job
+// both close a month, so it is checked on the role of each.
 func TestDBSaleRecordedAfterItsMonthWasClosedIsCountedByTheNextClose(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
+	cases := []struct {
+		name   string
+		prefix string
+		role   func(t *testing.T, f royaltyTenant) royaltyTenant
+	}{
+		{
+			name:   "admin API",
+			prefix: "ROYALLATE1",
+			role:   func(_ *testing.T, f royaltyTenant) royaltyTenant { return f },
+		},
+		{
+			name:   "maintenance job",
+			prefix: "ROYALLATE2",
+			role:   func(t *testing.T, f royaltyTenant) royaltyTenant { return f.onMaintenancePool(t) },
+		},
+	}
+	// One after the other: on tables this small PostgreSQL takes a
+	// serializable read's locks on the whole relation, so two tenants closed
+	// at once conflict past the close's retries.
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			saleRecordedAfterItsMonthWasClosed(t, tc.role(t, seedRoyaltyTenant(t, pg, tc.prefix, "UTC")), tc.prefix)
+		})
+	}
+}
+
+func saleRecordedAfterItsMonthWasClosed(t *testing.T, f royaltyTenant, prefix string) {
+	t.Helper()
+	pg := f.pg
 	ctx := context.Background()
-	f := seedRoyaltyTenant(t, pg, "ROYALLATE1", "UTC")
-	creator := pg.SeedCreator(t, f.id, testutil.CreatorSeed{PublicID: "ROYALLATE1CR", Name: "Author"})
+	creator := pg.SeedCreator(t, f.id, testutil.CreatorSeed{PublicID: prefix + "CR", Name: "Author"})
 	pg.SeedEpisodeCreator(t, f.id, f.episode, creator.ID, "")
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE episode_creators SET share_bps = 5000 WHERE episode_id = $1", f.episode); err != nil {
 		t.Fatalf("set the share: %v", err)
