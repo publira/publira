@@ -18,8 +18,9 @@ import {
   platformPolicyCacheTag,
   platformRetentionDefaultsCacheTag,
   updatePlatformCommunityLimits,
+  updatePlatformRateLimits,
   updatePlatformRetentionDefaults,
-  updatePlatformSecurityPolicy,
+  updatePlatformSecuritySettings,
 } from "#lib/platform-policy";
 import {
   isReauthenticationRequired,
@@ -29,10 +30,12 @@ import {
 import {
   communityLimitsFormFields,
   communityLimitsFormSchema,
+  rateLimitsFormFields,
+  rateLimitsFormSchema,
   retentionDefaultsFormFields,
   retentionDefaultsFormSchema,
-  securityPolicyFormFields,
-  securityPolicyFormSchema,
+  securitySettingsFormFields,
+  securitySettingsFormSchema,
 } from "./form-schemas";
 
 /**
@@ -65,21 +68,64 @@ export const updatePlatformSecurityPolicyAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getPlatformLocale();
-  const schema = await securityPolicyFormSchema(locale);
+  const schema = await securitySettingsFormSchema(locale);
 
   const parsed = schema.safeParse(
-    toFormDataInput(formData, securityPolicyFormFields)
+    toFormDataInput(formData, securitySettingsFormFields)
   );
 
   if (!parsed.success) {
-    return refusedForm(parsed.error, securityPolicyFormFields, locale);
+    return refusedForm(parsed.error, securitySettingsFormFields, locale);
+  }
+
+  const { revision, ...settings } = parsed.data;
+
+  const result = await withPlatformSessionReauth(() =>
+    withReauthentication(locale, "platform_operator", () =>
+      updatePlatformSecuritySettings(settings, revision, locale)
+    )
+  );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
+
+  if (!result.ok) {
+    return { message: result.message, ok: false };
+  }
+
+  updateTag(platformPolicyCacheTag);
+  updateTag(platformAuditLogsCacheTag);
+  // The operator requirement is part of what the account screen's status read
+  // answers, so a save that may have switched it clears that read too.
+  updateTag(PLATFORM_MFA_STATUS_CACHE_TAG);
+
+  const t = await getMessagesFor(locale);
+
+  return { message: t("platform.policy.security.saved"), ok: true };
+};
+
+export const updatePlatformRateLimitsAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const locale = await getPlatformLocale();
+  const schema = await rateLimitsFormSchema(locale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, rateLimitsFormFields)
+  );
+
+  if (!parsed.success) {
+    return refusedForm(parsed.error, rateLimitsFormFields, locale);
   }
 
   const { data } = parsed;
 
   const result = await withPlatformSessionReauth(() =>
     withReauthentication(locale, "platform_operator", () =>
-      updatePlatformSecurityPolicy(
+      updatePlatformRateLimits(
         {
           anonymousReadLimits: {
             images: data.anonymousReadImages,
@@ -106,7 +152,6 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.dataExportPerDay,
             perHour: data.dataExportPerHour,
           },
-          disposableEmailDomainsUrl: data.disposableEmailDomainsUrl,
           follow: {
             perDay: data.followPerDay,
             perMinute: data.followPerMinute,
@@ -151,8 +196,6 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.markAsReadPerDay,
             perMinute: data.markAsReadPerMinute,
           },
-          mfaRequiredForPlatformOperator: data.mfaRequiredForPlatformOperator,
-          mfaRequiredForTenantAdmin: data.mfaRequiredForTenantAdmin,
           passkey: {
             perDay: data.passkeyPerDay,
             perMinute: data.passkeyPerMinute,
@@ -197,7 +240,6 @@ export const updatePlatformSecurityPolicyAction = async (
             perDay: data.subscriptionCheckoutPerDay,
             perMinute: data.subscriptionCheckoutPerMinute,
           },
-          tenantCoinsAllowed: data.tenantCoinsAllowed,
           waitFreeTicketUse: {
             perDay: data.waitFreeTicketUsePerDay,
             perMinute: data.waitFreeTicketUsePerMinute,
@@ -219,13 +261,10 @@ export const updatePlatformSecurityPolicyAction = async (
 
   updateTag(platformPolicyCacheTag);
   updateTag(platformAuditLogsCacheTag);
-  // The operator requirement is part of what the account screen's status read
-  // answers, so a save that may have switched it clears that read too.
-  updateTag(PLATFORM_MFA_STATUS_CACHE_TAG);
 
   const t = await getMessagesFor(locale);
 
-  return { message: t("platform.policy.security.saved"), ok: true };
+  return { message: t("platform.policy.rate_limits.saved"), ok: true };
 };
 
 export const updatePlatformCommunityLimitsAction = async (

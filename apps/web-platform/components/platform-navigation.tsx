@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   ArchiveIcon,
   BellIcon,
   BuildingIcon,
@@ -38,6 +39,7 @@ const hrefs = [
   "/services/search",
   "/services/webpush",
   "/policies/security",
+  "/policies/rate-limits",
   "/policies/community",
   "/policies/retention",
   "/operators",
@@ -189,6 +191,18 @@ export const PlatformNavigation = () => (
             <ConsoleSidebar.NavigationItemLabel>
               <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
                 <Message message="platform.nav.security_label" />
+              </Suspense>
+            </ConsoleSidebar.NavigationItemLabel>
+          </ConsoleSidebar.NavigationItemHeading>
+        </ConsoleSidebar.NavigationItem>
+        <ConsoleSidebar.NavigationItem href="/policies/rate-limits">
+          <ConsoleSidebar.NavigationItemIcon>
+            <ActivityIcon className="size-4" />
+          </ConsoleSidebar.NavigationItemIcon>
+          <ConsoleSidebar.NavigationItemHeading>
+            <ConsoleSidebar.NavigationItemLabel>
+              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                <Message message="platform.nav.rate_limits_label" />
               </Suspense>
             </ConsoleSidebar.NavigationItemLabel>
           </ConsoleSidebar.NavigationItemHeading>

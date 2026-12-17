@@ -14,14 +14,16 @@ import {
 const {
   mockAssertSameOrigin,
   mockUpdatePlatformCommunityLimits,
+  mockUpdatePlatformRateLimits,
   mockUpdatePlatformRetentionDefaults,
-  mockUpdatePlatformSecurityPolicy,
+  mockUpdatePlatformSecuritySettings,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockUpdatePlatformCommunityLimits: vi.fn(),
+  mockUpdatePlatformRateLimits: vi.fn(),
   mockUpdatePlatformRetentionDefaults: vi.fn(),
-  mockUpdatePlatformSecurityPolicy: vi.fn(),
+  mockUpdatePlatformSecuritySettings: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -52,8 +54,9 @@ vi.mock("#lib/platform-policy", async (importOriginal) => {
   return {
     ...actual,
     updatePlatformCommunityLimits: mockUpdatePlatformCommunityLimits,
+    updatePlatformRateLimits: mockUpdatePlatformRateLimits,
     updatePlatformRetentionDefaults: mockUpdatePlatformRetentionDefaults,
-    updatePlatformSecurityPolicy: mockUpdatePlatformSecurityPolicy,
+    updatePlatformSecuritySettings: mockUpdatePlatformSecuritySettings,
   };
 });
 
@@ -61,7 +64,7 @@ vi.mock("#lib/platform-mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
 }));
 
-const securityForm = (extra: Record<string, string> = {}): FormData => {
+const rateLimitsForm = (extra: Record<string, string> = {}): FormData => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries({
@@ -76,7 +79,6 @@ const securityForm = (extra: Record<string, string> = {}): FormData => {
     content_view_per_client_per_minute: "60",
     data_export_per_day: "1",
     data_export_per_hour: "1",
-    disposable_email_domains_url: "",
     icon_change_per_day: "20",
     icon_change_per_minute: "5",
     identity_link_per_day: "20",
@@ -95,7 +97,6 @@ const securityForm = (extra: Record<string, string> = {}): FormData => {
     mail_requests_per_address_per_hour: "5",
     mail_requests_per_source_per_day: "150",
     mail_requests_per_source_per_hour: "30",
-    mfa_required_for_platform_operator: "on",
     passkey_per_day: "50",
     passkey_per_minute: "10",
     password_verification_per_day: "50",
@@ -135,6 +136,21 @@ const securityForm = (extra: Record<string, string> = {}): FormData => {
   return data;
 };
 
+const securityForm = (extra: Record<string, string> = {}): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries({
+    disposable_email_domains_url: "",
+    mfa_required_for_platform_operator: "on",
+    revision: "3",
+    ...extra,
+  })) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
 describe("updatePlatformSecurityPolicyAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -144,20 +160,21 @@ describe("updatePlatformSecurityPolicyAction", () => {
   // The account screen's status read answers whether the platform requires
   // two-step verification, so a save that may have switched it clears that
   // read along with the policy and the audit log.
-  it("saves the operator requirement and the read limits, and clears every read it changes", async () => {
-    mockUpdatePlatformSecurityPolicy.mockResolvedValueOnce({ ok: true });
+  it("saves the switches and the list, and clears every read it changes", async () => {
+    mockUpdatePlatformSecuritySettings.mockResolvedValueOnce({ ok: true });
 
     const { updatePlatformSecurityPolicyAction } = await import("./actions");
     await expect(
       updatePlatformSecurityPolicyAction(null, securityForm())
     ).resolves.toMatchObject({ ok: true });
 
-    expect(mockUpdatePlatformSecurityPolicy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        anonymousReadLimits: { images: 2400, publicApi: 640, search: 80 },
+    expect(mockUpdatePlatformSecuritySettings).toHaveBeenCalledWith(
+      {
+        disposableEmailDomainsUrl: "",
         mfaRequiredForPlatformOperator: true,
         mfaRequiredForTenantAdmin: false,
-      }),
+        tenantCoinsAllowed: false,
+      },
       3n,
       "en"
     );
@@ -166,14 +183,61 @@ describe("updatePlatformSecurityPolicyAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-mfa-status");
   });
 
-  it("saves every reader limit under the name the policy reads it by", async () => {
-    mockUpdatePlatformSecurityPolicy.mockResolvedValueOnce({ ok: true });
+  // An unticked checkbox submits nothing, which has to save the allowance off
+  // rather than leave it as stored.
+  it("saves the tenant coin allowance as the checkbox is", async () => {
+    mockUpdatePlatformSecuritySettings.mockResolvedValue({ ok: true });
+    const { updatePlatformSecurityPolicyAction } = await import("./actions");
+
+    await updatePlatformSecurityPolicyAction(
+      null,
+      securityForm({ tenant_coins_allowed: "on" })
+    );
+    expect(mockUpdatePlatformSecuritySettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tenantCoinsAllowed: true }),
+      3n,
+      "en"
+    );
+
+    await updatePlatformSecurityPolicyAction(null, securityForm());
+    expect(mockUpdatePlatformSecuritySettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tenantCoinsAllowed: false }),
+      3n,
+      "en"
+    );
+  });
+
+  it("clears nothing when the save is refused", async () => {
+    mockUpdatePlatformSecuritySettings.mockResolvedValueOnce({
+      message: "conflict",
+      ok: false,
+    });
 
     const { updatePlatformSecurityPolicyAction } = await import("./actions");
-    await updatePlatformSecurityPolicyAction(null, securityForm());
+    await expect(
+      updatePlatformSecurityPolicyAction(null, securityForm())
+    ).resolves.toEqual({ message: "conflict", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
 
-    expect(mockUpdatePlatformSecurityPolicy).toHaveBeenCalledWith(
+describe("updatePlatformRateLimitsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("saves every limit under the name the policy reads it by", async () => {
+    mockUpdatePlatformRateLimits.mockResolvedValueOnce({ ok: true });
+
+    const { updatePlatformRateLimitsAction } = await import("./actions");
+    await expect(
+      updatePlatformRateLimitsAction(null, rateLimitsForm())
+    ).resolves.toMatchObject({ ok: true });
+
+    expect(mockUpdatePlatformRateLimits).toHaveBeenCalledWith(
       expect.objectContaining({
+        anonymousReadLimits: { images: 2400, publicApi: 640, search: 80 },
         apiKeyRequest: { perDay: 100_000, perMinute: 600 },
         coinPayment: { perDay: 500, perMinute: 20 },
         contentViewPerClient: { perDay: 3000, perMinute: 60 },
@@ -184,7 +248,12 @@ describe("updatePlatformSecurityPolicyAction", () => {
         inboundEmailRepliesPerMessage: { perDay: 30, perHour: 10 },
         inboundEmailRepliesPerTenant: { perDay: 3000, perHour: 300 },
         legalPageAgreement: { perDay: 50, perMinute: 10 },
+        loginAttemptsPerAccount: { perDay: 50, perMinute: 5 },
+        loginAttemptsPerSource: { perDay: 300, perHour: 60 },
+        mailRequestsPerAddress: { perDay: 20, perHour: 5 },
+        mailRequestsPerSource: { perDay: 150, perHour: 30 },
         passkey: { perDay: 50, perMinute: 10 },
+        passwordVerification: { perDay: 50, perMinute: 5 },
         promotionCodeAttempt: { perDay: 30, perMinute: 5 },
         purchaseCheckout: { perDay: 100, perMinute: 10 },
         pushDevice: { perDay: 50, perMinute: 10 },
@@ -194,47 +263,51 @@ describe("updatePlatformSecurityPolicyAction", () => {
         readingProgress: { perDay: 3000, perMinute: 60 },
         commentWithdrawal: { perDay: 100, perMinute: 10 },
         seriesRemainderCheckout: { perDay: 50, perMinute: 10 },
+        storePurchaseConfirmation: { perDay: 100, perMinute: 10 },
         subscriptionCheckout: { perDay: 50, perMinute: 10 },
+        waitFreeTicketUse: { perDay: 100, perMinute: 10 },
       }),
       3n,
       "en"
     );
   });
 
-  // An unticked checkbox submits nothing, which has to save the allowance off
-  // rather than leave it as stored.
-  it("saves the tenant coin allowance as the checkbox is", async () => {
-    mockUpdatePlatformSecurityPolicy.mockResolvedValue({ ok: true });
-    const { updatePlatformSecurityPolicyAction } = await import("./actions");
+  // The page has no checkbox for them, so a value sent here would be an
+  // unticked box: the switches would be saved off by a change to a limit.
+  it("sends none of the Security page's settings, which the save keeps as stored", async () => {
+    mockUpdatePlatformRateLimits.mockResolvedValueOnce({ ok: true });
 
-    await updatePlatformSecurityPolicyAction(
-      null,
-      securityForm({ tenant_coins_allowed: "on" })
-    );
-    expect(mockUpdatePlatformSecurityPolicy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tenantCoinsAllowed: true }),
-      3n,
-      "en"
-    );
+    const { updatePlatformRateLimitsAction } = await import("./actions");
+    await updatePlatformRateLimitsAction(null, rateLimitsForm());
 
-    await updatePlatformSecurityPolicyAction(null, securityForm());
-    expect(mockUpdatePlatformSecurityPolicy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tenantCoinsAllowed: false }),
-      3n,
-      "en"
-    );
+    const [[limits]] = mockUpdatePlatformRateLimits.mock.calls;
+    expect(limits).not.toHaveProperty("disposableEmailDomainsUrl");
+    expect(limits).not.toHaveProperty("mfaRequiredForPlatformOperator");
+    expect(limits).not.toHaveProperty("mfaRequiredForTenantAdmin");
+    expect(limits).not.toHaveProperty("tenantCoinsAllowed");
+  });
+
+  it("clears the policy and the audit log, and leaves the MFA status alone", async () => {
+    mockUpdatePlatformRateLimits.mockResolvedValueOnce({ ok: true });
+
+    const { updatePlatformRateLimitsAction } = await import("./actions");
+    await updatePlatformRateLimitsAction(null, rateLimitsForm());
+
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformPolicyCacheTag);
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+    expect(mockUpdateTag).not.toHaveBeenCalledWith("platform-mfa-status");
   });
 
   it("refuses a daily limit below its hourly one beside the daily field, and saves nothing", async () => {
-    const { updatePlatformSecurityPolicyAction } = await import("./actions");
+    const { updatePlatformRateLimitsAction } = await import("./actions");
 
     const refusal =
       "The daily limit for Mailed replies stored per contact message must be at least its per-hour limit.";
 
     await expect(
-      updatePlatformSecurityPolicyAction(
+      updatePlatformRateLimitsAction(
         null,
-        securityForm({
+        rateLimitsForm({
           inbound_email_replies_per_message_per_day: "9",
           inbound_email_replies_per_message_per_hour: "10",
         })
@@ -244,18 +317,18 @@ describe("updatePlatformSecurityPolicyAction", () => {
       message: refusal,
       ok: false,
     });
-    expect(mockUpdatePlatformSecurityPolicy).not.toHaveBeenCalled();
+    expect(mockUpdatePlatformRateLimits).not.toHaveBeenCalled();
   });
 
   it("clears nothing when the save is refused", async () => {
-    mockUpdatePlatformSecurityPolicy.mockResolvedValueOnce({
+    mockUpdatePlatformRateLimits.mockResolvedValueOnce({
       message: "conflict",
       ok: false,
     });
 
-    const { updatePlatformSecurityPolicyAction } = await import("./actions");
+    const { updatePlatformRateLimitsAction } = await import("./actions");
     await expect(
-      updatePlatformSecurityPolicyAction(null, securityForm())
+      updatePlatformRateLimitsAction(null, rateLimitsForm())
     ).resolves.toEqual({ message: "conflict", ok: false });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
@@ -293,6 +366,11 @@ describe("the same-origin check", () => {
         await actions.updatePlatformSecurityPolicyAction(null, securityForm()),
     },
     {
+      action: "updatePlatformRateLimitsAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformRateLimitsAction(null, rateLimitsForm()),
+    },
+    {
       action: "updatePlatformCommunityLimitsAction",
       run: async (actions: typeof import("./actions")) =>
         await actions.updatePlatformCommunityLimitsAction(
@@ -314,7 +392,8 @@ describe("the same-origin check", () => {
       mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
 
       await expect(run(await import("./actions"))).rejects.toThrow("forbidden");
-      expect(mockUpdatePlatformSecurityPolicy).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformSecuritySettings).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformRateLimits).not.toHaveBeenCalled();
       expect(mockUpdatePlatformCommunityLimits).not.toHaveBeenCalled();
       expect(mockUpdatePlatformRetentionDefaults).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();

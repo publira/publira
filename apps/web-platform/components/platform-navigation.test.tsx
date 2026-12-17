@@ -62,6 +62,7 @@ describe("PlatformNavigation", () => {
     ]);
     expect(sectionHrefs("platform.nav.policies")).toEqual([
       "/policies/security",
+      "/policies/rate-limits",
       "/policies/community",
       "/policies/retention",
     ]);
@@ -90,6 +91,7 @@ describe("PlatformNavigation", () => {
     "/services/search",
     "/services/webpush",
     "/policies/security",
+    "/policies/rate-limits",
     "/policies/community",
     "/policies/retention",
   ])("marks %s as the current page", (pathname) => {

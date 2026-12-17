@@ -108,6 +108,24 @@ export interface PlatformSecurityPolicy {
   waitFreeTicketUse: MinuteDay;
 }
 
+/**
+ * The part of the security policy the **Security** page edits: the switches
+ * and the list, apart from the limits.
+ */
+export type PlatformSecuritySettings = Pick<
+  PlatformSecurityPolicy,
+  | "disposableEmailDomainsUrl"
+  | "mfaRequiredForPlatformOperator"
+  | "mfaRequiredForTenantAdmin"
+  | "tenantCoinsAllowed"
+>;
+
+/** The part of the security policy the **Rate limits** page edits. */
+export type PlatformRateLimits = Omit<
+  PlatformSecurityPolicy,
+  keyof PlatformSecuritySettings
+>;
+
 export interface PlatformCommunityLimits {
   commentPost: MinuteDay;
   commentReport: MinuteDay;
@@ -145,8 +163,8 @@ export type SavePlatformSettingsRowResult =
   | { message: string; ok: false };
 
 /**
- * Tag the cached policy read carries. The security and community screens read
- * the same row, so one save clears both.
+ * Tag the cached policy read carries. The security, rate limit, and community
+ * screens read the same row, so one save clears all three.
  */
 export const platformPolicyCacheTag = "platform:policy";
 
@@ -359,7 +377,7 @@ const getPlatformPolicyForLocale = async (
 };
 
 /**
- * The platform policy, for the security and community screens.
+ * The platform policy, for the security, rate limit, and community screens.
  *
  * Read with the service credential: the policy is the same for every
  * operator, so one entry serves all of them.
@@ -442,22 +460,22 @@ const saveFailure = async (
   const anonymousReadLimits = [
     [
       "policy.anonymous_read_limits.public_api",
-      t("platform.policy.security.anonymous_read_public_api_title"),
+      t("platform.policy.rate_limits.limit.anonymous_read_public_api"),
     ],
     [
       "policy.anonymous_read_limits.search",
-      t("platform.policy.security.anonymous_read_search_title"),
+      t("platform.policy.rate_limits.limit.anonymous_read_search"),
     ],
     [
       "policy.anonymous_read_limits.images",
-      t("platform.policy.security.anonymous_read_images_title"),
+      t("platform.policy.rate_limits.limit.anonymous_read_images"),
     ],
   ] as const;
 
   for (const [field, setting] of anonymousReadLimits) {
     if (rpcErrorHasFieldViolation(cause, field)) {
       return {
-        message: t("platform.policy.security.anonymous_read_below_edge", {
+        message: t("platform.policy.rate_limits.anonymous_read_below_edge", {
           setting,
         }),
         ok: false,
@@ -478,12 +496,12 @@ const saveFailure = async (
 };
 
 /**
- * Write one half of the policy row.
+ * Write one screen's part of the policy row.
  *
- * `UpdatePlatformPolicy` writes the whole row, so the half this screen does not
- * edit is taken from a fresh read. `expectedRevision` is the revision the
+ * `UpdatePlatformPolicy` writes the whole row, so the parts this screen does
+ * not edit are taken from a fresh read. `expectedRevision` is the revision the
  * screen was rendered at, not the one this read returns: if another operator
- * saved in between, the server refuses the write instead of letting either half
+ * saved in between, the server refuses the write instead of letting any part
  * of this screen's stale copy replace theirs.
  */
 const savePlatformPolicy = async (
@@ -524,13 +542,30 @@ const savePlatformPolicy = async (
   }
 };
 
-export const updatePlatformSecurityPolicy = (
-  security: PlatformSecurityPolicy,
+export const updatePlatformSecuritySettings = (
+  settings: PlatformSecuritySettings,
   expectedRevision: bigint,
   locale: Locale
 ): Promise<SavePlatformSettingsRowResult> =>
   savePlatformPolicy(
-    (stored) => ({ community: stored.community, security }),
+    (stored) => ({
+      community: stored.community,
+      security: { ...stored.security, ...settings },
+    }),
+    expectedRevision,
+    locale
+  );
+
+export const updatePlatformRateLimits = (
+  limits: PlatformRateLimits,
+  expectedRevision: bigint,
+  locale: Locale
+): Promise<SavePlatformSettingsRowResult> =>
+  savePlatformPolicy(
+    (stored) => ({
+      community: stored.community,
+      security: { ...stored.security, ...limits },
+    }),
     expectedRevision,
     locale
   );

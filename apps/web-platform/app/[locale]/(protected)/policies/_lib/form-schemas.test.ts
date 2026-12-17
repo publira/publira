@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import {
   communityLimitsFormFields,
   communityLimitsFormSchema,
+  rateLimitsFormFields,
+  rateLimitsFormSchema,
   retentionDefaultsFormFields,
   retentionDefaultsFormSchema,
-  securityPolicyFormFields,
-  securityPolicyFormSchema,
+  securitySettingsFormFields,
+  securitySettingsFormSchema,
 } from "./form-schemas";
 
-const securityValues = {
+const rateLimitValues = {
   anonymous_read_images_per_10_seconds: "2400",
   anonymous_read_public_api_per_10_seconds: "640",
   anonymous_read_search_per_10_seconds: "80",
@@ -73,24 +75,24 @@ const securityValues = {
   wait_free_ticket_use_per_minute: "10",
 };
 
-const parseSecurity = async (fields: Record<string, string>) => {
+const parseRateLimits = async (fields: Record<string, string>) => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries({
-    ...securityValues,
+    ...rateLimitValues,
     ...fields,
   })) {
     data.set(name, value);
   }
 
-  const schema = await securityPolicyFormSchema("en");
+  const schema = await rateLimitsFormSchema("en");
 
-  return schema.safeParse(toFormDataInput(data, securityPolicyFormFields));
+  return schema.safeParse(toFormDataInput(data, rateLimitsFormFields));
 };
 
-describe("securityPolicyFormSchema", () => {
+describe("rateLimitsFormSchema", () => {
   it("reads the in-app purchase confirmation limit", async () => {
-    const result = await parseSecurity({});
+    const result = await parseRateLimits({});
 
     expect(result.success).toBe(true);
     expect(result.data).toMatchObject({
@@ -100,7 +102,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a daily confirmation limit below the per-minute one", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       store_purchase_confirmation_per_day: "9",
     });
 
@@ -111,7 +113,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a confirmation limit of zero", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       store_purchase_confirmation_per_minute: "0",
     });
 
@@ -119,7 +121,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("reads the wait-for-free ticket use limit", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       wait_free_ticket_use_per_day: "60",
       wait_free_ticket_use_per_minute: "6",
     });
@@ -132,7 +134,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a daily ticket use limit below the per-minute one", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       wait_free_ticket_use_per_day: "9",
     });
 
@@ -143,7 +145,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a ticket use limit of zero", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       wait_free_ticket_use_per_minute: "0",
     });
 
@@ -281,7 +283,7 @@ describe("securityPolicyFormSchema", () => {
     const shorter = `${name}_per_${window.toLowerCase()}`;
 
     it("reads both of its values", async () => {
-      const result = await parseSecurity({
+      const result = await parseRateLimits({
         [`${name}_per_day`]: "70",
         [shorter]: "7",
       });
@@ -294,7 +296,7 @@ describe("securityPolicyFormSchema", () => {
     });
 
     it("refuses a daily value below the shorter window's and names the limit", async () => {
-      const result = await parseSecurity({
+      const result = await parseRateLimits({
         [`${name}_per_day`]: "6",
         [shorter]: "7",
       });
@@ -306,14 +308,14 @@ describe("securityPolicyFormSchema", () => {
     });
 
     it("refuses a value of zero", async () => {
-      const result = await parseSecurity({ [shorter]: "0" });
+      const result = await parseRateLimits({ [shorter]: "0" });
 
       expect(result.success).toBe(false);
     });
   });
 
   it("reads the sign-in attempt limits", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       login_attempts_per_account_per_day: "70",
       login_attempts_per_account_per_minute: "7",
       login_attempts_per_source_per_day: "400",
@@ -330,7 +332,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a daily sign-in attempt limit per address below the per-minute one", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       login_attempts_per_account_per_day: "4",
     });
 
@@ -341,7 +343,7 @@ describe("securityPolicyFormSchema", () => {
   });
 
   it("refuses a daily failed sign-in limit per source below the hourly one", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       login_attempts_per_source_per_day: "29",
     });
 
@@ -357,13 +359,13 @@ describe("securityPolicyFormSchema", () => {
     "login_attempts_per_source_per_hour",
     "login_attempts_per_source_per_day",
   ])("refuses zero as %s", async (name) => {
-    const result = await parseSecurity({ [name]: "0" });
+    const result = await parseRateLimits({ [name]: "0" });
 
     expect(result.success).toBe(false);
   });
 
   it("reads the anonymous read limits", async () => {
-    const result = await parseSecurity({
+    const result = await parseRateLimits({
       anonymous_read_images_per_10_seconds: "1200",
       anonymous_read_public_api_per_10_seconds: "320",
       anonymous_read_search_per_10_seconds: "40",
@@ -396,23 +398,56 @@ describe("securityPolicyFormSchema", () => {
       "Enter a whole number of at least 1,200 for Images, which is what the edge admits from one client in 10 seconds.",
     ],
   ])("refuses %s below what the edge admits", async (name, value, message) => {
-    const result = await parseSecurity({ [name]: value });
+    const result = await parseRateLimits({ [name]: value });
 
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.message)).toContain(
       message
     );
   });
+});
+
+const parseSecuritySettings = async (fields: Record<string, string>) => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries({ revision: "3", ...fields })) {
+    data.set(name, value);
+  }
+
+  const schema = await securitySettingsFormSchema("en");
+
+  return schema.safeParse(toFormDataInput(data, securitySettingsFormFields));
+};
+
+describe("securitySettingsFormSchema", () => {
+  // A checkbox that is not ticked is left out of the form altogether.
+  it("reads a ticked switch as on and one left out as off", async () => {
+    const result = await parseSecuritySettings({
+      mfa_required_for_tenant_admin: "on",
+      tenant_coins_allowed: "on",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({
+      disposableEmailDomainsUrl: "",
+      mfaRequiredForPlatformOperator: false,
+      mfaRequiredForTenantAdmin: true,
+      revision: 3n,
+      tenantCoinsAllowed: true,
+    });
+  });
 
   it("reads an empty list URL as no list", async () => {
-    const result = await parseSecurity({ disposable_email_domains_url: "  " });
+    const result = await parseSecuritySettings({
+      disposable_email_domains_url: "  ",
+    });
 
     expect(result.success).toBe(true);
     expect(result.data?.disposableEmailDomainsUrl).toBe("");
   });
 
   it("reads a list URL with the spaces around it dropped", async () => {
-    const result = await parseSecurity({
+    const result = await parseSecuritySettings({
       disposable_email_domains_url:
         " https://lists.example.com/disposable.conf ",
     });
@@ -437,7 +472,9 @@ describe("securityPolicyFormSchema", () => {
     ["a URL with three slashes", "https:///lists.example.com/file"],
     ["a URL with a broken escape", "https://lists.example.com/%zz.conf"],
   ])("refuses %s as the list URL", async (_name, value) => {
-    const result = await parseSecurity({ disposable_email_domains_url: value });
+    const result = await parseSecuritySettings({
+      disposable_email_domains_url: value,
+    });
 
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.message)).toContain(
