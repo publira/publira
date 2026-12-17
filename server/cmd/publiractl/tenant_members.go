@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -58,7 +59,7 @@ var roleUsage = "the console role, one of " + auth.RoleTenantAdmin + ", " + auth
 func setupMemberList(f *commandFlags) func(context.Context, *commandEnv) error {
 	ref := tenantFlag(f)
 	return func(ctx context.Context, env *commandEnv) error {
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			var b strings.Builder
 			b.WriteString("USER\tEMAIL\tNAME\tROLE\tSTATUS\tCREATED\n")
 			var keys pagination.TimeUUIDKeys
@@ -67,14 +68,14 @@ func setupMemberList(f *commandFlags) func(context.Context, *commandEnv) error {
 					TenantID: tenant.ID, Keys: keys, Direction: pagination.Forward, Limit: listPageSize + 1,
 				})
 				if err != nil {
-					return err
+					return "", err
 				}
 				page, more := pagination.Page(rows, listPageSize, pagination.Forward)
 				for _, m := range page {
 					fmt.Fprintf(&b, "%s\t%s\t%s\t%s\t%s\t%s\n", m.PublicID, m.Email, m.Name, m.Role, m.Status, formatTime(m.CreatedAt))
 				}
 				if !more {
-					return printTable(env.stdout, b.String())
+					return formatTable(b.String())
 				}
 				last := page[len(page)-1]
 				keys = pagination.TimeUUIDKeys{Time: last.CreatedAt, ID: last.UserID, Valid: true}
@@ -93,14 +94,13 @@ func setupMemberAdd(f *commandFlags) func(context.Context, *commandEnv) error {
 		if err := params.Validate(); err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			member, err := platformtenants.AddMember(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Gave %s (%s) the %s role\n", member.Email, member.PublicID, member.Role)
-			return err
+			return fmt.Sprintf("Gave %s (%s) the %s role\n", member.Email, member.PublicID, member.Role), nil
 		})
 	}
 }
@@ -114,14 +114,13 @@ func setupMemberUpdateRole(f *commandFlags) func(context.Context, *commandEnv) e
 		if err := params.Validate(); err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			member, err := platformtenants.UpdateMemberRole(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Gave %s (%s) the %s role\n", member.Email, member.PublicID, member.Role)
-			return err
+			return fmt.Sprintf("Gave %s (%s) the %s role\n", member.Email, member.PublicID, member.Role), nil
 		})
 	}
 }
@@ -134,14 +133,13 @@ func setupMemberRemove(f *commandFlags) func(context.Context, *commandEnv) error
 		if err := params.Validate(); err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			member, err := platformtenants.RemoveMember(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Took every console role from %s (%s)\n", member.Email, member.PublicID)
-			return err
+			return fmt.Sprintf("Took every console role from %s (%s)\n", member.Email, member.PublicID), nil
 		})
 	}
 }
@@ -155,14 +153,13 @@ func setupMemberResetMFA(f *commandFlags) func(context.Context, *commandEnv) err
 		if err := params.Validate(); err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			member, err := platformtenants.ResetMemberMFA(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Removed two-step verification from %s (%s)\n", member.Email, member.PublicID)
-			return err
+			return fmt.Sprintf("Removed two-step verification from %s (%s)\n", member.Email, member.PublicID), nil
 		})
 	}
 }
@@ -175,17 +172,16 @@ func setupInviteCreate(f *commandFlags) func(context.Context, *commandEnv) error
 		if err := params.Validate(); err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			invited, err := platformtenants.Invite(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
 			if invited.RoleGrantedImmediately {
-				_, err = fmt.Fprintf(env.stdout, "Gave %s the %s role: the address already has an account\n", invited.Email, auth.RoleTenantAdmin)
-				return err
+				return fmt.Sprintf("Gave %s the %s role: the address already has an account\n", invited.Email, auth.RoleTenantAdmin), nil
 			}
-			return printInvitation(env, "Queued an invitation", invited.Invitation)
+			return invitationLine("Queued an invitation", invited.Invitation), nil
 		})
 	}
 }
@@ -193,7 +189,7 @@ func setupInviteCreate(f *commandFlags) func(context.Context, *commandEnv) error
 func setupInviteList(f *commandFlags) func(context.Context, *commandEnv) error {
 	ref := tenantFlag(f)
 	return func(ctx context.Context, env *commandEnv) error {
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			now := time.Now()
 			var b strings.Builder
 			b.WriteString("ID\tEMAIL\tSTATUS\tEXPIRES\n")
@@ -203,14 +199,14 @@ func setupInviteList(f *commandFlags) func(context.Context, *commandEnv) error {
 					TenantID: tenant.ID, Keys: keys, Direction: pagination.Forward, Limit: listPageSize + 1,
 				})
 				if err != nil {
-					return err
+					return "", err
 				}
 				page, more := pagination.Page(rows, listPageSize, pagination.Forward)
 				for _, invitation := range page {
 					fmt.Fprintf(&b, "%s\t%s\t%s\t%s\n", invitation.ID, invitation.Email, tenantmembers.InvitationStatus(invitation, now), formatTime(invitation.ExpiresAt))
 				}
 				if !more {
-					return printTable(env.stdout, b.String())
+					return formatTable(b.String())
 				}
 				last := page[len(page)-1]
 				keys = pagination.TimeUUIDKeys{Time: last.CreatedAt, ID: last.ID, Valid: true}
@@ -227,15 +223,15 @@ func setupInviteResend(f *commandFlags) func(context.Context, *commandEnv) error
 		if err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			invitation, err := platformtenants.ResendInvitation(ctx, tx, env.logger, auditlog.SystemPlatformActor, tenantmembers.ResendParams{
 				TenantID:     tenant.ID,
 				InvitationID: invitationID,
 			})
 			if err != nil {
-				return err
+				return "", err
 			}
-			return printInvitation(env, "Queued the invitation again", invitation)
+			return invitationLine("Queued the invitation again", invitation), nil
 		})
 	}
 }
@@ -248,23 +244,21 @@ func setupInviteCancel(f *commandFlags) func(context.Context, *commandEnv) error
 		if err != nil {
 			return tenantError(err)
 		}
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			invitation, err := platformtenants.CancelInvitation(ctx, tx, env.logger, auditlog.SystemPlatformActor, tenantmembers.InvitationParams{
 				TenantID:     tenant.ID,
 				InvitationID: invitationID,
 			})
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Canceled the invitation %s for %s\n", invitation.ID, invitation.Email)
-			return err
+			return fmt.Sprintf("Canceled the invitation %s for %s\n", invitation.ID, invitation.Email), nil
 		})
 	}
 }
 
-func printInvitation(env *commandEnv, done string, invitation dbmodels.TenantAdminInvitation) error {
-	_, err := fmt.Fprintf(env.stdout, "%s %s for %s, which expires at %s\n", done, invitation.ID, invitation.Email, formatTime(invitation.ExpiresAt))
-	return err
+func invitationLine(done string, invitation dbmodels.TenantAdminInvitation) string {
+	return fmt.Sprintf("%s %s for %s, which expires at %s\n", done, invitation.ID, invitation.Email, formatTime(invitation.ExpiresAt))
 }
 
 func setupAdminCreate(f *commandFlags) func(context.Context, *commandEnv) error {
@@ -292,22 +286,28 @@ func setupAdminCreate(f *commandFlags) func(context.Context, *commandEnv) error 
 			return password.refusal(err, tenantmembers.FieldPassword, tenantError)
 		}
 
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		err = env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.TenantID = tenant.ID
 			member, err := platformtenants.CreateAccount(ctx, tx, env.logger, auditlog.SystemPlatformActor, params)
 			if err != nil {
-				return err
+				return "", err
 			}
 			// Printed before the commit, so a stdout that cannot be written
 			// leaves no account whose password nobody saw.
 			if _, err := fmt.Fprintf(env.stdout, "Created %s %s for %s\n", member.Role, member.PublicID, member.Email); err != nil {
-				return err
+				return "", err
 			}
 			if *generate {
 				_, err = fmt.Fprintf(env.stdout, "Password: %s\n", params.Password)
 			}
-			return err
+			return "", err
 		})
+		// The account was already printed, so a failed commit says whether
+		// it was created.
+		if errors.Is(err, errCommit) {
+			return uncreatedAccount(err, "account", "look for it with publiractl tenant member list before creating it again")
+		}
+		return err
 	}
 }
 

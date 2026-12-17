@@ -1062,7 +1062,7 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit: %w; the administrator was not created", err)
+		return uncreatedAccount(fmt.Errorf("commit: %w", err), "administrator", "run publiractl setup again, which keeps it if it was")
 	}
 	return nil
 }

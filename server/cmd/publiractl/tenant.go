@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -104,9 +105,27 @@ func tenantFlag(f *commandFlags) *string {
 	return f.String("tenant", "", "the tenant, by public ID or domain")
 }
 
-// inTenant runs fn in one transaction on the tenant ref names, and commits
-// what fn wrote once it returns nil.
-func (e *commandEnv) inTenant(ctx context.Context, ref string, fn func(tx *sql.Tx, tenant dbmodels.Tenant) error) error {
+// errCommit marks the error of a commit that failed, after which nothing fn
+// wrote was kept.
+var errCommit = errors.New("commit")
+
+// uncreatedAccount is the error of a commit that failed after an account and
+// its password were printed. PostgreSQL answering the commit with an error
+// rolled the transaction back, so the account was not created; any other
+// failure, such as a connection lost while the answer was on its way, may
+// follow a commit that went through, so it says only that the account could
+// not be confirmed, and how to look for it.
+func uncreatedAccount(err error, account, lookUp string) error {
+	if _, ok := errors.AsType[*pgconn.PgError](err); ok {
+		return fmt.Errorf("%w; the %s was not created", err, account)
+	}
+	return fmt.Errorf("%w; the %s may have been created: %s", err, account, lookUp)
+}
+
+// inTenant runs fn in one transaction on the tenant ref names, commits what fn
+// wrote once it returns nil, and only then prints what fn returned, so stdout
+// never reports a change that was rolled back.
+func (e *commandEnv) inTenant(ctx context.Context, ref string, fn func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error)) error {
 	db, err := e.openPlatformDB()
 	if err != nil {
 		return err
@@ -122,13 +141,15 @@ func (e *commandEnv) inTenant(ctx context.Context, ref string, fn func(tx *sql.T
 	if err != nil {
 		return tenantError(err)
 	}
-	if err := fn(tx, tenant); err != nil {
+	out, err := fn(tx, tenant)
+	if err != nil {
 		return tenantError(err)
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit: %w", err)
+		return fmt.Errorf("%w: %w", errCommit, err)
 	}
-	return nil
+	_, err = io.WriteString(e.stdout, out)
+	return err
 }
 
 func setupTenantCreate(f *commandFlags) func(context.Context, *commandEnv) error {
@@ -186,7 +207,7 @@ func setupTenantCreate(f *commandFlags) func(context.Context, *commandEnv) error
 func setupTenantShow(f *commandFlags) func(context.Context, *commandEnv) error {
 	ref := tenantFlag(f)
 	return func(ctx context.Context, env *commandEnv) error {
-		return env.inTenant(ctx, *ref, func(_ *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(_ *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			adminDomain := "admin." + tenant.Domain + " (default)"
 			if tenant.AdminDomain.Valid {
 				adminDomain = tenant.AdminDomain.String
@@ -206,7 +227,7 @@ func setupTenantShow(f *commandFlags) func(context.Context, *commandEnv) error {
 			fmt.Fprintf(&b, "Default locale:\t%s\n", tenant.DefaultLocale)
 			fmt.Fprintf(&b, "Supported locales:\t%s\n", strings.Join(tenant.SupportedLocales, ", "))
 			fmt.Fprintf(&b, "Created:\t%s\n", formatTime(tenant.CreatedAt))
-			return printTable(env.stdout, b.String())
+			return formatTable(b.String())
 		})
 	}
 }
@@ -234,18 +255,17 @@ func setupTenantUpdate(f *commandFlags) func(context.Context, *commandEnv) error
 			}
 		})
 
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			params.ID = tenant.ID
 			change, err := params.Validate()
 			if err != nil {
-				return err
+				return "", err
 			}
 			updated, err := platformtenants.Update(ctx, tx, env.logger, auditlog.SystemPlatformActor, change)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Updated tenant %s for %s\n", updated.PublicID, updated.Domain)
-			return err
+			return fmt.Sprintf("Updated tenant %s for %s\n", updated.PublicID, updated.Domain), nil
 		})
 	}
 }
@@ -255,13 +275,12 @@ type tenantStatusChange func(context.Context, *sql.Tx, *slog.Logger, auditlog.Pl
 func setupTenantStatus(f *commandFlags, change tenantStatusChange, done string) func(context.Context, *commandEnv) error {
 	ref := tenantFlag(f)
 	return func(ctx context.Context, env *commandEnv) error {
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			changed, err := change(ctx, tx, env.logger, auditlog.SystemPlatformActor, tenant.ID)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "%s tenant %s for %s\n", done, changed.PublicID, changed.Domain)
-			return err
+			return fmt.Sprintf("%s tenant %s for %s\n", done, changed.PublicID, changed.Domain), nil
 		})
 	}
 }
@@ -273,13 +292,12 @@ func setupTenantDelete(f *commandFlags) func(context.Context, *commandEnv) error
 	ref := tenantFlag(f)
 	name := f.String("name", "", "the tenant's name, exactly as it is saved, to confirm which tenant is deleted")
 	return func(ctx context.Context, env *commandEnv) error {
-		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
 			marked, err := platformtenants.Delete(ctx, tx, env.logger, auditlog.SystemPlatformActor, tenant.ID, *name)
 			if err != nil {
-				return err
+				return "", err
 			}
-			_, err = fmt.Fprintf(env.stdout, "Marked tenant %s for %s for deletion; the worker erases it next\n", marked.PublicID, marked.Domain)
-			return err
+			return fmt.Sprintf("Marked tenant %s for %s for deletion; the worker erases it next\n", marked.PublicID, marked.Domain), nil
 		})
 	}
 }
@@ -291,6 +309,13 @@ func printTable(w io.Writer, lines string) error {
 		return err
 	}
 	return tw.Flush()
+}
+
+// formatTable is printTable into a string.
+func formatTable(lines string) (string, error) {
+	var b strings.Builder
+	err := printTable(&b, lines)
+	return b.String(), err
 }
 
 func formatTime(t time.Time) string {

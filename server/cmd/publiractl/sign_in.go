@@ -37,9 +37,9 @@ func setupTenantUnlockSignIn(f *commandFlags) func(context.Context, *commandEnv)
 			return err
 		}
 		var tenant dbmodels.Tenant
-		if err := env.inTenant(ctx, *ref, func(_ *sql.Tx, found dbmodels.Tenant) error {
+		if err := env.inTenant(ctx, *ref, func(_ *sql.Tx, found dbmodels.Tenant) (string, error) {
 			tenant = found
-			return nil
+			return "", nil
 		}); err != nil {
 			return err
 		}
