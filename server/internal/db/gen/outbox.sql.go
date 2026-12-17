@@ -266,7 +266,10 @@ type InsertOutboxEventParams struct {
 // keeps neither a usable secret nor the form's contents. Other event
 // types keep payload.token, if they have one. The list lives in that
 // function alone: a new type of this kind is added there, by a
-// migration, and every query below reads it.
+// migration, and every query below reads it. The integration test in
+// server/internal/db/outbox_finished_payload_integration_test.go puts
+// every type of that list through each terminal update, and fails
+// until the type is added to its copy of the list too.
 //
 // Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 // in the integration test to confirm the index is eligible):
