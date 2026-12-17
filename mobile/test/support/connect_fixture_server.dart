@@ -1300,6 +1300,12 @@ class ConnectFixtureServer {
   /// is.
   Object? episodeRatingResponse;
 
+  /// Answer each page of `ListPublishedGenres` and `ListPublishedTags` from
+  /// the token it was asked with, in place of the stored lists, so a test can
+  /// hand out page tokens that never let the walk end.
+  pb.ListPublishedGenresResponse Function(String token)? genresPage;
+  pb.ListPublishedTagsResponse Function(String token)? tagsPage;
+
   /// The error `RateEpisode` answers with in place of a score, as the status
   /// and the Connect error body.
   ({int status, Map<String, Object?> body})? rateEpisodeError;
@@ -1478,6 +1484,10 @@ class ConnectFixtureServer {
 
     if (path.endsWith('/ListPublishedGenres')) {
       final body = recorded.decode(pb.ListPublishedGenresRequest());
+      if (genresPage case final answer?) {
+        await _writeMessage(request, answer(body.token));
+        return;
+      }
       final shown = _seriesShownTo(body.surface);
       final page = _pageOf([
         for (final genre in genres)
@@ -1502,6 +1512,10 @@ class ConnectFixtureServer {
 
     if (path.endsWith('/ListPublishedTags')) {
       final body = recorded.decode(pb.ListPublishedTagsRequest());
+      if (tagsPage case final answer?) {
+        await _writeMessage(request, answer(body.token));
+        return;
+      }
       final page = _pageOf(
         _publishedTags(_seriesShownTo(body.surface)),
         body.token,

@@ -1658,6 +1658,64 @@ void main() {
     expect(await catalog.getTag('missing'), isNull);
   });
 
+  group('a genre or tag walk that never ends', () {
+    final failsUnexpectedly = throwsA(
+      isA<CatalogFailure>().having(
+        (error) => error.kind,
+        'kind',
+        CatalogFailureKind.unexpected,
+      ),
+    );
+
+    test('ends listGenres when the next token repeats', () async {
+      server.genresPage = (_) => pb.ListPublishedGenresResponse(
+        genres: [publishedGenreOf(ConnectFixtureServer.seedGenres().first)],
+        nextToken: 'stuck',
+      );
+
+      await expectLater(catalog.listGenres(locale: 'en'), failsUnexpectedly);
+      expect(
+        [
+          for (final request in server.requestsOf(
+            pb.ListPublishedGenresRequest.new,
+          ))
+            request.token,
+        ],
+        ['', 'stuck'],
+      );
+    });
+
+    test('ends getTag when the next token repeats', () async {
+      server.tagsPage = (_) => pb.ListPublishedTagsResponse(
+        tags: [pb.PublishedTag(name: 'Found family', slug: 'found-family')],
+        nextToken: 'stuck',
+      );
+
+      await expectLater(catalog.getTag('time-travel'), failsUnexpectedly);
+      expect(server.requestsTo('ListPublishedTags'), hasLength(2));
+    });
+
+    test('ends getTag when the tokens go round in a circle', () async {
+      server.tagsPage = (token) =>
+          pb.ListPublishedTagsResponse(nextToken: token == 'a' ? 'b' : 'a');
+
+      await expectLater(catalog.getTag('time-travel'), failsUnexpectedly);
+      expect(server.requestsTo('ListPublishedTags'), hasLength(3));
+    });
+
+    test('ends getTag after the page bound when every token is new', () async {
+      server.tagsPage = (token) => pb.ListPublishedTagsResponse(
+        nextToken: '${(int.tryParse(token) ?? 0) + 1}',
+      );
+
+      await expectLater(catalog.getTag('time-travel'), failsUnexpectedly);
+      expect(
+        server.requestsTo('ListPublishedTags'),
+        hasLength(HttpCatalogRepository.classificationMaxPages),
+      );
+    });
+  });
+
   test('listGenreSeries asks for one genre under the filter', () async {
     server.genres = ConnectFixtureServer.populatedGenres();
 
